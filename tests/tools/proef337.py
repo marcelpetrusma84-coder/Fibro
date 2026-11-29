@@ -11,8 +11,6 @@
 # python3 -I proef337.py <map>
 import sys, os, time, json, socket, subprocess, tempfile, re, shutil
 from playwright.sync_api import sync_playwright
-sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
-from proefhulp import dubbeltik
 MAP = os.path.abspath(sys.argv[1] if len(sys.argv) > 1 else '.')
 fout = []
 def check(ok, wat):
@@ -153,7 +151,8 @@ try:
             check('🌈' in pg.inner_text('#spelTitelBar') and 'Kleurenjacht' in pg.inner_text('#spelTitelBar'), 'E de eigen naam in de titelbalk (%s)' % pg.inner_text('#spelTitelBar'))
             # 29 nov 2026: eerst wachten tot de kaarten uitgedeeld zijn (ze schuiven nog binnen; anders tik je naast de eerste kaart)
             wacht(pg, "() => [...document.querySelectorAll('.kt-hand .kt-kaart')].every(k => !k.getAnimations().length)", 5000)
-            dubbeltik(pg, '.kt-hand .kt-kaart')
+            x, y = pg.eval_on_selector('.kt-hand .kt-kaart', "e => { const r = e.getBoundingClientRect(); for (let fx = 0.08; fx < 0.95; fx += 0.08) { const x = r.left + r.width * fx, y = r.top + r.height / 2, raak = document.elementFromPoint(x, y); if (raak && e.contains(raak)) return [x, y] } return [r.left + 12, r.top + r.height / 2] }")
+            pg.mouse.click(x, y); pg.wait_for_timeout(150); pg.mouse.click(x, y)
             check(wacht(pg, "() => (document.querySelector('.sjk-midden')?.innerText || '').includes('Slag 2 van 5')", 10000), 'E de computer legde terug: slag 2')
 
             # ── F. Profiel ──

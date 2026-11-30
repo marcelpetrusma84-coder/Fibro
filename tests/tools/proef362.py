@@ -39,5 +39,4 @@ try:
         b.close()
 except Exception as e:
     check(False,str(e))
-finally:
-    klaar()
+klaar()

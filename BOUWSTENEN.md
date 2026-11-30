@@ -151,6 +151,8 @@ Grotere uitleg staat in [BLAUWDRUK-BEURTSPEL.md](BLAUWDRUK-BEURTSPEL.md), [BLAUW
 | Bouwsteen | Wat het doet |
 |---|---|
 | `chatstatus.js`, `reacties.js`, `reply.js`, `smileys.js`, `chatvolgorde.js` | Typen en gelezen-vinkjes, reacties op berichten, antwoorden, smileys naar emoji, volgorde van de chatlijst. |
+| `chat-screenshot-verzoek.js` + `chat-screenshot-verzoek.css` | Zichtbaar verzoek om geen screenshots te maken via het afgeschermde vriendenpaarkanaal. Ontvangstbevestiging, opnieuw delen bij verbinden en een schakelaar per gesprek, alleen voor deze geladen chatsessie. Geen technische screenshotblokkade. |
+| `chat-privacy.js` + `chat-privacy.css` | Oogknop per chat: vervagen, vaste glaslaag, glas met automatisch het nieuwste bericht, of subtiele vervaging met gehusselde letters (alleen de weergave). In de handmatige laatste-berichtstanden onthult klikken/tikken alleen het nieuwste bericht; het vorige vervaagt zodra er een volgend bericht komt. Nieuwe berichten vallen buiten de vaste glasgrens. Gesprekswissels tonen geen oude privétekst. |
 | `spraak.js`, `chatfotos.js` | Spraakberichtjes opnemen en afspelen; foto's uit de chat op het toestel bewaren. |
 | `groepmedia.js`, `groepmuziek.js`, `groepbord.js`, `groeppiano.js` | In een groep: foto's en spraak, een gedeelde playlist, een tekenbord, een piano. Alles over het live-kanaal, niets in de database. |
 | `bellen.js`, `groepbellen.js`, `bel-luisteraar.js`, `beltoon.js`, `belregel.js` | Bellen met één vriend of de groep, inkomende oproepen op elke pagina, beltoon, de regel "gemiste oproep" in de chat. |

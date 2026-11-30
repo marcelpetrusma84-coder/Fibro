@@ -1,4 +1,4 @@
-// taal-en.js - de Engelse woordenlijst van Fibro (v12, 16 oktober 2026, v159)
+// taal-en.js - de Engelse woordenlijst van Fibro (v12, 16 oktober 2026, v170)
 // Wordt alleen geladen als de taal Engels is (zie taal.js). Links staat de Nederlandse tekst precies zoals
 // in de code of de html (de sleutel), rechts de Engelse. {n}, {naam} enz. zijn invulplekken; {app} is de
 // naam van de app (staat op een plek: APP in taal.js). Ontbreekt een zin, dan blijft hij Nederlands.
@@ -2911,6 +2911,23 @@ window.FIBRO_EN = {
   "Weer verwijderen": "Remove Weather",
   "Het weer van nu en de komende 5 dagen op je profiel, voor een plaats die je zelf kiest. Je toestel vraagt het weer aan Open-Meteo (gratis, zonder reclame), hoogstens één keer per half uur en maar een paar KB. Stekky gebruikt nooit de locatie van je telefoon. Je vrienden krijgen het weer van jou en maken zelf geen verbinding.": "The weather now and for the next 5 days on your profile, for a place you choose yourself. Your device asks Open-Meteo for the weather (free, no ads), at most once every half hour and only a few KB. {app} never uses your phone's location. Your friends get the weather from you and make no connection themselves.",
   "Koningsjacht scores": "King Hunt scores",
+  "Geen screenshots": "No screenshots",
+  "Privacyverzoek": "Privacy request",
+  "Geen screenshots — privacyverzoek": "No screenshots — privacy request",
+  "Vraag om geen screenshots te maken": "Ask not to take screenshots",
+  "Je gesprekspartner ziet dit verzoek. Screenshots worden niet technisch geblokkeerd.": "Your chat partner can see this request. Screenshots are not technically blocked.",
+  "Je gesprekspartner vraagt om geen screenshots te maken. Dit wordt niet technisch geblokkeerd.": "Your chat partner asks you not to take screenshots. This is not technically blocked.",
+  "Wijziging nog niet bevestigd door de andere app.": "The other app has not confirmed this change yet.",
+  "Verzoek aangekomen bij je gesprekspartner.": "Your chat partner’s app has received the request.",
+  "Je gesprekspartner vraagt ook om geen screenshots te maken.": "Your chat partner also asks you not to take screenshots.",
+  "Je hebt geen privacyverzoek aan staan.": "You have no privacy request enabled.",
+  "Chat vervagen": "Blur chat",
+  "Berichten vervaagd. Glaslaag inschakelen": "Messages blurred. Enable frosted glass",
+  "Berichten en naam afgeschermd. Nieuwste bericht automatisch tonen": "Messages and name obscured. Show newest message automatically",
+  "Nieuwste bericht zichtbaar. Subtiele vervaging inschakelen": "Newest message visible. Enable subtle blur",
+  "Subtiel vervaagd. Vervaging uitschakelen": "Subtly blurred. Turn off blur",
+  "Nieuw bericht tonen": "Reveal message",
+  "Bericht vervagen": "Blur message",
   "Scorecategorie": "Score category",
   "Vorige scorecategorie": "Previous score category",
   "Volgende scorecategorie": "Next score category",

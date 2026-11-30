@@ -37,6 +37,8 @@ function browser({ stored = null, ready = 'complete', readError = false, writeEr
   const badge = places[2].append(new Element('span', '2', ['fo-bol']))
   const unknown = new Element('div'); unknown.dataset.icoon = 'onbekend'; unknown.append(new Element('svg')); places.push(unknown)
   const noSvg = new Element('div'); noSvg.dataset.icoon = 'home'; places.push(noSvg)
+  const privacy = new Element('button'); privacy.dataset.icoon = 'privacy'; privacy.append(new Element('svg')); places.push(privacy)
+  const screenshot = new Element('button'); screenshot.dataset.icoon = 'screenshot'; screenshot.append(new Element('svg')); places.push(screenshot)
   for (const value of ['modern','nostalgia']) {
     const radio = new Element('input'); radio.value = value; radio.isRadio = true; radio.checked = false; radios.push(radio)
   }
@@ -86,6 +88,8 @@ assert.deepEqual(b.places.slice(0,6).map(place => place.label), labels, 'bestaan
 assert.equal(b.places[2].label.textContent, 'Chat', 'de zoektekst voor Chat blijft ongewijzigd')
 assert.equal(nostalgia(b.places[6]), null, 'onbekende iconen blijven intact')
 assert.equal(nostalgia(b.places[7]), null, 'een plek zonder lijnicoon blijft intact')
+assert.equal(nostalgia(b.places.at(-2)).textContent, '👁️', 'de nieuwe oogknop krijgt een eigen Nostalgia-icoon')
+assert.equal(nostalgia(b.places.at(-1)).textContent, '📸', 'het screenshotverzoek krijgt een eigen Nostalgia-icoon')
 b.api.toon(); b.api.toon()
 assert.ok(b.places.slice(0,6).every(place => place.children.filter(e => e.classList.contains('icoon-nostalgia')).length === 1), 'opnieuw tekenen dupliceert geen iconen')
 const writes = b.writes.length

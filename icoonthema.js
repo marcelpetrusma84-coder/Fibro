@@ -7,7 +7,7 @@
     home: '🏠', vrienden: '👥', chat: '💬', stijl: '🖍️',
     profiel: '👤', achtergrond: '🖼️', animatie: '✨', lettertype: '🔤',
     ux: '💜', widgets: '🧩', stickers: '🎨', store: '🛍️',
-    emoji: '😊', spel: '🎮', foto: '📷', microfoon: '🎤', buzz: '⚡'
+    emoji: '😊', spel: '🎮', foto: '📷', microfoon: '🎤', buzz: '⚡', privacy: '👁️', screenshot: '📸'
   })
   const geldig = waarde => waarde === 'modern' || waarde === 'nostalgia'
   const normaliseer = waarde => geldig(waarde) ? waarde : 'modern'

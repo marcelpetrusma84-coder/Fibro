@@ -22,6 +22,7 @@ win.ResizeObserver=win.MutationObserver
 const doc={body:new Element(),defaultView:win,createElement:()=>new Element()}
 const button=new Element();button.ownerDocument=doc;button.badge=new Element()
 const name=new Element({left:110,right:300,top:14,bottom:36,width:190,height:22}),avatar=new Element(),status=new Element()
+name.appendChild({nodeType:3,nodeValue:'Ankie'})
 const header=new Element({bottom:60,height:60}),messages=new Element({top:60,bottom:700,height:640});messages.id='messages'
 const composer=new Element({top:700,bottom:800,height:100})
 const row=(id,top,bottom,own=false)=>{const e=new Element({top,bottom,height:bottom-top});e.dataset.mid=id;e.className='msg-row'+(own?' out':'');const b=e.appendChild(new Element());b.appendChild({nodeType:3,nodeValue:'Mijn bericht 123',contains(n){return this===n}});return e}
@@ -68,6 +69,7 @@ assert.ok(shown(messages.children.at(-1)));assert.ok(!shown(old));assert.equal(o
 messages.children.push(row('a6',500,560,true));change()
 assert.ok(shown(messages.children.at(-1)),'ook een eigen nieuwste bericht is automatisch leesbaar')
 cycle();assert.equal(api.stand(),4);assert.equal(api.glas.hidden,true);assert.equal(name.dataset.chatPrivacyKop,'4')
+assert.notEqual(name.children[0].nodeValue,'Ankie','ook de naam wordt gehusseld')
 last=messages.children.at(-1);assert.ok(!shown(last));assert.ok(eye(last),'stand 4 onthult de laatste pas na tikken')
 assert.notEqual(last.children[0].children[0].nodeValue,'Mijn bericht 123','stand 4 toont gehusselde letters in plaats van de echte tekst')
 eye(last).emit('click');flush();assert.ok(shown(last));assert.ok(eye(last),'ook in stand 4 blijft het oog naast de ballon staan')
@@ -87,6 +89,7 @@ cycle();assert.equal(api.stand(),0);assert.equal(messages.inert,false);assert.eq
 assert.ok(messages.children.every(r=>!r.inert && !eye(r) && !shown(r)))
 assert.ok(messages.children.every(r=>r.children[0].children[0].nodeValue==='Mijn bericht 123'),'uitzetten herstelt alle oorspronkelijke teksten')
 assert.equal(name.dataset.chatPrivacyKop,undefined);assert.equal(api.glas.hidden,true)
+assert.equal(name.children[0].nodeValue,'Ankie')
 // Afmetingen en scroll kunnen de vaste glasgrens niet over de invoer heen trekken.
 cycle();cycle();assert.equal(api.stand(),2)
 messages.children.forEach(r=>{r.rect.top-=400;r.rect.bottom-=400});messages.emit('scroll');flush()

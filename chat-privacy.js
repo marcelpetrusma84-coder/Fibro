@@ -59,8 +59,9 @@ export function maakChatPrivacy({ knop, berichten, kop, naam, avatar, status, in
         if (node.nodeValue !== oud.masker) node.nodeValue = oud.masker
       } else for (const kind of node.childNodes || []) bezoek(kind)
     }
-    if (mode() === 4 && !laden) for (const rij of berichten.children) {
-      if (!Object.hasOwn(rij.dataset, 'chatPrivacyOnthuld')) bezoek(rij)
+    if (mode() === 4 && !laden) {
+      for (const deel of kopdelen) bezoek(deel)
+      for (const rij of berichten.children) if (!Object.hasOwn(rij.dataset, 'chatPrivacyOnthuld')) bezoek(rij)
     }
     for (const [node, oud] of verhuldeTekst) if (!gebruikt.has(node)) herstelTekst(node, oud)
   }

@@ -11,7 +11,7 @@
 <div class="messages" id="messages"></div>
 <div class="input-wrap"><div id="demoActies"></div><form class="input-area"><input class="msg-input" id="msgInput" placeholder="Stuur een bericht..." aria-label="Stuur een bericht..."><button class="send" aria-label="Versturen">➤</button></form><div class="note">Oog naast Buzz: 1 berichten · 2 glas · 3 laatste zichtbaar · 4 subtiel · 5 uit</div></div>
 <script type="module">
-import { maakChatPrivacy } from './chat-privacy.js?v=5'
+import { maakChatPrivacy } from './chat-privacy.js?v=6'
 import { maakScreenshotVerzoek, maakScreenshotVerzoekUI } from './chat-screenshot-verzoek.js?v=1'
 const source=await (await fetch('./chat.html')).text()
 const parsed=new DOMParser().parseFromString(source,'text/html')

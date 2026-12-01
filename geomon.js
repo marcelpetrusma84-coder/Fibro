@@ -1,4 +1,4 @@
-// geomon.js (v2, 1 dec 2026, Marcel) - de regels van Geomon: welke geomon er zijn, en hoe je geomon zich voelt.
+// geomon.js (v3, 1 dec 2026, Marcel) - de regels van Geomon: welke geomon er zijn, en hoe je geomon zich voelt.
 //
 // In gewone woorden: je geomon heeft drie meters van 0 tot 100: Buik (eten), Blij en Schoon. Ze zakken langzaam met de
 // tijd. Woont je geomon in zijn verblijf, dan rust hij en zakken ze half zo snel. Laat je hem eruit (tamagotchi-modus),
@@ -6,6 +6,8 @@
 // verdrietig, en dan beweegt hij trager.
 // De tijd rekenen we uit als de widget opent (er draait niets op de achtergrond), dus het werkt ook als de app dicht was.
 // Alles staat op dit toestel (localStorage, per account). De radar-schakelaar staat hier ook: radar uit = de GPS blijft uit.
+// v3 (fase 3, de gevechten): elke geomon heeft ook een level, ervaring (xp) en een vierde meter Leven (0 tot 100).
+// Leven zakt alleen in een gevecht en komt vanzelf terug: in het verblijf 15 per uur, vrij 8 per uur.
 // Geen DOM in dit bestand, zodat de regels in Node te testen zijn (tests/ui/test-geomon.mjs).
 
 export const MAX = 100
@@ -21,6 +23,9 @@ export const soort = id => SOORTEN.find(s => s.id === id) || null
 // Hoeveel punten per uur een meter zakt (buiten het verblijf); in het verblijf de helft.
 export const ZAKT_PER_UUR = { buik: 6, blij: 4, schoon: 3 }
 export const RUST_FACTOR = 0.5
+export const HERSTEL_PER_UUR = { verblijf: 15, vrij: 8 }
+export const MAX_LEVEL = 50
+export const xpNodig = level => 40 + 20 * level        // ervaring om van dit level naar het volgende te gaan
 const MAX_UREN = 24 * 14   // langer weg dan twee weken telt niet extra
 
 // Wat een verzorging doet
@@ -36,7 +41,7 @@ const perk = v => Math.max(0, Math.min(MAX, Math.round(getal(v, MAX) * 10) / 10)
 export function nieuweGeomon(soortId, nu = Date.now(), id = '') {
   const s = soort(soortId)
   if (!s) throw new Error('Onbekende geomon: ' + soortId)
-  return { id: id || s.id + '-' + nu.toString(36), soort: s.id, naam: '', buik: 80, blij: 80, schoon: 80, sinds: nu, bijgewerkt: nu }
+  return { id: id || s.id + '-' + nu.toString(36), soort: s.id, naam: '', buik: 80, blij: 80, schoon: 80, leven: 100, level: 1, xp: 0, sinds: nu, bijgewerkt: nu }
 }
 
 export function legeStand() {
@@ -55,7 +60,9 @@ export function leesStand(tekst, nu = Date.now()) {
     if (st.geomon.some(x => x.id === g.id)) continue
     const bij = Math.min(getal(g.bijgewerkt, nu), nu)
     st.geomon.push({ id: g.id, soort: g.soort, naam: typeof g.naam === 'string' ? g.naam.trim().slice(0, 20) : '',
-      buik: perk(g.buik), blij: perk(g.blij), schoon: perk(g.schoon), sinds: Math.min(getal(g.sinds, bij), bij), bijgewerkt: bij })
+      buik: perk(g.buik), blij: perk(g.blij), schoon: perk(g.schoon), leven: perk(g.leven),
+      level: Math.max(1, Math.min(MAX_LEVEL, Math.floor(getal(g.level, 1)))), xp: Math.max(0, Math.floor(getal(g.xp, 0))),
+      sinds: Math.min(getal(g.sinds, bij), bij), bijgewerkt: bij })
   }
   st.actief = st.geomon.some(g => g.id === d.actief) ? d.actief : (st.geomon[0]?.id || '')
   st.vrij = d.vrij === true && Boolean(st.actief)
@@ -71,6 +78,7 @@ export function verval(g, nu = Date.now(), inVerblijf = false) {
   const f = inVerblijf ? RUST_FACTOR : 1
   const n = { ...g, bijgewerkt: Math.max(nu, getal(g.bijgewerkt, nu)) }
   for (const [k, per] of Object.entries(ZAKT_PER_UUR)) n[k] = perk(g[k] - per * f * uren)
+  n.leven = perk(getal(g.leven, MAX) + (inVerblijf ? HERSTEL_PER_UUR.verblijf : HERSTEL_PER_UUR.vrij) * uren)
   return n
 }
 
@@ -111,15 +119,38 @@ export function kiesOntmoeting(gebied, rnd = Math.random) {
   const lijst = hier.length ? hier : SOORTEN
   return lijst[Math.min(lijst.length - 1, Math.floor(rnd() * lijst.length))]
 }
-// Vangen: 3 pogingen, elke keer 60% kans (later: na een gevecht groter)
-export const VANG_KANS = 0.6
+// Vangen zonder te vechten: 3 pogingen, elke keer 25% kans
+export const VANG_KANS = 0.25   // fase 3: zonder gevecht moeilijker; in een gevecht hangt het af van hoe verzwakt hij is
 export const VANG_POGINGEN = 3
 export const lukt = (rnd = Math.random, kans = VANG_KANS) => rnd() < kans
-export function vang(st, soortId, nu = Date.now(), rnd = Math.random) {
-  const g = nieuweGeomon(soortId, nu, soortId + '-' + nu.toString(36) + Math.floor(rnd() * 1296).toString(36))
+export function vang(st, soortId, nu = Date.now(), rnd = Math.random, { level = 1, leven = 100 } = {}) {
+  const g = { ...nieuweGeomon(soortId, nu, soortId + '-' + nu.toString(36) + Math.floor(rnd() * 1296).toString(36)),
+    level: Math.max(1, Math.min(MAX_LEVEL, Math.floor(level) || 1)), leven: perk(leven) }
   if (st.geomon.length >= 200) return st
   const b = bijwerken(st, nu)
   return { ...b, geomon: [...b.geomon, g], actief: b.actief || g.id }
+}
+
+// Ervaring erbij; geeft { g, omhoog } (hoeveel levels erbij). Op het hoogste level blijft de ervaring staan.
+export function verdienXp(g, xp) {
+  const n = { ...g, xp: getal(g.xp, 0) + Math.max(0, Math.floor(xp)) }
+  let omhoog = 0
+  while (n.level < MAX_LEVEL && n.xp >= xpNodig(n.level)) { n.xp -= xpNodig(n.level); n.level++; omhoog++ }
+  if (n.level >= MAX_LEVEL) n.xp = Math.min(n.xp, xpNodig(MAX_LEVEL))
+  return { g: n, omhoog }
+}
+
+// Na een gevecht: het leven dat over is (procent), de ervaring, en bij verliezen wat minder blij.
+export function naGevecht(st, id, { leven, xp = 0, verloren = false }, nu = Date.now()) {
+  const b = bijwerken(st, nu)
+  let omhoog = 0
+  const geomon = b.geomon.map(g => {
+    if (g.id !== id) return g
+    const r = verdienXp({ ...g, leven: perk(leven), blij: perk(g.blij - (verloren ? 15 : 0)) }, xp)
+    omhoog = r.omhoog
+    return r.g
+  })
+  return { st: { ...b, geomon }, omhoog }
 }
 
 export const zetVrij = (st, vrij, nu = Date.now()) => ({ ...bijwerken(st, nu), vrij: Boolean(vrij) && Boolean(st.actief) })

@@ -1,4 +1,4 @@
-// geomonwidget.js (v2, 1 dec 2026, Marcel) - de widget 🥚 Geomon op Home: je geomon woont hier.
+// geomonwidget.js (v3, 1 dec 2026, Marcel) - de widget 🥚 Geomon op Home: je geomon woont hier.
 //
 // In gewone woorden:
 //   - Nog geen geomon? Dan kies je één van drie eieren; daar komt je eerste geomon uit.
@@ -7,11 +7,15 @@
 //   - 📡 Radar aan/uit: met de radar aan telt de app hoeveel je loopt (geomonradar.js); elke 100 meter kom je een wilde
 //     geomon tegen uit het gebied waar je bent (geomongebied.js). Vangen = 3 pogingen; een gevangen geomon wordt
 //     "gedigitaliseerd" en woont daarna in je verblijf. Radar uit = de GPS blijft helemaal uit.
+//   - ⚔️ Vechten (fase 3, geomongevecht.js): je actieve geomon vecht beurt om beurt tegen de wilde; winnen geeft
+//     ervaring en levels. Een verzwakte wilde geomon is makkelijker te vangen. Vierde meter ❤️ Leven: na een gevecht
+//     komt het langzaam terug (in het verblijf het snelst); onder 20% kan hij niet vechten.
 //   - Meer dan één geomon: met ◀ ▶ kies je wie er in de widget woont.
 //   - Testmodus (binnen "lopen"): open Home met ?geomontest=1 (uit: ?geomontest=0); dan staat er een knop 🚶 +100 m.
 // Hij beweegt met een eenvoudige animatie (ademen en wiebelen); met honger, vies of verdrietig beweegt hij trager.
 // Alles staat op dit toestel (geomon.js); persoonlijk, dus alleen op je eigen Home.
-import * as G from './geomon.js?v=2'
+import * as G from './geomon.js?v=3'
+import * as V from './geomongevecht.js?v=1'
 import { laadKaart, gebiedOp, BRON } from './geomongebied.js?v=1'
 import { maakTeller, startRadar } from './geomonradar.js?v=1'
 
@@ -40,7 +44,7 @@ function zetStijl() {
 .gmw-bak{position:absolute;left:12px;bottom:8px;z-index:3;font-size:20px}
 .gmw-stem{position:absolute;right:10px;top:8px;z-index:3;font-size:22px;filter:drop-shadow(0 1px 2px #0006)}
 .gmw-zweef{position:absolute;z-index:4;left:50%;bottom:55%;font-size:24px;pointer-events:none;animation:gmw-zweef 1s ease-out forwards}
-.gmw-meters{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:6px}
+.gmw-meters{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:5px}
 .gmw-meter{display:flex;align-items:center;gap:4px;min-width:0}
 .gmw-balk{flex:1;height:8px;border-radius:5px;background:#ffffff1f;overflow:hidden}
 .gmw-vul{height:100%;border-radius:5px;background:#c084fc;transition:width .4s}
@@ -93,6 +97,43 @@ function zetStijl() {
 .gmo-knop.rustig{background:#ffffff1a}
 .gmo-knop:disabled{opacity:.5}
 .gmo-bron{margin-top:10px;font-size:10px;opacity:.55}
+.gmo-knoppen.drie{grid-template-columns:1fr 1fr 1fr}
+.gmo-knoppen.drie .gmo-knop{font-size:13px;padding:0 4px}
+.gmw-lv{position:absolute;right:8px;top:40px;z-index:3;padding:2px 7px;border-radius:9px;background:#000a;color:#fde68a;font-size:11px;font-weight:800}
+.gmg{display:flex;flex-direction:column;gap:6px;text-align:left}
+.gmg-balk{padding:6px 9px;border-radius:12px;background:#ffffff12}
+.gmg-kop{font-weight:800;font-size:13px}
+.gmg-hp{height:9px;margin-top:4px;border-radius:5px;background:#ffffff22;overflow:hidden}
+.gmg-hpvul{height:100%;border-radius:5px;background:#4ade80;transition:width .45s}
+.gmg-hpvul.laag{background:#f87171}
+.gmg-getal{font-size:10px;opacity:.7;text-align:right;font-variant-numeric:tabular-nums}
+.gmg-arena{display:block;height:190px;margin:0}
+.gmg-wild{position:absolute;right:5%;top:5%;height:50%;transform-origin:50% 100%;animation:gmw-adem 1.8s ease-in-out infinite}
+.gmg-mijn{position:absolute;left:5%;bottom:3%;height:58%;transform-origin:50% 100%;animation:gmw-adem 2.2s ease-in-out infinite}
+.gmg-wild.wild{filter:contrast(1.12) saturate(1.2) drop-shadow(0 6px 6px #0006)}
+.gmg-mijn.zwak{filter:saturate(.6)}
+.gmg-mijn.val-mijn{animation:gmg-valmijn .45s ease-out}
+.gmg-wild.val-wild{animation:gmg-valwild .45s ease-out}
+.gmg-wild.geraakt,.gmg-mijn.geraakt{animation:gmg-geraakt .45s ease-out}
+.gmg-wild.schud{animation:gmo-schud .5s ease-in-out}
+.gmg-wild.weg{animation:gmo-weg .8s ease-in forwards}
+.gmg-mijn.op{filter:grayscale(1) brightness(.6);animation:none;transform:rotate(-8deg)}
+.gmg-arena.digi .gmo-scan{animation:gmo-scan 1.4s steps(14) forwards}
+.gmg-arena.digi .gmg-wild{animation:gmo-digi 1.4s steps(10) forwards}
+.gmg-zweef{position:absolute;z-index:4;font-size:24px;font-weight:900;color:#fff;text-shadow:0 2px 4px #000;pointer-events:none;animation:gmg-op .9s ease-out forwards}
+.gmg-zweef.wild{right:22%;top:14%}
+.gmg-zweef.mijn{left:22%;bottom:40%}
+.gmg-zweef.groen{color:#86efac}
+.gmg-tekst{min-height:38px;font-size:14px;font-weight:700;color:#e9d5ff;text-align:center;white-space:pre-line}
+.gmg-aanvallen{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:6px}
+.gmg-onder{display:grid;grid-template-columns:1fr 1fr;gap:6px}
+.gmg-knop{min-height:44px;padding:0 4px;border:0;border-radius:12px;background:#8b3fd1;color:#fff;font:inherit;font-size:13px;font-weight:800;cursor:pointer}
+.gmg-knop.rustig{background:#ffffff1a}
+.gmg-knop:disabled{opacity:.45}
+@keyframes gmg-valmijn{40%{transform:translate(26px,-18px) scale(1.06)}}
+@keyframes gmg-valwild{40%{transform:translate(-26px,18px) scale(1.06)}}
+@keyframes gmg-geraakt{0%,100%{transform:none;filter:none}20%{transform:translateX(-8px);filter:brightness(2) sepia(1) saturate(5) hue-rotate(-40deg)}50%{transform:translateX(7px)}75%{transform:translateX(-4px)}}
+@keyframes gmg-op{from{transform:translateY(0);opacity:1}to{transform:translateY(-40px);opacity:0}}
 @keyframes gmo-in{from{opacity:0}to{opacity:1}}
 @keyframes gmo-schud{0%,100%{transform:rotate(0)}25%{transform:rotate(-9deg) scale(.95)}50%{transform:rotate(9deg) scale(.95)}75%{transform:rotate(-5deg)}}
 @keyframes gmo-weg{to{transform:translateX(140%) rotate(18deg);opacity:0}}
@@ -155,36 +196,53 @@ export function tekenGeomonWidget(c, { uid = '', T = globalThis.T || vul, storag
 
   // ---- een wilde geomon! ----
   let open = null
+  const el = (tag, klasse) => { const e = document.createElement(tag); if (klasse) e.className = klasse; return e }
+  const knopEl = (klasse, tekst, data) => { const b = el('button', klasse); b.type = 'button'; b.textContent = tekst; if (data) b.dataset.knop = data; return b }
+  const aanvalNaam = id => { const a = V.AANVALLEN[id]; return a ? (isEn() ? a.naamEn : a.naam) : id }
+  let geluid = null
+  const laadGeluid = () => (geluid ||= import('./kaartspel-hulp.js?v=28').catch(() => null))
+  const klank = (naam, ...a) => { laadGeluid().then(m => { try { m?.kaartGeluid?.[naam]?.(...a) } catch (e) {} }) }
+  const trilNu = p => { laadGeluid().then(m => { try { m?.tril?.(p) } catch (e) {} }) }
+  const wacht = ms => new Promise(r => setTimeout(r, ms))
+  const anim = (e, k) => { e.classList.remove(k); void e.offsetWidth; e.classList.add(k) }
+
   function ontmoeting(waar) {
     if (open && open.isConnected) return
     const s = G.kiesOntmoeting(waar)
-    try { navigator.vibrate?.([90, 50, 90]) } catch (e) {}
+    const mijn = G.actieve(st)
+    const wl = V.wildLevel(mijn?.level || 1)
+    trilNu([90, 50, 90])
     const naam = soortNaam(s)
-    const laag = document.createElement('div'); laag.className = 'gmo'; laag.dataset.soort = s.id
-    const kaartEl = document.createElement('div'); kaartEl.className = 'gmo-kaart'
-    const titel = document.createElement('div'); titel.className = 'gmo-titel'; titel.textContent = tt('Een wilde {naam}!', { naam })
-    const plek = document.createElement('div'); plek.className = 'gmo-gebied'; plek.textContent = (GEBIED_ICOON[waar] || '') + ' ' + tt(GEBIED_TEKST[waar] || GEBIED_TEKST.onbekend)
-    const veld = document.createElement('div'); veld.className = 'gmo-veld'; veld.dataset.gebied = GEBIED_ICOON[waar] ? waar : 'onbekend'
-    const mon = document.createElement('img'); mon.className = 'gmo-mon wild'; mon.alt = naam; mon.src = s.wild || s.plaatje; mon.draggable = false
-    const scan = document.createElement('div'); scan.className = 'gmo-scan'
-    veld.append(mon, scan)
-    const tekst = document.createElement('div'); tekst.className = 'gmo-tekst'
-    const knoppen = document.createElement('div'); knoppen.className = 'gmo-knoppen'
-    const bron = document.createElement('div'); bron.className = 'gmo-bron'; bron.textContent = tt('Kaart: {bron}', { bron: tt(BRON) })
+    const laag = el('div', 'gmo'); laag.dataset.soort = s.id; laag.dataset.level = wl
+    const kaartEl = el('div', 'gmo-kaart')
+    const titel = el('div', 'gmo-titel'); titel.textContent = tt('Een wilde {naam}!', { naam })
+    const plek = el('div', 'gmo-gebied'); plek.textContent = (GEBIED_ICOON[waar] || '') + ' ' + tt(GEBIED_TEKST[waar] || GEBIED_TEKST.onbekend) + ' · ' + tt('Level {n}', { n: wl })
+    const veld = el('div', 'gmo-veld'); veld.dataset.gebied = GEBIED_ICOON[waar] ? waar : 'onbekend'
+    const mon = el('img', 'gmo-mon wild'); mon.alt = naam; mon.src = s.wild || s.plaatje; mon.draggable = false
+    veld.append(mon, el('div', 'gmo-scan'))
+    const tekst = el('div', 'gmo-tekst')
+    const knoppen = el('div', 'gmo-knoppen drie')
+    const bron = el('div', 'gmo-bron'); bron.textContent = tt('Kaart: {bron}', { bron: tt(BRON) })
     const sluit = () => { laag.remove(); open = null; teken() }
-    const eenKnop = (label, op) => {
-      const b = document.createElement('button'); b.type = 'button'; b.className = 'gmo-knop'; b.dataset.knop = 'klaar'; b.textContent = label; b.onclick = op
-      knoppen.className = 'gmo-knoppen een'; knoppen.replaceChildren(b)
-    }
+    const eenKnop = (label, op) => { const b = knopEl('gmo-knop', label, 'klaar'); b.onclick = op; knoppen.className = 'gmo-knoppen een'; knoppen.replaceChildren(b) }
     let over = G.VANG_POGINGEN
-    const vangKnop = document.createElement('button'); vangKnop.type = 'button'; vangKnop.className = 'gmo-knop'; vangKnop.dataset.knop = 'vang'
-    const laatKnop = document.createElement('button'); laatKnop.type = 'button'; laatKnop.className = 'gmo-knop rustig'; laatKnop.dataset.knop = 'laat'
-    laatKnop.textContent = '\u{1F3C3} ' + tt('Laat gaan'); laatKnop.onclick = sluit
+    const vechtKnop = knopEl('gmo-knop', '⚔️ ' + tt('Vechten'), 'vecht')
+    const vangKnop = knopEl('gmo-knop rustig', '', 'vang')
+    const laatKnop = knopEl('gmo-knop rustig', '\u{1F3C3} ' + tt('Laat gaan'), 'laat'); laatKnop.onclick = sluit
     const zetVangTekst = () => { vangKnop.textContent = '\u{1F3AF} ' + tt('Vangen ({n})', { n: over }) }
     zetVangTekst()
+    vechtKnop.onclick = () => {
+      const ik = G.actieve(st)
+      if (!ik) return
+      if (ik.leven < V.MIN_LEVEN_OM_TE_VECHTEN) {
+        tekst.textContent = tt('{naam} is te moe om te vechten. Laat hem uitrusten in zijn verblijf.', { naam: ik.naam || soortNaam(G.soort(ik.soort)) })
+        return
+      }
+      gevecht({ s, wl, waar, kaartEl, laag, sluit })
+    }
     vangKnop.onclick = () => {
-      vangKnop.disabled = laatKnop.disabled = true
-      mon.classList.remove('schud'); void mon.offsetWidth; mon.classList.add('schud')
+      vechtKnop.disabled = vangKnop.disabled = laatKnop.disabled = true
+      anim(mon, 'schud')
       tekst.textContent = tt('Vangen...')
       setTimeout(() => {
         over--
@@ -193,14 +251,14 @@ export function tekenGeomonWidget(c, { uid = '', T = globalThis.T || vul, storag
           tekst.textContent = tt('Digitaliseren...')
           setTimeout(() => { mon.src = s.plaatje; mon.classList.remove('wild') }, 700)
           setTimeout(() => {
-            st = G.vang(st, s.id, nu()); bewaar()
+            st = G.vang(st, s.id, nu(), Math.random, { level: wl }); bewaar()
             laag.dataset.uitslag = 'gevangen'
             tekst.textContent = tt('Gevangen! {naam} woont nu in je verblijf.', { naam })
             eenKnop('✔ ' + tt('Mooi!'), sluit)
           }, 1450)
         } else if (over > 0) {
           tekst.textContent = tt('Bijna! Hij glipte weg.')
-          zetVangTekst(); vangKnop.disabled = laatKnop.disabled = false
+          zetVangTekst(); vechtKnop.disabled = vangKnop.disabled = laatKnop.disabled = false
         } else {
           mon.classList.add('weg')
           laag.dataset.uitslag = 'weg'
@@ -209,12 +267,122 @@ export function tekenGeomonWidget(c, { uid = '', T = globalThis.T || vul, storag
         }
       }, 550)
     }
-    knoppen.append(vangKnop, laatKnop)
+    knoppen.append(vechtKnop, vangKnop, laatKnop)
     kaartEl.append(titel, plek, veld, tekst, knoppen, bron)
     laag.append(kaartEl)
     laag.onclick = e => e.stopPropagation()
     document.body.append(laag)
     open = laag
+  }
+
+  // ---- het gevecht (geomongevecht.js) ----
+  function gevecht({ s, wl, waar, kaartEl, laag, sluit }) {
+    const ik = G.actieve(st), ms = G.soort(ik.soort)
+    const zwak = ['honger', 'vies', 'verdrietig'].includes(G.stemming(ik))
+    let gv = V.nieuwGevecht({ soort: ik.soort, level: ik.level, leven: ik.leven, zwak }, { soort: s.id, level: wl })
+    const naamW = soortNaam(s), naamM = ik.naam || soortNaam(ms)
+    laag.dataset.modus = 'gevecht'
+    const doos2 = el('div', 'gmg')
+    const balk = (wie, naam, level) => {
+      const b = el('div', 'gmg-balk ' + wie); b.dataset.wie = wie
+      const kop = el('div', 'gmg-kop'); kop.textContent = naam + ' · Lv ' + level
+      const hp = el('div', 'gmg-hp'), vul = el('div', 'gmg-hpvul'); hp.append(vul)
+      const getal = el('div', 'gmg-getal')
+      b.append(kop, hp, getal)
+      return { b, vul, getal }
+    }
+    const bw = balk('wild', naamW, gv.wild.level), bm = balk('mijn', naamM, gv.mijn.level)
+    const arena = el('div', 'gmo-veld gmg-arena'); arena.dataset.gebied = GEBIED_ICOON[waar] ? waar : 'onbekend'
+    const imgW = el('img', 'gmg-wild wild'); imgW.src = s.wild || s.plaatje; imgW.alt = naamW; imgW.draggable = false
+    const imgM = el('img', 'gmg-mijn'); imgM.src = ms.plaatje; imgM.alt = naamM; imgM.draggable = false
+    if (zwak) imgM.classList.add('zwak')
+    arena.append(imgW, imgM, el('div', 'gmo-scan'))
+    const tekst = el('div', 'gmg-tekst')
+    const aanv = el('div', 'gmg-aanvallen')
+    const aanvKnoppen = gv.mijn.aanvallen.map(id => {
+      const a = V.AANVALLEN[id]
+      const b = knopEl('gmg-knop', aanvalNaam(id)); b.dataset.aanval = id
+      b.title = a.kracht ? tt('Kracht {k}, raakt {r}%', { k: a.kracht, r: Math.round(a.raak * 100) }) : tt(a.effect === 'genezen' ? 'Geneest jezelf' : 'Verzwakt de ander')
+      b.onclick = () => speel({ soort: 'aanval', id })
+      return b
+    })
+    aanv.append(...aanvKnoppen)
+    const onder = el('div', 'gmg-onder')
+    const vangB = knopEl('gmg-knop rustig', '', 'vang'); vangB.onclick = () => speel({ soort: 'vang' })
+    const vluchtB = knopEl('gmg-knop rustig', '\u{1F3C3} ' + tt('Vluchten'), 'vlucht'); vluchtB.onclick = () => speel({ soort: 'vlucht' })
+    onder.append(vangB, vluchtB)
+    doos2.append(bw.b, arena, bm.b, tekst, aanv, onder)
+    kaartEl.replaceChildren(doos2)
+    const getoond = { wild: gv.wild.leven, mijn: gv.mijn.leven }
+    const zetBalken = () => {
+      for (const [b, wie] of [[bw, 'wild'], [bm, 'mijn']]) {
+        const max = gv[wie].max, v = Math.max(0, Math.min(max, getoond[wie]))
+        b.vul.style.width = Math.round(100 * v / max) + '%'; b.vul.classList.toggle('laag', v / max < 0.25)
+        b.getal.textContent = v + ' / ' + max
+      }
+      vangB.textContent = '\u{1F3AF} ' + tt('Vangen ({n}%)', { n: Math.round(V.vangKans(gv) * 100) })
+    }
+    const alle = () => [...aanvKnoppen, vangB, vluchtB]
+    const vraag = () => { tekst.textContent = zwak ? tt('Wat doet {naam}? (Hij voelt zich niet lekker en is wat zwakker.)', { naam: naamM }) : tt('Wat doet {naam}?', { naam: naamM }) }
+    const zweefGetal = (wie, t, klasse = '') => { const z = el('div', 'gmg-zweef ' + wie + ' ' + klasse); z.textContent = t; arena.append(z); setTimeout(() => z.remove(), 900) }
+    zetBalken(); vraag()
+
+    async function speel(keuze) {
+      if (gv.klaar) return
+      alle().forEach(b => { b.disabled = true })
+      const r = V.speelBeurt(gv, keuze)
+      for (const g of r.gebeurd) {
+        const doel = g.wie === 'mijn' ? 'wild' : 'mijn'
+        const ikImg = g.wie === 'mijn' ? imgM : imgW, doelImg = g.wie === 'mijn' ? imgW : imgM
+        const wieNaam = g.wie === 'mijn' ? naamM : naamW, doelNaam = g.wie === 'mijn' ? naamW : naamM
+        if (g.vlucht) { tekst.textContent = tt('Je vlucht weg.'); await wacht(500); continue }
+        if (g.vang) {
+          tekst.textContent = tt('Vangen...'); anim(imgW, 'schud'); klank('tik'); await wacht(650)
+          if (!g.gelukt) { tekst.textContent = tt('Ontsnapt!'); klank('nee'); await wacht(650) }
+          continue
+        }
+        tekst.textContent = tt('{naam} gebruikt {aanval}!', { naam: wieNaam, aanval: aanvalNaam(g.aanval) })
+        anim(ikImg, 'val-' + g.wie); klank('tik')
+        await wacht(450)
+        if (!g.raak) { zweefGetal(doel, tt('Mis!')); klank('nee') }
+        else if (g.schade) { getoond[doel] -= g.schade; anim(doelImg, 'geraakt'); zweefGetal(doel, '-' + g.schade); zetBalken(); klank('leg', 1); trilNu(30) }
+        else if (g.genezen) { getoond[g.wie] += g.genezen; zweefGetal(g.wie, '+' + g.genezen, 'groen'); zetBalken(); klank('pop') }
+        else if (g.effect === 'aanval-omlaag') { zweefGetal(doel, '⬇'); tekst.textContent = tt('De aanval van {naam} gaat omlaag!', { naam: doelNaam }); klank('straf') }
+        else if (g.effect === 'verdediging-omlaag') { zweefGetal(doel, '⬇'); tekst.textContent = tt('De verdediging van {naam} gaat omlaag!', { naam: doelNaam }); klank('straf') }
+        else if (g.effect === 'niets') tekst.textContent = tt('Dat werkt niet meer.')
+        else if (g.effect === 'op') tekst.textContent = tt('{naam} kan niet meer genezen.', { naam: wieNaam })
+        await wacht(650)
+      }
+      gv = r.gv
+      getoond.wild = gv.wild.leven; getoond.mijn = gv.mijn.leven; zetBalken()
+      if (!gv.klaar) { vraag(); alle().forEach(b => { b.disabled = false }); return }
+      await einde()
+    }
+
+    async function einde() {
+      const klaar = gv.klaar
+      const xp = V.ervaring(gv)
+      if (klaar === 'gevangen') {
+        arena.classList.add('digi'); tekst.textContent = tt('Digitaliseren...')
+        setTimeout(() => { imgW.src = s.plaatje; imgW.classList.remove('wild') }, 700)
+        await wacht(1450)
+      }
+      const res = G.naGevecht(st, ik.id, { leven: V.levenProcent(gv.mijn), xp, verloren: klaar === 'verloren' }, nu())
+      st = res.st
+      if (klaar === 'gevangen') st = G.vang(st, s.id, nu(), Math.random, { level: gv.wild.level, leven: V.levenProcent(gv.wild) })
+      bewaar()
+      laag.dataset.uitslag = klaar
+      const regels = []
+      if (klaar === 'gewonnen') { regels.push(tt('{naam} is verslagen en loopt weg.', { naam: naamW })); imgW.classList.add('weg'); klank('win') }
+      else if (klaar === 'verloren') { regels.push(tt('{naam} is uitgeput. Laat hem uitrusten in zijn verblijf.', { naam: naamM })); imgM.classList.add('op'); klank('straf') }
+      else if (klaar === 'gevangen') { regels.push(tt('Gevangen! {naam} woont nu in je verblijf.', { naam: naamW })); klank('win') }
+      else regels.push(tt('Je bent gevlucht.'))
+      if (xp) regels.push(tt('+{n} ervaring', { n: xp }))
+      if (res.omhoog) { regels.push('⬆️ ' + tt('{naam} is nu level {n}!', { naam: naamM, n: G.actieve(st).level })); setTimeout(() => klank('speciaal'), 600) }
+      tekst.textContent = regels.join('\n')
+      const klaarB = knopEl('gmg-knop', '✔ ' + tt('Klaar'), 'klaar'); klaarB.onclick = sluit
+      aanv.replaceWith(klaarB); onder.remove()
+    }
   }
 
   const knop = (klasse, tekst, op) => {
@@ -275,7 +443,9 @@ export function tekenGeomonWidget(c, { uid = '', T = globalThis.T || vul, storag
     monEl = document.createElement('img'); monEl.alt = g.naam || soortNaam(s); monEl.src = s.plaatje; monEl.draggable = false
     sprong.append(monEl)
     stemEl = document.createElement('div'); stemEl.className = 'gmw-stem'
-    veld.append(sprong, stemEl)
+    const lv = document.createElement('div'); lv.className = 'gmw-lv'; lv.textContent = 'Lv ' + (g.level || 1)
+    lv.title = tt('{xp} van {nodig} ervaring naar level {n}', { xp: g.xp || 0, nodig: G.xpNodig(g.level || 1), n: (g.level || 1) + 1 })
+    veld.append(sprong, stemEl, lv)
     if (!st.vrij) {
       const tralies = document.createElement('div'); tralies.className = 'gmw-tralies'
       const bak = document.createElement('div'); bak.className = 'gmw-bak'; bak.textContent = '\u{1F963}'
@@ -310,7 +480,7 @@ export function tekenGeomonWidget(c, { uid = '', T = globalThis.T || vul, storag
 
     const meters = document.createElement('div'); meters.className = 'gmw-meters'
     meterEls = {}
-    for (const [k, icoon, naam] of [['buik', '\u{1F356}', 'Buik'], ['blij', '\u{1F49C}', 'Blij'], ['schoon', '✨', 'Schoon']]) {
+    for (const [k, icoon, naam] of [['leven', '\u2764\uFE0F', 'Leven'], ['buik', '\u{1F356}', 'Buik'], ['blij', '\u{1F49C}', 'Blij'], ['schoon', '✨', 'Schoon']]) {
       const m = document.createElement('div'); m.className = 'gmw-meter'; m.dataset.meter = k
       const i = document.createElement('span'); i.textContent = icoon; i.title = tt(naam)
       const balk = document.createElement('div'); balk.className = 'gmw-balk'

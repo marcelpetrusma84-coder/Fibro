@@ -156,7 +156,7 @@ export function start({ Bordgeluid, spelKanaal, benIkSpeler1, vriendNaam }) {
   // ── tekenen ──
   function kop() {
     const k = el('div', 'gar-kop')
-    k.append(el('div', 'gar-titel', '⚔️ Geomon Arena'), knop('gar-vraag', '❓', toonUitleg, 'uitleg'))
+    k.append(el('div', 'gar-titel'), knop('gar-vraag', '❓', toonUitleg, 'uitleg'))   // de titel staat al in de titelbalk van het spel
     return k
   }
   function toonUitleg() {

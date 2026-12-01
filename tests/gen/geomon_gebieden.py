@@ -81,7 +81,12 @@ def maak(pbf, uitmap, vak=NL):
                     ll = [(n.lat, n.lon) for n in buiten if n.location.valid()]
                     if ll:
                         lat = sum(a for a, _ in ll) / len(ll); lon = sum(b for _, b in ll) / len(ll)
-                        if binnen(lat, lon): winkels['kerkhof'].append([round(lat * 1e5), round(lon * 1e5)])
+                        # hoe groot: de straal van een rondje met dezelfde oppervlakte (meter), zodat je ook aan de rand
+                        # van een groot kerkhof "erbij" bent
+                        mx = 111320 * math.cos(math.radians(lat))
+                        opp = abs(oppervlak([((b - lon) * mx, (a - lat) * 111320) for a, b in ll]))
+                        straal = round(math.sqrt(opp / math.pi))
+                        if binnen(lat, lon): winkels['kerkhof'].append([round(lat * 1e5), round(lon * 1e5), straal])
                     break
             k = soort(o.tags)
             if not k: continue
@@ -108,7 +113,7 @@ def maak(pbf, uitmap, vak=NL):
                     if binnen(lat, lon): winkels[w].append([round(lat * 1e5), round(lon * 1e5)])
         elif o.is_node():
             if is_kerkhof(o.tags) and binnen(o.location.lat, o.location.lon):
-                winkels['kerkhof'].append([round(o.location.lat * 1e5), round(o.location.lon * 1e5)])
+                winkels['kerkhof'].append([round(o.location.lat * 1e5), round(o.location.lon * 1e5), 0])
             w = WINKEL.get(o.tags.get('shop'))
             if w and binnen(o.location.lat, o.location.lon):
                 winkels[w].append([round(o.location.lat * 1e5), round(o.location.lon * 1e5)])

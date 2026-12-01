@@ -1,4 +1,4 @@
-// geomonwidget.js (v4, 1 dec 2026, Marcel) - de widget 🥚 Geomon op Home: je geomon woont hier.
+// geomonwidget.js (v6, 1 dec 2026, Marcel) - de widget 🥚 Geomon op Home: je geomon woont hier.
 //
 // In gewone woorden:
 //   - Nog geen geomon? Dan kies je één van drie eieren; daar komt je eerste geomon uit.
@@ -13,15 +13,19 @@
 //   - 🪙 Munten en 🎒 tas (fase 4): munten verdien je met lopen, winnen en vangen. Sta je met de radar aan bij een
 //     supermarkt of drogist (geomonwinkels.js), dan verschijnt de automaat: eten of zorgspullen kopen. Voeren gaat met eten
 //     uit je tas. In de testmodus staan er ook knoppen 🛒 en 💊 om een automaat te openen.
+//   - Overlijden (1 dec 2026, Marcel): is de buik van je actieve geomon leeg, dan zie je een waarschuwing; na een week zonder
+//     eten is hij overleden (geomon.js) en staat er een leeg hok met een grafje. Vang een nieuwe met de radar, of kies een
+//     andere uit je verzameling. Bij een kerkhof (geomonwinkels.js) zweeft de geest van een overleden geomon: doorzichtig,
+//     met een stralenkrans. Testmodus: knop 👻.
 //   - Meer dan één geomon: met ◀ ▶ kies je wie er in de widget woont.
 //   - Testmodus (binnen "lopen"): open Home met ?geomontest=1 (uit: ?geomontest=0); dan staat er een knop 🚶 +100 m.
 // Hij beweegt met een eenvoudige animatie (ademen en wiebelen); met honger, vies of verdrietig beweegt hij trager.
 // Alles staat op dit toestel (geomon.js); persoonlijk, dus alleen op je eigen Home.
-import * as G from './geomon.js?v=5'
+import * as G from './geomon.js?v=6'
 import * as V from './geomongevecht.js?v=2'
-import { laadKaart, gebiedOp, BRON } from './geomongebied.js?v=1'
+import { laadKaart, gebiedOp, BRON } from './geomongebied.js?v=2'
 import { maakTeller, startRadar } from './geomonradar.js?v=1'
-import { laadWinkels, dichtbij } from './geomonwinkels.js?v=1'
+import { laadWinkels, dichtbij, dichtbijKerkhof } from './geomonwinkels.js?v=2'
 
 const vul = (s, w) => String(s).replace(/\{(\w+)\}/g, (m, k) => (w && k in w ? w[k] : m))
 const STEM_ICOON = { blij: '\u{1F60A}', honger: '\u{1F37D}️', vies: '\u{1FAE7}', verdrietig: '\u{1F4A7}', gewoon: '' }
@@ -167,6 +171,17 @@ function zetStijl() {
 .gmt-item .gma-icoon{font-size:26px}
 .gmt-aantal{font-weight:900;color:#fde68a}
 .gmt-leeg{margin:14px 0;line-height:1.5;opacity:.85}
+.gmw-gevaar{position:absolute;left:8px;right:8px;bottom:34px;z-index:5;padding:6px 9px;border-radius:12px;background:#b91c1cee;color:#fff;font-size:11px;font-weight:800;line-height:1.3}
+.gmw-veld.leeg{min-height:150px}
+.gmw-graf{position:absolute;left:50%;bottom:10px;z-index:1;transform:translateX(-50%);font-size:60px;filter:grayscale(.2) drop-shadow(0 3px 3px #0008)}
+.gmw-leegtekst{text-align:center;font-size:12px;font-weight:700;line-height:1.45;white-space:pre-line;color:#e9d5ff}
+.gmo-veld[data-gebied=geest]{background:radial-gradient(ellipse at 50% 110%,#475569 0 30%,transparent 31%),radial-gradient(circle at 50% 35%,#334155,#0f172a 75%)}
+.gmo-geest{position:relative;height:84%;display:flex;align-items:flex-end;justify-content:center;animation:gmo-zweven 3.2s ease-in-out infinite}
+.gmo-geestmon{height:100%;max-width:90%;object-fit:contain;opacity:.5;filter:grayscale(.45) brightness(1.5) drop-shadow(0 0 14px #a5f3fc)}
+.gmo-halo{position:absolute;top:-3%;left:50%;z-index:2;width:44%;height:11%;transform:translateX(-50%);border:5px solid #fde68a;border-radius:50%;box-shadow:0 0 14px #fde68a,inset 0 0 8px #fde68a}
+.gmo-geest.weg{animation:gmo-verdwijn 1.6s ease-in forwards}
+@keyframes gmo-zweven{0%,100%{transform:translateY(0)}50%{transform:translateY(-10px)}}
+@keyframes gmo-verdwijn{to{transform:translateY(-70px);opacity:0}}
 @keyframes gmo-in{from{opacity:0}to{opacity:1}}
 @keyframes gmo-schud{0%,100%{transform:rotate(0)}25%{transform:rotate(-9deg) scale(.95)}50%{transform:rotate(9deg) scale(.95)}75%{transform:rotate(-5deg)}}
 @keyframes gmo-weg{to{transform:translateX(140%) rotate(18deg);opacity:0}}
@@ -201,6 +216,7 @@ export function tekenGeomonWidget(c, { uid = '', T = globalThis.T || vul, storag
 
   // ---- de radar: alleen met de radar aan, alleen zolang de widget op het scherm staat ----
   let kaart = null, gebied = 'onbekend', stopGps = null, infoEl = null, winkels = null, winkelHier = null
+  const geestGezien = new Set()
   const teller = maakTeller()
   const werkInfoBij = () => { if (infoEl) infoEl.textContent = (GEBIED_ICOON[gebied] || '') + ' ' + tt('nog {m} m', { m: teller.totTot() }) }
   const stopRadar = () => { if (stopGps) { stopGps(); stopGps = null } winkelHier = null }
@@ -217,6 +233,8 @@ export function tekenGeomonWidget(c, { uid = '', T = globalThis.T || vul, storag
     stopGps = startRadar(p => {
       if (!doos.isConnected || !st.radar) { stopRadar(); return }
       gebied = gebiedOp(kaart, p.lat, p.lon)
+      const kh = st.overleden?.length ? dichtbijKerkhof(winkels, p.lat, p.lon) : null
+      if (kh && !geestGezien.has(kh.index) && geest(G.geestVan(st))) geestGezien.add(kh.index)   // één keer per kerkhof (pas als hij echt verscheen)
       const w = dichtbij(winkels, p.lat, p.lon, winkelHier ? 60 : undefined)   // 60 m: niet steeds aan/uit op de grens
       if ((w?.soort || null) !== (winkelHier?.soort || null)) {
         winkelHier = w
@@ -271,6 +289,7 @@ export function tekenGeomonWidget(c, { uid = '', T = globalThis.T || vul, storag
     const laatKnop = knopEl('gmo-knop rustig', '\u{1F3C3} ' + tt('Laat gaan'), 'laat'); laatKnop.onclick = sluit
     const zetVangTekst = () => { vangKnop.textContent = '\u{1F3AF} ' + tt('Vangen ({n})', { n: over }) }
     zetVangTekst()
+    if (!mijn) { vechtKnop.disabled = true; vechtKnop.title = tt('Je hebt geen geomon om mee te vechten') }
     vechtKnop.onclick = () => {
       const ik = G.actieve(st)
       if (!ik) return
@@ -554,6 +573,101 @@ export function tekenGeomonWidget(c, { uid = '', T = globalThis.T || vul, storag
     werkBij()
   }
 
+  function radarDelen(veld) {
+    infoEl = null
+    if (st.radar) {
+      infoEl = document.createElement('div'); infoEl.className = 'gmw-info'; veld.append(infoEl)
+      if (testmodus) {
+        const rij = document.createElement('div'); rij.className = 'gmw-testrij'
+        rij.append(knop('gmw-test', '\u{1F6B6} +100 m', () => {
+          const lijst = ['water', 'stad', 'bos', 'platteland']
+          const n = teller.loop(100)
+          if (n > 0) { st = G.verdien(st, n * G.MUNTEN.lopen); bewaar(); werkMuntBij(); ontmoeting(gebied !== 'onbekend' ? gebied : lijst[Math.floor(Math.random() * lijst.length)]) }
+          werkInfoBij()
+        }))
+        for (const [w, ic] of [['supermarkt', '\u{1F6D2}'], ['drogist', '\u{1F48A}']]) {
+          const t = knop('gmw-test', ic, () => openAutomaat(w)); t.dataset.testAutomaat = w; rij.append(t)
+        }
+        if (st.overleden?.length) { const t = knop('gmw-test', '\u{1F47B}', () => geest(G.geestVan(st))); t.dataset.testGeest = '1'; rij.append(t) }
+        veld.append(rij)
+      }
+      if (winkelHier) {
+        const a = knop('gmw-automaat', (winkelHier.soort === 'drogist' ? '\u{1F48A} ' : '\u{1F6D2} ') + tt('Automaat'), () => openAutomaat(winkelHier.soort))
+        a.dataset.winkel = winkelHier.soort
+        veld.append(a)
+      }
+    }
+  }
+  function maakRadarKnop() {
+    const radar = knop('gmw-radar' + (st.radar ? ' aan' : ''), '\u{1F4E1} ' + (st.radar ? tt('Radar aan') : tt('Radar uit')), () => {
+      st = G.zetRadar(st, !st.radar); bewaar(); teken()
+    })
+    radar.title = st.radar ? tt('Elke 100 meter kom je een geomon tegen. Kaart: {bron}', { bron: tt(BRON) }) : tt('Uit: de app gebruikt je locatie niet')
+    return radar
+  }
+
+  // ---- een leeg hok: je geomon is overleden ----
+  function leegHok() {
+    bewaar()   // het overlijden vastleggen
+    doos.dataset.modus = 'leeg'
+    meterEls = null
+    const lijst = st.overleden || []
+    const laatste = lijst.find(o => o.id === st.laatsteOverleden)
+    const veld = el('div', 'gmw-veld hok leeg')
+    const graf = el('div', 'gmw-graf'); graf.textContent = '\u{1FAA6}'
+    veld.append(graf, el('div', 'gmw-tralies'))
+    radarDelen(veld)
+    const tekst = el('div', 'gmw-leegtekst')
+    const regels = []
+    if (laatste) regels.push(tt('{naam} is overleden. Hij had te lang geen eten.', { naam: laatste.naam || soortNaam(G.soort(laatste.soort)) }))
+    regels.push(st.radar ? tt('Vang een nieuwe geomon: loop met de radar aan.') : tt('Zet de radar aan en vang een nieuwe geomon.'))
+    tekst.textContent = regels.join('\n')
+    const delen = [veld, tekst]
+    if (st.geomon.length) {
+      const b = knop('gmw-knop', tt('Kies een andere geomon'), () => { st = G.zagOverlijden(G.kiesActief(st, st.geomon[0].id, nu())); bewaar(); teken() })
+      b.dataset.actie = 'kies-ander'
+      delen.push(b)
+    }
+    const onder = el('div', 'gmw-onder')
+    const munt = knop('gmw-munt', '\u{1FA99} ' + (st.munten || 0), () => openTas(false))
+    onder.append(munt, maakRadarKnop())
+    delen.push(onder)
+    doos.replaceChildren(...delen)
+    werkInfoBij()
+    zorgRadar()
+  }
+
+  // ---- de geest van een overleden geomon (bij een kerkhof) ----
+  function geest(o) {
+    if (!o || (open && open.isConnected)) return false
+    const s = G.soort(o.soort), naam = o.naam || soortNaam(s)
+    trilNu([30, 80, 30])
+    const laag = el('div', 'gmo'); laag.dataset.scherm = 'geest'; laag.dataset.soort = o.soort
+    const kaartEl = el('div', 'gmo-kaart')
+    const titel = el('div', 'gmo-titel'); titel.textContent = '\u{1F47B} ' + tt('De geest van {naam}', { naam })
+    let datum = ''
+    try { datum = new Date(o.overleden).toLocaleDateString(isEn() ? 'en-GB' : 'nl-NL', { day: 'numeric', month: 'long', year: 'numeric' }) } catch (e) {}
+    const sub = el('div', 'gmo-gebied'); sub.textContent = '\u{1FAA6} ' + tt('Level {n} · overleden op {datum}', { n: o.level, datum })
+    const veld = el('div', 'gmo-veld'); veld.dataset.gebied = 'geest'
+    const zweef = el('div', 'gmo-geest'), halo = el('div', 'gmo-halo'), img = el('img', 'gmo-geestmon')
+    img.src = s.plaatje; img.alt = naam; img.draggable = false
+    zweef.append(img, halo); veld.append(zweef)
+    const tekst = el('div', 'gmo-tekst'); tekst.textContent = tt('{naam} zweeft rustig rond bij het kerkhof.', { naam })
+    const knoppen = el('div', 'gmo-knoppen een')
+    const sluit = () => { laag.remove(); open = null }
+    const zwaai = knopEl('gmo-knop', '\u{1F44B} ' + tt('Zwaaien'), 'zwaai')
+    zwaai.onclick = () => {
+      zweef.classList.add('weg'); klank('speciaal')
+      tekst.textContent = tt('{naam} zwaait terug en verdwijnt.', { naam })
+      const b = knopEl('gmo-knop rustig', tt('Sluiten'), 'klaar'); b.onclick = sluit; knoppen.replaceChildren(b)
+    }
+    knoppen.append(zwaai)
+    kaartEl.append(titel, sub, veld, tekst, knoppen)
+    laag.append(kaartEl); laag.onclick = e => e.stopPropagation()
+    document.body.append(laag); open = laag
+    return true
+  }
+
   let meterEls = null, monEl = null, stemEl = null
   function werkMetersBij() {
     const g = G.actieve(st)
@@ -571,7 +685,7 @@ export function tekenGeomonWidget(c, { uid = '', T = globalThis.T || vul, storag
 
   function teken(net = false) {
     const g = G.actieve(st)
-    if (!g) { kiesScherm(); return }
+    if (!g) { if (st.overleden?.length) leegHok(); else kiesScherm(); return }
     const s = G.soort(g.soort)
     doos.dataset.modus = st.vrij ? 'vrij' : 'verblijf'
     const veld = document.createElement('div'); veld.className = 'gmw-veld' + (st.vrij ? '' : ' hok')
@@ -582,33 +696,20 @@ export function tekenGeomonWidget(c, { uid = '', T = globalThis.T || vul, storag
     const lv = document.createElement('div'); lv.className = 'gmw-lv'; lv.textContent = 'Lv ' + (g.level || 1)
     lv.title = tt('{xp} van {nodig} ervaring naar level {n}', { xp: g.xp || 0, nodig: G.xpNodig(g.level || 1), n: (g.level || 1) + 1 })
     veld.append(sprong, stemEl, lv)
+    const uren = G.urenTotOverlijden(g, nu())
+    if (uren !== null) {
+      const w = document.createElement('div'); w.className = 'gmw-gevaar'
+      w.textContent = '\u26A0\uFE0F ' + (uren > 48
+        ? tt('{naam} heeft honger! Nog {d} dagen om hem eten te geven.', { naam: g.naam || soortNaam(s), d: Math.ceil(uren / 24) })
+        : tt('{naam} heeft al lang geen eten gehad! Nog {u} uur om hem te redden.', { naam: g.naam || soortNaam(s), u: Math.max(1, Math.ceil(uren)) }))
+      veld.append(w)
+    }
     if (!st.vrij) {
       const tralies = document.createElement('div'); tralies.className = 'gmw-tralies'
       const bak = document.createElement('div'); bak.className = 'gmw-bak'; bak.textContent = '\u{1F963}'
       veld.append(tralies, bak)
     }
-    infoEl = null
-    if (st.radar) {
-      infoEl = document.createElement('div'); infoEl.className = 'gmw-info'; veld.append(infoEl)
-      if (testmodus) {
-        const rij = document.createElement('div'); rij.className = 'gmw-testrij'
-        rij.append(knop('gmw-test', '\u{1F6B6} +100 m', () => {
-          const lijst = ['water', 'stad', 'bos', 'platteland']
-          const n = teller.loop(100)
-          if (n > 0) { st = G.verdien(st, n * G.MUNTEN.lopen); bewaar(); werkMuntBij(); ontmoeting(gebied !== 'onbekend' ? gebied : lijst[Math.floor(Math.random() * lijst.length)]) }
-          werkInfoBij()
-        }))
-        for (const [w, ic] of [['supermarkt', '\u{1F6D2}'], ['drogist', '\u{1F48A}']]) {
-          const t = knop('gmw-test', ic, () => openAutomaat(w)); t.dataset.testAutomaat = w; rij.append(t)
-        }
-        veld.append(rij)
-      }
-      if (winkelHier) {
-        const a = knop('gmw-automaat', (winkelHier.soort === 'drogist' ? '\u{1F48A} ' : '\u{1F6D2} ') + tt('Automaat'), () => openAutomaat(winkelHier.soort))
-        a.dataset.winkel = winkelHier.soort
-        veld.append(a)
-      }
-    }
+    radarDelen(veld)
     if (st.geomon.length > 1) {
       const pijlen = document.createElement('div'); pijlen.className = 'gmw-pijlen'
       const i = st.geomon.findIndex(x => x.id === g.id)
@@ -658,10 +759,7 @@ export function tekenGeomonWidget(c, { uid = '', T = globalThis.T || vul, storag
     const hokKnop = knop(st.vrij ? '' : 'aan', '\u{1F3E0} ' + tt('Verblijf'), () => zet(false)); hokKnop.dataset.modus = 'verblijf'
     const vrijKnop = knop(st.vrij ? 'aan' : '', '\u{1F33F} ' + tt('Vrij'), () => zet(true)); vrijKnop.dataset.modus = 'vrij'
     wissel.append(hokKnop, vrijKnop)
-    const radar = knop('gmw-radar' + (st.radar ? ' aan' : ''), '\u{1F4E1} ' + (st.radar ? tt('Radar aan') : tt('Radar uit')), () => {
-      st = G.zetRadar(st, !st.radar); bewaar(); teken()
-    })
-    radar.title = st.radar ? tt('Elke 100 meter kom je een geomon tegen. Kaart: {bron}', { bron: tt(BRON) }) : tt('Uit: de app gebruikt je locatie niet')
+    const radar = maakRadarKnop()
     const munt = knop('gmw-munt', '\u{1FA99} ' + (st.munten || 0), () => openTas(false)); munt.title = tt('Je munten en je tas')
     onder.append(wissel, munt, radar)
     delen.push(onder)
@@ -676,7 +774,9 @@ export function tekenGeomonWidget(c, { uid = '', T = globalThis.T || vul, storag
   // Eén keer per minuut de meters bijwerken zolang de widget op het scherm staat
   const klok = setInterval(() => {
     if (!doos.isConnected) { clearInterval(klok); stopRadar(); return }
-    st = G.bijwerken(st, nu()); werkMetersBij()
+    const had = Boolean(G.actieve(st))
+    st = G.bijwerken(st, nu())
+    if (had && !G.actieve(st)) { bewaar(); teken() } else werkMetersBij()
   }, 60000)
   return { stand: () => st, ontmoeting }
 }

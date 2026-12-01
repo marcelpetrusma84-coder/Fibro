@@ -10,7 +10,7 @@
 // gebiedOp(kaart, lat, lon) 'water' | 'stad' | 'bos' | 'platteland' | 'onbekend'
 // laadKaart()               één keer ophalen en uitpakken (daarna uit het geheugen); lukt het niet, dan null
 
-export const KAART_ADRES = './assets/geomon/nl-gebieden.bin.gz?v=1'
+export const KAART_ADRES = './assets/geomon/nl-gebieden.bin.gz?v=2'
 export const GEBIEDEN = ['onbekend', 'water', 'stad', 'bos', 'platteland']
 export const BRON = '© OpenStreetMap-bijdragers'
 

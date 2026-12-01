@@ -1,4 +1,4 @@
-// geomon.js (v5, 1 dec 2026, Marcel) - de regels van Geomon: welke geomon er zijn, en hoe je geomon zich voelt.
+// geomon.js (v6, 1 dec 2026, Marcel) - de regels van Geomon: welke geomon er zijn, en hoe je geomon zich voelt.
 //
 // In gewone woorden: je geomon heeft drie meters van 0 tot 100: Buik (eten), Blij en Schoon. Ze zakken langzaam met de
 // tijd. Woont je geomon in zijn verblijf, dan rust hij en zakken ze half zo snel. Laat je hem eruit (tamagotchi-modus),
@@ -11,6 +11,10 @@
 // v4 (fase 4, de automaten): munten (speelgeld, nooit te koop) en een tas. Munten verdien je met lopen, winnen en vangen.
 // In de automaat bij de supermarkt koop je eten, bij de drogist zorgspullen (ITEMS). Voeren kan alleen met eten uit je tas.
 // v5 (fase 5, Geomon Arena): ruilen met een vriend (deelbaar, ruil) en beloning na een oefengevecht (beloon).
+// v6 (1 dec 2026, Marcel): je actieve geomon kan OVERLIJDEN (hij loopt nooit weg). Is zijn buik leeg (leegSinds), dan heb je nog een week
+// (STERF_NA_UREN) om hem eten te geven. Daarna is hij overleden: een leeg hok (actief = ''), hij staat bij st.overleden,
+// en je moet met de radar een nieuwe vangen (of een andere uit je verzameling kiezen). Bij een kerkhof kom je zijn geest
+// tegen (geestVan). De andere geomon in je verzameling kunnen niet overlijden.
 // Geen DOM in dit bestand, zodat de regels in Node te testen zijn (tests/ui/test-geomon.mjs).
 
 export const MAX = 100
@@ -28,6 +32,8 @@ export const ZAKT_PER_UUR = { buik: 6, blij: 4, schoon: 3 }
 export const RUST_FACTOR = 0.5
 export const HERSTEL_PER_UUR = { verblijf: 15, vrij: 8 }
 export const MAX_LEVEL = 50
+export const STERF_NA_UREN = 7 * 24      // een week na een lege buik overlijdt je actieve geomon (Marcel)
+export const MAX_OVERLEDEN = 50
 export const xpNodig = level => 40 + 20 * level        // ervaring om van dit level naar het volgende te gaan
 const MAX_UREN = 24 * 14   // langer weg dan twee weken telt niet extra
 
@@ -85,9 +91,16 @@ export function leesStand(tekst, nu = Date.now()) {
     st.geomon.push({ id: g.id, soort: g.soort, naam: typeof g.naam === 'string' ? g.naam.trim().slice(0, 20) : '',
       buik: perk(g.buik), blij: perk(g.blij), schoon: perk(g.schoon), leven: perk(g.leven),
       level: Math.max(1, Math.min(MAX_LEVEL, Math.floor(getal(g.level, 1)))), xp: Math.max(0, Math.floor(getal(g.xp, 0))),
-      sinds: Math.min(getal(g.sinds, bij), bij), bijgewerkt: bij })
+      sinds: Math.min(getal(g.sinds, bij), bij), bijgewerkt: bij,
+      ...(Number.isFinite(g.leegSinds) ? { leegSinds: Math.min(g.leegSinds, bij) } : {}) })
   }
-  st.actief = st.geomon.some(g => g.id === d.actief) ? d.actief : (st.geomon[0]?.id || '')
+  const overleden = (Array.isArray(d.overleden) ? d.overleden : []).filter(o => o && soort(o.soort) && typeof o.id === 'string' && o.id.length < 60)
+    .slice(-MAX_OVERLEDEN).map(o => ({ id: o.id, soort: o.soort, naam: typeof o.naam === 'string' ? o.naam.slice(0, 20) : '',
+      level: Math.max(1, Math.min(MAX_LEVEL, Math.floor(getal(o.level, 1)))), overleden: Math.min(getal(o.overleden, nu), nu) }))
+  if (overleden.length) st.overleden = overleden
+  if (typeof d.laatsteOverleden === 'string' && overleden.some(o => o.id === d.laatsteOverleden)) st.laatsteOverleden = d.laatsteOverleden
+  // een leeg hok na een overlijden blijft leeg (je kiest zelf een andere, of vangt een nieuwe)
+  st.actief = st.geomon.some(g => g.id === d.actief) ? d.actief : (d.actief === '' && overleden.length ? '' : (st.geomon[0]?.id || ''))
   st.vrij = d.vrij === true && Boolean(st.actief)
   st.radar = d.radar === true
   if (Array.isArray(d.ruilen)) st.ruilen = d.ruilen.filter(x => typeof x === 'string' && x.length < 40).slice(-30)
@@ -108,13 +121,43 @@ export function verval(g, nu = Date.now(), inVerblijf = false) {
   const n = { ...g, bijgewerkt: Math.max(nu, getal(g.bijgewerkt, nu)) }
   for (const [k, per] of Object.entries(ZAKT_PER_UUR)) n[k] = perk(g[k] - per * f * uren)
   n.leven = perk(getal(g.leven, MAX) + (inVerblijf ? HERSTEL_PER_UUR.verblijf : HERSTEL_PER_UUR.vrij) * uren)
+  // wanneer werd de buik leeg? (precies uitgerekend, ook als de app dicht was)
+  const snelheid = ZAKT_PER_UUR.buik * f
+  if (n.buik > 0) delete n.leegSinds
+  else if (!Number.isFinite(g.leegSinds)) {
+    const voor = getal(g.buik, MAX), van = getal(g.bijgewerkt, nu)
+    n.leegSinds = voor > 0 && snelheid > 0 ? Math.min(nu, van + voor / snelheid * 3600000) : Math.min(nu, van)
+  }
   return n
 }
 
+// Na verzorgen of eten: buik weer gevuld = niet meer leeg; buik net op 0 = vanaf nu leeg
+function zetLeeg(g, nu) {
+  if (g.buik > 0) delete g.leegSinds
+  else if (!Number.isFinite(g.leegSinds)) g.leegSinds = nu
+  return g
+}
+export const urenTotOverlijden = (g, nu = Date.now()) =>
+  g && Number.isFinite(g.leegSinds) ? Math.max(0, STERF_NA_UREN - (nu - g.leegSinds) / 3600000) : null
+
 // Werk de hele stand bij tot nu (alleen de actieve geomon kan vrij zijn; de rest woont in het verblijf).
 export function bijwerken(st, nu = Date.now()) {
-  return { ...st, geomon: st.geomon.map(g => verval(g, nu, !(st.vrij && g.id === st.actief))) }
+  const b = { ...st, geomon: st.geomon.map(g => verval(g, nu, !(st.vrij && g.id === st.actief))) }
+  const a = b.geomon.find(g => g.id === b.actief)
+  if (a && Number.isFinite(a.leegSinds) && nu >= a.leegSinds + STERF_NA_UREN * 3600000) {
+    const dood = { id: a.id, soort: a.soort, naam: a.naam || '', level: a.level || 1, overleden: a.leegSinds + STERF_NA_UREN * 3600000 }
+    return { ...b, geomon: b.geomon.filter(g => g.id !== a.id), actief: '', vrij: false,
+      overleden: [...(b.overleden || []), dood].slice(-MAX_OVERLEDEN), laatsteOverleden: a.id }
+  }
+  return b
 }
+
+// De geest van een van je overleden geomon (bij een kerkhof)
+export const geestVan = (st, rnd = Math.random) => {
+  const l = st.overleden || []
+  return l.length ? l[Math.min(l.length - 1, Math.floor(rnd() * l.length))] : null
+}
+export const zagOverlijden = st => { const n = { ...st }; delete n.laatsteOverleden; return n }
 
 // Verzorgen: alleen als je geomon vrij is (in het verblijf kun je hem niet aanraken).
 export function verzorg(st, actie, nu = Date.now()) {
@@ -126,7 +169,7 @@ export function verzorg(st, actie, nu = Date.now()) {
     if (g.id !== b.actief) return g
     const n = { ...g }
     for (const [k, v] of Object.entries(a)) n[k] = perk(g[k] + v)
-    return n
+    return zetLeeg(n, nu)
   }) }
 }
 
@@ -156,7 +199,7 @@ export function vang(st, soortId, nu = Date.now(), rnd = Math.random, { level = 
   const g = { ...nieuweGeomon(soortId, nu, soortId + '-' + nu.toString(36) + Math.floor(rnd() * 1296).toString(36)),
     level: Math.max(1, Math.min(MAX_LEVEL, Math.floor(level) || 1)), leven: perk(leven) }
   if (st.geomon.length >= 200) return st
-  const b = bijwerken(st, nu)
+  const b = zagOverlijden(bijwerken(st, nu))
   return { ...b, geomon: [...b.geomon, g], actief: b.actief || g.id }
 }
 
@@ -204,7 +247,7 @@ export function gebruik(st, id, nu = Date.now()) {
     if (g.id !== b.actief) return g
     const n = { ...g }
     for (const [k, v] of Object.entries(it.doet)) n[k] = perk(getal(g[k], MAX) + v)
-    return n
+    return zetLeeg(n, nu)
   }) }, gelukt: true }
 }
 

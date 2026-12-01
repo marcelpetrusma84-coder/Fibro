@@ -4,7 +4,7 @@
 // kaart niet, dan kies je bij die kaart een ander plaatje. Dan maakt de Studio een kaartpakket (naam.stekkykaarten.json).
 import { SOORTEN, PLATEN, KLEUREN, KLEUR_NAAM, STANDAARD_KLEUR, BREED, HOOG, MAX_NAAM, nodig, kaartNaam, maakKaartPrompt, maakKaartset, valideerKaartset } from './kaartmaker.js?v=2'
 import { knipRooster } from './studio-knippen.js?v=1'
-import { STUDIO_KAARTSETS } from './studio-kaarten.js?v=2'
+import { STUDIO_KAARTSETS } from './studio-kaarten.js?v=3'
 
 const $ = id => document.getElementById(id)
 function el(tag, opties = {}, kinderen = []) {

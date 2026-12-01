@@ -1,0 +1,36 @@
+{
+  "formaat": "stekky-spel",
+  "versie": 1,
+  "id": "geomonarena",
+  "soort": "beurt",
+  "naam": [
+    "Geomon Arena",
+    "Geomon Arena"
+  ],
+  "icoon": "⚔️",
+  "uitleg": [
+    "Laat je geomon vechten tegen die van een vriend, of ruil geomon met elkaar. Ook om te oefenen tegen de computer.",
+    "Let your geomon fight a friend's, or trade geomon with each other. Also to practise against the computer."
+  ],
+  "regels": "Je kiest een geomon uit je verzameling (de widget Geomon). Vechten: om de beurt kiezen jullie tegelijk een aanval; de snelste valt eerst aan. Wie het leven van de ander op 0 krijgt, wint. Het is een oefengevecht: je geomon raakt geen echt leven kwijt. Winnen geeft ervaring en munten. Ruilen: jullie kiezen allebei een geomon, zien wat de ander aanbiedt, en als jullie allebei akkoord zijn, wisselen ze van eigenaar.",
+  "doel": "Het leven van de geomon van de ander op 0 krijgen.",
+  "met": {
+    "spelmenu": true,
+    "vriend": true,
+    "computer": true,
+    "chatbalk": true,
+    "webcam": true,
+    "store": true
+  },
+  "spraak": "knop",
+  "extras": [
+    "uitleg",
+    "opnieuw",
+    "trillen",
+    "score",
+    "geluid",
+    "animaties"
+  ],
+  "titel": "",
+  "bord": "Twee geomon tegenover elkaar, met levensbalken."
+}

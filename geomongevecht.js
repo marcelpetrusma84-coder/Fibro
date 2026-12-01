@@ -1,4 +1,4 @@
-// geomongevecht.js (v1, 1 dec 2026, Marcel) - de regels van een gevecht tussen twee geomon (beurt om beurt).
+// geomongevecht.js (v2, 1 dec 2026, Marcel) - de regels van een gevecht tussen twee geomon (beurt om beurt).
 //
 // In gewone woorden:
 //   - Genezen kan maar 2 keer per gevecht.
@@ -8,6 +8,7 @@
 //   - Vangen lukt beter als de wilde verzwakt is (van 20% bij vol leven tot 90% bijna op). Mislukt het, dan valt hij aan.
 //   - Wilde geomon op 0: verslagen, hij loopt weg en jij krijgt ervaring. Jouw geomon op 0: uitgeput (geen dood).
 //   - Een hongerige, vieze of verdrietige geomon doet 15% minder schade (verzorgen loont).
+// v2 (fase 5, Geomon Arena): speelRonde = twee spelers kiezen allebei een aanval (of geven op); dezelfde regels.
 // Ervaring en levels staan in geomon.js (verdienXp). Geen DOM: te testen in Node (tests/ui/test-geomon-gevecht.mjs).
 // rnd = een functie die een getal van 0 tot 1 geeft (Math.random, of een vaste reeks in de tests).
 
@@ -141,6 +142,27 @@ export function speelBeurt(oud, keuze, rnd = Math.random) {
   const id = gv.mijn.aanvallen.includes(keuze?.id) ? keuze.id : gv.mijn.aanvallen[0]
   if (gv.mijn.snelheid >= gv.wild.snelheid) { mijnBeurt(id); if (!gv.klaar) wildBeurt() }
   else { wildBeurt(); if (!gv.klaar) mijnBeurt(id) }
+  return { gv, gebeurd }
+}
+
+// Twee spelers (Geomon Arena): allebei kiezen ze een aanval, of { soort: 'opgeven' }. 'mijn' = speler 1, 'wild' = speler 2.
+// Even snel: het toeval bepaalt wie eerst gaat. gv.klaar = 'gewonnen' (speler 1 wint) of 'verloren' (speler 2 wint).
+export function speelRonde(oud, keuze1, keuze2, rnd = Math.random) {
+  if (oud.klaar) return { gv: oud, gebeurd: [] }
+  const gv = kopie(oud); gv.beurt++
+  const gebeurd = []
+  if (keuze1?.soort === 'opgeven' || keuze2?.soort === 'opgeven') {
+    const wie = keuze1?.soort === 'opgeven' ? 'mijn' : 'wild'
+    gv.klaar = wie === 'mijn' ? 'verloren' : 'gewonnen'
+    gebeurd.push({ wie, opgeven: true })
+    return { gv, gebeurd }
+  }
+  const id1 = gv.mijn.aanvallen.includes(keuze1?.id) ? keuze1.id : gv.mijn.aanvallen[0]
+  const id2 = gv.wild.aanvallen.includes(keuze2?.id) ? keuze2.id : gv.wild.aanvallen[0]
+  const een = () => { gebeurd.push(doeAanval('mijn', gv, id1, rnd)); if (gv.wild.leven <= 0) { gv.wild.leven = 0; gv.klaar = 'gewonnen' } }
+  const twee = () => { gebeurd.push(doeAanval('wild', gv, id2, rnd)); if (gv.mijn.leven <= 0) { gv.mijn.leven = 0; gv.klaar = 'verloren' } }
+  const eerst = gv.mijn.snelheid > gv.wild.snelheid || (gv.mijn.snelheid === gv.wild.snelheid && rnd() < 0.5)
+  if (eerst) { een(); if (!gv.klaar) twee() } else { twee(); if (!gv.klaar) een() }
   return { gv, gebeurd }
 }
 

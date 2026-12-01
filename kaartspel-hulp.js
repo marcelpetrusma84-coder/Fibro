@@ -601,6 +601,7 @@ const STIJL = `
 .kt-tz .kt-zetel{width:44px;height:44px;font-size:17px}
 .kt-tz.kt-beurt{transform:scale(1.12)}.kt-tz.kt-beurt .kt-zetel{box-shadow:0 0 0 3px #fcd34d,0 0 16px #fcd34dcc}
 .kt-tz.kt-uit{opacity:.38;filter:grayscale(1)}
+.kt-zetel.kt-foto{background:#1a0a2e center/cover no-repeat}
 .kt-tz-naam{font-weight:700;font-size:12px;max-width:100%;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 .kt-tz-info{font-size:11px;opacity:.85;white-space:nowrap;max-width:100%;overflow:hidden;text-overflow:ellipsis}
 .kt-midden{flex:1 1 auto;min-height:0;display:flex;align-items:center;justify-content:center;gap:clamp(18px,7vw,46px);position:relative}
@@ -1452,7 +1453,10 @@ export function maakKaartTafel(container, opties = {}) {
     }
     for (const t of lijst) {
       const z = rij.querySelector('.kt-tz[data-zetel="' + t.zetel + '"]'); if (!z) continue
-      z.querySelector('.kt-zetel span').textContent = t.icoon || String(t.naam || '?').trim().slice(0, 1).toUpperCase()   // icoon: bijvoorbeeld 🤖 voor de computer
+      // 1 dec 2026: plaatje = een portret in het rondje (Poker: de Salonspelers, salonspelers.js); anders icoon of letter
+      const zt = z.querySelector('.kt-zetel'), foto = typeof t.plaatje === 'string' && /^(https?:|\.\/|\/)/.test(t.plaatje) ? t.plaatje : ''
+      zt.classList.toggle('kt-foto', Boolean(foto)); zt.style.backgroundImage = foto ? 'url("' + foto.replace(/["\\]/g, '') + '")' : ''
+      z.querySelector('.kt-zetel span').textContent = foto ? '' : t.icoon || String(t.naam || '?').trim().slice(0, 1).toUpperCase()   // icoon: bijvoorbeeld 🤖 voor de computer
       z.querySelector('.kt-tz-naam').textContent = t.naam || '?'
       z.querySelector('.kt-tz-info').textContent = t.info != null ? t.info : (t.aantal === 1 ? T('1 kaart') : T('{n} kaarten', { n: t.aantal || 0 }))
       z.classList.toggle('kt-beurt', Boolean(t.beurt)); z.classList.toggle('kt-uit', Boolean(t.uit))

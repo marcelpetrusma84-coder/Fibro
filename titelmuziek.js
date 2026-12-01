@@ -270,7 +270,7 @@ export const DEUNTJES = {
 DEUNTJES.schakendrie = DEUNTJES.schaken
 // 1 dec 2026: Poker - Gilded Age: een eigen ragtime op een saloonpiano (zelf gemaakt, vrij te gebruiken). Rechts een
 // huppelende melodie, links de "oempa" (bas op 1 en 3, akkoord op 2 en 4), zachte brushes erbij.
-DEUNTJES.pokertexasholdem = { bpm: 96, stemmen: [
+DEUNTJES.pokertexasholdem = { bestand: './assets/poker/gilded-spades.mp3?v=1', bpm: 96, stemmen: [   // 1 dec 2026: Marcels "Gilded Spades"; de ragtime hieronder is de reserve
     { klank: 'piano', vol: 0.24, stap: 4, noten: 'E5 F5 G5 . C6 . G5 . E5 . G5 - - . . . | E5 . D5 E5 . C5 . . G4 . A4 . C5 . . . | A5 G5 F5 . C5 . F5 . A5 . C6 - - . . . | A5 . G5 A5 . F#5 . . C5 . D#5 . F#5 . . . | G5 . E5 G5 . C6 . . E6 . D6 . C6 . . . | C#6 . A5 C#6 . E6 . . G5 . E5 . C#5 . . . | F#5 . A5 . D6 . C6 . B5 . G5 . F5 . D5 . | C5 . E5 G5 C6 . . . G4 . . . C5 . . .' },
     { klank: 'bas', vol: 0.26, stap: 2, noten: 'C3 . . . G2 . . . | C3 . . . G2 . . . | F2 . . . C3 . . . | F#2 . . . C3 . . . | G2 . . . G2 . . . | A2 . . . E2 . . . | D3 . . . G2 . . . | C3 . . . G2 . C3 .' },
     { klank: 'piano', vol: 0.1, stap: 2, noten: '. . E4 . . . E4 . | . . E4 . . . E4 . | . . A3 . . . A3 . | . . A3 . . . A3 . | . . E4 . . . E4 . | . . C#4 . . . G3 . | . . F#3 . . . F3 . | . . E4 . . . . .' },
@@ -294,6 +294,58 @@ export function speelTitelMuziek(id) {
     uit.gain.exponentialRampToValueAtTime(0.8, a.currentTime + 0.6)
     uit.connect(a.destination)
     hoofd = uit
+    // 1 dec 2026: een deuntje mag een echt muziekbestand hebben (bestand: Poker = Marcels "Gilded Spades"). Dat speelt
+    // in een lus via dezelfde AudioContext (dus ook pas na de eerste tik, en met dezelfde fade). Lukt laden niet (geen
+    // internet), dan de noten hieronder als reserve.
+    if (deuntje.bestand) {
+        let bron = null, gestopt = false, reserve = null
+        laadBestand(a, deuntje.bestand).then(buf => {
+            if (gestopt) return
+            bron = a.createBufferSource(); bron.buffer = buf; bron.loop = true
+            bron.connect(uit); bron.start(Math.max(a.currentTime, 0) + 0.05)
+        }).catch(() => { if (!gestopt) reserve = speelNoten(a, uit, deuntje) })
+        speelt = {
+            id,
+            stop(fade) {
+                gestopt = true
+                if (reserve) reserve.stop()
+                const t = a.currentTime
+                try {
+                    uit.gain.cancelScheduledValues(t)
+                    uit.gain.setValueAtTime(Math.max(uit.gain.value, 0.0001), t)
+                    uit.gain.exponentialRampToValueAtTime(0.0001, t + fade)
+                } catch (e) {}
+                setTimeout(() => { try { bron && bron.stop() } catch (e) {} try { uit.disconnect() } catch (e) {} }, fade * 1000 + 400)
+            }
+        }
+        return true
+    }
+    const noten = speelNoten(a, uit, deuntje)
+    speelt = {
+        id,
+        stop(fade) {
+            noten.stop()
+            const t = a.currentTime
+            try {
+                uit.gain.cancelScheduledValues(t)
+                uit.gain.setValueAtTime(Math.max(uit.gain.value, 0.0001), t)
+                uit.gain.exponentialRampToValueAtTime(0.0001, t + fade)
+            } catch (e) {}
+            setTimeout(() => { try { uit.disconnect() } catch (e) {} }, fade * 1000 + 400)
+        }
+    }
+    return true
+}
+// een muziekbestand één keer laden en ontleden (daarna uit het geheugen)
+const bestanden = new Map()
+function laadBestand(a, adres) {
+    if (!bestanden.has(adres)) bestanden.set(adres, fetch(new URL(adres, import.meta.url).href).then(r => { if (!r.ok) throw new Error('muziek ' + r.status); return r.arrayBuffer() })
+        .then(b => new Promise((ok, nee) => { const p = a.decodeAudioData(b, ok, nee); if (p && p.then) p.then(ok, nee) }))
+        .catch(e => { bestanden.delete(adres); throw e }))
+    return bestanden.get(adres)
+}
+// de noten van een deuntje plannen (de klok); geeft { stop }
+function speelNoten(a, uit, deuntje) {
     const tel = 60 / deuntje.bpm
     const stemmen = deuntje.stemmen.map(s => ({ ...s, reeks: stappen(s.noten), i: 0, tijd: a.currentTime + 0.08, stapDuur: tel / s.stap }))
     const klok = setInterval(() => {
@@ -314,20 +366,7 @@ export function speelTitelMuziek(id) {
             }
         }
     }, 60)
-    speelt = {
-        id,
-        stop(fade) {
-            clearInterval(klok)
-            const t = a.currentTime
-            try {
-                uit.gain.cancelScheduledValues(t)
-                uit.gain.setValueAtTime(Math.max(uit.gain.value, 0.0001), t)
-                uit.gain.exponentialRampToValueAtTime(0.0001, t + fade)
-            } catch (e) {}
-            setTimeout(() => { try { uit.disconnect() } catch (e) {} }, fade * 1000 + 400)
-        }
-    }
-    return true
+    return { stop() { clearInterval(klok) } }
 }
 // v3: een spel laat weten dat het echt begint (na zijn eigen menu): dan stopt de titelmuziek
 if (typeof window !== 'undefined') window.addEventListener('fibro-spel-begint', () => stopTitelMuziek(0.8))

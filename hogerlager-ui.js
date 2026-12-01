@@ -9,7 +9,7 @@
 //  - Twee manieren: als spel (start(), in #spelInhoud van spel.html) en als wachtspelletje in een kleiner vak
 //    (maakHogerLager(host, { casino }), wachtspellen.js).
 import * as R from './hogerlager.js?v=2'
-import { kaartSvg, achterkantSvg, kaartNaam, zetStijl as zetKaartStijl, kaartGeluid, tril } from './kaartspel-hulp.js?v=23'
+import { kaartSvg, achterkantSvg, kaartNaam, zetStijl as zetKaartStijl, kaartGeluid, tril } from './kaartspel-hulp.js?v=24'
 import { INZETTEN, MINIMUM } from './casino.js?v=5'
 import { supabase } from './supabase.js?v=95'
 

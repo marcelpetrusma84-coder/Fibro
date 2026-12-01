@@ -38,7 +38,7 @@ BREEDTE = "m => { const v = document.querySelector('.gmw-meter[data-meter=' + m 
 
 with sync_playwright() as p:
     b = browser(p)
-    ctx = context(b, has_touch=True)
+    ctx = context(b, has_touch=True, permissions=['geolocation'], geolocation={'latitude': 52.0, 'longitude': 5.0, 'accuracy': 10})   # 1 dec 2026: de radar zet echt de GPS aan
     nep_supabase(ctx, supabase)
     inloggen(ctx, S, extra={'fibro_widgets_profiel_' + UID: WIDGETS})
 
@@ -70,10 +70,11 @@ with sync_playwright() as p:
     pg.click('.gmw-radar')
     check(wacht(pg, "() => document.querySelector('.gmw-radar')?.classList.contains('aan') && document.querySelector('.gmw-radar').textContent.includes('Radar aan')", 3000),
           'C: de radar staat aan')
+    pg.goto(BASIS + 'manifest.json')   # eerst weg: bij meteen sluiten raakt Chromium soms de laatste opslag kwijt
     pg.close()
     pg = open_home(ctx, 'C')
     check(wacht(pg, "() => document.querySelector('.gmw')?.dataset.modus === 'vrij' && document.querySelector('.gmw-radar')?.classList.contains('aan')", 15000),
-          'C: na opnieuw openen: nog vrij en radar aan')
+          'C: na opnieuw openen: nog vrij en radar aan (%s)' % pg.evaluate("() => [document.querySelector('.gmw')?.dataset.modus, document.querySelector('.gmw-radar')?.className, document.querySelector('.gmw-melding')?.textContent]"))
     pg.close()
 
     # ── D ── 20 uur later: honger

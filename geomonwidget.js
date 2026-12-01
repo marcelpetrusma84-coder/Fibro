@@ -1,4 +1,4 @@
-// geomonwidget.js (v3, 1 dec 2026, Marcel) - de widget 🥚 Geomon op Home: je geomon woont hier.
+// geomonwidget.js (v4, 1 dec 2026, Marcel) - de widget 🥚 Geomon op Home: je geomon woont hier.
 //
 // In gewone woorden:
 //   - Nog geen geomon? Dan kies je één van drie eieren; daar komt je eerste geomon uit.
@@ -10,14 +10,18 @@
 //   - ⚔️ Vechten (fase 3, geomongevecht.js): je actieve geomon vecht beurt om beurt tegen de wilde; winnen geeft
 //     ervaring en levels. Een verzwakte wilde geomon is makkelijker te vangen. Vierde meter ❤️ Leven: na een gevecht
 //     komt het langzaam terug (in het verblijf het snelst); onder 20% kan hij niet vechten.
+//   - 🪙 Munten en 🎒 tas (fase 4): munten verdien je met lopen, winnen en vangen. Sta je met de radar aan bij een
+//     supermarkt of drogist (geomonwinkels.js), dan verschijnt de automaat: eten of zorgspullen kopen. Voeren gaat met eten
+//     uit je tas. In de testmodus staan er ook knoppen 🛒 en 💊 om een automaat te openen.
 //   - Meer dan één geomon: met ◀ ▶ kies je wie er in de widget woont.
 //   - Testmodus (binnen "lopen"): open Home met ?geomontest=1 (uit: ?geomontest=0); dan staat er een knop 🚶 +100 m.
 // Hij beweegt met een eenvoudige animatie (ademen en wiebelen); met honger, vies of verdrietig beweegt hij trager.
 // Alles staat op dit toestel (geomon.js); persoonlijk, dus alleen op je eigen Home.
-import * as G from './geomon.js?v=3'
+import * as G from './geomon.js?v=4'
 import * as V from './geomongevecht.js?v=1'
 import { laadKaart, gebiedOp, BRON } from './geomongebied.js?v=1'
 import { maakTeller, startRadar } from './geomonradar.js?v=1'
+import { laadWinkels, dichtbij } from './geomonwinkels.js?v=1'
 
 const vul = (s, w) => String(s).replace(/\{(\w+)\}/g, (m, k) => (w && k in w ? w[k] : m))
 const STEM_ICOON = { blij: '\u{1F60A}', honger: '\u{1F37D}️', vies: '\u{1FAE7}', verdrietig: '\u{1F4A7}', gewoon: '' }
@@ -71,7 +75,7 @@ function zetStijl() {
 .gmw-info{position:absolute;right:8px;bottom:8px;z-index:3;padding:3px 8px;border-radius:10px;background:#0e7490e6;color:#fff;font-size:11px;font-weight:700}
 .gmw-pijlen{position:absolute;left:8px;top:8px;z-index:3;display:flex;align-items:center;gap:4px;padding:2px;border-radius:12px;background:#0007;color:#fff;font-size:11px;font-weight:700}
 .gmw-pijlen button{width:28px;height:28px;border:0;border-radius:10px;background:#ffffff22;color:#fff;font:inherit;cursor:pointer}
-.gmw-test{position:absolute;left:50%;top:8px;z-index:3;transform:translateX(-50%);padding:5px 10px;border:2px dashed #fde68a;border-radius:12px;background:#000a;color:#fde68a;font:inherit;font-weight:800;cursor:pointer}
+.gmw-test{padding:5px 10px;border:2px dashed #fde68a;border-radius:12px;background:#000a;color:#fde68a;font:inherit;font-weight:800;cursor:pointer}
 .gmw-melding{position:absolute;left:8px;right:8px;top:42px;z-index:5;padding:8px 10px;border-radius:12px;background:#7f1d1df0;color:#fff;font-size:12px;line-height:1.35}
 .gmo{position:fixed;inset:0;z-index:9500;display:flex;align-items:center;justify-content:center;background:#05010ccc;backdrop-filter:blur(3px);animation:gmo-in .25s ease-out}
 .gmo-kaart{width:min(360px,92vw);padding:16px;border-radius:22px;background:#1a0a2e;border:2px solid #c084fc;box-shadow:0 0 30px #8b3fd188;color:#fff;text-align:center;font-family:inherit}
@@ -90,7 +94,7 @@ function zetStijl() {
 .gmo-scan{position:absolute;inset:0;pointer-events:none;opacity:0;background:repeating-linear-gradient(0deg,#22d3ee55 0 2px,transparent 2px 6px)}
 .gmo-veld.digi .gmo-scan{animation:gmo-scan 1.4s steps(14) forwards}
 .gmo-veld.digi .gmo-mon{animation:gmo-digi 1.4s steps(10) forwards}
-.gmo-tekst{min-height:20px;font-size:14px;font-weight:700;color:#e9d5ff}
+.gmo-tekst{min-height:20px;font-size:14px;font-weight:700;color:#e9d5ff;white-space:pre-line}
 .gmo-knoppen{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-top:10px}
 .gmo-knoppen.een{grid-template-columns:1fr}
 .gmo-knop{min-height:46px;border:0;border-radius:14px;background:#8b3fd1;color:#fff;font:inherit;font-size:15px;font-weight:800;cursor:pointer}
@@ -134,6 +138,32 @@ function zetStijl() {
 @keyframes gmg-valwild{40%{transform:translate(-26px,18px) scale(1.06)}}
 @keyframes gmg-geraakt{0%,100%{transform:none;filter:none}20%{transform:translateX(-8px);filter:brightness(2) sepia(1) saturate(5) hue-rotate(-40deg)}50%{transform:translateX(7px)}75%{transform:translateX(-4px)}}
 @keyframes gmg-op{from{transform:translateY(0);opacity:1}to{transform:translateY(-40px);opacity:0}}
+.gmw-acties.vier{grid-template-columns:repeat(4,minmax(0,1fr));gap:5px}
+.gmw-acties.vier .gmw-knop{font-size:11px;padding:6px 2px}
+.gmw-munt{min-height:38px;padding:0 9px;border:0;border-radius:14px;background:#ffffff14;color:#fde68a;font:inherit;font-weight:800;cursor:pointer;white-space:nowrap;font-variant-numeric:tabular-nums}
+.gmw-testrij{position:absolute;left:50%;top:8px;z-index:3;transform:translateX(-50%);display:flex;gap:4px}
+.gmw-automaat{position:absolute;left:50%;bottom:10px;z-index:4;transform:translateX(-50%);padding:8px 14px;border:2px solid #fde68a;border-radius:14px;background:#8b3fd1;color:#fff;font:inherit;font-weight:900;cursor:pointer;white-space:nowrap;animation:gmw-gloei 1.4s ease-in-out infinite}
+@keyframes gmw-gloei{0%,100%{box-shadow:0 0 6px #fde68a88}50%{box-shadow:0 0 18px #fde68a}}
+.gma-kaart{width:min(360px,92vw);padding:14px;border-radius:24px;background:linear-gradient(#e9e4f5,#c9c1de);border:4px solid #6b5a8e;box-shadow:0 0 30px #22d3ee66,inset 0 0 0 3px #fff8;color:#1a0a2e;text-align:center;font-family:inherit}
+.gma-kop{margin:0 auto 8px;padding:8px 10px;border-radius:14px;background:#0f172a;border:2px solid #22d3ee;color:#a5f3fc;font-size:17px;font-weight:900;letter-spacing:.04em;text-shadow:0 0 8px #22d3ee}
+.gma-tegoed{display:inline-block;margin-bottom:8px;padding:4px 12px;border-radius:12px;background:#1a0a2e;color:#fde68a;font-weight:900;font-size:13px}
+.gma-vakken{display:grid;grid-template-columns:1fr 1fr;gap:8px;padding:8px;border-radius:16px;background:#ffffffaa;box-shadow:inset 0 2px 8px #0003}
+.gma-vak{position:relative;display:flex;flex-direction:column;align-items:center;gap:2px;padding:8px 4px;border-radius:12px;background:#fff;border:1px solid #c4b5fd}
+.gma-icoon{font-size:30px;line-height:1.1}
+.gma-icoon.val{animation:gma-val .6s ease-in}
+.gma-naam{font-size:12px;font-weight:800}
+.gma-doet{font-size:11px;opacity:.75}
+.gma-tas{font-size:10px;opacity:.6}
+.gma-koop{margin-top:3px;min-height:34px;width:100%;border:0;border-radius:10px;background:#8b3fd1;color:#fff;font:inherit;font-weight:900;cursor:pointer}
+.gma-koop:disabled{background:#9ca3af;cursor:default}
+.gma-tekst{min-height:20px;margin-top:8px;font-size:13px;font-weight:800;color:#4c1d95}
+.gma-sluit{margin-top:8px;width:100%;min-height:42px;border:0;border-radius:14px;background:#1a0a2e;color:#fff;font:inherit;font-weight:800;cursor:pointer}
+@keyframes gma-val{0%{transform:none}40%{transform:translateY(-6px) scale(1.15)}100%{transform:translateY(40px) scale(.6);opacity:0}}
+.gmt-lijst{display:flex;flex-direction:column;gap:6px;margin:10px 0}
+.gmt-item{display:grid;grid-template-columns:36px 1fr auto;align-items:center;gap:8px;min-height:48px;padding:6px 10px;border:0;border-radius:14px;background:#ffffff14;color:#fff;font:inherit;text-align:left;cursor:pointer}
+.gmt-item .gma-icoon{font-size:26px}
+.gmt-aantal{font-weight:900;color:#fde68a}
+.gmt-leeg{margin:14px 0;line-height:1.5;opacity:.85}
 @keyframes gmo-in{from{opacity:0}to{opacity:1}}
 @keyframes gmo-schud{0%,100%{transform:rotate(0)}25%{transform:rotate(-9deg) scale(.95)}50%{transform:rotate(9deg) scale(.95)}75%{transform:rotate(-5deg)}}
 @keyframes gmo-weg{to{transform:translateX(140%) rotate(18deg);opacity:0}}
@@ -167,10 +197,10 @@ export function tekenGeomonWidget(c, { uid = '', T = globalThis.T || vul, storag
   })()
 
   // ---- de radar: alleen met de radar aan, alleen zolang de widget op het scherm staat ----
-  let kaart = null, gebied = 'onbekend', stopGps = null, infoEl = null
+  let kaart = null, gebied = 'onbekend', stopGps = null, infoEl = null, winkels = null, winkelHier = null
   const teller = maakTeller()
   const werkInfoBij = () => { if (infoEl) infoEl.textContent = (GEBIED_ICOON[gebied] || '') + ' ' + tt('nog {m} m', { m: teller.totTot() }) }
-  const stopRadar = () => { if (stopGps) { stopGps(); stopGps = null } }
+  const stopRadar = () => { if (stopGps) { stopGps(); stopGps = null } winkelHier = null }
   function meld(tekst) {
     const veld = doos.querySelector('.gmw-veld'); if (!veld) return
     const m = document.createElement('div'); m.className = 'gmw-melding'; m.textContent = tekst
@@ -180,12 +210,19 @@ export function tekenGeomonWidget(c, { uid = '', T = globalThis.T || vul, storag
     if (!st.radar || !doos.isConnected) { stopRadar(); return }
     if (stopGps) return
     laadKaart().then(k => { kaart = k })
+    laadWinkels().then(w => { winkels = w })
     stopGps = startRadar(p => {
       if (!doos.isConnected || !st.radar) { stopRadar(); return }
       gebied = gebiedOp(kaart, p.lat, p.lon)
+      const w = dichtbij(winkels, p.lat, p.lon, winkelHier ? 60 : undefined)   // 60 m: niet steeds aan/uit op de grens
+      if ((w?.soort || null) !== (winkelHier?.soort || null)) {
+        winkelHier = w
+        if (w) trilNu([60, 40, 60])
+        teken()
+      }
       const n = teller.punt(p)
       werkInfoBij()
-      if (n > 0) ontmoeting(gebied)
+      if (n > 0) { st = G.verdien(st, n * G.MUNTEN.lopen); bewaar(); werkMuntBij(); ontmoeting(gebied) }
     }, fout => {
       if (fout !== 'geweigerd' && fout !== 'geen-gps') return     // even geen signaal: gewoon doorgaan
       stopRadar(); st = G.zetRadar(st, false); bewaar(); teken()
@@ -251,9 +288,9 @@ export function tekenGeomonWidget(c, { uid = '', T = globalThis.T || vul, storag
           tekst.textContent = tt('Digitaliseren...')
           setTimeout(() => { mon.src = s.plaatje; mon.classList.remove('wild') }, 700)
           setTimeout(() => {
-            st = G.vang(st, s.id, nu(), Math.random, { level: wl }); bewaar()
+            st = G.verdien(G.vang(st, s.id, nu(), Math.random, { level: wl }), G.MUNTEN.vangen); bewaar()
             laag.dataset.uitslag = 'gevangen'
-            tekst.textContent = tt('Gevangen! {naam} woont nu in je verblijf.', { naam })
+            tekst.textContent = tt('Gevangen! {naam} woont nu in je verblijf.', { naam }) + '\n' + tt('+{n} munten', { n: G.MUNTEN.vangen })
             eenKnop('✔ ' + tt('Mooi!'), sluit)
           }, 1450)
         } else if (over > 0) {
@@ -370,6 +407,8 @@ export function tekenGeomonWidget(c, { uid = '', T = globalThis.T || vul, storag
       const res = G.naGevecht(st, ik.id, { leven: V.levenProcent(gv.mijn), xp, verloren: klaar === 'verloren' }, nu())
       st = res.st
       if (klaar === 'gevangen') st = G.vang(st, s.id, nu(), Math.random, { level: gv.wild.level, leven: V.levenProcent(gv.wild) })
+      const munten = klaar === 'gewonnen' ? G.MUNTEN.winnen(gv.wild.level) : klaar === 'gevangen' ? G.MUNTEN.vangen : 0
+      st = G.verdien(st, munten)
       bewaar()
       laag.dataset.uitslag = klaar
       const regels = []
@@ -377,7 +416,7 @@ export function tekenGeomonWidget(c, { uid = '', T = globalThis.T || vul, storag
       else if (klaar === 'verloren') { regels.push(tt('{naam} is uitgeput. Laat hem uitrusten in zijn verblijf.', { naam: naamM })); imgM.classList.add('op'); klank('straf') }
       else if (klaar === 'gevangen') { regels.push(tt('Gevangen! {naam} woont nu in je verblijf.', { naam: naamW })); klank('win') }
       else regels.push(tt('Je bent gevlucht.'))
-      if (xp) regels.push(tt('+{n} ervaring', { n: xp }))
+      if (xp) regels.push(tt('+{n} ervaring', { n: xp }) + (munten ? '  \u00B7  ' + tt('+{n} munten', { n: munten }) : ''))
       if (res.omhoog) { regels.push('⬆️ ' + tt('{naam} is nu level {n}!', { naam: naamM, n: G.actieve(st).level })); setTimeout(() => klank('speciaal'), 600) }
       tekst.textContent = regels.join('\n')
       const klaarB = knopEl('gmg-knop', '✔ ' + tt('Klaar'), 'klaar'); klaarB.onclick = sluit
@@ -418,6 +457,100 @@ export function tekenGeomonWidget(c, { uid = '', T = globalThis.T || vul, storag
     doos.replaceChildren(k)
   }
 
+  // ---- de tas en de automaten (fase 4) ----
+  const itemNaam = id => (isEn() ? G.ITEMS[id].naamEn : G.ITEMS[id].naam)
+  const METER_ICOON = { leven: '❤️', buik: '\u{1F356}', blij: '\u{1F49C}', schoon: '✨' }
+  const doetTekst = id => Object.entries(G.ITEMS[id].doet).map(([k, v]) => (v > 0 ? '+' : '') + v + ' ' + METER_ICOON[k]).join('  ')
+  const werkMuntBij = () => { const m = doos.querySelector('.gmw-munt'); if (m) m.textContent = '\u{1FA99} ' + (st.munten || 0) }
+
+  function openTas(alleenEten = false) {
+    if (open && open.isConnected) return
+    const laag = el('div', 'gmo'); laag.dataset.scherm = 'tas'
+    const kaartEl = el('div', 'gmo-kaart')
+    const titel = el('div', 'gmo-titel'); titel.textContent = alleenEten ? '\u{1F34E} ' + tt('Wat geef je te eten?') : '\u{1F392} ' + tt('Je tas')
+    const sub = el('div', 'gmo-gebied'); sub.textContent = '\u{1FA99} ' + tt('{n} munten', { n: st.munten || 0 })
+    const lijst = el('div', 'gmt-lijst')
+    const sluit = () => { laag.remove(); open = null }
+    const ids = Object.keys(G.ITEMS).filter(id => (st.tas?.[id] || 0) > 0 && (!alleenEten || G.isEten(id)))
+    if (!ids.length) {
+      const leeg = el('div', 'gmt-leeg')
+      leeg.textContent = alleenEten ? tt('Geen eten in je tas. Loop met de radar aan naar een supermarkt: daar staat een automaat.')
+        : tt('Je tas is leeg. Bij een supermarkt koop je eten, bij een drogist spullen om je geomon te verzorgen.')
+      lijst.append(leeg)
+    }
+    for (const id of ids) {
+      const b = el('button', 'gmt-item'); b.type = 'button'; b.dataset.item = id
+      const ic = el('span', 'gma-icoon'); ic.textContent = G.ITEMS[id].icoon
+      const t = el('span')
+      const n1 = el('div', 'gma-naam'); n1.textContent = itemNaam(id)
+      const n2 = el('div', 'gma-doet'); n2.textContent = doetTekst(id)
+      t.append(n1, n2)
+      const aantal = el('span', 'gmt-aantal'); aantal.textContent = '×' + st.tas[id]
+      b.append(ic, t, aantal)
+      b.disabled = !st.vrij
+      b.onclick = () => {
+        const r = G.gebruik(st, id, nu())
+        if (!r.gelukt) return
+        st = r.st; bewaar(); sluit(); teken()
+        const sp = doos.querySelector('.gmw-sprong'), vd = doos.querySelector('.gmw-veld')
+        if (sp) hop(sp)
+        if (vd) zweef(vd, G.ITEMS[id].icoon)
+        klank('pop')
+      }
+      lijst.append(b)
+    }
+    if (ids.length && !st.vrij) { const m = el('div', 'gmt-leeg'); m.textContent = tt('Laat je geomon eerst vrij (\u{1F33F} Vrij) om hem iets te geven.'); lijst.append(m) }
+    const dicht = knopEl('gmo-knop rustig', tt('Sluiten'), 'sluit'); dicht.onclick = sluit
+    kaartEl.append(titel, sub, lijst, dicht)
+    laag.append(kaartEl); laag.onclick = e => { e.stopPropagation(); if (e.target === laag) sluit() }
+    document.body.append(laag); open = laag
+  }
+
+  function openAutomaat(winkel) {
+    if (open && open.isConnected) return
+    const laag = el('div', 'gmo'); laag.dataset.scherm = 'automaat'; laag.dataset.winkel = winkel
+    const kaartEl = el('div', 'gma-kaart')
+    const kop = el('div', 'gma-kop'); kop.textContent = winkel === 'drogist' ? '\u{1F48A} ' + tt('Geo-zorg automaat') : '\u{1F6D2} ' + tt('Eten-automaat')
+    const tegoed = el('div', 'gma-tegoed')
+    const vakken = el('div', 'gma-vakken')
+    const tekst = el('div', 'gma-tekst')
+    const sluit = () => { laag.remove(); open = null; teken() }
+    const vakEls = []
+    const werkBij = () => {
+      tegoed.textContent = tt('Tegoed: {n} munten', { n: st.munten || 0 })
+      for (const v of vakEls) {
+        const it = G.ITEMS[v.id]
+        v.koop.disabled = (st.munten || 0) < it.prijs || (st.tas?.[v.id] || 0) >= G.MAX_IN_TAS
+        v.tas.textContent = tt('In je tas: {n}', { n: st.tas?.[v.id] || 0 })
+      }
+    }
+    for (const id of G.itemsVan(winkel)) {
+      const it = G.ITEMS[id]
+      const vak = el('div', 'gma-vak'); vak.dataset.item = id
+      const ic = el('div', 'gma-icoon'); ic.textContent = it.icoon
+      const nm = el('div', 'gma-naam'); nm.textContent = itemNaam(id)
+      const dt = el('div', 'gma-doet'); dt.textContent = doetTekst(id)
+      const ts = el('div', 'gma-tas')
+      const kb = knopEl('gma-koop', '\u{1FA99} ' + it.prijs, 'koop')
+      kb.onclick = () => {
+        const r = G.koop(st, id)
+        if (!r.gelukt) { tekst.textContent = r.reden === 'te-duur' ? tt('Niet genoeg munten.') : tt('Je tas zit vol.'); klank('nee'); return }
+        st = r.st; bewaar()
+        anim(ic, 'val'); klank('pop'); trilNu(20)
+        tekst.textContent = tt('{naam} zit in je tas.', { naam: itemNaam(id) })
+        werkBij()
+      }
+      vak.append(ic, nm, dt, ts, kb)
+      vakken.append(vak)
+      vakEls.push({ id, koop: kb, tas: ts })
+    }
+    const dicht = knopEl('gma-sluit', tt('Sluiten'), 'sluit'); dicht.onclick = sluit
+    kaartEl.append(kop, tegoed, vakken, tekst, dicht)
+    laag.append(kaartEl); laag.onclick = e => e.stopPropagation()
+    document.body.append(laag); open = laag
+    werkBij()
+  }
+
   let meterEls = null, monEl = null, stemEl = null
   function werkMetersBij() {
     const g = G.actieve(st)
@@ -455,11 +588,22 @@ export function tekenGeomonWidget(c, { uid = '', T = globalThis.T || vul, storag
     if (st.radar) {
       infoEl = document.createElement('div'); infoEl.className = 'gmw-info'; veld.append(infoEl)
       if (testmodus) {
-        veld.append(knop('gmw-test', '\u{1F6B6} +100 m', () => {
+        const rij = document.createElement('div'); rij.className = 'gmw-testrij'
+        rij.append(knop('gmw-test', '\u{1F6B6} +100 m', () => {
           const lijst = ['water', 'stad', 'bos', 'platteland']
-          if (teller.loop(100) > 0) ontmoeting(gebied !== 'onbekend' ? gebied : lijst[Math.floor(Math.random() * lijst.length)])
+          const n = teller.loop(100)
+          if (n > 0) { st = G.verdien(st, n * G.MUNTEN.lopen); bewaar(); werkMuntBij(); ontmoeting(gebied !== 'onbekend' ? gebied : lijst[Math.floor(Math.random() * lijst.length)]) }
           werkInfoBij()
         }))
+        for (const [w, ic] of [['supermarkt', '\u{1F6D2}'], ['drogist', '\u{1F48A}']]) {
+          const t = knop('gmw-test', ic, () => openAutomaat(w)); t.dataset.testAutomaat = w; rij.append(t)
+        }
+        veld.append(rij)
+      }
+      if (winkelHier) {
+        const a = knop('gmw-automaat', (winkelHier.soort === 'drogist' ? '\u{1F48A} ' : '\u{1F6D2} ') + tt('Automaat'), () => openAutomaat(winkelHier.soort))
+        a.dataset.winkel = winkelHier.soort
+        veld.append(a)
       }
     }
     if (st.geomon.length > 1) {
@@ -491,9 +635,11 @@ export function tekenGeomonWidget(c, { uid = '', T = globalThis.T || vul, storag
 
     const delen = [veld, meters]
     if (st.vrij) {
-      const acties = document.createElement('div'); acties.className = 'gmw-acties'
-      for (const [actie, naam] of [['voeren', 'Voeren'], ['borstelen', 'Borstelen'], ['spelen', 'Spelen']]) {
-        const b = knop('gmw-knop', ACTIE_ICOON[actie] + ' ' + tt(naam), () => {
+      const acties = document.createElement('div'); acties.className = 'gmw-acties vier'
+      for (const [actie, naam] of [['voeren', 'Voeren'], ['borstelen', 'Borstelen'], ['spelen', 'Spelen'], ['tas', 'Tas']]) {
+        const b = knop('gmw-knop', (ACTIE_ICOON[actie] || '\u{1F392}') + ' ' + tt(naam), () => {
+          if (actie === 'voeren') return openTas(true)        // voeren = eten uit je tas (fase 4)
+          if (actie === 'tas') return openTas(false)
           st = G.verzorg(st, actie, nu()); bewaar()
           hop(sprong); zweef(veld, ZWEEF[actie]); werkMetersBij()
         })
@@ -513,7 +659,8 @@ export function tekenGeomonWidget(c, { uid = '', T = globalThis.T || vul, storag
       st = G.zetRadar(st, !st.radar); bewaar(); teken()
     })
     radar.title = st.radar ? tt('Elke 100 meter kom je een geomon tegen. Kaart: {bron}', { bron: tt(BRON) }) : tt('Uit: de app gebruikt je locatie niet')
-    onder.append(wissel, radar)
+    const munt = knop('gmw-munt', '\u{1FA99} ' + (st.munten || 0), () => openTas(false)); munt.title = tt('Je munten en je tas')
+    onder.append(wissel, munt, radar)
     delen.push(onder)
     doos.replaceChildren(...delen)
     werkMetersBij()

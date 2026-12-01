@@ -30,9 +30,12 @@ assert.equal(G.stemming(b), 'honger')
 b = G.actieve(G.bijwerken(st, T0 - 5 * UUR)); assert.equal(b.buik, 80)
 
 // verzorgen: in het verblijf gebeurt er niets, vrij wel; nooit boven 100
-assert.equal(G.actieve(G.verzorg(st, 'voeren', T0)).buik, 80)
-let v = G.verzorg(vrij, 'voeren', T0)
-assert.equal(G.actieve(v).buik, 100)
+// voeren gaat met eten uit je tas (1 dec 2026, fase 4): je begint met 3 appels
+assert.equal(G.gebruik(st, 'appel', T0).gelukt, false, 'in het verblijf niet')
+assert.equal(G.actieve(G.verzorg(st, 'borstelen', T0)).schoon, 80, 'in het verblijf gebeurt er niets')
+let v = G.gebruik(vrij, 'appel', T0).st
+assert.equal(G.actieve(v).buik, 100); assert.equal(v.tas.appel, 2)
+assert.throws(() => G.verzorg(vrij, 'voeren', T0), 'voeren is geen gratis verzorging meer')
 v = G.verzorg(v, 'spelen', T0)
 assert.equal(G.actieve(v).blij, 100); assert.equal(G.actieve(v).buik, 95); assert.equal(G.actieve(v).schoon, 75)
 v = G.verzorg(v, 'borstelen', T0)

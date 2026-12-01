@@ -1,0 +1,50 @@
+<!doctype html>
+<html lang="nl" data-icoonthema="modern">
+<head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><base href="../../"><title>Stekky · chatvervaging testen</title>
+<link rel="stylesheet" href="icoonthema.css?v=2"><link rel="stylesheet" href="chat-privacy.css?v=4"><link rel="stylesheet" href="chat-screenshot-verzoek.css?v=1"><script src="icoonthema.js?v=4"></script>
+<style>
+*{box-sizing:border-box}html{background:#100c20}body{margin:0 auto;width:100%;max-width:480px;height:100dvh;display:flex;flex-direction:column;background:radial-gradient(ellipse at 10% 12%,#30275a,transparent 65%),#1a0a2e;color:#f3e8ff;font:15px system-ui;--accent:#c084fc}.demo{padding:10px 12px;border-bottom:1px solid #ffffff25;background:#0f1122;display:flex;gap:8px;align-items:center;flex-wrap:wrap;font-size:12px}.demo strong{margin-right:auto}.demo select,.demo button{min-height:32px;border:1px solid #ffffff40;border-radius:8px;background:#25223b;color:white;padding:5px 8px}.top-bar{display:flex;align-items:center;gap:10px;padding:12px;background:#141022b8;min-height:65px;flex-shrink:0}.back-btn{border:1px solid #d5bcf6;background:#c9a1f2;color:#211038;border-radius:10px;min-height:38px}.chat-av{width:36px;height:36px;display:grid;place-items:center;border-radius:50%;background:#c084fc55}.chat-info{flex:1;min-width:0}.chat-name{font-weight:700}.chat-status{font-size:12px;margin-top:3px;color:#cad3e2}.messages{flex:1;min-height:0;display:flex;flex-direction:column;gap:12px;overflow:auto;padding:16px 14px 20px}.msg-row{display:flex;gap:8px}.msg-row.out{justify-content:flex-end}.bubble{max-width:83%;border:1px solid #ffffff20;background:#343449;border-radius:16px;padding:10px 13px;line-height:1.45;box-shadow:0 6px 12px #0004}.out .bubble{background:#6d40a5}.bubble-time{display:block;color:#dbd2e8;font-size:10px;text-align:right;margin-top:5px}.input-wrap{flex-shrink:0;background:#171023;border-top:1px solid #ffffff28}.emoji-toggle-row{display:flex;padding-top:7px}.emoji-toggle,.buzz-btn{width:44px;height:44px;display:grid;place-items:center;background:transparent;color:#fff;border:1px solid transparent;border-radius:13px;cursor:pointer;padding:0}.buzz-btn{color:#facc15}.input-area{padding:8px 12px 12px;display:flex;gap:8px}.msg-input{width:100%;min-width:0;flex:1;background:#ffffff0b;border:1px solid #ffffff30;color:#fff;border-radius:18px;padding:10px 12px;font:inherit}.send{border:0;border-radius:50%;width:40px;height:40px;flex:none;background:#c084fc;color:#20102c;font-size:18px}.note{font-size:10px;color:#c0b5d4;padding:0 12px 6px}
+</style></head>
+<body>
+<div class="demo"><strong>VOORBEELD · verzonnen berichten</strong><select id="demoThema" aria-label="Icoonthema"><option value="modern">Modern</option><option value="nostalgia">Nostalgia</option></select><select id="demoVriend" aria-label="Gesprek"><option value="ankie">Ankie</option><option value="tommy">Tommy</option></select><button id="demoNieuw">Nieuw bericht</button><button id="demoScreenshotVriend" aria-pressed="false">Verzoek van Ankie</button></div>
+<header class="top-bar"><button class="back-btn">← terug</button><div class="chat-av" id="chatAv">🌷</div><div class="chat-info"><div class="chat-name" id="chatNaam">Ankie</div><div class="chat-status" id="chatStatus">Online</div></div><span>☎</span></header>
+<div class="messages" id="messages"></div>
+<div class="input-wrap"><div id="demoActies"></div><form class="input-area"><input class="msg-input" id="msgInput" placeholder="Stuur een bericht..." aria-label="Stuur een bericht..."><button class="send" aria-label="Versturen">➤</button></form><div class="note">Oog naast Buzz: 1 berichten · 2 glas · 3 laatste zichtbaar · 4 subtiel · 5 uit</div></div>
+<script type="module">
+import { maakChatPrivacy } from './chat-privacy.js?v=6'
+import { maakScreenshotVerzoek, maakScreenshotVerzoekUI } from './chat-screenshot-verzoek.js?v=1'
+const source=await (await fetch('./chat.html')).text()
+const parsed=new DOMParser().parseFromString(source,'text/html')
+const markup=parsed.querySelector('.emoji-toggle-row')
+document.body.appendChild(parsed.querySelector('#screenshotVerzoekDialoog'))
+document.querySelector('.top-bar').after(parsed.querySelector('#screenshotVerzoekMelding'))
+for(const b of markup.querySelectorAll('button'))b.removeAttribute('onclick')
+document.getElementById('demoActies').appendChild(markup)
+window.FibroIcoonthema.toon()
+const berichten=document.getElementById('messages'), input=document.getElementById('msgInput')
+const privacy=maakChatPrivacy({knop:document.getElementById('chatPrivacyKnop'),berichten,kop:document.querySelector('.top-bar'),naam:document.getElementById('chatNaam'),avatar:document.getElementById('chatAv'),status:document.getElementById('chatStatus'),invoer:document.querySelector('.input-wrap')})
+window.previewPrivacy=privacy
+// Uitsluitend dit voorbeeld: twee verzonnen deelnemers, zonder server of echte berichten.
+const ontvangers=new Map()
+function transport(ik,ander){return {stuurNaar:async(van,event,data)=>{
+ if(van!==ander||!ontvangers.has(ander))return 'niet-open'
+ queueMicrotask(()=>ontvangers.get(ander)?.(data,ik));return 'ok'
+},opBericht:(event,fn)=>{ontvangers.set(ik,fn);return()=>ontvangers.delete(ik)}}}
+const tegenpartij=maakScreenshotVerzoek(transport('ankie','ik'))
+const screenshot=maakScreenshotVerzoekUI({...transport('ik','ankie'),knop:document.getElementById('screenshotVerzoekKnop'),melding:document.getElementById('screenshotVerzoekMelding'),dialoog:document.getElementById('screenshotVerzoekDialoog'),schakelaar:document.getElementById('screenshotVerzoekToggle'),status:document.getElementById('screenshotVerzoekStatus'),sluiten:document.getElementById('screenshotVerzoekSluit')})
+tegenpartij.kiesGesprek('ik')
+window.previewScreenshot=screenshot
+document.getElementById('demoScreenshotVriend').onclick=e=>{const aan=!tegenpartij.info().eigen;tegenpartij.zet(aan);e.currentTarget.setAttribute('aria-pressed',String(aan))}
+const histories={ankie:['Zullen we straks een potje Koningsjacht spelen?','Ja, lijkt me leuk! Ben rond acht uur thuis.','Prima, dan kiezen we Samen.','Ik heb die nieuwe tafel ook al gezien 😊','Dit is het laatste bestaande bericht.'],tommy:['Hoi! Heb je straks even tijd?','Zeker, stuur maar een berichtje.']}
+let current='ankie',sequence=0
+function render(){privacy.kiesGesprek(current);screenshot.kiesGesprek(current);berichten.replaceChildren();histories[current].forEach((text,i)=>add(text,i%2===1,current+'-'+i));document.getElementById('chatNaam').textContent=current==='ankie'?'Ankie':'Tommy';privacy.gesprekGereed(current);berichten.scrollTop=berichten.scrollHeight}
+function add(text,own=false,id=current+'-nieuw-'+(++sequence)){const r=document.createElement('div');r.className='msg-row'+(own?' out':'');r.dataset.mid=id;const b=document.createElement('div');b.className='bubble';const inhoud=document.createElement('span');inhoud.className='bubble-content';inhoud.textContent=text;b.appendChild(inhoud);const time=document.createElement('span');time.className='bubble-time';time.textContent='20:'+String(5+sequence).padStart(2,'0');b.appendChild(time);r.appendChild(b);berichten.appendChild(r)}
+document.getElementById('demoNieuw').onclick=()=>{add('Nieuw ontvangen bericht '+(sequence+1)+': tik op dit bericht om het te lezen.');berichten.scrollTop=berichten.scrollHeight}
+document.getElementById('demoThema').onchange=e=>window.FibroIcoonthema.kies(e.target.value)
+document.getElementById('demoVriend').onchange=e=>{current=e.target.value;render()}
+document.querySelector('form').onsubmit=e=>{e.preventDefault();if(input.value.trim()){add(input.value.trim(),true);input.value='';berichten.scrollTop=berichten.scrollHeight}}
+render()
+// Alleen dit voorbeeld: rechtstreeks een van de vier standen bekijken.
+const startStand=Number(new URL(location.href).searchParams.get('stand'))
+if(Number.isInteger(startStand)&&startStand>=1&&startStand<=4)for(let i=0;i<startStand;i++)privacy.wissel()
+</script></body></html>

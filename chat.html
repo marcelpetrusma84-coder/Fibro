@@ -15,7 +15,7 @@
 <script src="huisregel.js?v=2"></script>
 <script src="foutmelder.js?v=4"></script>
 <script src="balk-vast.js?v=1"></script>
-<script src="taal.js?v=167"></script>
+<script src="taal.js?v=170"></script>
 <script src="appslot.js?v=3"></script>
 <script src="verbinding.js?v=3"></script>
 <script src="controller.js?v=2"></script>
@@ -57,11 +57,6 @@ body { background:var(--bg); background-attachment:fixed; background-size:cover;
 .chat-status:empty { display:none; }
 #sleutelKnop[hidden] { display:none !important; } #sleutelKnop { display:flex; }
 .lock-btn { font-size:14px; padding:4px 10px; border-radius:20px; border:0.5px solid var(--border); background:none; color:var(--muted); cursor:pointer; font-family:'DM Sans',sans-serif; }
-.screenshot-banner { background:rgba(192,132,252,0.12); border-bottom:0.5px solid rgba(192,132,252,0.25); padding:7px 14px; font-size:14px; color:var(--accent2); display:none; align-items:center; gap:8px; }
-.screenshot-banner.show { display:flex; }
-.banner-timer { margin-left:auto; font-weight:500; color:var(--accent); }
-.privacy-bar { background:rgba(248,113,113,0.08); border-bottom:0.5px solid rgba(248,113,113,0.2); padding:6px 14px; font-size:15px; color:#f87171; display:none; align-items:center; gap:6px; }
-.privacy-bar.show { display:flex; }
 .vriend-selectie { flex:1; min-height:0; overflow-y:auto; -webkit-overflow-scrolling:touch; padding:16px 16px calc(96px + env(safe-area-inset-bottom,0px)); } /* v130: veel vrienden: scrollen, en de laatste niet onder het menu */
 .vriend-selectie h3, .vriend-selectie .vs-kop { font-family:'Playfair Display',serif; font-style:italic; font-size:16px; color:var(--accent); margin-bottom:14px; }
 .vriend-item { display:flex; align-items:center; gap:12px; padding:12px; border:0.5px solid var(--border); border-radius:var(--blok-hoek,12px); margin-bottom:8px; cursor:pointer; background:var(--blok-kleur,var(--card)); transform:var(--blok-kantel,none); box-shadow:var(--blok-schaduw,none); transition:border-color 0.2s; } /* v130: blokstijl zoals de rest van de app */
@@ -286,7 +281,9 @@ button,.send-btn,.back-btn,.lock-btn,.modal-btn { min-height:44px; min-width:44p
 <link rel="stylesheet" href="chess-layout.css?v=3">
 <link rel="stylesheet" href="app-depth.css?v=2">
 <link rel="stylesheet" href="icoonthema.css?v=2">
-<script src="icoonthema.js?v=2"></script>
+<link rel="stylesheet" href="chat-privacy.css?v=4">
+<link rel="stylesheet" href="chat-screenshot-verzoek.css?v=1">
+<script src="icoonthema.js?v=4"></script>
 <link rel="stylesheet" href="chat-onlinegolf.css?v=1">
 </head>
 <body data-fibro-page="chat">
@@ -323,12 +320,6 @@ window.veiligeUrl = function(v){
 <main style="display:contents"><h1 style="position:absolute;width:1px;height:1px;margin:-1px;padding:0;overflow:hidden;clip:rect(0 0 0 0);white-space:nowrap;border:0">Stekky – Chat</h1>
 
 
-<div class="screenshot-banner" id="screenshotBanner" data-t>
-  📸 Screenshots toegestaan voor <span class="banner-timer" id="bannerTimer">20:00</span>
-  <span style="cursor:pointer;color:var(--muted)" onclick="revokeScreenshot()">✕</span>
-</div>
-<div class="privacy-bar" id="privacyBar" data-t>⚠ Screenshot poging gedetecteerd — zonder toestemming</div>
-
 <div id="vriendenSelectie" class="vriend-selectie">
   <div style="display:flex;align-items:center;justify-content:space-between;gap:10px;margin-bottom:14px">
     <h2 class="vs-kop" style="margin-bottom:0" data-t>Met wie wil je chatten?</h2>
@@ -339,6 +330,7 @@ window.veiligeUrl = function(v){
 </div>
 
 <div id="chatScherm" style="display:none; flex:1; min-height:0; flex-direction:column; overflow:hidden;">
+  <aside id="screenshotVerzoekMelding" role="status" hidden><strong data-t>Geen screenshots — privacyverzoek</strong><span data-t>Je gesprekspartner vraagt om geen screenshots te maken. Dit wordt niet technisch geblokkeerd.</span></aside>
   <div id="sleutelBalk" class="sleutel-balk" role="alert" style="display:none"><span class="sb-tekst"></span><button type="button" class="sb-knop" data-t>Begrepen</button></div>
   <button class="nieuw-knop" id="nieuwKnop" onclick="naarNieuwste()" data-t>↓ nieuwe berichten</button>
   <div class="messages" id="messages">
@@ -372,6 +364,8 @@ window.veiligeUrl = function(v){
       <button class="emoji-toggle" id="fotoBtn" data-icoon="foto" onclick="openFotoPicker()" title="Foto versturen" aria-label="Foto versturen" data-t-attr="title,aria-label"><svg width="21" height="21" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 8h3l1.5-2h7L17 8h3a1 1 0 0 1 1 1v9a1 1 0 0 1-1 1H4a1 1 0 0 1-1-1V9a1 1 0 0 1 1-1z"/><circle cx="12" cy="13" r="3.5"/></svg></button>
       <button class="emoji-toggle" id="spraakBtn" data-icoon="microfoon" type="button" title="Houd ingedrukt om in te spreken" aria-label="Houd ingedrukt om in te spreken" data-t-attr="title,aria-label"><svg width="21" height="21" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="9" y="3" width="6" height="11" rx="3"/><path d="M5 11a7 7 0 0 0 14 0M12 18v3"/></svg></button>
       <button class="buzz-btn" id="buzzBtn" data-icoon="buzz" onclick="sendBuzz()" title="Buzz!" aria-label="Buzz!"><svg width="21" height="21" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M13 2 4 14h7l-1 8 9-12h-7z"/></svg></button>
+      <button class="emoji-toggle" id="chatPrivacyKnop" type="button" data-icoon="privacy" data-privacy-mode="0" aria-label="Chat vervagen" title="Chat vervagen" data-t-attr="title,aria-label" aria-pressed="false" disabled><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M2 12s3.6-7 10-7 10 7 10 7-3.6 7-10 7S2 12 2 12Z"/><circle cx="12" cy="12" r="3"/><path class="chat-privacy-slash" d="m3 3 18 18"/><path class="chat-privacy-slash-extra" d="m2 8 14 14"/><path class="chat-privacy-slash-kruis" d="m21 3-18 18"/><circle class="chat-privacy-nieuwste" cx="19" cy="5" r="3" fill="currentColor" stroke="#172b36"/></svg><span class="chat-privacy-stap" data-privacy-stap aria-hidden="true" hidden></span></button>
+      <button class="emoji-toggle" id="screenshotVerzoekKnop" type="button" data-icoon="screenshot" title="Geen screenshots" aria-label="Geen screenshots" data-t-attr="title,aria-label" aria-haspopup="dialog" aria-controls="screenshotVerzoekDialoog" aria-expanded="false" disabled><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M8 5h11a2 2 0 0 1 2 2v10M17 19H5a2 2 0 0 1-2-2V7"/><path d="m4 16 5-5 5 5 2-2M3 3l18 18"/><circle cx="15" cy="9" r="1"/></svg></button>
     </div>
     <div id="fotoStatus" style="display:none;padding:4px 14px;font-size:12px;color:var(--accent2);"></div>
     <input type="file" id="fotoFileInput" accept="image/*" multiple style="display:none" onchange="fotoGekozen(this)">
@@ -411,28 +405,13 @@ window.veiligeUrl = function(v){
   </div>
 </div>
 
-<div class="modal-bg" id="screenshotModal">
-  <div class="modal">
-    <div class="modal-icon">📸</div>
-    <div class="modal-title" data-t>Screenshot toestemming</div>
-    <div class="modal-sub" data-t>Beide personen moeten akkoord gaan.<br>Toestemming vervalt na <strong style="color:var(--accent2)">20 minuten</strong>.</div>
-    <div class="modal-btns">
-      <button class="modal-btn cancel" onclick="closeModal()" data-t>Annuleer</button>
-      <button class="modal-btn confirm" onclick="grantScreenshot()" data-t>Akkoord</button>
-    </div>
-  </div>
-</div>
-
-<div class="modal-bg" id="blockedModal">
-  <div class="modal">
-    <div class="modal-icon">🚫</div>
-    <div class="modal-title" data-t>Screenshot geblokkeerd</div>
-    <div class="modal-sub" data-t>Screenshots zijn niet toegestaan zonder toestemming.</div>
-    <div class="modal-btns">
-      <button class="modal-btn confirm" style="flex:1" onclick="closeBlockedModal()" data-t>Begrepen</button>
-    </div>
-  </div>
-</div>
+<dialog id="screenshotVerzoekDialoog" class="screenshot-verzoek" aria-labelledby="screenshotVerzoekTitel" aria-describedby="screenshotVerzoekUitleg">
+  <button id="screenshotVerzoekSluit" class="screenshot-verzoek-sluit" type="button" aria-label="Sluiten" data-t-attr="aria-label">×</button>
+  <div class="screenshot-verzoek-kop"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M8 5h11a2 2 0 0 1 2 2v10M17 19H5a2 2 0 0 1-2-2V7"/><path d="m4 16 5-5 5 5 2-2M3 3l18 18"/><circle cx="15" cy="9" r="1"/></svg><div><h2 id="screenshotVerzoekTitel" data-t>Geen screenshots</h2><small data-t>Privacyverzoek</small></div></div>
+  <label class="screenshot-verzoek-keuze"><span data-t>Vraag om geen screenshots te maken</span><input id="screenshotVerzoekToggle" type="checkbox" role="switch" aria-describedby="screenshotVerzoekUitleg"></label>
+  <p id="screenshotVerzoekUitleg" class="screenshot-verzoek-uitleg" data-t>Je gesprekspartner ziet dit verzoek. Screenshots worden niet technisch geblokkeerd.</p>
+  <p id="screenshotVerzoekStatus" class="screenshot-verzoek-status" role="status"></p>
+</dialog>
 
 <div class="buzz-overlay" id="buzzOverlay"><div class="buzz-overlay-inner"><svg viewBox="0 0 24 24" width="110" height="110" fill="#facc15" style="filter:drop-shadow(0 0 18px rgba(250,204,21,0.9))"><path d="M13 2 L4 14 h6 l-1 8 9-12 h-6 z"/></svg></div></div>
 <div id="oproepModal" style="display:none;position:fixed;inset:0;background:rgba(0,0,0,0.85);z-index:99;flex-direction:column;align-items:center;justify-content:center;gap:16px;">
@@ -491,9 +470,20 @@ window.veiligeUrl = function(v){
   import { supabase } from './supabase.js?v=95'
   import './pushnamen.js?v=1' // v270: de eigen namen van je vrienden voor de pushmeldingen (window.FibroPushNamen)
   import { initSync, syncMetVriend } from './sync.js?v=269'
-  import { isOnline as vriendIsOnline, opOnline } from './paren.js?v=2'
+  import { isOnline as vriendIsOnline, opOnline, stuurNaar, opBericht, opNieuwePagina } from './paren.js?v=2'
   import { volgOnline, isVriendOnline as stipOnline, bewaarServerStand } from './onlinestip.js?v=2' // v274: nauwkeuriger bolletje
   import { maakChatOnlineGolf, maakOnlineOvergang } from './chat-onlinegolf.js?v=2'
+  import { maakChatPrivacy } from './chat-privacy.js?v=6'
+  const chatPrivacy = maakChatPrivacy({ knop:document.getElementById('chatPrivacyKnop'), berichten:document.getElementById('messages'),
+    kop:document.querySelector('.top-bar'), naam:document.getElementById('chatNaam'), avatar:document.getElementById('chatAv'),
+    status:document.getElementById('chatStatus'), invoer:document.querySelector('#chatScherm .input-wrap'), T:(s,v) => T(s,v) })
+  import { maakScreenshotVerzoekUI } from './chat-screenshot-verzoek.js?v=1'
+  const screenshotVerzoek = maakScreenshotVerzoekUI({
+    knop:document.getElementById('screenshotVerzoekKnop'), melding:document.getElementById('screenshotVerzoekMelding'),
+    dialoog:document.getElementById('screenshotVerzoekDialoog'), schakelaar:document.getElementById('screenshotVerzoekToggle'),
+    status:document.getElementById('screenshotVerzoekStatus'), sluiten:document.getElementById('screenshotVerzoekSluit'),
+    stuurNaar, opBericht, opOnline, opNieuwePagina, T:(s,v) => T(s,v)
+  })
   import { startLaatste, noteerLaatste, noteerUitBerichten, sorteerVrienden } from './chatvolgorde.js?v=1' // v275: online eerst, dan het laatste bericht
   import { smileysNaarEmoji, koppelSmileys } from './smileys.js?v=1' // 17 nov 2026: :) wordt 🙂
   koppelSmileys(document.getElementById('msgInput'))
@@ -559,9 +549,6 @@ window.veiligeUrl = function(v){
   var vriendPublicKey = null
   var mijnPrivateKey = null
   var realtimeKanaal = null
-  var screenshotAllowed = false
-  var bannerSeconds = 1200
-  var bannerInterval = null
   var emojiOpen = false
   var emojiList = ["😊","😂","❤","🔥","👍","🎉","😍","🤔","😢","😎","🌿","🌸","✨","🎵","🙌","💬","🦋","🌙","⭐","🍀","🎮","🐱","🌈","🎨"]
 
@@ -1331,6 +1318,8 @@ window.veiligeUrl = function(v){
 
   window.openChat = async function(vriendId, vriendNaam, vriendAvatar, vriendPubKey) {
     stopOnlineGolf(true)
+    chatPrivacy.kiesGesprek(vriendId)
+    screenshotVerzoek.kiesGesprek(vriendId)
     geselecteerdeVriend = { id: vriendId, naam: vriendNaam, avatar: vriendAvatar }
     window.geselecteerdeVriend = geselecteerdeVriend
     onlineOvergang.kies(vriendId, bekendeOnlineStand(vriendId))
@@ -1366,6 +1355,7 @@ window.veiligeUrl = function(v){
     gelezenTot = null
     await laadBerichten()
     if (geselecteerdeVriend?.id !== vriendId) return
+    chatPrivacy.gesprekGereed(vriendId)
     await toonBewaardeFotos(vriendId) // v262
     if (geselecteerdeVriend?.id !== vriendId) return
     await tekenReacties(document.getElementById('messages'))
@@ -2749,6 +2739,8 @@ console.timeLog('[chat] berichten', 'opgehaald')
   // ─── UI helpers ───
   window.gaTerug = function() {
     stopOnlineGolf(true)
+    chatPrivacy.kiesGesprek(null)
+    screenshotVerzoek.kiesGesprek(null)
     if (geselecteerdeVriend) {
       geselecteerdeVriend = null
       window.geselecteerdeVriend = null
@@ -4088,44 +4080,6 @@ console.timeLog('[chat] berichten', 'opgehaald')
     m.start({ spelKanaal, benIkSpeler1, vriendNaam: spelVriendUsername(), isActief: () => spelActief === 'pong' && !spelGestopt })
   }
 
-
-  window.showScreenshotModal = function() {
-    if (screenshotAllowed) {
-      document.getElementById('privacyBar').classList.add('show')
-      setTimeout(() => document.getElementById('privacyBar').classList.remove('show'), 3000)
-      return
-    }
-    document.getElementById('screenshotModal').classList.add('show')
-  }
-  window.closeModal = function() {
-    document.getElementById('screenshotModal').classList.remove('show')
-    document.getElementById('blockedModal').classList.add('show')
-  }
-  window.closeBlockedModal = function() { document.getElementById('blockedModal').classList.remove('show') }
-  window.grantScreenshot = function() {
-    document.getElementById('screenshotModal').classList.remove('show')
-    screenshotAllowed = true; bannerSeconds = 1200
-    document.getElementById('screenshotBanner').classList.add('show')
-    if (bannerInterval) clearInterval(bannerInterval)
-    bannerInterval = setInterval(() => {
-      bannerSeconds--
-      if (bannerSeconds <= 0) {
-        screenshotAllowed = false
-        document.getElementById('screenshotBanner').classList.remove('show')
-        clearInterval(bannerInterval)
-        voegSysBericht(T('Screenshot toestemming verlopen')); return
-      }
-      const m = Math.floor(bannerSeconds/60), s = bannerSeconds%60
-      document.getElementById('bannerTimer').textContent = String(m).padStart(2,'0')+':'+String(s).padStart(2,'0')
-    }, 1000)
-    voegSysBericht(T('Screenshots toegestaan voor 20 minuten'))
-  }
-  window.revokeScreenshot = function() {
-    screenshotAllowed = false
-    document.getElementById('screenshotBanner').classList.remove('show')
-    if (bannerInterval) clearInterval(bannerInterval)
-    voegSysBericht(T('Screenshot toestemming ingetrokken'))
-  }
 
   // v258: een lege chat (bijvoorbeeld net vrienden via een uitnodiging): met een tik "Hoi! 👋" sturen.
   // Gewoon een versleuteld bericht via verstuur(), met pushmelding; lukt het niet, dan "niet verstuurd" (tik = opnieuw).

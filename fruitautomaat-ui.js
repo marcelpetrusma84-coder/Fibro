@@ -8,7 +8,7 @@
 //  - Twee manieren: als spel (start(), in #spelInhoud van spel.html) en als wachtspelletje in een kleiner vak
 //    (maakFruitautomaat(host, { casino, server }), wachtspellen.js).
 import * as F from './fruitautomaat.js?v=2'
-import { zetStijl as zetKaartStijl, kaartGeluid, tril } from './kaartspel-hulp.js?v=23'
+import { zetStijl as zetKaartStijl, kaartGeluid, tril } from './kaartspel-hulp.js?v=24'
 import { supabase } from './supabase.js?v=95'
 
 const T = (s, v) => (window.T || ((x, w) => String(x).replace(/\{(\w+)\}/g, (m, k) => (w && k in w) ? w[k] : m)))(s, v)

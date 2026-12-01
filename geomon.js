@@ -1,4 +1,4 @@
-// geomon.js (v3, 1 dec 2026, Marcel) - de regels van Geomon: welke geomon er zijn, en hoe je geomon zich voelt.
+// geomon.js (v4, 1 dec 2026, Marcel) - de regels van Geomon: welke geomon er zijn, en hoe je geomon zich voelt.
 //
 // In gewone woorden: je geomon heeft drie meters van 0 tot 100: Buik (eten), Blij en Schoon. Ze zakken langzaam met de
 // tijd. Woont je geomon in zijn verblijf, dan rust hij en zakken ze half zo snel. Laat je hem eruit (tamagotchi-modus),
@@ -8,6 +8,8 @@
 // Alles staat op dit toestel (localStorage, per account). De radar-schakelaar staat hier ook: radar uit = de GPS blijft uit.
 // v3 (fase 3, de gevechten): elke geomon heeft ook een level, ervaring (xp) en een vierde meter Leven (0 tot 100).
 // Leven zakt alleen in een gevecht en komt vanzelf terug: in het verblijf 15 per uur, vrij 8 per uur.
+// v4 (fase 4, de automaten): munten (speelgeld, nooit te koop) en een tas. Munten verdien je met lopen, winnen en vangen.
+// In de automaat bij de supermarkt koop je eten, bij de drogist zorgspullen (ITEMS). Voeren kan alleen met eten uit je tas.
 // Geen DOM in dit bestand, zodat de regels in Node te testen zijn (tests/ui/test-geomon.mjs).
 
 export const MAX = 100
@@ -28,12 +30,32 @@ export const MAX_LEVEL = 50
 export const xpNodig = level => 40 + 20 * level        // ervaring om van dit level naar het volgende te gaan
 const MAX_UREN = 24 * 14   // langer weg dan twee weken telt niet extra
 
-// Wat een verzorging doet
+// Wat een verzorging doet (gratis). Voeren gaat met eten uit je tas (ITEMS).
 export const ACTIES = {
-  voeren: { buik: 30, blij: 3 },
   borstelen: { schoon: 35, blij: 5 },
   spelen: { blij: 25, buik: -5, schoon: -5 },
 }
+
+// ---- munten en de automaten ----
+// winkel: waar de automaat staat; prijs in munten; wat het doet met de meters.
+export const ITEMS = {
+  appel: { winkel: 'supermarkt', icoon: '\u{1F34E}', naam: 'Appel', naamEn: 'Apple', prijs: 2, doet: { buik: 25 } },
+  koekje: { winkel: 'supermarkt', icoon: '\u{1F36A}', naam: 'Koekje', naamEn: 'Cookie', prijs: 3, doet: { buik: 10, blij: 20 } },
+  visje: { winkel: 'supermarkt', icoon: '\u{1F41F}', naam: 'Visje', naamEn: 'Little fish', prijs: 4, doet: { buik: 40, blij: 5 } },
+  groentebak: { winkel: 'supermarkt', icoon: '\u{1F957}', naam: 'Groentebak', naamEn: 'Veggie bowl', prijs: 5, doet: { buik: 50, leven: 5 } },
+  pleister: { winkel: 'drogist', icoon: '\u{1FA79}', naam: 'Pleister', naamEn: 'Plaster', prijs: 3, doet: { leven: 25 } },
+  opknapper: { winkel: 'drogist', icoon: '\u{1F9EA}', naam: 'Opknapper', naamEn: 'Pick-me-up', prijs: 8, doet: { leven: 60 } },
+  vitamine: { winkel: 'drogist', icoon: '\u{1F48A}', naam: 'Vitamine-boost', naamEn: 'Vitamin boost', prijs: 5, doet: { leven: 15, buik: 10, blij: 10, schoon: 10 } },
+  verzorgborstel: { winkel: 'drogist', icoon: '\u{1FAAE}', naam: 'Verzorgborstel', naamEn: 'Grooming brush', prijs: 4, doet: { schoon: 40, blij: 15 } },
+}
+export const itemsVan = winkel => Object.keys(ITEMS).filter(id => ITEMS[id].winkel === winkel)
+export const isEten = id => ITEMS[id]?.winkel === 'supermarkt'
+export const BEGIN_MUNTEN = 10
+export const BEGIN_TAS = { appel: 3 }
+export const MAX_MUNTEN = 9999
+export const MAX_IN_TAS = 99
+// Wat levert het op?
+export const MUNTEN = { lopen: 1, winnen: lvl => 3 + Math.floor(lvl / 3), vangen: 2 }
 
 const getal = (v, d) => (typeof v === 'number' && Number.isFinite(v) ? v : d)
 const perk = v => Math.max(0, Math.min(MAX, Math.round(getal(v, MAX) * 10) / 10))
@@ -45,7 +67,7 @@ export function nieuweGeomon(soortId, nu = Date.now(), id = '') {
 }
 
 export function legeStand() {
-  return { versie: 1, geomon: [], actief: '', vrij: false, radar: false }
+  return { versie: 1, geomon: [], actief: '', vrij: false, radar: false, munten: BEGIN_MUNTEN, tas: { ...BEGIN_TAS } }
 }
 
 // Een stand uit de opslag nakijken: wat niet klopt, wordt weggelaten of hersteld (nooit een crash).
@@ -67,6 +89,11 @@ export function leesStand(tekst, nu = Date.now()) {
   st.actief = st.geomon.some(g => g.id === d.actief) ? d.actief : (st.geomon[0]?.id || '')
   st.vrij = d.vrij === true && Boolean(st.actief)
   st.radar = d.radar === true
+  if (typeof d.munten === 'number' && Number.isFinite(d.munten)) st.munten = Math.max(0, Math.min(MAX_MUNTEN, Math.floor(d.munten)))
+  if (d.tas && typeof d.tas === 'object' && !Array.isArray(d.tas)) {
+    st.tas = {}
+    for (const [id, n] of Object.entries(d.tas)) if (ITEMS[id] && Number.isFinite(n) && n >= 1) st.tas[id] = Math.min(MAX_IN_TAS, Math.floor(n))
+  }
   return st
 }
 
@@ -151,6 +178,32 @@ export function naGevecht(st, id, { leven, xp = 0, verloren = false }, nu = Date
     return r.g
   })
   return { st: { ...b, geomon }, omhoog }
+}
+
+export const verdien = (st, n) => ({ ...st, munten: Math.max(0, Math.min(MAX_MUNTEN, (st.munten || 0) + Math.max(0, Math.floor(n) || 0))) })
+
+// Kopen in een automaat: { st, gelukt, reden } (reden: 'te-duur', 'vol', 'onbekend')
+export function koop(st, id) {
+  const it = ITEMS[id]
+  if (!it) return { st, gelukt: false, reden: 'onbekend' }
+  if ((st.munten || 0) < it.prijs) return { st, gelukt: false, reden: 'te-duur' }
+  if ((st.tas?.[id] || 0) >= MAX_IN_TAS) return { st, gelukt: false, reden: 'vol' }
+  return { st: { ...st, munten: st.munten - it.prijs, tas: { ...st.tas, [id]: (st.tas?.[id] || 0) + 1 } }, gelukt: true }
+}
+
+// Iets uit je tas geven aan je actieve geomon (alleen als hij vrij is, zoals verzorgen)
+export function gebruik(st, id, nu = Date.now()) {
+  const it = ITEMS[id]
+  const b = bijwerken(st, nu)
+  if (!it || !b.vrij || !(b.tas?.[id] > 0)) return { st: b, gelukt: false }
+  const tas = { ...b.tas, [id]: b.tas[id] - 1 }
+  if (!tas[id]) delete tas[id]
+  return { st: { ...b, tas, geomon: b.geomon.map(g => {
+    if (g.id !== b.actief) return g
+    const n = { ...g }
+    for (const [k, v] of Object.entries(it.doet)) n[k] = perk(getal(g[k], MAX) + v)
+    return n
+  }) }, gelukt: true }
 }
 
 export const zetVrij = (st, vrij, nu = Date.now()) => ({ ...bijwerken(st, nu), vrij: Boolean(vrij) && Boolean(st.actief) })

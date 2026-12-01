@@ -13,6 +13,7 @@
 //   bestand     het script, met ?v= (zoals elk script)
 //   teken       de functie in dat script: teken(vakje, { supabase, uid, T, openSpel }) - mag async zijn
 //   persoonlijk true = alleen op je eigen Home (bijvoorbeeld jouw scores of jouw tokens); vrienden zien hem niet
+//   ookBijGames true = staat in de Store ook bij Games (1 dec 2026: Geomon is een spel dat als widget op Home woont)
 //   alleenVolwassen  true = alleen voor 18+ (28 nov 2026, het casino): onder de 18 staat hij niet in de Store, niet op Home
 //                    en niet in Profiel > Widgets (leeftijd.js)
 // Widgets met inhoud die naar vrienden gaat (foto's, radio, RSS, ...) staan nog op de oude manier in index.html,
@@ -27,7 +28,7 @@ export const WIDGET_LIJST = [
   { id: 'casino', icoon: '\u{1F3B0}', titel: 'Casino', titelEn: 'Casino', w: 4, h: 3, bestand: './casinowidget.js?v=7', teken: 'tekenCasinoWidget', persoonlijk: true, alleenVolwassen: true,
     uitleg: ['Je casino-tokens op Home (18+): elke week krijg je er 500 bij en je kunt tot -100 staan. Zet ze in bij Black Jack, Poker, Video Poker, Hoger of lager en de Fruitautomaat, en kijk wie van je vrienden de rijkste is. Tokens zijn speelgeld: je kunt ze niet kopen of inwisselen.',
       'Your casino tokens on Home (18+): you get 500 more every week and you can go down to -100. Bet them at Black Jack, Poker, Video Poker, Higher or lower and the Fruit machine, and see which of your friends is the richest. Tokens are play money: you cannot buy or cash them in.'] },
-  { id: 'geomon', icoon: '\u{1F95A}', titel: 'Geomon', titelEn: 'Geomon', w: 4, h: 4, bestand: './geomonwidget.js?v=3', teken: 'tekenGeomonWidget', persoonlijk: true,
+  { id: 'geomon', icoon: '\u{1F95A}', titel: 'Geomon', titelEn: 'Geomon', w: 4, h: 4, bestand: './geomonwidget.js?v=4', teken: 'tekenGeomonWidget', persoonlijk: true, ookBijGames: true,
     uitleg: ['Je eigen geomon woont op Home. Kies een ei en kijk wat eruit komt. In zijn verblijf rust hij; laat je hem vrij, dan voer je hem, borstel je hem en speel je met hem, net als een tamagotchi. Met de radar uit gebruikt de app je locatie niet.',
       'Your own geomon lives on Home. Pick an egg and see what hatches. In its home it rests; let it out and you feed it, brush it and play with it, just like a tamagotchi. With the radar off, the app does not use your location.'] },
 ]
@@ -43,7 +44,7 @@ export const isPersoonlijk = id => Boolean(lijstWidget(id)?.persoonlijk)
 export const homeDefs = () => zichtbaar().map(w => ({ id: w.id, icon: w.icoon, titel: w.titel, w: w.w, h: w.h }))
 // Voor de Store (store.js, STORE_WIDGETS)
 export const storeDefs = () => zichtbaar().map(w => ({ id: w.id, soort: 'widget', titel: w.titel, widget: w.id, homeIcoon: w.icoon, w: w.w, h: w.h,
-  uitleg: w.uitleg[0], uitlegEn: w.uitleg[1] }))
+  uitleg: w.uitleg[0], uitlegEn: w.uitleg[1], ...(w.ookBijGames ? { ookBij: 'game' } : {}) }))
 
 // Een widget uit de lijst tekenen in vakje c. Lukt het laden niet, dan blijft het vakje leeg (met een melding in de console).
 export async function tekenLijstWidget(id, c, ctx = {}) {
@@ -69,6 +70,7 @@ export function controleerLijst(lijst = WIDGET_LIJST) {
     if (!/^[a-zA-Z]\w*$/.test(w.teken || '')) f.push(w.id + ': teken')
     if (typeof w.persoonlijk !== 'boolean') f.push(w.id + ': persoonlijk ja/nee')
     if (w.alleenVolwassen !== undefined && typeof w.alleenVolwassen !== 'boolean') f.push(w.id + ': alleenVolwassen ja/nee')
+    if (w.ookBijGames !== undefined && typeof w.ookBijGames !== 'boolean') f.push(w.id + ': ookBijGames ja/nee')
     if (!Array.isArray(w.uitleg) || w.uitleg.length !== 2 || w.uitleg.some(u => typeof u !== 'string' || u.trim().length < 20)) f.push(w.id + ': uitleg (nl en en)')
   }
   return f

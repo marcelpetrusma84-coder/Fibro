@@ -113,3 +113,4 @@ proef368 | 30 | Gilded Age-tafel te kiezen bij alle kaartspellen
 proef369 | 25 | Geomon: eieren, verblijf, vrij (verzorgen), radar en honger na 20 uur
 proef370 | 30 | Geomon buiten: radar met nagemaakte GPS, wilde geomon per gebied, vangen, wegrennen, geen toestemming, testmodus
 proef371 | 40 | Geomon gevechten: winnen en level omhoog, verliezen, te moe, vangen in een gevecht, vluchten, Engels
+proef372 | 40 | Geomon automaten: munten, voeren uit je tas, eten- en zorg-automaat, naar de supermarkt lopen, munten na winnen, Engels

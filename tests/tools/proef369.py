@@ -57,10 +57,12 @@ with sync_playwright() as p:
 
     # ── B ── vrij laten en voeren
     pg.click('.gmw-wissel button[data-modus=vrij]')
-    check(wacht(pg, "() => document.querySelectorAll('.gmw-knop').length === 3 && !document.querySelector('.gmw-tralies')", 4000),
-          'B: vrij: Voeren, Borstelen en Spelen, geen tralies meer')
+    check(wacht(pg, "() => document.querySelectorAll('.gmw-knop').length === 4 && !document.querySelector('.gmw-tralies')", 4000),
+          'B: vrij: Voeren, Borstelen, Spelen en Tas, geen tralies meer')
     voor = pg.evaluate(BREEDTE, 'buik')
-    pg.click('.gmw-knop[data-actie=voeren]')
+    pg.click('.gmw-knop[data-actie=voeren]')   # 1 dec 2026 (fase 4): voeren = eten uit je tas
+    wacht(pg, "() => !!document.querySelector('.gmt-item[data-item=appel]')", 3000)
+    pg.click('.gmt-item[data-item=appel]')
     pg.wait_for_timeout(300)
     na = pg.evaluate(BREEDTE, 'buik')
     check(voor == '80%' and na == '100%', 'B: Voeren vult de buik (%s -> %s)' % (voor, na))
@@ -94,9 +96,9 @@ with sync_playwright() as p:
     inloggen(ctx2, S, taal='en', extra={'fibro_widgets_profiel_' + UID: WIDGETS,
              SLEUTEL: {'versie': 1, 'geomon': [{'id': 'h1', 'soort': 'haan', 'buik': 50, 'blij': 50, 'schoon': 50}], 'actief': 'h1', 'vrij': True, 'radar': False}})
     pg = open_home(ctx2, 'E')
-    check(wacht(pg, "() => document.querySelectorAll('.gmw-knop').length === 3", 15000), 'E: de haan staat vrij op Home')
+    check(wacht(pg, "() => document.querySelectorAll('.gmw-knop').length === 4", 15000), 'E: de haan staat vrij op Home')
     knoppen = pg.evaluate("() => [...document.querySelectorAll('.gmw-knop')].map(k => k.textContent)")
-    check(any('Feed' in k for k in knoppen) and any('Brush' in k for k in knoppen) and any('Play' in k for k in knoppen), 'E: Feed, Brush, Play (%s)' % knoppen)
+    check(any('Feed' in k for k in knoppen) and any('Brush' in k for k in knoppen) and any('Play' in k for k in knoppen) and any('Bag' in k for k in knoppen), 'E: Feed, Brush, Play, Bag (%s)' % knoppen)
     check('Radar off' in pg.evaluate("() => document.querySelector('.gmw-radar').textContent"), 'E: Radar off')
     pg.close()
     b.close()

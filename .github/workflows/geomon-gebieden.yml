@@ -40,8 +40,13 @@ jobs:
         run: pip install osmium==4.* numpy pillow
 
       - name: Kaart van Nederland downloaden
+        timeout-minutes: 30
         run: |
-          curl -fL --retry 3 -o /tmp/nl.osm.pbf https://download.geofabrik.de/europe/netherlands-latest.osm.pbf
+          # stopt als het minder dan 200 kB/s gaat (een download die vastzit), en probeert dan het volgende adres
+          haal() { curl -fL --retry 3 --retry-all-errors --connect-timeout 20 --speed-limit 200000 --speed-time 45 -sS -o /tmp/nl.osm.pbf "$1"; }
+          haal https://download.geofabrik.de/europe/netherlands-latest.osm.pbf \
+            || haal https://download.openstreetmap.fr/extracts/europe/netherlands-latest.osm.pbf \
+            || haal https://download.geofabrik.de/europe/netherlands-latest.osm.pbf
           ls -lh /tmp/nl.osm.pbf
 
       - name: Gebieden en winkels maken

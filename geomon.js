@@ -1,4 +1,4 @@
-// geomon.js (v4, 1 dec 2026, Marcel) - de regels van Geomon: welke geomon er zijn, en hoe je geomon zich voelt.
+// geomon.js (v5, 1 dec 2026, Marcel) - de regels van Geomon: welke geomon er zijn, en hoe je geomon zich voelt.
 //
 // In gewone woorden: je geomon heeft drie meters van 0 tot 100: Buik (eten), Blij en Schoon. Ze zakken langzaam met de
 // tijd. Woont je geomon in zijn verblijf, dan rust hij en zakken ze half zo snel. Laat je hem eruit (tamagotchi-modus),
@@ -10,6 +10,7 @@
 // Leven zakt alleen in een gevecht en komt vanzelf terug: in het verblijf 15 per uur, vrij 8 per uur.
 // v4 (fase 4, de automaten): munten (speelgeld, nooit te koop) en een tas. Munten verdien je met lopen, winnen en vangen.
 // In de automaat bij de supermarkt koop je eten, bij de drogist zorgspullen (ITEMS). Voeren kan alleen met eten uit je tas.
+// v5 (fase 5, Geomon Arena): ruilen met een vriend (deelbaar, ruil) en beloning na een oefengevecht (beloon).
 // Geen DOM in dit bestand, zodat de regels in Node te testen zijn (tests/ui/test-geomon.mjs).
 
 export const MAX = 100
@@ -89,6 +90,7 @@ export function leesStand(tekst, nu = Date.now()) {
   st.actief = st.geomon.some(g => g.id === d.actief) ? d.actief : (st.geomon[0]?.id || '')
   st.vrij = d.vrij === true && Boolean(st.actief)
   st.radar = d.radar === true
+  if (Array.isArray(d.ruilen)) st.ruilen = d.ruilen.filter(x => typeof x === 'string' && x.length < 40).slice(-30)
   if (typeof d.munten === 'number' && Number.isFinite(d.munten)) st.munten = Math.max(0, Math.min(MAX_MUNTEN, Math.floor(d.munten)))
   if (d.tas && typeof d.tas === 'object' && !Array.isArray(d.tas)) {
     st.tas = {}
@@ -204,6 +206,33 @@ export function gebruik(st, id, nu = Date.now()) {
     for (const [k, v] of Object.entries(it.doet)) n[k] = perk(getal(g[k], MAX) + v)
     return n
   }) }, gelukt: true }
+}
+
+// ---- Geomon Arena: ruilen en belonen ----
+// Wat je van een geomon naar een vriend stuurt (zonder tijden; id alleen zodat je eigen app weet welke weg moet)
+export const deelbaar = g => ({ id: g.id, soort: g.soort, naam: g.naam || '', level: g.level || 1, xp: g.xp || 0,
+  leven: g.leven ?? MAX, buik: g.buik ?? MAX, blij: g.blij ?? MAX, schoon: g.schoon ?? MAX })
+
+// Ruilen: jouw geomon (mijnId) gaat weg, de geomon van je vriend (ontvangen) komt erbij met een nieuw id.
+// ruilId zorgt dat dezelfde ruil nooit twee keer gebeurt (als een bericht dubbel aankomt).
+export function ruil(st, mijnId, ontvangen, ruilId, nu = Date.now(), rnd = Math.random) {
+  const gedaan = Array.isArray(st.ruilen) ? st.ruilen : []
+  if (!ruilId || gedaan.includes(ruilId)) return { st, gelukt: false, reden: 'al' }
+  if (!st.geomon.some(g => g.id === mijnId)) return { st, gelukt: false, reden: 'weg' }
+  const n = leesStand({ geomon: [{ ...ontvangen, id: 'r' + nu.toString(36) + Math.floor(rnd() * 1296).toString(36), sinds: nu, bijgewerkt: nu }] }, nu).geomon[0]
+  if (!n) return { st, gelukt: false, reden: 'onbekend' }
+  const b = bijwerken(st, nu)
+  const geomon = b.geomon.filter(g => g.id !== mijnId).concat(n)
+  const actief = b.actief === mijnId ? n.id : b.actief
+  return { st: { ...b, geomon, actief, vrij: b.actief === mijnId ? false : b.vrij, ruilen: [...gedaan, ruilId].slice(-30) }, gelukt: true, nieuw: n }
+}
+
+// Na een oefengevecht in de Arena: ervaring en munten, het leven blijft zoals het was
+export function beloon(st, id, { xp = 0, munten = 0 } = {}, nu = Date.now()) {
+  const g = st.geomon.find(x => x.id === id)
+  if (!g) return { st, omhoog: 0 }
+  const r = naGevecht(st, id, { leven: bijwerken(st, nu).geomon.find(x => x.id === id).leven, xp }, nu)
+  return { st: verdien(r.st, munten), omhoog: r.omhoog }
 }
 
 export const zetVrij = (st, vrij, nu = Date.now()) => ({ ...bijwerken(st, nu), vrij: Boolean(vrij) && Boolean(st.actief) })

@@ -17,8 +17,8 @@
 //   - Testmodus (binnen "lopen"): open Home met ?geomontest=1 (uit: ?geomontest=0); dan staat er een knop 🚶 +100 m.
 // Hij beweegt met een eenvoudige animatie (ademen en wiebelen); met honger, vies of verdrietig beweegt hij trager.
 // Alles staat op dit toestel (geomon.js); persoonlijk, dus alleen op je eigen Home.
-import * as G from './geomon.js?v=4'
-import * as V from './geomongevecht.js?v=1'
+import * as G from './geomon.js?v=5'
+import * as V from './geomongevecht.js?v=2'
 import { laadKaart, gebiedOp, BRON } from './geomongebied.js?v=1'
 import { maakTeller, startRadar } from './geomonradar.js?v=1'
 import { laadWinkels, dichtbij } from './geomonwinkels.js?v=1'
@@ -29,6 +29,9 @@ const ACTIE_ICOON = { voeren: '\u{1F34E}', borstelen: '\u{1FAA5}', spelen: '⚽'
 const GEBIED_ICOON = { water: '\u{1F30A}', stad: '\u{1F3D9}\uFE0F', bos: '\u{1F333}', platteland: '\u{1F33E}', onbekend: '\u{1F9ED}' }
 const GEBIED_TEKST = { water: 'Bij het water', stad: 'In de stad', bos: 'In het bos of park', platteland: 'Op het platteland', onbekend: 'Ergens onderweg' }
 const ZWEEF = { voeren: '\u{1F34E}', borstelen: '✨', spelen: '\u{1F49C}', aai: '\u{1F49C}' }
+
+// Ook voor Geomon Arena (geomonarena-ui.js): dezelfde stijl voor het gevecht
+export function geomonStijl() { zetStijl() }
 
 function zetStijl() {
   if (document.getElementById('gmw-css')) return

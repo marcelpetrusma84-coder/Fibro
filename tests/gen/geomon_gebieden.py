@@ -34,7 +34,8 @@ GROOT_WATER = ('river', 'canal', 'lake', 'reservoir', 'lagoon', 'oxbow')
 def soort(tags):
     g = tags.get
     if (g('natural') == 'water' and g('water') not in GEEN_WATER) or g('waterway') == 'riverbank' \
-            or g('landuse') in ('reservoir', 'basin') or g('natural') == 'beach':
+            or g('landuse') in ('reservoir', 'basin') or g('natural') == 'beach' \
+            or (g('natural') == 'wetland' and g('wetland') == 'tidalflat'):     # het wad
         return WATER
     if g('landuse') in ('residential', 'commercial', 'retail', 'industrial'):
         return STAD

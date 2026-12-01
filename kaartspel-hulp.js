@@ -658,6 +658,10 @@ const STIJL = `
 .kt-stijlrij>*,.kt-tafelrij>*{flex:0 0 auto;scroll-snap-align:center}
 .kt-stijlrij>:first-child,.kt-tafelrij>:first-child{margin-left:auto}
 .kt-stijlrij>:last-child,.kt-tafelrij>:last-child{margin-right:auto}
+/* 1 dec 2026: drie tafels (ook Gilded Age) in gelijke kolommen, altijd in de breedte (ook op 320 px) */
+.kt-tafelrij{display:grid;grid-auto-flow:column;grid-auto-columns:minmax(0,1fr);gap:8px;overflow-x:visible;scroll-snap-type:none}
+.kt-tafelrij>.kt-stijlkeuze{margin:0;padding:8px 6px;min-width:0;font-size:12.5px;line-height:1.2}
+.kt-tafelrij .kt-tafelvoorbeeld{width:100%;max-width:78px;height:auto;aspect-ratio:3/2}
 .kt-stijlkeuze{display:flex;flex-direction:column;align-items:center;gap:8px;padding:10px;border-radius:14px;border:2px solid #ffffff22;background:#ffffff10;color:#fff;font:inherit;font-weight:700;cursor:pointer}
 .kt-stijlkeuze[aria-pressed=true]{border-color:#c084fc;background:#8b3fd140;box-shadow:0 0 14px #8b3fd1aa}
 .kt-stijlvoorbeeld{display:flex}

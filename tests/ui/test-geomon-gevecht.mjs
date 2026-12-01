@@ -126,7 +126,7 @@ assert.equal(G.actieve(n.st).leven, 0); assert.equal(G.actieve(n.st).blij, 65, '
 // leven komt terug: 2 uur in het verblijf = 30
 assert.equal(G.actieve(G.bijwerken(n.st, T0 + 2 * 3600000)).leven, 30)
 assert.equal(G.actieve(G.bijwerken(G.zetVrij(n.st, true, T0), T0 + 2 * 3600000)).leven, 16, 'vrij: 8 per uur')
-assert.equal(G.actieve(G.bijwerken(n.st, T0 + 99 * 3600000)).leven, 100)
+assert.equal(G.actieve(G.bijwerken(n.st, T0 + 20 * 3600000)).leven, 100)
 // vangen met level en leven
 st = G.vang(st, 'haan', T0, () => 0.3, { level: 4, leven: 22 })
 const haan = st.geomon.find(g => g.soort === 'haan')

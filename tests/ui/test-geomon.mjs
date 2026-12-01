@@ -23,9 +23,10 @@ const vrij = G.zetVrij(st, true, T0)
 b = G.actieve(G.bijwerken(vrij, T0 + 10 * UUR))
 assert.equal(b.buik, 20); assert.equal(b.blij, 40); assert.equal(b.schoon, 50)
 // nooit onder 0, ook niet na een maand weg
-b = G.actieve(G.bijwerken(vrij, T0 + 30 * 24 * UUR))
+b = G.verval(G.actieve(vrij), T0 + 30 * 24 * UUR)
 assert.deepEqual([b.buik, b.blij, b.schoon], [0, 0, 0])
 assert.equal(G.stemming(b), 'honger')
+assert.equal(G.actieve(G.bijwerken(vrij, T0 + 30 * 24 * UUR)), null, 'een maand zonder eten: overleden (test-geomon-overlijden.mjs)')
 // een klok die achteruit gaat, maakt hem niet voller
 b = G.actieve(G.bijwerken(st, T0 - 5 * UUR)); assert.equal(b.buik, 80)
 

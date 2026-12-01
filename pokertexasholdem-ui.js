@@ -8,14 +8,14 @@
 // Raise (kies hoeveel) en All-in. Bovenin de anderen met hun fiches en wat ze deden. Na een hand zie je wie wat had en
 // wie de pot krijgt; de gastheer deelt dan vanzelf de volgende hand.
 import * as P from './pokertexasholdem.js?v=2'
-import { maakKaartTafel, kaartSvg, kaartNaam, REACTIES } from './kaartspel-hulp.js?v=25'
+import { maakKaartTafel, kaartSvg, kaartNaam, REACTIES } from './kaartspel-hulp.js?v=26'
 import { meldGeslagen } from './beurtspel-hulp.js?v=1'
 import { maakGroepSpel } from './groepspel.js?v=2'
 import { verschil, uitbetaling } from './casino.js?v=6'
 import { benIkVolwassen } from './leeftijd.js?v=1'   // 28 nov 2026: onder de 18 niets over tokens
 const volwassen = benIkVolwassen() !== false
 import { kiesSalonSpelers, salonPlaatje } from './salonspelers.js?v=1'   // 1 dec 2026: de tegenspelers tegen de computer
-import { wachtspelKnop } from './wachtspellen.js?v=5'   // 28 nov 2026: lig je eruit in de groep, dan snel een gokje
+import { wachtspelKnop } from './wachtspellen.js?v=6'   // 28 nov 2026: lig je eruit in de groep, dan snel een gokje
 
 const T = (s, v) => (window.T || ((x, w) => String(x).replace(/\{(\w+)\}/g, (m, k) => (w && k in w) ? w[k] : m)))(s, v)
 Object.assign(window.FIBRO_EN ||= {}, {
@@ -91,8 +91,11 @@ function zetStijl() {
 .pk-plus{color:#fde68a;font-weight:800;font-variant-numeric:tabular-nums}
 /* 1 dec 2026 (Marcel): de Gilded Age-tafel */
 .kt-tafel.pk-gilded.pk-gilded{background:radial-gradient(ellipse at 50% 44%,#ffffff12 0%,#0000 38%,#00000052 78%,#000000a8 100%),repeating-linear-gradient(45deg,#ffffff04 0 2px,#0000 2px 5px),repeating-linear-gradient(-45deg,#00000009 0 2px,#0000 2px 6px),radial-gradient(ellipse at 50% 44%,#2b6a44 0%,#1d5033 50%,#113520 100%) #1d5033}
-.pk-gilded{--kt-klokkleur:#f5d27a}
-.pk-decor{position:absolute;inset:0;z-index:-1;pointer-events:none}
+.pk-stijl{--kt-klokkleur:#f5d27a}
+.pk-decor{position:absolute;inset:0;z-index:-1;pointer-events:none;display:none}
+.pk-gilded>.pk-decor{display:block}
+.pk-stijl .kt-stijlkeuze[aria-pressed=true]{border-color:#f0cd6e;box-shadow:0 0 0 1px #f0cd6e,0 0 14px #f5c54266}
+.kt-tafelvoorbeeld.pk-gilded{box-shadow:inset 0 0 0 2px #c9a24a,inset 0 0 0 4px #0b170f,inset 0 0 0 5px #c9a24a80,0 2px 6px #0008}   /* de versiering alleen bij de ondergrond Gilded Age */
 .pk-decor .pk-l1{position:absolute;inset:max(6px,env(safe-area-inset-top,0px)) 6px 6px;border:1.5px solid #c9a24a;border-radius:3px}
 .pk-decor .pk-l2{position:absolute;inset:calc(max(6px,env(safe-area-inset-top,0px)) + 5px) 11px 11px;border:1px solid #c9a24a80;border-radius:2px}
 .pk-decor svg{position:absolute;display:block;overflow:visible}
@@ -102,18 +105,32 @@ function zetStijl() {
 .pk-decor .pk-top{top:max(6px,env(safe-area-inset-top,0px));left:50%;width:min(46vw,200px);height:auto;transform:translateX(-50%)}
 .pk-decor .pk-zij{top:50%;width:22px;height:84px;margin-top:-42px}.pk-decor .pk-zij.l{left:6px}.pk-decor .pk-zij.r{right:6px;transform:scaleX(-1)}
 .pk-gilded .kt-ander{padding-top:calc(14px + min(4vw,18px))}
-.pk-gilded .pk-pil{background:#0b170fe6;border:1.5px solid #c9a24a;color:#f6e7bf;box-shadow:0 2px 6px #0007}
-.pk-gilded .pk-pil.goud,.pk-gilded .pk-pil.pot{color:#ffd77a;border-color:#e3bd5c}
-.pk-gilded .pk-kaart.leeg{border:1.5px dashed #c9a24a8c;background:#0000002e}
-.pk-gilded .kt-knop{background:linear-gradient(180deg,#86252b,#4c1015);border:1.5px solid #c9a24a;color:#f6e7bf;border-radius:10px;box-shadow:inset 0 0 0 1px #0000004d,0 3px 8px #0009;text-shadow:0 1px 1px #0008}
-.pk-gilded .kt-knop.kt-nadruk{background:linear-gradient(180deg,#9b2b31,#5a131a);border-color:#f0cd6e;box-shadow:inset 0 0 0 1px #0000004d,0 0 12px #f5c54255,0 3px 8px #0009}
-.pk-gilded .kt-knop:disabled{opacity:.45}
-.pk-gilded .kt-zetel{background:radial-gradient(circle at 50% 35%,#8a262c,#4c1015);border:2px solid #c9a24a;box-shadow:0 0 0 2px #0000008c,0 0 0 3.5px #c9a24a66,0 3px 8px #0009;color:#f6e7bf}
-.pk-gilded .kt-zetel.kt-foto{background-color:#1d5033}
-.pk-gilded .kt-tz .kt-zetel{width:clamp(44px,13vw,60px);height:clamp(44px,13vw,60px)}
-.pk-gilded .kt-tz.kt-beurt .kt-zetel{box-shadow:0 0 0 2px #0000008c,0 0 0 4px #f5d27a,0 0 18px #f5c542cc}
-.pk-gilded .kt-tz-naam{white-space:normal;line-height:1.12;font-size:11px;color:#f6e7bf;text-align:center;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;text-shadow:0 1px 2px #000}
-.pk-gilded .kt-tz-info{color:#e9d9ae}`
+.pk-stijl .pk-pil{background:#0b170fe6;border:1.5px solid #c9a24a;color:#f6e7bf;box-shadow:0 2px 6px #0007}
+.pk-stijl .pk-pil.goud,.pk-stijl .pk-pil.pot{color:#ffd77a;border-color:#e3bd5c}
+.pk-stijl .pk-kaart.leeg{border:1.5px dashed #c9a24a8c;background:#0000002e}
+.pk-stijl .kt-knop{background:linear-gradient(180deg,#86252b,#4c1015);border:1.5px solid #c9a24a;color:#f6e7bf;border-radius:10px;box-shadow:inset 0 0 0 1px #0000004d,0 3px 8px #0009;text-shadow:0 1px 1px #0008}
+.pk-stijl .kt-knop.kt-nadruk{background:linear-gradient(180deg,#9b2b31,#5a131a);border-color:#f0cd6e;box-shadow:inset 0 0 0 1px #0000004d,0 0 12px #f5c54255,0 3px 8px #0009}
+.pk-stijl .kt-knop:disabled{opacity:.45}
+.pk-stijl .kt-knoppen .kt-knop{min-height:48px;padding:10px 16px;font-size:16px}   /* 1 dec 2026: groter en beter leesbaar */
+.pk-stijl .kt-zetel{background:radial-gradient(circle at 50% 35%,#8a262c,#4c1015);border:2px solid #c9a24a;box-shadow:0 0 0 2px #0000008c,0 0 0 3.5px #c9a24a66,0 3px 8px #0009;color:#f6e7bf}
+.pk-stijl .kt-zetel.kt-foto{background-color:#1d5033}
+.pk-stijl .kt-tz .kt-zetel{width:clamp(44px,13vw,60px);height:clamp(44px,13vw,60px)}
+.pk-stijl .kt-tz.kt-beurt .kt-zetel{box-shadow:0 0 0 2px #0000008c,0 0 0 4px #f5d27a,0 0 18px #f5c542cc}
+.pk-stijl .kt-tz-naam{white-space:normal;line-height:1.12;font-size:11px;color:#f6e7bf;text-align:center;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;text-shadow:0 1px 2px #000}
+.pk-stijl .kt-tz-info{color:#e9d9ae}
+/* 1 dec 2026: de keuzevensters (hoeveel computers, Raise) in Gilded Age-stijl, met grote leesbare knoppen */
+.pk-stijl .kt-keuzekaart{background:linear-gradient(180deg,#183a26,#0e2618);border:2px solid #c9a24a;box-shadow:0 0 0 1px #000,0 0 0 5px #0b170f,0 0 0 6px #c9a24a80,0 12px 40px #000c;color:#f6e7bf;border-radius:14px}
+.pk-stijl .kt-keuze-vraag{color:#ffd77a;font-size:19px!important;letter-spacing:.3px;text-shadow:0 1px 2px #000}
+.pk-stijl .kt-keuzerij button{background:linear-gradient(180deg,#86252b,#4c1015);border:1.5px solid #c9a24a;color:#f6e7bf;font-family:inherit;font-weight:800;font-size:26px;box-shadow:inset 0 0 0 1px #0000004d,0 3px 8px #0009;-webkit-appearance:none;appearance:none}
+.pk-stijl .kt-keuzerij button:active{transform:translateY(2px)}
+.pk-raisekeus .kt-keuzekaart{width:min(88vw,380px);box-sizing:border-box}
+.pk-raisekeus .kt-keuzerij{grid-template-columns:1fr 1fr;width:100%;gap:10px}
+.pk-raisekeus .kt-keuzerij button{width:auto;height:auto;min-height:68px;padding:8px 6px;border-radius:12px;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:2px;line-height:1.15}
+.pk-raisekeus .kt-keuzerij button span{font-size:16px;font-weight:700}
+.pk-raisekeus .kt-keuzerij button b{font-size:22px;color:#ffd77a;font-variant-numeric:tabular-nums}
+.pk-raisekeus .kt-keuzerij .pk-breed{grid-column:1/-1;flex-direction:row;gap:10px}
+.pk-raisekeus .kt-keuzerij .pk-allin{background:linear-gradient(180deg,#a8323a,#5e131a);border-color:#f0cd6e}
+.pk-raisekeus .kt-keuzerij .pk-terug{min-height:50px;font-size:17px;background:#0b170f;color:#e9d9ae}`
   document.head.append(s)
 }
 
@@ -147,6 +164,8 @@ export function start({ spelKanaal, benIkSpeler1, vriendNaam, spelers: groep, mi
 
   const tafel = maakKaartTafel(inhoud, {
     solo, naamAnder: solo ? T('Computer') : (vriendNaam || T('vriend')),
+    // 1 dec 2026 (Marcel): de achtergrond kiezen in 🎴 - Gilded Age (standaard), groen casino of hout; alleen voor Poker
+    ondergronden: { gilded: { naam: 'Gilded Age', klasse: 'pk-gilded' } }, ondergrondSleutel: 'fibro_kaartondergrond_poker', standaardOndergrond: 'gilded',
     magSpelen: () => false, onSpeel() {}, onPak() {},
     onReactie: emoji => { if (!solo) spelKanaal.send({ type: 'broadcast', event: 'kaartreactie', payload: { emoji, zetel: ik } }) },
   })
@@ -156,7 +175,8 @@ export function start({ spelKanaal, benIkSpeler1, vriendNaam, spelers: groep, mi
   const ligtEruit = s => Boolean(s) && s.fase !== 'klaar' && s.fiches[ik] === 0 && (s.fase === 'uitslag' || !mijnHand(s).length)
   // 1 dec 2026 (Marcel): de Gilded Age-tafel - groen vilt met gouden lijsten en art-deco-hoeken (getekend, dus scherp
   // op elke telefoon en elk scherm), gouden labels en bordeauxrode knoppen
-  tafel.element.classList.add('pk-gilded')
+  // de knoppen, labels en portretten altijd in deze stijl (pk-stijl); de achtergrond is een keuze in 🎴 (pk-gilded)
+  tafel.element.classList.add('pk-stijl')
   tafel.element.insertAdjacentHTML('afterbegin', DECOR)
   const middenEl = document.createElement('div')
   middenEl.className = 'pk-midden'
@@ -270,11 +290,12 @@ export function start({ spelKanaal, benIkSpeler1, vriendNaam, spelers: groep, mi
     const gezien = new Set(), keuzes = []
     for (const [naam, tot] of opties) {
       if (tot < min || tot >= max || gezien.has(tot)) continue
-      gezien.add(tot); keuzes.push({ html: esc(naam) + '<br><b>' + getal(tot) + '</b>', waarde: tot, label: naam + ' ' + tot })
+      gezien.add(tot); keuzes.push({ html: '<span>' + esc(naam) + '</span><b>' + getal(tot) + '</b>', waarde: tot, label: naam + ' ' + tot })
     }
-    keuzes.push({ html: esc(T('All-in ({n})', { n: getal(max) })), waarde: 'allin', label: T('All-in ({n})', { n: max }) })
-    keuzes.push({ html: '✕', waarde: null, label: T('Terug') })
-    const k = await tafel.kiesUit(staat.hoogste ? T('⬆ Raise') : T('⬆ Bet'), keuzes)
+    // 1 dec 2026 (Marcel): grote, leesbare knoppen in twee kolommen (pk-raisekeus), All-in en Terug over de hele breedte
+    keuzes.push({ html: '<span>' + esc(T('All-in')) + '</span><b>' + getal(max) + '</b>', waarde: 'allin', label: T('All-in ({n})', { n: max }), klasse: 'pk-breed pk-allin' })
+    keuzes.push({ html: '✕ ' + esc(T('Terug')), waarde: null, label: T('Terug'), klasse: 'pk-breed pk-terug' })
+    const k = await tafel.kiesUit(staat.hoogste ? T('⬆ Raise') : T('⬆ Bet'), keuzes, { klasse: 'pk-raisekeus' })
     if (k === 'allin') doe({ soort: 'allin' })
     else if (Number.isInteger(k)) doe({ soort: 'raise', tot: k })
   }

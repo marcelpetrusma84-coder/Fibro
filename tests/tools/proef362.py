@@ -26,8 +26,8 @@ try:
         b = browser(p)
         ctx, q = open_titel(b, 390, 844)
         check(q.evaluate("() => TS.heeftTitelscherm('pokertexasholdem')"), 'A Poker heeft een titelscherm')
-        maat = q.evaluate("""() => new Promise(ok => { const i = new Image(); i.onload = () => ok([i.naturalWidth, i.naturalHeight]); i.onerror = () => ok([0, 0]); i.src = './assets/poker/intro.webp?v=1' })""")
-        check(maat[0] >= 1000 and abs(maat[0] / maat[1] - 16 / 9) < 0.05, 'A het plaatje laadt (%s)' % maat)
+        maat = q.evaluate("""() => new Promise(ok => { const i = new Image(); i.onload = () => ok([i.naturalWidth, i.naturalHeight]); i.onerror = () => ok([0, 0]); i.src = './assets/poker/intro.webp?v=2' })""")
+        check(maat[0] >= 1300 and abs(maat[0] / maat[1] - 16 / 9) < 0.05, 'A het plaatje laadt (%s)' % maat)
         q.screenshot(path='/tmp/proef362-telefoon.png')
         # het bord is donker (roodbruin) met goud; links en rechts van het midden op de hoogte van de titel is het plaatje
         midden = q.evaluate(STROOK, [0.1, 0.9, 0.46])

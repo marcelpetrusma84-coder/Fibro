@@ -71,6 +71,10 @@ try:
         for spel in ['pesten', 'toepen', 'eenentwintigen']:
             q = open_spel(ctx, spel)
             wacht(q, "() => !!document.querySelector('.kt-tafel .kt-hand .kt-kaart')")
+            if spel == 'eenentwintigen':
+                # 1 dec 2026: Gilded Age Black Jack bewaart zijn achtergrond apart (gilded-tafel.js), standaard Gilded Age
+                check(q.evaluate("() => document.querySelector('.kt-tafel').classList.contains('pk-gilded')") and alles_modern(q, '.kt-hand .kt-kaart'), 'D: eenentwintigen: eigen Gilded Age-tafel, wel de moderne kaarten (bewaard)')
+                continue
             check(q.evaluate(ONDERGROND) == 'hout' and alles_modern(q, '.kt-hand .kt-kaart'), 'D: %s: houten tafel en moderne kaarten (bewaard)' % spel)
             if spel == 'toepen':
                 q.click('.kt-stijlknop'); q.click('.kt-ondergrondkeuze[data-ondergrond=casino]')

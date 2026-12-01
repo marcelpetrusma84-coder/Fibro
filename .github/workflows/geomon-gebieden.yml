@@ -1,0 +1,70 @@
+# Maakt de gebiedskaart van Geomon (assets/geomon/nl-gebieden.bin.gz) en de lijst met supermarkten en drogisterijen
+# (assets/geomon/nl-winkels.json) uit de OpenStreetMap-kaart van Nederland (Geofabrik, ruim 1 GB).
+# Uitleg: tests/gen/geomon_gebieden.py. Gegevens: © OpenStreetMap-bijdragers (ODbL).
+#
+# Starten:
+#   - Actions > Geomon-gebieden > Run workflow: maakt een nieuwe kaart op een eigen branch en opent een pull request
+#     (een paar keer per jaar is genoeg: nieuwe winkels, nieuwe wijken).
+#   - Vanzelf op een claude/...- of codex/...-branch als het script verandert: de kaart komt dan op diezelfde branch.
+# Nooit rechtstreeks op main: Marcel of Tijn mergen.
+name: Geomon-gebieden
+
+on:
+  workflow_dispatch: {}
+  push:
+    branches: ['claude/**', 'codex/**']
+    paths:
+      - 'tests/gen/geomon_gebieden.py'
+      - '.github/workflows/geomon-gebieden.yml'
+
+permissions:
+  contents: write
+  pull-requests: write
+
+concurrency:
+  group: geomon-gebieden-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  kaart:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 90
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+
+      - name: Gereedschap
+        run: pip install osmium==4.* numpy pillow
+
+      - name: Kaart van Nederland downloaden
+        run: |
+          curl -fL --retry 3 -o /tmp/nl.osm.pbf https://download.geofabrik.de/europe/netherlands-latest.osm.pbf
+          ls -lh /tmp/nl.osm.pbf
+
+      - name: Gebieden en winkels maken
+        run: python3 tests/gen/geomon_gebieden.py /tmp/nl.osm.pbf assets/geomon
+
+      - name: Op de branch zetten
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          if [ "${{ github.event_name }}" = "workflow_dispatch" ]; then
+            BRANCH="geomon-gebieden-$(date +%Y%m%d)"
+            git checkout -b "$BRANCH"
+          else
+            BRANCH="${GITHUB_REF_NAME}"
+          fi
+          git add assets/geomon/nl-gebieden.bin.gz assets/geomon/nl-winkels.json
+          if git diff --cached --quiet; then echo "Niets veranderd."; exit 0; fi
+          git commit -m "Geomon: nieuwe gebiedskaart en winkels uit OpenStreetMap ($(date +%Y-%m-%d))"
+          git push origin "HEAD:$BRANCH"
+          if [ "${{ github.event_name }}" = "workflow_dispatch" ]; then
+            gh pr create --base main --head "$BRANCH" --title "Geomon: nieuwe gebiedskaart ($(date +%Y-%m-%d))" \
+              --body "Nieuwe gebiedskaart en winkels voor Geomon, gemaakt door de Action Geomon-gebieden uit OpenStreetMap (© OpenStreetMap-bijdragers, ODbL). Niet mergen voordat Marcel of Tijn het zegt." \
+              || echo "Pull request maken lukte niet (mag de Action dat? Settings > Actions > General). De branch $BRANCH staat er wel."
+          fi

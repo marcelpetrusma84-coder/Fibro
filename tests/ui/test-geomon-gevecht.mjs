@@ -1,0 +1,137 @@
+// test-geomon-gevecht.mjs (1 dec 2026): de gevechten van Geomon (geomongevecht.js) en levels (geomon.js).
+//   - waarden per soort en level; schade; missen; verzwakken (niet verder dan 2 keer); genezen (niet boven het maximum)
+//   - de snelste valt eerst aan; vangen wordt makkelijker als de wilde verzwakt is; vluchten
+//   - eerlijk: 2000 gevechten op hetzelfde level, iedereen wint soms; een gevecht duurt een paar beurten
+//   - ervaring en level omhoog; na een gevecht leven over, bij verliezen minder blij; leven komt vanzelf terug
+import assert from 'node:assert/strict'
+
+const V = await import(new URL('../../geomongevecht.js', import.meta.url))
+const G = await import(new URL('../../geomon.js', import.meta.url))
+const reeks = (...xs) => { let i = 0; return () => xs[i++ % xs.length] }   // vaste "toevalsgetallen"
+const zaad = s => () => (s = (s * 16807) % 2147483647) / 2147483647          // herhaalbaar toeval
+
+// waarden
+assert.deepEqual(V.waarden('beer', 1), { leven: 54, aanval: 13, verdediging: 12, snelheid: 8 })
+assert.deepEqual(V.waarden('haan', 3), { leven: 54, aanval: 16, verdediging: 13, snelheid: 15 })
+assert.equal(V.waarden('haan', 999).leven, V.waarden('haan', 50).leven, 'niet boven level 50')
+for (const s of G.SOORTEN) { assert.ok(V.BASIS[s.id], s.id + ' heeft waarden'); assert.equal(V.AANVALLEN_VAN[s.id].length, 3) }
+for (const ids of Object.values(V.AANVALLEN_VAN)) for (const id of ids) assert.ok(V.AANVALLEN[id], id)
+
+// een nieuw gevecht
+let gv = V.nieuwGevecht({ soort: 'kikker', level: 2, leven: 50 }, { soort: 'beer', level: 2 })
+assert.equal(gv.mijn.max, 52); assert.equal(gv.mijn.leven, 26, 'je begint met het leven dat je geomon nog had')
+assert.equal(gv.wild.leven, gv.wild.max)
+
+// schade: verzorgd vs niet verzorgd, en verzwakt
+const a = V.nieuwGevecht({ soort: 'haan', level: 3 }, { soort: 'haan', level: 3 })
+const s1 = V.schade(a.mijn, a.wild, 40, () => 1)
+assert.equal(s1, Math.round(4 * (16 / 13) * V.SCHADE_FACTOR))
+assert.ok(V.schade({ ...a.mijn, zwak: true }, a.wild, 40, () => 1) < s1, 'een verwaarloosde geomon doet minder schade')
+assert.ok(V.schade(a.mijn, { ...a.wild, trede: { aanval: 0, verdediging: 2 } }, 40, () => 1) > s1, 'verzwakte verdediging = meer schade')
+assert.equal(V.schade(a.mijn, a.wild, 1, () => 0), 1, 'altijd minstens 1')
+
+// de snelste eerst: haan (15) is sneller dan beer (10 op level 3)
+gv = V.nieuwGevecht({ soort: 'haan', level: 3 }, { soort: 'beer', level: 3 })
+let r = V.speelBeurt(gv, { soort: 'aanval', id: 'pikken' }, () => 0.5)
+assert.equal(r.gebeurd[0].wie, 'mijn'); assert.equal(r.gebeurd[1].wie, 'wild')
+assert.equal(gv.mijn.leven, gv.mijn.max, 'het oude gevecht blijft zoals het was')
+gv = V.nieuwGevecht({ soort: 'beer', level: 3 }, { soort: 'haan', level: 3 })
+r = V.speelBeurt(gv, { soort: 'aanval', id: 'klauw' }, () => 0.5)
+assert.equal(r.gebeurd[0].wie, 'wild', 'de snellere wilde haan gaat voor')
+// een onbekende aanval wordt de gewone
+assert.equal(V.speelBeurt(gv, { soort: 'aanval', id: 'vuurbal' }, () => 0.5).gebeurd.find(g => g.wie === 'mijn').aanval, 'klauw')
+
+// missen: berenknuffel raakt 70%
+gv = V.nieuwGevecht({ soort: 'beer', level: 5 }, { soort: 'kikker', level: 1 })
+r = V.speelBeurt(gv, { soort: 'aanval', id: 'berenknuffel' }, reeks(0.95))
+const mis = r.gebeurd.find(g => g.wie === 'mijn')
+assert.equal(mis.raak, false); assert.equal(r.gv.wild.leven, r.gv.wild.max)
+
+// verzwakken: brullen 2 keer, de derde keer gebeurt er niets
+gv = V.nieuwGevecht({ soort: 'beer', level: 30 }, { soort: 'haan', level: 1 })
+for (let i = 0; i < 3; i++) {
+  r = V.speelBeurt(gv, { soort: 'aanval', id: 'brullen' }, reeks(0.99, 0.5)); gv = r.gv
+}
+assert.equal(gv.wild.trede.aanval, 2); assert.equal(r.gebeurd.find(g => g.wie === 'mijn').effect, 'niets')
+
+// genezen: nooit boven het maximum
+gv = V.nieuwGevecht({ soort: 'kikker', level: 4, leven: 40 }, { soort: 'haan', level: 1 })
+r = V.speelBeurt(gv, { soort: 'aanval', id: 'bloemendans' }, reeks(0.99, 0.99))
+const genees = r.gebeurd.find(g => g.wie === 'mijn')
+assert.ok(genees.genezen > 0)
+gv = V.nieuwGevecht({ soort: 'kikker', level: 4 }, { soort: 'haan', level: 1 })
+r = V.speelBeurt(gv, { soort: 'aanval', id: 'bloemendans' }, reeks(0.99))
+assert.ok(r.gv.mijn.leven <= r.gv.mijn.max)
+// maar 2 keer genezen
+gv = V.nieuwGevecht({ soort: 'kikker', level: 30, leven: 10 }, { soort: 'haan', level: 1 })
+for (let i = 0; i < 3; i++) { r = V.speelBeurt(gv, { soort: 'aanval', id: 'bloemendans' }, reeks(0.99)); gv = r.gv }
+assert.equal(gv.mijn.genezen, 2); assert.equal(r.gebeurd.find(g => g.wie === 'mijn').effect, 'op')
+
+// vangen: 20% bij vol leven, tot 90% bijna op; mislukt = de wilde valt aan
+gv = V.nieuwGevecht({ soort: 'beer', level: 3 }, { soort: 'haan', level: 3 })
+assert.equal(V.vangKans(gv), 0.2)
+assert.ok(Math.abs(V.vangKans({ ...gv, wild: { ...gv.wild, leven: 1 } }) - 0.9) < 0.02)
+r = V.speelBeurt(gv, { soort: 'vang' }, reeks(0.5, 0.5, 0.5))
+assert.equal(r.gebeurd[0].gelukt, false); assert.equal(r.gebeurd[1].wie, 'wild'); assert.equal(r.gv.klaar, null)
+r = V.speelBeurt(gv, { soort: 'vang' }, reeks(0.1))
+assert.equal(r.gv.klaar, 'gevangen'); assert.equal(r.gebeurd.length, 1)
+assert.equal(V.speelBeurt(gv, { soort: 'vlucht' }).gv.klaar, 'gevlucht')
+assert.equal(V.speelBeurt(r.gv, { soort: 'vlucht' }).gebeurd.length, 0, 'na afloop gebeurt er niets meer')
+
+// eerlijk: 2000 gevechten op hetzelfde level, de speler kiest zoals de computer
+const rnd = zaad(42)
+const uitslag = { gewonnen: 0, verloren: 0 }, beurten = []
+for (let i = 0; i < 2000; i++) {
+  const soorten = ['haan', 'kikker', 'beer']
+  const level = 1 + Math.floor(rnd() * 10)
+  let g = V.nieuwGevecht({ soort: soorten[i % 3], level }, { soort: soorten[Math.floor(i / 3) % 3], level })
+  while (!g.klaar && g.beurt < 60) g = V.speelBeurt(g, { soort: 'aanval', id: V.computerKeuze(g, 'mijn', rnd) }, rnd).gv
+  assert.ok(g.klaar, 'elk gevecht is binnen 60 beurten klaar')
+  uitslag[g.klaar]++; beurten.push(g.beurt)
+}
+const gem = beurten.reduce((x, y) => x + y, 0) / beurten.length
+assert.ok(uitslag.gewonnen > 600 && uitslag.verloren > 600, 'ongeveer eerlijk: ' + JSON.stringify(uitslag))
+assert.ok(gem >= 3 && gem <= 7, 'een gevecht duurt een paar beurten (gemiddeld ' + gem.toFixed(1) + ')')
+// elke soort wint soms van elke andere
+for (const x of ['haan', 'kikker', 'beer']) for (const y of ['haan', 'kikker', 'beer']) {
+  let w = 0
+  for (let i = 0; i < 200; i++) {
+    let g = V.nieuwGevecht({ soort: x, level: 5 }, { soort: y, level: 5 })
+    while (!g.klaar) g = V.speelBeurt(g, { soort: 'aanval', id: V.computerKeuze(g, 'mijn', rnd) }, rnd).gv
+    if (g.klaar === 'gewonnen') w++
+  }
+  assert.ok(w > 40 && w < 160, x + ' tegen ' + y + ': ' + w + ' van de 200 gewonnen')
+}
+// wild level rond het jouwe
+assert.equal(V.wildLevel(5, () => 0), 4); assert.equal(V.wildLevel(5, () => 0.99), 6); assert.equal(V.wildLevel(1, () => 0), 1)
+
+// ervaring
+assert.equal(V.ervaring({ klaar: 'gewonnen', wild: { level: 3 } }), 45)
+assert.equal(V.ervaring({ klaar: 'gevangen', wild: { level: 3 } }), 25)
+assert.equal(V.ervaring({ klaar: 'gevlucht', wild: { level: 3 } }), 0)
+
+// levels: 60 xp nodig voor level 2, 80 voor level 3
+let x = G.verdienXp({ level: 1, xp: 0 }, 59); assert.deepEqual([x.g.level, x.g.xp, x.omhoog], [1, 59, 0])
+x = G.verdienXp({ level: 1, xp: 0 }, 150); assert.deepEqual([x.g.level, x.g.xp, x.omhoog], [3, 10, 2])
+x = G.verdienXp({ level: 50, xp: 0 }, 99999); assert.equal(x.g.level, 50)
+
+// na een gevecht
+const T0 = Date.UTC(2026, 11, 1, 12)
+let st = G.kiesEerste(G.legeStand(), 'beer', T0)
+const id = st.actief
+let n = G.naGevecht(st, id, { leven: 37, xp: 70 }, T0)
+assert.deepEqual([G.actieve(n.st).leven, G.actieve(n.st).level, G.actieve(n.st).xp, n.omhoog], [37, 2, 10, 1])
+n = G.naGevecht(n.st, id, { leven: 0, xp: 5, verloren: true }, T0)
+assert.equal(G.actieve(n.st).leven, 0); assert.equal(G.actieve(n.st).blij, 65, 'verloren: 15 minder blij')
+// leven komt terug: 2 uur in het verblijf = 30
+assert.equal(G.actieve(G.bijwerken(n.st, T0 + 2 * 3600000)).leven, 30)
+assert.equal(G.actieve(G.bijwerken(G.zetVrij(n.st, true, T0), T0 + 2 * 3600000)).leven, 16, 'vrij: 8 per uur')
+assert.equal(G.actieve(G.bijwerken(n.st, T0 + 99 * 3600000)).leven, 100)
+// vangen met level en leven
+st = G.vang(st, 'haan', T0, () => 0.3, { level: 4, leven: 22 })
+const haan = st.geomon.find(g => g.soort === 'haan')
+assert.deepEqual([haan.level, haan.leven, haan.xp], [4, 22, 0])
+// oude opslag zonder level: level 1, vol leven
+const oud = G.leesStand({ geomon: [{ id: 'o', soort: 'kikker', buik: 50, blij: 50, schoon: 50 }] }, T0)
+assert.deepEqual([oud.geomon[0].level, oud.geomon[0].xp, oud.geomon[0].leven], [1, 0, 100])
+console.log('test-geomon-gevecht: ' + JSON.stringify(uitslag) + ', gemiddeld ' + gem.toFixed(1) + ' beurten')

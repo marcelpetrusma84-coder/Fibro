@@ -44,6 +44,7 @@ import { stapelProfiel, maakStapelFeedback } from './kaart-stapel-feedback.js?v=
 
 import { webcamRuimte } from './beurtspel-hulp.js?v=1'
 import { berekenLeesbareWaaier } from './kaartwaaier.js?v=1'
+import { zorgGilded } from './gilded-tafel.js?v=2'   // 1 dec 2026: de Gilded Age-tafel als achtergrond voor elk kaartspel
 import { STUDIO_KAARTSETS } from './studio-kaarten.js?v=3' // 25 nov 2026: eigen speelkaarten uit Stekky Studio (kaartmaker.js)
 
 const T = (s, v) => (window.T || ((x, w) => String(x).replace(/\{(\w+)\}/g, (m, k) => (w && k in w) ? w[k] : m)))(s, v)
@@ -146,7 +147,7 @@ for (const s of STUDIO_KAARTSETS) KAARTSTIJLEN[s.id] = { naam: s.naam[0], map: '
 const STANDAARD_STIJL = 'vrolijk'
 // v9: de ondergrond van de tafel (behalve als een spel zelf een ondergrond kiest)
 const ONDERGROND_SLEUTEL = 'fibro_kaartondergrond'
-export const ONDERGRONDEN = { casino: { naam: 'Groen casino' }, hout: { naam: 'Houten tafel' } }
+export const ONDERGRONDEN = { casino: { naam: 'Groen casino' }, hout: { naam: 'Houten tafel' }, gilded: { naam: 'Gilded Age' } }   // 1 dec 2026: Gilded Age voor elk kaartspel
 export function kaartOndergrond() {
   try { const s = localStorage.getItem(ONDERGROND_SLEUTEL); return ONDERGRONDEN[s] ? s : 'casino' } catch (e) { return 'casino' }
 }
@@ -155,7 +156,7 @@ export function zetKaartOndergrond(id) {
   try { localStorage.setItem(ONDERGROND_SLEUTEL, id) } catch (e) {}
   try { window.dispatchEvent(new CustomEvent('fibro-kaartondergrond', { detail: { ondergrond: id } })) } catch (e) {}
 }
-const ondergrondKlasse = id => id === 'hout' ? ' kt-hout' : id === 'casino' ? ' kt-casino' : ''
+const ondergrondKlasse = id => id === 'hout' ? ' kt-hout' : id === 'casino' ? ' kt-casino' : id === 'gilded' ? ' pk-gilded pk-stijl' : ''
 export function kaartStijl() {
   try { const s = localStorage.getItem(STIJL_SLEUTEL); return KAARTSTIJLEN[s] ? s : STANDAARD_STIJL } catch (e) { return STANDAARD_STIJL }
 }
@@ -733,6 +734,7 @@ export function maakKaartTafel(container, opties = {}) {
     // reacties (😀) alleen met een vriend: tegen de computer heb je er niets aan (Marcel, 11 nov 2026)
     + (o.solo ? '' : '<span style="position:relative"><button type="button" class="kt-knop kt-reactieknop" aria-label="' + esc(T('Reactie')) + '">😀</button><div class="kt-reacties"></div></span>') + '</div>'
   container.appendChild(el)
+  if (el.classList.contains('pk-gilded')) zorgGilded(el)   // 1 dec 2026: Gilded Age gekozen: de css en de versiering
   const laag = document.createElement('div'); laag.className = 'kt-laag'; el.appendChild(laag)
   const $ = s => el.querySelector(s)
   const handEl = $('.kt-hand'), stapelEl = $('.kt-stapel'), aflegEl = $('.kt-afleg'), statusEl = $('.kt-status')
@@ -1117,8 +1119,10 @@ export function maakKaartTafel(container, opties = {}) {
   // v9: een andere ondergrond gekozen (ook in een ander kaartspel): de tafel verandert meteen mee
   const nieuweOndergrond = () => {
     if (o.ondergrond) return
-    el.classList.remove('kt-hout', 'kt-casino', ...Object.keys(o.ondergronden || {}).map(id => klasseVan(id).trim()).filter(Boolean))
-    const k = klasseVan(huidigeOndergrond()).trim(); if (k) el.classList.add(k)
+    el.classList.remove('kt-hout', 'kt-casino', 'pk-gilded', ...Object.keys(o.ondergronden || {}).flatMap(id => klasseVan(id).trim().split(/\s+/)).filter(Boolean))
+    if (!el.dataset.gildedVast) el.classList.remove('pk-stijl')   // de gouden knoppen alleen bij Gilded Age (behalve Poker en Black Jack)
+    const k = klasseVan(huidigeOndergrond()).trim(); if (k) el.classList.add(...k.split(/\s+/))
+    if (el.classList.contains('pk-gilded')) zorgGilded(el)
   }
   window.addEventListener('fibro-kaartondergrond', nieuweOndergrond)
 

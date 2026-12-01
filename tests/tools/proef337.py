@@ -149,9 +149,10 @@ try:
             pg.click('.kt-keuze button[aria-label="1"]')
             check(wacht(pg, "() => document.querySelectorAll('.kt-hand .kt-kaart').length === 5 && (document.querySelector('.kt-status')?.textContent || '').includes('Leg een kaart') && !document.querySelector('.kt-laag .kt-vlieg')", 15000), 'E het beginspel staat klaar: jouw beurt')
             check('🌈' in pg.inner_text('#spelTitelBar') and 'Kleurenjacht' in pg.inner_text('#spelTitelBar'), 'E de eigen naam in de titelbalk (%s)' % pg.inner_text('#spelTitelBar'))
-            kaart = pg.locator('.kt-hand .kt-kaart').first
-            doos = kaart.bounding_box()
-            pg.mouse.click(doos['x'] + 12, doos['y'] + doos['height'] / 2); pg.wait_for_timeout(150); pg.mouse.click(doos['x'] + 12, doos['y'] + doos['height'] / 2)
+            # 29 nov 2026: eerst wachten tot de kaarten uitgedeeld zijn (ze schuiven nog binnen; anders tik je naast de eerste kaart)
+            wacht(pg, "() => [...document.querySelectorAll('.kt-hand .kt-kaart')].every(k => !k.getAnimations().length)", 5000)
+            x, y = pg.eval_on_selector('.kt-hand .kt-kaart', "e => { const r = e.getBoundingClientRect(); for (let fx = 0.08; fx < 0.95; fx += 0.08) { const x = r.left + r.width * fx, y = r.top + r.height / 2, raak = document.elementFromPoint(x, y); if (raak && e.contains(raak)) return [x, y] } return [r.left + 12, r.top + r.height / 2] }")
+            pg.mouse.click(x, y); pg.wait_for_timeout(150); pg.mouse.click(x, y)
             check(wacht(pg, "() => (document.querySelector('.sjk-midden')?.innerText || '').includes('Slag 2 van 5')", 10000), 'E de computer legde terug: slag 2')
 
             # ── F. Profiel ──

@@ -22,6 +22,7 @@ export const INZETTEN = [5, 10, 25, 50, 100]   // 28 nov 2026: ook 5, zodat je b
 export const CASINO_SPELLEN = ['eenentwintigen', 'pokertexasholdem', 'videopoker', 'hogerlager', 'fruitautomaat']   // 28 nov 2026: Hoger of lager (2×, hier) en de Fruitautomaat (de server draait: fruitautomaat.js)   // videopoker: alleen het saldo hier, delen en uitbetalen via sql/videopoker.sql   // 27 nov 2026: ook Poker (inkopen, de hele tafel winnen = 2×)
 
 import { benIkVolwassen } from './leeftijd.js?v=1'
+import { ficheCss } from './fiches.js?v=1' // 1 dec 2026: Marcels pokerchips, één bouwsteen voor elk casinospel
 
 const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i
 const UITSLAGEN = ['winst', 'verlies', 'gelijk']
@@ -128,10 +129,7 @@ function zetStijl() {
 .cas-saldo.min{color:#ff8fa3}
 .cas-uitleg{font-size:12px;opacity:.75;line-height:1.4;margin-bottom:14px}
 .cas-rij{display:grid;grid-template-columns:repeat(5,1fr);gap:6px;margin-bottom:10px}
-.cas-fiche{aspect-ratio:1;border-radius:50%;border:3px dashed #ffffffaa;background:#8b3fd1;color:#fff;font:inherit;font-size:15px;padding:0;font-weight:900;cursor:pointer;box-shadow:0 3px 0 #4c1d7a,0 6px 14px #0008}
-.cas-fiche[data-inzet='5']{background:#5b6b86}.cas-fiche[data-inzet='25']{background:#0f9f6e}.cas-fiche[data-inzet='50']{background:#d1453f}.cas-fiche[data-inzet='100']{background:#1f1f2e}
-.cas-fiche:disabled{opacity:.3;cursor:not-allowed}
-.cas-fiche:active:not(:disabled){transform:translateY(2px)}
+${ficheCss('.cas-fiche')}
 .cas-zonder{width:100%;padding:11px 0;border-radius:12px;border:1px solid #c084fc88;background:transparent;color:#c084fc;font:inherit;font-weight:700;cursor:pointer}
 .cas-melding{min-height:18px;font-size:12px;color:#ff8fa3;margin-top:8px}`
   document.head.append(s)

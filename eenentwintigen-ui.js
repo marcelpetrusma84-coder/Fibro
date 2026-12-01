@@ -6,9 +6,9 @@
 // 27 nov 2026 (Marcel): tegen de computer zet je tokens in (casino.js). spel.html zet window.fibroCasino klaar;
 // in de chat (tegen een vriend) bestaat het niet en speel je zonder inzet.
 import * as P from './eenentwintigen.js?v=1'
-import { maakKaartTafel, REACTIES } from './kaartspel-hulp.js?v=23'
+import { maakKaartTafel, REACTIES } from './kaartspel-hulp.js?v=24'
 import { meldGeslagen } from './beurtspel-hulp.js?v=1'
-import { verschil, uitbetaling } from './casino.js?v=5'
+import { verschil, uitbetaling } from './casino.js?v=6'
 
 const T = (s, v) => (window.T || ((x, w) => String(x).replace(/\{(\w+)\}/g, (m, k) => (w && k in w) ? w[k] : m)))(s, v)
 const BEURT_SECONDEN = 30

@@ -8,13 +8,13 @@
 // Raise (kies hoeveel) en All-in. Bovenin de anderen met hun fiches en wat ze deden. Na een hand zie je wie wat had en
 // wie de pot krijgt; de gastheer deelt dan vanzelf de volgende hand.
 import * as P from './pokertexasholdem.js?v=2'
-import { maakKaartTafel, kaartSvg, kaartNaam, REACTIES } from './kaartspel-hulp.js?v=23'
+import { maakKaartTafel, kaartSvg, kaartNaam, REACTIES } from './kaartspel-hulp.js?v=24'
 import { meldGeslagen } from './beurtspel-hulp.js?v=1'
 import { maakGroepSpel } from './groepspel.js?v=2'
-import { verschil, uitbetaling } from './casino.js?v=5'
+import { verschil, uitbetaling } from './casino.js?v=6'
 import { benIkVolwassen } from './leeftijd.js?v=1'   // 28 nov 2026: onder de 18 niets over tokens
 const volwassen = benIkVolwassen() !== false
-import { wachtspelKnop } from './wachtspellen.js?v=2'   // 28 nov 2026: lig je eruit in de groep, dan snel een gokje
+import { wachtspelKnop } from './wachtspellen.js?v=4'   // 28 nov 2026: lig je eruit in de groep, dan snel een gokje
 
 const T = (s, v) => (window.T || ((x, w) => String(x).replace(/\{(\w+)\}/g, (m, k) => (w && k in w) ? w[k] : m)))(s, v)
 Object.assign(window.FIBRO_EN ||= {}, {

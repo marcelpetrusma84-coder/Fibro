@@ -44,7 +44,7 @@ import { stapelProfiel, maakStapelFeedback } from './kaart-stapel-feedback.js?v=
 
 import { webcamRuimte } from './beurtspel-hulp.js?v=1'
 import { berekenLeesbareWaaier } from './kaartwaaier.js?v=1'
-import { STUDIO_KAARTSETS } from './studio-kaarten.js?v=2' // 25 nov 2026: eigen speelkaarten uit Stekky Studio (kaartmaker.js)
+import { STUDIO_KAARTSETS } from './studio-kaarten.js?v=3' // 25 nov 2026: eigen speelkaarten uit Stekky Studio (kaartmaker.js)
 
 const T = (s, v) => (window.T || ((x, w) => String(x).replace(/\{(\w+)\}/g, (m, k) => (w && k in w) ? w[k] : m)))(s, v)
 const isEngels = () => Boolean(window.T && window.T.taal === 'en')

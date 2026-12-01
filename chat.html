@@ -310,9 +310,9 @@ window.veiligeUrl = function(v){
     <div class="chat-name als-titel" id="chatNaam" data-t>Chat</div>
     <div class="chat-status" id="chatStatus"></div>
   </div>
-  <div id="belKnoppen" style="display:none; margin-left:auto; display:flex; gap:8px; flex-shrink:0;">
+  <div id="belKnoppen" style="display:none; margin-left:auto; gap:8px; flex-shrink:0;">
     <button id="sleutelKnop" type="button" hidden style="background:rgba(192,132,252,0.12); border:0.5px solid rgba(192,132,252,0.45); border-radius:50%; width:36px; height:36px; font-size:16px; cursor:pointer; align-items:center; justify-content:center; padding:0;">🔐</button><!-- v266: sleutelcontrole.js -->
-    <button onclick="if(geselecteerdeVriend)window.location.href='bellen.html?vriend='+geselecteerdeVriend.id+'&naam='+encodeURIComponent(geselecteerdeVriend.naam)" title="Bellen" data-t-attr="title" style="background:rgba(34,197,94,0.15); border:0.5px solid rgba(34,197,94,0.4); border-radius:50%; width:36px; height:36px; font-size:17px; cursor:pointer; display:flex; align-items:center; justify-content:center;">📞</button>
+    <button onclick="var v=window.geselecteerdeVriend;if(v)window.location.href='bellen.html?vriend='+encodeURIComponent(v.id)+'&naam='+encodeURIComponent(v.naam||'')" title="Bellen" data-t-attr="title" style="background:rgba(34,197,94,0.15); border:0.5px solid rgba(34,197,94,0.4); border-radius:50%; width:36px; height:36px; font-size:17px; cursor:pointer; display:flex; align-items:center; justify-content:center;">📞</button>
     
     <button onclick="toonChatMenu()" title="Meer" data-t-attr="title" style="background:rgba(255,255,255,0.06); border:0.5px solid var(--border); border-radius:50%; width:36px; height:36px; font-size:17px; cursor:pointer; display:flex; align-items:center; justify-content:center; color:var(--muted);">⋯</button>
   </div>
@@ -460,7 +460,7 @@ window.veiligeUrl = function(v){
 
 <script src="beltoon.js?v=11"></script>
 <script type="module">
-  import { koppelSpelIcoonFallback } from './spelicoon.js?v=19'
+  import { koppelSpelIcoonFallback } from './spelicoon.js?v=21'
   koppelSpelIcoonFallback()
 </script>
 <script type="module">
@@ -507,12 +507,12 @@ window.veiligeUrl = function(v){
   import * as Schaak from './schaak.js?v=95'
   import { maakSpelMenu } from './spelmenu.js?v=2' // 11 nov 2026: hamburgermenu rechtsboven in elk spel (pauze, geluid, microfoon, camera, menu, verlaten)
   import { startSpelBerichtInChat } from './spelbericht.js?v=2'
-  import { STUDIO_SPELLEN, studioSpel, spelBestand as studioBestand, spelIcoon as studioIcoon } from './studio-spellen.js?v=13' // 25 nov 2026: spellen uit Stekky Studio
-  import { kanMetVriend } from './samenspelen.js?v=9' // 26 nov 2026: uitdaging na een uitnodiging met een spel
-  import { kanSpelMeesturen } from './uitnodigen.js?v=8' // 26 nov 2026: welke spellen ook tegen de computer kunnen (spel.html)
+  import { STUDIO_SPELLEN, studioSpel, spelBestand as studioBestand, spelIcoon as studioIcoon } from './studio-spellen.js?v=15' // 25 nov 2026: spellen uit Stekky Studio
+  import { kanMetVriend } from './samenspelen.js?v=11' // 26 nov 2026: uitdaging na een uitnodiging met een spel
+  import { kanSpelMeesturen } from './uitnodigen.js?v=10' // 26 nov 2026: welke spellen ook tegen de computer kunnen (spel.html)
   import { molKnop } from './mollenmeppen.js?v=2' // 26 nov 2026: Mollen meppen op het wachtscherm, tot je vriend er is
-  import { isCasinoSpel, wachtspelKnoppen } from './wachtspellen.js?v=2' // 28 nov 2026: bij Black Jack en Poker een gokje terwijl je wacht
-  import { gameAan, mijnDownloads } from './store.js?v=50' // 11 nov 2026: spellen uit de Store // 11 nov 2026: berichten van andere vrienden linksboven in het spel
+  import { isCasinoSpel, wachtspelKnoppen } from './wachtspellen.js?v=4' // 28 nov 2026: bij Black Jack en Poker een gokje terwijl je wacht
+  import { gameAan, mijnDownloads } from './store.js?v=52' // 11 nov 2026: spellen uit de Store // 11 nov 2026: berichten van andere vrienden linksboven in het spel
   import * as Bordgeluid from './bordgeluid.js?v=203'
   import { initReacties, startLangIndrukken, tekenReacties } from './reacties.js?v=181'
   import { geefAntwoordOp, wisAntwoordOp } from './reply.js?v=144'
@@ -538,7 +538,7 @@ window.veiligeUrl = function(v){
   // wacht het spel er even op.
   let titelModule = null
   const laadTitelscherm = () => titelModule ? Promise.resolve(titelModule)
-    : laadModule('./titelscherm.js?v=27').then(m => (titelModule = m))
+    : laadModule('./titelscherm.js?v=29').then(m => (titelModule = m))
   const laadRustig = f => ('requestIdleCallback' in window ? requestIdleCallback(f, { timeout: 4000 }) : setTimeout(f, 2500))
   laadRustig(() => laadTitelscherm().catch(() => {}))
   pasBlokstijlToe()
@@ -3050,7 +3050,7 @@ console.timeLog('[chat] berichten', 'opgehaald')
     vieroprij: './vieroprij-ui.js?v=241',
     pesten: './pesten-ui.js?v=21',
     toepen: './toepen-ui.js?v=19',
-    eenentwintigen: './eenentwintigen-ui.js?v=25',
+    eenentwintigen: './eenentwintigen-ui.js?v=27',
     koningsjacht: './koningsjacht-ui.js?v=59',
     schaken: './schaken-ui.js?v=278',
     schakendrie: './schaken-drie-ui.js?v=45',

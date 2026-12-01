@@ -95,8 +95,8 @@ try:
         # D
         t = pg.evaluate(RIJ, '.kt-tafelrij')
         midden = t and abs(t['knoppen'][0]['links'] - t['knoppen'][-1]['rechts']) <= 4
-        check(t and len(t['knoppen']) == 2 and all(k['inBeeld'] for k in t['knoppen']) and t['scrollW'] <= t['clientW'] + 1 and midden,
-              'D: de twee tafels passen en staan in het midden', t and [(k['id'], round(k['links']), round(k['rechts'])) for k in t['knoppen']])
+        check(t and len(t['knoppen']) == 3 and all(k['inBeeld'] for k in t['knoppen']) and t['scrollW'] <= t['clientW'] + 1 and midden,
+              'D: de drie tafels (ook Gilded Age, 1 dec 2026) passen en staan in het midden', t and [(k['id'], round(k['links']), round(k['rechts'])) for k in t['knoppen']])
         # E: kiezen na het vegen
         pg.eval_on_selector('.kt-stijlkeuze[data-stijl=perkament]', "e => e.scrollIntoView({ inline: 'center', block: 'nearest' })")
         time.sleep(0.3)

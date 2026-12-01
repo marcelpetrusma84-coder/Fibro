@@ -2,10 +2,12 @@
 // groen vilt met gouden lijsten, art-deco-hoeken, een rode driehoek boven en ruiten opzij (getekend, dus scherp op elke
 // telefoon en elk scherm); bordeauxrode knoppen met een gouden rand, gouden rondjes en keuzevensters.
 //
-//   import { maakGilded, gildedOpties } from './gilded-tafel.js?v=1'
+//   import { maakGilded, gildedOpties } from './gilded-tafel.js?v=2'
 //   const tafel = maakKaartTafel(el, { ...andereOpties, ...gildedOpties('blackjack') })   // de achtergrond kiezen in 🎴:
 //                                       Gilded Age (standaard), groen casino of hout; bewaard per spel (fibro_kaartondergrond_<naam>)
 //   maakGilded(tafel)                   de stijl (pk-stijl: knoppen, rondjes, keuzevensters) en de versiering (bij Gilded Age)
+//   Elk ander kaartspel: Gilded Age is ook gewoon een achtergrond in 🎴 (kaartspel-hulp.js, ONDERGRONDEN.gilded); dan
+//   krijgt dat spel de hele look (vilt, versiering én gouden knoppen) zolang die achtergrond gekozen is.
 //   <span class="gd-pil">…</span>      een gouden pilletje (de standen boven de stapel, zoals bij Black Jack)
 // De class-namen beginnen (nog) met pk- omdat ze bij Poker begonnen: pk-stijl altijd, pk-gilded = de ondergrond Gilded Age.
 const GOUD = '#c9a24a', ROOD = '#6e1a20'
@@ -58,7 +60,15 @@ export function gildedOpties(naam) {
 }
 
 export function maakGilded(tafel) {
-  if (!document.getElementById('gd-css')) { const s = document.createElement('style'); s.id = 'gd-css'; s.textContent = CSS; document.head.append(s) }
+  zorgGilded(tafel.element)
   tafel.element.classList.add('pk-stijl')
-  if (!tafel.element.querySelector(':scope > .pk-decor')) tafel.element.insertAdjacentHTML('afterbegin', DECOR)
+  tafel.element.dataset.gildedVast = '1'   // dit spel is altijd in Gilded Age-stijl (ook op groen casino of hout)
+}
+
+// 1 dec 2026: de css en de versiering klaarzetten op een tafel (kaartspel-hulp.js doet dit vanzelf als je bij een
+// kaartspel in 🎴 de achtergrond Gilded Age kiest)
+export function zorgGilded(el) {
+  if (typeof document === 'undefined') return
+  if (!document.getElementById('gd-css')) { const s = document.createElement('style'); s.id = 'gd-css'; s.textContent = CSS; document.head.append(s) }
+  if (el && !el.querySelector(':scope > .pk-decor')) el.insertAdjacentHTML('afterbegin', DECOR)
 }

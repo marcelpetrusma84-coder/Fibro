@@ -26,7 +26,7 @@ Geen SQL of nieuwe serverfunctie nodig. Een browser/PWA/Trusted Web Activity kan
 - `node tests/ui/test-chat-privacy.mjs`
 - `node tests/ui/test-chat-screenshot-verzoek.mjs`
 - `node tests/ui/test-icoonthema.mjs`
-- `python -I tests/tools/proef361.py .` en `python -I tests/tools/proef362.py .`
+- `python -I tests/tools/proef363.py .` en `python -I tests/tools/proef364.py .`
 - Voorbeeld: `tests/fixtures/chat-privacy-preview.html?stand=4` met verzonnen berichten en een lokale fictieve gesprekspartner.
 
 De browserproeven testen breedtes 360 en 1280, touch/muis, de vaste glasgrens, onthullen/hervervagen, herstel van gehusselde tekst, beide icoonthema's, ontvangst/intrekken van het verzoek en wisselen van gesprek.

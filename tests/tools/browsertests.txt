@@ -102,5 +102,5 @@ proef357 | 15 | Speelkaarten Salon
 proef358 | 30 | Poker: grotere kaarten op tafel
 proef359 | 15 | Profiel > Widgets: Casino (uit widgets.js) staat in de lijst en blijft bij Opslaan
 proef360 | 40 | Hoger of lager en de Fruitautomaat (ook als wachtspelletje); het casino alleen voor 18+
-proef361 | 50 | Chatprivacy: vier standen, laatste bericht aantikken en weer vervagen, vaste glaslaag, Modern/Nostalgia
-proef362 | 40 | Chat: screenshotprivacyverzoek met schakelaar, ontvangst, gesprekswissels en eerlijke uitleg
+proef363 | 50 | Chatprivacy: vier standen, laatste bericht aantikken en weer vervagen, vaste glaslaag, Modern/Nostalgia
+proef364 | 40 | Chat: screenshotprivacyverzoek met schakelaar, ontvangst, gesprekswissels en eerlijke uitleg

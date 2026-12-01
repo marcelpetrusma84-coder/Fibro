@@ -56,7 +56,7 @@ export const EXTRAS = [
   { id: 'grootstand', naam: 'Instelling: grote kaarten of stukken' },
 ]
 // Titelscherm en muziek in de stijl van een spel dat er al is (titelscenes.js en titelmuziek.js)
-export const TITELS = { '': 'Geen titelscherm', pesten: 'zoals Pesten', toepen: 'zoals Toepen', eenentwintigen: 'zoals Black Jack',
+export const TITELS = { '': 'Geen titelscherm', pesten: 'zoals Pesten', toepen: 'zoals Toepen', kaart21: 'zoals Black Jack',
   vieroprij: 'zoals Vier op een rij', botkaaseiren: 'zoals Boter-kaas-en-eieren', dammen: 'zoals Dammen' }
 // Kaartspellen: welk spel kaarten
 export const DECKS = {

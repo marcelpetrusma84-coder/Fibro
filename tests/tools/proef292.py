@@ -36,9 +36,9 @@ try:
         a = wacht(m, "() => !!document.getElementById('spelKnop-pesten')", 10000)
         knoppen = m.evaluate(KNOPPEN)
         check('A Marcel (widget aan): Pesten in het spelmenu, na Four in a Row', a and knoppen.index('Pesten') == knoppen.index('Four in a Row') + 1, knoppen)
-        check('A Eenentwintigen staat er ook, na Pesten (gedownload + widget), Toepen niet (niet gedownload)', 'Black Jack' in knoppen and knoppen.index('Black Jack') == knoppen.index('Pesten') + 1 and 'Toepen' not in knoppen
-              and m.evaluate("() => (document.querySelector('#spelKnop-eenentwintigen img') || {}).getAttribute?.('src')") == 'spelicoon/eenentwintigen.webp?v=2', knoppen)
-        check('A het spelplaatje van Pesten', m.evaluate("() => (document.querySelector('#spelKnop-pesten img') || {}).getAttribute?.('src')") == 'spelicoon/pesten.webp?v=2')
+        check('A Eenentwintigen staat er ook, na Pesten (gedownload + widget), Toepen niet (niet gedownload)', 'Gilded Age Black Jack' in knoppen and knoppen.index('Gilded Age Black Jack') == knoppen.index('Pesten') + 1 and 'Toepen' not in knoppen
+              and m.evaluate("() => (document.querySelector('#spelKnop-eenentwintigen img') || {}).getAttribute?.('src')") == 'spelicoon/eenentwintigen.webp?v=3', knoppen)
+        check('A het spelplaatje van Pesten', m.evaluate("() => (document.querySelector('#spelKnop-pesten img') || {}).getAttribute?.('src')") == 'spelicoon/pesten.webp?v=3')
         b.wait_for_timeout(1500)
         check('B Bram (gedownload, widget uit): geen Pesten', 'Pesten' not in b.evaluate(KNOPPEN) and len(b.evaluate(KNOPPEN)) == 12, b.evaluate(KNOPPEN))
         # C: Marcel start Pesten via de knop (zoals een tik in het menu); Bram neemt de uitnodiging aan

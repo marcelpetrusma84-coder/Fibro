@@ -6,9 +6,11 @@
 // 27 nov 2026 (Marcel): tegen de computer zet je tokens in (casino.js). spel.html zet window.fibroCasino klaar;
 // in de chat (tegen een vriend) bestaat het niet en speel je zonder inzet.
 import * as P from './eenentwintigen.js?v=1'
-import { maakKaartTafel, REACTIES } from './kaartspel-hulp.js?v=26'
+import { maakKaartTafel, REACTIES } from './kaartspel-hulp.js?v=27'
 import { meldGeslagen } from './beurtspel-hulp.js?v=1'
 import { verschil, uitbetaling } from './casino.js?v=6'
+import { maakGilded, gildedOpties } from './gilded-tafel.js?v=1'
+import { kiesSalonSpelers, salonPlaatje } from './salonspelers.js?v=1'   // 1 dec 2026 (Marcel): de Gilded Age-tafel, zoals Poker
 
 const T = (s, v) => (window.T || ((x, w) => String(x).replace(/\{(\w+)\}/g, (m, k) => (w && k in w) ? w[k] : m)))(s, v)
 const BEURT_SECONDEN = 30
@@ -18,10 +20,12 @@ const esc = t => String(t).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;'
 export function start({ spelKanaal, benIkSpeler1, vriendNaam }) {
   const inhoud = document.getElementById('spelInhoud')
   const titel = document.getElementById('spelTitelBar')
-  if (titel) titel.textContent = '♠️ Black Jack'
+  if (titel) titel.textContent = '♠️ ' + T('Gilded Age Black Jack')   // 1 dec 2026 (Marcel): de nieuwe naam
   const ik = benIkSpeler1 ? 1 : 2, hij = ik === 1 ? 2 : 1
   const solo = Boolean(spelKanaal && spelKanaal.isSolo)
-  const naam = solo ? T('Computer') : (vriendNaam || T('vriend'))
+  // 1 dec 2026 (Marcel): tegen de computer is de dealer een Salonspeler (salonspelers.js), met portret en naam
+  const dealer = solo ? kiesSalonSpelers(1)[0] : null
+  const naam = solo ? dealer.volledig : (vriendNaam || T('vriend'))
   const naamHtml = esc(naam)   // in de pilletjes (html): de naam van je vriend veilig
 
   let staat = null, spelId = -1, nr = 0
@@ -39,12 +43,14 @@ export function start({ spelKanaal, benIkSpeler1, vriendNaam }) {
   const inRij = fn => { rij = rij.then(async () => { bezig++; try { await fn() } finally { bezig-- } }).catch(e => console.error('[eenentwintigen]', e)); return rij }
 
   const tafel = maakKaartTafel(inhoud, {
-    solo, naamAnder: naam,
+    solo, naamAnder: naam, plaatjeAnder: dealer ? salonPlaatje(dealer.id) : '',
     magSpelen: () => false,                          // je speelt geen kaarten uit je hand
     onSpeel() {},
     onPak: pakKaart,
     onReactie: emoji => { if (!solo) stuur('kaartreactie', { emoji }) },
+    ...gildedOpties('blackjack'),   // de achtergrond kiezen in 🎴: Gilded Age (standaard), groen casino of hout
   })
+  maakGilded(tafel)
 
   // ── Wat de tafel laat zien ──
   function statusTekst(s) {
@@ -53,7 +59,7 @@ export function start({ spelKanaal, benIkSpeler1, vriendNaam }) {
     const mijn = P.totaal(s.handen[ik])
     if (s.aanZet === ik && !s.gestopt[ik]) return T('Je hebt {n}. Tik op de stapel voor een kaart, of op Ik blijf', { n: mijn })
     if (s.gestopt[ik]) return T('Jij blijft op {n}. Nu is {naam}...', { n: mijn, naam })
-    return solo ? T('De computer denkt na...') : T('Wachten op {naam}...', { naam })
+    return solo ? T('{naam} is aan de beurt...', { naam }) : T('Wachten op {naam}...', { naam })   // 1 dec 2026: de dealer bij naam
   }
   function beeld(s, extra = {}) {
     return { hand: s.handen[ik], anderAantal: s.handen[hij].length, stapelAantal: s.stapel.length, afleg: s.klaar ? s.handen[hij] : [],
@@ -69,7 +75,7 @@ export function start({ spelKanaal, benIkSpeler1, vriendNaam }) {
   }
   // De pilletjes boven de stapel: jouw totaal (meteen bij het pakken bijgewerkt, niet pas na de animatie)
   function tekenInfo(staat) {
-    const pil = (t, k) => '<span style="padding:3px 10px;border-radius:999px;background:#000a;border:1px solid #c084fc;font-weight:800;font-size:15px' + (k ? ';color:' + k : '') + '">' + t + '</span>'
+    const pil = (t, k) => '<span class="gd-pil"' + (k ? ' style="color:' + k + '"' : '') + '>' + t + '</span>'   // 1 dec 2026: gouden pilletjes (gilded-tafel.js)
     const mijn = P.totaal(staat.handen[ik])
     let info = pil(T('Jij: {n}', { n: mijn }), mijn > 21 ? '#ff5c7a' : mijn === 21 ? '#86efac' : '')
     if (staat.gestopt[hij] && !staat.klaar) info += pil(T('{naam} blijft', { naam: naamHtml }))

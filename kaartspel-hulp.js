@@ -678,6 +678,7 @@ const esc = s => String(s).replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;',
 // opties:
 //   solo            true in spel.html (geen chatbalk onderin, dus geen ruimte daarvoor nodig)
 //   naamAnder       naam van de tegenstander
+//   plaatjeAnder    (mag weg) een portret in zijn rondje, bv. salonPlaatje('thomas') (1 dec 2026)
 //   achterkant      'stekky' (of een andere uit ACHTERKANTEN)
 //   groep(id)       kaarten met dezelfde groep mag je samen kiezen (bijvoorbeeld dezelfde waarde)
 //   magSpelen(ids)  mogen deze kaarten nu gespeeld worden?
@@ -737,6 +738,11 @@ export function maakKaartTafel(container, opties = {}) {
   const handEl = $('.kt-hand'), stapelEl = $('.kt-stapel'), aflegEl = $('.kt-afleg'), statusEl = $('.kt-status')
   const anderWaaier = $('.kt-anderwaaier'), knoppenEl = $('.kt-knoppen'), infoEl = $('.kt-info')
   $('.kt-zetel-ander span').textContent = String(o.naamAnder || '?').trim().slice(0, 1).toUpperCase()
+  // 1 dec 2026: plaatjeAnder = een portret in het rondje van de tegenstander (Black Jack: de dealer, een Salonspeler)
+  if (typeof o.plaatjeAnder === 'string' && /^(https?:|\.\/|\/)/.test(o.plaatjeAnder)) {
+    const z = $('.kt-zetel-ander'); z.classList.add('kt-foto'); z.style.backgroundImage = 'url("' + o.plaatjeAnder.replace(/["\\]/g, '') + '")'
+    z.querySelector('span').textContent = ''
+  }
   $('.kt-andernaam').textContent = o.naamAnder || T('vriend')
 
   let stapelFeedback = null

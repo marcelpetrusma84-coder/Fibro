@@ -14,9 +14,9 @@
 //
 // Gebruik: await toonTitelscherm({ spelId: 'breakout', naam: 'Block It', ouder: element })
 //          Geeft true als je erdoor tikte, false als het scherm van buitenaf weg moest (sluitTitelscherm).
-import { SCENES } from './titelscenes.js?v=11'
-import { speelTitelMuziek as speelMuziek, stopTitelMuziek, muziekAan, zetMuziek } from './titelmuziek.js?v=9'
-import { studioSpel } from './studio-spellen.js?v=18' // 25 nov 2026: spellen uit Stekky Studio: titelscherm en muziek van een ander spel
+import { SCENES } from './titelscenes.js?v=12'
+import { speelTitelMuziek as speelMuziek, stopTitelMuziek, muziekAan, zetMuziek } from './titelmuziek.js?v=10'
+import { studioSpel } from './studio-spellen.js?v=19' // 25 nov 2026: spellen uit Stekky Studio: titelscherm en muziek van een ander spel
 // Een spel uit Stekky Studio leent het titelscherm en de muziek van het spel dat in de Studio gekozen is (titel)
 // 1 dec 2026: heeft het spel zelf een titelscherm (Poker: Marcels intro), dan dat; anders het geleende
 const leen = id => { if (Object.prototype.hasOwnProperty.call(SCENES, id)) return id; const s = studioSpel(id); return s ? s.titel : id }
@@ -29,7 +29,7 @@ let huidig = null
 let naMuziekTimer = null
 
 // De namen zoals in de spellen (schaken in de taal van de schaakinstellingen is aan spel.html; hier Schaken/Chess)
-const NAMEN = { botkaaseiren: 'Tic-Tac-Toe', vieroprij: 'Four in a Row', pesten: 'Pesten', toepen: 'Toepen', eenentwintigen: 'Black Jack', koningsjacht: 'Koningsjacht', dammen: 'Draughts', pong: 'Neo Paddle', pacman: 'Ghost Tag',
+const NAMEN = { botkaaseiren: 'Tic-Tac-Toe', vieroprij: 'Four in a Row', pesten: 'Pesten', toepen: 'Toepen', eenentwintigen: 'Gilded Age Black Jack', koningsjacht: 'Koningsjacht', dammen: 'Draughts', pong: 'Neo Paddle', pacman: 'Ghost Tag',
     breakout: 'Block It', swarm: 'The Swarm', pinball: 'Twin Snakes', endlessrunner: 'Runner & Gunner', flappybird: 'Flapper', shmup: 'Neon Raiders' }
 export function titelNaam(spelId) {
     if (spelId === 'schaken') return window.T && window.T.taal === 'en' ? 'Chess' : 'Schaken'

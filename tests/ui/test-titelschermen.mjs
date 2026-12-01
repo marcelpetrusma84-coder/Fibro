@@ -94,8 +94,8 @@ assert.match(lees('titelmuziek.js'), /if \(ingebed\) \{ try \{ window\.parent\.p
 
 // 6. Engels en versienummers
 for (const k of ['Tik om te beginnen', 'Muziek uit', 'Muziek aan']) assert.ok(en.includes(JSON.stringify(k) + ':'), 'Engels: ' + k)
-assert.match(lees('titelscherm.js'), /from '\.\/titelscenes\.js\?v=11'/)
-assert.match(lees('titelscherm.js'), /from '\.\/titelmuziek\.js\?v=9'/)
+assert.match(lees('titelscherm.js'), /from '\.\/titelscenes\.js\?v=12'/)
+assert.match(lees('titelscherm.js'), /from '\.\/titelmuziek\.js\?v=10'/)
 
 // 7. v252: op Home, het profiel van een vriend en de uitnodiging komt het titelscherm al bij je tik (muziek meteen,
 //    ook op de iPhone); daarna spel.html?...&titel=1, dat het titelscherm dan overslaat

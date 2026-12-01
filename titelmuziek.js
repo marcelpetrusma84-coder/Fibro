@@ -195,7 +195,7 @@ export const DEUNTJES = {
         { slag: true, vol: 0.2, stap: 2, noten: 'k . . k s . . .' }
     ] },
     // Eenentwintigen: een spannend casino-swingetje (11 nov 2026)
-    eenentwintigen: { bpm: 132, stemmen: [
+    kaart21: { bpm: 132, stemmen: [   // 1 dec 2026: het oude Black Jack-deuntje (Black Jack speelt nu Gilded Spades, zoals Poker)
         { klank: 'speelgoed', vol: 0.27, stap: 2, noten: 'G5 . E5 G5 A5 . G5 . | E5 . C5 . D5 . . . | G5 . E5 G5 A5 . C6 . | B5 . A5 . G5 . . . | A5 . F5 A5 B5 . A5 . | G5 . E5 . F5 . D5 . | E5 . G5 . D5 . F5 . | C5 . G4 . C5 . . .' },
         { klank: 'bas', vol: 0.25, stap: 2, noten: 'C3 . G3 . C3 . G3 . | A2 . E3 . G2 . D3 . | C3 . G3 . C3 . G3 . | E3 . B3 . G2 . D3 . | F2 . C3 . F2 . C3 . | C3 . G3 . D3 . A3 . | G2 . D3 . G2 . B2 . | C3 . G2 . C3 . . .' },
         { slag: true, vol: 0.16, stap: 2, noten: 'k s k s k s k s' }
@@ -268,6 +268,7 @@ export const DEUNTJES = {
     ] }
 }
 DEUNTJES.schakendrie = DEUNTJES.schaken
+// (DEUNTJES.eenentwintigen staat onder de Poker-muziek: dezelfde, 1 dec 2026)
 // 1 dec 2026: Poker - Gilded Age: een eigen ragtime op een saloonpiano (zelf gemaakt, vrij te gebruiken). Rechts een
 // huppelende melodie, links de "oempa" (bas op 1 en 3, akkoord op 2 en 4), zachte brushes erbij.
 DEUNTJES.pokertexasholdem = { bestand: './assets/poker/gilded-spades.mp3?v=1', bpm: 96, stemmen: [   // 1 dec 2026: Marcels "Gilded Spades"; de ragtime hieronder is de reserve
@@ -277,6 +278,7 @@ DEUNTJES.pokertexasholdem = { bestand: './assets/poker/gilded-spades.mp3?v=1', b
     { klank: 'piano', vol: 0.1, stap: 2, noten: '. . G4 . . . G4 . | . . G4 . . . G4 . | . . C4 . . . C4 . | . . D#4 . . . D#4 . | . . G4 . . . G4 . | . . E4 . . . E4 . | . . C4 . . . B3 . | . . G4 . . . . .' },
     { slag: true, vol: 0.12, stap: 2, noten: '. h . h . h . h' }
 ] }
+DEUNTJES.eenentwintigen = DEUNTJES.pokertexasholdem   // 1 dec 2026 (Marcel): Gilded Age Black Jack, dezelfde muziek als Gilded Age Poker
 
 // ── Afspelen ──
 export function speelTitelMuziek(id) {

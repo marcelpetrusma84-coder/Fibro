@@ -1,0 +1,56 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<osm version="0.6" generator="geomon-test">
+<node id="1" version="1" lat="52.0000000" lon="5.0000000"></node>
+<node id="2" version="1" lat="52.0000000" lon="5.0300000"></node>
+<node id="3" version="1" lat="52.0080000" lon="5.0300000"></node>
+<node id="4" version="1" lat="52.0080000" lon="5.0000000"></node>
+<node id="5" version="1" lat="52.0080000" lon="5.0000000"></node>
+<node id="6" version="1" lat="52.0080000" lon="5.0120000"></node>
+<node id="7" version="1" lat="52.0200000" lon="5.0120000"></node>
+<node id="8" version="1" lat="52.0200000" lon="5.0000000"></node>
+<node id="9" version="1" lat="52.0080000" lon="5.0120000"></node>
+<node id="10" version="1" lat="52.0080000" lon="5.0300000"></node>
+<node id="11" version="1" lat="52.0200000" lon="5.0300000"></node>
+<node id="12" version="1" lat="52.0200000" lon="5.0120000"></node>
+<node id="13" version="1" lat="52.0120000" lon="5.0180000"></node>
+<node id="14" version="1" lat="52.0120000" lon="5.0240000"></node>
+<node id="15" version="1" lat="52.0160000" lon="5.0240000"></node>
+<node id="16" version="1" lat="52.0160000" lon="5.0180000"></node>
+<node id="17" version="1" lat="52.0125000" lon="5.0185000"></node>
+<node id="18" version="1" lat="52.0125000" lon="5.0235000"></node>
+<node id="19" version="1" lat="52.0155000" lon="5.0235000"></node>
+<node id="20" version="1" lat="52.0155000" lon="5.0185000"></node>
+<node id="21" version="1" lat="52.0010000" lon="5.0200000"></node>
+<node id="22" version="1" lat="52.0010000" lon="5.0260000"></node>
+<node id="23" version="1" lat="52.0040000" lon="5.0260000"></node>
+<node id="24" version="1" lat="52.0040000" lon="5.0200000"></node>
+<node id="25" version="1" lat="52.0190000" lon="5.0010000"></node>
+<node id="26" version="1" lat="52.0090000" lon="5.0115000"></node>
+<node id="27" version="1" lat="52.0005000" lon="5.0010000"></node>
+<node id="28" version="1" lat="52.0075000" lon="5.0010000"></node>
+<node id="29" version="1" lat="52.0150000" lon="5.0060000"><tag k="shop" v="supermarket"/><tag k="name" v="Super"/></node>
+<node id="30" version="1" lat="52.0105000" lon="5.0020000"></node>
+<node id="31" version="1" lat="52.0105000" lon="5.0023000"></node>
+<node id="32" version="1" lat="52.0107000" lon="5.0023000"></node>
+<node id="33" version="1" lat="52.0107000" lon="5.0020000"></node>
+<way id="1" version="1"><nd ref="1"/><nd ref="2"/><nd ref="3"/><nd ref="4"/><nd ref="1"/><tag k="landuse" v="farmland"/></way>
+<way id="2" version="1"><nd ref="5"/><nd ref="6"/><nd ref="7"/><nd ref="8"/><nd ref="5"/><tag k="landuse" v="residential"/></way>
+<way id="3" version="1"><nd ref="9"/><nd ref="10"/><nd ref="11"/><nd ref="12"/><nd ref="9"/></way>
+<way id="4" version="1"><nd ref="13"/><nd ref="14"/><nd ref="15"/><nd ref="16"/><nd ref="13"/></way>
+<way id="5" version="1"><nd ref="17"/><nd ref="18"/><nd ref="19"/><nd ref="20"/><nd ref="17"/><tag k="leisure" v="park"/></way>
+<way id="6" version="1"><nd ref="21"/><nd ref="22"/><nd ref="23"/><nd ref="24"/><nd ref="21"/><tag k="natural" v="water"/></way>
+<way id="7" version="1"><nd ref="25"/><nd ref="26"/><tag k="waterway" v="river"/></way>
+<way id="8" version="1"><nd ref="27"/><nd ref="28"/><tag k="waterway" v="ditch"/></way>
+<way id="9" version="1"><nd ref="30"/><nd ref="31"/><nd ref="32"/><nd ref="33"/><nd ref="30"/><tag k="shop" v="chemist"/><tag k="building" v="yes"/></way>
+<relation id="1" version="1"><member type="way" ref="3" role="outer"/><member type="way" ref="4" role="inner"/><tag k="type" v="multipolygon"/><tag k="landuse" v="forest"/></relation>
+<node id="901" version="1" lat="52.0005000" lon="5.0080000"></node>
+<node id="902" version="1" lat="52.0005000" lon="5.0083000"></node>
+<node id="903" version="1" lat="52.0075000" lon="5.0083000"></node>
+<node id="904" version="1" lat="52.0075000" lon="5.0080000"></node>
+<way id="901" version="1"><nd ref="901"/><nd ref="902"/><nd ref="903"/><nd ref="904"/><nd ref="901"/><tag k="natural" v="water"/><tag k="water" v="ditch"/></way>
+<node id="905" version="1" lat="52.0050000" lon="5.0150000"></node>
+<node id="906" version="1" lat="52.0050000" lon="5.0154000"></node>
+<node id="907" version="1" lat="52.0052700" lon="5.0154000"></node>
+<node id="908" version="1" lat="52.0052700" lon="5.0150000"></node>
+<way id="902" version="1"><nd ref="905"/><nd ref="906"/><nd ref="907"/><nd ref="908"/><nd ref="905"/><tag k="natural" v="water"/></way>
+</osm>

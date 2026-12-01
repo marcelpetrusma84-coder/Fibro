@@ -144,7 +144,7 @@ async function badgeEenErbij() {
 // hieronder: de oude kast gaat weg en alles komt opnieuw binnen (±2,5 MB per toestel). Een vervangen mp3: zoals altijd
 // MP3_VERSIE in stickerfx.js (de oude versie gaat hier dan vanzelf uit de kast). De kast blijft bij een nieuwe
 // CACHE_VERSION staan.
-const MEDIA_KAST = 'fibro-media-1'
+const MEDIA_KAST = 'fibro-media-2'   // 1 dec 2026: randen van de store-stickers (f7-f11) glad gemaakt
 // 11 nov 2026: ook de kaartplaatjes van de kaartspellen (kaarten/perkament/hA.webp?v=1 ...; kaartspel-hulp.js).
 const IS_MEDIA = /\/(stickers\/f[1-9]\/\d{2}\.webp|geluiden\/[a-z0-9-]+\.mp3|kaarten\/[a-z]+\/[A-Za-z0-9]+\.webp)$/
 async function ruimOudeVersiesOp(kast, url) { // hetzelfde bestand met een andere ?v= (oude MP3_VERSIE) eruit

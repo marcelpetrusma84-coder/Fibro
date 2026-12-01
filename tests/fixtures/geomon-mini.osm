@@ -53,4 +53,9 @@
 <node id="907" version="1" lat="52.0052700" lon="5.0154000"></node>
 <node id="908" version="1" lat="52.0052700" lon="5.0150000"></node>
 <way id="902" version="1"><nd ref="905"/><nd ref="906"/><nd ref="907"/><nd ref="908"/><nd ref="905"/><tag k="natural" v="water"/></way>
+<node id="951" version="1" lat="52.0060000" lon="5.0100000"></node>
+<node id="952" version="1" lat="52.0060000" lon="5.0110000"></node>
+<node id="953" version="1" lat="52.0068000" lon="5.0110000"></node>
+<node id="954" version="1" lat="52.0068000" lon="5.0100000"></node>
+<way id="950" version="1"><nd ref="951"/><nd ref="952"/><nd ref="953"/><nd ref="954"/><nd ref="951"/><tag k="landuse" v="cemetery"/></way>
 </osm>

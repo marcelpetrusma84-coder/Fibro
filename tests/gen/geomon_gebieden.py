@@ -3,7 +3,8 @@
 # In gewone woorden: Nederland wordt verdeeld in vakjes van ongeveer 100 bij 100 meter. Elk vakje krijgt één code:
 #   0 = onbekend (zee, buitenland, niets ingetekend), 1 = water, 2 = stad, 3 = bos of park, 4 = platteland.
 # De app zoekt zelf op in welk vakje je staat (geomongebied.js), dus je locatie gaat nergens naartoe.
-# Daarnaast een lijst met supermarkten en drogisterijen (voor de automaten, later).
+# Daarnaast een lijst met supermarkten en drogisterijen (voor de automaten) en kerkhoven (1 dec 2026: daar zweven de geesten
+# van overleden geomon).
 #
 # Hoe: elk vakje wordt eerst in 5 x 5 stukjes van 20 meter getekend. Water telt al bij 4 van de 25 stukjes (dan ben je
 # "bij het water"; een strand telt ook); verder wint bos/park, stad of platteland als het minstens 40% is (een park in de
@@ -55,6 +56,7 @@ WATER_NODIG = 4                           # bij het water: minstens 4 van de 25 
 def oppervlak(pts):
     return sum(x1 * y2 - x2 * y1 for (x1, y1), (x2, y2) in zip(pts, pts[1:] + pts[:1])) / 2
 WINKEL = {'supermarket': 'supermarkt', 'chemist': 'drogist'}
+def is_kerkhof(tags): return tags.get('landuse') == 'cemetery' or tags.get('amenity') == 'grave_yard'
 
 
 def maak(pbf, uitmap, vak=NL):
@@ -65,15 +67,22 @@ def maak(pbf, uitmap, vak=NL):
     lagen = {k: Image.new('1', (W, H), 0) for k in (WATER, STAD, GROEN, LAND)}
     pen = {k: ImageDraw.Draw(v) for k, v in lagen.items()}
     xy = lambda lon, lat: ((lon - west) / DLON * FIJN, (noord - lat) / DLAT * FIJN)
-    winkels = {'supermarkt': [], 'drogist': []}
+    winkels = {'supermarkt': [], 'drogist': [], 'kerkhof': []}
     tel = {'vlakken': 0, 'lijnen': 0}
 
     def binnen(lat, lon): return zuid <= lat <= noord and west <= lon <= oost
 
-    fp = osmium.FileProcessor(pbf).with_locations().with_areas(osmium.filter.KeyFilter('landuse', 'natural', 'leisure', 'waterway'))\
-        .with_filter(osmium.filter.KeyFilter('landuse', 'natural', 'leisure', 'waterway', 'shop'))
+    fp = osmium.FileProcessor(pbf).with_locations().with_areas(osmium.filter.KeyFilter('landuse', 'natural', 'leisure', 'waterway', 'amenity'))\
+        .with_filter(osmium.filter.KeyFilter('landuse', 'natural', 'leisure', 'waterway', 'shop', 'amenity'))
     for o in fp:
         if o.is_area():
+            if is_kerkhof(o.tags):                            # het midden van het kerkhof
+                for buiten in o.outer_rings():
+                    ll = [(n.lat, n.lon) for n in buiten if n.location.valid()]
+                    if ll:
+                        lat = sum(a for a, _ in ll) / len(ll); lon = sum(b for _, b in ll) / len(ll)
+                        if binnen(lat, lon): winkels['kerkhof'].append([round(lat * 1e5), round(lon * 1e5)])
+                    break
             k = soort(o.tags)
             if not k: continue
             klein_water = k == WATER and o.tags.get('water') not in GROOT_WATER and o.tags.get('natural') != 'beach'
@@ -98,6 +107,8 @@ def maak(pbf, uitmap, vak=NL):
                     lat = sum(a for a, _ in ll) / len(ll); lon = sum(b for _, b in ll) / len(ll)
                     if binnen(lat, lon): winkels[w].append([round(lat * 1e5), round(lon * 1e5)])
         elif o.is_node():
+            if is_kerkhof(o.tags) and binnen(o.location.lat, o.location.lon):
+                winkels['kerkhof'].append([round(o.location.lat * 1e5), round(o.location.lon * 1e5)])
             w = WINKEL.get(o.tags.get('shop'))
             if w and binnen(o.location.lat, o.location.lon):
                 winkels[w].append([round(o.location.lat * 1e5), round(o.location.lon * 1e5)])
@@ -142,7 +153,7 @@ def schrijf(kaart, meta, winkels, uitmap):
     with open(os.path.join(uitmap, 'nl-winkels.json'), 'w') as f:
         json.dump({'bron': '© OpenStreetMap-bijdragers (ODbL)', 'schaal': 1e5, **{k: [list(p) for p in v] for k, v in winkels.items()}}, f, separators=(',', ':'))
     tel = {NAMEN[c]: int((kaart == c).sum()) for c in NAMEN}
-    print('vakjes:', tel, '| supermarkten:', len(winkels['supermarkt']), 'drogisterijen:', len(winkels['drogist']))
+    print('vakjes:', tel, '| supermarkten:', len(winkels['supermarkt']), 'drogisterijen:', len(winkels['drogist']), 'kerkhoven:', len(winkels['kerkhof']))
     print('nl-gebieden.bin.gz: %.1f kB (%d stukken)' % (os.path.getsize(os.path.join(uitmap, 'nl-gebieden.bin.gz')) / 1024, len(starts)))
 
 

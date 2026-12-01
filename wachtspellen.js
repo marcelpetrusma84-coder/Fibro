@@ -18,8 +18,8 @@ import { maakCasino } from './casino.js?v=6'
 export const CASINO_WACHT = ['eenentwintigen', 'pokertexasholdem']
 export const isCasinoSpel = id => CASINO_WACHT.includes(id)
 export const WACHTSPELLEN = [
-  { id: 'hogerlager', icoon: '🃏', naam: 'Hoger of lager', bestand: './hogerlager-ui.js?v=3', maak: 'maakHogerLager' },
-  { id: 'fruitautomaat', icoon: '🍒', naam: 'Fruitautomaat', bestand: './fruitautomaat-ui.js?v=3', maak: 'maakFruitautomaat' },
+  { id: 'hogerlager', icoon: '🃏', naam: 'Hoger of lager', bestand: './hogerlager-ui.js?v=4', maak: 'maakHogerLager' },
+  { id: 'fruitautomaat', icoon: '🍒', naam: 'Fruitautomaat', bestand: './fruitautomaat-ui.js?v=4', maak: 'maakFruitautomaat' },
 ]
 const T = (s, v) => (typeof window !== 'undefined' && window.T ? window.T(s, v) : String(s).replace(/\{(\w+)\}/g, (m, k) => (v && k in v) ? v[k] : m))
 if (typeof window !== 'undefined') Object.assign(window.FIBRO_EN ||= {}, {

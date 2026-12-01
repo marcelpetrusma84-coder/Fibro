@@ -5,6 +5,9 @@
 #     met een gouden rand; gouden labels
 #  C. op een telefoon (390 x 844) en een computer (1280 x 800) past alles: de vier rondjes in beeld, niets buiten het
 #     scherm; foto's in /tmp/proef365-telefoon.png en /tmp/proef365-computer.png
+#  E. (1 dec 2026, Marcel: de Raise-knoppen waren klein, smal en onleesbaar) het Raise-venster in Gilded Age-stijl: twee
+#     kolommen, elke knop minstens 60 px hoog, de tekst past erin, crème tekst op bordeauxrood (niet blauw), het bedrag in
+#     goud; foto in /tmp/proef365-raise.png
 #  D. geen paginafouten
 # Op de oude versie mislukken A en B.
 # python3 -I proef365.py <map>
@@ -58,6 +61,24 @@ try:
         check(pil == 'rgb(201, 162, 74)', 'B gouden labels (%s)' % pil)
         buiten = pg.evaluate("() => [...document.querySelectorAll('.kt-tz, .pk-kaart, .kt-knoppen button')].filter(e => { const r = e.getBoundingClientRect(); return r.left < 0 || r.right > innerWidth + 1 }).length")
         check(buiten == 0, 'C telefoon: niets buiten het scherm (%d)' % buiten)
+        # ── E ── het Raise-venster
+        peil(pg, "() => !!document.querySelector('.kt-knoppen button[data-naam=raise]')", 20000)
+        pg.click('.kt-knoppen button[data-naam=raise]')
+        peil(pg, "() => !!document.querySelector('.kt-keuze.pk-raisekeus')", 4000)
+        pg.wait_for_timeout(300); pg.screenshot(path='/tmp/proef365-raise.png')
+        r = pg.evaluate("""() => { const v = document.querySelector('.kt-keuze.pk-raisekeus'); if (!v) return null
+            const kn = [...v.querySelectorAll('.kt-keuzerij button')], kaart = v.querySelector('.kt-keuzekaart').getBoundingClientRect()
+            const kol = new Set(kn.filter(b => !b.classList.contains('pk-breed')).map(b => Math.round(b.getBoundingClientRect().left)))
+            return { n: kn.length, kolommen: kol.size, laagste: Math.min(...kn.map(b => b.getBoundingClientRect().height)),
+              past: kn.every(b => b.scrollWidth <= b.clientWidth + 1 && b.scrollHeight <= b.clientHeight + 1), kleur: getComputedStyle(kn[0]).color,
+              bedrag: kn[0].querySelector('b') ? [getComputedStyle(kn[0].querySelector('b')).color, parseFloat(getComputedStyle(kn[0].querySelector('b')).fontSize)] : null,
+              inBeeld: kaart.left >= 0 && kaart.right <= innerWidth && kaart.top >= 0 && kaart.bottom <= innerHeight, breed: kaart.width } }""")
+        check(r and r['kolommen'] == 2 and r['laagste'] >= 50 and r['breed'] >= 300, 'E twee kolommen, grote knoppen (%s)' % r)
+        breed = pg.evaluate("() => [...document.querySelectorAll('.pk-raisekeus .pk-breed')].map(b => Math.round(b.getBoundingClientRect().width / b.parentElement.getBoundingClientRect().width * 100))")
+        check(len(breed) == 2 and all(w >= 95 for w in breed), 'E All-in en Terug over de hele breedte (%s)' % breed)
+        check(r and r['past'] and r['inBeeld'], 'E de tekst past in de knoppen en het venster in beeld (%s)' % r)
+        check(r and r['kleur'] == 'rgb(246, 231, 191)' and r['bedrag'] and r['bedrag'][0] == 'rgb(255, 215, 122)' and r['bedrag'][1] >= 20, 'E crème tekst, het bedrag groot in goud (%s)' % r)
+        pg.evaluate("() => document.querySelector('.pk-raisekeus .pk-terug')?.click()")
         ctx.close()
         ctx, pg = tafel(b, 1280, 800, '/tmp/proef365-computer.png')
         check(pg.locator('.kt-tz').count() == 4 and pg.locator('.pk-decor').count() == 1, 'C computer: vier tegenspelers en de versiering')

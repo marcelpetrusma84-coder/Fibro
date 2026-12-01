@@ -860,12 +860,12 @@ function koningsjacht(ctx, b, h, t, st) {
 // geen tekst erover (geenTitel). Op een liggend scherm het hele plaatje (zoals 'cover'); op een staande telefoon zo groot
 // dat het bord met de titel bijna de hele breedte vult, met de rest van het plaatje donker en groter erachter. Het
 // plaatje komt zacht op, zoomt heel langzaam in en het goud van het bord glanst af en toe.
-const POKER_BORD = { x: 0.5, y: 0.44, b: 0.47 }   // het midden en de breedte van het bord met de titel (0..1)
+const POKER_BORD = { x: 0.5, y: 0.47, b: 0.5 }   // v2 (1 dec 2026): Marcels grotere plaatje (1376 x 768)   // het midden en de breedte van het bord met de titel (0..1)
 let pokerPlaatje = null
 function poker(ctx, b, h, t) {
     ctx.fillStyle = '#0d1f14'; ctx.fillRect(0, 0, b, h)
     if (typeof Image === 'undefined') return   // (Node-test: geen plaatjes)
-    if (!pokerPlaatje) { pokerPlaatje = new Image(); pokerPlaatje.src = new URL('./assets/poker/intro.webp?v=1', import.meta.url).href; pokerPlaatje.onload = () => { pokerPlaatje.geladenOp = performance.now() } }
+    if (!pokerPlaatje) { pokerPlaatje = new Image(); pokerPlaatje.src = new URL('./assets/poker/intro.webp?v=2', import.meta.url).href; pokerPlaatje.onload = () => { pokerPlaatje.geladenOp = performance.now() } }
     const im = pokerPlaatje
     if (!im.complete || !im.naturalWidth) return
     if (!im.geladenOp) im.geladenOp = performance.now()

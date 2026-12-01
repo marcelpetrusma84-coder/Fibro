@@ -1487,15 +1487,17 @@ export function maakKaartTafel(container, opties = {}) {
   function info(html) { infoEl.innerHTML = html || '' }
 
   // Een vraag met knoppen midden op tafel (bijvoorbeeld: welke kleur na een boer?)
-  function kiesUit(titel, keuzes) {
+  // 1 dec 2026: opties.klasse = een eigen class op het venster (Poker: grote knoppen voor Raise); k.klasse per knop
+  function kiesUit(titel, keuzes, opties = {}) {
     return new Promise(klaar => {
       const commando = el.classList.contains('kj-spaceship-interior')
-      const d = document.createElement('div'); d.className = 'kt-keuze' + (commando ? ' kt-keuze-commando' : '')
+      const d = document.createElement('div'); d.className = 'kt-keuze' + (commando ? ' kt-keuze-commando' : '') + (/^[a-z0-9-]+$/.test(opties.klasse || '') ? ' ' + opties.klasse : '')
       d.innerHTML = '<div class="kt-keuzekaart">' + (commando ? '<div class="kt-command-tag">' + esc(T('Ruimteschip · commandodek')) + '</div>' : '')
         + '<div class="kt-keuze-vraag" style="font-weight:800;font-size:17px">' + esc(titel) + '</div><div class="kt-keuzerij"></div></div>'
       for (const k of keuzes) {
         const b = document.createElement('button'); b.type = 'button'; b.innerHTML = k.html; b.setAttribute('aria-label', k.label || '')
         if (k.kleur) b.style.color = k.kleur
+        if (/^[a-z0-9 -]+$/.test(k.klasse || '')) b.className = k.klasse
         b.onclick = () => { kaartGeluid.tik(); d.remove(); klaar(k.waarde) }
         d.querySelector('.kt-keuzerij').appendChild(b)
       }

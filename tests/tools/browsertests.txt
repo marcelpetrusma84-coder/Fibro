@@ -102,3 +102,4 @@ proef357 | 15 | Speelkaarten Salon
 proef358 | 30 | Poker: grotere kaarten op tafel
 proef359 | 15 | Profiel > Widgets: Casino (uit widgets.js) staat in de lijst en blijft bij Opslaan
 proef360 | 40 | Hoger of lager en de Fruitautomaat (ook als wachtspelletje); het casino alleen voor 18+
+proef361 | 15 | Chat: de 📞-knop op de vriendenlijst (geen fout meer als er nog geen gesprek open is)

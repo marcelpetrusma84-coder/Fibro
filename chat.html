@@ -313,9 +313,9 @@ window.veiligeUrl = function(v){
     <div class="chat-name als-titel" id="chatNaam" data-t>Chat</div>
     <div class="chat-status" id="chatStatus"></div>
   </div>
-  <div id="belKnoppen" style="display:none; margin-left:auto; display:flex; gap:8px; flex-shrink:0;">
+  <div id="belKnoppen" style="display:none; margin-left:auto; gap:8px; flex-shrink:0;">
     <button id="sleutelKnop" type="button" hidden style="background:rgba(192,132,252,0.12); border:0.5px solid rgba(192,132,252,0.45); border-radius:50%; width:36px; height:36px; font-size:16px; cursor:pointer; align-items:center; justify-content:center; padding:0;">🔐</button><!-- v266: sleutelcontrole.js -->
-    <button onclick="if(geselecteerdeVriend)window.location.href='bellen.html?vriend='+geselecteerdeVriend.id+'&naam='+encodeURIComponent(geselecteerdeVriend.naam)" title="Bellen" data-t-attr="title" style="background:rgba(34,197,94,0.15); border:0.5px solid rgba(34,197,94,0.4); border-radius:50%; width:36px; height:36px; font-size:17px; cursor:pointer; display:flex; align-items:center; justify-content:center;">📞</button>
+    <button onclick="var v=window.geselecteerdeVriend;if(v)window.location.href='bellen.html?vriend='+encodeURIComponent(v.id)+'&naam='+encodeURIComponent(v.naam||'')" title="Bellen" data-t-attr="title" style="background:rgba(34,197,94,0.15); border:0.5px solid rgba(34,197,94,0.4); border-radius:50%; width:36px; height:36px; font-size:17px; cursor:pointer; display:flex; align-items:center; justify-content:center;">📞</button>
     
     <button onclick="toonChatMenu()" title="Meer" data-t-attr="title" style="background:rgba(255,255,255,0.06); border:0.5px solid var(--border); border-radius:50%; width:36px; height:36px; font-size:17px; cursor:pointer; display:flex; align-items:center; justify-content:center; color:var(--muted);">⋯</button>
   </div>

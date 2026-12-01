@@ -1985,6 +1985,8 @@ window.FIBRO_EN = {
   "je staat op het minimum": "you're at the minimum",
   "Nog geen vrienden met tokens. Wie wordt de rijkste?": "No friends with tokens yet. Who will be the richest?",
   "♠️ Black Jack": "♠️ Black Jack",
+  "Gilded Age Black Jack": "Gilded Age Black Jack",   // 1 dec 2026: Black Jack heet nu zo
+  "Gilded Age": "Gilded Age",   // 1 dec 2026: de achtergrond van de Gilded Age-tafel (gilded-tafel.js)
   "🎲 Poker": "🎲 Poker",
   "🎰 Video Poker": "🎰 Video Poker",
   // 26 nov 2026: uitnodigen.js (➕ op Home, 📤 Delen in een spel)

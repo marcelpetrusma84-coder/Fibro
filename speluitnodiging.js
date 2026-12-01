@@ -7,14 +7,14 @@
 import { supabase } from './supabase.js?v=95'
 import { houOpen } from './lijntjes.js?v=1'
 import { isNieuwsteSpelSessie } from './spelsessie.js?v=1'
-import { STUDIO_SPELLEN } from './studio-spellen.js?v=18' // 25 nov 2026: spellen uit Stekky Studio
+import { STUDIO_SPELLEN } from './studio-spellen.js?v=19' // 25 nov 2026: spellen uit Stekky Studio
 
 const SPEL_INFO = {
   botkaaseiren: { icon: '⭕', naam: 'Tic-Tac-Toe' },
   vieroprij: { icon: '🔴', naam: 'Four in a Row' },
   pesten: { icon: '🃏', naam: 'Pesten' },
   toepen: { icon: '✊', naam: 'Toepen' },
-  eenentwintigen: { icon: '♠️', naam: 'Black Jack' },
+  eenentwintigen: { icon: '♠️', naam: 'Gilded Age Black Jack' },
   koningsjacht: { icon: '👑', naam: 'Koningsjacht' },
   schaken: { icon: '♟️', naam: 'Chess' },
   schakendrie: { icon: '♟️♟️♟️', naam: 'Three-player chess' },

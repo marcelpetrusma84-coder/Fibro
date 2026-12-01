@@ -57,7 +57,7 @@ function fixture(baseURI='http://127.0.0.1:8127/index.html') {
   first();second();assert.equal(doc.listeners.get('error').size,0)
   const missed=image('./spelicoon/shmup.webp?v=2',{complete:true,width:NaN,height:0});doc.append(missed);doc.error(missed);assert.equal(doc.children[0],missed)
   const cleanup=koppelSpelIcoonFallback(doc);assert.equal(doc.children[0].textContent,'🚀');assert.equal(doc.children[0].style.width,'32px');assert.equal(doc.children[0].style.height,'32px')
-  cleanup();assert.equal(VERSIE,2);assert.match(spelIcoonHtml('pong',40),/^<img src="spelicoon\/pong\.webp\?v=2"/)
+  cleanup();assert.equal(VERSIE,3);assert.match(spelIcoonHtml('pong',40),/^<img src="spelicoon\/pong\.webp\?v=3"/)
 }
 
 // A scoped view cannot touch a neighbouring profile, and root-relative paths

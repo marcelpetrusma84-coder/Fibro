@@ -18,9 +18,9 @@ import { STORE_PAKKETTEN } from './lettertypes.js?v=134'
 import { STORE_VELLEN } from './stickervellen.js?v=244'
 import { legStoreVakkenVast, zetStoreVelActief } from './stickervakken.js?v=8'   // 13 nov 2026: stickers aanzetten bij Stijl
 import { zetStandaardWidgets } from './standaardwidgets.js?v=2'   // 17 nov 2026: games meteen op Home
-import { storeDefs } from './widgets.js?v=12'   // 27 nov 2026: widgets uit één lijst (Scorebord, Casino, ...)
+import { storeDefs } from './widgets.js?v=13'   // 27 nov 2026: widgets uit één lijst (Scorebord, Casino, ...)
 import { STUDIO_LAYOUTS } from './studio-layouts.js?v=3'
-import { STUDIO_SPELLEN, spelIcoon as studioIcoon } from './studio-spellen.js?v=18' // 25 nov 2026: spellen uit Stekky Studio (spelmaker.js) // 25 nov 2026: widget-layouts uit Stekky Studio (layouts.js)
+import { STUDIO_SPELLEN, spelIcoon as studioIcoon } from './studio-spellen.js?v=19' // 25 nov 2026: spellen uit Stekky Studio (spelmaker.js) // 25 nov 2026: widget-layouts uit Stekky Studio (layouts.js)
 
 export const STORE_SOORTEN = [
   // 11 nov 2026: volgorde van de paarse balk in store.html; achtergronden erbij
@@ -37,15 +37,15 @@ export const STORE_SOORTEN = [
 // Profiel > Widgets > Spellen; zet je die widget aan, dan staat het op Home (tegen de computer) en in het spelmenu
 // van de chat (met een vriend). widget = de naam van die widget.
 export const STORE_GAMES = [
-  { id: 'pesten', soort: 'game', titel: 'Pesten', widget: 'spel_pesten', homeIcoon: '🃏', icoon: 'spelicoon/pesten.webp?v=2',
+  { id: 'pesten', soort: 'game', titel: 'Pesten', widget: 'spel_pesten', homeIcoon: '🃏', icoon: 'spelicoon/pesten.webp?v=3',
     uitleg: 'Het kaartspel: leg dezelfde kleur of waarde, pest met een 2 of joker, en roep op tijd "Laatste kaart!". Tegen de computer of met een vriend in de chat.' },
   // 11 nov 2026: twee kaartspellen erbij
-  { id: 'toepen', soort: 'game', titel: 'Toepen', widget: 'spel_toepen', homeIcoon: '✊', icoon: 'spelicoon/toepen.webp?v=2',
+  { id: 'toepen', soort: 'game', titel: 'Toepen', widget: 'spel_toepen', homeIcoon: '✊', icoon: 'spelicoon/toepen.webp?v=3',
     uitleg: 'Vier kaarten, vier slagen, alleen de laatste slag telt. Klop "Toep!" om de inzet te verhogen, en durf te bluffen. Wie 10 strafpunten heeft, verliest.' },
-  { id: 'eenentwintigen', soort: 'game', titel: 'Black Jack', widget: 'spel_eenentwintigen', homeIcoon: '♠️', icoon: 'spelicoon/eenentwintigen.webp?v=2',
+  { id: 'eenentwintigen', soort: 'game', titel: 'Gilded Age Black Jack', widget: 'spel_eenentwintigen', homeIcoon: '♠️', icoon: 'spelicoon/eenentwintigen.webp?v=3',
     uitleg: 'Pak kaarten tot je zo dicht mogelijk bij 21 zit, maar niet erover. Durf jij nog een kaart? Tegen de computer of met een vriend in de chat.' },
   // 13 nov 2026: Koningsjacht, alleen te spelen (op Home), met de perkamentkaarten op een houten tafel
-  { id: 'koningsjacht', soort: 'game', titel: 'Koningsjacht', widget: 'spel_koningsjacht', homeIcoon: '👑', icoon: 'spelicoon/koningsjacht.webp?v=2',
+  { id: 'koningsjacht', soort: 'game', titel: 'Koningsjacht', widget: 'spel_koningsjacht', homeIcoon: '👑', icoon: 'spelicoon/koningsjacht.webp?v=3',
     uitleg: 'Versla de twaalf boeren, vrouwen en heren uit het kasteel. Alleen, of in de chat met een vriend: samen, als wedstrijd of als duel. Elke soort kaart heeft een eigen kracht.' },
   // 25 nov 2026: spellen uit Stekky Studio
   ...STUDIO_SPELLEN.map(s => ({ id: s.id, soort: 'game', titel: s.naam[0], widget: 'spel_' + s.id, homeIcoon: s.icoon, icoon: studioIcoon(s),

@@ -856,55 +856,59 @@ function koningsjacht(ctx, b, h, t, st) {
     ctx.fillStyle = rand; ctx.fillRect(0, 0, b, h)
     ctx.restore()
 }
-// 1 dec 2026: Poker = Marcels intro "Gilded Age Poker" (assets/poker/intro.webp). De titel staat al op het plaatje, dus
-// geen tekst erover (geenTitel). Op een liggend scherm het hele plaatje (zoals 'cover'); op een staande telefoon zo groot
-// dat het bord met de titel bijna de hele breedte vult, met de rest van het plaatje donker en groter erachter. Het
-// plaatje komt zacht op, zoomt heel langzaam in en het goud van het bord glanst af en toe.
-const POKER_BORD = { x: 0.5, y: 0.47, b: 0.5 }   // v2 (1 dec 2026): Marcels grotere plaatje (1376 x 768)   // het midden en de breedte van het bord met de titel (0..1)
-let pokerPlaatje = null
-function poker(ctx, b, h, t) {
-    ctx.fillStyle = '#0d1f14'; ctx.fillRect(0, 0, b, h)
-    if (typeof Image === 'undefined') return   // (Node-test: geen plaatjes)
-    if (!pokerPlaatje) { pokerPlaatje = new Image(); pokerPlaatje.src = new URL('./assets/poker/intro.webp?v=2', import.meta.url).href; pokerPlaatje.onload = () => { pokerPlaatje.geladenOp = performance.now() } }
-    const im = pokerPlaatje
-    if (!im.complete || !im.naturalWidth) return
-    if (!im.geladenOp) im.geladenOp = performance.now()
-    const zicht = Math.min(1, (performance.now() - im.geladenOp) / 900)
-    const iw = im.naturalWidth, ih = im.naturalHeight, zoom = 1 + Math.min(t, 30) * 0.0015
-    ctx.save(); ctx.globalAlpha = zicht
-    let bordL, bordW, bordY, bordH
-    if (h > b * 1.05) {
-        // 1 dec 2026 (Marcel): staand scherm = het plaatje vult het hele scherm. Het middenstuk (het bord, net iets breder
-        // dan de titel) gaat over de hele breedte en het plaatje over de hele hoogte, dus in de hoogte uitgerekt (zoals
-        // Marcels voorbeeld); geen donkere randen.
-        const bron = iw * POKER_BORD.b / 0.95, sx = iw * POKER_BORD.x - bron / 2
-        const w = b * zoom, hh = h * zoom, x = (b - w) / 2, y = (h - hh) / 2
-        ctx.drawImage(im, sx, 0, bron, ih, x, y, w, hh)
-        bordW = w * 0.95; bordL = x + (w - bordW) / 2; bordY = y + hh * POKER_BORD.y; bordH = hh
-    } else {
-        // liggend scherm (computer): het hele plaatje, met het plaatje donker en groter erachter
-        const sa = Math.max(b / iw, h / ih) * 1.1
-        ctx.drawImage(im, (b - iw * sa) / 2, (h - ih * sa) / 2, iw * sa, ih * sa)
-        ctx.fillStyle = 'rgba(6,12,8,0.72)'; ctx.fillRect(0, 0, b, h)
-        const s = Math.min(b / iw, h / ih) * zoom
-        const w = iw * s, hh = ih * s, x = (b - w) / 2, y = (h - hh) / 2
-        ctx.shadowColor = 'rgba(0,0,0,0.7)'; ctx.shadowBlur = 30
-        ctx.drawImage(im, x, y, w, hh)
-        ctx.shadowBlur = 0
-        bordW = w * POKER_BORD.b; bordL = x + w * (POKER_BORD.x - POKER_BORD.b / 2); bordY = y + hh * POKER_BORD.y; bordH = hh
+// 1 dec 2026: een intro met Marcels eigen plaatje (Gilded Age Poker, Gilded Age Black Jack). De titel staat al op het
+// plaatje, dus geen tekst erover (geenTitel). Op een liggend scherm het hele plaatje; op een staand scherm vult het plaatje
+// het hele scherm (het bord over de hele breedte, in de hoogte uitgerekt, zoals Marcels voorbeeld). Het plaatje komt
+// zacht op, zoomt heel langzaam in en het goud van het bord glanst af en toe.
+//   plaatjeScene('./assets/<spel>/intro.webp?v=1', { x, y, b })   x, y = het midden van het bord, b = de breedte (0..1)
+function plaatjeScene(adres, POKER_BORD) {
+    let pokerPlaatje = null
+    return function (ctx, b, h, t) {
+        ctx.fillStyle = '#0d1f14'; ctx.fillRect(0, 0, b, h)
+        if (typeof Image === 'undefined') return   // (Node-test: geen plaatjes)
+        if (!pokerPlaatje) { pokerPlaatje = new Image(); pokerPlaatje.src = new URL(adres, import.meta.url).href; pokerPlaatje.onload = () => { pokerPlaatje.geladenOp = performance.now() } }
+        const im = pokerPlaatje
+        if (!im.complete || !im.naturalWidth) return
+        if (!im.geladenOp) im.geladenOp = performance.now()
+        const zicht = Math.min(1, (performance.now() - im.geladenOp) / 900)
+        const iw = im.naturalWidth, ih = im.naturalHeight, zoom = 1 + Math.min(t, 30) * 0.0015
+        ctx.save(); ctx.globalAlpha = zicht
+        let bordL, bordW, bordY, bordH
+        if (h > b * 1.05) {
+            // 1 dec 2026 (Marcel): staand scherm = het plaatje vult het hele scherm. Het middenstuk (het bord, net iets breder
+            // dan de titel) gaat over de hele breedte en het plaatje over de hele hoogte, dus in de hoogte uitgerekt (zoals
+            // Marcels voorbeeld); geen donkere randen.
+            const bron = iw * POKER_BORD.b / 0.95, sx = iw * POKER_BORD.x - bron / 2
+            const w = b * zoom, hh = h * zoom, x = (b - w) / 2, y = (h - hh) / 2
+            ctx.drawImage(im, sx, 0, bron, ih, x, y, w, hh)
+            bordW = w * 0.95; bordL = x + (w - bordW) / 2; bordY = y + hh * POKER_BORD.y; bordH = hh
+        } else {
+            // liggend scherm (computer): het hele plaatje, met het plaatje donker en groter erachter
+            const sa = Math.max(b / iw, h / ih) * 1.1
+            ctx.drawImage(im, (b - iw * sa) / 2, (h - ih * sa) / 2, iw * sa, ih * sa)
+            ctx.fillStyle = 'rgba(6,12,8,0.72)'; ctx.fillRect(0, 0, b, h)
+            const s = Math.min(b / iw, h / ih) * zoom
+            const w = iw * s, hh = ih * s, x = (b - w) / 2, y = (h - hh) / 2
+            ctx.shadowColor = 'rgba(0,0,0,0.7)'; ctx.shadowBlur = 30
+            ctx.drawImage(im, x, y, w, hh)
+            ctx.shadowBlur = 0
+            bordW = w * POKER_BORD.b; bordL = x + w * (POKER_BORD.x - POKER_BORD.b / 2); bordY = y + hh * POKER_BORD.y; bordH = hh
+        }
+        // een gouden glans die af en toe over het bord schuift
+        const fase = (t % 6) / 6
+        if (fase < 0.35) {
+            const gx = bordL + bordW * (fase / 0.35)
+            const gl = ctx.createLinearGradient(gx - bordW * 0.12, bordY - bordH * 0.2, gx + bordW * 0.12, bordY + bordH * 0.2)
+            gl.addColorStop(0, 'rgba(255,220,140,0)'); gl.addColorStop(0.5, 'rgba(255,220,140,0.22)'); gl.addColorStop(1, 'rgba(255,220,140,0)')
+            ctx.globalCompositeOperation = 'lighter'; ctx.fillStyle = gl
+            ctx.fillRect(bordL, bordY - bordH * 0.25, bordW, bordH * 0.5)
+            ctx.globalCompositeOperation = 'source-over'
+        }
+        ctx.restore()
     }
-    // een gouden glans die af en toe over het bord schuift
-    const fase = (t % 6) / 6
-    if (fase < 0.35) {
-        const gx = bordL + bordW * (fase / 0.35)
-        const gl = ctx.createLinearGradient(gx - bordW * 0.12, bordY - bordH * 0.2, gx + bordW * 0.12, bordY + bordH * 0.2)
-        gl.addColorStop(0, 'rgba(255,220,140,0)'); gl.addColorStop(0.5, 'rgba(255,220,140,0.22)'); gl.addColorStop(1, 'rgba(255,220,140,0)')
-        ctx.globalCompositeOperation = 'lighter'; ctx.fillStyle = gl
-        ctx.fillRect(bordL, bordY - bordH * 0.25, bordW, bordH * 0.5)
-        ctx.globalCompositeOperation = 'source-over'
-    }
-    ctx.restore()
 }
+const poker = plaatjeScene('./assets/poker/intro.webp?v=2', { x: 0.5, y: 0.47, b: 0.5 })   // Marcels plaatje, 1376 x 768
+const gildedBlackjack = plaatjeScene('./assets/blackjack/intro.webp?v=1', { x: 0.5, y: 0.5, b: 0.5 })
 function houtenBlad(ctx, b, h) {
     const plank = Math.max(60, b / 4)
     for (let x = 0, i = 0; x < b; x += plank, i++) {
@@ -979,7 +983,8 @@ export const SCENES = {
     vieroprij: { font: 'Titan One', css: 'titan-one', titel: '#ffd23f', rand: '#1e4fd8', gloed: '#ffffff', teken: vieroprij },
     pesten: { font: 'Titan One', css: 'titan-one', titel: '#ffffff', rand: '#6a2bab', gloed: '#c084fc', teken: pesten },
     toepen: { font: 'Titan One', css: 'titan-one', titel: '#fcd34d', rand: '#6a2bab', gloed: '#c084fc', teken: toepen },
-    eenentwintigen: { font: 'Titan One', css: 'titan-one', titel: '#86efac', rand: '#1a0a2e', gloed: '#c084fc', teken: eenentwintigen },
+    kaart21: { font: 'Titan One', css: 'titan-one', titel: '#86efac', rand: '#1a0a2e', gloed: '#c084fc', teken: eenentwintigen },   // 1 dec 2026: het oude Black Jack-titelscherm, om te lenen in de Spelmaker ('zoals Black Jack')
+    eenentwintigen: { font: 'Cinzel', css: 'cinzel', titel: '#f3dc96', rand: '#2b1d05', gloed: '#d9a83a', teken: gildedBlackjack, geenTitel: true },   // 1 dec 2026: Marcels intro Gilded Age Black Jack
     koningsjacht: { font: 'Uncial Antiqua', css: 'uncial-antiqua', titel: '#fde68a', rand: '#3a1d08', gloed: '#f5b301', teken: koningsjacht },
     schaken: { font: 'Cinzel Decorative', css: 'cinzel-decorative', titel: '#f3dc96', rand: '#2b1d05', gloed: '#d9a83a', teken: schaken },
     dammen: { font: 'Cinzel', css: 'cinzel', titel: '#fbf3df', rand: '#2a1608', gloed: '#c98a3e', teken: dammen },

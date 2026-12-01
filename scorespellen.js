@@ -6,7 +6,7 @@
 //
 // Koningsjacht en Neon Raiders hebben al een eigen scorebord (koningsjacht-scores.js, neon-raiders-scores.js).
 // Ghost Tag en Runner & Gunner (punten) en Twin Snakes (keer gewonnen) sinds 26 nov 2026 (avond).
-import { STUDIO_SPELLEN } from './studio-spellen.js?v=18'
+import { STUDIO_SPELLEN } from './studio-spellen.js?v=19'
 import { SCOREBORDEN, STIJLEN } from './scoreborden.js?v=1' // 26 nov 2026: per spel aan/uit en stijl uit Stekky Studio
 
 // 26 nov 2026 (avond, Marcel: "sluit maar aan"): ook Ghost Tag en Runner & Gunner (punten) en Twin Snakes (rondes
@@ -17,7 +17,7 @@ const WINST = ['botkaaseiren', 'vieroprij', 'schaken', 'dammen', 'pong', 'pesten
 const INFO = {
   breakout: ['Block It', '🟪'], swarm: ['The Swarm', '🪲'], flappybird: ['Flapper', '🦇'],
   botkaaseiren: ['Tic-Tac-Toe', '⭕'], vieroprij: ['Four in a Row', '🔴'], schaken: ['Schaken', '♟️'], dammen: ['Draughts', '⚫'],
-  pong: ['Neo Paddle', '🏓'], pesten: ['Pesten', '🃏'], toepen: ['Toepen', '✊'], eenentwintigen: ['Black Jack', '♠️'],
+  pong: ['Neo Paddle', '🏓'], pesten: ['Pesten', '🃏'], toepen: ['Toepen', '✊'], eenentwintigen: ['Gilded Age Black Jack', '♠️'],
   pacman: ['Ghost Tag', '👻'], endlessrunner: ['Runner & Gunner', '🏃'], pinball: ['Twin Snakes', '🐍'],
 }
 

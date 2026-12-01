@@ -154,7 +154,9 @@ try:
         hij = pg.evaluate(AFLEG)
         check(len(hij) >= 2 and not set(hij) & set(pg.evaluate(HAND)), 'G: de kaarten van de computer liggen open op tafel (%s)' % hij)
         tekst = pg.inner_text('.kt-einde')
-        check(('wint' in tekst or 'Gelijkspel' in tekst) and 'Computer' in tekst and 'Stand' in tekst, 'G: uitslag met de totalen (%s)' % tekst.replace('\n', ' '))
+        # 1 dec 2026: tegen de computer is de dealer een Salonspeler (salonspelers.js), niet meer 'Computer'
+        SALON = ('Thomas', 'Dorothy', 'Greg', 'Bartholomew', 'Michael', 'Fiona', 'Ted', 'Flora', 'Charlie', 'Grace', 'Cornelius', 'Clara')
+        check(('wint' in tekst or 'Gelijkspel' in tekst) and any(n in tekst for n in SALON) and 'Stand' in tekst, 'G: uitslag met de totalen (%s)' % tekst.replace('\n', ' '))
         # ── H: blijven pakken tot je af bent ──
         dood = False
         for poging in range(8):   # (begint de computer en is hij zelf af, dan nog een keer)
@@ -166,7 +168,7 @@ try:
             print('     poging', poging + 1, pg.evaluate(HAND), 'einde' if eind else 'geen einde', '·', pg.inner_text('.kt-einde').replace('\n', ' ') if eind else pg.inner_text('.kt-status'))
             if eind and totaal(pg.evaluate(HAND)) > 21: dood = True; break
         check(dood, 'H: boven 21 = meteen af (%s = %d)' % (pg.evaluate(HAND), totaal(pg.evaluate(HAND))))
-        if dood: check('Computer wint' in pg.inner_text('.kt-einde'), 'H: en de computer wint')
+        if dood: check(any(n + ' wint' in pg.inner_text('.kt-einde') for n in SALON), 'H: en de computer (de dealer) wint')
         pg.click('.kt-opnieuw')
         check(wacht(pg, "() => !document.querySelector('.kt-einde') && document.querySelectorAll('.kt-hand .kt-kaart').length >= 2 && " + RUST, 10000), 'H: Opnieuw spelen deelt opnieuw')
         pg.close()

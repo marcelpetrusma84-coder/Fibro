@@ -68,7 +68,7 @@ try:
         check(pg.evaluate(KNOPPEN) == ['fold', 'call', 'raise', 'uitleg'] and 'Call 10' in pg.inner_text('.kt-knoppen'), 'A knoppen Fold, Call 10, Raise, ❓ (%s)' % pg.evaluate(KNOPPEN))
         tz = pg.evaluate("() => [...document.querySelectorAll('.kt-tz')].map(z => z.innerText.replace(/\\s+/g, ' '))")
         check(len(tz) == 1 and any(n in tz[0] for n in ('Thomas', 'Dorothy', 'Greg', 'Bartholomew', 'Michael', 'Fiona', 'Ted', 'Flora', 'Charlie', 'Grace', 'Cornelius', 'Clara')) and '980' in tz[0], 'A de computer als rondje (een Salonspeler, 1 dec 2026) met zijn fiches (%s)' % tz)
-        check("Poker Texas Hold'em" in pg.inner_text('#spelTitelBar'), 'A de naam in de titelbalk')
+        check('Gilded Age Poker' in pg.inner_text('#spelTitelBar'), 'A de naam in de titelbalk (1 dec 2026: Gilded Age Poker)')
         # ── F ── de regels
         pg.click('.kt-knoppen button[data-naam=uitleg]')
         check(wacht(pg, "() => (document.querySelector('.pk-regels') || {}).innerText?.includes('zijpot')", 3000), 'F ❓ = de spelregels')

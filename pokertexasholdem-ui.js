@@ -19,7 +19,7 @@ import { wachtspelKnop } from './wachtspellen.js?v=6'   // 28 nov 2026: lig je e
 
 const T = (s, v) => (window.T || ((x, w) => String(x).replace(/\{(\w+)\}/g, (m, k) => (w && k in w) ? w[k] : m)))(s, v)
 Object.assign(window.FIBRO_EN ||= {}, {
-  "Poker Texas Hold'em": "Poker Texas Hold'em", 'Hand {n}': 'Hand {n}', 'Blinds {a}/{b}': 'Blinds {a}/{b}', 'Pot {n}': 'Pot {n}',
+  "Poker Texas Hold'em": "Poker Texas Hold'em", 'Gilded Age Poker': 'Gilded Age Poker', 'Hand {n}': 'Hand {n}', 'Blinds {a}/{b}': 'Blinds {a}/{b}', 'Pot {n}': 'Pot {n}',
   'Jij': 'You', 'Inzet {n}': 'Bet {n}', 'Je hebt: {hand}': 'You have: {hand}', '✖ Fold': '✖ Fold', '✔ Check': '✔ Check', 'Call {n}': 'Call {n}',
   '⬆ Raise': '⬆ Raise', '⬆ Bet': '⬆ Bet', 'All-in': 'All-in', 'Hoeveel?': 'How much?', 'Naar {n}': 'To {n}', 'Minimaal': 'Minimum', '½ pot': '½ pot', 'Pot': 'Pot',
   'All-in ({n})': 'All-in ({n})', 'Terug': 'Back', '{naam}: fold': '{naam}: fold', '{naam}: check': '{naam}: check', '{naam}: call {n}': '{naam}: call {n}',
@@ -139,7 +139,7 @@ export function start({ spelKanaal, benIkSpeler1, vriendNaam, spelers: groep, mi
   zetStijl()
   const inhoud = document.getElementById('spelInhoud')
   const titel = document.getElementById('spelTitelBar')
-  if (titel) titel.textContent = '🎲 ' + T("Poker Texas Hold'em")
+  if (titel) titel.textContent = '🎲 ' + T('Gilded Age Poker')   // 1 dec 2026 (Marcel): de nieuwe naam (Texas Hold'em)
   const solo = Boolean(spelKanaal && spelKanaal.isSolo)
   const niveau = (spelKanaal && spelKanaal.niveau) || 'normaal'
   const casino = solo && window.fibroCasino && window.fibroCasino.spel === 'pokertexasholdem' ? window.fibroCasino : null

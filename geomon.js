@@ -1,0 +1,123 @@
+// geomon.js (v1, 1 dec 2026, Marcel) - de regels van Geomon: welke geomon er zijn, en hoe je geomon zich voelt.
+//
+// In gewone woorden: je geomon heeft drie meters van 0 tot 100: Buik (eten), Blij en Schoon. Ze zakken langzaam met de
+// tijd. Woont je geomon in zijn verblijf, dan rust hij en zakken ze half zo snel. Laat je hem eruit (tamagotchi-modus),
+// dan kun je hem voeren, borstelen en met hem spelen. Een geomon gaat nooit dood: hij wordt hooguit hongerig, vies of
+// verdrietig, en dan beweegt hij trager.
+// De tijd rekenen we uit als de widget opent (er draait niets op de achtergrond), dus het werkt ook als de app dicht was.
+// Alles staat op dit toestel (localStorage, per account). De radar-schakelaar staat hier ook: radar uit = de GPS blijft uit.
+// Geen DOM in dit bestand, zodat de regels in Node te testen zijn (tests/ui/test-geomon.mjs).
+
+export const MAX = 100
+
+// De geomon. De plaatjes zijn voorlopig (1 dec 2026: getekend naar Marcels tekening); gebied = waar je hem later buiten tegenkomt.
+export const SOORTEN = [
+  { id: 'haan', naam: 'Haan', naamEn: 'Rooster', gebied: 'platteland', kleur: '#e3262e', plaatje: './assets/geomon/haan.webp?v=1' },
+  { id: 'kikker', naam: 'Kikker', naamEn: 'Frog', gebied: 'water', kleur: '#6cc24a', plaatje: './assets/geomon/kikker.webp?v=1' },
+  { id: 'beer', naam: 'Beer', naamEn: 'Bear', gebied: 'bos', kleur: '#8e4b2b', plaatje: './assets/geomon/beer.webp?v=1' },
+]
+export const soort = id => SOORTEN.find(s => s.id === id) || null
+
+// Hoeveel punten per uur een meter zakt (buiten het verblijf); in het verblijf de helft.
+export const ZAKT_PER_UUR = { buik: 6, blij: 4, schoon: 3 }
+export const RUST_FACTOR = 0.5
+const MAX_UREN = 24 * 14   // langer weg dan twee weken telt niet extra
+
+// Wat een verzorging doet
+export const ACTIES = {
+  voeren: { buik: 30, blij: 3 },
+  borstelen: { schoon: 35, blij: 5 },
+  spelen: { blij: 25, buik: -5, schoon: -5 },
+}
+
+const getal = (v, d) => (typeof v === 'number' && Number.isFinite(v) ? v : d)
+const perk = v => Math.max(0, Math.min(MAX, Math.round(getal(v, MAX) * 10) / 10))
+
+export function nieuweGeomon(soortId, nu = Date.now(), id = '') {
+  const s = soort(soortId)
+  if (!s) throw new Error('Onbekende geomon: ' + soortId)
+  return { id: id || s.id + '-' + nu.toString(36), soort: s.id, naam: '', buik: 80, blij: 80, schoon: 80, sinds: nu, bijgewerkt: nu }
+}
+
+export function legeStand() {
+  return { versie: 1, geomon: [], actief: '', vrij: false, radar: false }
+}
+
+// Een stand uit de opslag nakijken: wat niet klopt, wordt weggelaten of hersteld (nooit een crash).
+export function leesStand(tekst, nu = Date.now()) {
+  let d = null
+  try { d = typeof tekst === 'string' ? JSON.parse(tekst) : tekst } catch (e) { d = null }
+  const st = legeStand()
+  if (!d || typeof d !== 'object') return st
+  const lijst = Array.isArray(d.geomon) ? d.geomon : []
+  for (const g of lijst.slice(0, 200)) {
+    if (!g || typeof g !== 'object' || !soort(g.soort) || typeof g.id !== 'string' || !g.id || g.id.length > 60) continue
+    if (st.geomon.some(x => x.id === g.id)) continue
+    const bij = Math.min(getal(g.bijgewerkt, nu), nu)
+    st.geomon.push({ id: g.id, soort: g.soort, naam: typeof g.naam === 'string' ? g.naam.trim().slice(0, 20) : '',
+      buik: perk(g.buik), blij: perk(g.blij), schoon: perk(g.schoon), sinds: Math.min(getal(g.sinds, bij), bij), bijgewerkt: bij })
+  }
+  st.actief = st.geomon.some(g => g.id === d.actief) ? d.actief : (st.geomon[0]?.id || '')
+  st.vrij = d.vrij === true && Boolean(st.actief)
+  st.radar = d.radar === true
+  return st
+}
+
+export const actieve = st => st.geomon.find(g => g.id === st.actief) || null
+
+// Laat de tijd verstrijken tot nu. Geeft een nieuwe geomon terug (de oude blijft zoals hij was).
+export function verval(g, nu = Date.now(), inVerblijf = false) {
+  const uren = Math.min(MAX_UREN, Math.max(0, (nu - getal(g.bijgewerkt, nu)) / 3600000))
+  const f = inVerblijf ? RUST_FACTOR : 1
+  const n = { ...g, bijgewerkt: Math.max(nu, getal(g.bijgewerkt, nu)) }
+  for (const [k, per] of Object.entries(ZAKT_PER_UUR)) n[k] = perk(g[k] - per * f * uren)
+  return n
+}
+
+// Werk de hele stand bij tot nu (alleen de actieve geomon kan vrij zijn; de rest woont in het verblijf).
+export function bijwerken(st, nu = Date.now()) {
+  return { ...st, geomon: st.geomon.map(g => verval(g, nu, !(st.vrij && g.id === st.actief))) }
+}
+
+// Verzorgen: alleen als je geomon vrij is (in het verblijf kun je hem niet aanraken).
+export function verzorg(st, actie, nu = Date.now()) {
+  const a = ACTIES[actie]
+  if (!a) throw new Error('Onbekende verzorging: ' + actie)
+  const b = bijwerken(st, nu)
+  if (!b.vrij) return b
+  return { ...b, geomon: b.geomon.map(g => {
+    if (g.id !== b.actief) return g
+    const n = { ...g }
+    for (const [k, v] of Object.entries(a)) n[k] = perk(g[k] + v)
+    return n
+  }) }
+}
+
+export function kiesEerste(st, soortId, nu = Date.now()) {
+  const g = nieuweGeomon(soortId, nu)
+  return { ...st, geomon: [...st.geomon, g], actief: g.id, vrij: false }
+}
+
+export const zetVrij = (st, vrij, nu = Date.now()) => ({ ...bijwerken(st, nu), vrij: Boolean(vrij) && Boolean(st.actief) })
+export const zetRadar = (st, aan) => ({ ...st, radar: Boolean(aan) })
+
+// Hoe voelt hij zich? Het laagste probleem eerst.
+export function stemming(g) {
+  if (!g) return 'leeg'
+  if (g.buik < 25) return 'honger'
+  if (g.schoon < 25) return 'vies'
+  if (g.blij < 25) return 'verdrietig'
+  if (g.buik >= 70 && g.blij >= 70 && g.schoon >= 70) return 'blij'
+  return 'gewoon'
+}
+
+// De opslag (per account). storage = localStorage of iets dat er zo uitziet.
+export const sleutel = uid => 'fibro_geomon_' + (uid || 'lokaal')
+export function laad(storage, uid, nu = Date.now()) {
+  let t = null
+  try { t = storage?.getItem(sleutel(uid)) } catch (e) {}
+  return bijwerken(leesStand(t, nu), nu)
+}
+export function bewaar(storage, uid, st) {
+  try { storage?.setItem(sleutel(uid), JSON.stringify(st)); return true } catch (e) { return false }
+}

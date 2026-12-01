@@ -126,6 +126,7 @@ Grotere uitleg staat in [BLAUWDRUK-BEURTSPEL.md](BLAUWDRUK-BEURTSPEL.md), [BLAUW
 | `voorbeeldplaatje.js` | Titel en plaatje van een link ophalen en verkleinen. |
 | `gastenboekstijl.js`, `stickerwidget.js`, `moodsticker.js` | Het uiterlijk van het gastenboek, stickers als widget, een sticker als mood. |
 | `profielreacties.js` | Likes en reacties onder foto's, muziek en video's. |
+| `geomon.js` + `assets/geomon/<id>.webp` | **Geomon** (1 dec 2026): de soorten (haan, kikker, beer; voorlopige plaatjes) met hun gebied, de meters Buik/Blij/Schoon die met de tijd zakken (in het verblijf half zo snel), verzorgen (`verzorg`), `stemming`, de radar-schakelaar en de opslag per account. Zonder DOM, dus ook bruikbaar voor de radar en gevechten later. |
 | `profielmuziek.js` | Je profielnummer speelt vanzelf; stopt tijdens een spel (`fibro-spel-open` / `fibro-spel-dicht`). |
 
 ---
@@ -251,7 +252,7 @@ Deze bestanden horen bij één spel, pagina of functie. Kijk erin als je aan dat
 meestal niet nodig.
 
 - **Pagina's (Home, profiel, vrienden):** `account.js`, `apk.js`, `eigennaam.js`, `herstel-herinnering.js`, `nieuwbij.js`, `naambouwer.js`, `registratie.js`, `login-sessie.js`, `profile-controls.js`, `profile-unsaved.js`, `timer-melding.js`, `vriendverzoek.js` (uitgeschakeld), `fibro.js` (oud prototype), `setup-shortcuts.js`, `shortcut-folder-store.js`, `device-shortcuts.js`, `foutgroepen.js` (Moderatie).
-- **Widgets:** `mastodon.js`, `muziekwidget.js`, `peertube.js`, `fediverse.js`, `quiz.js`, `radio.js`, `radioskins.js`.
+- **Widgets:** `geomonwidget.js` (de widget 🥚 Geomon), `mastodon.js`, `muziekwidget.js`, `peertube.js`, `fediverse.js`, `quiz.js`, `radio.js`, `radioskins.js`.
 - **Chat en groep:** `chat-onlinegolf.js`, `groepenlijst.js`, `chess-layout.js`.
 - **Stekky Studio (schermen):** `studio-ui.js`, `studio-kaarten-ui.js`, `studio-layout-ui.js`, `studio-scorebord-ui.js`, `studio-spel-ui.js`, `studio-pakketten.js`.
 - **Tic-Tac-Toe, Four in a Row, Invaders:** `bke-ui.js`, `vieroprij-ui.js`, `invaders-ui.js`.

@@ -1,4 +1,4 @@
-// geomon.js (v1, 1 dec 2026, Marcel) - de regels van Geomon: welke geomon er zijn, en hoe je geomon zich voelt.
+// geomon.js (v2, 1 dec 2026, Marcel) - de regels van Geomon: welke geomon er zijn, en hoe je geomon zich voelt.
 //
 // In gewone woorden: je geomon heeft drie meters van 0 tot 100: Buik (eten), Blij en Schoon. Ze zakken langzaam met de
 // tijd. Woont je geomon in zijn verblijf, dan rust hij en zakken ze half zo snel. Laat je hem eruit (tamagotchi-modus),
@@ -96,6 +96,30 @@ export function verzorg(st, actie, nu = Date.now()) {
 export function kiesEerste(st, soortId, nu = Date.now()) {
   const g = nieuweGeomon(soortId, nu)
   return { ...st, geomon: [...st.geomon, g], actief: g.id, vrij: false }
+}
+
+// Wie het actief is (in de widget); de oude gaat eerst terug naar het verblijf-ritme.
+export function kiesActief(st, id, nu = Date.now()) {
+  if (!st.geomon.some(g => g.id === id)) return st
+  return { ...bijwerken(st, nu), actief: id }
+}
+
+// ---- Buiten (de radar, geomonradar.js) ----
+// Welke geomon kom je tegen in dit gebied? Geen geomon voor dit gebied (of 'onbekend'): dan kan het elke soort zijn.
+export function kiesOntmoeting(gebied, rnd = Math.random) {
+  const hier = SOORTEN.filter(s => s.gebied === gebied)
+  const lijst = hier.length ? hier : SOORTEN
+  return lijst[Math.min(lijst.length - 1, Math.floor(rnd() * lijst.length))]
+}
+// Vangen: 3 pogingen, elke keer 60% kans (later: na een gevecht groter)
+export const VANG_KANS = 0.6
+export const VANG_POGINGEN = 3
+export const lukt = (rnd = Math.random, kans = VANG_KANS) => rnd() < kans
+export function vang(st, soortId, nu = Date.now(), rnd = Math.random) {
+  const g = nieuweGeomon(soortId, nu, soortId + '-' + nu.toString(36) + Math.floor(rnd() * 1296).toString(36))
+  if (st.geomon.length >= 200) return st
+  const b = bijwerken(st, nu)
+  return { ...b, geomon: [...b.geomon, g], actief: b.actief || g.id }
 }
 
 export const zetVrij = (st, vrij, nu = Date.now()) => ({ ...bijwerken(st, nu), vrij: Boolean(vrij) && Boolean(st.actief) })

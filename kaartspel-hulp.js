@@ -706,8 +706,17 @@ export function maakKaartTafel(container, opties = {}) {
   if (vast) laadVooruit(vast)
   container.innerHTML = ''
   const el = document.createElement('div')
+  // 1 dec 2026: een spel mag eigen ondergronden toevoegen (o.ondergronden: { id: { naam, klasse } }) en de keuze apart
+  // bewaren (o.ondergrondSleutel, met o.standaardOndergrond). Poker: Gilded Age (standaard), groen casino of hout.
+  const alleOndergronden = { ...(o.ondergronden || {}), ...ONDERGRONDEN }
+  const klasseVan = id => o.ondergronden?.[id]?.klasse && /^[a-z0-9-]+$/.test(o.ondergronden[id].klasse) ? ' ' + o.ondergronden[id].klasse : ondergrondKlasse(id)
+  const huidigeOndergrond = () => {
+    if (!o.ondergrondSleutel) return kaartOndergrond()
+    try { const s = localStorage.getItem(o.ondergrondSleutel); if (alleOndergronden[s]) return s } catch (e) {}
+    return alleOndergronden[o.standaardOndergrond] ? o.standaardOndergrond : 'casino'
+  }
   // v9: de eigen ondergrond van het spel (Koningsjacht), anders wat je zelf koos (groen casino of hout)
-  el.className = 'kt-tafel' + ondergrondKlasse(o.ondergrond || kaartOndergrond())
+  el.className = 'kt-tafel' + klasseVan(o.ondergrond || huidigeOndergrond())
   el.innerHTML = '<div class="kt-ander"><div class="kt-zetel kt-zetel-ander"><span></span><div class="kt-klok"></div></div>'
     + '<div class="kt-anderinfo"><div class="kt-andernaam"></div><div class="kt-anderaantal"></div></div><div class="kt-anderwaaier"></div><div class="kt-anderknop"></div></div>'
     + '<div class="kt-midden"><div class="kt-info"></div>'
@@ -1064,12 +1073,17 @@ export function maakKaartTafel(container, opties = {}) {
       d.querySelector('.kt-stijlrij').appendChild(b)
     }
     // v9: de ondergrond (alleen bij spellen zonder eigen ondergrond)
-    const tafelNu = kaartOndergrond()
-    if (!o.ondergrond) for (const [id, g] of Object.entries(ONDERGRONDEN)) {
+    const tafelNu = huidigeOndergrond()
+    if (!o.ondergrond) for (const [id, g] of Object.entries(alleOndergronden)) {
       const b = document.createElement('button'); b.type = 'button'; b.className = 'kt-stijlkeuze kt-ondergrondkeuze'; b.dataset.ondergrond = id
       b.setAttribute('aria-pressed', String(id === tafelNu))
-      b.innerHTML = '<span class="kt-tafelvoorbeeld kt-tafel' + ondergrondKlasse(id) + '"></span><span>' + esc(T(g.naam)) + '</span>'
-      b.onclick = () => { kaartGeluid.tik(); zetKaartOndergrond(id); d.remove() }
+      b.innerHTML = '<span class="kt-tafelvoorbeeld kt-tafel' + klasseVan(id) + '"></span><span>' + esc(T(g.naam)) + '</span>'
+      b.onclick = () => {
+        kaartGeluid.tik(); d.remove()
+        if (!o.ondergrondSleutel) return zetKaartOndergrond(id)
+        try { localStorage.setItem(o.ondergrondSleutel, id) } catch (e) {}   // alleen voor dit spel
+        nieuweOndergrond()
+      }
       d.querySelector('.kt-tafelrij').appendChild(b)
     }
     d.querySelector('.kt-keuzekaart > .kt-knop').onclick = () => d.remove()
@@ -1097,8 +1111,8 @@ export function maakKaartTafel(container, opties = {}) {
   // v9: een andere ondergrond gekozen (ook in een ander kaartspel): de tafel verandert meteen mee
   const nieuweOndergrond = () => {
     if (o.ondergrond) return
-    el.classList.remove('kt-hout', 'kt-casino')
-    const k = ondergrondKlasse(kaartOndergrond()).trim(); if (k) el.classList.add(k)
+    el.classList.remove('kt-hout', 'kt-casino', ...Object.keys(o.ondergronden || {}).map(id => klasseVan(id).trim()).filter(Boolean))
+    const k = klasseVan(huidigeOndergrond()).trim(); if (k) el.classList.add(k)
   }
   window.addEventListener('fibro-kaartondergrond', nieuweOndergrond)
 

@@ -8,6 +8,9 @@
 #  E. (1 dec 2026, Marcel: de Raise-knoppen waren klein, smal en onleesbaar) het Raise-venster in Gilded Age-stijl: twee
 #     kolommen, elke knop minstens 60 px hoog, de tekst past erin, crème tekst op bordeauxrood (niet blauw), het bedrag in
 #     goud; foto in /tmp/proef365-raise.png
+#  F. (1 dec 2026) de achtergrond kiezen in 🎴: Gilded Age (standaard, gekozen), Groen casino, Houten tafel. Hout kiezen:
+#     geen versiering meer, wel nog de gouden knoppen en portretten; de keuze geldt alleen voor Poker
+#     (fibro_kaartondergrond_poker), niet voor de andere kaartspellen (fibro_kaartondergrond)
 #  D. geen paginafouten
 # Op de oude versie mislukken A en B.
 # python3 -I proef365.py <map>
@@ -79,6 +82,18 @@ try:
         check(r and r['past'] and r['inBeeld'], 'E de tekst past in de knoppen en het venster in beeld (%s)' % r)
         check(r and r['kleur'] == 'rgb(246, 231, 191)' and r['bedrag'] and r['bedrag'][0] == 'rgb(255, 215, 122)' and r['bedrag'][1] >= 20, 'E crème tekst, het bedrag groot in goud (%s)' % r)
         pg.evaluate("() => document.querySelector('.pk-raisekeus .pk-terug')?.click()")
+        # ── F ── de achtergrond kiezen
+        pg.wait_for_timeout(300); pg.click('.kt-stijlknop')
+        peil(pg, "() => document.querySelectorAll('.kt-ondergrondkeuze').length >= 3", 4000)
+        tafels = pg.evaluate("() => [...document.querySelectorAll('.kt-ondergrondkeuze')].map(b => b.dataset.ondergrond + (b.getAttribute('aria-pressed') === 'true' ? '*' : '') + ':' + b.innerText.trim())")
+        check(tafels == ['gilded*:Gilded Age', 'casino:Groen casino', 'hout:Houten tafel'], 'F drie achtergronden, Gilded Age gekozen (%s)' % tafels)
+        pg.screenshot(path='/tmp/proef365-achtergrond.png')
+        pg.click('.kt-ondergrondkeuze[data-ondergrond=hout]'); pg.wait_for_timeout(400)
+        st = pg.evaluate("() => { const t = document.querySelector('.kt-tafel'); return [t.classList.contains('kt-hout'), t.classList.contains('pk-gilded'), getComputedStyle(t.querySelector('.pk-decor')).display, getComputedStyle(document.querySelector('.kt-knoppen .kt-knop')).borderTopColor, localStorage.getItem('fibro_kaartondergrond_poker'), localStorage.getItem('fibro_kaartondergrond')] }")
+        check(st[:3] == [True, False, 'none'], 'F hout gekozen: houten tafel, zonder versiering (%s)' % st)
+        check(st[3] == 'rgb(201, 162, 74)', 'F de knoppen blijven goud (%s)' % st[3])
+        check(st[4] == 'hout' and st[5] is None, 'F alleen voor Poker bewaard (%s)' % st[4:])
+        pg.screenshot(path='/tmp/proef365-hout.png')
         ctx.close()
         ctx, pg = tafel(b, 1280, 800, '/tmp/proef365-computer.png')
         check(pg.locator('.kt-tz').count() == 4 and pg.locator('.pk-decor').count() == 1, 'C computer: vier tegenspelers en de versiering')

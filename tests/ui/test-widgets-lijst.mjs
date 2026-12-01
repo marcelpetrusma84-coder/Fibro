@@ -29,6 +29,12 @@ for (const w of W.WIDGET_LIJST) {
   assert.ok(!index.includes("id === '" + w.id + "'"), 'index.html tekent ' + w.id + ' niet meer apart')
   assert.ok(!new RegExp("id: '" + w.id + "', soort: 'widget'").test(storeJs), 'store.js heeft ' + w.id + ' niet meer apart')
 }
+// 1 dec 2026: Geomon staat ook bij Games (ookBij), als widget
+const gm = W.storeDefs().find(s => s.id === 'geomon')
+assert.equal(gm.soort, 'widget'); assert.equal(gm.ookBij, 'game')
+assert.equal(W.storeDefs().find(s => s.id === 'casino').ookBij, undefined)
+assert.match(lees('store.html'), /i\.soort === soort \|\| i\.ookBij === soort/)
+assert.ok(W.controleerLijst([{ ...W.lijstWidget('geomon'), ookBijGames: 'ja' }]).some(f => f.includes('ookBijGames')))
 // het sjabloon
 assert.match(lees('sjabloon-widget.js'), /export function tekenSjabloonWidget\(c, \{/)
 console.log('test-widgets-lijst: ' + W.WIDGET_LIJST.length + ' widgets uit één lijst')

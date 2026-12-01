@@ -6,7 +6,8 @@
 #  E. met de radar naar de supermarkt lopen (nagemaakte GPS, testkaartje): de knop 🛒 Automaat verschijnt, en 100 m lopen = +1 munt
 #  F. een gevecht winnen geeft munten
 #  G. geen eten in je tas: Voeren legt uit waar je eten haalt
-#  H. in het Engels (Food machine); geen paginafouten
+#  H. in het Engels (Food machine)
+#  I. de Store: Geomon staat bij Games én bij Widgets; geen paginafouten
 # Op de oude versie mislukken A en B (geen munten, voeren was gratis).
 # python3 -I proef372.py <map>
 import sys, os; sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
@@ -154,6 +155,19 @@ with sync_playwright() as p:
     check(wacht(pg, "() => (document.querySelector('.gma-kop')?.textContent || '').includes('Food machine')", 3000), 'H: Food machine')
     check('Apple' in pg.evaluate("() => document.querySelector('.gma-vak[data-item=appel] .gma-naam').textContent"), 'H: Apple')
     pg.context.close()
+
+    # ── I ── de Store: bij Games en bij Widgets
+    ctx = context(b, has_touch=True)
+    nep_supabase(ctx, supabase)
+    inloggen(ctx, S)
+    pg = nieuwe_pagina(ctx, 'I')
+    pg.goto(BASIS + 'store.html')
+    check(wacht(pg, "() => !!document.querySelector('.item[data-id=geomon]') && !!document.querySelector('.item[data-id=pesten]')", 15000),
+          'I: Geomon staat bij Games (naast Pesten)')
+    pg.click('[data-soort=widget]')
+    check(wacht(pg, "() => !!document.querySelector('.item[data-id=geomon]') && !document.querySelector('.item[data-id=pesten]')", 5000),
+          'I: en bij Widgets')
+    ctx.close()
     b.close()
 
 klaar()

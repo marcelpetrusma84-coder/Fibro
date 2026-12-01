@@ -67,7 +67,7 @@ try:
         check('Hand 1' in m and 'Blinds 10/20' in m and 'Pot 30' in m and '🪙 25' in m and pg.locator('.pk-kaart.leeg').count() == 5, 'A hand 1, blinds 10/20, pot 30, 🪙 25, vijf lege plekken (%s)' % m)
         check(pg.evaluate(KNOPPEN) == ['fold', 'call', 'raise', 'uitleg'] and 'Call 10' in pg.inner_text('.kt-knoppen'), 'A knoppen Fold, Call 10, Raise, ❓ (%s)' % pg.evaluate(KNOPPEN))
         tz = pg.evaluate("() => [...document.querySelectorAll('.kt-tz')].map(z => z.innerText.replace(/\\s+/g, ' '))")
-        check(len(tz) == 1 and 'Computer' in tz[0] and '980' in tz[0], 'A de computer als rondje met zijn fiches (%s)' % tz)
+        check(len(tz) == 1 and any(n in tz[0] for n in ('Thomas', 'Dorothy', 'Greg', 'Bartholomew', 'Michael', 'Fiona', 'Ted', 'Flora', 'Charlie', 'Grace', 'Cornelius', 'Clara')) and '980' in tz[0], 'A de computer als rondje (een Salonspeler, 1 dec 2026) met zijn fiches (%s)' % tz)
         check("Poker Texas Hold'em" in pg.inner_text('#spelTitelBar'), 'A de naam in de titelbalk')
         # ── F ── de regels
         pg.click('.kt-knoppen button[data-naam=uitleg]')

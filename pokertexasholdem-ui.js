@@ -8,13 +8,14 @@
 // Raise (kies hoeveel) en All-in. Bovenin de anderen met hun fiches en wat ze deden. Na een hand zie je wie wat had en
 // wie de pot krijgt; de gastheer deelt dan vanzelf de volgende hand.
 import * as P from './pokertexasholdem.js?v=2'
-import { maakKaartTafel, kaartSvg, kaartNaam, REACTIES } from './kaartspel-hulp.js?v=24'
+import { maakKaartTafel, kaartSvg, kaartNaam, REACTIES } from './kaartspel-hulp.js?v=25'
 import { meldGeslagen } from './beurtspel-hulp.js?v=1'
 import { maakGroepSpel } from './groepspel.js?v=2'
 import { verschil, uitbetaling } from './casino.js?v=6'
 import { benIkVolwassen } from './leeftijd.js?v=1'   // 28 nov 2026: onder de 18 niets over tokens
 const volwassen = benIkVolwassen() !== false
-import { wachtspelKnop } from './wachtspellen.js?v=4'   // 28 nov 2026: lig je eruit in de groep, dan snel een gokje
+import { kiesSalonSpelers, salonPlaatje } from './salonspelers.js?v=1'   // 1 dec 2026: de tegenspelers tegen de computer
+import { wachtspelKnop } from './wachtspellen.js?v=5'   // 28 nov 2026: lig je eruit in de groep, dan snel een gokje
 
 const T = (s, v) => (window.T || ((x, w) => String(x).replace(/\{(\w+)\}/g, (m, k) => (w && k in w) ? w[k] : m)))(s, v)
 Object.assign(window.FIBRO_EN ||= {}, {
@@ -56,6 +57,20 @@ const wacht = ms => new Promise(k => setTimeout(k, ms))
 const esc = t => String(t).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]))
 const getal = n => new Intl.NumberFormat(T.locale || 'nl-NL').format(n)
 
+// 1 dec 2026: de versiering van de Gilded Age-tafel (lijsten, hoeken, de rode driehoek boven en de ruiten opzij)
+const GOUD = '#c9a24a', ROOD = '#6e1a20'
+const HOEK = '<svg class="pk-hoek CLS" viewBox="0 0 54 54" aria-hidden="true"><path d="M2 52V16L16 2h36" fill="none" stroke="' + GOUD + '" stroke-width="1.6"/>'
+  + '<path d="M8 52V19L19 8h33" fill="none" stroke="' + GOUD + '" stroke-width=".9" opacity=".75"/><path d="M14 30V22l8-8h8" fill="none" stroke="' + GOUD + '" stroke-width="1.1"/>'
+  + '<path d="M14 14l5 5M10 14l9 9M14 10l9 9" stroke="' + GOUD + '" stroke-width=".7" opacity=".8"/><path d="M14 14l3-3 3 3-3 3z" fill="' + GOUD + '"/></svg>'
+const DECOR = '<div class="pk-decor" aria-hidden="true"><div class="pk-l1"></div><div class="pk-l2"></div>'
+  + ['lb', 'rb', 'lo', 'ro'].map(c => HOEK.replace('CLS', c)).join('')
+  + '<svg class="pk-top" viewBox="0 0 200 52"><path d="M0 1L100 51 200 1" fill="none" stroke="' + GOUD + '" stroke-width="1.2"/>'
+  + '<path d="M26 1h148L100 39z" fill="' + ROOD + '" stroke="' + GOUD + '" stroke-width="1.6" stroke-linejoin="round"/>'
+  + '<path d="M50 4h100L100 29z" fill="none" stroke="' + GOUD + '" stroke-width=".9" opacity=".8"/><path d="M74 4h52L100 18z" fill="none" stroke="' + GOUD + '" stroke-width=".8" opacity=".7"/></svg>'
+  + ['l', 'r'].map(k => '<svg class="pk-zij ' + k + '" viewBox="0 0 22 84"><path d="M0 2L20 42 0 82z" fill="' + ROOD + '" stroke="' + GOUD + '" stroke-width="1.5" stroke-linejoin="round"/>'
+    + '<path d="M0 16l12 26-12 26" fill="none" stroke="' + GOUD + '" stroke-width=".8" opacity=".8"/></svg>').join('')
+  + '</div>'
+
 function zetStijl() {
   if (document.getElementById('pk-css')) return
   const s = document.createElement('style'); s.id = 'pk-css'
@@ -73,7 +88,32 @@ function zetStijl() {
 .pk-rij.winst{background:#4c1d95cc;outline:1px solid #facc15}
 .pk-rij .pk-mini{display:flex;gap:2px}.pk-rij .pk-mini span{display:block;width:24px}
 .pk-naam{overflow:hidden;text-overflow:ellipsis;white-space:nowrap;font-weight:700}
-.pk-plus{color:#fde68a;font-weight:800;font-variant-numeric:tabular-nums}`
+.pk-plus{color:#fde68a;font-weight:800;font-variant-numeric:tabular-nums}
+/* 1 dec 2026 (Marcel): de Gilded Age-tafel */
+.kt-tafel.pk-gilded.pk-gilded{background:radial-gradient(ellipse at 50% 44%,#ffffff12 0%,#0000 38%,#00000052 78%,#000000a8 100%),repeating-linear-gradient(45deg,#ffffff04 0 2px,#0000 2px 5px),repeating-linear-gradient(-45deg,#00000009 0 2px,#0000 2px 6px),radial-gradient(ellipse at 50% 44%,#2b6a44 0%,#1d5033 50%,#113520 100%) #1d5033}
+.pk-gilded{--kt-klokkleur:#f5d27a}
+.pk-decor{position:absolute;inset:0;z-index:-1;pointer-events:none}
+.pk-decor .pk-l1{position:absolute;inset:max(6px,env(safe-area-inset-top,0px)) 6px 6px;border:1.5px solid #c9a24a;border-radius:3px}
+.pk-decor .pk-l2{position:absolute;inset:calc(max(6px,env(safe-area-inset-top,0px)) + 5px) 11px 11px;border:1px solid #c9a24a80;border-radius:2px}
+.pk-decor svg{position:absolute;display:block;overflow:visible}
+.pk-decor .pk-hoek{width:54px;height:54px}
+.pk-decor .lb{top:max(3px,calc(env(safe-area-inset-top,0px) - 3px));left:3px}.pk-decor .rb{top:max(3px,calc(env(safe-area-inset-top,0px) - 3px));right:3px;transform:scaleX(-1)}
+.pk-decor .lo{bottom:3px;left:3px;transform:scaleY(-1)}.pk-decor .ro{bottom:3px;right:3px;transform:scale(-1)}
+.pk-decor .pk-top{top:max(6px,env(safe-area-inset-top,0px));left:50%;width:min(46vw,200px);height:auto;transform:translateX(-50%)}
+.pk-decor .pk-zij{top:50%;width:22px;height:84px;margin-top:-42px}.pk-decor .pk-zij.l{left:6px}.pk-decor .pk-zij.r{right:6px;transform:scaleX(-1)}
+.pk-gilded .kt-ander{padding-top:calc(14px + min(4vw,18px))}
+.pk-gilded .pk-pil{background:#0b170fe6;border:1.5px solid #c9a24a;color:#f6e7bf;box-shadow:0 2px 6px #0007}
+.pk-gilded .pk-pil.goud,.pk-gilded .pk-pil.pot{color:#ffd77a;border-color:#e3bd5c}
+.pk-gilded .pk-kaart.leeg{border:1.5px dashed #c9a24a8c;background:#0000002e}
+.pk-gilded .kt-knop{background:linear-gradient(180deg,#86252b,#4c1015);border:1.5px solid #c9a24a;color:#f6e7bf;border-radius:10px;box-shadow:inset 0 0 0 1px #0000004d,0 3px 8px #0009;text-shadow:0 1px 1px #0008}
+.pk-gilded .kt-knop.kt-nadruk{background:linear-gradient(180deg,#9b2b31,#5a131a);border-color:#f0cd6e;box-shadow:inset 0 0 0 1px #0000004d,0 0 12px #f5c54255,0 3px 8px #0009}
+.pk-gilded .kt-knop:disabled{opacity:.45}
+.pk-gilded .kt-zetel{background:radial-gradient(circle at 50% 35%,#8a262c,#4c1015);border:2px solid #c9a24a;box-shadow:0 0 0 2px #0000008c,0 0 0 3.5px #c9a24a66,0 3px 8px #0009;color:#f6e7bf}
+.pk-gilded .kt-zetel.kt-foto{background-color:#1d5033}
+.pk-gilded .kt-tz .kt-zetel{width:clamp(44px,13vw,60px);height:clamp(44px,13vw,60px)}
+.pk-gilded .kt-tz.kt-beurt .kt-zetel{box-shadow:0 0 0 2px #0000008c,0 0 0 4px #f5d27a,0 0 18px #f5c542cc}
+.pk-gilded .kt-tz-naam{white-space:normal;line-height:1.12;font-size:11px;color:#f6e7bf;text-align:center;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;text-shadow:0 1px 2px #000}
+.pk-gilded .kt-tz-info{color:#e9d9ae}`
   document.head.append(s)
 }
 
@@ -92,6 +132,7 @@ export function start({ spelKanaal, benIkSpeler1, vriendNaam, spelers: groep, mi
   else { ik = benIkSpeler1 ? 1 : 2; spelers = [{ zetel: 1, naam: benIkSpeler1 ? T('Jij') : (vriendNaam || T('vriend')) }, { zetel: 2, naam: benIkSpeler1 ? (vriendNaam || T('vriend')) : T('Jij') }] }
   const naamVan = z => z === ik ? T('Jij') : ((spelers || []).find(s => s.zetel === z) || {}).naam || '?'
   const isComputer = z => Boolean(((spelers || []).find(s => s.zetel === z) || {}).computer)
+  const plaatjeVan = z => ((spelers || []).find(s => s.zetel === z) || {}).plaatje || ''
 
   let staat = null, spel = null
   let bezig = 0
@@ -113,6 +154,10 @@ export function start({ spelKanaal, benIkSpeler1, vriendNaam, spelers: groep, mi
   // Hoger of lager en de Fruitautomaat (wachtspellen.js); tokens alleen als iedereen in de groep 18+ is.
   const gokje = Array.isArray(groep) && groep.length > 2 ? wachtspelKnop(tafel.element, { groep: groepId }) : null
   const ligtEruit = s => Boolean(s) && s.fase !== 'klaar' && s.fiches[ik] === 0 && (s.fase === 'uitslag' || !mijnHand(s).length)
+  // 1 dec 2026 (Marcel): de Gilded Age-tafel - groen vilt met gouden lijsten en art-deco-hoeken (getekend, dus scherp
+  // op elke telefoon en elk scherm), gouden labels en bordeauxrode knoppen
+  tafel.element.classList.add('pk-gilded')
+  tafel.element.insertAdjacentHTML('afterbegin', DECOR)
   const middenEl = document.createElement('div')
   middenEl.className = 'pk-midden'
   tafel.element.querySelector('.kt-midden').appendChild(middenEl)
@@ -148,7 +193,7 @@ export function start({ spelKanaal, benIkSpeler1, vriendNaam, spelers: groep, mi
   }
   function tekenTegenstanders(s) {
     tafel.tegenstanders(anderen(s).map(z => ({
-      zetel: z, naam: (z === s.knop ? 'Ⓓ ' : '') + naamVan(z), icoon: isComputer(z) ? '🤖' : '',
+      zetel: z, naam: (z === s.knop ? 'Ⓓ ' : '') + naamVan(z), icoon: isComputer(z) ? '🤖' : '', plaatje: plaatjeVan(z),
       info: '💰 ' + getal(s.fiches[z]) + ' ' + actieTekst(s, z),
       beurt: s.fase === 'spel' && s.aanZet === z, uit: !s.handen[z].length || s.gepast[z] })))
   }
@@ -352,7 +397,8 @@ export function start({ spelKanaal, benIkSpeler1, vriendNaam, spelers: groep, mi
     // tegen de computer: eerst kiezen met hoeveel computers
     tafel.status('')
     tafel.kiesUit(T('Tegen hoeveel computers wil je spelen?'), [1, 2, 3, 4, 5].map(n => ({ html: String(n), waarde: n, label: String(n) }))).then(n => {
-      spelers = [{ zetel: 1, naam: T('Jij') }, ...Array.from({ length: n }, (_, i) => ({ zetel: i + 2, naam: n === 1 ? T('Computer') : T('Computer {n}', { n: i + 1 }), computer: true }))]
+      // 1 dec 2026 (Marcel): tegen de computer speel je tegen de Salonspelers (salonspelers.js), elk met een portret
+      spelers = [{ zetel: 1, naam: T('Jij') }, ...kiesSalonSpelers(n).map((f, i) => ({ zetel: i + 2, naam: f.volledig, plaatje: salonPlaatje(f.id), computer: true }))]
       begin()
     })
   }

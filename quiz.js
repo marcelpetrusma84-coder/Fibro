@@ -16,7 +16,7 @@
 //   speelQuiz(quiz, { achtergrond })                             spelen (beeldvullend)
 import { zoekSticker } from './stickervellen.js?v=244'
 import { speel, speelGeluid } from './stickerfx.js?v=242'
-import { DEUNTJES, speelTitelMuziek, stopTitelMuziek } from './titelmuziek.js?v=7'
+import { DEUNTJES, speelTitelMuziek, stopTitelMuziek } from './titelmuziek.js?v=8'
 
 Object.assign(window.FIBRO_EN ||= {}, {
   'Quiz': 'Quiz', 'Nog geen quiz': 'No quiz yet', '✏️ Maak een quiz': '✏️ Make a quiz', '✏️ Bewerken': '✏️ Edit',

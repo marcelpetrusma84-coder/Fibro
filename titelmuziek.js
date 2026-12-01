@@ -92,7 +92,8 @@ const KLANK = {
     bas: { golf: 'triangle', a: 0.004, d: 0.18, s: 0.55 },
     zaagbas: { golf: 'sawtooth', a: 0.004, d: 0.1, s: 0.4, zacht: true },
     arp: { golf: 'square', a: 0.002, d: 0.07, s: 0.1, zacht: true },
-    zing: { golf: 'triangle', a: 0.04, d: 0.2, s: 0.7, vib: 7 }
+    zing: { golf: 'triangle', a: 0.04, d: 0.2, s: 0.7, vib: 7 },
+    piano: { golf: 'triangle', a: 0.003, d: 0.55, s: 0.1, boven: 'sine' }   // 1 dec 2026: een oude saloonpiano (Poker)
 }
 
 function speelNoot(a, uit, freq, t, duur, klank, vol) {
@@ -267,6 +268,15 @@ export const DEUNTJES = {
     ] }
 }
 DEUNTJES.schakendrie = DEUNTJES.schaken
+// 1 dec 2026: Poker - Gilded Age: een eigen ragtime op een saloonpiano (zelf gemaakt, vrij te gebruiken). Rechts een
+// huppelende melodie, links de "oempa" (bas op 1 en 3, akkoord op 2 en 4), zachte brushes erbij.
+DEUNTJES.pokertexasholdem = { bpm: 96, stemmen: [
+    { klank: 'piano', vol: 0.24, stap: 4, noten: 'E5 F5 G5 . C6 . G5 . E5 . G5 - - . . . | E5 . D5 E5 . C5 . . G4 . A4 . C5 . . . | A5 G5 F5 . C5 . F5 . A5 . C6 - - . . . | A5 . G5 A5 . F#5 . . C5 . D#5 . F#5 . . . | G5 . E5 G5 . C6 . . E6 . D6 . C6 . . . | C#6 . A5 C#6 . E6 . . G5 . E5 . C#5 . . . | F#5 . A5 . D6 . C6 . B5 . G5 . F5 . D5 . | C5 . E5 G5 C6 . . . G4 . . . C5 . . .' },
+    { klank: 'bas', vol: 0.26, stap: 2, noten: 'C3 . . . G2 . . . | C3 . . . G2 . . . | F2 . . . C3 . . . | F#2 . . . C3 . . . | G2 . . . G2 . . . | A2 . . . E2 . . . | D3 . . . G2 . . . | C3 . . . G2 . C3 .' },
+    { klank: 'piano', vol: 0.1, stap: 2, noten: '. . E4 . . . E4 . | . . E4 . . . E4 . | . . A3 . . . A3 . | . . A3 . . . A3 . | . . E4 . . . E4 . | . . C#4 . . . G3 . | . . F#3 . . . F3 . | . . E4 . . . . .' },
+    { klank: 'piano', vol: 0.1, stap: 2, noten: '. . G4 . . . G4 . | . . G4 . . . G4 . | . . C4 . . . C4 . | . . D#4 . . . D#4 . | . . G4 . . . G4 . | . . E4 . . . E4 . | . . C4 . . . B3 . | . . G4 . . . . .' },
+    { slag: true, vol: 0.12, stap: 2, noten: '. h . h . h . h' }
+] }
 
 // ── Afspelen ──
 export function speelTitelMuziek(id) {

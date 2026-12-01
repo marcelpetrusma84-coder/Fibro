@@ -5,9 +5,10 @@
 # De app zoekt zelf op in welk vakje je staat (geomongebied.js), dus je locatie gaat nergens naartoe.
 # Daarnaast een lijst met supermarkten en drogisterijen (voor de automaten, later).
 #
-# Hoe: elk vakje wordt eerst in 5 x 5 stukjes van 20 meter getekend. Water telt al bij 3 van de 25 stukjes (dan ben je
-# "bij het water"); verder wint stad, bos/park of platteland als het minstens 40% is, anders wat het meeste is.
-# Sloten tellen niet mee (anders is heel Nederland water), rivieren en kanalen wel.
+# Hoe: elk vakje wordt eerst in 5 x 5 stukjes van 20 meter getekend. Water telt al bij 4 van de 25 stukjes (dan ben je
+# "bij het water"; een strand telt ook); verder wint bos/park, stad of platteland als het minstens 40% is (een park in de
+# stad is park), anders wat het meeste is. Sloten en vijvertjes tellen niet mee (anders is heel Nederland water),
+# rivieren, kanalen en meren wel.
 #
 # Draait in de GitHub Action .github/workflows/geomon-gebieden.yml (de kaart van Nederland is ruim 1 GB):
 #   python3 tests/gen/geomon_gebieden.py netherlands-latest.osm.pbf assets/geomon
@@ -26,21 +27,32 @@ WATER, STAD, GROEN, LAND = 1, 2, 3, 4
 NAMEN = {0: 'onbekend', WATER: 'water', STAD: 'stad', GROEN: 'bos/park', LAND: 'platteland'}
 
 
+GEEN_WATER = ('ditch', 'drain', 'stream', 'wastewater', 'fishpass')   # sloten: anders is heel Nederland water
+GROOT_WATER = ('river', 'canal', 'lake', 'reservoir', 'lagoon', 'oxbow')
+
+
 def soort(tags):
     g = tags.get
-    if g('natural') == 'water' or g('waterway') == 'riverbank' or g('landuse') in ('reservoir', 'basin'):
+    if (g('natural') == 'water' and g('water') not in GEEN_WATER) or g('waterway') == 'riverbank' \
+            or g('landuse') in ('reservoir', 'basin') or g('natural') == 'beach':
         return WATER
     if g('landuse') in ('residential', 'commercial', 'retail', 'industrial'):
         return STAD
-    if g('landuse') in ('forest', 'recreation_ground') or g('natural') in ('wood', 'heath') or g('leisure') == 'park':
+    if g('landuse') in ('forest', 'recreation_ground') or g('natural') in ('wood', 'heath', 'scrub', 'wetland') or g('leisure') == 'park':
         return GROEN
-    if g('landuse') in ('farmland', 'meadow', 'farmyard', 'orchard', 'vineyard', 'greenhouse_horticulture', 'allotments') \
+    if g('landuse') in ('farmland', 'meadow', 'farmyard', 'orchard', 'vineyard', 'greenhouse_horticulture', 'allotments', 'grass') \
             or g('natural') == 'grassland':
         return LAND
     return 0
 
 
 LIJN_BREED = {'river': 3, 'canal': 2}     # in stukjes van 20 m
+KLEIN_WATER = 4                           # kleiner dan 4 stukjes (~1600 m2) en geen meer of rivier: telt niet
+WATER_NODIG = 4                           # bij het water: minstens 4 van de 25 stukjes (16%)
+
+
+def oppervlak(pts):
+    return sum(x1 * y2 - x2 * y1 for (x1, y1), (x2, y2) in zip(pts, pts[1:] + pts[:1])) / 2
 WINKEL = {'supermarket': 'supermarkt', 'chemist': 'drogist'}
 
 
@@ -63,9 +75,11 @@ def maak(pbf, uitmap, vak=NL):
         if o.is_area():
             k = soort(o.tags)
             if not k: continue
+            klein_water = k == WATER and o.tags.get('water') not in GROOT_WATER and o.tags.get('natural') != 'beach'
             for buiten in o.outer_rings():
                 pts = [xy(n.lon, n.lat) for n in buiten if n.location.valid()]
                 if len(pts) < 3: continue
+                if klein_water and abs(oppervlak(pts)) < KLEIN_WATER: continue   # een vijvertje telt niet
                 pen[k].polygon(pts, fill=1)
                 for gat in o.inner_rings(buiten):
                     p2 = [xy(n.lon, n.lat) for n in gat if n.location.valid()]
@@ -100,9 +114,9 @@ def maak(pbf, uitmap, vak=NL):
     beste = np.argmax(rest, axis=0)
     codes = np.array([STAD, GROEN, LAND], np.uint8)
     kaart = np.where(rest.max(axis=0) > 0, codes[beste], 0).astype(np.uint8)
-    for k in (LAND, GROEN, STAD):                            # wie minstens 40% heeft, wint (stad het laatst = sterkst)
+    for k in (LAND, STAD, GROEN):                            # wie minstens 40% heeft, wint (een park in de stad = park)
         kaart[n[k] >= 0.4 * vol] = k
-    kaart[n[WATER] >= 3] = WATER
+    kaart[n[WATER] >= WATER_NODIG] = WATER
     return kaart, (zuid, west, noord, oost, rijen, kolommen), winkels
 
 

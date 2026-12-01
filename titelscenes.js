@@ -872,27 +872,35 @@ function poker(ctx, b, h, t) {
     const zicht = Math.min(1, (performance.now() - im.geladenOp) / 900)
     const iw = im.naturalWidth, ih = im.naturalHeight, zoom = 1 + Math.min(t, 30) * 0.0015
     ctx.save(); ctx.globalAlpha = zicht
-    // erachter: het hele scherm vol, donker
-    const sa = Math.max(b / iw, h / ih) * 1.1
-    ctx.drawImage(im, (b - iw * sa) / 2, (h - ih * sa) / 2, iw * sa, ih * sa)
-    ctx.fillStyle = 'rgba(6,12,8,0.72)'; ctx.fillRect(0, 0, b, h)
-    // ervoor: het plaatje zelf; minstens helemaal in beeld, op een smal scherm groter (het bord vult dan 94% van de breedte)
-    const heel = Math.min(b / iw, h / ih), bordVol = (b * 0.94) / (iw * POKER_BORD.b)
-    const s = Math.max(heel, Math.min(bordVol, Math.max(b / iw, h / ih))) * zoom
-    const w = iw * s, hh = ih * s
-    const x = Math.min(Math.max(b - w, b / 2 - w * POKER_BORD.x), Math.max(0, (b - w) / 2))
-    const y = Math.min(Math.max(h - hh, h * 0.46 - hh * POKER_BORD.y), Math.max(0, (h - hh) / 2))
-    ctx.shadowColor = 'rgba(0,0,0,0.7)'; ctx.shadowBlur = 30
-    ctx.drawImage(im, x, y, w, hh)
-    ctx.shadowBlur = 0
+    let bordL, bordW, bordY, bordH
+    if (h > b * 1.05) {
+        // 1 dec 2026 (Marcel): staand scherm = het plaatje vult het hele scherm. Het middenstuk (het bord, net iets breder
+        // dan de titel) gaat over de hele breedte en het plaatje over de hele hoogte, dus in de hoogte uitgerekt (zoals
+        // Marcels voorbeeld); geen donkere randen.
+        const bron = iw * POKER_BORD.b / 0.95, sx = iw * POKER_BORD.x - bron / 2
+        const w = b * zoom, hh = h * zoom, x = (b - w) / 2, y = (h - hh) / 2
+        ctx.drawImage(im, sx, 0, bron, ih, x, y, w, hh)
+        bordW = w * 0.95; bordL = x + (w - bordW) / 2; bordY = y + hh * POKER_BORD.y; bordH = hh
+    } else {
+        // liggend scherm (computer): het hele plaatje, met het plaatje donker en groter erachter
+        const sa = Math.max(b / iw, h / ih) * 1.1
+        ctx.drawImage(im, (b - iw * sa) / 2, (h - ih * sa) / 2, iw * sa, ih * sa)
+        ctx.fillStyle = 'rgba(6,12,8,0.72)'; ctx.fillRect(0, 0, b, h)
+        const s = Math.min(b / iw, h / ih) * zoom
+        const w = iw * s, hh = ih * s, x = (b - w) / 2, y = (h - hh) / 2
+        ctx.shadowColor = 'rgba(0,0,0,0.7)'; ctx.shadowBlur = 30
+        ctx.drawImage(im, x, y, w, hh)
+        ctx.shadowBlur = 0
+        bordW = w * POKER_BORD.b; bordL = x + w * (POKER_BORD.x - POKER_BORD.b / 2); bordY = y + hh * POKER_BORD.y; bordH = hh
+    }
     // een gouden glans die af en toe over het bord schuift
     const fase = (t % 6) / 6
     if (fase < 0.35) {
-        const gx = x + w * (POKER_BORD.x - POKER_BORD.b / 2) + w * POKER_BORD.b * (fase / 0.35), gy = y + hh * POKER_BORD.y
-        const gl = ctx.createLinearGradient(gx - w * 0.06, gy - hh * 0.2, gx + w * 0.06, gy + hh * 0.2)
+        const gx = bordL + bordW * (fase / 0.35)
+        const gl = ctx.createLinearGradient(gx - bordW * 0.12, bordY - bordH * 0.2, gx + bordW * 0.12, bordY + bordH * 0.2)
         gl.addColorStop(0, 'rgba(255,220,140,0)'); gl.addColorStop(0.5, 'rgba(255,220,140,0.22)'); gl.addColorStop(1, 'rgba(255,220,140,0)')
         ctx.globalCompositeOperation = 'lighter'; ctx.fillStyle = gl
-        ctx.fillRect(x + w * (POKER_BORD.x - POKER_BORD.b / 2), y + hh * (POKER_BORD.y - 0.25), w * POKER_BORD.b, hh * 0.5)
+        ctx.fillRect(bordL, bordY - bordH * 0.25, bordW, bordH * 0.5)
         ctx.globalCompositeOperation = 'source-over'
     }
     ctx.restore()

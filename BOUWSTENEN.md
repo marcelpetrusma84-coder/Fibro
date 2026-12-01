@@ -85,6 +85,7 @@ Grotere uitleg staat in [BLAUWDRUK-BEURTSPEL.md](BLAUWDRUK-BEURTSPEL.md), [BLAUW
 | Bouwsteen | Wat het doet |
 |---|---|
 | `casino.js` + `sql/casino-tokens.sql` | Speelgeld: 500 per week (28 nov 2026), fiches 5/10/25/50/100, tot -100. `maakCasino().kiesInzet()` = het inzetscherm; `uitslag()` betaalt uit (2×, inzet terug, niets). Server: `casino_bij` (saldo bijwerken) en `casino_ik` (de gewone controles) voor nieuwe casino-functies. |
+| `fiches.js` + `fiches/<waarde>.webp` | **De casinofiches** (Marcels pokerchips: 5 grijs, 10 bruin, 25 groen, 50 rood, 100 zwart; 192 × 192, rond, doorzichtig). `ficheCss('.mijn-fiche', 50)` geeft de css voor `<button class="mijn-fiche" data-inzet="25">`; met class `gekozen` een gouden ring. Elk casinospel gebruikt deze, maak geen eigen fiches. |
 | `sql/videopoker.sql` | **Patroon "de server deelt"**: als een uitslag veel waard is, schudt en beoordeelt de server zelf, zodat niemand valsspeelt. |
 | `casinowidget.js` | De widget 🎰 Casino op Home (alleen 18+, `alleenVolwassen` in `widgets.js`). |
 | `leeftijd.js` + `sql/casino-volwassen.sql` | **18+**: `benIkVolwassen()` (geboortejaar uit je inlog), `casinoMagHier({ vriend, groep })` (is iedereen in deze chat 18+? alleen ja/nee van de server). De server weigert tokens onder de 18 (`casino_ik`) en zet het geboortejaar één keer vast. Ook: `hogerlager_deel`/`hogerlager_raad` (de server deelt, uitbetaling naar de kans), `fruitautomaat_draai`, weekgeld 500 en fiches 5 tot 100. |

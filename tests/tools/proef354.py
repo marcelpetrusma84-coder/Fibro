@@ -7,6 +7,8 @@
 #  C. saldo -90: alleen de fiches 5 en 10 kunnen nog (anders onder -100)
 #  D. "Zonder tokens": delen en ruilen op het toestel, niets naar de server; 💡 Tip zet HOUDEN-vinkjes
 #  E. zonder account: meteen zonder tokens, geen knop om te wisselen
+#  A2 (1 dec 2026) de fiches zijn Marcels pokerchips (fiches/<waarde>.webp uit fiches.js), de plaatjes laden echt en
+#     de gekozen fiche heeft een gouden ring
 #  F. de casino-widget op Home heeft een knop 🎰 Video Poker die het spel opent; geen paginafouten
 # Op de oude versie mislukt alles (er was geen Video Poker).
 # python3 -I proef354.py <map>
@@ -79,6 +81,14 @@ try:
         check('Royal flush 6.250' in tabel and 'Boeren of beter 25' in tabel, 'A de tabel met bedragen bij inzet 25 (%s)' % tabel)
         check(pg.evaluate(FICHES) == [[5, True], [10, True], [25, True], [50, True], [100, True]] and pg.locator('.vp-fiche.gekozen[data-inzet="25"]').count() == 1, 'A de fiches, 25 gekozen')
         check('Video Poker' in pg.inner_text('#spelTitelBar'), 'A de naam in de titelbalk')
+        plaatjes = pg.evaluate("""async () => Promise.all([...document.querySelectorAll('.vp-fiche')].map(b => new Promise(ok => {
+            const m = getComputedStyle(b).backgroundImage.match(/url\\("?([^")]+)"?\\)/), i = new Image()
+            if (!m) return ok([b.dataset.inzet, '', 0])
+            i.onload = () => ok([b.dataset.inzet, m[1], i.naturalWidth]); i.onerror = () => ok([b.dataset.inzet, m[1], 0]); i.src = m[1] })))""")
+        check(all(('fiches/%s.webp' % n) in u and w == 192 for n, u, w in plaatjes), 'A2 de fiches zijn de pokerchips en laden (%s)' % plaatjes)
+        ring = pg.evaluate("() => getComputedStyle(document.querySelector('.vp-fiche.gekozen')).outlineColor")
+        check(ring == 'rgb(245, 197, 66)', 'A2 de gekozen fiche heeft een gouden ring (%s)' % ring)
+        pg.screenshot(path='/tmp/proef354-fiches.png')
         # ── B ──
         pg.click('.vp-knop[data-naam=hoofd]')
         check(wacht(pg, "() => (%s)().join() === 'hB,sB,r2,k5,h9'" % KAARTEN, 8000), 'B de kaarten van de server')

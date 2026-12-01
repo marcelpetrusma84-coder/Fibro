@@ -8,6 +8,7 @@
 //  - Zonder tokens (of zonder internet of account) deelt het toestel zelf, met dezelfde tabel.
 //  - 💡 Tip zet de HOUDEN-vinkjes zoals een eenvoudige strategie het zou doen.
 import * as V from './videopoker.js?v=3'
+import { ficheCss } from './fiches.js?v=1' // 1 dec 2026: Marcels pokerchips, één bouwsteen voor elk casinospel
 import { kaartSvg, achterkantSvg, kaartNaam, zetStijl as zetKaartStijl, kaartGeluid, tril } from './kaartspel-hulp.js?v=24'
 import { supabase } from './supabase.js?v=95'
 
@@ -51,10 +52,7 @@ function zetStijl() {
 .vp-wissel{padding:5px 10px;border-radius:999px;border:1px solid #c084fc88;background:transparent;color:#c084fc;font:inherit;font-size:12px;font-weight:700;cursor:pointer}
 .vp-fiches{display:flex;gap:6px}
 .vp-fiches[hidden],.vp-wissel[hidden]{display:none}
-.vp-fiche{width:46px;height:46px;padding:0;border-radius:50%;border:3px dashed #ffffffaa;background:#8b3fd1;color:#fff;font:inherit;font-weight:900;cursor:pointer;box-shadow:0 3px 0 #4c1d7a}
-.vp-fiche[data-inzet='5']{background:#5b6b86}.vp-fiche[data-inzet='25']{background:#0f9f6e}.vp-fiche[data-inzet='50']{background:#d1453f}.vp-fiche[data-inzet='100']{background:#1f1f2e}
-.vp-fiche.gekozen{outline:3px solid #facc15;outline-offset:2px}
-.vp-fiche:disabled{opacity:.3;cursor:not-allowed}
+${ficheCss('.vp-fiche', 52)}
 .vp-kaarten{display:grid;grid-template-columns:repeat(5,1fr);gap:6px;width:min(100%,400px);margin-top:4px}
 .vp-kaart{position:relative;padding:0;border:0;background:none;cursor:pointer;border-radius:8px;transition:transform .15s}
 .vp-kaart svg,.vp-kaart img{display:block;width:100%;height:auto}

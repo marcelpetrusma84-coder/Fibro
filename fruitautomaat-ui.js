@@ -8,6 +8,7 @@
 //  - Twee manieren: als spel (start(), in #spelInhoud van spel.html) en als wachtspelletje in een kleiner vak
 //    (maakFruitautomaat(host, { casino, server }), wachtspellen.js).
 import * as F from './fruitautomaat.js?v=2'
+import { ficheCss } from './fiches.js?v=1' // 1 dec 2026: Marcels pokerchips, één bouwsteen voor elk casinospel
 import { zetStijl as zetKaartStijl, kaartGeluid, tril } from './kaartspel-hulp.js?v=24'
 import { supabase } from './supabase.js?v=95'
 
@@ -51,9 +52,7 @@ function zetStijl() {
 .fa-wissel{padding:5px 10px;border-radius:999px;border:1px solid #c084fc88;background:transparent;color:#c084fc;font:inherit;font-size:12px;font-weight:700;cursor:pointer}
 .fa-wissel[hidden],.fa-fiches[hidden]{display:none}
 .fa-fiches{display:flex;gap:6px;justify-content:center}
-.fa-fiche{width:44px;height:44px;padding:0;border-radius:50%;border:3px dashed #ffffffaa;background:#8b3fd1;color:#fff;font:inherit;font-weight:900;cursor:pointer;box-shadow:0 3px 0 #4c1d7a}
-.fa-fiche[data-inzet='5']{background:#5b6b86}.fa-fiche[data-inzet='25']{background:#0f9f6e}.fa-fiche[data-inzet='50']{background:#d1453f}.fa-fiche[data-inzet='100']{background:#1f1f2e}
-.fa-fiche.gekozen{outline:3px solid #facc15;outline-offset:2px}.fa-fiche:disabled{opacity:.3;cursor:not-allowed}
+${ficheCss('.fa-fiche', 50)}
 .fa-melding{min-height:22px;font-weight:800;font-size:15px}
 .fa-melding.goud{color:#fde68a;text-shadow:0 0 12px #facc1588}
 .fa-knoppen{display:flex;gap:8px;justify-content:center}

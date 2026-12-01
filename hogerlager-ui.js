@@ -9,8 +9,9 @@
 //  - Twee manieren: als spel (start(), in #spelInhoud van spel.html) en als wachtspelletje in een kleiner vak
 //    (maakHogerLager(host, { casino }), wachtspellen.js).
 import * as R from './hogerlager.js?v=2'
+import { ficheCss } from './fiches.js?v=1' // 1 dec 2026: Marcels pokerchips, één bouwsteen voor elk casinospel
 import { kaartSvg, achterkantSvg, kaartNaam, zetStijl as zetKaartStijl, kaartGeluid, tril } from './kaartspel-hulp.js?v=24'
-import { INZETTEN, MINIMUM } from './casino.js?v=5'
+import { INZETTEN, MINIMUM } from './casino.js?v=6'
 import { supabase } from './supabase.js?v=95'
 
 const T = (s, v) => (window.T || ((x, w) => String(x).replace(/\{(\w+)\}/g, (m, k) => (w && k in w) ? w[k] : m)))(s, v)
@@ -42,9 +43,7 @@ function zetStijl() {
 .hl-wissel{padding:5px 10px;border-radius:999px;border:1px solid #c084fc88;background:transparent;color:#c084fc;font:inherit;font-size:12px;font-weight:700;cursor:pointer}
 .hl-wissel[hidden],.hl-fiches[hidden],.hl-knop[hidden]{display:none}
 .hl-fiches{display:flex;gap:6px;justify-content:center}
-.hl-fiche{width:44px;height:44px;padding:0;border-radius:50%;border:3px dashed #ffffffaa;background:#8b3fd1;color:#fff;font:inherit;font-weight:900;cursor:pointer;box-shadow:0 3px 0 #4c1d7a}
-.hl-fiche[data-inzet='5']{background:#5b6b86}.hl-fiche[data-inzet='25']{background:#0f9f6e}.hl-fiche[data-inzet='50']{background:#d1453f}.hl-fiche[data-inzet='100']{background:#1f1f2e}
-.hl-fiche.gekozen{outline:3px solid #facc15;outline-offset:2px}.hl-fiche:disabled{opacity:.3;cursor:not-allowed}
+${ficheCss('.hl-fiche', 50)}
 .hl-kaarten{display:flex;gap:14px;justify-content:center}.hl-kaarten span{display:block;width:84px}
 .hl.vol .hl-kaarten span{width:110px}
 .hl-kaarten svg,.hl-kaarten img{display:block;width:100%;height:auto}

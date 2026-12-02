@@ -62,7 +62,7 @@ try:
         check(peil(pg, "(document.querySelector('.fa-melding')?.textContent || '').includes('+390')", 8000), 'A drie bellen van de server: +390 (%s)' % pg.inner_text('.fa-melding'))
         d = [b_ for n, b_ in RPC if n == 'fruitautomaat_draai']
         check(len(d) == 1 and d[0].get('p_inzet') == 10 and d[0].get('p_expected_user') == UID, 'A inzet 10 naar de server (%s)' % d)
-        check(pg.evaluate("[...document.querySelectorAll('.fa-rol')].map(r => r.textContent).join('')") == '🔔🔔🔔', 'A de rollen van de server')
+        check(pg.evaluate("[...document.querySelectorAll('.fa-rol')].map(r => r.dataset.s).join()") == 'bel,bel,bel', 'A de rollen van de server')
         check('640' in pg.inner_text('.fa-saldo'), 'A het nieuwe saldo 🪙 640 (%s)' % pg.inner_text('.fa-saldo'))
         pg.click('.fa-knop[data-naam=uitleg]')
         check('97 van elke 100' in pg.inner_text('.fa-regels') and 'tokens' in pg.inner_text('.fa-regels'), 'A de spelregels zeggen eerlijk hoeveel je terugkrijgt')

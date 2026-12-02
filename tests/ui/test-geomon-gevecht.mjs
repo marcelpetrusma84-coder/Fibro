@@ -134,4 +134,23 @@ assert.deepEqual([haan.level, haan.leven, haan.xp], [4, 22, 0])
 // oude opslag zonder level: level 1, vol leven
 const oud = G.leesStand({ geomon: [{ id: 'o', soort: 'kikker', buik: 50, blij: 50, schoon: 50 }] }, T0)
 assert.deepEqual([oud.geomon[0].level, oud.geomon[0].xp, oud.geomon[0].leven], [1, 0, 100])
+// wisselen (2 dec 2026): de nieuwe komt erin zonder verzwakkingen, en de wilde valt hem meteen aan (dat kost je beurt)
+{
+  let w = V.nieuwGevecht({ soort: 'haan', level: 3 }, { soort: 'beer', level: 3 })
+  const kik = { ...V.vechter('kikker', 5, 60), trede: { aanval: 2, verdediging: 1 } }
+  const r1 = V.speelBeurt(w, { soort: 'wissel', vechter: kik }, () => 0.5)
+  assert.equal(r1.gv.mijn.soort, 'kikker'); assert.equal(r1.gv.mijn.level, 5)
+  assert.deepEqual(r1.gv.mijn.trede, { aanval: 0, verdediging: 0 }, 'verzwakkingen weg na wisselen')
+  assert.deepEqual(r1.gebeurd.map(g => g.wissel ? 'wissel' : g.wie), ['wissel', 'wild'], 'eerst wisselen, dan de wilde')
+  assert.ok(r1.gv.mijn.leven < kik.leven, 'de nieuwe wordt geraakt'); assert.equal(r1.gv.wild.leven, r1.gv.wild.max)
+  assert.equal(w.mijn.soort, 'haan', 'het oude gevecht blijft hetzelfde')
+  // een uitgeputte kan niet wisselen: dan gewoon aanvallen
+  assert.equal(V.speelBeurt(w, { soort: 'wissel', vechter: { ...kik, leven: 0 } }, () => 0.5).gv.mijn.soort, 'haan')
+  // uitgeput: stuurIn zet het gevecht voort zonder extra aanval van de wilde
+  w = { ...w, mijn: { ...w.mijn, leven: 0 }, klaar: 'verloren' }
+  const v = V.stuurIn(w, kik)
+  assert.equal(v.klaar, null); assert.equal(v.mijn.soort, 'kikker'); assert.equal(v.mijn.leven, kik.leven)
+  assert.equal(V.stuurIn(v, kik), v, 'alleen als je verloren hebt')
+  assert.equal(V.stuurIn(w, { ...kik, leven: 0 }), w)
+}
 console.log('test-geomon-gevecht: ' + JSON.stringify(uitslag) + ', gemiddeld ' + gem.toFixed(1) + ' beurten')

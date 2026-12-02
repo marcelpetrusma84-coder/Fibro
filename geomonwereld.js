@@ -19,7 +19,7 @@
 //   w.kerkhofBij(lat, lon)        een kerkhof in de buurt: { sleutel, afstand } of null
 //   w.geladen()                   welke tegels er in het geheugen zitten (voor tests)
 // Gegevens: © OpenStreetMap-bijdragers (ODbL).
-import { leesKaart, gebiedOp } from './geomongebied.js?v=2'
+import { leesKaart, gebiedOp } from './geomongebied.js?v=3'
 import { leesWinkels, dichtbij, dichtbijKerkhof } from './geomonwinkels.js?v=4'
 
 export const MAP = './assets/geomon/kaart/'

@@ -41,7 +41,7 @@
 import * as G from './geomon.js?v=8'
 import * as V from './geomongevecht.js?v=5'
 import { maakLevensbalk, maakSchildbalk } from './levensbalk.js?v=2'
-import { BRON } from './geomongebied.js?v=2'
+import { BRON } from './geomongebied.js?v=3'
 import { maakWereld } from './geomonwereld.js?v=1'
 import { maakTeller, startRadar } from './geomonradar.js?v=1'
 import { wildeAutomaat, WILD_BINNEN } from './geomonwinkels.js?v=4'

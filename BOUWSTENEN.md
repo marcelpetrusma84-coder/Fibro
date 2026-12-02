@@ -167,6 +167,7 @@ Grotere uitleg staat in [BLAUWDRUK-BEURTSPEL.md](BLAUWDRUK-BEURTSPEL.md), [BLAUW
 | `stickervellen.js`, `stickerkeuze.js`, `eigenstickers.js`, `stickervakken.js`, `stickermaker.js`, `stickerkwast.js`, `onderwerp.js` | Stickervellen, de keuze in de chat, eigen stickers maken (knippen, kwast, onderwerp uitknippen). |
 | `spelbericht.js`, `spelchat-crypto.js` | Een wolkje in een spel als je een bericht krijgt; versleutelde chat tijdens een spel. |
 | `spelafspraak.js` | Kaarten in de chat na een gemiste spel-uitnodiging: 👤 Invite / ⏰ Tijd instellen, en een speltijd voorstellen, bevestigen of aanpassen (`kiesSpeltijd` is de tijdkiezer, `speltijdTekst` maakt "vandaag om 20:00"). Server: `sql/spel-afspraken.sql`, meldingen via `stuur-push` (`spel-tijd`, `spel-afgesproken`, `spel-nu`). |
+| `speltijdwidget.js` | Bovenaan Home, vanzelf 15 minuten voor een afgesproken speltijd: aftellen, dan 🎮 Nu spelen (`chat.html?vriend=&speelNu=`) of 👋 Meedoen als je vriend net uitnodigde; een kwartier na de tijd weg. Ook `verseUitnodiging` en `afspraakNu` (gebruikt door de chat, zodat jullie niet allebei een eigen spel starten). |
 
 ---
 

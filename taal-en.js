@@ -3095,4 +3095,9 @@ window.FIBRO_EN = {
   "⏰ Andere tijd": "⏰ Other time",
   "✅ Bevestigen": "✅ Confirm",
   "🎮 Nu spelen": "🎮 Play now",
+// ---- 2 dec 2026: speltijd-widget op Home (speltijdwidget.js) ----
+  "🎮 {spel} met {naam}": "🎮 {spel} with {naam}",
+  "Jullie speltijd begint zo": "Your game starts soon",
+  "{naam} wacht op je!": "{naam} is waiting for you!",
+  "👋 Meedoen": "👋 Join",
 }

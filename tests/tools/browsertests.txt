@@ -117,3 +117,4 @@ proef372 | 40 | Geomon automaten: munten, voeren uit je tas, eten- en zorg-autom
 proef373 | 40 | Geomon Arena: twee spelers ruilen en vechten, niets dubbel, tegen de computer, geen geomon
 proef374 | 35 | Geomon: waarschuwing bij honger, overlijden na een week, leeg hok, een andere kiezen of vangen, geest bij het kerkhof
 proef375 | 30 | Gemiste spel-uitnodiging: kaart met Invite en Tijd instellen, tijd voorstellen, bevestigen, andere tijd, Engels
+proef376 | 45 | Speltijd-widget op Home: aftellen, Nu spelen, Meedoen, weg na een kwartier, speelNu in de chat, Engels

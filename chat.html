@@ -15,7 +15,7 @@
 <script src="huisregel.js?v=2"></script>
 <script src="foutmelder.js?v=4"></script>
 <script src="balk-vast.js?v=1"></script>
-<script src="taal.js?v=178"></script>
+<script src="taal.js?v=179"></script>
 <script src="appslot.js?v=3"></script>
 <script src="verbinding.js?v=3"></script>
 <script src="controller.js?v=2"></script>
@@ -500,6 +500,7 @@ window.veiligeUrl = function(v){
   import { initBellen, belOp, weigerooproep, accepteerOproep, hangOp, toggleMic, zetMic, toggleCamera, schakelVideo, isVideoActiefLokaal, getMediaStatus, hervatGeluid, activeerMicrofoon, bouwFilterKnop, zetGesprekInfo } from './bellen.js?v=166'
   import { isBelregel, isGemist, belregelTekst } from './belregel.js?v=152'
   import { leesSpelKaart, isSpelKaart, spelKaartKort, maakGemistKaart, maakAfspraakKaart, werkAfspraakBij, startKaartKlok } from './spelafspraak.js?v=2' // 2 dec 2026: gemiste uitnodiging, speltijd afspreken
+  import { verseUitnodiging, afspraakNu, UITNODIGING_VERS_MS } from './speltijdwidget.js?v=1' // 2 dec 2026: Nu spelen op de afgesproken tijd
   import { maakStickerkeuze } from './stickerkeuze.js?v=245'
   import { isCode as isEigenCode, zoekEigenSticker, zoekVriendSticker, vriendStickerSleutel, fxCode, leesFx, stickerPakket, bewaarVriendSticker, zoekWeg } from './eigenstickers.js?v=162'
   import { zoekSticker } from './stickervellen.js?v=244'
@@ -897,6 +898,17 @@ window.veiligeUrl = function(v){
         if (vers && u.id === directVriend && geselecteerdeVriend?.id === directVriend && kanMetVriend(String(u.spel)))
           setTimeout(() => window.startSpel(String(u.spel)), 400)
       } catch (e) {}
+    }
+    // 2 dec 2026: 🎮 Nu spelen op de speltijd-widget (Home): chat.html?vriend=<id>&speelNu=<spel>. Alleen als er nu echt
+    // een afgesproken speltijd met deze vriend voor dit spel is; de parameter gaat meteen weg (niet opnieuw bij herladen).
+    const speelNu = urlParams.get('speelNu')
+    if (speelNu) {
+      try { const u = new URL(location.href); u.searchParams.delete('speelNu'); history.replaceState(history.state, '', u) } catch (e) {}
+      if (directVriend && geselecteerdeVriend?.id === directVriend && kanMetVriend(speelNu)) {
+        afspraakNu(supabase, huidigeUser.id, directVriend, speelNu)
+          .then(a => { if (a && geselecteerdeVriend?.id === directVriend) setTimeout(() => speelOfDoeMee(speelNu), 400) })
+          .catch(e => console.warn('[speltijd]', e))
+      }
     }
     const spelVriend = urlParams.get('spelVriend')
     const spelType   = urlParams.get('spelType')
@@ -1649,8 +1661,18 @@ console.timeLog('[chat] berichten', 'opgehaald')
         try { if (Object.prototype.hasOwnProperty.call(SPEL_INFO, spel)) info = SPEL_INFO[spel] } catch (e) {}
         return info || { icon: '🎲', naam: T('een spel') }
       },
-      startSpel: spel => window.startSpel(spel),
+      startSpel: spel => speelOfDoeMee(spel),
     }
+  }
+  // 2 dec 2026: nodigde je vriend je net uit voor dit spel (de laatste 3 minuten)? Dan doe je mee in zijn spel, anders
+  // nodig je zelf uit. Zo starten jullie niet allebei tegelijk een eigen spel (kaarten in de chat, speelNu van Home).
+  async function speelOfDoeMee(spel) {
+    const vriend = geselecteerdeVriend?.id
+    try {
+      const u = vriend && await verseUitnodiging(supabase, huidigeUser.id, vriend, spel, Date.now() - UITNODIGING_VERS_MS)
+      if (u) return window.speelMee(spel, u.sessie, vriend)
+    } catch (e) { console.warn('[spelafspraak]', e) }
+    return window.startSpel(spel)
   }
   try { startKaartKlok(document.getElementById('messages')) } catch (e) {}
 

@@ -24,7 +24,7 @@ def draai(d, script=SCRIPT):
     except subprocess.TimeoutExpired:
         return 99, 'HANGT (afgebroken na 15 s)'
     return r.returncode, (r.stdout + r.stderr).strip()
-OUDE_V = ['taal.js?v=26', 'taal-en.js?v=26', 'bellen.js?v=197', 'bel-luisteraar.js?v=197', 'schaken-ui.js?v=197', 'solo.js?v=197', 'spelversies.js?v=2']
+OUDE_V = ['taal.js?v=26', 'taal-en.js?v=26', 'bellen.js?v=197', 'bel-luisteraar.js?v=197', 'schaken-ui.js?v=197', 'solo.js?v=342', 'spelversies.js?v=2']
 uitslag = []
 def check(naam, ok, info=''):
     uitslag.append(ok); print(('OK   ' if ok else 'MIS  ') + naam + ('  | ' + info.splitlines()[-1][:150] if info else ''))

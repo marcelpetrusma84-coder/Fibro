@@ -120,3 +120,5 @@ proef375 | 30 | Gemiste spel-uitnodiging: kaart met Invite en Tijd instellen, ti
 proef376 | 45 | Speltijd-widget op Home: aftellen, Nu spelen, Meedoen, weg na een kwartier, speelNu in de chat, Engels
 proef377 | 25 | Geomon: knipperen en gevechtsmuziek bij een wilde geomon, korte flits naar het gevecht, muziek stopt, muziek uit
 proef378 | 30 | Fruitautomaat in Marcels skins: Liberty Bell-kast als spel en wachtspel, Lucky Spin-widget op Home, Engels, onder de 18
+proef379 | 65 | Gilded Age Black Jack: onthoud zonder inzet, mobiele replay, uitslag en de 18+-lounge
+proef380 | 35 | Gilded Age Black Jack: handgebaren op mobiel en pc, beurt bij 20 en eindscores 21 en 22

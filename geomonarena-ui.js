@@ -14,7 +14,7 @@
 import { webcamRuimte, opWebcamWissel, meldGeslagen } from './beurtspel-hulp.js?v=1'
 import * as G from './geomon.js?v=6'
 import * as V from './geomongevecht.js?v=2'
-import { geomonStijl } from './geomonwidget.js?v=7'
+import { geomonStijl } from './geomonwidget.js?v=8'
 
 const T = window.T || ((s, v) => String(s).replace(/\{(\w+)\}/g, (m, k) => (v && k in v) ? v[k] : m))
 const isEn = () => { try { return localStorage.getItem('fibro_taal') === 'en' } catch (e) { return false } }
@@ -81,7 +81,7 @@ export function start({ Bordgeluid, spelKanaal, benIkSpeler1, vriendNaam }) {
   inhoud.replaceChildren(doos)
   const stuur = (event, payload) => { try { spelKanaal.send({ type: 'broadcast', event, payload }) } catch (e) {} }
   let geluid = null
-  const laadGeluid = () => (geluid ||= import('./kaartspel-hulp.js?v=28').catch(() => null))
+  const laadGeluid = () => (geluid ||= import('./kaartspel-hulp.js?v=31').catch(() => null))
   const klank = (n, ...a) => { laadGeluid().then(m => { try { m?.kaartGeluid?.[n]?.(...a) } catch (e) {} }) }
   const tril = p => { laadGeluid().then(m => { try { m?.tril?.(p) } catch (e) {} }) }
   const el = (tag, k, tekst) => { const e = document.createElement(tag); if (k) e.className = k; if (tekst != null) e.textContent = tekst; return e }

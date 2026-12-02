@@ -156,7 +156,7 @@ try:
         tekst = pg.inner_text('.kt-einde')
         # 1 dec 2026: tegen de computer is de dealer een Salonspeler (salonspelers.js), niet meer 'Computer'
         SALON = ('Thomas', 'Dorothy', 'Greg', 'Bartholomew', 'Michael', 'Fiona', 'Ted', 'Flora', 'Charlie', 'Grace', 'Cornelius', 'Clara')
-        check(('wint' in tekst or 'Gelijkspel' in tekst) and any(n in tekst for n in SALON) and 'Stand' in tekst, 'G: uitslag met de totalen (%s)' % tekst.replace('\n', ' '))
+        check(('wint' in tekst or 'Gelijkspel' in tekst) and any(n in tekst for n in SALON) and 'Gewonnen:' in tekst and 'Verloren:' in tekst, 'G: uitslag met de totalen (%s)' % tekst.replace('\n', ' '))
         # ── H: blijven pakken tot je af bent ──
         dood = False
         for poging in range(8):   # (begint de computer en is hij zelf af, dan nog een keer)
@@ -221,9 +221,9 @@ try:
         q = ctx.new_page()
         q.goto(BASIS + 'manifest.json')
         # 25 nov 2026: daarna komen de spellen uit Stekky Studio (studio: true), zoals Eenendertigen
-        uit = q.evaluate("async () => { const s = await import('./store.js?v=13'); return s.STORE_GAMES.filter(g => !g.studio).map(g => g.id + '|' + g.widget) }")
+        uit = q.evaluate("async () => { const s = await import('./store.js?v=66'); return s.STORE_GAMES.filter(g => !g.studio).map(g => g.id + '|' + g.widget) }")
         check(uit == ['pesten|spel_pesten', 'toepen|spel_toepen', 'eenentwintigen|spel_eenentwintigen', 'koningsjacht|spel_koningsjacht'], 'J: de Store heeft Pesten, Toepen, Eenentwintigen en Koningsjacht (%s)' % uit)
-        studio = q.evaluate("async () => { const s = await import('./store.js?v=13'); return s.STORE_GAMES.filter(g => g.studio).map(g => g.id + '|' + g.widget) }")
+        studio = q.evaluate("async () => { const s = await import('./store.js?v=66'); return s.STORE_GAMES.filter(g => g.studio).map(g => g.id + '|' + g.widget) }")
         check(all(re.match(r'^[a-z0-9]+\|spel_[a-z0-9]+$', x) for x in studio), 'J: en de spellen uit Stekky Studio (%s)' % studio)
         check(not fouten, 'J: geen paginafouten (%s)' % fouten[:3])
         b.close()

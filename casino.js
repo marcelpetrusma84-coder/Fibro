@@ -114,6 +114,16 @@ export function maakCasino({ supabase, spel, storage, uuid = () => globalThis.cr
       if (!r.ok) { schrijfOpen(uid, [...leesOpen(uid).filter(o => o.runId !== runId), { runId, uitslag }]); return null }
       return { saldo: r.saldo }
     },
+    async blackjackLounge({ sessie, ronde, actie, versie, doel, niveau }) {
+      const uid = await account()
+      if (spel !== 'eenentwintigen' || !uid || !isOnline() || !volwassen()) throw new Error('Blackjack lounge unavailable')
+      const { data, error } = await supabase.rpc('blackjack_lounge', {
+        p_sessie: sessie, p_ronde: ronde, p_actie: actie, p_versie: versie,
+        p_doel: doel, p_niveau: niveau, p_expected_user: uid,
+      })
+      if (error || !data) throw error || new Error('Blackjack lounge unavailable')
+      return data
+    },
     kiesInzet(host, opties = {}) { return kiesInzet(dienst, host, opties) },
   }
   return dienst
@@ -131,12 +141,13 @@ function zetStijl() {
 .cas-rij{display:grid;grid-template-columns:repeat(5,1fr);gap:6px;margin-bottom:10px}
 ${ficheCss('.cas-fiche')}
 .cas-zonder{width:100%;padding:11px 0;border-radius:12px;border:1px solid #c084fc88;background:transparent;color:#c084fc;font:inherit;font-weight:700;cursor:pointer}
+.cas-onthoud{display:flex;justify-content:center;align-items:center;gap:8px;margin-top:8px;min-height:44px;font-size:13px;cursor:pointer}
 .cas-melding{min-height:18px;font-size:12px;color:#ff8fa3;margin-top:8px}`
   document.head.append(s)
 }
 
 // Het inzetscherm. Zonder internet of account: meteen { inzet: 0 } (dan speel je zonder inzet).
-async function kiesInzet(dienst, host, { T = globalThis.T || (s => s) } = {}) {
+async function kiesInzet(dienst, host, { T = globalThis.T || (s => s), onthoudZonderInzet = false } = {}) {
   const tt = (s, w) => { try { return T(s, w) } catch { return s } }
   const ov = await dienst.overzicht()
   if (!ov || !host) return { inzet: 0 }
@@ -174,7 +185,21 @@ async function kiesInzet(dienst, host, { T = globalThis.T || (s => s) } = {}) {
       }
       rij.append(b)
     }
-    d.querySelector('.cas-zonder').onclick = () => { if (!bezig) { d.remove(); klaar({ inzet: 0 }) } }
+    const zonder = d.querySelector('.cas-zonder')
+    let onthoud = null
+    if (onthoudZonderInzet && ov.volgende > Date.now()) {
+      const label = document.createElement('label')
+      label.className = 'cas-onthoud'
+      onthoud = document.createElement('input')
+      onthoud.type = 'checkbox'
+      label.append(onthoud, tt('Onthoud mijn keuze voor deze sessie'))
+      zonder.after(label)
+    }
+    zonder.onclick = () => {
+      if (bezig) return
+      d.remove()
+      klaar(onthoud?.checked ? { inzet: 0, zonderInzetOnthouden: true } : { inzet: 0 })
+    }
     teken()
     host.append(d)
     if (!INZETTEN.some(n => magInzetten(saldo, n))) melding.textContent = tt('Je kunt niet lager dan {min}. Maandag krijg je {n} tokens erbij.', { min: MINIMUM, n: WEEKBEDRAG })

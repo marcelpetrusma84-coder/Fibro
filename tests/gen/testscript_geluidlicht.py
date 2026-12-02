@@ -63,7 +63,7 @@ d = vers(); os.remove(d + '/tests/gen/maak_emojiweg.py'); onveranderd('vereist b
 d = vers(); os.remove(d + '/ecto-ui.js'); onveranderd('gewijzigd bestand ontbreekt', d, 'ecto-ui.js ontbreekt')
 # 12 een andere pagina laadt nog de oude ecto-ui.js of solo.js
 d = vers(); open(d + '/extra.html', 'w').write('<script type="module">import "./ecto-ui.js?v=174"</script>'); onveranderd('oude verwijzing elders', d, 'laadt nog ecto-ui.js?v=174')
-d = vers(); open(d + '/spellen/extra.html', 'w').write('<script type="module">import "../solo.js?v=174"</script>'); onveranderd('oude verwijzing in spellen/', d, 'laadt nog solo.js?v=174')
+d = vers(); open(d + '/spellen/extra.html', 'w').write('<script type="module">import "../solo.js?v=342"</script>'); onveranderd('oude verwijzing in spellen/', d, 'laadt nog solo.js?v=342')
 # 13 mutaties: elke regel weglaten
 onveilig = []; veilig = 0; zelfde = 0; hangt = []
 for i in range(len(regels)):

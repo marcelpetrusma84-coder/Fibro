@@ -1,0 +1,82 @@
+<!doctype html>
+<html lang="nl">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <base href="../../">
+  <link rel="icon" href="spelicoon/eenentwintigen.webp?v=3">
+  <title>Gilded Age Black Jack · Gebaren testen</title>
+</head>
+<body>
+  <div id="spelOverlay">
+    <div id="spelTitelBar" hidden></div>
+    <div id="spelInhoud" style="position:fixed;inset:0"></div>
+  </div>
+  <script type="module">
+    import * as regels from './eenentwintigen.js'
+    import { start } from './eenentwintigen-ui.js'
+    import { maakCasino } from './casino.js'
+    import { eenentwintigenBot, maakSoloKanaal } from './solo.js'
+
+    const opties = new URLSearchParams(location.search)
+    if (opties.has('solo')) {
+      const id = 'aaaaaaaa-0000-4000-8000-000000000376'
+      let gewonnen = 0, inzetvragen = 0
+      window.inzetvragen = () => inzetvragen
+      window.fibroCasino = maakCasino({ spel: 'eenentwintigen', volwassen: () => true, storage: null, supabase: {
+        auth: { getSession: async () => ({ data: { session: { user: { id } } } }) },
+        async rpc(naam, opties) {
+          if (naam === 'casino_overzicht') {
+            inzetvragen++
+            return { data: { saldo: -100, volgende: new Date(Date.now() + 86400000).toISOString() } }
+          }
+          if (naam === 'blackjack_lounge') {
+            const deel = opties.p_actie === 'deel'
+            if (!deel) gewonnen++
+            return { data: { versie: deel ? 0 : 1, hand: ['h10', 's9'], ander: deel ? null : ['k10', 'r7'],
+              anderAantal: 2, stapelAantal: 48, winnaar: deel ? null : 1, gewonnen,
+              bonus: !deel && gewonnen === opties.p_doel ? 500 : 0, laatste: { soort: deel ? 'deel' : 'stop', wie: 1, kaarten: [] } } }
+          }
+          throw new Error(naam)
+        },
+      } })
+      start({ spelKanaal: maakSoloKanaal(eenentwintigenBot, 'normaal'), benIkSpeler1: true })
+    } else {
+      const luisteraars = new Map(), zetten = []
+      let actief
+      function speelVriend(pakket) {
+        actief = pakket
+        if (pakket.staat.klaar || pakket.staat.aanZet !== 1) return
+        setTimeout(() => {
+          if (actief !== pakket) return
+          const actie = regels.computerStap(pakket.staat, 1)
+          const staat = regels.doeStap(pakket.staat, 1, actie)
+          const volgend = { ...pakket, staat, nr: pakket.nr + 1 }
+          luisteraars.get('zet')({ payload: volgend })
+          speelVriend(volgend)
+        }, 900)
+      }
+      const spelKanaal = {
+        on(_, { event }, fn) { luisteraars.set(event, fn); return this },
+        send({ event, payload }) {
+          if (event === 'zet') zetten.push(payload.staat.laatste)
+          if (event === 'zet' || event === 'opnieuw') speelVriend(payload)
+        },
+      }
+      start({ spelKanaal, benIkSpeler1: false, vriendNaam: 'Vriend' })
+      const twintig = opties.get('stand') === '20'
+      const handen = twintig ? { 1: ['kA', 'rH'], 2: ['h10', 'sH'] } : { 1: ['h8', 'h9'], 2: ['s4', 's5'] }
+      const volgendeKaart = 'k2'
+      const stapel = regels.maakDeck().filter(k => ![...handen[1], ...handen[2], volgendeKaart].includes(k))
+      stapel.push(volgendeKaart)
+      const begint = twintig ? 1 : 2
+      const staat = { ...regels.nieuwSpel({ begint }), handen, stapel, aanZet: begint,
+        klaar: false, winnaar: 0, gestopt: { 1: false, 2: false } }
+      const pakket = { staat, nr: 0, spelId: 1 }
+      luisteraars.get('opnieuw')({ payload: pakket })
+      speelVriend(pakket)
+      window.zetten = zetten
+    }
+  </script>
+</body>
+</html>

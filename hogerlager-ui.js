@@ -10,8 +10,8 @@
 //    (maakHogerLager(host, { casino }), wachtspellen.js).
 import * as R from './hogerlager.js?v=2'
 import { ficheCss } from './fiches.js?v=1' // 1 dec 2026: Marcels pokerchips, één bouwsteen voor elk casinospel
-import { kaartSvg, achterkantSvg, kaartNaam, zetStijl as zetKaartStijl, kaartGeluid, tril } from './kaartspel-hulp.js?v=28'
-import { INZETTEN, MINIMUM } from './casino.js?v=6'
+import { kaartSvg, achterkantSvg, kaartNaam, zetStijl as zetKaartStijl, kaartGeluid, tril } from './kaartspel-hulp.js?v=31'
+import { INZETTEN, MINIMUM } from './casino.js?v=7'
 import { supabase } from './supabase.js?v=95'
 
 const T = (s, v) => (window.T || ((x, w) => String(x).replace(/\{(\w+)\}/g, (m, k) => (w && k in w) ? w[k] : m)))(s, v)

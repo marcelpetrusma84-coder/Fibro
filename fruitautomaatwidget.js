@@ -4,8 +4,8 @@
 // In gewone woorden: zet je Lucky Spin uit de Store op Home, dan staat daar een kleine fruitautomaat. Tik op Draai (of
 // trek aan de hendel) en de rollen draaien. Ben je 18+, dan speel je met je casino-tokens (de server draait, net als in
 // het spel); onder de 18 gewoon voor de lol, zonder iets over tokens. Het spel zelf staat in fruitautomaat-ui.js.
-import { maakFruitautomaat } from './fruitautomaat-ui.js?v=10'
-import { maakCasino } from './casino.js?v=6'
+import { maakFruitautomaat } from './fruitautomaat-ui.js?v=11'
+import { maakCasino } from './casino.js?v=7'
 import { benIkVolwassen } from './leeftijd.js?v=1'
 
 export function tekenFruitautomaatWidget(c, { supabase = null } = {}) {

@@ -118,7 +118,7 @@ try:
         ctx = context(b); nep_supabase(ctx, supabase); inloggen(ctx, s_oud)
         for vriend, tokens in ((OUD, True), (JONG, False)):
             q = lege_spelpagina(ctx, 'wacht')
-            q.evaluate("async v => { await import('./taal.js').catch(() => {}); const m = await import('./wachtspellen.js?v=1'); m.wachtspelKnoppen(document.getElementById('spelInhoud'), { vriend: v }) }", vriend)
+            q.evaluate("async v => { await import('./taal.js').catch(() => {}); const m = await import('./wachtspellen.js?v=10'); m.wachtspelKnoppen(document.getElementById('spelInhoud'), { vriend: v }) }", vriend)
             check(peil(q, "document.querySelectorAll('.ws-knop').length === 2"), 'E twee knoppen: Hoger of lager en Fruitautomaat')
             q.click('.ws-knop[data-spel=fruitautomaat]')
             check(peil(q, "!!document.querySelector('.ws-vak .fa-knop[data-naam=draai]')", 8000), 'E de Fruitautomaat staat in het wachtscherm')

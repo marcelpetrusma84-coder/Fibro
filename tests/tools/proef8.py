@@ -41,7 +41,7 @@ with sync_playwright() as pw:
     print('2 kast gevuld na', round(time.time() - t0), 's | stempel:', p.evaluate("() => localStorage.getItem('fibro_kast_gevuld')"))
     keys = p.evaluate("async () => { const c = await caches.open((await caches.keys())[0]); return (await c.keys()).map(r => r.url.replace(location.origin + '/Fibro/', '')) }")
     print('  in de kast:', len(keys))
-    nodig = ['spel.html', 'vrienden.html', 'chat.html', 'profiel.html', 'vriend-profiel.html', 'solo.js?v=124', 'phaser.min.js?v=1', 'flappy-geluid.js?v=86', 'lettertypen/press-start-2p.css?v=1', 'lettertypen/press-start-2p-latin-400-normal.woff2', 'android-fix.css?v=1', 'kastvullen.js?v=127',
+    nodig = ['spel.html', 'vrienden.html', 'chat.html', 'profiel.html', 'vriend-profiel.html', 'solo.js?v=342', 'phaser.min.js?v=1', 'flappy-geluid.js?v=86', 'lettertypen/press-start-2p.css?v=1', 'lettertypen/press-start-2p-latin-400-normal.woff2', 'android-fix.css?v=1', 'kastvullen.js?v=127',
              'bke-ui.js?v=96', 'vieroprij-ui.js?v=115', 'schaken-ui.js?v=96', 'schaak.js?v=95', 'dammen-ui.js?v=96', 'dammen.js?v=95', 'pong-ui.js?v=115', 'ecto-ui.js?v=118', 'blockit-ui.js?v=115', 'swarm-ui.js?v=109', 'twin-snakes-ui.js?v=118', 'runner-gunner-ui.js?v=124', 'flappy-ui.js?v=115', 'invaders-ui.js?v=115', 'solo-bord.js?v=1', 'bordgeluid.js?v=95']
     print('  ontbreekt:', [k for k in nodig if k not in keys])
     print('  html in kast:', sorted(k for k in keys if k.endswith('.html')))
@@ -58,7 +58,7 @@ with sync_playwright() as pw:
     # spellen
     p.goto(B + 'spel.html?spel=schaken'); p.wait_for_timeout(1500)
     print('5 offline spel.html:', p.evaluate("() => document.title"), '| regelt', p.evaluate("() => !!navigator.serviceWorker.controller"))
-    res = p.evaluate("""async () => { const { SOLO_SPELLEN } = await import('./solo.js?v=124'); const uit = {};
+    res = p.evaluate("""async () => { const { SOLO_SPELLEN } = await import('./solo.js?v=342'); const uit = {};
       for (const [id, s] of Object.entries(SOLO_SPELLEN)) { try { await import(s.bestand); if (s.motor) await import(s.motor); uit[id] = 'ok' } catch (e) { uit[id] = 'FOUT ' + e.message } }
       for (const f of ['phaser.min.js?v=1', 'flappy-geluid.js?v=86', 'lettertypen/press-start-2p.css?v=1']) { try { const r = await fetch(f); uit[f] = r.ok ? 'ok' : r.status } catch (e) { uit[f] = 'FOUT' } }
       return uit }""")

@@ -166,6 +166,7 @@ Grotere uitleg staat in [BLAUWDRUK-BEURTSPEL.md](BLAUWDRUK-BEURTSPEL.md), [BLAUW
 | `bellen.js`, `groepbellen.js`, `bel-luisteraar.js`, `beltoon.js`, `belregel.js` | Bellen met één vriend of de groep, inkomende oproepen op elke pagina, beltoon, de regel "gemiste oproep" in de chat. |
 | `stickervellen.js`, `stickerkeuze.js`, `eigenstickers.js`, `stickervakken.js`, `stickermaker.js`, `stickerkwast.js`, `onderwerp.js` | Stickervellen, de keuze in de chat, eigen stickers maken (knippen, kwast, onderwerp uitknippen). |
 | `spelbericht.js`, `spelchat-crypto.js` | Een wolkje in een spel als je een bericht krijgt; versleutelde chat tijdens een spel. |
+| `spelafspraak.js` | Kaarten in de chat na een gemiste spel-uitnodiging: 👤 Invite / ⏰ Tijd instellen, en een speltijd voorstellen, bevestigen of aanpassen (`kiesSpeltijd` is de tijdkiezer, `speltijdTekst` maakt "vandaag om 20:00"). Server: `sql/spel-afspraken.sql`, meldingen via `stuur-push` (`spel-tijd`, `spel-afgesproken`, `spel-nu`). |
 
 ---
 
@@ -223,7 +224,7 @@ Grotere uitleg staat in [BLAUWDRUK-BEURTSPEL.md](BLAUWDRUK-BEURTSPEL.md), [BLAUW
 | `tests/tools/browsertests.txt`, `tests/tools/browsertests.py` | De browsertests die op GitHub draaien, in 4 groepjes tegelijk (ongeveer 8 minuten). Een nieuwe proef = een regel erbij. Mislukt een proef, dan draait hij nog één keer; lukt het dan, dan heet hij "wankel" (waarschuwing, maar groen). |
 | `tests/tools/sticker_rand.py` | Geeft een sticker (`.webp`) een nieuwe, gladde witte rand: zoekt het plaatje zelf, haalt de oude rafelige rand, grijze schaduw en beige restjes weg en legt er een even brede, ronde rand omheen. `python3 tests/tools/sticker_rand.py in.webp uit.webp [los]` (`los` haalt ook crème/beige weg, zoals bij vel Winter). Gebruikt voor de store-vellen f7 t/m f11 (1 dec 2026). |
 | `tests/tools/taalcheck.py` | Heeft elke Nederlandse tekst een Engelse vertaling? |
-| `tests/tools/proef46.mjs`, `proef47.mjs`, `proef50.mjs`, `proef77.mjs`, `proef229.mjs`, `proef233.mjs`, `proef235.mjs`, `proef266.mjs`, `proef280.mjs`, `proef314.mjs` | Node-proeven (vooral de pushfunctie en de server). |
+| `tests/tools/proef46.mjs`, `proef47.mjs`, `proef50.mjs`, `proef77.mjs`, `proef229.mjs`, `proef233.mjs`, `proef235.mjs`, `proef266.mjs`, `proef280.mjs`, `proef300.mjs`, `proef314.mjs` | Node-proeven (vooral de pushfunctie en de server). |
 
 ---
 
@@ -278,5 +279,5 @@ Elk bestand in `sql/` hoort bij één onderdeel; de naam zegt waarbij.
 - **Vrienden en blokkeren:** `vriendschap-rechten.sql`, `vriendverzoek-groep.sql`, `vriendverzoek-push.sql`, `uitnodiger-foto.sql`, `uitnodigingen-grens.sql`, `blokkeren.sql`, `blokkade-melding.sql`, `geblokkeerd-regels.sql`, `persoonlijk-blokkeren.sql`, `persoonlijk-blokkeren-2.sql`, `persoonlijk-blokkeren-3.sql`.
 - **Chat en groep:** `berichten-bewaren.sql`, `berichten-verwijderen.sql`, `belregels.sql`, `gelezen-vinkjes.sql`, `ongelezen.sql`, `chat-melding-teller.sql`, `groepen.sql`, `groep-extra.sql`, `groep-geblokkeerd.sql`, `groep-onbekenden.sql`, `realtime-kanalen.sql`, `poll.sql`.
 - **Meldingen:** `pushmeldingen.sql`, `push-vanaf-server.sql`, `contact-push.sql`.
-- **Spellen en Store:** `spel-scores.sql`, `koningsjacht-scores.sql`, `neon-raiders-scores.sql`, `schaken-drie-spelers.sql`, `casino-tokens.sql`, `videopoker.sql`, `casino-volwassen.sql`, `stekky-store.sql`, `stekky-store-iedereen.sql`.
+- **Spellen en Store:** `spel-scores.sql`, `spel-afspraken.sql` (speltijd afspreken, melding op de tijd), `koningsjacht-scores.sql`, `neon-raiders-scores.sql`, `schaken-drie-spelers.sql`, `casino-tokens.sql`, `videopoker.sql`, `casino-volwassen.sql`, `stekky-store.sql`, `stekky-store-iedereen.sql`.
 - **Beheer en veiligheid:** `foutmeldingen.sql`, `terugmeldingen.sql`, `controle-alles.sql`, `database-groei.sql`, `fibro-plus-afschermen.sql`, `functies-afgeschermd.sql`, `rechten-ronde2.sql`.

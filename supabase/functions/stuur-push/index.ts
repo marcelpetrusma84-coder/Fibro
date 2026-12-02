@@ -51,6 +51,13 @@
 // dezelfde groep hoogstens eens per 2 minuten (push_log). Een tik opent de groep (de uitnodiging komt dan bovenin).
 // Leeft 10 minuten. Ook: spellen uit Stekky Studio die de server nog niet kent, heten "een spel" (zo komt een
 // uitnodiging voor een nieuw spel uit de chat toch binnen).
+// spelafspraken (2 dec 2026, Marcel): na een gemiste uitnodiging een tijd afspreken (sql/spel-afspraken.sql, spelafspraak.js).
+//  - 'spel-gemist' zet nu ook een kaart in de chat ('spelgemist:<spel>:<van>', van de uitnodiger aan jou) met
+//    👤 Invite en ⏰ Tijd instellen. Hoogstens een kaart per spel per half uur.
+//  - { afspraak_id } (trigger op spel_afspraken): een nieuwe tijd -> 'spel-tijd' naar wie moet bevestigen
+//    ("🕒 Bram wil Draughts spelen: vandaag om 20:00"); bevestigd -> 'spel-afgesproken' naar allebei.
+//  - { afspraak_nu } (elke minuut, speltijd_meldingen): 'spel-nu' naar allebei ("🎮 Het is tijd voor Draughts met Bram!").
+//    Alles komt uit de rij zelf; elke stap hoogstens een melding (push_log). Een tik opent de chat met de ander.
 import { createClient } from "npm:@supabase/supabase-js@2";
 import webpush from "npm:web-push@3.6.7"; // vaste versie: een nieuwere geeft geen 'default' (boot error 10 nov 2026)
 
@@ -101,6 +108,18 @@ const TEKSTEN: Record<string, Record<string, Tekst>> = {
     nl: { title: "Stekky", body: "🎮 {naam} heeft jullie spel {spel} verlaten" },
     en: { title: "Stekky", body: "🎮 {naam} left your game of {spel}" },
   },
+  "spel-tijd": {
+    nl: { title: "Stekky", body: "🕒 {naam} wil {spel} spelen: {tijd}. Kun je dan?" },
+    en: { title: "Stekky", body: "🕒 {naam} wants to play {spel}: {tijd}. Can you make it?" },
+  },
+  "spel-afgesproken": {
+    nl: { title: "Stekky", body: "📅 Afgesproken: {spel} met {naam}, {tijd}" },
+    en: { title: "Stekky", body: "📅 It's a date: {spel} with {naam}, {tijd}" },
+  },
+  "spel-nu": {
+    nl: { title: "Stekky", body: "🎮 Het is tijd voor {spel} met {naam}!" },
+    en: { title: "Stekky", body: "🎮 Time for {spel} with {naam}!" },
+  },
   "vriend-nieuw": {
     nl: { title: "Stekky", body: "🎉 {naam} heeft je uitnodiging aangenomen! Zeg hoi 👋" },
     en: { title: "Stekky", body: "🎉 {naam} accepted your invite! Say hi 👋" },
@@ -131,10 +150,12 @@ const BERICHT_VERS_MS = 2 * 60 * 1000 // een bericht krijgt alleen kort na het v
 const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i
 // Hoe lang de pushdienst een melding bewaart als de telefoon even onbereikbaar is (seconden)
 const LEVENSDUUR: Record<string, number> = { oproep: 45, "oproep-video": 45, gemist: 24 * 60 * 60, spel: 120, "spel-gemist": 24 * 60 * 60, "spel-verlaten": 60 * 60,
+  "spel-tijd": 24 * 60 * 60, "spel-afgesproken": 24 * 60 * 60, "spel-nu": 15 * 60,
   "vriend-nieuw": 3 * 24 * 60 * 60, gastenboek: 3 * 24 * 60 * 60, like: 24 * 60 * 60 };
 const GASTENBOEK_RUST_MS = 10 * 60 * 1000; // v258: zelfde vriend, zelfde gastenboek: hoogstens een melding per 10 minuten
 // v258: deze meldingen komen alleen van de server (met een id), nooit van een app met receiver_id + type
 const ALLEEN_SERVER = new Set(["spel", "vriend-nieuw", "gastenboek", "like", "online", "groep", "vriendverzoek"]);
+ALLEEN_SERVER.add("spel-tijd").add("spel-afgesproken").add("spel-nu"); // 2 dec 2026: spelafspraken
 // v258: likes onder een foto, nummer of video (zelfde lijst als in sql/profiel-likes.sql en profielreacties.js)
 const LIKE_EMOJI = new Set(["❤️", "😂", "🔥", "😍", "😮", "👏"]);
 const LIKE_WAT: Record<string, { nl: string; en: string }> = {
@@ -172,9 +193,30 @@ function leesUitnodiging(inhoud: unknown) {
 }
 const IEMAND: Record<string, string> = { nl: "Iemand", en: "Someone" };
 
+// spelafspraken (2 dec 2026): "vandaag om 20:00", "morgen om 19:30", "wo 9 dec om 20:00" (Nederlandse tijd)
+function datumDelen(ms: number) {
+  const d = new Intl.DateTimeFormat("en-CA", { timeZone: "Europe/Amsterdam", year: "numeric", month: "2-digit", day: "2-digit" }).format(new Date(ms));
+  return d; // 2026-12-02
+}
+function speltijdTekst(iso: string, taal: "nl" | "en", nu = Date.now()): string {
+  const ms = new Date(iso).getTime();
+  if (!Number.isFinite(ms)) return "";
+  const locale = taal === "en" ? "en-GB" : "nl-NL";
+  const uur = new Intl.DateTimeFormat(locale, { timeZone: "Europe/Amsterdam", hour: "2-digit", minute: "2-digit", hourCycle: "h23" }).format(new Date(ms));
+  const dag = datumDelen(ms), vandaag = datumDelen(nu), morgen = datumDelen(nu + 24 * 60 * 60 * 1000);
+  const om = taal === "en" ? " at " : " om ";
+  if (dag === vandaag) return (taal === "en" ? "today" : "vandaag") + om + uur;
+  if (dag === morgen) return (taal === "en" ? "tomorrow" : "morgen") + om + uur;
+  const datum = new Intl.DateTimeFormat(locale, { timeZone: "Europe/Amsterdam", weekday: "short", day: "numeric", month: "short" }).format(new Date(ms));
+  return datum.replace(/\./g, "") + om + uur;
+}
+const AFSPRAAK_VERS_MS = 2 * 60 * 1000;   // een voorstel of bevestiging krijgt alleen kort erna een melding
+const SPELTIJD_RUIM_MS = 15 * 60 * 1000;  // "het is tijd": tot een kwartier na de afgesproken tijd
+
 // v266: welke meldingen kun je uitzetten (soort -> groep in chat_instellingen.push_uit). Niet: bericht en bellen.
 const PUSH_GROEP: Record<string, string> = {
-  buzz: "buzz", spel: "spel", groepspel: "spel", "spel-gemist": "spel", "spel-verlaten": "spel", "vriend-nieuw": "vriend", vriendverzoek: "vriend",
+  buzz: "buzz", spel: "spel", groepspel: "spel", "spel-gemist": "spel", "spel-verlaten": "spel",
+  "spel-tijd": "spel", "spel-afgesproken": "spel", "spel-nu": "spel", "vriend-nieuw": "vriend", vriendverzoek: "vriend",
   gastenboek: "gastenboek", like: "like", online: "online",
 };
 // Heeft de ontvanger deze soort uitgezet? Lukt het opzoeken niet (kolom bestaat nog niet), dan gewoon sturen.
@@ -548,6 +590,10 @@ Deno.serve(async (req) => {
       return await meldOnline(supabase, id);
     }
 
+    // 2 dec 2026: spelafspraken (trigger op spel_afspraken, en elke minuut voor "het is tijd")
+    if (invoer.afspraak_id) return await meldAfspraak(supabase, String(invoer.afspraak_id), false);
+    if (invoer.afspraak_nu) return await meldAfspraak(supabase, String(invoer.afspraak_nu), true);
+
     // 25 nov 2026: iemand opent een kaartspel in de groepschat (met inlogpas)
     if (invoer.groep_spel) return await meldGroepSpel(supabase, req, invoer.groep_spel);
 
@@ -576,6 +622,7 @@ Deno.serve(async (req) => {
       const { data: was, error: fw } = await q.limit(1);
       if (fw) throw fw;
       if (!was || !was.length) return antwoord({ ok: false, reden: "geen spel" }, 403);
+      if (gemist) await zetGemistKaart(supabase, afzender, receiver_id, spel);
       return await stuurVriendMelding(supabase, afzender, receiver_id, type, { spel, van: afzender, sessie: "" });
     }
     if (ALLEEN_SERVER.has(String(type))) return antwoord({ ok: false, reden: "alleen vanaf de server" }, 400);
@@ -605,6 +652,54 @@ Deno.serve(async (req) => {
     return antwoord({ error: String(e) }, 500);
   }
 });
+
+// 2 dec 2026: de kaart "Je hebt een spel-uitnodiging gemist!" in de chat van de ontvanger (van de uitnodiger aan hem).
+// Alleen tussen vrienden, en hoogstens een kaart per spel per half uur (de app vraagt soms twee keer).
+async function zetGemistKaart(supabase: any, van: string, naar: string, spel: string) {
+  try {
+    const { data: vriend } = await supabase.from("friendships").select("user_id").eq("user_id", van).eq("friend_id", naar).eq("status", "accepted").limit(1);
+    if (!vriend || !vriend.length) return;
+    const inhoud = "spelgemist:" + spel + ":" + van;
+    const { data: al } = await supabase.from("messages").select("id").eq("sender_id", van).eq("receiver_id", naar).eq("content", inhoud)
+      .gte("created_at", new Date(Date.now() - GEMIST_RECENT_MS).toISOString()).limit(1);
+    if (al && al.length) return;
+    const { error } = await supabase.from("messages").insert({ sender_id: van, receiver_id: naar, content: inhoud });
+    if (error) console.error("spelgemist:", error.code || error);
+  } catch (e) { console.error("spelgemist:", e); }
+}
+
+// 2 dec 2026: een melding over een spelafspraak. nu = false: een nieuwe tijd (naar wie moet bevestigen) of bevestigd
+// (naar allebei); nu = true: het is tijd (naar allebei). Alles uit de rij; elke stap hoogstens een keer (push_log).
+async function meldAfspraak(supabase: any, id: string, nu: boolean) {
+  if (!UUID.test(id)) return antwoord({ ok: false, reden: "ongeldige afspraak" }, 400);
+  const { data: a, error: fa } = await supabase.from("spel_afspraken")
+    .select("id, spel, speler_a, speler_b, tijd, voorgesteld_door, status, updated_at").eq("id", id).maybeSingle();
+  if (fa) throw fa;
+  if (!a) return antwoord({ ok: false, reden: "geen afspraak" }, 404);
+  if (!spelBekend(a.spel)) return antwoord({ ok: false, reden: "onbekend spel" }, 400);
+  const tijd = new Date(a.tijd).getTime();
+  let soort: string, paren: [string, string][];
+  if (nu) {
+    if (a.status !== "bevestigd") return antwoord({ ok: false, reden: "niet bevestigd" });
+    if (Date.now() < tijd - 60 * 1000 || Date.now() - tijd > SPELTIJD_RUIM_MS) return antwoord({ ok: false, reden: "niet nu" });
+    soort = "spel-nu";
+    paren = [[a.speler_a, a.speler_b], [a.speler_b, a.speler_a]];
+  } else {
+    if (Date.now() - new Date(a.updated_at).getTime() > AFSPRAAK_VERS_MS) return antwoord({ ok: false, reden: "te oud" });
+    if (tijd < Date.now()) return antwoord({ ok: false, reden: "voorbij" });
+    const ander = a.voorgesteld_door === a.speler_a ? a.speler_b : a.speler_a;
+    if (a.status === "bevestigd") { soort = "spel-afgesproken"; paren = [[a.speler_a, a.speler_b], [a.speler_b, a.speler_a]]; }
+    else { soort = "spel-tijd"; paren = [[a.voorgesteld_door, ander]]; }
+  }
+  const slot = await slotId("afspraak:" + soort + ":" + a.id + ":" + a.tijd + ":" + a.voorgesteld_door);
+  if (!(await pakSlot(supabase, slot))) return antwoord({ ok: true, verstuurd: 0, reden: "al verstuurd" });
+  let verstuurd = 0;
+  for (const [van, naar] of paren) {
+    const r = await stuurVriendMelding(supabase, van, naar, soort, { spel: a.spel, van, sessie: "" }, null, undefined, a.tijd);
+    try { const d = await r.json(); verstuurd += Number(d && d.verstuurd) || 0; } catch (_e) { /* telt niet mee */ }
+  }
+  return antwoord({ ok: true, verstuurd });
+}
 
 // 25 nov 2026: een vast id (uuid-vorm) voor het slot in push_log: deze persoon, deze groep, dit blok van 2 minuten
 async function slotId(tekst: string): Promise<string> {
@@ -668,7 +763,7 @@ async function meldGroepSpel(supabase: any, req: Request, v: any) {
 // afzender geblokkeerd is; tekst in de taal van de ontvanger.
 async function stuurVriendMelding(supabase: any, afzender: string, receiver_id: string, type: unknown,
   uitn: { spel: string; van: string; sessie: string } | null = null, like: { emoji: string; soort: string } | null = null,
-  berichtId?: string) {
+  berichtId?: string, speltijd?: string) {
   {
     if (afzender === receiver_id) return antwoord({ ok: false, reden: "niet naar jezelf" }, 400);
     // 2. Alleen naar een vriend.
@@ -724,13 +819,15 @@ async function stuurVriendMelding(supabase: any, afzender: string, receiver_id: 
     const naam = String(ik.username || IEMAND[taal]).slice(0, 40);
     const bellen = soort === "oproep" || soort === "oproep-video";
     const naamVanSpel = uitn && spelBekend(uitn.spel) ? spelNaam(uitn.spel, taal) : "";
-    const isSpel = soort === "spel" || soort === "spel-gemist" || soort === "spel-verlaten";
+    const isAfspraak = soort === "spel-tijd" || soort === "spel-afgesproken" || soort === "spel-nu"; // 2 dec 2026
+    const isSpel = soort === "spel" || soort === "spel-gemist" || soort === "spel-verlaten" || isAfspraak;
     if (isSpel && !naamVanSpel) return antwoord({ ok: false, reden: "onbekend spel" }, 400);
     const chat = soort === "bericht" ? await chatMeldingData(supabase, receiver_id, taal, berichtId) : null;
     if (chat?.chatTeller?.aantal === 0) return antwoord({ ok: true });
     const melding: Record<string, string> = {
       title: tekst.title,
       body: tekst.body.replace("{naam}", naam).replace("{spel}", naamVanSpel)
+        .replace("{tijd}", speltijd ? speltijdTekst(speltijd, taal) : "")
         .replace("{emoji}", like ? like.emoji : "").replace("{wat}", like && LIKE_WAT[like.soort] ? LIKE_WAT[like.soort][taal] : ""),
       url: bellen
         ? "/Fibro/bellen.html?vriend=" + encodeURIComponent(afzender) + "&naam=" + encodeURIComponent(naam) +
@@ -745,11 +842,12 @@ async function stuurVriendMelding(supabase: any, afzender: string, receiver_id: 
     };
     if (bellen || soort === "gemist") melding.tag = "oproep-" + afzender;
     if (isSpel) melding.tag = "spel-" + afzender; // v257: gemist en verlaten vervangen de uitnodiging
+    if (isAfspraak) melding.tag = "afspraak-" + afzender; // 2 dec 2026: een afspraak vervangt de uitnodiging niet
     if (soort === "vriend-nieuw") melding.tag = "vriend-" + afzender; // v258
     if (soort === "gastenboek") melding.tag = "gastenboek-" + afzender;
     if (soort === "like") melding.tag = "like-" + afzender;
     const payload = JSON.stringify({ ...melding, ...chat });
-    const opties = LEVENSDUUR[soort] ? { TTL: LEVENSDUUR[soort], urgency: bellen || soort === "spel" ? "high" : "normal" } : undefined;
+    const opties = LEVENSDUUR[soort] ? { TTL: LEVENSDUUR[soort], urgency: bellen || soort === "spel" || soort === "spel-nu" ? "high" : "normal" } : undefined;
 
     webpush.setVapidDetails(
       "mailto:fibro.contact@proton.me",

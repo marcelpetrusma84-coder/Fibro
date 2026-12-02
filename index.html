@@ -15,7 +15,7 @@
 <script src="huisregel.js?v=2"></script>
 <script src="foutmelder.js?v=4"></script>
 <script src="balk-vast.js?v=1"></script>
-<script src="taal.js?v=177"></script>
+<script src="taal.js?v=178"></script>
 <script src="appslot.js?v=3"></script>
 <script src="apk.js?v=3"></script>
 <script src="verbinding.js?v=3"></script>
@@ -355,6 +355,7 @@ import { bewaardeSessieZonderInternet } from './offline.js?v=146'
 import { startMeldingen } from './meldingen.js?v=188'
 import { haalPrivateKeyOp } from './crypto.js?v=182'
 import { isBelregel, belregelTekst } from './belregel.js?v=152'
+import { spelKaartKort } from './spelafspraak.js?v=1' // 2 dec 2026
 import { maakSpelVersieLangDruk } from './spelversie-langdruk.js?v=1'
 import { koppelSpelIcoonFallback } from './spelicoon.js?v=28'
 koppelSpelIcoonFallback()
@@ -643,7 +644,7 @@ function renderHome(id, c) {
       const m=data[0],van=m.sender_id===window._uid?T('Jij'):T('Iemand')
       // Berichten zijn versleuteld (e2e:); de inhoud tonen we hier niet
       const inh=m.content||'',verw=inh==='verwijderd:'
-      const prev=verw?T('🚫 Bericht verwijderd'):(inh.startsWith('e2e:')||inh.startsWith('encrypt:'))?T('🔒 versleuteld'):inh.startsWith('spelinvite:')?T('🎮 Spel-uitnodiging'):isBelregel(inh)?belregelTekst(inh,m.sender_id===window._uid):inh.substring(0,40) // v152: belregel
+      const prev=verw?T('🚫 Bericht verwijderd'):(inh.startsWith('e2e:')||inh.startsWith('encrypt:'))?T('🔒 versleuteld'):inh.startsWith('spelinvite:')?T('🎮 Spel-uitnodiging'):spelKaartKort(inh)?spelKaartKort(inh):isBelregel(inh)?belregelTekst(inh,m.sender_id===window._uid):inh.substring(0,40) // v152: belregel
       e.innerHTML=`<span style="color:var(--accent);font-weight:600">${van}:</span> ${verw?'<i>'+escH(prev)+'</i>':escH(prev)}`
     })
   } else if (id === 'batterij') {

@@ -1,4 +1,4 @@
-// geomonwidget.js (v8, 2 dec 2026, Marcel) - de widget 🥚 Geomon op Home: je geomon woont hier.
+// geomonwidget.js (v10, 2 dec 2026, Marcel) - de widget 🥚 Geomon op Home: je geomon woont hier.
 //
 // In gewone woorden:
 //   - Nog geen geomon? Dan kies je één van drie eieren; daar komt je eerste geomon uit.
@@ -23,11 +23,15 @@
 //     het geluid pas na een tik als je de app een tijd niet hebt aangeraakt (zo werken browsers).
 //   - Meer dan één geomon: met ◀ ▶ of door te vegen (links/rechts) kies je wie er in de widget woont. In een gevecht
 //     kun je met 🔄 Wissel een andere geomon erin sturen; is de jouwe uitgeput, dan kies je de volgende.
+//   - 🛡️ Verdedigen (2 dec 2026, Marcel): je gaat eerst, er komt maar de helft van de schade door en je laadt op (⚡,
+//     hoogstens 3). Je volgende aanval die raakt is per ⚡ 25% sterker. De levensbalken zijn die van Koningsjacht
+//     (levensbalk.js): groen met een schadestreep die even blijft staan.
 //   - Testmodus (binnen "lopen"): open Home met ?geomontest=1 (uit: ?geomontest=0); dan staat er een knop 🚶 +100 m.
 // Hij beweegt met een eenvoudige animatie (ademen en wiebelen); met honger, vies of verdrietig beweegt hij trager.
 // Alles staat op dit toestel (geomon.js); persoonlijk, dus alleen op je eigen Home.
 import * as G from './geomon.js?v=6'
-import * as V from './geomongevecht.js?v=3'
+import * as V from './geomongevecht.js?v=4'
+import { maakLevensbalk } from './levensbalk.js?v=1'
 import { laadKaart, gebiedOp, BRON } from './geomongebied.js?v=2'
 import { maakTeller, startRadar } from './geomonradar.js?v=1'
 import { laadWinkels, dichtbij, dichtbijKerkhof } from './geomonwinkels.js?v=2'
@@ -122,12 +126,17 @@ function zetStijl() {
 .gmo-knoppen.drie .gmo-knop{font-size:13px;padding:0 4px}
 .gmw-lv{position:absolute;right:8px;top:40px;z-index:3;padding:2px 7px;border-radius:9px;background:#000a;color:#fde68a;font-size:11px;font-weight:800}
 .gmg{display:flex;flex-direction:column;gap:6px;text-align:left}
-.gmg-balk{padding:6px 9px;border-radius:12px;background:#ffffff12}
-.gmg-kop{font-weight:800;font-size:13px}
-.gmg-hp{height:9px;margin-top:4px;border-radius:5px;background:#ffffff22;overflow:hidden}
-.gmg-hpvul{height:100%;border-radius:5px;background:#4ade80;transition:width .45s}
-.gmg-hpvul.laag{background:#f87171}
-.gmg-getal{font-size:10px;opacity:.7;text-align:right;font-variant-numeric:tabular-nums}
+.gmg-balk{position:relative;padding:6px 9px 8px;border-radius:12px;background:#ffffff12}
+.gmg-kop{font-weight:800;font-size:13px;margin-bottom:4px;padding-right:58px}
+.gmg-lading{position:absolute;right:9px;top:5px;font-size:13px;letter-spacing:1px;white-space:nowrap}
+.gmg-lading i{font-style:normal;opacity:.22;filter:grayscale(1)}
+.gmg-lading i.aan{opacity:1;filter:none;text-shadow:0 0 6px #fde047}
+.gmg-aanvallen.vier{grid-template-columns:repeat(2,minmax(0,1fr))}
+.gmg-knop.schild{background:#1f6f8f}
+.gmg-mijn.opgeladen:not(.op){filter:drop-shadow(0 0 6px #fde047) drop-shadow(0 0 12px #facc15)}
+.gmg-mijn.verdedigt:not(.op){filter:drop-shadow(0 0 6px #7dd3fc) drop-shadow(0 0 14px #38bdf8)}
+.gmg-zweef.blauw{color:#7dd3fc}
+.gmg-zweef.geel{color:#fde047}
 .gmg-arena{display:block;height:190px;margin:0}
 .gmg-wild{position:absolute;right:5%;top:5%;height:50%;transform-origin:50% 100%;animation:gmw-adem 1.8s ease-in-out infinite}
 .gmg-mijn{position:absolute;left:5%;bottom:3%;height:58%;transform-origin:50% 100%;animation:gmw-adem 2.2s ease-in-out infinite}
@@ -393,10 +402,10 @@ export function tekenGeomonWidget(c, { uid = '', T = globalThis.T || vul, storag
     const balk = (wie, naam, level) => {
       const b = el('div', 'gmg-balk ' + wie); b.dataset.wie = wie
       const kop = el('div', 'gmg-kop'); kop.textContent = naam + ' · Lv ' + level
-      const hp = el('div', 'gmg-hp'), vul = el('div', 'gmg-hpvul'); hp.append(vul)
-      const getal = el('div', 'gmg-getal')
-      b.append(kop, hp, getal)
-      return { b, kop, vul, getal }
+      const lb = maakLevensbalk({ vulKlasse: 'gmg-hpvul', tekstKlasse: 'gmg-getal' })
+      b.append(kop, lb.el)
+      if (wie === 'mijn') { const l = el('div', 'gmg-lading'); l.dataset.lading = '0'; b.append(l); return { b, kop, lb, lading: l } }
+      return { b, kop, lb }
     }
     const bw = balk('wild', naamW, gv.wild.level), bm = balk('mijn', naamM, gv.mijn.level)
     const arena = el('div', 'gmo-veld gmg-arena'); arena.dataset.gebied = GEBIED_ICOON[waar] ? waar : 'onbekend'
@@ -407,6 +416,8 @@ export function tekenGeomonWidget(c, { uid = '', T = globalThis.T || vul, storag
     const aanv = el('div', 'gmg-aanvallen')
     let aanvKnoppen = [], bezig = false
     const onder = el('div', 'gmg-onder')
+    const verdedigB = knopEl('gmg-knop schild', '\u{1F6E1}\uFE0F ' + tt('Verdedigen'), 'verdedig'); verdedigB.onclick = () => speel({ soort: 'verdedig' })
+    verdedigB.title = tt('Je gaat eerst en vangt de helft van de schade op. Je laadt op: je volgende aanval is sterker.')
     const vangB = knopEl('gmg-knop rustig', '', 'vang'); vangB.onclick = () => speel({ soort: 'vang' })
     const wisselB = knopEl('gmg-knop rustig', '\u{1F504} ' + tt('Wissel'), 'wissel'); wisselB.onclick = () => kiesLijst(false)
     const vluchtB = knopEl('gmg-knop rustig', '\u{1F3C3} ' + tt('Vluchten'), 'vlucht'); vluchtB.onclick = () => speel({ soort: 'vlucht' })
@@ -432,17 +443,23 @@ export function tekenGeomonWidget(c, { uid = '', T = globalThis.T || vul, storag
         b.onclick = () => speel({ soort: 'aanval', id })
         return b
       })
-      aanv.replaceChildren(...aanvKnoppen)
+      aanv.replaceChildren(...aanvKnoppen, verdedigB); aanv.classList.add('vier')
+    }
+    const zetLading = () => {                              // ⚡⚡⚡: hoe vaak je hebt opgeladen
+      const n = gv.mijn.lading || 0
+      bm.lading.dataset.lading = n
+      bm.lading.replaceChildren(...Array.from({ length: V.MAX_LADING }, (_, i) => { const x = el('i', i < n ? 'aan' : ''); x.textContent = '⚡'; return x }))
+      bm.lading.title = tt('Opgeladen: {n} van {max}', { n, max: V.MAX_LADING })
+      imgM.classList.toggle('opgeladen', n > 0)
     }
     const zetBalken = () => {
       for (const [b, wie] of [[bw, 'wild'], [bm, 'mijn']]) {
-        const max = gv[wie].max, v = Math.max(0, Math.min(max, getoond[wie]))
-        b.vul.style.width = Math.round(100 * v / max) + '%'; b.vul.classList.toggle('laag', v / max < 0.25)
-        b.getal.textContent = v + ' / ' + max
+        b.lb.zet(getoond[wie], gv[wie].max)
+        b.lb.el.setAttribute('aria-label', tt('Leven van {naam}', { naam: wie === 'mijn' ? naamM : naamW }))
       }
       vangB.textContent = '\u{1F3AF} ' + tt('Vangen ({n}%)', { n: Math.round(V.vangKans(gv) * 100) })
     }
-    const alle = () => [...aanvKnoppen, vangB, wisselB, vluchtB]
+    const alle = () => [...aanvKnoppen, verdedigB, vangB, wisselB, vluchtB]
     const zetKnoppen = aan => { bezig = !aan; alle().forEach(b => { b.disabled = !aan }); if (aan) wisselB.disabled = !kandidaten().length }
     const vraag = () => { tekst.textContent = zwak ? tt('Wat doet {naam}? (Hij voelt zich niet lekker en is wat zwakker.)', { naam: naamM }) : tt('Wat doet {naam}?', { naam: naamM }) }
     const zweefGetal = (wie, t, klasse = '') => { const z = el('div', 'gmg-zweef ' + wie + ' ' + klasse); z.textContent = t; arena.append(z); setTimeout(() => z.remove(), 900) }
@@ -481,10 +498,11 @@ export function tekenGeomonWidget(c, { uid = '', T = globalThis.T || vul, storag
       const v = vechterVan(g)
       gv = V.stuurIn(gv, v)
       await wisselAnim(g, gv.mijn)
+      zetLading()
       vraag(); zetKnoppen(true)
     }
 
-    zetMijn(ik); zetBalken(); vraag(); zetKnoppen(true)
+    zetMijn(ik); zetBalken(); zetLading(); vraag(); zetKnoppen(true)
 
     async function speel(keuze) {
       if (gv.klaar) return
@@ -502,16 +520,30 @@ export function tekenGeomonWidget(c, { uid = '', T = globalThis.T || vul, storag
         const wieNaam = g.wie === 'mijn' ? naamM : naamW, doelNaam = g.wie === 'mijn' ? naamW : naamM
         if (g.wissel) { await wisselAnim(wisselNaar, keuze.vechter); continue }
         if (g.vlucht) { tekst.textContent = tt('Je vlucht weg.'); await wacht(500); continue }
+        if (g.verdedig) {
+          tekst.textContent = tt('{naam} verdedigt en laadt op!', { naam: naamM })
+          imgM.classList.add('verdedigt'); zweefGetal('mijn', '\u{1F6E1}\uFE0F', 'blauw'); klank('pop')
+          gv = { ...gv, mijn: { ...gv.mijn, lading: g.lading } }; zetLading()
+          await wacht(650)
+          continue
+        }
         if (g.vang) {
           tekst.textContent = tt('Vangen...'); anim(imgW, 'schud'); klank('tik'); await wacht(650)
           if (!g.gelukt) { tekst.textContent = tt('Ontsnapt!'); klank('nee'); await wacht(650) }
           continue
         }
-        tekst.textContent = tt('{naam} gebruikt {aanval}!', { naam: wieNaam, aanval: aanvalNaam(g.aanval) })
-        anim(ikImg, 'val-' + g.wie); klank('tik')
+        tekst.textContent = g.opgeladen
+          ? tt('{naam} gebruikt {aanval}, opgeladen!', { naam: wieNaam, aanval: aanvalNaam(g.aanval) }) + ' ' + '⚡'.repeat(g.opgeladen)
+          : tt('{naam} gebruikt {aanval}!', { naam: wieNaam, aanval: aanvalNaam(g.aanval) })
+        anim(ikImg, 'val-' + g.wie); klank(g.opgeladen ? 'speciaal' : 'tik')
+        if (g.opgeladen && g.wie === 'mijn') { gv = { ...gv, mijn: { ...gv.mijn, lading: 0 } }; zetLading() }
         await wacht(450)
         if (!g.raak) { zweefGetal(doel, tt('Mis!')); klank('nee') }
-        else if (g.schade) { getoond[doel] -= g.schade; anim(doelImg, 'geraakt'); zweefGetal(doel, '-' + g.schade); zetBalken(); klank('leg', 1); trilNu(30) }
+        else if (g.schade) {
+          getoond[doel] -= g.schade; anim(doelImg, 'geraakt'); zweefGetal(doel, '-' + g.schade, g.opgeladen ? 'geel' : ''); zetBalken(); trilNu(g.opgeladen ? 60 : 30)
+          if (g.geblokt) { zweefGetal(doel, '\u{1F6E1}\uFE0F', 'blauw'); tekst.textContent = tt('Het schild van {naam} vangt de helft op!', { naam: doelNaam }); klank('pop') }
+          else klank('leg', 1)
+        }
         else if (g.genezen) { getoond[g.wie] += g.genezen; zweefGetal(g.wie, '+' + g.genezen, 'groen'); zetBalken(); klank('pop') }
         else if (g.effect === 'aanval-omlaag') { zweefGetal(doel, '⬇'); tekst.textContent = tt('De aanval van {naam} gaat omlaag!', { naam: doelNaam }); klank('straf') }
         else if (g.effect === 'verdediging-omlaag') { zweefGetal(doel, '⬇'); tekst.textContent = tt('De verdediging van {naam} gaat omlaag!', { naam: doelNaam }); klank('straf') }
@@ -520,7 +552,8 @@ export function tekenGeomonWidget(c, { uid = '', T = globalThis.T || vul, storag
         await wacht(650)
       }
       gv = r.gv
-      getoond.wild = gv.wild.leven; getoond.mijn = gv.mijn.leven; zetBalken()
+      imgM.classList.remove('verdedigt')
+      getoond.wild = gv.wild.leven; getoond.mijn = gv.mijn.leven; zetBalken(); zetLading()
       if (gv.klaar === 'verloren') {
         deel.set(ik.id, gv.mijn); uitgeput.add(ik.id)
         if (kandidaten().length) {

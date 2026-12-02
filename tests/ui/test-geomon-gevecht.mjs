@@ -153,4 +153,37 @@ assert.deepEqual([oud.geomon[0].level, oud.geomon[0].xp, oud.geomon[0].leven], [
   assert.equal(V.stuurIn(v, kik), v, 'alleen als je verloren hebt')
   assert.equal(V.stuurIn(w, { ...kik, leven: 0 }), w)
 }
+// verdedigen (v4): altijd eerst, de helft van de schade, opladen tot 3; de lading maakt je volgende aanval sterker
+{
+  const basis = V.nieuwGevecht({ soort: 'beer', level: 5 }, { soort: 'haan', level: 5 })   // de wilde haan is sneller
+  const gewoon = V.speelBeurt(basis, { soort: 'aanval', id: 'brullen' }, () => 0.5)          // brullen: geen schade van mij
+  const raak = gewoon.gebeurd.find(g => g.wie === 'wild').schade
+  const r = V.speelBeurt(basis, { soort: 'verdedig' }, () => 0.5)
+  assert.deepEqual(r.gebeurd.map(g => g.verdedig ? 'verdedig' : g.wie), ['verdedig', 'wild'], 'verdedigen gaat altijd eerst')
+  const klap = r.gebeurd[1]
+  assert.ok(klap.geblokt && klap.schade < raak && klap.schade >= Math.floor(raak * V.VERDEDIG) - 1, 'de helft komt door (' + klap.schade + ' van ' + raak + ')')
+  assert.equal(r.gv.mijn.lading, 1); assert.equal(r.gv.mijn.verdedigt, false, 'het schild zakt na de beurt')
+  assert.equal(r.gv.wild.leven, r.gv.wild.max)
+  assert.equal(basis.mijn.lading, 0, 'het oude gevecht blijft hetzelfde')
+  // opladen tot 3, niet verder
+  let gv = basis
+  for (let i = 0; i < 5; i++) gv = V.speelBeurt(gv, { soort: 'verdedig' }, () => 0.5).gv
+  assert.equal(gv.mijn.lading, V.MAX_LADING)
+  // de volgende aanval die raakt: 75% sterker, daarna is de lading op
+  const vol = V.speelBeurt(gv, { soort: 'aanval', id: 'klauw' }, () => 0.5)
+  const zonder = V.speelBeurt({ ...gv, mijn: { ...gv.mijn, lading: 0 } }, { soort: 'aanval', id: 'klauw' }, () => 0.5)
+  const mijnKlap = x => x.gebeurd.find(g => g.wie === 'mijn')
+  assert.equal(mijnKlap(vol).opgeladen, 3)
+  assert.ok(mijnKlap(vol).schade >= Math.round(mijnKlap(zonder).schade * 1.6), 'opgeladen doet veel meer schade (' + mijnKlap(vol).schade + ' tegen ' + mijnKlap(zonder).schade + ')')
+  assert.equal(vol.gv.mijn.lading, 0, 'lading op na de aanval')
+  // missen of verzwakken gebruikt de lading niet
+  const mis = V.speelBeurt(gv, { soort: 'aanval', id: 'berenknuffel' }, () => 0.99)
+  assert.equal(mijnKlap(mis).raak, false); assert.equal(mis.gv.mijn.lading, 3, 'mis: lading blijft')
+  assert.equal(V.speelBeurt(gv, { soort: 'aanval', id: 'brullen' }, () => 0.5).gv.mijn.lading, 3, 'brullen: lading blijft')
+  // wisselen: lading weg
+  const kik = V.vechter('kikker', 5)
+  assert.equal(V.speelBeurt(gv, { soort: 'wissel', vechter: { ...kik, lading: 2 } }, () => 0.5).gv.mijn.lading, 0)
+  // vechters van nu hebben een lege lading
+  assert.equal(V.vechter('haan', 3).lading, 0)
+}
 console.log('test-geomon-gevecht: ' + JSON.stringify(uitslag) + ', gemiddeld ' + gem.toFixed(1) + ' beurten')

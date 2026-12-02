@@ -1,4 +1,4 @@
-// geomongevecht.js (v3, 2 dec 2026, Marcel) - de regels van een gevecht tussen twee geomon (beurt om beurt).
+// geomongevecht.js (v4, 2 dec 2026, Marcel) - de regels van een gevecht tussen twee geomon (beurt om beurt).
 //
 // In gewone woorden:
 //   - Genezen kan maar 2 keer per gevecht.
@@ -8,6 +8,9 @@
 //   - Vangen lukt beter als de wilde verzwakt is (van 20% bij vol leven tot 90% bijna op). Mislukt het, dan valt hij aan.
 //   - Wilde geomon op 0: verslagen, hij loopt weg en jij krijgt ervaring. Jouw geomon op 0: uitgeput (geen dood).
 //   - Een hongerige, vieze of verdrietige geomon doet 15% minder schade (verzorgen loont).
+// v4 (2 dec 2026, Marcel): verdedigen. Kies je { soort: 'verdedig' }, dan ga je altijd eerst en komt deze beurt maar
+//   de helft van de schade door. En je laadt op (⚡, hoogstens 3 keer): je volgende aanval die raakt doet per lading 25%
+//   meer schade, daarna is de lading op. Wisselen maakt de lading leeg. De computer verdedigt (nog) niet.
 // v3 (2 dec 2026, Marcel): wisselen. Kies je { soort: 'wissel', vechter }, dan komt die geomon erin (zijn verzwakkingen
 //   zijn weg) en valt de wilde hem meteen aan: wisselen kost je beurt. Is jouw geomon uitgeput en heb je er nog een,
 //   dan stuurt stuurIn() de volgende erin zonder dat de wilde een extra aanval krijgt.
@@ -47,6 +50,9 @@ const GENEES = 0.35                      // bloemendans: 35% van je leven terug
 export const MAX_GENEZEN = 2             // en dat maar 2 keer per gevecht (anders duurt kikker tegen kikker eeuwig)
 export const SCHADE_FACTOR = 4.2
 export const MIN_LEVEN_OM_TE_VECHTEN = 20   // procent
+export const VERDEDIG = 0.5              // verdedigen: maar de helft van de schade komt door
+export const MAX_LADING = 3              // hoe vaak je kunt opladen
+export const LADING_EXTRA = 0.25         // per lading 25% meer schade bij je volgende aanval
 
 const perk = (v, a, b) => Math.max(a, Math.min(b, v))
 const lvl = l => perk(Math.round(Number(l) || 1), 1, MAX_LEVEL)
@@ -61,7 +67,7 @@ export function vechter(soort, level, levenProcent = 100, zwak = false) {
   const w = waarden(soort, level)
   return { soort, level: lvl(level), max: w.leven, leven: Math.max(0, Math.round(w.leven * perk(levenProcent, 0, 100) / 100)),
     aanval: w.aanval, verdediging: w.verdediging, snelheid: w.snelheid, zwak: Boolean(zwak),
-    trede: { aanval: 0, verdediging: 0 }, genezen: 0, aanvallen: (AANVALLEN_VAN[soort] || AANVALLEN_VAN.kikker).slice() }
+    trede: { aanval: 0, verdediging: 0 }, genezen: 0, lading: 0, verdedigt: false, aanvallen: (AANVALLEN_VAN[soort] || AANVALLEN_VAN.kikker).slice() }
 }
 
 // Hoe sterk is de wilde geomon? Ongeveer jouw level (1 lager tot 1 hoger).
@@ -78,7 +84,8 @@ export const vangKans = gv => perk(0.2 + 0.7 * (1 - gv.wild.leven / gv.wild.max)
 export function schade(aanvaller, verdediger, kracht, rnd = Math.random) {
   const a = aanvaller.aanval * TREDE[aanvaller.trede.aanval], d = verdediger.verdediging * TREDE[verdediger.trede.verdediging]
   const zorg = aanvaller.zwak ? 0.85 : 1
-  return Math.max(1, Math.round(kracht / 10 * (a / d) * SCHADE_FACTOR * (0.85 + 0.15 * rnd()) * zorg))
+  const lading = 1 + LADING_EXTRA * (aanvaller.lading || 0), schild = verdediger.verdedigt ? VERDEDIG : 1
+  return Math.max(1, Math.round(kracht / 10 * (a / d) * SCHADE_FACTOR * (0.85 + 0.15 * rnd()) * zorg * lading * schild))
 }
 
 // Eén aanval uitvoeren. Geeft wat er gebeurde (voor het scherm) en verandert de vechters.
@@ -99,6 +106,8 @@ function doeAanval(wie, gv, id, rnd) {
   }
   g.schade = Math.min(ander.leven, schade(ik, ander, a.kracht, rnd))
   ander.leven -= g.schade
+  if (ander.verdedigt) g.geblokt = true             // de ander verdedigde: maar de helft kwam door
+  if (ik.lading) { g.opgeladen = ik.lading; ik.lading = 0 }   // de lading is gebruikt
   return g
 }
 
@@ -119,11 +128,11 @@ export function computerKeuze(gv, wie = 'wild', rnd = Math.random) {
 }
 
 // Een vechter die (weer) het veld op komt: verzwakkingen zijn weg, het leven en het aantal keer genezen blijven.
-const fris = v => ({ ...v, trede: { aanval: 0, verdediging: 0 } })
+const fris = v => ({ ...v, trede: { aanval: 0, verdediging: 0 }, lading: 0, verdedigt: false })
 
 const kopie = gv => ({ ...gv, mijn: { ...gv.mijn, trede: { ...gv.mijn.trede } }, wild: { ...gv.wild, trede: { ...gv.wild.trede } } })
 
-// Eén beurt. keuze = { soort: 'aanval', id } | { soort: 'vang' } | { soort: 'vlucht' } | { soort: 'wissel', vechter }.
+// Eén beurt. keuze = { soort: 'aanval', id } | { soort: 'verdedig' } | { soort: 'vang' } | { soort: 'vlucht' } | { soort: 'wissel', vechter }.
 // Geeft { gv, gebeurd: [...] } terug; gv.klaar wordt 'gewonnen', 'verloren', 'gevangen' of 'gevlucht'.
 export function speelBeurt(oud, keuze, rnd = Math.random) {
   if (oud.klaar) return { gv: oud, gebeurd: [] }
@@ -142,6 +151,14 @@ export function speelBeurt(oud, keuze, rnd = Math.random) {
     gv.mijn = fris(keuze.vechter)
     gebeurd.push({ wie: 'mijn', wissel: true, soort: gv.mijn.soort })
     wildBeurt()
+    return { gv, gebeurd }
+  }
+  if (keuze?.soort === 'verdedig') {             // altijd eerst; daarna valt de wilde aan op je schild
+    gv.mijn.lading = Math.min(MAX_LADING, (gv.mijn.lading || 0) + 1)
+    gv.mijn.verdedigt = true
+    gebeurd.push({ wie: 'mijn', verdedig: true, lading: gv.mijn.lading })
+    wildBeurt()
+    gv.mijn.verdedigt = false
     return { gv, gebeurd }
   }
   if (keuze?.soort === 'vang') {

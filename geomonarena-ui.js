@@ -1,4 +1,4 @@
-// geomonarena-ui.js (v2, 1 dec 2026, Marcel) - Geomon Arena: vechten en ruilen met een vriend (fase 5 van Geomon).
+// geomonarena-ui.js (v3, 2 dec 2026, Marcel) - Geomon Arena: vechten en ruilen met een vriend (fase 5 van Geomon).
 //
 // In gewone woorden:
 //   - Je kiest eerst wat jullie doen: ⚔️ Vechten of 🔄 Ruilen (ruilen alleen met een vriend), en dan een geomon uit je
@@ -11,10 +11,12 @@
 //     seconden de stand op (zoals elk beurtspel, BLAUWDRUK-BEURTSPEL.md).
 // Protocol over het spelkanaal: 'actie' (speler 2 -> 1: modus, kies, akkoord, aanval, opgeven, ruil-ok), 'stand' (1 -> 2),
 // 'vraag-stand', 'opnieuw'. Tegen de computer is de computer speler 2 (geomonarena.js).
+// v3 (2 dec 2026): de levensbalk van Koningsjacht (levensbalk.js).
 import { webcamRuimte, opWebcamWissel, meldGeslagen } from './beurtspel-hulp.js?v=1'
 import * as G from './geomon.js?v=6'
-import * as V from './geomongevecht.js?v=3'
-import { geomonStijl } from './geomonwidget.js?v=9'
+import * as V from './geomongevecht.js?v=4'
+import { geomonStijl } from './geomonwidget.js?v=10'
+import { maakLevensbalk } from './levensbalk.js?v=1'
 
 const T = window.T || ((s, v) => String(s).replace(/\{(\w+)\}/g, (m, k) => (v && k in v) ? v[k] : m))
 const isEn = () => { try { return localStorage.getItem('fibro_taal') === 'en' } catch (e) { return false } }
@@ -249,9 +251,10 @@ export function start({ Bordgeluid, spelKanaal, benIkSpeler1, vriendNaam }) {
     const balk = (kant, m) => {
       const b = el('div', 'gmg-balk'); b.dataset.kant = kant
       const v = gv[kant]
-      const hp = el('div', 'gmg-hp'), vul = el('div', 'gmg-hpvul' + (v.leven / v.max < 0.25 ? ' laag' : '')); vul.style.width = Math.round(100 * v.leven / v.max) + '%'; hp.append(vul)
-      b.append(el('div', 'gmg-kop', monNaam(m) + ' · Lv ' + v.level), hp, el('div', 'gmg-getal', v.leven + ' / ' + v.max))
-      return { b, vul, getal: b.lastChild }
+      const lb = maakLevensbalk({ label: T('Leven van {naam}', { naam: monNaam(m) }), vulKlasse: 'gmg-hpvul', tekstKlasse: 'gmg-getal' })
+      lb.zet(v.leven, v.max)
+      b.append(el('div', 'gmg-kop', monNaam(m) + ' · Lv ' + v.level), lb.el)
+      return { b, lb }
     }
     const bz = balk(zijnKant, s.mon[ander]), bm = balk(mijnKant, s.mon[ik])
     const arena = el('div', 'gmo-veld gmg-arena'); arena.dataset.gebied = 'onbekend'
@@ -311,12 +314,12 @@ export function start({ Bordgeluid, spelKanaal, benIkSpeler1, vriendNaam }) {
         getoond[doel] -= g.schade
         doelImg.classList.remove('geraakt'); void doelImg.offsetWidth; doelImg.classList.add('geraakt')
         const b = doel === d.mijnKant ? d.bm : d.bz, max = echt[doel].max
-        b.vul.style.width = Math.round(100 * Math.max(0, getoond[doel]) / max) + '%'; b.getal.textContent = Math.max(0, getoond[doel]) + ' / ' + max
+        b.lb.zet(getoond[doel], max)
         klank('leg', 1); tril(30)
       } else if (g.genezen) {
         getoond[g.wie] += g.genezen
         const b = g.wie === d.mijnKant ? d.bm : d.bz, max = echt[g.wie].max
-        b.vul.style.width = Math.round(100 * getoond[g.wie] / max) + '%'; b.getal.textContent = getoond[g.wie] + ' / ' + max
+        b.lb.zet(getoond[g.wie], max)
         klank('pop')
       } else if (g.effect === 'aanval-omlaag' || g.effect === 'verdediging-omlaag') {
         const doelNaam = ikDeed ? monNaam(s.mon[ander]) : monNaam(s.mon[ik])

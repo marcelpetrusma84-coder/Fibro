@@ -814,7 +814,7 @@ export function tekenGeomonWidget(c, { uid = '', T = globalThis.T || vul, storag
   const UITERLIJK = {
     zorg: { r: 1.9274, scherm: [20, 18.2, 60, 5.2], vakken: [9.5, 25.5, 72, 37], sluit: [27.5, 83.6, 45, 5.9], sluitKleur: '#595a5e', sluitLetter: '#fff', schermLetter: '#e2e8f0', titel: [7.5, 6.2, 83.5, 7.4], naam: 'Geo-zorg automaat', icoon: '\u{1F48A}' },
     eten: { r: 1.9911, scherm: [20.5, 14.4, 62, 5.1], vakken: [9, 23.5, 73, 41], sluit: [32.5, 74.4, 37.5, 4.7], sluitKleur: '#47555e', sluitLetter: '#fff', schermLetter: '#86efac', titel: [8.75, 0.6, 86.25, 8.8], naam: 'Eten-automaat', icoon: '\u{1F6D2}' },
-    gewoon: { r: 1.8221, scherm: [19.5, 13.4, 61, 5.8], vakken: [8, 22, 76, 55], sluit: [5.5, 82.6, 89, 6.3], sluitKleur: '#f1eafa', sluitLetter: '#1a0a2e', schermLetter: '#e9d5ff', titel: [7, 0.3, 86, 9.6], altijdTitel: true, kier: 1.5, naam: 'Automaat', icoon: '\u{1F3E7}' },
+    gewoon: { v: 2, r: 1.8193, scherm: [20, 13.7, 60.5, 5.3], vakken: [9, 23, 74, 40], sluit: [5.5, 82.6, 89, 6.3], sluitKleur: '#f1eafa', sluitLetter: '#1a0a2e', schermLetter: '#e9d5ff', titel: [7, 0.3, 86, 9.6], altijdTitel: true, naam: 'Automaat', icoon: '\u{1F3E7}' },
     snack: { r: 1.8163, scherm: [20, 13.8, 60.5, 5.2], vakken: [11, 23, 69, 38], sluit: [6, 82.5, 88, 5.5], sluitKleur: '#b08bf5', sluitLetter: '#1a0a2e', schermLetter: '#fde68a', titel: [7.5, 0.3, 85, 9.3], naam: 'Snack-automaat', icoon: '\u{1F36C}' },
     begroeid: { r: 1.5682, scherm: [21, 5.6, 53.5, 5.2], vakken: [11, 15, 70, 43], sluit: [15.5, 80.5, 71.5, 6.5], sluitKleur: '#bfb8b9', sluitLetter: '#1a0a2e', schermLetter: '#bbf7d0', naam: 'Begroeide automaat', icoon: '\u{1F33F}' },
     roestig: { r: 1.6333, scherm: [19.5, 3.8, 60.5, 5.7], vakken: [11, 13, 73, 45], sluit: [5.5, 80.4, 89, 6.9], sluitKleur: '#7b564a', sluitLetter: '#fff', schermLetter: '#fcd34d', naam: 'Roestige automaat', icoon: '\u{1F529}' },
@@ -830,12 +830,11 @@ export function tekenGeomonWidget(c, { uid = '', T = globalThis.T || vul, storag
     const laag = el('div', 'gmo'); laag.dataset.scherm = 'automaat'; laag.dataset.winkel = plek; laag.dataset.automaat = automaat
     const kast = el('div', 'gma-kast'); kast.dataset.automaat = automaat
     kast.style.setProperty('--r', u.r)
-    kast.style.backgroundImage = 'url(./assets/geomon/automaat-' + automaat + '.webp?v=1)'
+    kast.style.backgroundImage = 'url(./assets/geomon/automaat-' + automaat + '.webp?v=' + (u.v || 1) + ')'
     const kop = el('div', 'gma-kop'); kop.textContent = u.icoon + ' ' + tt(u.naam)
     if (u.titel && (u.altijdTitel || isEn())) { vlak(kop, u.titel); kop.classList.add('dek') }
     const tegoed = vlak(el('div', 'gma-tegoed'), u.scherm); tegoed.style.color = u.schermLetter
     const vakken = vlak(el('div', 'gma-vakken'), u.vakken)
-    if (u.kier != null) vakken.style.gap = u.kier + '%'   // gewoon: dicht tegen elkaar (op het plaatje staan nog spullen)
     const tekst = el('div', 'gma-tekst'); tekst.style.top = (u.vakken[1] + u.vakken[3] + 1) + '%'
     const zeg = t => { tekst.textContent = t; tekst.classList.toggle('aan', !!t) }
     const sluit = () => { laag.remove(); open = null; teken() }

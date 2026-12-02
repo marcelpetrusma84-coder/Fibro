@@ -3,7 +3,7 @@
 // In gewone woorden: de app heeft een lijst met alle supermarkten en drogisterijen van Nederland
 // (assets/geomon/nl-winkels.json, gemaakt door tests/gen/geomon_gebieden.py uit OpenStreetMap). De telefoon haalt die
 // één keer op en kijkt zelf of je ergens vlakbij staat. Je locatie gaat nergens naartoe.
-//   laadWinkels()                 de lijst ophalen (daarna uit het geheugen); lukt het niet, dan null
+//   laadWinkels()                 één hele lijst ophalen (oud: de app haalt nu per tegel op, geomonwereld.js)
 //   leesWinkels(json)             { supermarkt: [[lat, lon], ...], drogist: [...] } in graden
 //   dichtbij(winkels, lat, lon)   de dichtstbijzijnde winkel binnen 40 meter: { soort, afstand } of null
 //   dichtbijKerkhof(winkels, lat, lon)  een kerkhof binnen 150 meter van zijn rand: { index, afstand } of null (v2: daar zweven de

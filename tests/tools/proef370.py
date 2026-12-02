@@ -18,7 +18,6 @@ UID = 'aaaaaaaa-0000-4000-8000-000000000370'
 S = sessie(UID)
 WIDGETS = [{'id': 'geomon', 'icon': '🥚', 'titel': 'Geomon', 'w': 4, 'h': 4, 'volgorde': 0, 'aan': True}]
 SLEUTEL = 'fibro_geomon_' + UID
-KAART = open(os.path.join(MAP, 'tests/fixtures/geomon-mini-gebieden.bin.gz'), 'rb').read()
 BEGIN = {'versie': 1, 'geomon': [{'id': 'k1', 'soort': 'kikker', 'buik': 80, 'blij': 80, 'schoon': 80}], 'actief': 'k1', 'vrij': False, 'radar': True}
 
 NEP_GPS = """
@@ -43,7 +42,7 @@ def supabase(route, u, body):
 def nieuw_ctx(b, extra):
     ctx = context(b, has_touch=True)
     nep_supabase(ctx, supabase)
-    ctx.route('**/assets/geomon/nl-gebieden.bin.gz*', lambda r: r.fulfill(status=200, body=KAART, headers={'content-type': 'application/gzip'}))
+    geomon_testkaart(ctx)
     ctx.add_init_script(NEP_GPS)
     inloggen(ctx, S, extra={'fibro_widgets_profiel_' + UID: WIDGETS, **extra})
     return ctx

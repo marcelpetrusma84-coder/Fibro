@@ -2,9 +2,12 @@
 
 - `haan.webp`, `kikker.webp`, `beer.webp`: de geomon (voorlopig, getekend naar Marcels tekening). Een nieuw plaatje met
   dezelfde naam vervangt het oude; zet dan in `geomon.js` het `?v=` van dat plaatje een hoger.
-- `nl-gebieden.bin.gz`: welk gebied (water, stad, bos/park, platteland) elk vakje van ~100 m in Nederland is.
-- `nl-winkels.json`: supermarkten en drogisterijen (voor de automaten).
+- `automaat-*.webp`: de zes automaten (Marcels plaatjes).
+- `kaart/`: de kaart van de Benelux in tegels van ~20 x 20 km (2 dec 2026). Per tegel `<rij>_<kolom>.bin.gz` (welk
+  gebied elk vakje van ~100 m is: water, stad, bos/park, platteland) en `<rij>_<kolom>.json` (supermarkten,
+  drogisterijen, tankstations, restaurants, winkelcentra en kerkhoven), plus `index.json` (welke tegels er zijn). De
+  telefoon haalt alleen de tegels op waar je bent (`geomonwereld.js`).
 
-De laatste twee worden gemaakt door `tests/gen/geomon_gebieden.py` (GitHub Action **Geomon-gebieden**) uit
+De kaarttegels worden gemaakt door `tests/gen/geomon_gebieden.py` (GitHub Action **Geomon-gebieden**) uit
 OpenStreetMap. Kaartgegevens © OpenStreetMap-bijdragers, beschikbaar onder de Open Database License (ODbL):
-https://www.openstreetmap.org/copyright. Deze twee bestanden vallen daarom ook onder de ODbL.
+https://www.openstreetmap.org/copyright. De kaarttegels vallen daarom ook onder de ODbL.

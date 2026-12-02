@@ -139,3 +139,16 @@ def dubbeltik(q, sel, pauze=150):
         for (const fy of [0.5, 0.35, 0.65, 0.2, 0.8]) for (let fx = 0.08; fx < 0.95; fx += 0.08) { const x = r.left + r.width * fx, y = r.top + r.height * fy, raak = document.elementFromPoint(x, y); if (raak && e.contains(raak)) return [x, y] }
         return [r.left + r.width / 2, r.top + r.height / 2] }""")
     q.mouse.click(x, y); q.wait_for_timeout(pauze); q.mouse.click(x, y)
+
+
+def geomon_testkaart(ctx, map_='tests/fixtures/geomon-mini-kaart', geteld=None):
+    """Geomon (2 dec 2026): geef de pagina het testkaartje (één tegel) in plaats van de echte tegels van de Benelux.
+    geteld: een lijst waarin elk opgehaald kaartbestand komt (om te tellen hoe vaak er iets wordt opgehaald)."""
+    def antwoord(route):
+        naam = route.request.url.split('/assets/geomon/kaart/')[1].split('?')[0]
+        pad = os.path.join(MAP, map_, naam)
+        if geteld is not None: geteld.append(naam)
+        if not os.path.exists(pad): return route.fulfill(status=404, body='')
+        soort = 'application/json' if naam.endswith('.json') else 'application/gzip'
+        route.fulfill(status=200, body=open(pad, 'rb').read(), headers={'content-type': soort})
+    ctx.route('**/assets/geomon/kaart/**', antwoord)

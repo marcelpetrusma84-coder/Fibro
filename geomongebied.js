@@ -8,7 +8,7 @@
 //
 // leesKaart(bytes)          het uitgepakte bestand lezen -> kaart
 // gebiedOp(kaart, lat, lon) 'water' | 'stad' | 'bos' | 'platteland' | 'onbekend'
-// laadKaart()               één keer ophalen en uitpakken (daarna uit het geheugen); lukt het niet, dan null
+// laadKaart()               één heel bestand ophalen en uitpakken (oud: de app gebruikt nu tegels, geomonwereld.js)
 
 export const KAART_ADRES = './assets/geomon/nl-gebieden.bin.gz?v=2'
 export const GEBIEDEN = ['onbekend', 'water', 'stad', 'bos', 'platteland']

@@ -18,8 +18,6 @@ UID = 'aaaaaaaa-0000-4000-8000-000000000374'
 S = sessie(UID)
 WIDGETS = [{'id': 'geomon', 'icon': '🥚', 'titel': 'Geomon', 'w': 4, 'h': 4, 'volgorde': 0, 'aan': True}]
 SLEUTEL = 'fibro_geomon_' + UID
-KAART = open(os.path.join(MAP, 'tests/fixtures/geomon-mini-gebieden.bin.gz'), 'rb').read()
-WINKELS = open(os.path.join(MAP, 'tests/fixtures/geomon-mini-winkels.json'), 'rb').read()
 NEP_GPS = """
 const kanalen = {}; let volg = 1
 Object.defineProperty(navigator, 'geolocation', { configurable: true, value: {
@@ -53,8 +51,7 @@ def supabase(route, u, body):
 def open_home(b, wie, st, q=''):
     ctx = context(b, has_touch=True)
     nep_supabase(ctx, supabase)
-    ctx.route('**/assets/geomon/nl-gebieden.bin.gz*', lambda r: r.fulfill(status=200, body=KAART, headers={'content-type': 'application/gzip'}))
-    ctx.route('**/assets/geomon/nl-winkels.json*', lambda r: r.fulfill(status=200, body=WINKELS, headers={'content-type': 'application/json'}))
+    geomon_testkaart(ctx)
     ctx.add_init_script(NEP_GPS)
     inloggen(ctx, S, extra={'fibro_widgets_profiel_' + UID: WIDGETS, SLEUTEL: st})
     pg = nieuwe_pagina(ctx, wie)

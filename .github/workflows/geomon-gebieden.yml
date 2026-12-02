@@ -1,5 +1,5 @@
-# Maakt de gebiedskaart van Geomon (assets/geomon/nl-gebieden.bin.gz) en de lijst met supermarkten en drogisterijen
-# (assets/geomon/nl-winkels.json) uit de OpenStreetMap-kaart van Nederland (Geofabrik, ruim 1 GB).
+# Maakt de kaart van Geomon in tegels (assets/geomon/kaart/: per tegel de gebieden en de plekken, plus index.json) uit de
+# OpenStreetMap-kaarten van Nederland, België en Luxemburg (Geofabrik, samen bijna 2 GB). Zie geomonwereld.js.
 # Uitleg: tests/gen/geomon_gebieden.py. Gegevens: © OpenStreetMap-bijdragers (ODbL).
 #
 # Starten:
@@ -39,19 +39,21 @@ jobs:
       - name: Gereedschap
         run: pip install osmium==4.* numpy pillow
 
-      - name: Kaart van Nederland downloaden
-        timeout-minutes: 40
+      - name: Kaarten van de Benelux downloaden
+        timeout-minutes: 50
         run: |
           # met 8 verbindingen tegelijk (aria2): één verbinding is vanaf GitHub soms erg traag
           sudo apt-get install -y -qq aria2 > /dev/null
           haal() { aria2c -x 8 -s 8 -k 8M --max-tries=5 --retry-wait=5 --lowest-speed-limit=100K --summary-interval=60 \
-                     --console-log-level=warn -d /tmp -o nl.osm.pbf --allow-overwrite=true "$1"; }
-          haal https://download.geofabrik.de/europe/netherlands-latest.osm.pbf \
-            || haal https://download.openstreetmap.fr/extracts/europe/netherlands-latest.osm.pbf
-          ls -lh /tmp/nl.osm.pbf
+                     --console-log-level=warn -d /tmp -o "$1.osm.pbf" --allow-overwrite=true "$2"; }
+          for land in netherlands belgium luxembourg; do
+            haal $land https://download.geofabrik.de/europe/$land-latest.osm.pbf \
+              || haal $land https://download.openstreetmap.fr/extracts/europe/$land-latest.osm.pbf
+          done
+          ls -lh /tmp/*.osm.pbf
 
-      - name: Gebieden en winkels maken
-        run: python3 tests/gen/geomon_gebieden.py /tmp/nl.osm.pbf assets/geomon
+      - name: Tegels maken
+        run: python3 tests/gen/geomon_gebieden.py /tmp/netherlands.osm.pbf /tmp/belgium.osm.pbf /tmp/luxembourg.osm.pbf assets/geomon
 
       - name: Op de branch zetten
         env:
@@ -65,12 +67,12 @@ jobs:
           else
             BRANCH="${GITHUB_REF_NAME}"
           fi
-          git add assets/geomon/nl-gebieden.bin.gz assets/geomon/nl-winkels.json
+          git add -A assets/geomon/kaart
           if git diff --cached --quiet; then echo "Niets veranderd."; exit 0; fi
-          git commit -m "Geomon: nieuwe gebiedskaart en winkels uit OpenStreetMap ($(date +%Y-%m-%d))"
+          git commit -m "Geomon: nieuwe kaarttegels van de Benelux uit OpenStreetMap ($(date +%Y-%m-%d))"
           git push origin "HEAD:$BRANCH"
           if [ "${{ github.event_name }}" = "workflow_dispatch" ]; then
-            gh pr create --base main --head "$BRANCH" --title "Geomon: nieuwe gebiedskaart ($(date +%Y-%m-%d))" \
-              --body "Nieuwe gebiedskaart en winkels voor Geomon, gemaakt door de Action Geomon-gebieden uit OpenStreetMap (© OpenStreetMap-bijdragers, ODbL). Niet mergen voordat Marcel of Tijn het zegt." \
+            gh pr create --base main --head "$BRANCH" --title "Geomon: nieuwe kaarttegels ($(date +%Y-%m-%d))" \
+              --body "Nieuwe kaarttegels (Benelux) voor Geomon, gemaakt door de Action Geomon-gebieden uit OpenStreetMap (© OpenStreetMap-bijdragers, ODbL). Niet mergen voordat Marcel of Tijn het zegt." \
               || echo "Pull request maken lukte niet (mag de Action dat? Settings > Actions > General). De branch $BRANCH staat er wel."
           fi

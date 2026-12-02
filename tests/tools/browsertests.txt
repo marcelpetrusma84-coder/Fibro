@@ -125,3 +125,4 @@ proef380 | 35 | Gilded Age Black Jack: handgebaren op mobiel en pc, beurt bij 20
 proef381 | 35 | Geomon: vegen tussen je geomon, wisselen in een gevecht, de volgende erin als je geomon uitgeput is, Engels
 proef382 | 30 | Geomon: verdedigen en opladen (⚡), de levensbalk van Koningsjacht, Engels
 proef383 | 35 | Geomon: types en immuniteit, schildbalk, rustige zetten, teller en scorebord, Engels
+proef384 | 25 | Pushmeldingen: online en likes standaard uit, iPhone-uitleg bij oproepen

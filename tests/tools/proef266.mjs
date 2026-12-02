@@ -1,7 +1,7 @@
 // proef266 (5 nov 2026): stuur-push v266, zelf kiezen welke meldingen je krijgt (chat_instellingen.push_uit; berichten
 // en bellen altijd) en de melding "🟢 Bram is nu online" (type 'online', { online_id }, alleen vanaf
 // de server: trigger in sql/pushmeldingen.sql). Slim en niet irritant:
-//  - alleen naar vrienden (beide kanten), niet naar wie 'online' uitzette (standaard aan: geen rij = aan);
+//  - alleen naar vrienden (beide kanten), niet naar wie 'online' uitzette (2 dec 2026: standaard UIT: geen rij = uit);
 //  - niet als de vriend niet echt (meer) online is of zichzelf onzichtbaar maakte (toon_online = false);
 //  - niet 's nachts (23:00 tot 8:00 in Nederland), niet als je zelf al online bent;
 //  - dezelfde vriend hoogstens eens per 3 uur; hoogstens een online-melding per 20 minuten en 6 per dag;
@@ -30,7 +30,8 @@ js += '\nglobalThis.__uurInNederland = uurInNederland;'
 const B = 'bbbbbbbb-0000-4000-8000-000000000002' // Bram komt online
 const M = 'aaaaaaaa-0000-4000-8000-000000000001' // Marcel: schakelaar aan
 const S = 'cccccccc-0000-4000-8000-000000000003' // Sanne: schakelaar uit
-const E = 'eeeeeeee-0000-4000-8000-000000000004' // Eva: nooit iets gekozen (geen rij = aan), Engels
+const E = 'eeeeeeee-0000-4000-8000-000000000004' // Eva: zette alles aan (lege lijst), Engels
+const N = 'ffffffff-0000-4000-8000-000000000006' // Nina: nooit iets gekozen (geen rij = online uit, 2 dec 2026)
 const V = 'dddddddd-0000-4000-8000-000000000005' // Vreemde: schakelaar aan, maar geen vriend
 const iso = ms => new Date(ms).toISOString()
 let NU = Date.UTC(2026, 10, 5, 14, 0, 0) // 15:00 in Nederland
@@ -39,17 +40,18 @@ Date.now = () => NU
 let DB
 function begin() {
   DB = {
-    friendships: [[B, M], [M, B], [B, S], [S, B], [B, E], [E, B], [V, B]].map(([u, f]) => ({ user_id: u, friend_id: f, status: 'accepted' })),
+    friendships: [[B, M], [M, B], [B, S], [S, B], [B, E], [E, B], [V, B], [B, N], [N, B]].map(([u, f]) => ({ user_id: u, friend_id: f, status: 'accepted' })),
     profiles: [
       { id: B, username: 'Bram', taal: 'nl', online_status: true, laatst_gezien: iso(NU - 10 * 1000), toon_online: true, geblokkeerd: false },
       { id: M, username: 'Marcel', taal: 'nl', online_status: false, laatst_gezien: iso(NU - 60 * 60 * 1000), toon_online: true, geblokkeerd: false },
       { id: S, username: 'Sanne', taal: 'nl', online_status: false, laatst_gezien: null, toon_online: true, geblokkeerd: false },
       { id: E, username: 'Eva', taal: 'en', online_status: false, laatst_gezien: null, toon_online: true, geblokkeerd: false },
+      { id: N, username: 'Nina', taal: 'nl', online_status: false, laatst_gezien: null, toon_online: true, geblokkeerd: false },
       { id: V, username: 'Vreemd', taal: 'nl', online_status: false, laatst_gezien: null, toon_online: true, geblokkeerd: false },
     ],
     chat_instellingen: [{ gebruiker_id: M, push_uit: ['like'] }, { gebruiker_id: S, push_uit: ['online'] },
-                        { gebruiker_id: V, push_uit: [] }],
-    push_subscriptions: [M, S, E, V].map((u, i) => ({ id: 's' + i, user_id: u, subscription: { endpoint: u } })),
+                        { gebruiker_id: E, push_uit: [] }, { gebruiker_id: V, push_uit: [] }],
+    push_subscriptions: [M, S, E, V, N].map((u, i) => ({ id: 's' + i, user_id: u, subscription: { endpoint: u } })),
     online_meldingen: [], messages: [], push_log: [],
   }
 }
@@ -87,9 +89,10 @@ const naar = () => verzonden.map(v => v[0]).sort()
 const bram = () => DB.profiles.find(p => p.id === B)
 const minuut = 60 * 1000
 
-// 1. Bram komt online: Marcel en Eva (schakelaar aan, wederzijdse vrienden), niet Sanne (uit) en niet Vreemd (geen vriend)
+// 1. Bram komt online: Marcel en Eva (schakelaar aan, wederzijdse vrienden), niet Sanne (uit), niet Nina (nooit gekozen =
+//    uit) en niet Vreemd (geen vriend)
 begin(); let r = await online()
-check('online: vrienden, niet wie hem uitzette (geen rij = aan)', r.status === 200 && JSON.stringify(naar()) === JSON.stringify([M, E].sort()), [r, naar()])
+check('online: vrienden, niet wie hem uitzette, niet wie nooit iets koos (geen rij = uit)', r.status === 200 && JSON.stringify(naar()) === JSON.stringify([M, E].sort()), [r, naar()])
 const nl = verzonden.find(v => v[0] === M), en = verzonden.find(v => v[0] === E)
 check('tekst in de taal van de ontvanger', nl && nl[1].body === '🟢 Bram is nu online' && en && en[1].body === '🟢 Bram is online now', verzonden)
 check('tag online, type online, tik opent de chat', nl[1].tag === 'online' && nl[1].type === 'online' && nl[1].url === '/Fibro/chat.html?vriend=' + B, nl[1])

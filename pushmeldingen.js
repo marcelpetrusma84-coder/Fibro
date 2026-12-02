@@ -7,6 +7,8 @@
 // kiesOnlineOntvangers): alleen na minstens 30 minuten weg, niet 's nachts, niet als je zelf al online bent, dezelfde
 // vriend hoogstens eens per 3 uur, hoogstens een per 20 minuten en 6 per dag. Een nieuwe vervangt de vorige.
 // De keuzes staan in de database (chat_instellingen.push_uit: wat je uitzette), want de server beslist; hier een kopie.
+// Rustiger (2 dec 2026): "Vriend komt online" en "Likes" staan standaard UIT (STANDAARD_UIT, zelfde lijst als in
+// stuur-push en sql/push-standaard.sql). Wie ze wil, zet ze hier aan. De rest staat standaard aan.
 import { zetMeldingenAan } from './meldingen-aan.js?v=6'
 
 // Dezelfde soorten als in sql/pushmeldingen.sql en PUSH_GROEP in stuur-push
@@ -20,13 +22,19 @@ export const PUSH_SOORTEN = [
 ]
 const IDS = PUSH_SOORTEN.map(s => s.id)
 export const SLEUTEL = 'fibro_push_uit'
+export const STANDAARD_UIT = ['like', 'online'] // 2 dec 2026: standaard uit (nog niets gekozen)
 
 function leesUit() {
-  try { const l = JSON.parse(localStorage.getItem(SLEUTEL) || '[]'); return Array.isArray(l) ? l.filter(x => IDS.includes(x)) : [] } catch (e) { return [] }
+  try {
+    const ruw = localStorage.getItem(SLEUTEL)
+    if (ruw === null) return STANDAARD_UIT.slice()
+    const l = JSON.parse(ruw)
+    return Array.isArray(l) ? l.filter(x => IDS.includes(x)) : STANDAARD_UIT.slice()
+  } catch (e) { return STANDAARD_UIT.slice() }
 }
 function bewaarUit(lijst) { try { localStorage.setItem(SLEUTEL, JSON.stringify(lijst.filter(x => IDS.includes(x)))) } catch (e) {} }
 
-// Staat deze soort aan (volgens dit toestel)? Standaard aan.
+// Staat deze soort aan (volgens dit toestel)? Standaard aan, behalve STANDAARD_UIT.
 export function pushAan(soort) { return !leesUit().includes(soort) }
 
 // De keuzes uit de database overnemen (bijvoorbeeld op een ander toestel gezet). Geeft de lijst met wat uit staat,
@@ -36,7 +44,7 @@ export async function haalPushKeuzes(supabase, uid) {
   try {
     const { data, error } = await supabase.from('chat_instellingen').select('push_uit').eq('gebruiker_id', uid).maybeSingle()
     if (error) return null
-    const uit = data && Array.isArray(data.push_uit) ? data.push_uit : [] // geen rij = alles aan
+    const uit = !data ? STANDAARD_UIT : Array.isArray(data.push_uit) ? data.push_uit : [] // geen rij = de standaard
     bewaarUit(uit)
     return leesUit()
   } catch (e) { return null }

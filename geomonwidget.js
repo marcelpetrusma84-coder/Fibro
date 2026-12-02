@@ -38,7 +38,7 @@
 //   - Testmodus (binnen "lopen"): open Home met ?geomontest=1 (uit: ?geomontest=0); dan staat er een knop 🚶 +100 m.
 // Hij beweegt met een eenvoudige animatie (ademen en wiebelen); met honger, vies of verdrietig beweegt hij trager.
 // Alles staat op dit toestel (geomon.js); persoonlijk, dus alleen op je eigen Home.
-import * as G from './geomon.js?v=7'
+import * as G from './geomon.js?v=8'
 import * as V from './geomongevecht.js?v=5'
 import { maakLevensbalk, maakSchildbalk } from './levensbalk.js?v=2'
 import { laadKaart, gebiedOp, BRON } from './geomongebied.js?v=2'

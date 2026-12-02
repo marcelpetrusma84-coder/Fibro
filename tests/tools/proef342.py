@@ -95,7 +95,7 @@ try:
             q.evaluate("""async ([ik, ids]) => {
                 document.body.innerHTML = ''
                 await import('./taal.js').catch(() => {})
-                const { maakGroepKaartspel } = await import('./groepkaartspel.js?v=5')
+                const { maakGroepKaartspel } = await import('./groepkaartspel.js?v=26')
                 const bc = new BroadcastChannel('groep-proef342')
                 const leden = Object.entries(ids).map(([username, id]) => ({ id, username }))
                 const kanaal = { send(b) { bc.postMessage(b); return Promise.resolve('ok') } }

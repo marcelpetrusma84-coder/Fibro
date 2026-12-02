@@ -61,8 +61,8 @@ d = vers(); open(d + '/tests/gen/testscript_neonraiders3.py', 'ab').write(b'\n')
 d = vers(); os.remove(d + '/tests/gen/maak_neonraiders3.py'); onveranderd('vereist bestand weg (vorig script nog niet gedraaid)', d, 'maak_neonraiders3.py ontbreekt')
 # 11 gewijzigd bestand ontbreekt
 d = vers(); os.remove(d + '/solo.js'); onveranderd('gewijzigd bestand ontbreekt', d, 'solo.js ontbreekt')
-# 12 oude verwijzingen: een pagina die nog taal.js?v=24, solo.js?v=195 of schaken-ui.js?v=149 laadt
-for oud in ['taal.js?v=24', 'taal-en.js?v=24', 'solo.js?v=195', 'schaken-ui.js?v=149']:
+# 12 oude verwijzingen: een pagina die nog taal.js?v=24, solo.js?v=342 of schaken-ui.js?v=149 laadt
+for oud in ['taal.js?v=24', 'taal-en.js?v=24', 'solo.js?v=342', 'schaken-ui.js?v=149']:
     d = vers(); open(d + '/extra.html', 'w').write('<script src="' + oud + '"></script>'); onveranderd('oude verwijzing ' + oud, d, 'oude verwijzing')
 # 13 mutaties: elke regel weglaten
 onveilig = []; veilig = 0; zelfde = 0; hangt = []

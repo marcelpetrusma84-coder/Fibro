@@ -61,7 +61,7 @@ def lid(ctx, naam):
     q.evaluate("""async ([ik, ids]) => {
         document.body.innerHTML = ''
         await import('./taal.js').catch(() => {})
-        const { maakGroepKaartspel } = await import('./groepkaartspel.js?v=1')
+        const { maakGroepKaartspel } = await import('./groepkaartspel.js?v=26')
         const bc = new BroadcastChannel('groep-proef340')
         const leden = Object.entries(ids).map(([username, id]) => ({ id, username }))
         // het groepskanaal: wat met event 'gs' gestuurd wordt, komt bij de anderen binnen

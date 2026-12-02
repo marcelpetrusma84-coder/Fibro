@@ -18,7 +18,7 @@ STROOK = """([x0, x1, y]) => { const c = document.querySelector('.fibro-titelsch
 def open_titel(b, breed, hoog):
     ctx = context(b, breed, hoog)
     q = lege_spelpagina(ctx, 'titel %d' % breed)
-    q.evaluate(r"""async () => { window.TS = await import('./titelscherm.js?v=1'); window.TM = await import('./titelmuziek.js?v=' + (await (await fetch('./titelscherm.js')).text()).match(/titelmuziek\.js\?v=(\d+)/)[1])   // dezelfde kopie als het titelscherm
+    q.evaluate(r"""async () => { window.TS = await import('./titelscherm.js?v=41'); window.TM = await import('./titelmuziek.js?v=' + (await (await fetch('./titelscherm.js')).text()).match(/titelmuziek\.js\?v=(\d+)/)[1])   // dezelfde kopie als het titelscherm
         window.klaar = null; TS.toonTitelscherm({ spelId: 'pokertexasholdem', naam: 'Gilded Age Poker' }).then(v => window.klaar = v) }""")
     q.wait_for_timeout(2600)
     return ctx, q

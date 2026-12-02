@@ -53,7 +53,7 @@ d = vers(git=False); onveranderd('geen .git', d, '~/Fibro')
 # 8 deels gedaan
 d = vers(); shutil.copy(S + '/nieuw/solo.js', d + '/solo.js'); onveranderd('deels gedaan', d, 'deels gedaan')
 # oude verwijzing ergens anders (ook in spellen/ en in .js)
-d = vers(); open(d + '/spellen/proef.html', 'w').write("<script type=module>import('../solo.js?v=124')</script>"); onveranderd('oude verwijzing in spellen/', d, 'oude verwijzing')
+d = vers(); open(d + '/spellen/proef.html', 'w').write("<script type=module>import('../solo.js?v=342')</script>"); onveranderd('oude verwijzing in spellen/', d, 'oude verwijzing')
 d = vers(); open(d + '/extra.js', 'w').write("import('./runner-gunner-ui.js?v=124')"); onveranderd('oude verwijzing in .js', d, 'oude verwijzing')
 # 9 vereist
 d = vers(); open(d + '/kastvullen.js', 'ab').write(b'//'); onveranderd('vereist bestand anders', d, 'kastvullen.js is anders')

@@ -32,7 +32,7 @@ try:
         inloggen(ctx, sessie(UID), extra={'fibro_opslagtip_later': str(10 ** 13), 'fibro_eigennaam_gevraagd_' + UID: '1'})
         # ── A ── de intro
         q = lege_spelpagina(ctx, 'intro')
-        q.evaluate(r"""async () => { window.TS = await import('./titelscherm.js?v=1')
+        q.evaluate(r"""async () => { window.TS = await import('./titelscherm.js?v=41')
             window.TM = await import('./titelmuziek.js?v=' + (await (await fetch('./titelscherm.js')).text()).match(/titelmuziek\.js\?v=(\d+)/)[1])
             TS.toonTitelscherm({ spelId: 'eenentwintigen', naam: 'Gilded Age Black Jack' }) }""")
         q.wait_for_timeout(2600)

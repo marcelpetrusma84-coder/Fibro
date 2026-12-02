@@ -43,6 +43,8 @@ import * as V from './geomongevecht.js?v=5'
 import { maakLevensbalk, maakSchildbalk } from './levensbalk.js?v=2'
 import { BRON } from './geomongebied.js?v=3'
 import { maakWereld } from './geomonwereld.js?v=1'
+import { speelOvergang } from './overgang.js?v=1'
+import { maakPlaatje, vlak } from './plaatjevlakken.js?v=1'
 import { maakTeller, startRadar } from './geomonradar.js?v=1'
 import { wildeAutomaat, WILD_BINNEN } from './geomonwinkels.js?v=4'
 
@@ -198,9 +200,8 @@ function zetStijl() {
 .gmw-testrij{position:absolute;left:50%;top:8px;z-index:3;transform:translateX(-50%);display:flex;gap:4px}
 .gmw-automaat{position:absolute;left:50%;bottom:10px;z-index:4;transform:translateX(-50%);padding:8px 14px;border:2px solid #fde68a;border-radius:14px;background:#8b3fd1;color:#fff;font:inherit;font-weight:900;cursor:pointer;white-space:nowrap;animation:gmw-gloei 1.4s ease-in-out infinite}
 @keyframes gmw-gloei{0%,100%{box-shadow:0 0 6px #fde68a88}50%{box-shadow:0 0 18px #fde68a}}
-.gma-kast{position:relative;width:min(92vw,380px,calc(88dvh / var(--r)));aspect-ratio:1/var(--r);background:center/100% 100% no-repeat;color:#1a0a2e;font-family:inherit;filter:drop-shadow(0 10px 30px #000a)}
+.gma-kast{color:#1a0a2e;font-family:inherit;filter:drop-shadow(0 10px 30px #000a)}
 .gma-kast.vast{animation:gma-vast .5s}
-.gma-kast>*{position:absolute;box-sizing:border-box}
 .gma-kop{display:none}
 .gma-kop.dek{display:flex;align-items:center;justify-content:center;border-radius:10px;background:#e8f6f8;border:2px solid #b9a6d8;color:#1a0a2e;font-size:clamp(14px,4.6vw,19px);font-weight:900;white-space:nowrap;overflow:hidden}
 .gma-tegoed{display:flex;align-items:center;justify-content:center;border-radius:4px;background:#14121c;font:700 clamp(11px,3.7vw,15px)/1 ui-monospace,Menlo,Consolas,monospace;letter-spacing:.04em;white-space:nowrap;overflow:hidden;text-shadow:0 0 6px currentColor}
@@ -241,17 +242,7 @@ function zetStijl() {
 @keyframes gmo-zweven{0%,100%{transform:translateY(0)}50%{transform:translateY(-10px)}}
 @keyframes gmo-verdwijn{to{transform:translateY(-70px);opacity:0}}
 @keyframes gmo-in{from{opacity:0}to{opacity:1}}
-.gmw-flits{position:fixed;inset:0;z-index:9700;pointer-events:none;animation:gmw-flits .62s steps(1,end) forwards}
-.gmw-flits::before,.gmw-flits::after{content:'';position:absolute;left:0;right:0;height:50%;background:#05010c;transform:scaleY(0)}
-.gmw-flits::before{top:0;transform-origin:top;animation:gmw-balk .3s .55s ease-in forwards}
-.gmw-flits::after{bottom:0;transform-origin:bottom;animation:gmw-balk .3s .55s ease-in forwards}
-.gmw-flits.kort{animation:gmw-flitskort .3s steps(1,end) forwards}
-.gmw-flits.kort::before,.gmw-flits.kort::after{display:none}
 .gmo.wacht{visibility:hidden}
-@keyframes gmw-flits{0%{background:#fff}15%{background:transparent}28%{background:#fff}43%{background:transparent}56%{background:#fff}71%,100%{background:transparent}}
-@keyframes gmw-flitskort{0%{background:#fff}50%{background:#c084fc}100%{background:transparent}}
-@keyframes gmw-balk{to{transform:scaleY(1)}}
-@media (prefers-reduced-motion:reduce){.gmw-flits,.gmw-flits.kort{animation:gmo-in .3s reverse forwards;background:#05010c}.gmw-flits::before,.gmw-flits::after{display:none}}
 @keyframes gmo-schud{0%,100%{transform:rotate(0)}25%{transform:rotate(-9deg) scale(.95)}50%{transform:rotate(9deg) scale(.95)}75%{transform:rotate(-5deg)}}
 @keyframes gmo-weg{to{transform:translateX(140%) rotate(18deg);opacity:0}}
 @keyframes gmo-scan{0%{opacity:1;transform:translateY(-100%)}60%{opacity:1;transform:translateY(0)}100%{opacity:0;transform:translateY(0)}}
@@ -396,12 +387,8 @@ export function tekenGeomonWidget(c, { uid = '', T = globalThis.T || vul, storag
   let muziekMod = null
   const laadMuziek = () => (muziekMod ||= import('./titelmuziek.js?v=11').catch(() => null))
   const muziek = aan => { laadMuziek().then(m => { try { if (aan) m?.speelTitelMuziek('geomon'); else if (m?.speeltNu() === 'geomon') m.stopTitelMuziek(0.6) } catch (e) {} }) }
-  function overgang(klaar, kort = false) {
-    const f = el('div', 'gmw-flits' + (kort ? ' kort' : '')); f.dataset.overgang = kort ? 'kort' : 'lang'
-    document.body.append(f)
-    setTimeout(() => { try { klaar() } catch (e) { console.warn(e) } }, kort ? 160 : 860)
-    setTimeout(() => f.remove(), kort ? 320 : 1150)
-  }
+  // De knipper-overgang is een bouwsteen (overgang.js); gmw-flits blijft als klasse voor de tests
+  const overgang = (klaar, kort = false) => speelOvergang(klaar, { kort, klasse: 'gmw-flits' })
 
   function ontmoeting(waar) {
     if (open && open.isConnected) return
@@ -829,7 +816,6 @@ export function tekenGeomonWidget(c, { uid = '', T = globalThis.T || vul, storag
     roestig: { r: 1.6333, scherm: [19.5, 3.8, 60.5, 5.7], vakken: [11, 13, 73, 45], sluit: [5.5, 80.4, 89, 6.9], sluitKleur: '#7b564a', sluitLetter: '#fff', schermLetter: '#fcd34d', naam: 'Roestige automaat', icoon: '\u{1F529}' },
   }
   const automaatIcoon = a => UITERLIJK[a]?.icoon || '\u{1F3E7}'
-  const vlak = (e, [l, t, w, h]) => { Object.assign(e.style, { left: l + '%', top: t + '%', width: w + '%', height: h + '%' }); return e }
 
   // plek: supermarkt, drogist, tankstation, ... of 'wild'; automaat: zorg, eten, gewoon, snack, begroeid, roestig
   function openAutomaat(plek, automaat = G.automaatBij(plek)) {
@@ -837,9 +823,8 @@ export function tekenGeomonWidget(c, { uid = '', T = globalThis.T || vul, storag
     const u = UITERLIJK[automaat]; if (!u) return
     const A = G.AUTOMATEN[automaat]
     const laag = el('div', 'gmo'); laag.dataset.scherm = 'automaat'; laag.dataset.winkel = plek; laag.dataset.automaat = automaat
-    const kast = el('div', 'gma-kast'); kast.dataset.automaat = automaat
-    kast.style.setProperty('--r', u.r)
-    kast.style.backgroundImage = 'url(./assets/geomon/automaat-' + automaat + '.webp?v=' + (u.v || 1) + ')'
+    const kast = maakPlaatje({ plaatje: './assets/geomon/automaat-' + automaat + '.webp?v=' + (u.v || 1), r: u.r, klasse: 'gma-kast' })   // plaatjevlakken.js
+    kast.dataset.automaat = automaat
     const kop = el('div', 'gma-kop'); kop.textContent = u.icoon + ' ' + tt(u.naam)
     if (u.titel && (u.altijdTitel || isEn())) { vlak(kop, u.titel); kop.classList.add('dek') }
     const tegoed = vlak(el('div', 'gma-tegoed'), u.scherm); tegoed.style.color = u.schermLetter

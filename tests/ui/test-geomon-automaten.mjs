@@ -14,7 +14,7 @@ const w = W.leesWinkels(json)
 assert.deepEqual(w.supermarkt, [[52.015, 5.006]])
 assert.equal(w.drogist.length, 1)
 const M = 1 / 111194.9
-assert.deepEqual(W.dichtbij(w, 52.015 + 20 * M, 5.006), { soort: 'supermarkt', afstand: 20 })
+{ const d = W.dichtbij(w, 52.015 + 20 * M, 5.006); assert.equal(d.soort, 'supermarkt'); assert.equal(d.afstand, 20); assert.equal(d.sleutel, 'supermarkt:52.01500,5.00600') }
 assert.equal(W.dichtbij(w, 52.015 + 55 * M, 5.006), null, '55 m: te ver')
 assert.equal(W.dichtbij(w, 52.015 + 55 * M, 5.006, 60)?.soort, 'supermarkt', 'met 60 m (je stond er al): nog wel')
 assert.equal(W.dichtbij(w, w.drogist[0][0], w.drogist[0][1])?.soort, 'drogist')
@@ -22,6 +22,7 @@ assert.equal(W.dichtbij(null, 52, 5), null); assert.equal(W.dichtbij(w, NaN, 5),
 assert.deepEqual(W.leesWinkels({ supermarkt: [[1, 2], 'x', [NaN, 1]] }).supermarkt, [[0.00001, 0.00002]])
 const echt = W.leesWinkels(JSON.parse(readFileSync(new URL('../../assets/geomon/nl-winkels.json', import.meta.url), 'utf8')))
 assert.ok(echt.supermarkt.length > 1000 && echt.drogist.length > 500, 'de echte lijst van Nederland')
+assert.ok(echt.tankstation.length > 1000 && echt.restaurant.length > 5000 && echt.winkelcentrum.length > 50, 'ook tankstations, restaurants en winkelcentra')
 const t0 = performance.now(); for (let i = 0; i < 100; i++) W.dichtbij(echt, 52.37 + i * 1e-4, 4.89); 
 assert.ok(performance.now() - t0 < 500, 'snel genoeg om bij elke GPS-meting te kijken')
 const stil = console.warn; console.warn = () => {}
@@ -64,4 +65,54 @@ assert.equal(terug.munten, 2); assert.deepEqual(terug.tas, { appel: 2, visje: 3 
 const oud = G.leesStand({ geomon: [{ id: 'o', soort: 'haan' }] }, T0)
 assert.equal(oud.munten, 10); assert.deepEqual(oud.tas, { appel: 3 })
 assert.equal(G.leesStand({ munten: -40 }, T0).munten, 0)
+// ---- v8/v3 (2 dec 2026): zes automaten ----
+// nieuwe plekken uit OpenStreetMap
+assert.deepEqual(w.tankstation, [[52.012, 5.004]]); assert.equal(w.restaurant.length, 2); assert.equal(w.winkelcentrum.length, 1)
+assert.equal(W.dichtbij(w, 52.012, 5.004).soort, 'tankstation')
+assert.equal(W.dichtbij(w, 52.0125, 5.009).soort, 'restaurant')
+assert.equal(W.dichtbij(w, w.winkelcentrum[0][0], w.winkelcentrum[0][1]).soort, 'winkelcentrum')
+assert.deepEqual(W.leesWinkels({ supermarkt: [[1, 2]] }).tankstation, [], 'een oude lijst zonder tankstations werkt nog')
+// welke automaat waar
+assert.equal(G.automaatBij('supermarkt'), 'eten'); assert.equal(G.automaatBij('drogist'), 'zorg')
+assert.equal(G.automaatBij('bos'), null); assert.equal(G.automaatBij('roestig'), 'roestig')
+const bij = ['tankstation', 'restaurant', 'winkelcentrum'].flatMap(p => Array.from({ length: 40 }, (_, i) => G.automaatBij(p, p + ':' + i)))
+assert.ok(bij.every(a => a === 'gewoon' || a === 'snack') && bij.includes('gewoon') && bij.includes('snack'), 'gewoon of snack, allebei komen voor')
+assert.equal(G.automaatBij('restaurant', 'x:1'), G.automaatBij('restaurant', 'x:1'), 'op dezelfde plek altijd dezelfde')
+// wat erin zit
+for (const a of Object.keys(G.AUTOMATEN)) {
+  assert.equal(G.AUTOMATEN[a].items.length, 4, a + ': 4 vakjes')
+  for (const id of G.AUTOMATEN[a].items) assert.ok(G.ITEMS[id], a + ': ' + id + ' bestaat')
+}
+assert.ok(G.itemsVan('gewoon').some(G.isEten) && G.itemsVan('gewoon').some(id => !G.isEten(id)), 'gewoon: eten en zorg door elkaar')
+assert.ok(G.itemsVan('snack').every(G.isEten) && G.itemsVan('snack').includes('snoepje'), 'snack: snoep')
+assert.ok(G.itemsVan('begroeid').includes('bessen') && G.itemsVan('begroeid').every(G.isEten), 'begroeid: natuurvoer')
+for (const id of ['snoepje', 'donut', 'limonade', 'bessen', 'noten']) assert.ok(G.isEten(id) && G.ITEMS[id].naamEn, id)
+// roestig: 1 munt goedkoper (nooit gratis), en soms zit hij vast
+assert.equal(G.prijsIn('visje', 'roestig'), 3); assert.equal(G.prijsIn('snoepje', 'roestig'), 1); assert.equal(G.prijsIn('visje', 'gewoon'), 4)
+let k = G.koop({ munten: 10, tas: {} }, 'visje', { automaat: 'roestig', rnd: () => 0.9 })
+assert.ok(k.gelukt); assert.equal(k.st.munten, 7); assert.deepEqual(k.st.tas, { visje: 1 })
+k = G.koop({ munten: 10, tas: {} }, 'visje', { automaat: 'roestig', rnd: () => 0.1 })
+assert.equal(k.gelukt, false); assert.equal(k.reden, 'vast'); assert.equal(k.st.munten, 7); assert.deepEqual(k.st.tas, {})
+k = G.koop({ munten: 10, tas: {} }, 'visje', { automaat: 'gewoon', rnd: () => 0 })
+assert.ok(k.gelukt, 'alleen de roestige zit wel eens vast'); assert.equal(k.st.munten, 6)
+assert.equal(G.koop({ munten: 10, tas: {} }, 'opknapper', { automaat: 'snack' }).reden, 'onbekend', 'wat er niet in zit kun je niet kopen')
+assert.equal(G.koop({ munten: 2, tas: {} }, 'visje', { automaat: 'roestig', rnd: () => 0 }).reden, 'te-duur', 'te duur gaat voor vast')
+// automaten die zomaar ergens staan: ongeveer 1 per km², op een vaste plek; begroeid in het bos, roestig in de stad
+const plekken = new Map()
+for (let a = 52; a < 52.045; a += 0.0003) for (let o = 5; o < 5.073; o += 0.0004) {
+  const z = W.wildeAutomaat(a, o, () => 'bos'); if (z) plekken.set(z.sleutel, z)
+}
+assert.ok(plekken.size >= 10 && plekken.size <= 40, 'ongeveer 1 per km² (' + plekken.size + ' op 25 km²)')
+const een = [...plekken.values()][0]
+assert.equal(een.soort, 'begroeid'); assert.ok(een.afstand <= W.WILD_BINNEN)
+assert.equal(W.wildeAutomaat(een.lat, een.lon, () => 'stad').soort, 'roestig')
+assert.equal(W.wildeAutomaat(een.lat, een.lon, () => 'water'), null, 'in het water of op het platteland staat er geen')
+assert.equal(W.wildeAutomaat(een.lat, een.lon, () => 'platteland'), null)
+assert.equal(W.wildeAutomaat(een.lat, een.lon, () => 'bos').sleutel, een.sleutel, 'altijd op dezelfde plek')
+assert.equal(W.wildeAutomaat(een.lat + 80 * M, een.lon, () => 'bos'), null, '80 m: te ver')
+assert.equal(W.wildeAutomaat(een.lat + 80 * M, een.lon, () => 'bos', 300).sleutel, een.sleutel, 'maar wel "in de buurt"')
+// het gebied wordt op de plek van de automaat bekeken, niet waar jij staat
+assert.equal(W.wildeAutomaat(een.lat, een.lon, (la, lo) => (la === een.lat && lo === een.lon ? 'bos' : 'stad')).soort, 'begroeid')
+assert.equal(W.wildeAutomaat(52, 5, null), null); assert.equal(W.wildeAutomaat(NaN, 5, () => 'bos'), null)
+
 console.log('test-geomon-automaten: winkels, kopen, gebruiken en munten kloppen')

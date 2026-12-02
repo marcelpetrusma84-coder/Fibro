@@ -3,7 +3,7 @@
 # In gewone woorden: Nederland wordt verdeeld in vakjes van ongeveer 100 bij 100 meter. Elk vakje krijgt één code:
 #   0 = onbekend (zee, buitenland, niets ingetekend), 1 = water, 2 = stad, 3 = bos of park, 4 = platteland.
 # De app zoekt zelf op in welk vakje je staat (geomongebied.js), dus je locatie gaat nergens naartoe.
-# Daarnaast een lijst met supermarkten en drogisterijen (voor de automaten) en kerkhoven (1 dec 2026: daar zweven de geesten
+# Daarnaast een lijst met supermarkten, drogisterijen, tankstations, restaurants en winkelcentra (voor de automaten) en kerkhoven (1 dec 2026: daar zweven de geesten
 # van overleden geomon).
 #
 # Hoe: elk vakje wordt eerst in 5 x 5 stukjes van 20 meter getekend. Water telt al bij 4 van de 25 stukjes (dan ben je
@@ -55,7 +55,10 @@ WATER_NODIG = 4                           # bij het water: minstens 4 van de 25 
 
 def oppervlak(pts):
     return sum(x1 * y2 - x2 * y1 for (x1, y1), (x2, y2) in zip(pts, pts[1:] + pts[:1])) / 2
-WINKEL = {'supermarket': 'supermarkt', 'chemist': 'drogist'}
+WINKEL = {'supermarket': 'supermarkt', 'chemist': 'drogist', 'mall': 'winkelcentrum'}
+# 2 dec 2026 (Marcel): ook tankstations, restaurants en snackbars: daar staat de gewone of de snackautomaat
+PLEK = {'fuel': 'tankstation', 'restaurant': 'restaurant', 'fast_food': 'restaurant'}
+def plek(tags): return WINKEL.get(tags.get('shop')) or PLEK.get(tags.get('amenity'))
 def is_kerkhof(tags): return tags.get('landuse') == 'cemetery' or tags.get('amenity') == 'grave_yard'
 
 
@@ -67,7 +70,7 @@ def maak(pbf, uitmap, vak=NL):
     lagen = {k: Image.new('1', (W, H), 0) for k in (WATER, STAD, GROEN, LAND)}
     pen = {k: ImageDraw.Draw(v) for k, v in lagen.items()}
     xy = lambda lon, lat: ((lon - west) / DLON * FIJN, (noord - lat) / DLAT * FIJN)
-    winkels = {'supermarkt': [], 'drogist': [], 'kerkhof': []}
+    winkels = {'supermarkt': [], 'drogist': [], 'tankstation': [], 'restaurant': [], 'winkelcentrum': [], 'kerkhof': []}
     tel = {'vlakken': 0, 'lijnen': 0}
 
     def binnen(lat, lon): return zuid <= lat <= noord and west <= lon <= oost
@@ -105,7 +108,7 @@ def maak(pbf, uitmap, vak=NL):
             if ww in LIJN_BREED:
                 pts = [xy(n.lon, n.lat) for n in o.nodes if n.location.valid()]
                 if len(pts) >= 2: pen[WATER].line(pts, fill=1, width=LIJN_BREED[ww]); tel['lijnen'] += 1
-            w = WINKEL.get(o.tags.get('shop'))
+            w = plek(o.tags)
             if w and len(o.nodes) > 1:
                 ll = [(n.lat, n.lon) for n in o.nodes if n.location.valid()]
                 if ll:
@@ -114,7 +117,7 @@ def maak(pbf, uitmap, vak=NL):
         elif o.is_node():
             if is_kerkhof(o.tags) and binnen(o.location.lat, o.location.lon):
                 winkels['kerkhof'].append([round(o.location.lat * 1e5), round(o.location.lon * 1e5), 0])
-            w = WINKEL.get(o.tags.get('shop'))
+            w = plek(o.tags)
             if w and binnen(o.location.lat, o.location.lon):
                 winkels[w].append([round(o.location.lat * 1e5), round(o.location.lon * 1e5)])
     print('getekend: %(vlakken)d vlakken, %(lijnen)d rivieren/kanalen' % tel, flush=True)
@@ -158,7 +161,7 @@ def schrijf(kaart, meta, winkels, uitmap):
     with open(os.path.join(uitmap, 'nl-winkels.json'), 'w') as f:
         json.dump({'bron': '© OpenStreetMap-bijdragers (ODbL)', 'schaal': 1e5, **{k: [list(p) for p in v] for k, v in winkels.items()}}, f, separators=(',', ':'))
     tel = {NAMEN[c]: int((kaart == c).sum()) for c in NAMEN}
-    print('vakjes:', tel, '| supermarkten:', len(winkels['supermarkt']), 'drogisterijen:', len(winkels['drogist']), 'kerkhoven:', len(winkels['kerkhof']))
+    print('vakjes:', tel, '|', ', '.join('%s: %d' % (k, len(v)) for k, v in winkels.items()))
     print('nl-gebieden.bin.gz: %.1f kB (%d stukken)' % (os.path.getsize(os.path.join(uitmap, 'nl-gebieden.bin.gz')) / 1024, len(starts)))
 
 

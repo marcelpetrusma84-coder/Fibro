@@ -1,4 +1,4 @@
-// geomon.js (v7, 2 dec 2026, Marcel) - de regels van Geomon: welke geomon er zijn, en hoe je geomon zich voelt.
+// geomon.js (v8, 2 dec 2026, Marcel) - de regels van Geomon: welke geomon er zijn, en hoe je geomon zich voelt.
 //
 // In gewone woorden: je geomon heeft drie meters van 0 tot 100: Buik (eten), Blij en Schoon. Ze zakken langzaam met de
 // tijd. Woont je geomon in zijn verblijf, dan rust hij en zakken ze half zo snel. Laat je hem eruit (tamagotchi-modus),
@@ -17,6 +17,9 @@
 // tegen (geestVan). De andere geomon in je verzameling kunnen niet overlijden.
 // v7 (2 dec 2026, Marcel): een teller, zoals de wachters in Koningsjacht: hoeveel geomon je ooit ving en versloeg
 // (st.teller, tel). Hij gaat nooit omlaag, ook niet als je ruilt.
+// v8 (2 dec 2026, Marcel): zes automaten (AUTOMATEN): zorg bij de drogist, eten bij de supermarkt, gewoon en snack bij
+// tankstations, restaurants en winkelcentra, een begroeide in bos en natuur en een roestige in de stad. Nieuwe spullen:
+// snoepje, donut, limonade, bessen en noten.
 // Geen DOM in dit bestand, zodat de regels in Node te testen zijn (tests/ui/test-geomon.mjs).
 
 export const MAX = 100
@@ -46,19 +49,51 @@ export const ACTIES = {
 }
 
 // ---- munten en de automaten ----
-// winkel: waar de automaat staat; prijs in munten; wat het doet met de meters.
+// soort: eten (daarmee kun je voeren) of zorg; prijs in munten; wat het doet met de meters.
+// winkel: in welke automaat het oorspronkelijk zat (oude tests en itemsVan('supermarkt') blijven zo werken).
 export const ITEMS = {
-  appel: { winkel: 'supermarkt', icoon: '\u{1F34E}', naam: 'Appel', naamEn: 'Apple', prijs: 2, doet: { buik: 25 } },
-  koekje: { winkel: 'supermarkt', icoon: '\u{1F36A}', naam: 'Koekje', naamEn: 'Cookie', prijs: 3, doet: { buik: 10, blij: 20 } },
-  visje: { winkel: 'supermarkt', icoon: '\u{1F41F}', naam: 'Visje', naamEn: 'Little fish', prijs: 4, doet: { buik: 40, blij: 5 } },
-  groentebak: { winkel: 'supermarkt', icoon: '\u{1F957}', naam: 'Groentebak', naamEn: 'Veggie bowl', prijs: 5, doet: { buik: 50, leven: 5 } },
-  pleister: { winkel: 'drogist', icoon: '\u{1FA79}', naam: 'Pleister', naamEn: 'Plaster', prijs: 3, doet: { leven: 25 } },
-  opknapper: { winkel: 'drogist', icoon: '\u{1F9EA}', naam: 'Opknapper', naamEn: 'Pick-me-up', prijs: 8, doet: { leven: 60 } },
-  vitamine: { winkel: 'drogist', icoon: '\u{1F48A}', naam: 'Vitamine-boost', naamEn: 'Vitamin boost', prijs: 5, doet: { leven: 15, buik: 10, blij: 10, schoon: 10 } },
-  verzorgborstel: { winkel: 'drogist', icoon: '\u{1FAAE}', naam: 'Verzorgborstel', naamEn: 'Grooming brush', prijs: 4, doet: { schoon: 40, blij: 15 } },
+  appel: { soort: 'eten', winkel: 'supermarkt', icoon: '\u{1F34E}', naam: 'Appel', naamEn: 'Apple', prijs: 2, doet: { buik: 25 } },
+  koekje: { soort: 'eten', winkel: 'supermarkt', icoon: '\u{1F36A}', naam: 'Koekje', naamEn: 'Cookie', prijs: 3, doet: { buik: 10, blij: 20 } },
+  visje: { soort: 'eten', winkel: 'supermarkt', icoon: '\u{1F41F}', naam: 'Visje', naamEn: 'Little fish', prijs: 4, doet: { buik: 40, blij: 5 } },
+  groentebak: { soort: 'eten', winkel: 'supermarkt', icoon: '\u{1F957}', naam: 'Groentebak', naamEn: 'Veggie bowl', prijs: 5, doet: { buik: 50, leven: 5 } },
+  pleister: { soort: 'zorg', winkel: 'drogist', icoon: '\u{1FA79}', naam: 'Pleister', naamEn: 'Plaster', prijs: 3, doet: { leven: 25 } },
+  opknapper: { soort: 'zorg', winkel: 'drogist', icoon: '\u{1F9EA}', naam: 'Opknapper', naamEn: 'Pick-me-up', prijs: 8, doet: { leven: 60 } },
+  vitamine: { soort: 'zorg', winkel: 'drogist', icoon: '\u{1F48A}', naam: 'Vitamine-boost', naamEn: 'Vitamin boost', prijs: 5, doet: { leven: 15, buik: 10, blij: 10, schoon: 10 } },
+  verzorgborstel: { soort: 'zorg', winkel: 'drogist', icoon: '\u{1FAAE}', naam: 'Verzorgborstel', naamEn: 'Grooming brush', prijs: 4, doet: { schoon: 40, blij: 15 } },
+  // v8: uit de snackautomaat en de begroeide automaat
+  snoepje: { soort: 'eten', icoon: '\u{1F36C}', naam: 'Snoepje', naamEn: 'Sweet', prijs: 1, doet: { buik: 5, blij: 15 } },
+  donut: { soort: 'eten', icoon: '\u{1F369}', naam: 'Donut', naamEn: 'Doughnut', prijs: 3, doet: { buik: 20, blij: 15 } },
+  limonade: { soort: 'eten', icoon: '\u{1F964}', naam: 'Limonade', naamEn: 'Lemonade', prijs: 2, doet: { buik: 10, blij: 10 } },
+  bessen: { soort: 'eten', icoon: '\u{1FAD0}', naam: 'Bessen', naamEn: 'Berries', prijs: 1, doet: { buik: 15 } },
+  noten: { soort: 'eten', icoon: '\u{1F330}', naam: 'Noten', naamEn: 'Nuts', prijs: 2, doet: { buik: 20, leven: 5 } },
 }
-export const itemsVan = winkel => Object.keys(ITEMS).filter(id => ITEMS[id].winkel === winkel)
-export const isEten = id => ITEMS[id]?.winkel === 'supermarkt'
+
+// v8 (2 dec 2026, Marcel): zes automaten. Welke waar staat: PLEK_AUTOMAAT en geomonwinkels.js.
+//   korting: zoveel munten goedkoper (nooit minder dan 1); pech: de kans dat er niets uitvalt (je munten zijn wel weg).
+export const AUTOMATEN = {
+  zorg: { items: ['pleister', 'opknapper', 'vitamine', 'verzorgborstel'] },      // bij de drogist
+  eten: { items: ['appel', 'koekje', 'visje', 'groentebak'] },                  // bij de supermarkt
+  gewoon: { items: ['koekje', 'visje', 'pleister', 'vitamine'] },               // tankstation, restaurant, winkelcentrum
+  snack: { items: ['koekje', 'snoepje', 'donut', 'limonade'] },                 // idem
+  begroeid: { items: ['appel', 'bessen', 'noten', 'groentebak'] },              // ergens in het bos of de natuur
+  roestig: { items: ['snoepje', 'koekje', 'visje', 'pleister'], korting: 1, pech: 0.25 },   // ergens in de stad
+}
+// Welke automaat bij welke plek. Bij een tankstation, restaurant of winkelcentrum staat de gewone of de snackautomaat:
+// welke van de twee hangt af van de plek zelf (sleutel), dus op dezelfde plek staat altijd dezelfde.
+export function automaatBij(plek, sleutel = '') {
+  if (AUTOMATEN[plek]) return plek
+  if (plek === 'supermarkt') return 'eten'
+  if (plek === 'drogist') return 'zorg'
+  if (['tankstation', 'restaurant', 'winkelcentrum'].includes(plek)) {
+    let h = 0
+    for (const c of String(sleutel)) h = (h * 31 + c.charCodeAt(0)) >>> 0
+    return h % 2 ? 'snack' : 'gewoon'
+  }
+  return null
+}
+export const itemsVan = automaat => AUTOMATEN[automaatBij(automaat)]?.items.slice() || []
+export const prijsIn = (id, automaat) => Math.max(1, (ITEMS[id]?.prijs || 0) - (AUTOMATEN[automaatBij(automaat)]?.korting || 0))
+export const isEten = id => ITEMS[id]?.soort === 'eten'
 export const BEGIN_MUNTEN = 10
 export const BEGIN_TAS = { appel: 3 }
 export const MAX_MUNTEN = 9999
@@ -239,13 +274,18 @@ export function tel(st, wat) {
 
 export const verdien = (st, n) => ({ ...st, munten: Math.max(0, Math.min(MAX_MUNTEN, (st.munten || 0) + Math.max(0, Math.floor(n) || 0))) })
 
-// Kopen in een automaat: { st, gelukt, reden } (reden: 'te-duur', 'vol', 'onbekend')
-export function koop(st, id) {
+// Kopen in een automaat: { st, gelukt, reden } (reden: 'te-duur', 'vol', 'onbekend', 'vast')
+// v8: met automaat telt de prijs van die automaat, en alleen wat erin zit. 'vast' = pech in de roestige automaat:
+// er valt niets uit, maar je munten zijn weg.
+export function koop(st, id, { automaat = null, rnd = Math.random } = {}) {
   const it = ITEMS[id]
-  if (!it) return { st, gelukt: false, reden: 'onbekend' }
-  if ((st.munten || 0) < it.prijs) return { st, gelukt: false, reden: 'te-duur' }
+  if (!it || (automaat && !itemsVan(automaat).includes(id))) return { st, gelukt: false, reden: 'onbekend' }
+  const prijs = automaat ? prijsIn(id, automaat) : it.prijs
+  if ((st.munten || 0) < prijs) return { st, gelukt: false, reden: 'te-duur' }
   if ((st.tas?.[id] || 0) >= MAX_IN_TAS) return { st, gelukt: false, reden: 'vol' }
-  return { st: { ...st, munten: st.munten - it.prijs, tas: { ...st.tas, [id]: (st.tas?.[id] || 0) + 1 } }, gelukt: true }
+  const pech = AUTOMATEN[automaatBij(automaat)]?.pech || 0
+  if (pech && rnd() < pech) return { st: { ...st, munten: st.munten - prijs }, gelukt: false, reden: 'vast' }
+  return { st: { ...st, munten: st.munten - prijs, tas: { ...st.tas, [id]: (st.tas?.[id] || 0) + 1 } }, gelukt: true }
 }
 
 // Iets uit je tas geven aan je actieve geomon (alleen als hij vrij is, zoals verzorgen)

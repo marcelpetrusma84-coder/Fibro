@@ -33,6 +33,13 @@
 <node id="31" version="1" lat="52.0105000" lon="5.0023000"></node>
 <node id="32" version="1" lat="52.0107000" lon="5.0023000"></node>
 <node id="33" version="1" lat="52.0107000" lon="5.0020000"></node>
+<node id="40" version="1" lat="52.0120000" lon="5.0040000"><tag k="amenity" v="fuel"/></node>
+<node id="41" version="1" lat="52.0125000" lon="5.0090000"><tag k="amenity" v="fast_food"/></node>
+<node id="42" version="1" lat="52.0130000" lon="5.0100000"><tag k="amenity" v="restaurant"/></node>
+<node id="43" version="1" lat="52.0160000" lon="5.0200000"></node>
+<node id="44" version="1" lat="52.0160000" lon="5.0206000"></node>
+<node id="45" version="1" lat="52.0164000" lon="5.0206000"></node>
+<node id="46" version="1" lat="52.0164000" lon="5.0200000"></node>
 <way id="1" version="1"><nd ref="1"/><nd ref="2"/><nd ref="3"/><nd ref="4"/><nd ref="1"/><tag k="landuse" v="farmland"/></way>
 <way id="2" version="1"><nd ref="5"/><nd ref="6"/><nd ref="7"/><nd ref="8"/><nd ref="5"/><tag k="landuse" v="residential"/></way>
 <way id="3" version="1"><nd ref="9"/><nd ref="10"/><nd ref="11"/><nd ref="12"/><nd ref="9"/></way>
@@ -42,6 +49,7 @@
 <way id="7" version="1"><nd ref="25"/><nd ref="26"/><tag k="waterway" v="river"/></way>
 <way id="8" version="1"><nd ref="27"/><nd ref="28"/><tag k="waterway" v="ditch"/></way>
 <way id="9" version="1"><nd ref="30"/><nd ref="31"/><nd ref="32"/><nd ref="33"/><nd ref="30"/><tag k="shop" v="chemist"/><tag k="building" v="yes"/></way>
+<way id="10" version="1"><nd ref="43"/><nd ref="44"/><nd ref="45"/><nd ref="46"/><nd ref="43"/><tag k="shop" v="mall"/><tag k="building" v="yes"/></way>
 <relation id="1" version="1"><member type="way" ref="3" role="outer"/><member type="way" ref="4" role="inner"/><tag k="type" v="multipolygon"/><tag k="landuse" v="forest"/></relation>
 <node id="901" version="1" lat="52.0005000" lon="5.0080000"></node>
 <node id="902" version="1" lat="52.0005000" lon="5.0083000"></node>

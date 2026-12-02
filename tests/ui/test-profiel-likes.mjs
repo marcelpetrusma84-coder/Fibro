@@ -49,8 +49,10 @@ assert.match(index, /isEigen: true/)
 assert.match(index, /!img\.closest\('#profiel-sectie'\)/)
 assert.match(chat, /const profielReactie = !onversleuteld \? leesReactieBericht\(content\) : null/, 'een onversleuteld bericht wordt nooit een kaartje')
 assert.match(viewer, /if \(typeof window\.FibroFotoBalk === 'function'\) window\.FibroFotoBalk\(fotos\[huidig\], balk\)/)
-for (const [bestand, v] of [['vriend-profiel.html', 'fotoviewer.js?v=9'], ['index.html', 'fotoviewer.js?v=9'], ['chat.html', 'profielreacties.js?v=2']])
-  assert.ok(lees(bestand).includes(v), bestand + ' ' + v)
+// fotoviewer.js: minstens v9 (met de likes-balk); een nieuwere versie mag ook (v10: geomon niet als foto)
+for (const bestand of ['vriend-profiel.html', 'index.html'])
+  assert.ok(Number((lees(bestand).match(/fotoviewer\.js\?v=(\d+)/) || [])[1]) >= 9, bestand + ' fotoviewer.js?v=9 of hoger')
+assert.ok(lees('chat.html').includes('profielreacties.js?v=2'), 'chat.html profielreacties.js?v=2')
 
 // 6. Engels
 new Function('window', lees('taal-en.js'))(globalThis.window)

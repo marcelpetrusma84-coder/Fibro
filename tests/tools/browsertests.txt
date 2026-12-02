@@ -119,3 +119,4 @@ proef374 | 35 | Geomon: waarschuwing bij honger, overlijden na een week, leeg ho
 proef375 | 30 | Gemiste spel-uitnodiging: kaart met Invite en Tijd instellen, tijd voorstellen, bevestigen, andere tijd, Engels
 proef376 | 45 | Speltijd-widget op Home: aftellen, Nu spelen, Meedoen, weg na een kwartier, speelNu in de chat, Engels
 proef377 | 25 | Geomon: knipperen en gevechtsmuziek bij een wilde geomon, korte flits naar het gevecht, muziek stopt, muziek uit
+proef378 | 30 | Fruitautomaat in Marcels skins: Liberty Bell-kast als spel en wachtspel, Lucky Spin-widget op Home, Engels, onder de 18

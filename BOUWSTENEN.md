@@ -93,6 +93,7 @@ Grotere uitleg staat in [BLAUWDRUK-BEURTSPEL.md](BLAUWDRUK-BEURTSPEL.md), [BLAUW
 | `casinowidget.js` | De widget 🎰 Casino op Home (alleen 18+, `alleenVolwassen` in `widgets.js`). |
 | `leeftijd.js` + `sql/casino-volwassen.sql` | **18+**: `benIkVolwassen()` (geboortejaar uit je inlog), `casinoMagHier({ vriend, groep })` (is iedereen in deze chat 18+? alleen ja/nee van de server). De server weigert tokens onder de 18 (`casino_ik`) en zet het geboortejaar één keer vast. Ook: `hogerlager_deel`/`hogerlager_raad` (de server deelt, uitbetaling naar de kans), `fruitautomaat_draai`, weekgeld 500 en fiches 5 tot 100. |
 | `fruitautomaat.js` | De Fruitautomaat: gewichten, uitbetalingstabel, `terugKans` (eerlijk uitgerekend) en `maakFruitServer` (de server draait, zoals Video Poker). |
+| `fruitautomaatwidget.js` | De widget 🍒 **Lucky Spin** op Home (2 dec 2026): de Fruitautomaat in Marcels kleine kast (skin `mini`), meteen speelbaar; 18+ met tokens. |
 
 ---
 
@@ -266,7 +267,7 @@ meestal niet nodig.
 - **Tic-Tac-Toe, Four in a Row, Invaders:** `bke-ui.js`, `vieroprij-ui.js`, `invaders-ui.js`.
 - **Pesten, Toepen, Black Jack, Eenendertigen:** `pesten-ui.js`, `toepen-ui.js`, `eenentwintigen-ui.js`, `eenendertigen-ui.js`.
 - **Poker en Video Poker:** `pokertexasholdem-ui.js`, `videopoker-ui.js`.
-- **Hoger of lager en de Fruitautomaat:** `hogerlager.js`, `hogerlager-ui.js`, `fruitautomaat-ui.js` (allebei ook als wachtspelletje: `maakHogerLager`, `maakFruitautomaat`).
+- **Hoger of lager en de Fruitautomaat:** `hogerlager.js`, `hogerlager-ui.js`, `fruitautomaat-ui.js` (allebei ook als wachtspelletje: `maakHogerLager`, `maakFruitautomaat`). De Fruitautomaat heeft skins (`SKINS` in `fruitautomaat-ui.js`, plaatjes in `assets/fruitautomaat/`): een plaatje zonder tekst plus per vak (rollen, saldo, fiches, knoppen) waar het staat, in pixels van dat plaatje; de app zet de teksten erop.
 - **Koningsjacht:** `koningsjacht-ui.js`, `koningsjacht-bier.js`, `koningsjacht-eindscene.js`, `koningsjacht-geluid.js`, `koningsjacht-kaarsen.js`, `koningsjacht-scene.js`, `koningsjacht-score-partij.js`, `koningsjacht-scoreboard.js`, `koningsjacht-scores.js`.
 - **Schaken:** `schaak.js`, `schaken-ui.js`, `schaken-drie-ui.js`, `schaak-drie.js`, `schaak-drie-artwork.js`, `schaak-hint-hold.js`, `schaak-hint-uitleg.js`, `schaak-hint-weergave.js`, `schaak-paard-hold.js`, `schaak-paardroutes.js`, `schaak-paardroutes-ui.js`, `schaak-stukken.js`, `schaak-taal.js`, `schaak-taal-en.js`, `schaak-tafelklap.js`, `schaak-testmodus.js`, `schaak-ultra.js`, `schaak-ultra-focus.js`, `schaak-ultra-historie.js`, `schaak-ultra-lichess.js`, `schaak-ultra-swipe.js`, `schaak-wallpaper.js`, `schaak-wallpaper-depth.js`.
 - **Dammen:** `dammen.js`, `dammen-ui.js`, `dammen-computer.js`, `dammen-geluid.js`, `dam-bot.js`.

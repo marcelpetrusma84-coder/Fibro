@@ -31,6 +31,10 @@ export const WIDGET_LIJST = [
   { id: 'geomon', icoon: '\u{1F95A}', titel: 'Geomon', titelEn: 'Geomon', w: 4, h: 4, bestand: './geomonwidget.js?v=8', teken: 'tekenGeomonWidget', persoonlijk: true, ookBijGames: true,
     uitleg: ['Je eigen geomon woont op Home. Kies een ei en kijk wat eruit komt. In zijn verblijf rust hij; laat je hem vrij, dan voer je hem, borstel je hem en speel je met hem, net als een tamagotchi. Met de radar uit gebruikt de app je locatie niet.',
       'Your own geomon lives on Home. Pick an egg and see what hatches. In its home it rests; let it out and you feed it, brush it and play with it, just like a tamagotchi. With the radar off, the app does not use your location.'] },
+  // 2 dec 2026 (Marcel): de Fruitautomaat als widget, meteen speelbaar op Home (fruitautomaatwidget.js, skin 'mini')
+  { id: 'luckyspin', icoon: '\u{1F352}', titel: 'Lucky Spin', titelEn: 'Lucky Spin', w: 4, h: 4, bestand: './fruitautomaatwidget.js?v=1', teken: 'tekenFruitautomaatWidget', persoonlijk: true, ookBijGames: true,
+    uitleg: ['Een kleine fruitautomaat op Home: tik op Draai of trek aan de hendel, en de rollen draaien meteen. Drie dezelfde wint, drie zevens 200×. Ben je 18+, dan speel je met je casino-tokens.',
+      'A small fruit machine on Home: tap Spin or pull the lever, and the reels spin right away. Three of a kind wins, three sevens 200×. If you are 18+, you play with your casino tokens.'] },
 ]
 
 const ID =/^[a-z][a-z0-9_-]{1,30}$/

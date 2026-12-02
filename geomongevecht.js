@@ -1,4 +1,4 @@
-// geomongevecht.js (v2, 1 dec 2026, Marcel) - de regels van een gevecht tussen twee geomon (beurt om beurt).
+// geomongevecht.js (v3, 2 dec 2026, Marcel) - de regels van een gevecht tussen twee geomon (beurt om beurt).
 //
 // In gewone woorden:
 //   - Genezen kan maar 2 keer per gevecht.
@@ -8,6 +8,9 @@
 //   - Vangen lukt beter als de wilde verzwakt is (van 20% bij vol leven tot 90% bijna op). Mislukt het, dan valt hij aan.
 //   - Wilde geomon op 0: verslagen, hij loopt weg en jij krijgt ervaring. Jouw geomon op 0: uitgeput (geen dood).
 //   - Een hongerige, vieze of verdrietige geomon doet 15% minder schade (verzorgen loont).
+// v3 (2 dec 2026, Marcel): wisselen. Kies je { soort: 'wissel', vechter }, dan komt die geomon erin (zijn verzwakkingen
+//   zijn weg) en valt de wilde hem meteen aan: wisselen kost je beurt. Is jouw geomon uitgeput en heb je er nog een,
+//   dan stuurt stuurIn() de volgende erin zonder dat de wilde een extra aanval krijgt.
 // v2 (fase 5, Geomon Arena): speelRonde = twee spelers kiezen allebei een aanval (of geven op); dezelfde regels.
 // Ervaring en levels staan in geomon.js (verdienXp). Geen DOM: te testen in Node (tests/ui/test-geomon-gevecht.mjs).
 // rnd = een functie die een getal van 0 tot 1 geeft (Math.random, of een vaste reeks in de tests).
@@ -54,7 +57,7 @@ export function waarden(soort, level) {
   return { leven: Math.round(b.leven + 6 * L), aanval: b.aanval + 2 * L, verdediging: b.verdediging + 2 * L, snelheid: b.snelheid + L }
 }
 
-function vechter(soort, level, levenProcent = 100, zwak = false) {
+export function vechter(soort, level, levenProcent = 100, zwak = false) {
   const w = waarden(soort, level)
   return { soort, level: lvl(level), max: w.leven, leven: Math.max(0, Math.round(w.leven * perk(levenProcent, 0, 100) / 100)),
     aanval: w.aanval, verdediging: w.verdediging, snelheid: w.snelheid, zwak: Boolean(zwak),
@@ -115,9 +118,12 @@ export function computerKeuze(gv, wie = 'wild', rnd = Math.random) {
   return rnd() < 0.4 ? sterk : gewoon
 }
 
+// Een vechter die (weer) het veld op komt: verzwakkingen zijn weg, het leven en het aantal keer genezen blijven.
+const fris = v => ({ ...v, trede: { aanval: 0, verdediging: 0 } })
+
 const kopie = gv => ({ ...gv, mijn: { ...gv.mijn, trede: { ...gv.mijn.trede } }, wild: { ...gv.wild, trede: { ...gv.wild.trede } } })
 
-// Eén beurt. keuze = { soort: 'aanval', id } | { soort: 'vang' } | { soort: 'vlucht' }.
+// Eén beurt. keuze = { soort: 'aanval', id } | { soort: 'vang' } | { soort: 'vlucht' } | { soort: 'wissel', vechter }.
 // Geeft { gv, gebeurd: [...] } terug; gv.klaar wordt 'gewonnen', 'verloren', 'gevangen' of 'gevlucht'.
 export function speelBeurt(oud, keuze, rnd = Math.random) {
   if (oud.klaar) return { gv: oud, gebeurd: [] }
@@ -132,6 +138,12 @@ export function speelBeurt(oud, keuze, rnd = Math.random) {
     if (gv.wild.leven <= 0) { gv.wild.leven = 0; gv.klaar = 'gewonnen' }
   }
   if (keuze?.soort === 'vlucht') { gv.klaar = 'gevlucht'; gebeurd.push({ wie: 'mijn', vlucht: true }); return { gv, gebeurd } }
+  if (keuze?.soort === 'wissel' && keuze.vechter?.leven > 0) {
+    gv.mijn = fris(keuze.vechter)
+    gebeurd.push({ wie: 'mijn', wissel: true, soort: gv.mijn.soort })
+    wildBeurt()
+    return { gv, gebeurd }
+  }
   if (keuze?.soort === 'vang') {
     const kans = vangKans(gv), gelukt = rnd() < kans
     gebeurd.push({ wie: 'mijn', vang: true, gelukt, kans })
@@ -143,6 +155,12 @@ export function speelBeurt(oud, keuze, rnd = Math.random) {
   if (gv.mijn.snelheid >= gv.wild.snelheid) { mijnBeurt(id); if (!gv.klaar) wildBeurt() }
   else { wildBeurt(); if (!gv.klaar) mijnBeurt(id) }
   return { gv, gebeurd }
+}
+
+// Jouw geomon is uitgeput: stuur een andere erin. Het gevecht gaat dan gewoon verder (de wilde krijgt geen extra beurt).
+export function stuurIn(oud, nieuw) {
+  if (oud.klaar !== 'verloren' || !(nieuw?.leven > 0)) return oud
+  return { ...kopie(oud), mijn: fris(nieuw), klaar: null }
 }
 
 // Twee spelers (Geomon Arena): allebei kiezen ze een aanval, of { soort: 'opgeven' }. 'mijn' = speler 1, 'wild' = speler 2.

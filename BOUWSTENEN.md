@@ -100,7 +100,7 @@ Grotere uitleg staat in [BLAUWDRUK-BEURTSPEL.md](BLAUWDRUK-BEURTSPEL.md), [BLAUW
 | Bouwsteen | Wat het doet |
 |---|---|
 | `kaartGeluid` (in `kaartspel-hulp.js`) | Kant-en-klare geluidjes met Web Audio: tik, pak, schud, deel, beurt, speciaal, win, verlies... |
-| `titelmuziek.js` | Een klein synthesizertje en deuntjes (`speelTitelMuziek`, `DEUNTJES`). |
+| `titelmuziek.js` | Een klein synthesizertje en deuntjes (`speelTitelMuziek`, `DEUNTJES`). Ook bruikbaar buiten een titelscherm: Geomon speelt zo zijn gevechtsdeuntje `geomon` (2 dec 2026). |
 | `bordgeluid.js`, `schaak-slaggeluid.js`, `schaak-evaluatiegeluid.js` | Houten en stenen geluiden voor bordspellen. |
 | `stickerfx.js` | 15 bewegingen en 19 geluiden voor stickers (ook bruikbaar als effect elders). |
 | `geluidregelaar.js` | Nooit twee geluiden door elkaar: wat speelt, pauzeert; daarna gaat het verder. |

@@ -1,4 +1,4 @@
-// geomonwidget.js (v6, 1 dec 2026, Marcel) - de widget 🥚 Geomon op Home: je geomon woont hier.
+// geomonwidget.js (v7, 2 dec 2026, Marcel) - de widget 🥚 Geomon op Home: je geomon woont hier.
 //
 // In gewone woorden:
 //   - Nog geen geomon? Dan kies je één van drie eieren; daar komt je eerste geomon uit.
@@ -17,6 +17,10 @@
 //     eten is hij overleden (geomon.js) en staat er een leeg hok met een grafje. Vang een nieuwe met de radar, of kies een
 //     andere uit je verzameling. Bij een kerkhof (geomonwinkels.js) zweeft de geest van een overleden geomon: doorzichtig,
 //     met een stralenkrans. Testmodus: knop 👻.
+//   - Een wilde geomon (2 dec 2026, Marcel): het beeld knippert (wit, wit, wit) en sluit als twee zwarte balken, dan
+//     verschijnt hij; met Vechten nog een korte flits naar het gevechtsscherm. Er speelt een eigen gevechtsdeuntje
+//     ('geomon' in titelmuziek.js) tot je het scherm sluit. Muziek uit (de titelmuziek-knop) = stil. Op de iPhone begint
+//     het geluid pas na een tik als je de app een tijd niet hebt aangeraakt (zo werken browsers).
 //   - Meer dan één geomon: met ◀ ▶ kies je wie er in de widget woont.
 //   - Testmodus (binnen "lopen"): open Home met ?geomontest=1 (uit: ?geomontest=0); dan staat er een knop 🚶 +100 m.
 // Hij beweegt met een eenvoudige animatie (ademen en wiebelen); met honger, vies of verdrietig beweegt hij trager.
@@ -183,6 +187,17 @@ function zetStijl() {
 @keyframes gmo-zweven{0%,100%{transform:translateY(0)}50%{transform:translateY(-10px)}}
 @keyframes gmo-verdwijn{to{transform:translateY(-70px);opacity:0}}
 @keyframes gmo-in{from{opacity:0}to{opacity:1}}
+.gmw-flits{position:fixed;inset:0;z-index:9700;pointer-events:none;animation:gmw-flits .62s steps(1,end) forwards}
+.gmw-flits::before,.gmw-flits::after{content:'';position:absolute;left:0;right:0;height:50%;background:#05010c;transform:scaleY(0)}
+.gmw-flits::before{top:0;transform-origin:top;animation:gmw-balk .3s .55s ease-in forwards}
+.gmw-flits::after{bottom:0;transform-origin:bottom;animation:gmw-balk .3s .55s ease-in forwards}
+.gmw-flits.kort{animation:gmw-flitskort .3s steps(1,end) forwards}
+.gmw-flits.kort::before,.gmw-flits.kort::after{display:none}
+.gmo.wacht{visibility:hidden}
+@keyframes gmw-flits{0%{background:#fff}15%{background:transparent}28%{background:#fff}43%{background:transparent}56%{background:#fff}71%,100%{background:transparent}}
+@keyframes gmw-flitskort{0%{background:#fff}50%{background:#c084fc}100%{background:transparent}}
+@keyframes gmw-balk{to{transform:scaleY(1)}}
+@media (prefers-reduced-motion:reduce){.gmw-flits,.gmw-flits.kort{animation:gmo-in .3s reverse forwards;background:#05010c}.gmw-flits::before,.gmw-flits::after{display:none}}
 @keyframes gmo-schud{0%,100%{transform:rotate(0)}25%{transform:rotate(-9deg) scale(.95)}50%{transform:rotate(9deg) scale(.95)}75%{transform:rotate(-5deg)}}
 @keyframes gmo-weg{to{transform:translateX(140%) rotate(18deg);opacity:0}}
 @keyframes gmo-scan{0%{opacity:1;transform:translateY(-100%)}60%{opacity:1;transform:translateY(0)}100%{opacity:0;transform:translateY(0)}}
@@ -264,6 +279,17 @@ export function tekenGeomonWidget(c, { uid = '', T = globalThis.T || vul, storag
   const wacht = ms => new Promise(r => setTimeout(r, ms))
   const anim = (e, k) => { e.classList.remove(k); void e.offsetWidth; e.classList.add(k) }
 
+  // ---- muziek en overgang (2 dec 2026) ----
+  let muziekMod = null
+  const laadMuziek = () => (muziekMod ||= import('./titelmuziek.js?v=11').catch(() => null))
+  const muziek = aan => { laadMuziek().then(m => { try { if (aan) m?.speelTitelMuziek('geomon'); else if (m?.speeltNu() === 'geomon') m.stopTitelMuziek(0.6) } catch (e) {} }) }
+  function overgang(klaar, kort = false) {
+    const f = el('div', 'gmw-flits' + (kort ? ' kort' : '')); f.dataset.overgang = kort ? 'kort' : 'lang'
+    document.body.append(f)
+    setTimeout(() => { try { klaar() } catch (e) { console.warn(e) } }, kort ? 160 : 860)
+    setTimeout(() => f.remove(), kort ? 320 : 1150)
+  }
+
   function ontmoeting(waar) {
     if (open && open.isConnected) return
     const s = G.kiesOntmoeting(waar)
@@ -281,7 +307,7 @@ export function tekenGeomonWidget(c, { uid = '', T = globalThis.T || vul, storag
     const tekst = el('div', 'gmo-tekst')
     const knoppen = el('div', 'gmo-knoppen drie')
     const bron = el('div', 'gmo-bron'); bron.textContent = tt('Kaart: {bron}', { bron: tt(BRON) })
-    const sluit = () => { laag.remove(); open = null; teken() }
+    const sluit = () => { laag.remove(); open = null; muziek(false); teken() }
     const eenKnop = (label, op) => { const b = knopEl('gmo-knop', label, 'klaar'); b.onclick = op; knoppen.className = 'gmo-knoppen een'; knoppen.replaceChildren(b) }
     let over = G.VANG_POGINGEN
     const vechtKnop = knopEl('gmo-knop', '⚔️ ' + tt('Vechten'), 'vecht')
@@ -297,7 +323,8 @@ export function tekenGeomonWidget(c, { uid = '', T = globalThis.T || vul, storag
         tekst.textContent = tt('{naam} is te moe om te vechten. Laat hem uitrusten in zijn verblijf.', { naam: ik.naam || soortNaam(G.soort(ik.soort)) })
         return
       }
-      gevecht({ s, wl, waar, kaartEl, laag, sluit })
+      vechtKnop.disabled = true
+      overgang(() => gevecht({ s, wl, waar, kaartEl, laag, sluit }), true)
     }
     vangKnop.onclick = () => {
       vechtKnop.disabled = vangKnop.disabled = laatKnop.disabled = true
@@ -330,8 +357,11 @@ export function tekenGeomonWidget(c, { uid = '', T = globalThis.T || vul, storag
     kaartEl.append(titel, plek, veld, tekst, knoppen, bron)
     laag.append(kaartEl)
     laag.onclick = e => e.stopPropagation()
+    laag.classList.add('wacht')                     // eerst de overgang, dan pas de geomon
     document.body.append(laag)
     open = laag
+    muziek(true)
+    overgang(() => laag.classList.remove('wacht'))
   }
 
   // ---- het gevecht (geomongevecht.js) ----
@@ -420,6 +450,7 @@ export function tekenGeomonWidget(c, { uid = '', T = globalThis.T || vul, storag
 
     async function einde() {
       const klaar = gv.klaar
+      muziek(false)
       const xp = V.ervaring(gv)
       if (klaar === 'gevangen') {
         arena.classList.add('digi'); tekst.textContent = tt('Digitaliseren...')

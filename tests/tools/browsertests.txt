@@ -127,3 +127,4 @@ proef382 | 30 | Geomon: verdedigen en opladen (⚡), de levensbalk van Koningsja
 proef383 | 35 | Geomon: types en immuniteit, schildbalk, rustige zetten, teller en scorebord, Engels
 proef384 | 60 | Geomon: zes automaten in Marcels plaatjes, roestige zit soms vast, tankstation, begroeid in het bos en roestig in de stad, Engels
 proef385 | 30 | Geomon: de kaart in tegels: radar uit = niets, alleen de tegel waar je bent, daarna uit de kast
+proef386 | 10 | Bouwstenen uit Geomon: overgang.js (knipperen, klaar op tijd) en plaatjevlakken.js (knop precies op de tekening)

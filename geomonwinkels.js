@@ -1,4 +1,4 @@
-// geomonwinkels.js (v2, 1 dec 2026, Marcel) - staat er een supermarkt of drogist vlakbij? (voor de automaten van Geomon)
+// geomonwinkels.js (v3, 1 dec 2026, Marcel) - staat er een supermarkt of drogist vlakbij? (voor de automaten van Geomon)
 //
 // In gewone woorden: de app heeft een lijst met alle supermarkten en drogisterijen van Nederland
 // (assets/geomon/nl-winkels.json, gemaakt door tests/gen/geomon_gebieden.py uit OpenStreetMap). De telefoon haalt die
@@ -8,12 +8,18 @@
 //   dichtbij(winkels, lat, lon)   de dichtstbijzijnde winkel binnen 40 meter: { soort, afstand } of null
 //   dichtbijKerkhof(winkels, lat, lon)  een kerkhof binnen 150 meter van zijn rand: { index, afstand } of null (v2: daar zweven de
 //                                 geesten van overleden geomon)
+//   v3 (2 dec 2026, Marcel): ook tankstations, restaurants (en snackbars) en winkelcentra: daar staat de gewone of de
+//                                 snackautomaat. dichtbij() geeft nu ook { lat, lon, sleutel } van de plek.
+//   wildeAutomaat(lat, lon, gebiedVan, binnen)  een automaat die "zomaar" ergens staat: ongeveer één per vierkante
+//                                 kilometer, altijd op dezelfde plek (berekend, niet opgeslagen). Valt die plek in bos of
+//                                 natuur, dan is het een begroeide automaat; in de stad een roestige; anders staat er niets.
+//                                 Geeft { soort, afstand, lat, lon, sleutel } van de dichtstbijzijnde binnen 'binnen' meter.
 // Gegevens: © OpenStreetMap-bijdragers (ODbL).
 import { afstand } from './geomonradar.js?v=1'
 
-export const WINKELS_ADRES = './assets/geomon/nl-winkels.json?v=2'
+export const WINKELS_ADRES = './assets/geomon/nl-winkels.json?v=3'
 export const BINNEN = 40        // meter: dan staat de automaat voor je klaar
-export const SOORTEN = ['supermarkt', 'drogist']
+export const SOORTEN = ['supermarkt', 'drogist', 'tankstation', 'restaurant', 'winkelcentrum']
 export const KERKHOF_BINNEN = 150   // meter (het midden van een kerkhof; een kerkhof is groot)
 
 export function leesWinkels(json) {
@@ -36,7 +42,7 @@ export function dichtbij(winkels, lat, lon, binnen = BINNEN) {
     for (const [a, b] of winkels[s] || []) {
       if (Math.abs(a - lat) > dLat || Math.abs(b - lon) > dLon) continue   // snel overslaan wat ver weg is
       const m = afstand({ lat, lon }, { lat: a, lon: b })
-      if (m <= binnen && (!beste || m < beste.afstand)) beste = { soort: s, afstand: Math.round(m) }
+      if (m <= binnen && (!beste || m < beste.afstand)) beste = { soort: s, afstand: Math.round(m), lat: a, lon: b, sleutel: s + ':' + a.toFixed(5) + ',' + b.toFixed(5) }
     }
   }
   return beste
@@ -51,6 +57,35 @@ export function dichtbijKerkhof(winkels, lat, lon, binnen = KERKHOF_BINNEN) {
     const m = afstand({ lat, lon }, { lat: a, lon: b })        // tot het midden; een groot kerkhof telt vanaf zijn rand
     if (m <= binnen + straal && (!beste || m < beste.afstand)) beste = { index, afstand: Math.round(m) }
   })
+  return beste
+}
+
+// ---- automaten die zomaar ergens staan (v3) ----
+export const WILD_CEL = 1000          // meter: één plek per vakje van 1 bij 1 km
+export const WILD_BINNEN = 50         // meter: dan zie je hem staan (hij staat ergens langs je route)
+const CEL_LAT = WILD_CEL / 111320, CEL_LON = WILD_CEL / (111320 * Math.cos(52.2 * Math.PI / 180))   // vast raster voor heel NL
+const WILD_SOORT = { bos: 'begroeid', stad: 'roestig' }
+
+// Een vast "toeval" per vakje (zelfde vakje = altijd hetzelfde getal tussen 0 en 1)
+function hus(i, j, zout) {
+  let h = Math.imul(i ^ 0x9e3779b9, 0x85ebca6b) ^ Math.imul(j + zout, 0xc2b2ae35)
+  h ^= h >>> 15; h = Math.imul(h, 0x2c1b3c6d); h ^= h >>> 12; h = Math.imul(h, 0x297a2d39); h ^= h >>> 15
+  return (h >>> 0) / 4294967296
+}
+export function wildePlek(i, j) {
+  return { lat: (i + hus(i, j, 1)) * CEL_LAT, lon: (j + hus(i, j, 2)) * CEL_LON, sleutel: 'wild:' + i + ',' + j }
+}
+export function wildeAutomaat(lat, lon, gebiedVan, binnen = WILD_BINNEN) {
+  if (!Number.isFinite(lat) || !Number.isFinite(lon) || typeof gebiedVan !== 'function') return null
+  const i0 = Math.floor(lat / CEL_LAT), j0 = Math.floor(lon / CEL_LON)
+  let beste = null
+  for (let i = i0 - 1; i <= i0 + 1; i++) for (let j = j0 - 1; j <= j0 + 1; j++) {
+    const p = wildePlek(i, j)
+    const m = afstand({ lat, lon }, p)
+    if (m > binnen || (beste && m >= beste.afstand)) continue
+    const soort = WILD_SOORT[gebiedVan(p.lat, p.lon)]
+    if (soort) beste = { soort, afstand: Math.round(m), ...p }
+  }
   return beste
 }
 

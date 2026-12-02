@@ -1,4 +1,4 @@
-// geomonwidget.js (v11, 2 dec 2026, Marcel) - de widget 🥚 Geomon op Home: je geomon woont hier.
+// geomonwidget.js (v12, 2 dec 2026, Marcel) - de widget 🥚 Geomon op Home: je geomon woont hier.
 //
 // In gewone woorden:
 //   - Nog geen geomon? Dan kies je één van drie eieren; daar komt je eerste geomon uit.
@@ -13,6 +13,10 @@
 //   - 🪙 Munten en 🎒 tas (fase 4): munten verdien je met lopen, winnen en vangen. Sta je met de radar aan bij een
 //     supermarkt of drogist (geomonwinkels.js), dan verschijnt de automaat: eten of zorgspullen kopen. Voeren gaat met eten
 //     uit je tas. In de testmodus staan er ook knoppen 🛒 en 💊 om een automaat te openen.
+//     v12 (2 dec 2026, Marcel): zes automaten in Marcels eigen plaatjes (UITERLIJK, assets/geomon/automaat-*.webp): zorg bij
+//     de drogist, eten bij de supermarkt, gewoon of snack bij tankstations, restaurants en winkelcentra, een begroeide die
+//     zomaar in bos of natuur staat en een roestige in de stad (goedkoper, maar soms zit hij vast). Staat er een
+//     begroeide of roestige binnen 300 m, dan zie je "🏧 automaat ± 120 m". Testknop 🏧: de andere vier om de beurt.
 //   - Overlijden (1 dec 2026, Marcel): is de buik van je actieve geomon leeg, dan zie je een waarschuwing; na een week zonder
 //     eten is hij overleden (geomon.js) en staat er een leeg hok met een grafje. Vang een nieuwe met de radar, of kies een
 //     andere uit je verzameling. Bij een kerkhof (geomonwinkels.js) zweeft de geest van een overleden geomon: doorzichtig,
@@ -39,7 +43,7 @@ import * as V from './geomongevecht.js?v=5'
 import { maakLevensbalk, maakSchildbalk } from './levensbalk.js?v=2'
 import { laadKaart, gebiedOp, BRON } from './geomongebied.js?v=2'
 import { maakTeller, startRadar } from './geomonradar.js?v=1'
-import { laadWinkels, dichtbij, dichtbijKerkhof } from './geomonwinkels.js?v=2'
+import { laadWinkels, dichtbij, dichtbijKerkhof, wildeAutomaat, WILD_BINNEN } from './geomonwinkels.js?v=3'
 
 const vul = (s, w) => String(s).replace(/\{(\w+)\}/g, (m, k) => (w && k in w ? w[k] : m))
 const STEM_ICOON = { blij: '\u{1F60A}', honger: '\u{1F37D}️', vies: '\u{1FAE7}', verdrietig: '\u{1F4A7}', gewoon: '' }
@@ -193,20 +197,31 @@ function zetStijl() {
 .gmw-testrij{position:absolute;left:50%;top:8px;z-index:3;transform:translateX(-50%);display:flex;gap:4px}
 .gmw-automaat{position:absolute;left:50%;bottom:10px;z-index:4;transform:translateX(-50%);padding:8px 14px;border:2px solid #fde68a;border-radius:14px;background:#8b3fd1;color:#fff;font:inherit;font-weight:900;cursor:pointer;white-space:nowrap;animation:gmw-gloei 1.4s ease-in-out infinite}
 @keyframes gmw-gloei{0%,100%{box-shadow:0 0 6px #fde68a88}50%{box-shadow:0 0 18px #fde68a}}
-.gma-kaart{width:min(360px,92vw);padding:14px;border-radius:24px;background:linear-gradient(#e9e4f5,#c9c1de);border:4px solid #6b5a8e;box-shadow:0 0 30px #22d3ee66,inset 0 0 0 3px #fff8;color:#1a0a2e;text-align:center;font-family:inherit}
-.gma-kop{margin:0 auto 8px;padding:8px 10px;border-radius:14px;background:#0f172a;border:2px solid #22d3ee;color:#a5f3fc;font-size:17px;font-weight:900;letter-spacing:.04em;text-shadow:0 0 8px #22d3ee}
-.gma-tegoed{display:inline-block;margin-bottom:8px;padding:4px 12px;border-radius:12px;background:#1a0a2e;color:#fde68a;font-weight:900;font-size:13px}
-.gma-vakken{display:grid;grid-template-columns:1fr 1fr;gap:8px;padding:8px;border-radius:16px;background:#ffffffaa;box-shadow:inset 0 2px 8px #0003}
-.gma-vak{position:relative;display:flex;flex-direction:column;align-items:center;gap:2px;padding:8px 4px;border-radius:12px;background:#fff;border:1px solid #c4b5fd}
+.gma-kast{position:relative;width:min(92vw,380px,calc(88dvh / var(--r)));aspect-ratio:1/var(--r);background:center/100% 100% no-repeat;color:#1a0a2e;font-family:inherit;filter:drop-shadow(0 10px 30px #000a)}
+.gma-kast.vast{animation:gma-vast .5s}
+.gma-kast>*{position:absolute;box-sizing:border-box}
+.gma-kop{display:none}
+.gma-kop.dek{display:flex;align-items:center;justify-content:center;border-radius:10px;background:#e8f6f8;border:2px solid #b9a6d8;color:#1a0a2e;font-size:clamp(14px,4.6vw,19px);font-weight:900;white-space:nowrap;overflow:hidden}
+.gma-tegoed{display:flex;align-items:center;justify-content:center;border-radius:4px;background:#14121c;font:700 clamp(11px,3.7vw,15px)/1 ui-monospace,Menlo,Consolas,monospace;letter-spacing:.04em;white-space:nowrap;overflow:hidden;text-shadow:0 0 6px currentColor}
+.gma-vakken{display:grid;grid-template-columns:1fr 1fr;grid-template-rows:1fr 1fr;gap:4%}
+.gma-kast .gma-vak{position:relative;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:1px;min-width:0;min-height:0;padding:3px;border-radius:10px;background:#fffffff2;border:1px solid #c4b5fd;box-shadow:0 2px 6px #0005;text-align:center;overflow:hidden}
 .gma-icoon{font-size:30px;line-height:1.1}
+.gma-kast .gma-icoon{position:relative;font-size:clamp(20px,7vw,28px)}
 .gma-icoon.val{animation:gma-val .6s ease-in}
 .gma-naam{font-size:12px;font-weight:800}
+.gma-kast .gma-naam{font-size:clamp(10px,3.1vw,12px);line-height:1.15;max-width:100%;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 .gma-doet{font-size:11px;opacity:.75}
-.gma-tas{font-size:10px;opacity:.6}
-.gma-koop{margin-top:3px;min-height:34px;width:100%;border:0;border-radius:10px;background:#8b3fd1;color:#fff;font:inherit;font-weight:900;cursor:pointer}
+.gma-kast .gma-doet{font-size:clamp(9px,2.7vw,10.5px);line-height:1.15}
+.gma-tas{position:absolute;right:-14px;top:-2px;padding:0 4px;border-radius:8px;background:#8b3fd1;color:#fff;font:800 10px/15px system-ui,sans-serif}
+.gma-koop{margin-top:2px;min-height:28px;width:100%;border:0;border-radius:8px;background:#8b3fd1;color:#fff;font:inherit;font-size:13px;font-weight:900;cursor:pointer}
+.gma-koop.korting{background:#b45309}
 .gma-koop:disabled{background:#9ca3af;cursor:default}
-.gma-tekst{min-height:20px;margin-top:8px;font-size:13px;font-weight:800;color:#4c1d95}
-.gma-sluit{margin-top:8px;width:100%;min-height:42px;border:0;border-radius:14px;background:#1a0a2e;color:#fff;font:inherit;font-weight:800;cursor:pointer}
+.gma-tekst{left:6%;right:6%;display:none;padding:6px 10px;border-radius:12px;background:#1a0a2ee6;color:#fff;font-size:13px;font-weight:800;text-align:center;z-index:2}
+.gma-tekst.aan{display:block}
+.gma-sluit{border:0;border-radius:12px;background:transparent;color:transparent;font:inherit;font-weight:800;font-size:15px;cursor:pointer}
+.gma-sluit.dek{background:var(--sk);color:var(--sl)}
+.gma-sluit:focus-visible{outline:3px solid #c084fc}
+@keyframes gma-vast{0%,100%{transform:none}20%{transform:translateX(-6px) rotate(-1deg)}40%{transform:translateX(6px) rotate(1deg)}60%{transform:translateX(-4px)}80%{transform:translateX(3px)}}
 @keyframes gma-val{0%{transform:none}40%{transform:translateY(-6px) scale(1.15)}100%{transform:translateY(40px) scale(.6);opacity:0}}
 .gmt-lijst{display:flex;flex-direction:column;gap:6px;margin:10px 0}
 .gmt-item{display:grid;grid-template-columns:36px 1fr auto;align-items:center;gap:8px;min-height:48px;padding:6px 10px;border:0;border-radius:14px;background:#ffffff14;color:#fff;font:inherit;text-align:left;cursor:pointer}
@@ -271,7 +286,9 @@ export function tekenGeomonWidget(c, { uid = '', T = globalThis.T || vul, storag
   let kaart = null, gebied = 'onbekend', stopGps = null, infoEl = null, winkels = null, winkelHier = null
   const geestGezien = new Set()
   const teller = maakTeller()
-  const werkInfoBij = () => { if (infoEl) infoEl.textContent = (GEBIED_ICOON[gebied] || '') + ' ' + tt('nog {m} m', { m: teller.totTot() }) }
+  let wildInBuurt = 0      // meter tot een automaat die zomaar ergens staat (0 = geen in de buurt)
+  const werkInfoBij = () => { if (infoEl) infoEl.textContent = (GEBIED_ICOON[gebied] || '') + ' ' + tt('nog {m} m', { m: teller.totTot() })
+    + (wildInBuurt ? '  \u00B7  \u{1F3E7} ' + tt('automaat ± {m} m', { m: wildInBuurt }) : '') }
   const stopRadar = () => { if (stopGps) { stopGps(); stopGps = null } winkelHier = null }
   function meld(tekst) {
     const veld = doos.querySelector('.gmw-veld'); if (!veld) return
@@ -288,8 +305,18 @@ export function tekenGeomonWidget(c, { uid = '', T = globalThis.T || vul, storag
       gebied = gebiedOp(kaart, p.lat, p.lon)
       const kh = st.overleden?.length ? dichtbijKerkhof(winkels, p.lat, p.lon) : null
       if (kh && !geestGezien.has(kh.index) && geest(G.geestVan(st))) geestGezien.add(kh.index)   // één keer per kerkhof (pas als hij echt verscheen)
-      const w = dichtbij(winkels, p.lat, p.lon, winkelHier ? 60 : undefined)   // 60 m: niet steeds aan/uit op de grens
-      if ((w?.soort || null) !== (winkelHier?.soort || null)) {
+      // Een automaat bij een winkel, tankstation, restaurant of winkelcentrum; anders misschien een die zomaar ergens staat
+      // (begroeid in het bos, roestig in de stad). Iets ruimer als je er al bent: niet steeds aan/uit op de grens.
+      const gebiedVan = (a, b) => gebiedOp(kaart, a, b)
+      let w = dichtbij(winkels, p.lat, p.lon, winkelHier && winkelHier.soort !== 'wild' ? 60 : undefined)
+      if (w) w = { ...w, automaat: G.automaatBij(w.soort, w.sleutel) }
+      else {
+        const wa = kaart ? wildeAutomaat(p.lat, p.lon, gebiedVan, winkelHier?.soort === 'wild' ? 70 : WILD_BINNEN) : null
+        if (wa) w = { soort: 'wild', automaat: wa.soort, sleutel: wa.sleutel, afstand: wa.afstand }
+      }
+      const vlakbij = !w && kaart ? wildeAutomaat(p.lat, p.lon, gebiedVan, 300) : null   // "warm": hij staat in de buurt
+      wildInBuurt = vlakbij ? Math.max(WILD_BINNEN, Math.round(vlakbij.afstand / 10) * 10) : 0
+      if ((w?.sleutel || null) !== (winkelHier?.sleutel || null)) {
         winkelHier = w
         if (w) trilNu([60, 40, 60])
         teken()
@@ -780,47 +807,78 @@ export function tekenGeomonWidget(c, { uid = '', T = globalThis.T || vul, storag
     document.body.append(laag); open = laag
   }
 
-  function openAutomaat(winkel) {
+  // De automaten (v9, 2 dec 2026, Marcel): Marcels eigen plaatjes, met de schermpjes en vakjes er precies overheen.
+  // Maten in % van het plaatje: [links, boven, breed, hoog]. r = hoogte / breedte.
+  // titel: het bordje bovenop (dekken we af in het Engels, of altijd als het plaatje een andere naam draagt).
+  const UITERLIJK = {
+    zorg: { r: 1.9274, scherm: [20, 18.2, 60, 5.2], vakken: [9.5, 25.5, 72, 37], sluit: [27.5, 83.6, 45, 5.9], sluitKleur: '#595a5e', sluitLetter: '#fff', schermLetter: '#e2e8f0', titel: [7.5, 6.2, 83.5, 7.4], naam: 'Geo-zorg automaat', icoon: '\u{1F48A}' },
+    eten: { r: 1.9911, scherm: [20.5, 14.4, 62, 5.1], vakken: [9, 23.5, 73, 41], sluit: [32.5, 74.4, 37.5, 4.7], sluitKleur: '#47555e', sluitLetter: '#fff', schermLetter: '#86efac', titel: [8.75, 0.6, 86.25, 8.8], naam: 'Eten-automaat', icoon: '\u{1F6D2}' },
+    gewoon: { r: 1.8221, scherm: [19.5, 13.4, 61, 5.8], vakken: [8, 22, 76, 55], sluit: [5.5, 82.6, 89, 6.3], sluitKleur: '#f1eafa', sluitLetter: '#1a0a2e', schermLetter: '#e9d5ff', titel: [7, 0.3, 86, 9.6], altijdTitel: true, naam: 'Automaat', icoon: '\u{1F3E7}' },
+    snack: { r: 1.8163, scherm: [20, 13.8, 60.5, 5.2], vakken: [11, 23, 69, 38], sluit: [6, 82.5, 88, 5.5], sluitKleur: '#b08bf5', sluitLetter: '#1a0a2e', schermLetter: '#fde68a', titel: [7.5, 0.3, 85, 9.3], naam: 'Snack-automaat', icoon: '\u{1F36C}' },
+    begroeid: { r: 1.5682, scherm: [21, 5.6, 53.5, 5.2], vakken: [11, 15, 70, 43], sluit: [15.5, 80.5, 71.5, 6.5], sluitKleur: '#bfb8b9', sluitLetter: '#1a0a2e', schermLetter: '#bbf7d0', naam: 'Begroeide automaat', icoon: '\u{1F33F}' },
+    roestig: { r: 1.6333, scherm: [19.5, 3.8, 60.5, 5.7], vakken: [11, 13, 73, 45], sluit: [5.5, 80.4, 89, 6.9], sluitKleur: '#7b564a', sluitLetter: '#fff', schermLetter: '#fcd34d', naam: 'Roestige automaat', icoon: '\u{1F529}' },
+  }
+  const automaatIcoon = a => UITERLIJK[a]?.icoon || '\u{1F3E7}'
+  const vlak = (e, [l, t, w, h]) => { Object.assign(e.style, { left: l + '%', top: t + '%', width: w + '%', height: h + '%' }); return e }
+
+  // plek: supermarkt, drogist, tankstation, ... of 'wild'; automaat: zorg, eten, gewoon, snack, begroeid, roestig
+  function openAutomaat(plek, automaat = G.automaatBij(plek)) {
     if (open && open.isConnected) return
-    const laag = el('div', 'gmo'); laag.dataset.scherm = 'automaat'; laag.dataset.winkel = winkel
-    const kaartEl = el('div', 'gma-kaart')
-    const kop = el('div', 'gma-kop'); kop.textContent = winkel === 'drogist' ? '\u{1F48A} ' + tt('Geo-zorg automaat') : '\u{1F6D2} ' + tt('Eten-automaat')
-    const tegoed = el('div', 'gma-tegoed')
-    const vakken = el('div', 'gma-vakken')
-    const tekst = el('div', 'gma-tekst')
+    const u = UITERLIJK[automaat]; if (!u) return
+    const A = G.AUTOMATEN[automaat]
+    const laag = el('div', 'gmo'); laag.dataset.scherm = 'automaat'; laag.dataset.winkel = plek; laag.dataset.automaat = automaat
+    const kast = el('div', 'gma-kast'); kast.dataset.automaat = automaat
+    kast.style.setProperty('--r', u.r)
+    kast.style.backgroundImage = 'url(./assets/geomon/automaat-' + automaat + '.webp?v=1)'
+    const kop = el('div', 'gma-kop'); kop.textContent = u.icoon + ' ' + tt(u.naam)
+    if (u.titel && (u.altijdTitel || isEn())) { vlak(kop, u.titel); kop.classList.add('dek') }
+    const tegoed = vlak(el('div', 'gma-tegoed'), u.scherm); tegoed.style.color = u.schermLetter
+    const vakken = vlak(el('div', 'gma-vakken'), u.vakken)
+    const tekst = el('div', 'gma-tekst'); tekst.style.top = (u.vakken[1] + u.vakken[3] + 1) + '%'
+    const zeg = t => { tekst.textContent = t; tekst.classList.toggle('aan', !!t) }
     const sluit = () => { laag.remove(); open = null; teken() }
     const vakEls = []
     const werkBij = () => {
       tegoed.textContent = tt('Tegoed: {n} munten', { n: st.munten || 0 })
       for (const v of vakEls) {
-        const it = G.ITEMS[v.id]
-        v.koop.disabled = (st.munten || 0) < it.prijs || (st.tas?.[v.id] || 0) >= G.MAX_IN_TAS
-        v.tas.textContent = tt('In je tas: {n}', { n: st.tas?.[v.id] || 0 })
+        const n = st.tas?.[v.id] || 0
+        v.koop.disabled = (st.munten || 0) < G.prijsIn(v.id, automaat) || n >= G.MAX_IN_TAS
+        v.tas.textContent = '\u00D7' + n; v.tas.hidden = !n
+        v.tas.title = tt('In je tas: {n}', { n })
       }
     }
-    for (const id of G.itemsVan(winkel)) {
-      const it = G.ITEMS[id]
+    for (const id of A.items) {
+      const it = G.ITEMS[id], prijs = G.prijsIn(id, automaat)
       const vak = el('div', 'gma-vak'); vak.dataset.item = id
       const ic = el('div', 'gma-icoon'); ic.textContent = it.icoon
+      const ts = el('span', 'gma-tas'); ic.append(ts)
       const nm = el('div', 'gma-naam'); nm.textContent = itemNaam(id)
       const dt = el('div', 'gma-doet'); dt.textContent = doetTekst(id)
-      const ts = el('div', 'gma-tas')
-      const kb = knopEl('gma-koop', '\u{1FA99} ' + it.prijs, 'koop')
+      const kb = knopEl('gma-koop', '\u{1FA99} ' + prijs, 'koop')
+      if (prijs < it.prijs) kb.classList.add('korting')
       kb.onclick = () => {
-        const r = G.koop(st, id)
-        if (!r.gelukt) { tekst.textContent = r.reden === 'te-duur' ? tt('Niet genoeg munten.') : tt('Je tas zit vol.'); klank('nee'); return }
+        const r = G.koop(st, id, { automaat })
+        if (r.reden === 'vast') {
+          st = r.st; bewaar()
+          anim(kast, 'vast'); klank('straf'); trilNu([40, 30, 40])
+          zeg(tt('Hij zit vast! Er viel niets uit en je munten zijn weg.'))
+          werkBij(); return
+        }
+        if (!r.gelukt) { zeg(r.reden === 'te-duur' ? tt('Niet genoeg munten.') : tt('Je tas zit vol.')); klank('nee'); return }
         st = r.st; bewaar()
         anim(ic, 'val'); klank('pop'); trilNu(20)
-        tekst.textContent = tt('{naam} zit in je tas.', { naam: itemNaam(id) })
+        zeg(tt('{naam} zit in je tas.', { naam: itemNaam(id) }))
         werkBij()
       }
-      vak.append(ic, nm, dt, ts, kb)
+      vak.append(ic, nm, dt, kb)
       vakken.append(vak)
       vakEls.push({ id, koop: kb, tas: ts })
     }
-    const dicht = knopEl('gma-sluit', tt('Sluiten'), 'sluit'); dicht.onclick = sluit
-    kaartEl.append(kop, tegoed, vakken, tekst, dicht)
-    laag.append(kaartEl); laag.onclick = e => e.stopPropagation()
+    const dicht = vlak(knopEl('gma-sluit', tt('Sluiten'), 'sluit'), u.sluit); dicht.onclick = sluit
+    dicht.style.setProperty('--sk', u.sluitKleur); dicht.style.setProperty('--sl', u.sluitLetter)
+    if (isEn()) dicht.classList.add('dek')
+    kast.append(kop, tegoed, vakken, tekst, dicht)
+    laag.append(kast); laag.onclick = e => e.stopPropagation()
     document.body.append(laag); open = laag
     werkBij()
   }
@@ -840,12 +898,17 @@ export function tekenGeomonWidget(c, { uid = '', T = globalThis.T || vul, storag
         for (const [w, ic] of [['supermarkt', '\u{1F6D2}'], ['drogist', '\u{1F48A}']]) {
           const t = knop('gmw-test', ic, () => openAutomaat(w)); t.dataset.testAutomaat = w; rij.append(t)
         }
+        // 🏧: de andere vier automaten om de beurt (gewoon, snack, begroeid, roestig)
+        const rond = ['gewoon', 'snack', 'begroeid', 'roestig']
+        const t4 = knop('gmw-test', '\u{1F3E7}', () => { const a = t4.dataset.testAutomaat; t4.dataset.testAutomaat = rond[(rond.indexOf(a) + 1) % rond.length]; openAutomaat(a === 'begroeid' || a === 'roestig' ? 'wild' : 'tankstation', a) })
+        t4.dataset.testAutomaat = 'gewoon'; rij.append(t4)
         if (st.overleden?.length) { const t = knop('gmw-test', '\u{1F47B}', () => geest(G.geestVan(st))); t.dataset.testGeest = '1'; rij.append(t) }
         veld.append(rij)
       }
       if (winkelHier) {
-        const a = knop('gmw-automaat', (winkelHier.soort === 'drogist' ? '\u{1F48A} ' : '\u{1F6D2} ') + tt('Automaat'), () => openAutomaat(winkelHier.soort))
-        a.dataset.winkel = winkelHier.soort
+        const { soort, automaat } = winkelHier
+        const a = knop('gmw-automaat', automaatIcoon(automaat) + ' ' + tt('Automaat'), () => openAutomaat(soort, automaat))
+        a.dataset.winkel = soort; a.dataset.automaat = automaat
         veld.append(a)
       }
     }

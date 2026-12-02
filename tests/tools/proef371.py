@@ -122,7 +122,7 @@ with sync_playwright() as p:
     ontmoet(pg, 0)
     pg.click('.gmo [data-knop=vecht]')
     wacht(pg, KLAAR_VOOR_BEURT, 4000)
-    pg.click('.gmg-knop[data-aanval=waterstraal]')
+    pg.click('.gmg-knop[data-aanval=tongzweep]')   # 2 dec 2026: niet Waterstraal, daar is een wilde kikker immuun voor
     wacht(pg, KLAAR_VOOR_BEURT, 8000)
     kans = pg.evaluate("() => document.querySelector('.gmg-knop[data-knop=vang]').textContent")
     check('20%' not in kans, 'F: na een aanval is vangen makkelijker (%s)' % kans)

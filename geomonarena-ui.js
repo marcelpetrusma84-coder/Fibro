@@ -1,4 +1,4 @@
-// geomonarena-ui.js (v3, 2 dec 2026, Marcel) - Geomon Arena: vechten en ruilen met een vriend (fase 5 van Geomon).
+// geomonarena-ui.js (v4, 2 dec 2026, Marcel) - Geomon Arena: vechten en ruilen met een vriend (fase 5 van Geomon).
 //
 // In gewone woorden:
 //   - Je kiest eerst wat jullie doen: ⚔️ Vechten of 🔄 Ruilen (ruilen alleen met een vriend), en dan een geomon uit je
@@ -11,12 +11,12 @@
 //     seconden de stand op (zoals elk beurtspel, BLAUWDRUK-BEURTSPEL.md).
 // Protocol over het spelkanaal: 'actie' (speler 2 -> 1: modus, kies, akkoord, aanval, opgeven, ruil-ok), 'stand' (1 -> 2),
 // 'vraag-stand', 'opnieuw'. Tegen de computer is de computer speler 2 (geomonarena.js).
-// v3 (2 dec 2026): de levensbalk van Koningsjacht (levensbalk.js).
+// v3 (2 dec 2026): de levensbalk van Koningsjacht (levensbalk.js). v4: types (immuun, super effectief) in de tekst.
 import { webcamRuimte, opWebcamWissel, meldGeslagen } from './beurtspel-hulp.js?v=1'
-import * as G from './geomon.js?v=6'
-import * as V from './geomongevecht.js?v=4'
-import { geomonStijl } from './geomonwidget.js?v=10'
-import { maakLevensbalk } from './levensbalk.js?v=1'
+import * as G from './geomon.js?v=7'
+import * as V from './geomongevecht.js?v=5'
+import { geomonStijl } from './geomonwidget.js?v=11'
+import { maakLevensbalk } from './levensbalk.js?v=2'
 
 const T = window.T || ((s, v) => String(s).replace(/\{(\w+)\}/g, (m, k) => (v && k in v) ? v[k] : m))
 const isEn = () => { try { return localStorage.getItem('fibro_taal') === 'en' } catch (e) { return false } }
@@ -310,7 +310,9 @@ export function start({ Bordgeluid, spelKanaal, benIkSpeler1, vriendNaam }) {
       ikImg.classList.remove('val-mijn', 'val-wild'); void ikImg.offsetWidth; ikImg.classList.add(ikDeed ? 'val-mijn' : 'val-wild')
       await wacht(450)
       if (!g.raak) { d.tekst.textContent = T('Mis!'); klank('nee') }
+      else if (g.effectief === 'immuun') { d.tekst.textContent = T('Immuun! Het doet niets.'); klank('nee') }
       else if (g.schade) {
+        if (g.effectief) d.tekst.textContent += '\n' + T(g.effectief === 'super' ? 'Super effectief!' : 'Niet zo effectief...')
         getoond[doel] -= g.schade
         doelImg.classList.remove('geraakt'); void doelImg.offsetWidth; doelImg.classList.add('geraakt')
         const b = doel === d.mijnKant ? d.bm : d.bz, max = echt[doel].max

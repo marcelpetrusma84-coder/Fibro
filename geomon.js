@@ -1,4 +1,4 @@
-// geomon.js (v6, 1 dec 2026, Marcel) - de regels van Geomon: welke geomon er zijn, en hoe je geomon zich voelt.
+// geomon.js (v7, 2 dec 2026, Marcel) - de regels van Geomon: welke geomon er zijn, en hoe je geomon zich voelt.
 //
 // In gewone woorden: je geomon heeft drie meters van 0 tot 100: Buik (eten), Blij en Schoon. Ze zakken langzaam met de
 // tijd. Woont je geomon in zijn verblijf, dan rust hij en zakken ze half zo snel. Laat je hem eruit (tamagotchi-modus),
@@ -15,6 +15,8 @@
 // (STERF_NA_UREN) om hem eten te geven. Daarna is hij overleden: een leeg hok (actief = ''), hij staat bij st.overleden,
 // en je moet met de radar een nieuwe vangen (of een andere uit je verzameling kiezen). Bij een kerkhof kom je zijn geest
 // tegen (geestVan). De andere geomon in je verzameling kunnen niet overlijden.
+// v7 (2 dec 2026, Marcel): een teller, zoals de wachters in Koningsjacht: hoeveel geomon je ooit ving en versloeg
+// (st.teller, tel). Hij gaat nooit omlaag, ook niet als je ruilt.
 // Geen DOM in dit bestand, zodat de regels in Node te testen zijn (tests/ui/test-geomon.mjs).
 
 export const MAX = 100
@@ -74,7 +76,7 @@ export function nieuweGeomon(soortId, nu = Date.now(), id = '') {
 }
 
 export function legeStand() {
-  return { versie: 1, geomon: [], actief: '', vrij: false, radar: false, munten: BEGIN_MUNTEN, tas: { ...BEGIN_TAS } }
+  return { versie: 1, geomon: [], actief: '', vrij: false, radar: false, munten: BEGIN_MUNTEN, tas: { ...BEGIN_TAS }, teller: { gevangen: 0, verslagen: 0 } }
 }
 
 // Een stand uit de opslag nakijken: wat niet klopt, wordt weggelaten of hersteld (nooit een crash).
@@ -105,6 +107,7 @@ export function leesStand(tekst, nu = Date.now()) {
   st.radar = d.radar === true
   if (Array.isArray(d.ruilen)) st.ruilen = d.ruilen.filter(x => typeof x === 'string' && x.length < 40).slice(-30)
   if (typeof d.munten === 'number' && Number.isFinite(d.munten)) st.munten = Math.max(0, Math.min(MAX_MUNTEN, Math.floor(d.munten)))
+  if (d.teller && typeof d.teller === 'object') for (const k of TELLERS) st.teller[k] = Math.max(0, Math.min(MAX_TELLER, Math.floor(getal(d.teller[k], 0))))
   if (d.tas && typeof d.tas === 'object' && !Array.isArray(d.tas)) {
     st.tas = {}
     for (const [id, n] of Object.entries(d.tas)) if (ITEMS[id] && Number.isFinite(n) && n >= 1) st.tas[id] = Math.min(MAX_IN_TAS, Math.floor(n))
@@ -223,6 +226,15 @@ export function naGevecht(st, id, { leven, xp = 0, verloren = false }, nu = Date
     return r.g
   })
   return { st: { ...b, geomon }, omhoog }
+}
+
+// De teller: 'gevangen' of 'verslagen' één omhoog
+export const TELLERS = ['gevangen', 'verslagen']
+export const MAX_TELLER = 999999
+export function tel(st, wat) {
+  if (!TELLERS.includes(wat)) return st
+  const t = { gevangen: 0, verslagen: 0, ...(st.teller || {}) }
+  return { ...st, teller: { ...t, [wat]: Math.min(MAX_TELLER, (t[wat] || 0) + 1) } }
 }
 
 export const verdien = (st, n) => ({ ...st, munten: Math.max(0, Math.min(MAX_MUNTEN, (st.munten || 0) + Math.max(0, Math.floor(n) || 0))) })

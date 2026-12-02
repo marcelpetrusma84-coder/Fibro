@@ -170,6 +170,14 @@ function speelSlag(a, uit, soort, t, vol) {
 
 // ── De deuntjes ── (bpm = tellen per minuut; stap = stappen per tel)
 export const DEUNTJES = {
+    // Geomon: een wilde geomon! Snel en spannend in E mineur, zelf geschreven (2 dec 2026). Speelt tijdens een ontmoeting
+    // en een gevecht (geomonwidget.js), niet als titelmuziek.
+    geomon: { bpm: 152, stemmen: [
+        { klank: 'pulse', vol: 0.2, stap: 2, noten: 'E5 . E5 G5 B5 . A5 G5 | F#5 . D5 . E5 . . . | E5 . E5 G5 B5 . D6 B5 | C6 . B5 A5 B5 . . . | A5 . C6 . B5 . G5 . | F#5 . A5 . G5 . E5 . | D5 E5 F#5 G5 A5 . F#5 . | E5 . B4 . E5 . . .' },
+        { klank: 'arp', vol: 0.1, stap: 2, noten: 'E4 G4 B4 G4 E4 G4 B4 G4 D4 F#4 A4 F#4 D4 F#4 A4 F#4 | E4 G4 B4 G4 E4 G4 B4 G4 C4 E4 G4 E4 B3 D#4 F#4 D#4 | A3 C4 E4 C4 G3 B3 D4 B3 D4 F#4 A4 F#4 C4 E4 G4 E4 | B3 D4 F#4 D4 B3 D#4 F#4 D#4 E4 G4 B4 G4 E4 . . .' },
+        { klank: 'zaagbas', vol: 0.22, stap: 2, noten: 'E2 . E2 E3 E2 . E2 E3 | D2 . D2 D3 D2 . D3 . | E2 . E2 E3 E2 . E2 E3 | C2 . C2 C3 B1 . B2 . | A1 . A1 A2 G1 . G2 . | D2 . D2 D3 C2 . C3 . | B1 . B1 B2 B1 . B2 . | E2 . B1 . E2 . . .' },
+        { slag: true, vol: 0.2, stap: 2, noten: 'k h s h k k s h | k h s h k s s s' }
+    ] },
     // Tic-Tac-Toe: vrolijk op een houten marimba
     botkaaseiren: { bpm: 118, stemmen: [
         { klank: 'marimba', vol: 0.32, stap: 2, noten: 'C5 . E5 G5 E5 . C5 . | A4 C5 F5 . C5 . A4 . | G4 B4 D5 G5 F5 D5 B4 G4 | C5 . E5 . C5 . . . | E5 F5 G5 . A5 G5 E5 . | F5 E5 D5 . E5 D5 C5 . | D5 E5 F5 D5 G5 . F5 E5 | D5 C5 B4 D5 C5 . . .' },

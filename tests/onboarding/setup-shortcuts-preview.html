@@ -2,7 +2,7 @@
 <html lang="nl"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>TEST · Setup shortcuts</title><link rel="stylesheet" href="../../setup-shortcuts.css?v=3"><style>body{max-width:480px;margin:25px auto;padding:12px;background:#1a0a2e;color:#f3e8ff;font:14px system-ui,sans-serif}h1{font-size:18px;color:#ffe080}#test-metrics{padding:12px;border:1px solid #ffe080;font:12px monospace;white-space:pre-wrap}</style></head>
 <body><h1>TEST · Setup shortcuts</h1><p>Simulated folder access and intercepted downloads. No operating-system files are written and no permission picker opens.</p><p id="test-case"></p><pre id="test-metrics"></pre><div id="fixture"></div>
 <script type="module">
-import { startSetupSnelkoppelingen } from '../../setup-shortcuts.js?v=4'
+import { startSetupSnelkoppelingen } from '../../setup-shortcuts.js?v=7'
 const scenario = new URLSearchParams(location.search).get('case') || 'download'
 const metrics = { picker:0, downloads:0, writes:0, saved:0, requests:0, queries:0 }
 const render = () => { document.getElementById('test-metrics').textContent = JSON.stringify(metrics, null, 2) }

@@ -1,3 +1,6 @@
+// v180 (2 dec 2026): Blackjack-lounge en speltijd-vertalingen samengevoegd.
+// v179 (2 dec 2026): taal-en.js?v=179 (speltijd-widget op Home, speltijdwidget.js).
+// v178 (2 dec 2026): taal-en.js?v=178 (gemiste spel-uitnodiging en speltijd afspreken, spelafspraak.js).
 // v170 (30 nov 2026): taal-en.js?v=170 (screenshotprivacyverzoek; geen technische blokkade).
 // v169 (30 nov 2026): taal-en.js?v=169 (chatvervaging met het oogicoon).
 // v166 (27 nov 2026): taal-en.js?v=166 (casino-widget: knop 🎰 Video Poker).
@@ -179,7 +182,7 @@
   if (html && html.hasAttribute('data-taal')) html.setAttribute('lang', 'en')
   try {
     var hier = (document.currentScript && document.currentScript.src) || location.href
-    document.write('<script src="' + new URL('taal-en.js?v=178', hier).href + '"><\/script>')
+    document.write('<script src="' + new URL('taal-en.js?v=180', hier).href + '"><\/script>')
   } catch (e) {}
 
   function vertaal(el) {

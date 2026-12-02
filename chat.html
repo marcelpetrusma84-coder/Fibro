@@ -15,7 +15,7 @@
 <script src="huisregel.js?v=2"></script>
 <script src="foutmelder.js?v=4"></script>
 <script src="balk-vast.js?v=1"></script>
-<script src="taal.js?v=178"></script>
+<script src="taal.js?v=180"></script>
 <script src="appslot.js?v=3"></script>
 <script src="verbinding.js?v=3"></script>
 <script src="controller.js?v=2"></script>
@@ -460,7 +460,7 @@ window.veiligeUrl = function(v){
 
 <script src="beltoon.js?v=11"></script>
 <script type="module">
-  import { koppelSpelIcoonFallback } from './spelicoon.js?v=29'
+  import { koppelSpelIcoonFallback } from './spelicoon.js?v=30'
   koppelSpelIcoonFallback()
 </script>
 <script type="module">
@@ -499,6 +499,8 @@ window.veiligeUrl = function(v){
   import { initP2pFoto, stuurFotoP2P, isVriendOnline, sluitAlleP2pVerbindingen } from './p2pfoto.js?v=149'
   import { initBellen, belOp, weigerooproep, accepteerOproep, hangOp, toggleMic, zetMic, toggleCamera, schakelVideo, isVideoActiefLokaal, getMediaStatus, hervatGeluid, activeerMicrofoon, bouwFilterKnop, zetGesprekInfo } from './bellen.js?v=166'
   import { isBelregel, isGemist, belregelTekst } from './belregel.js?v=152'
+  import { leesSpelKaart, isSpelKaart, spelKaartKort, maakGemistKaart, maakAfspraakKaart, werkAfspraakBij, startKaartKlok } from './spelafspraak.js?v=2' // 2 dec 2026: gemiste uitnodiging, speltijd afspreken
+  import { verseUitnodiging, afspraakNu, UITNODIGING_VERS_MS } from './speltijdwidget.js?v=1' // 2 dec 2026: Nu spelen op de afgesproken tijd
   import { maakStickerkeuze } from './stickerkeuze.js?v=245'
   import { isCode as isEigenCode, zoekEigenSticker, zoekVriendSticker, vriendStickerSleutel, fxCode, leesFx, stickerPakket, bewaarVriendSticker, zoekWeg } from './eigenstickers.js?v=162'
   import { zoekSticker } from './stickervellen.js?v=244'
@@ -507,12 +509,12 @@ window.veiligeUrl = function(v){
   import * as Schaak from './schaak.js?v=95'
   import { maakSpelMenu } from './spelmenu.js?v=2' // 11 nov 2026: hamburgermenu rechtsboven in elk spel (pauze, geluid, microfoon, camera, menu, verlaten)
   import { startSpelBerichtInChat } from './spelbericht.js?v=2'
-  import { STUDIO_SPELLEN, studioSpel, spelBestand as studioBestand, spelIcoon as studioIcoon } from './studio-spellen.js?v=23' // 25 nov 2026: spellen uit Stekky Studio
-  import { kanMetVriend } from './samenspelen.js?v=19' // 26 nov 2026: uitdaging na een uitnodiging met een spel
-  import { kanSpelMeesturen } from './uitnodigen.js?v=18' // 26 nov 2026: welke spellen ook tegen de computer kunnen (spel.html)
+  import { STUDIO_SPELLEN, studioSpel, spelBestand as studioBestand, spelIcoon as studioIcoon } from './studio-spellen.js?v=24' // 25 nov 2026: spellen uit Stekky Studio
+  import { kanMetVriend } from './samenspelen.js?v=20' // 26 nov 2026: uitdaging na een uitnodiging met een spel
+  import { kanSpelMeesturen } from './uitnodigen.js?v=19' // 26 nov 2026: welke spellen ook tegen de computer kunnen (spel.html)
   import { molKnop } from './mollenmeppen.js?v=2' // 26 nov 2026: Mollen meppen op het wachtscherm, tot je vriend er is
   import { isCasinoSpel, wachtspelKnoppen } from './wachtspellen.js?v=9' // 28 nov 2026: bij Black Jack en Poker een gokje terwijl je wacht
-  import { gameAan, mijnDownloads } from './store.js?v=64' // 11 nov 2026: spellen uit de Store // 11 nov 2026: berichten van andere vrienden linksboven in het spel
+  import { gameAan, mijnDownloads } from './store.js?v=65' // 11 nov 2026: spellen uit de Store // 11 nov 2026: berichten van andere vrienden linksboven in het spel
   import * as Bordgeluid from './bordgeluid.js?v=203'
   import { initReacties, startLangIndrukken, tekenReacties } from './reacties.js?v=181'
   import { geefAntwoordOp, wisAntwoordOp } from './reply.js?v=144'
@@ -538,7 +540,7 @@ window.veiligeUrl = function(v){
   // wacht het spel er even op.
   let titelModule = null
   const laadTitelscherm = () => titelModule ? Promise.resolve(titelModule)
-    : laadModule('./titelscherm.js?v=39').then(m => (titelModule = m))
+    : laadModule('./titelscherm.js?v=40').then(m => (titelModule = m))
   const laadRustig = f => ('requestIdleCallback' in window ? requestIdleCallback(f, { timeout: 4000 }) : setTimeout(f, 2500))
   laadRustig(() => laadTitelscherm().catch(() => {}))
   pasBlokstijlToe()
@@ -896,6 +898,17 @@ window.veiligeUrl = function(v){
         if (vers && u.id === directVriend && geselecteerdeVriend?.id === directVriend && kanMetVriend(String(u.spel)))
           setTimeout(() => window.startSpel(String(u.spel)), 400)
       } catch (e) {}
+    }
+    // 2 dec 2026: 🎮 Nu spelen op de speltijd-widget (Home): chat.html?vriend=<id>&speelNu=<spel>. Alleen als er nu echt
+    // een afgesproken speltijd met deze vriend voor dit spel is; de parameter gaat meteen weg (niet opnieuw bij herladen).
+    const speelNu = urlParams.get('speelNu')
+    if (speelNu) {
+      try { const u = new URL(location.href); u.searchParams.delete('speelNu'); history.replaceState(history.state, '', u) } catch (e) {}
+      if (directVriend && geselecteerdeVriend?.id === directVriend && kanMetVriend(speelNu)) {
+        afspraakNu(supabase, huidigeUser.id, directVriend, speelNu)
+          .then(a => { if (a && geselecteerdeVriend?.id === directVriend) setTimeout(() => speelOfDoeMee(speelNu), 400) })
+          .catch(e => console.warn('[speltijd]', e))
+      }
     }
     const spelVriend = urlParams.get('spelVriend')
     const spelType   = urlParams.get('spelType')
@@ -1638,6 +1651,31 @@ console.timeLog('[chat] berichten', 'opgehaald')
     return T('🎮 Spel-uitnodiging: {icoon} {naam}', { icoon: info.icon, naam: info.naam })
   }
 
+  // 2 dec 2026: wat een spelkaart nodig heeft (spelafspraak.js): de vriend, het spel, en een uitnodiging kunnen sturen
+  function spelKaartCtx(tijd) {
+    return {
+      supabase, tijd, ik: huidigeUser.id,
+      vriend: { id: geselecteerdeVriend.id, naam: geselecteerdeVriend.naam || spelVriendUsername(geselecteerdeVriend.id) },
+      spelInfo: spel => {
+        let info = null
+        try { if (Object.prototype.hasOwnProperty.call(SPEL_INFO, spel)) info = SPEL_INFO[spel] } catch (e) {}
+        return info || { icon: '🎲', naam: T('een spel') }
+      },
+      startSpel: spel => speelOfDoeMee(spel),
+    }
+  }
+  // 2 dec 2026: nodigde je vriend je net uit voor dit spel (de laatste 3 minuten)? Dan doe je mee in zijn spel, anders
+  // nodig je zelf uit. Zo starten jullie niet allebei tegelijk een eigen spel (kaarten in de chat, speelNu van Home).
+  async function speelOfDoeMee(spel) {
+    const vriend = geselecteerdeVriend?.id
+    try {
+      const u = vriend && await verseUitnodiging(supabase, huidigeUser.id, vriend, spel, Date.now() - UITNODIGING_VERS_MS)
+      if (u) return window.speelMee(spel, u.sessie, vriend)
+    } catch (e) { console.warn('[spelafspraak]', e) }
+    return window.startSpel(spel)
+  }
+  try { startKaartKlok(document.getElementById('messages')) } catch (e) {}
+
   // v128: metGeluid alleen bij een nieuw binnenkomend bericht, niet bij het laden van oude berichten
   async function voegBerichtToe(bericht, metGeluid = false) {
     document.getElementById('zegHoi')?.remove() // v258: er is een bericht, dus geen lege chat meer
@@ -1675,7 +1713,7 @@ console.timeLog('[chat] berichten', 'opgehaald')
       } else {
         content = isMijn ? T('[eigen bericht]') : T('[versleuteld bericht — tik op het beginscherm op Sleutel terugzetten]')
       }
-    } else if (typeof content === 'string' && content !== 'verwijderd:' && content !== 'buzz:' && !content.startsWith('spelinvite:') && !isBelregel(content)) {
+    } else if (typeof content === 'string' && content !== 'verwijderd:' && content !== 'buzz:' && !content.startsWith('spelinvite:') && !isBelregel(content) && !isSpelKaart(content)) {
       onversleuteld = true
       waarschuwing = T('\u26A0\uFE0F niet versleuteld')
     }
@@ -1689,6 +1727,9 @@ console.timeLog('[chat] berichten', 'opgehaald')
 
     // Speluitnodiging: toon het spel in plaats van de code erachter
     if (typeof content === 'string' && content.startsWith('spelinvite:')) content = spelInviteTekst(content)
+    // 2 dec 2026: kaart voor een gemiste uitnodiging of een speltijd (spelafspraak.js)
+    const spelKaart = !isVerwijderd ? leesSpelKaart(bericht.content) : null
+    if (spelKaart) content = spelKaartKort(bericht.content)
     // v152: belregel ('oproep:...'): een regel in het midden, zoals 'Gemiste oproep'
     const isBel = !isVerwijderd && isBelregel(content)
     const belGemist = isBel && !isMijn && isGemist(content)
@@ -1713,6 +1754,18 @@ console.timeLog('[chat] berichten', 'opgehaald')
     if (isVerwijderd) row.dataset.verwijderd = '1'
     if (bericht.antwoord_op) row.dataset.aop = bericht.antwoord_op
     if (!isMijn && !isVerwijderd) { row.dataset.mtekst = String(tekstVanBericht).slice(0, 500); row.dataset.meldbaar = '1' }
+
+    if (spelKaart) {
+      // 2 dec 2026: een kaart in het midden (geen msg-row, net als een belregel)
+      row.className = 'spelkaart-bericht' + (isMijn ? ' out' : '')
+      delete row.dataset.meldbaar
+      const ctx = spelKaartCtx(tijd)
+      if (spelKaart.soort === 'gemist') { row.appendChild(maakGemistKaart(spelKaart, isMijn, ctx)); container.appendChild(row); return }
+      row.appendChild(maakAfspraakKaart(spelKaart, ctx))
+      container.appendChild(row)
+      werkAfspraakBij(spelKaart.id, container).catch(e => console.warn('[spelafspraak]', e))
+      return
+    }
 
     if (isBel) {
       // Geen msg-row: dan sluit het volgende bericht niet aan (avatar blijft) en komt er geen foto bij

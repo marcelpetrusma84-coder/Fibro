@@ -76,3 +76,17 @@ const w = W.lijstWidget('geomon')
 assert.ok(w); assert.equal(w.persoonlijk, true); assert.equal(w.teken, 'tekenGeomonWidget')
 assert.match(readFileSync(new URL('../../geomonwidget.js', import.meta.url), 'utf8'), /export function tekenGeomonWidget\(c, \{/)
 console.log('test-geomon: regels en widget kloppen')
+
+// de teller (v7): gevangen en verslagen, alleen omhoog, en blijft bewaard
+{
+  let st = G.legeStand()
+  assert.deepEqual(st.teller, { gevangen: 0, verslagen: 0 })
+  st = G.tel(G.tel(G.tel(st, 'gevangen'), 'verslagen'), 'verslagen')
+  assert.deepEqual(st.teller, { gevangen: 1, verslagen: 2 })
+  assert.equal(G.tel(st, 'iets'), st, 'onbekend: niets')
+  assert.deepEqual(G.leesStand(JSON.stringify(st)).teller, { gevangen: 1, verslagen: 2 })
+  assert.deepEqual(G.leesStand(JSON.stringify({ ...st, teller: { gevangen: -4, verslagen: 'x' } })).teller, { gevangen: 0, verslagen: 0 })
+  assert.deepEqual(G.leesStand(JSON.stringify({ geomon: [] })).teller, { gevangen: 0, verslagen: 0 }, 'oude standen zonder teller')
+  console.log('test-geomon: teller goed')
+}
+

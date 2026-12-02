@@ -124,3 +124,4 @@ proef379 | 65 | Gilded Age Black Jack: onthoud zonder inzet, mobiele replay, uit
 proef380 | 35 | Gilded Age Black Jack: handgebaren op mobiel en pc, beurt bij 20 en eindscores 21 en 22
 proef381 | 35 | Geomon: vegen tussen je geomon, wisselen in een gevecht, de volgende erin als je geomon uitgeput is, Engels
 proef382 | 30 | Geomon: verdedigen en opladen (⚡), de levensbalk van Koningsjacht, Engels
+proef383 | 35 | Geomon: types en immuniteit, schildbalk, rustige zetten, teller en scorebord, Engels

@@ -1,4 +1,4 @@
-// geomonwidget.js (v10, 2 dec 2026, Marcel) - de widget 🥚 Geomon op Home: je geomon woont hier.
+// geomonwidget.js (v11, 2 dec 2026, Marcel) - de widget 🥚 Geomon op Home: je geomon woont hier.
 //
 // In gewone woorden:
 //   - Nog geen geomon? Dan kies je één van drie eieren; daar komt je eerste geomon uit.
@@ -26,12 +26,17 @@
 //   - 🛡️ Verdedigen (2 dec 2026, Marcel): je gaat eerst, er komt maar de helft van de schade door en je laadt op (⚡,
 //     hoogstens 3). Je volgende aanval die raakt is per ⚡ 25% sterker. De levensbalken zijn die van Koningsjacht
 //     (levensbalk.js): groen met een schadestreep die even blijft staan.
+//   - Meer uit Koningsjacht (2 dec 2026, Marcel): de blauwe schildbalk (hoeveel je schild opvangt), types met
+//     immuniteit (geomongevecht.js: 🌾 💧 🌲, "Super effectief!"), duidelijke meldingen, 🐢 rustige zetten (bewaard op dit
+//     toestel), de stoere geluiden van Koningsjacht (koningsjacht-geluid.js), een teller 🏆 hoeveel je ving en versloeg
+//     (geomon.js, tel) en een scorebord met je vrienden (spelscores.js, spel 'geomon': per gevangen of verslagen
+//     geomon een "gewonnen" potje, met het niveau 'gevangen' of 'verslagen').
 //   - Testmodus (binnen "lopen"): open Home met ?geomontest=1 (uit: ?geomontest=0); dan staat er een knop 🚶 +100 m.
 // Hij beweegt met een eenvoudige animatie (ademen en wiebelen); met honger, vies of verdrietig beweegt hij trager.
 // Alles staat op dit toestel (geomon.js); persoonlijk, dus alleen op je eigen Home.
-import * as G from './geomon.js?v=6'
-import * as V from './geomongevecht.js?v=4'
-import { maakLevensbalk } from './levensbalk.js?v=1'
+import * as G from './geomon.js?v=7'
+import * as V from './geomongevecht.js?v=5'
+import { maakLevensbalk, maakSchildbalk } from './levensbalk.js?v=2'
 import { laadKaart, gebiedOp, BRON } from './geomongebied.js?v=2'
 import { maakTeller, startRadar } from './geomonradar.js?v=1'
 import { laadWinkels, dichtbij, dichtbijKerkhof } from './geomonwinkels.js?v=2'
@@ -127,7 +132,7 @@ function zetStijl() {
 .gmw-lv{position:absolute;right:8px;top:40px;z-index:3;padding:2px 7px;border-radius:9px;background:#000a;color:#fde68a;font-size:11px;font-weight:800}
 .gmg{display:flex;flex-direction:column;gap:6px;text-align:left}
 .gmg-balk{position:relative;padding:6px 9px 8px;border-radius:12px;background:#ffffff12}
-.gmg-kop{font-weight:800;font-size:13px;margin-bottom:4px;padding-right:58px}
+.gmg-kop{font-weight:800;font-size:13px;margin-bottom:4px;padding-right:96px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 .gmg-lading{position:absolute;right:9px;top:5px;font-size:13px;letter-spacing:1px;white-space:nowrap}
 .gmg-lading i{font-style:normal;opacity:.22;filter:grayscale(1)}
 .gmg-lading i.aan{opacity:1;filter:none;text-shadow:0 0 6px #fde047}
@@ -136,6 +141,16 @@ function zetStijl() {
 .gmg-mijn.opgeladen:not(.op){filter:drop-shadow(0 0 6px #fde047) drop-shadow(0 0 12px #facc15)}
 .gmg-mijn.verdedigt:not(.op){filter:drop-shadow(0 0 6px #7dd3fc) drop-shadow(0 0 14px #38bdf8)}
 .gmg-zweef.blauw{color:#7dd3fc}
+.gmg-immuun{position:absolute;right:9px;top:6px;display:flex;gap:4px;align-items:center;font-size:10px;font-weight:700;opacity:.85}
+.gmg-immuun b{display:grid;place-items:center;width:20px;height:20px;border-radius:50%;background:#071116;box-shadow:inset 0 0 0 1px #7dd3fc88;font-size:12px}
+.gmg-knop[data-icoon]::before{content:attr(data-icoon) " "}
+.gmg-knop[data-effect=super]::after{content:" \\2B06\\FE0F";font-size:11px}
+.gmg-knop[data-effect=zwak]::after{content:" \\2B07\\FE0F";font-size:11px}
+.gmg-knop[data-effect=immuun]{opacity:.55}
+.gmg-knop[data-effect=immuun]::after{content:" \\1F6AB";font-size:11px}
+.gmg-rustig{position:absolute;left:6px;top:6px;z-index:5;width:34px;height:34px;border:0;border-radius:50%;background:#0008;color:#fff;font-size:17px;cursor:pointer;opacity:.6}
+.gmg-rustig[aria-pressed=true]{opacity:1;box-shadow:0 0 0 2px #fde68a}
+.gmw-teller{position:absolute;left:8px;top:44px;z-index:3;padding:2px 8px;border:0;border-radius:9px;background:#000a;color:#fde68a;font:inherit;font-size:11px;font-weight:800;cursor:pointer;font-variant-numeric:tabular-nums}
 .gmg-zweef.geel{color:#fde047}
 .gmg-arena{display:block;height:190px;margin:0}
 .gmg-wild{position:absolute;right:5%;top:5%;height:50%;transform-origin:50% 100%;animation:gmw-adem 1.8s ease-in-out infinite}
@@ -234,7 +249,7 @@ function zetStijl() {
   document.head.append(s)
 }
 
-export function tekenGeomonWidget(c, { uid = '', T = globalThis.T || vul, storage = globalThis.localStorage, nu = () => Date.now() } = {}) {
+export function tekenGeomonWidget(c, { uid = '', T = globalThis.T || vul, storage = globalThis.localStorage, nu = () => Date.now(), supabase = null } = {}) {
   zetStijl()
   const tt = (s, w) => { try { return T(s, w) } catch (e) { return vul(s, w) } }
   const isEn = () => { try { return localStorage.getItem('fibro_taal') === 'en' } catch (e) { return false } }
@@ -300,6 +315,44 @@ export function tekenGeomonWidget(c, { uid = '', T = globalThis.T || vul, storag
   const klank = (naam, ...a) => { laadGeluid().then(m => { try { m?.kaartGeluid?.[naam]?.(...a) } catch (e) {} }) }
   const trilNu = p => { laadGeluid().then(m => { try { m?.tril?.(p) } catch (e) {} }) }
   const wacht = ms => new Promise(r => setTimeout(r, ms))
+  // De stoere geluiden van Koningsjacht (zwaard, schild, immuun...). Pas geladen in het eerste gevecht.
+  let kjGeluid = null
+  const epic = (naam, ...a) => { (kjGeluid ||= import('./koningsjacht-geluid.js?v=4').catch(() => null)).then(m => { try { m?.speel?.(naam, ...a) } catch (e) {} }) }
+  // 🐢 Rustige zetten (zoals "Slow moves" in Koningsjacht): alles in een gevecht gaat langzamer. Bewaard op dit toestel.
+  const RUSTIG = 'fibro_geomon_rustig'
+  const rustig = () => { try { return storage?.getItem(RUSTIG) === 'aan' } catch (e) { return false } }
+  const zetRustig = aan => { try { aan ? storage?.setItem(RUSTIG, 'aan') : storage?.removeItem(RUSTIG) } catch (e) {} }
+  const typeNaam = t => t ? (isEn() ? t.naamEn : tt(t.naam)) : ''
+  const typeTekst = soort => { const t = V.TYPES[V.TYPE_VAN[soort]]; return t ? ' ' + t.icoon : '' }
+  // Het scorebord met je vrienden (spelscores.js): elke vangst en elk gewonnen gevecht telt
+  let scores = null
+  const scoreDienst = async () => {
+    if (!supabase) return null
+    if (!scores) scores = import('./spelscores.js?v=1').then(m => m.maakSpelScoreService({ supabase, spel: 'geomon', soort: 'winst', storage })).catch(() => null)
+    return scores
+  }
+  const tellerTotaal = () => (st.teller?.gevangen || 0) + (st.teller?.verslagen || 0)
+  const tellerTekst = () => tt('{g} gevangen · {v} verslagen', { g: st.teller?.gevangen || 0, v: st.teller?.verslagen || 0 })
+  let scorebord = null
+  async function openScorebord() {
+    const d = await scoreDienst()
+    if (!d) { const v = doos.querySelector('.gmw-veld'); if (v) zweef(v, '\u{1F3C6}'); return }
+    if (!scorebord) {
+      const { maakNeonScorebord } = await import('./neon-raiders-scoreboard.js?v=7')
+      const NIVEAU = { gevangen: tt('Gevangen'), verslagen: tt('Verslagen') }
+      const dienst = { ...d, loadBoards: async () => {
+        const b = await d.loadBoards()
+        return { ...b, personal: (b.personal || []).map(r => ({ ...r, regel: NIVEAU[r.niveau] || '' })).sort((x, y) => (x.niveau === 'gevangen' ? -1 : 1) - (y.niveau === 'gevangen' ? -1 : 1)) }
+      } }
+      scorebord = maakNeonScorebord({ host: document.body, service: dienst, T: tt, title: 'Geomon scores', brand: 'GEOMON', stijl: 'groen',
+        formatScore: n => String(Math.max(0, Math.floor(Number(n) || 0))) + ' \u{1F3C6}',
+        formatDetail: r => r.perNiveau ? (NIVEAU[r.niveau] || '') : tt('gevangen en verslagen'),
+        kolommen: { personal: [tt('Jouw geomon'), tt('Gevangen en verslagen')], friends: [tt('Vrienden top 10'), tt('Wie ving en versloeg de meeste?')] },
+        zonderRecord: true, statusOnline: tt('Elke gevangen of verslagen geomon telt. De meeste bovenaan.') })
+    }
+    scorebord.open()
+  }
+  const bewaarScore = (niveau, gewonnen) => { scoreDienst().then(d => { try { d?.bewaar({ score: gewonnen ? 1 : 0, gewonnen, niveau }) } catch (e) {} }) }
   const anim = (e, k) => { e.classList.remove(k); void e.offsetWidth; e.classList.add(k) }
 
   // ---- muziek en overgang (2 dec 2026) ----
@@ -401,17 +454,33 @@ export function tekenGeomonWidget(c, { uid = '', T = globalThis.T || vul, storag
     const doos2 = el('div', 'gmg')
     const balk = (wie, naam, level) => {
       const b = el('div', 'gmg-balk ' + wie); b.dataset.wie = wie
-      const kop = el('div', 'gmg-kop'); kop.textContent = naam + ' · Lv ' + level
+      const kop = el('div', 'gmg-kop'); kop.textContent = naam + ' · Lv ' + level + typeTekst(gv[wie].soort)
       const lb = maakLevensbalk({ vulKlasse: 'gmg-hpvul', tekstKlasse: 'gmg-getal' })
       b.append(kop, lb.el)
-      if (wie === 'mijn') { const l = el('div', 'gmg-lading'); l.dataset.lading = '0'; b.append(l); return { b, kop, lb, lading: l } }
-      return { b, kop, lb }
+      if (wie === 'mijn') {
+        const l = el('div', 'gmg-lading'); l.dataset.lading = '0'
+        const sb = maakSchildbalk({ label: tt('Jouw schild') }); sb.el.classList.add('gmg-schild'); sb.zet(0, 1, '\u{1F6E1}\uFE0F')
+        b.append(l, sb.el)
+        return { b, kop, lb, lading: l, sb }
+      }
+      const im = el('div', 'gmg-immuun'); b.append(im)
+      return { b, kop, lb, im }
     }
     const bw = balk('wild', naamW, gv.wild.level), bm = balk('mijn', naamM, gv.mijn.level)
+    const wt = V.TYPES[V.TYPE_VAN[s.id]]                 // net als de wachters in Koningsjacht: waar hij immuun voor is
+    if (wt) {
+      const ic = el('b'); ic.textContent = wt.icoon; ic.setAttribute('role', 'img'); ic.setAttribute('aria-label', typeNaam(wt))
+      const sp = el('span'); sp.textContent = tt('Immuun voor')
+      bw.im.append(sp, ic); bw.im.title = tt('{naam} is immuun voor {type}', { naam: naamW, type: typeNaam(wt) })
+    }
     const arena = el('div', 'gmo-veld gmg-arena'); arena.dataset.gebied = GEBIED_ICOON[waar] ? waar : 'onbekend'
     const imgW = el('img', 'gmg-wild wild'); imgW.src = s.wild || s.plaatje; imgW.alt = naamW; imgW.draggable = false
     const imgM = el('img', 'gmg-mijn'); imgM.draggable = false
-    arena.append(imgW, imgM, el('div', 'gmo-scan'))
+    const rustigB = knopEl('gmg-rustig', '\u{1F422}', 'rustig')         // 🐢 rustige zetten, zoals "Slow moves" in Koningsjacht
+    const zetRustigKnop = () => { rustigB.setAttribute('aria-pressed', String(rustig())); rustigB.title = tt(rustig() ? 'Rustige zetten: aan' : 'Rustige zetten: uit') }
+    rustigB.onclick = () => { zetRustig(!rustig()); zetRustigKnop() }
+    zetRustigKnop()
+    arena.append(imgW, imgM, el('div', 'gmo-scan'), rustigB)
     const tekst = el('div', 'gmg-tekst')
     const aanv = el('div', 'gmg-aanvallen')
     let aanvKnoppen = [], bezig = false
@@ -434,12 +503,19 @@ export function tekenGeomonWidget(c, { uid = '', T = globalThis.T || vul, storag
     const zetMijn = g => {                               // toon deze geomon als jouw vechter
       ik = g; ms = G.soort(g.soort); zwak = zwakVan(g); naamM = g.naam || soortNaam(ms)
       imgM.src = ms.plaatje; imgM.alt = naamM; imgM.classList.toggle('zwak', zwak); imgM.classList.remove('op')
-      bm.kop.textContent = naamM + ' · Lv ' + (g.level || 1)
+      bm.kop.textContent = naamM + ' · Lv ' + (g.level || 1) + typeTekst(g.soort)
       laag.dataset.mijn = g.id
       aanvKnoppen = (V.AANVALLEN_VAN[g.soort] || V.AANVALLEN_VAN.kikker).map(id => {
         const a = V.AANVALLEN[id]
         const b = knopEl('gmg-knop', aanvalNaam(id)); b.dataset.aanval = id; b.disabled = bezig
         b.title = a.kracht ? tt('Kracht {k}, raakt {r}%', { k: a.kracht, r: Math.round(a.raak * 100) }) : tt(a.effect === 'genezen' ? 'Geneest jezelf' : 'Verzwakt de ander')
+        const t = V.TYPES[a.type]
+        if (t) {                                           // het type van de aanval, en hoe goed hij werkt tegen deze wilde
+          b.dataset.icoon = t.icoon
+          const f = V.typeFactor(a.type, s.id)
+          if (f !== 1) b.dataset.effect = f === 0 ? 'immuun' : f > 1 ? 'super' : 'zwak'
+          b.title += ' · ' + typeNaam(t) + (f === 0 ? ' · ' + tt('{naam} is immuun', { naam: naamW }) : f > 1 ? ' · ' + tt('Super effectief!') : f < 1 ? ' · ' + tt('Niet zo effectief') : '')
+        }
         b.onclick = () => speel({ soort: 'aanval', id })
         return b
       })
@@ -487,11 +563,11 @@ export function tekenGeomonWidget(c, { uid = '', T = globalThis.T || vul, storag
     }
     async function wisselAnim(g, v) {
       klank('pop')
-      anim(imgM, 'gmg-eruit'); await wacht(330)
+      anim(imgM, 'gmg-eruit'); await w(330)
       zetMijn(g); getoond.mijn = v.leven; zetBalken()
       imgM.classList.remove('gmg-eruit'); anim(imgM, 'gmg-erin')
       tekst.textContent = tt('Ga ervoor, {naam}!', { naam: naamM })
-      await wacht(600)
+      await w(600)
     }
     async function stuurIn(g) {
       zetKnoppen(false)
@@ -502,6 +578,8 @@ export function tekenGeomonWidget(c, { uid = '', T = globalThis.T || vul, storag
       vraag(); zetKnoppen(true)
     }
 
+    const w = ms => wacht(rustig() ? Math.round(ms * 1.8) : ms)
+    const leegSchild = () => bm.sb.zet(0, 1, '\u{1F6E1}\uFE0F')
     zetMijn(ik); zetBalken(); zetLading(); vraag(); zetKnoppen(true)
 
     async function speel(keuze) {
@@ -519,47 +597,60 @@ export function tekenGeomonWidget(c, { uid = '', T = globalThis.T || vul, storag
         const ikImg = g.wie === 'mijn' ? imgM : imgW, doelImg = g.wie === 'mijn' ? imgW : imgM
         const wieNaam = g.wie === 'mijn' ? naamM : naamW, doelNaam = g.wie === 'mijn' ? naamW : naamM
         if (g.wissel) { await wisselAnim(wisselNaar, keuze.vechter); continue }
-        if (g.vlucht) { tekst.textContent = tt('Je vlucht weg.'); await wacht(500); continue }
+        if (g.vlucht) { tekst.textContent = tt('Je vlucht weg.'); await w(500); continue }
         if (g.verdedig) {
           tekst.textContent = tt('{naam} verdedigt en laadt op!', { naam: naamM })
-          imgM.classList.add('verdedigt'); zweefGetal('mijn', '\u{1F6E1}\uFE0F', 'blauw'); klank('pop')
+          imgM.classList.add('verdedigt'); zweefGetal('mijn', '\u{1F6E1}\uFE0F', 'blauw'); epic('schild')
+          bm.sb.zet(1, 2, '\u{1F6E1}\uFE0F ' + tt('de helft'))
           gv = { ...gv, mijn: { ...gv.mijn, lading: g.lading } }; zetLading()
-          await wacht(650)
+          await w(650)
           continue
         }
         if (g.vang) {
-          tekst.textContent = tt('Vangen...'); anim(imgW, 'schud'); klank('tik'); await wacht(650)
-          if (!g.gelukt) { tekst.textContent = tt('Ontsnapt!'); klank('nee'); await wacht(650) }
+          tekst.textContent = tt('Vangen...'); anim(imgW, 'schud'); klank('tik'); await w(650)
+          if (!g.gelukt) { tekst.textContent = tt('Ontsnapt!'); klank('nee'); await w(650) }
           continue
         }
         tekst.textContent = g.opgeladen
           ? tt('{naam} gebruikt {aanval}, opgeladen!', { naam: wieNaam, aanval: aanvalNaam(g.aanval) }) + ' ' + '⚡'.repeat(g.opgeladen)
           : tt('{naam} gebruikt {aanval}!', { naam: wieNaam, aanval: aanvalNaam(g.aanval) })
-        anim(ikImg, 'val-' + g.wie); klank(g.opgeladen ? 'speciaal' : 'tik')
+        anim(ikImg, 'val-' + g.wie); if (g.wie === 'wild' && V.AANVALLEN[g.aanval]?.kracht) epic('vijandSlaat', 0.7); else klank(g.opgeladen ? 'speciaal' : 'tik')
         if (g.opgeladen && g.wie === 'mijn') { gv = { ...gv, mijn: { ...gv.mijn, lading: 0 } }; zetLading() }
-        await wacht(450)
-        if (!g.raak) { zweefGetal(doel, tt('Mis!')); klank('nee') }
+        await w(450)
+        if (!g.raak) { zweefGetal(doel, tt('Mis!')); tekst.textContent = tt('{naam} mist!', { naam: wieNaam }); klank('nee') }
+        else if (g.effectief === 'immuun') {
+          zweefGetal(doel, '\u{1F6AB}'); epic('immuun')
+          tekst.textContent = tt('{naam} is immuun voor {type}! Het doet niets.', { naam: doelNaam, type: typeNaam(V.TYPES[V.AANVALLEN[g.aanval]?.type]) })
+        }
         else if (g.schade) {
           getoond[doel] -= g.schade; anim(doelImg, 'geraakt'); zweefGetal(doel, '-' + g.schade, g.opgeladen ? 'geel' : ''); zetBalken(); trilNu(g.opgeladen ? 60 : 30)
-          if (g.geblokt) { zweefGetal(doel, '\u{1F6E1}\uFE0F', 'blauw'); tekst.textContent = tt('Het schild van {naam} vangt de helft op!', { naam: doelNaam }); klank('pop') }
-          else klank('leg', 1)
+          const regels = []
+          if (g.effectief === 'super') regels.push(tt('Super effectief!'))
+          else if (g.effectief === 'zwak') regels.push(tt('Niet zo effectief...'))
+          if (g.geblokt) {
+            zweefGetal(doel, '\u{1F6E1}\uFE0F', 'blauw'); epic('afweren')
+            if (doel === 'mijn') bm.sb.zet(g.opgevangen, g.opgevangen + g.schade, '\u{1F6E1}\uFE0F ' + tt('{n} opgevangen', { n: g.opgevangen }))
+            regels.push(tt('Het schild van {naam} vangt {n} op, nog {schade} schade.', { naam: doelNaam, n: g.opgevangen, schade: g.schade }))
+          } else epic(g.opgeladen ? 'dubbel' : 'zwaard', g.effectief === 'super' ? 1.4 : 1)
+          if (regels.length) tekst.textContent += '\n' + regels.join(' ')
         }
-        else if (g.genezen) { getoond[g.wie] += g.genezen; zweefGetal(g.wie, '+' + g.genezen, 'groen'); zetBalken(); klank('pop') }
+        else if (g.genezen) { getoond[g.wie] += g.genezen; zweefGetal(g.wie, '+' + g.genezen, 'groen'); zetBalken(); epic('genezen'); tekst.textContent += '\n' + tt('{naam} krijgt {n} leven terug.', { naam: wieNaam, n: g.genezen }) }
         else if (g.effect === 'aanval-omlaag') { zweefGetal(doel, '⬇'); tekst.textContent = tt('De aanval van {naam} gaat omlaag!', { naam: doelNaam }); klank('straf') }
         else if (g.effect === 'verdediging-omlaag') { zweefGetal(doel, '⬇'); tekst.textContent = tt('De verdediging van {naam} gaat omlaag!', { naam: doelNaam }); klank('straf') }
         else if (g.effect === 'niets') tekst.textContent = tt('Dat werkt niet meer.')
         else if (g.effect === 'op') tekst.textContent = tt('{naam} kan niet meer genezen.', { naam: wieNaam })
-        await wacht(650)
+        await w(650)
       }
       gv = r.gv
-      imgM.classList.remove('verdedigt')
+      if (r.gebeurd.some(g => g.verdedig)) await w(350)   // even laten zien wat het schild opving
+      imgM.classList.remove('verdedigt'); leegSchild()
       getoond.wild = gv.wild.leven; getoond.mijn = gv.mijn.leven; zetBalken(); zetLading()
       if (gv.klaar === 'verloren') {
         deel.set(ik.id, gv.mijn); uitgeput.add(ik.id)
         if (kandidaten().length) {
           imgM.classList.add('op'); klank('straf')
           tekst.textContent = tt('{naam} is uitgeput! Wie stuur je erin?', { naam: naamM })
-          await wacht(500)
+          await w(500)
           kiesLijst(true)
           return
         }
@@ -586,15 +677,18 @@ export function tekenGeomonWidget(c, { uid = '', T = globalThis.T || vul, storag
         st = res.st
         if (res.omhoog) { const g = st.geomon.find(x => x.id === id); omhoog.push('⬆️ ' + tt('{naam} is nu level {n}!', { naam: g.naam || soortNaam(G.soort(g.soort)), n: g.level })) }
       }
-      if (klaar === 'gevangen') st = G.vang(st, s.id, nu(), Math.random, { level: gv.wild.level, leven: V.levenProcent(gv.wild) })
+      if (klaar === 'gevangen') { st = G.vang(st, s.id, nu(), Math.random, { level: gv.wild.level, leven: V.levenProcent(gv.wild) }); st = G.tel(st, 'gevangen'); bewaarScore('gevangen', true) }
+      if (klaar === 'gewonnen') { st = G.tel(st, 'verslagen'); bewaarScore('verslagen', true) }
+      if (klaar === 'verloren') bewaarScore('verslagen', false)
       const munten = klaar === 'gewonnen' ? G.MUNTEN.winnen(gv.wild.level) : klaar === 'gevangen' ? G.MUNTEN.vangen : 0
       st = G.verdien(st, munten)
       bewaar()
       laag.dataset.uitslag = klaar
       const regels = []
-      if (klaar === 'gewonnen') { regels.push(tt('{naam} is verslagen en loopt weg.', { naam: naamW })); imgW.classList.add('weg'); klank('win') }
-      else if (klaar === 'verloren') { regels.push(tt('{naam} is uitgeput. Laat hem uitrusten in zijn verblijf.', { naam: naamM })); imgM.classList.add('op'); klank('straf') }
-      else if (klaar === 'gevangen') { regels.push(tt('Gevangen! {naam} woont nu in je verblijf.', { naam: naamW })); klank('win') }
+      if (klaar === 'gewonnen') { regels.push(tt('{naam} is verslagen en loopt weg.', { naam: naamW })); imgW.classList.add('weg'); epic('verslagen') }
+      else if (klaar === 'verloren') { regels.push(tt('{naam} is uitgeput. Laat hem uitrusten in zijn verblijf.', { naam: naamM })); imgM.classList.add('op'); epic('verlies') }
+      else if (klaar === 'gevangen') { regels.push(tt('Gevangen! {naam} woont nu in je verblijf.', { naam: naamW })); epic('win') }
+      if (klaar === 'gewonnen' || klaar === 'gevangen') regels.push('\u{1F3C6} ' + tellerTekst())
       else regels.push(tt('Je bent gevlucht.'))
       if (xp) regels.push(tt('+{n} ervaring', { n: xp }) + (munten ? '  ·  ' + tt('+{n} munten', { n: munten }) : ''))
       if (omhoog.length) { regels.push(...omhoog); setTimeout(() => klank('speciaal'), 600) }
@@ -853,7 +947,9 @@ export function tekenGeomonWidget(c, { uid = '', T = globalThis.T || vul, storag
     stemEl = document.createElement('div'); stemEl.className = 'gmw-stem'
     const lv = document.createElement('div'); lv.className = 'gmw-lv'; lv.textContent = 'Lv ' + (g.level || 1)
     lv.title = tt('{xp} van {nodig} ervaring naar level {n}', { xp: g.xp || 0, nodig: G.xpNodig(g.level || 1), n: (g.level || 1) + 1 })
-    veld.append(sprong, stemEl, lv)
+    const teller = knop('gmw-teller', '\u{1F3C6} ' + tellerTotaal(), () => openScorebord()); teller.dataset.knop = 'teller'
+    teller.title = tellerTekst(); teller.setAttribute('aria-label', tt('Scorebord') + ': ' + tellerTekst())
+    veld.append(sprong, stemEl, lv, teller)
     if (veegKant) { sprong.classList.add(veegKant > 0 ? 'van-rechts' : 'van-links'); veegKant = 0 }
     const uren = G.urenTotOverlijden(g, nu())
     if (uren !== null) {

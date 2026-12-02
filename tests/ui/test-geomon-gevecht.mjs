@@ -186,4 +186,29 @@ assert.deepEqual([oud.geomon[0].level, oud.geomon[0].xp, oud.geomon[0].leven], [
   // vechters van nu hebben een lege lading
   assert.equal(V.vechter('haan', 3).lading, 0)
 }
+// types (v5): water wint van veld, veld van bos; immuun voor je eigen type; de computer kiest geen aanval die niets doet
+{
+  assert.equal(V.typeFactor('water', 'haan'), V.SUPER); assert.equal(V.typeFactor('veld', 'kikker'), V.NIET_ZO)
+  assert.equal(V.typeFactor('veld', 'beer'), V.SUPER); assert.equal(V.typeFactor('bos', 'haan'), V.NIET_ZO); assert.equal(V.typeFactor('water', 'beer'), 1)
+  assert.equal(V.typeFactor('water', 'kikker'), 0, 'immuun voor je eigen type'); assert.equal(V.typeFactor(undefined, 'kikker'), 1)
+  for (const id of Object.values(V.AANVALLEN_VAN).map(x => x[1])) assert.ok(V.TYPES[V.AANVALLEN[id].type], id + ' heeft een type')
+  // immuun: geen schade, en de lading blijft
+  let gv = V.nieuwGevecht({ soort: 'kikker', level: 5 }, { soort: 'kikker', level: 5 })
+  gv = { ...gv, mijn: { ...gv.mijn, lading: 2 } }
+  const r = V.speelBeurt(gv, { soort: 'aanval', id: 'waterstraal' }, () => 0.5)
+  const mijn = r.gebeurd.find(g => g.wie === 'mijn')
+  assert.equal(mijn.effectief, 'immuun'); assert.equal(mijn.schade, 0); assert.equal(r.gv.wild.leven, r.gv.wild.max); assert.equal(r.gv.mijn.lading, 2)
+  // super effectief: meer schade dan dezelfde aanval zonder type-voordeel
+  const tegenHaan = V.speelBeurt(V.nieuwGevecht({ soort: 'kikker', level: 5 }, { soort: 'haan', level: 5 }), { soort: 'aanval', id: 'waterstraal' }, () => 0.5)
+  assert.equal(tegenHaan.gebeurd.find(g => g.wie === 'mijn').effectief, 'super')
+  const a = V.vechter('kikker', 5), h = V.vechter('haan', 5)
+  assert.ok(V.schade(a, h, 55, () => 1, 'water') > V.schade(a, h, 55, () => 1), 'super effectief doet meer')
+  // de wilde kikker gebruikt geen waterstraal tegen jouw kikker
+  for (let i = 0; i < 50; i++) assert.notEqual(V.computerKeuze(gv, 'wild', zaad(i + 1)), 'waterstraal')
+  // verdedigen: g.opgevangen + g.schade = de klap zonder schild
+  const b = V.nieuwGevecht({ soort: 'beer', level: 5 }, { soort: 'haan', level: 5 })
+  const k = V.speelBeurt(b, { soort: 'verdedig' }, () => 0.5).gebeurd[1]
+  const vol = V.speelBeurt(b, { soort: 'aanval', id: 'brullen' }, () => 0.5).gebeurd.find(g => g.wie === 'wild').schade
+  assert.equal(k.opgevangen + k.schade, vol, 'opgevangen ' + k.opgevangen + ' + ' + k.schade + ' = ' + vol)
+}
 console.log('test-geomon-gevecht: ' + JSON.stringify(uitslag) + ', gemiddeld ' + gem.toFixed(1) + ' beurten')

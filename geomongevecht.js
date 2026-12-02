@@ -1,4 +1,4 @@
-// geomongevecht.js (v4, 2 dec 2026, Marcel) - de regels van een gevecht tussen twee geomon (beurt om beurt).
+// geomongevecht.js (v5, 2 dec 2026, Marcel) - de regels van een gevecht tussen twee geomon (beurt om beurt).
 //
 // In gewone woorden:
 //   - Genezen kan maar 2 keer per gevecht.
@@ -8,6 +8,11 @@
 //   - Vangen lukt beter als de wilde verzwakt is (van 20% bij vol leven tot 90% bijna op). Mislukt het, dan valt hij aan.
 //   - Wilde geomon op 0: verslagen, hij loopt weg en jij krijgt ervaring. Jouw geomon op 0: uitgeput (geen dood).
 //   - Een hongerige, vieze of verdrietige geomon doet 15% minder schade (verzorgen loont).
+// v5 (2 dec 2026, Marcel): types, zoals de kleuren in Koningsjacht. Elke soort heeft een type (🌾 veld, 💧 water,
+//   🌲 bos) en zijn sterke aanval ook. Water wint van veld (het loopt onder), veld van bos; bos (de beer is al sterk) van niemand. Dan doet de sterke aanval
+//   20% meer schade ("super effectief"); andersom 15% minder. En net als een wachter in Koningsjacht is een geomon immuun
+//   voor zijn eigen type: die aanval doet niets. De gewone aanval heeft geen type. Bij verdedigen staat in g.opgevangen
+//   hoeveel het schild tegenhield.
 // v4 (2 dec 2026, Marcel): verdedigen. Kies je { soort: 'verdedig' }, dan ga je altijd eerst en komt deze beurt maar
 //   de helft van de schade door. En je laadt op (⚡, hoogstens 3 keer): je volgende aanval die raakt doet per lading 25%
 //   meer schade, daarna is de lading op. Wisselen maakt de lading leeg. De computer verdedigt (nog) niet.
@@ -31,14 +36,31 @@ const STANDAARD = { leven: 46, aanval: 11, verdediging: 10, snelheid: 10 }
 // De aanvallen: kracht (schade), raak (kans om te raken), effect
 export const AANVALLEN = {
   pikken: { naam: 'Pikken', naamEn: 'Peck', kracht: 40, raak: 0.95 },
-  vleugelslag: { naam: 'Vleugelslag', naamEn: 'Wing slap', kracht: 60, raak: 0.75 },
+  vleugelslag: { naam: 'Vleugelslag', naamEn: 'Wing slap', kracht: 60, raak: 0.75, type: 'veld' },
   kraaien: { naam: 'Kraaien', naamEn: 'Crow', kracht: 0, raak: 1, effect: 'verdediging-omlaag' },
   tongzweep: { naam: 'Tongzweep', naamEn: 'Tongue whip', kracht: 40, raak: 0.95 },
-  waterstraal: { naam: 'Waterstraal', naamEn: 'Water jet', kracht: 55, raak: 0.8 },
+  waterstraal: { naam: 'Waterstraal', naamEn: 'Water jet', kracht: 55, raak: 0.8, type: 'water' },
   bloemendans: { naam: 'Bloemendans', naamEn: 'Flower dance', kracht: 0, raak: 1, effect: 'genezen' },
   klauw: { naam: 'Klauw', naamEn: 'Claw', kracht: 45, raak: 0.9 },
-  berenknuffel: { naam: 'Berenknuffel', naamEn: 'Bear hug', kracht: 65, raak: 0.7 },
+  berenknuffel: { naam: 'Berenknuffel', naamEn: 'Bear hug', kracht: 65, raak: 0.7, type: 'bos' },
   brullen: { naam: 'Brullen', naamEn: 'Roar', kracht: 0, raak: 1, effect: 'aanval-omlaag' },
+}
+// Types: wie wint van wie (de sterke aanval van een soort heeft het type van die soort)
+export const TYPES = {
+  veld: { naam: 'Veld', naamEn: 'Field', icoon: '\u{1F33E}', sterkTegen: 'bos' },
+  water: { naam: 'Water', naamEn: 'Water', icoon: '\u{1F4A7}', sterkTegen: 'veld' },
+  bos: { naam: 'Bos', naamEn: 'Forest', icoon: '\u{1F332}', sterkTegen: null },
+}
+export const TYPE_VAN = { haan: 'veld', kikker: 'water', beer: 'bos' }
+export const SUPER = 1.2, NIET_ZO = 0.85
+// Hoe goed werkt een aanval van dit type tegen deze soort? 1 = gewoon, 0 = immuun.
+export function typeFactor(aanvalType, soort) {
+  const doel = TYPE_VAN[soort]
+  if (!aanvalType || !doel || !TYPES[aanvalType]) return 1
+  if (aanvalType === doel) return 0
+  if (TYPES[aanvalType].sterkTegen === doel) return SUPER
+  if (TYPES[doel].sterkTegen === aanvalType) return NIET_ZO
+  return 1
 }
 export const AANVALLEN_VAN = {
   haan: ['pikken', 'vleugelslag', 'kraaien'],
@@ -81,11 +103,13 @@ export function nieuwGevecht(mijn, wild) {
 
 export const vangKans = gv => perk(0.2 + 0.7 * (1 - gv.wild.leven / gv.wild.max), 0.2, 0.9)
 
-export function schade(aanvaller, verdediger, kracht, rnd = Math.random) {
+export function schade(aanvaller, verdediger, kracht, rnd = Math.random, type = null) {
   const a = aanvaller.aanval * TREDE[aanvaller.trede.aanval], d = verdediger.verdediging * TREDE[verdediger.trede.verdediging]
   const zorg = aanvaller.zwak ? 0.85 : 1
   const lading = 1 + LADING_EXTRA * (aanvaller.lading || 0), schild = verdediger.verdedigt ? VERDEDIG : 1
-  return Math.max(1, Math.round(kracht / 10 * (a / d) * SCHADE_FACTOR * (0.85 + 0.15 * rnd()) * zorg * lading * schild))
+  const tf = typeFactor(type, verdediger.soort)
+  if (tf === 0) return 0
+  return Math.max(1, Math.round(kracht / 10 * (a / d) * SCHADE_FACTOR * (0.85 + 0.15 * rnd()) * zorg * lading * schild * tf))
 }
 
 // Eén aanval uitvoeren. Geeft wat er gebeurde (voor het scherm) en verandert de vechters.
@@ -104,9 +128,16 @@ function doeAanval(wie, gv, id, rnd) {
     if (ander.trede[k] >= TREDE.length - 1) { g.effect = 'niets'; return g }
     ander.trede[k]++; g.effect = k + '-omlaag'; return g
   }
-  g.schade = Math.min(ander.leven, schade(ik, ander, a.kracht, rnd))
+  const tf = typeFactor(a.type, ander.soort)
+  if (tf === 0) { g.effectief = 'immuun'; g.schade = 0; return g }     // immuun: niets, en de lading blijft
+  if (tf > 1) g.effectief = 'super'; else if (tf < 1) g.effectief = 'zwak'
+  const r = rnd(), vast = () => r
+  g.schade = Math.min(ander.leven, schade(ik, ander, a.kracht, vast, a.type))
+  if (ander.verdedigt) {                             // de ander verdedigde: maar de helft kwam door
+    g.geblokt = true
+    g.opgevangen = Math.max(0, schade(ik, { ...ander, verdedigt: false }, a.kracht, vast, a.type) - g.schade)
+  }
   ander.leven -= g.schade
-  if (ander.verdedigt) g.geblokt = true             // de ander verdedigde: maar de helft kwam door
   if (ik.lading) { g.opgeladen = ik.lading; ik.lading = 0 }   // de lading is gebruikt
   return g
 }
@@ -114,7 +145,8 @@ function doeAanval(wie, gv, id, rnd) {
 // Wat doet de wilde geomon? Bijna op en kan genezen: meestal genezen. Anders vaak gewoon aanvallen.
 export function computerKeuze(gv, wie = 'wild', rnd = Math.random) {
   const ik = gv[wie], ander = gv[wie === 'mijn' ? 'wild' : 'mijn']
-  const [gewoon, sterk, speciaal] = ik.aanvallen
+  const [gewoon, sterkId, speciaal] = ik.aanvallen
+  const sterk = typeFactor(AANVALLEN[sterkId]?.type, ander.soort) === 0 ? gewoon : sterkId   // geen aanval waar de ander immuun voor is
   const s = AANVALLEN[speciaal]
   const r = rnd()
   if (s.effect === 'genezen') {

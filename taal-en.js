@@ -161,6 +161,7 @@ window.FIBRO_EN = {
   "Bij het aanmaken van je account vul je je eigen naam in. Dat wordt je weergavenaam: die blijft op je toestel en gaat alleen versleuteld naar je vrienden. In een pushmelding zet de telefoon van je vriend je naam er zelf bij; de server kent hem niet.": "When you create your account, you fill in your own name. That becomes your display name: it stays on your device and only goes to your friends, encrypted. In a push notification, your friend's phone adds your name itself; the server doesn't know it.",
   "🙂 Face ID of vingerafdruk": "🙂 Face ID or fingerprint",
   "\u{1F4AC} Berichten en \u{1F4DE} bellen: altijd aan": "\u{1F4AC} Messages and \u{1F4DE} calls: always on",
+  "\u{1F4DE} Op een iPhone gaat je telefoon niet over bij een oproep. Je krijgt een melding, net als bij een bericht.": "\u{1F4DE} On an iPhone your phone does not ring for a call. You get a notification, just like for a message.",
   "\u{1F7E2} Vriend komt online": "\u{1F7E2} Friend comes online",
   "\u26A1 Buzz": "\u26A1 Buzz",
   "\u{1F3AE} Uitdagingen voor een spel": "\u{1F3AE} Game challenges",

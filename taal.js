@@ -1,3 +1,4 @@
+// v184 (2 dec 2026): taal-en.js?v=184 (Pushmeldingen: op een iPhone gaat de telefoon niet over bij een oproep).
 // v183 (2 dec 2026): taal-en.js?v=183 (Geomon: schild, types, rustige zetten, teller, scorebord).
 // v182 (2 dec 2026): taal-en.js?v=182 (Geomon: verdedigen en opladen).
 // v180 (2 dec 2026): Blackjack-lounge en speltijd-vertalingen samengevoegd.
@@ -184,7 +185,7 @@
   if (html && html.hasAttribute('data-taal')) html.setAttribute('lang', 'en')
   try {
     var hier = (document.currentScript && document.currentScript.src) || location.href
-    document.write('<script src="' + new URL('taal-en.js?v=183', hier).href + '"><\/script>')
+    document.write('<script src="' + new URL('taal-en.js?v=184', hier).href + '"><\/script>')
   } catch (e) {}
 
   function vertaal(el) {

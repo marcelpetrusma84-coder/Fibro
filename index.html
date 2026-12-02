@@ -15,7 +15,7 @@
 <script src="huisregel.js?v=2"></script>
 <script src="foutmelder.js?v=4"></script>
 <script src="balk-vast.js?v=1"></script>
-<script src="taal.js?v=183"></script>
+<script src="taal.js?v=184"></script>
 <script src="appslot.js?v=3"></script>
 <script src="apk.js?v=3"></script>
 <script src="verbinding.js?v=3"></script>
@@ -344,6 +344,7 @@ import { pasBlokstijlToe } from './blokstijl.js?v=95'
 import { startVolgorde, bewaarVolgorde } from './volgorde.js?v=95'
 import { startHeartbeat } from './heartbeat.js?v=118'
 import { meldToestel } from './toestel.js?v=1'
+import { soortToestel } from './toestel.js?v=1' // 2 dec 2026: iPhone-uitleg bij Pushmeldingen
 import { zetStandaardWidgets } from './standaardwidgets.js?v=2' // v267: nieuw account = meteen widgets op Home
 import { homeDefs, lijstWidget, tekenLijstWidget, magZien } from './widgets.js?v=26' // 27 nov 2026: widgets uit één lijst (scorebord, casino, ...)
 import * as GB from './gastenboekstijl.js?v=2'
@@ -364,7 +365,7 @@ import { koppelSpelIcoonFallback } from './spelicoon.js?v=34'
 koppelSpelIcoonFallback()
 import { openSpelMetTitel } from './titelscherm.js?v=44' // v252: titelscherm met muziek meteen bij je tik
 import { maakStartKaart } from './startkaart.js?v=1' // 26 nov 2026: de kaart 'Speel met een vriend' voor wie nog niet samen speelde
-import { PUSH_SOORTEN, pushAan, haalPushKeuzes, wisselPush, uitlegPush } from './pushmeldingen.js?v=7' // v266
+import { PUSH_SOORTEN, pushAan, haalPushKeuzes, wisselPush, uitlegPush } from './pushmeldingen.js?v=8' // v266
 pasBlokstijlToe()
 
 // ── Waarschuw als de private key op dit apparaat ontbreekt ──
@@ -2736,7 +2737,7 @@ window.openMenu = function() {
     b.id = 'menuAppSlot'
     b.textContent = T('\u{1F512} App-slot') + ': ' + window.FibroSlot.stand()
   }
-  // v266: een eigen kopje Pushmeldingen: zelf kiezen welke je krijgt (standaard alles aan, zie pushmeldingen.js).
+  // v266: een eigen kopje Pushmeldingen: zelf kiezen welke je krijgt (standaard aan, behalve online en likes, zie pushmeldingen.js).
   // Berichten en bellen kun je niet uitzetten: dan werkt Fibro niet.
   g = groep(T('Pushmeldingen'), 'menuKopPush', T('Kies welke meldingen je krijgt'))
   {
@@ -2744,6 +2745,14 @@ window.openMenu = function() {
     vast.textContent = T('\u{1F4AC} Berichten en \u{1F4DE} bellen: altijd aan')
     vast.style.cssText = 'padding:6px 12px 4px;font-size:13px;color:var(--text);opacity:0.65'
     g.appendChild(vast)
+    // 2 dec 2026: op een iPhone gaat de telefoon niet over bij een oproep (web push kent geen beltoon): zeg dat eerlijk
+    if (soortToestel(navigator, false) === 'iphone') {
+      const ios = document.createElement('div')
+      ios.id = 'menuPushIphone'
+      ios.textContent = T('\u{1F4DE} Op een iPhone gaat je telefoon niet over bij een oproep. Je krijgt een melding, net als bij een bericht.')
+      ios.style.cssText = 'padding:0 12px 6px;font-size:13px;color:var(--text);opacity:0.65'
+      g.appendChild(ios)
+    }
     const knoppen = {}
     let bezig = false
     for (const soort of PUSH_SOORTEN) {

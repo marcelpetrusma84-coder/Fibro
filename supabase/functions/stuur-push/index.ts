@@ -58,6 +58,9 @@
 //    ("🕒 Bram wil Draughts spelen: vandaag om 20:00"); bevestigd -> 'spel-afgesproken' naar allebei.
 //  - { afspraak_nu } (elke minuut, speltijd_meldingen): 'spel-nu' naar allebei ("🎮 Het is tijd voor Draughts met Bram!").
 //    Alles komt uit de rij zelf; elke stap hoogstens een melding (push_log). Een tik opent de chat met de ander.
+// rustiger (2 dec 2026): 'online' en 'like' staan standaard UIT (STANDAARD_UIT; zelf aan te zetten in ☰ > Pushmeldingen).
+// Likes zijn gebundeld: hoogstens een melding per 10 minuten per eigenaar, met het aantal van het laatste uur
+// ("❤️ Tijn en 3 anderen reageerden op je profiel"), en een nieuwe vervangt de vorige (tag 'like').
 import { createClient } from "npm:@supabase/supabase-js@2";
 import webpush from "npm:web-push@3.6.7"; // vaste versie: een nieuwere geeft geen 'default' (boot error 10 nov 2026)
 
@@ -161,7 +164,13 @@ const LIKE_EMOJI = new Set(["❤️", "😂", "🔥", "😍", "😮", "👏"]);
 const LIKE_WAT: Record<string, { nl: string; en: string }> = {
   foto: { nl: "foto", en: "photo" }, muziek: { nl: "nummer", en: "song" }, video: { nl: "video", en: "video" },
 };
-const LIKE_RUST_MS = 10 * 60 * 1000;
+const LIKE_RUST_MS = 10 * 60 * 1000; // 2 dec 2026: hoogstens een likemelding per 10 minuten per eigenaar (wie er ook liket)
+const LIKE_BUNDEL_MS = 60 * 60 * 1000; // en die telt iedereen die het laatste uur reageerde: "Tijn en 3 anderen"
+// 2 dec 2026: de gebundelde tekst (niet in TEKSTEN: dan zou een app hem als type kunnen sturen)
+const LIKE_MEER: Record<string, { een: string; meer: string }> = {
+  nl: { een: "{emoji} {naam} en nog iemand reageerden op je profiel", meer: "{emoji} {naam} en {aantal} anderen reageerden op je profiel" },
+  en: { een: "{emoji} {naam} and 1 other reacted to your profile", meer: "{emoji} {naam} and {aantal} others reacted to your profile" },
+};
 // v257: de spellen (zelfde namen als in de chat, SPEL_INFO)
 const SPELNAMEN: Record<string, { nl: string; en: string }> = {
   botkaaseiren: { nl: "Tic-Tac-Toe", en: "Tic-Tac-Toe" }, vieroprij: { nl: "Four in a Row", en: "Four in a Row" },
@@ -219,6 +228,14 @@ const PUSH_GROEP: Record<string, string> = {
   "spel-tijd": "spel", "spel-afgesproken": "spel", "spel-nu": "spel", "vriend-nieuw": "vriend", vriendverzoek: "vriend",
   gastenboek: "gastenboek", like: "like", online: "online",
 };
+// 2 dec 2026: "online" en "like" staan standaard UIT (ze zijn leuk, maar wie er te veel krijgt zet alles uit).
+// Geen rij in chat_instellingen = deze lijst. Met een rij telt wat erin staat (sql/push-standaard.sql zette deze twee
+// er een keer bij voor iedereen; zelf aanzetten in ☰ > Pushmeldingen haalt ze eruit). Zelfde lijst als pushmeldingen.js.
+const STANDAARD_UIT = ["like", "online"];
+function uitLijst(rij: { push_uit?: unknown } | null | undefined): string[] {
+  if (!rij) return STANDAARD_UIT;
+  return Array.isArray(rij.push_uit) ? rij.push_uit : [];
+}
 // Heeft de ontvanger deze soort uitgezet? Lukt het opzoeken niet (kolom bestaat nog niet), dan gewoon sturen.
 async function staatUit(supabase: any, ontvanger: string, soort: string): Promise<boolean> {
   const groep = PUSH_GROEP[soort];
@@ -226,7 +243,7 @@ async function staatUit(supabase: any, ontvanger: string, soort: string): Promis
   try {
     const { data, error } = await supabase.from("chat_instellingen").select("push_uit").eq("gebruiker_id", ontvanger).maybeSingle();
     if (error) { console.error("push_uit:", error.code || error); return false; }
-    return Array.isArray(data && data.push_uit) && data.push_uit.includes(groep);
+    return uitLijst(data).includes(groep);
   } catch (e) { console.error("push_uit:", e); return false; }
 }
 
@@ -290,13 +307,12 @@ async function meldOnline(supabase: any, vriend: string) {
   const { data: terug, error: f2 } = await supabase.from("friendships").select("user_id").in("user_id", ids).eq("friend_id", vriend).eq("status", "accepted");
   if (f2) throw f2;
   const wederzijds = new Set((terug || []).map((r: { user_id: string }) => r.user_id));
-  // Wie heeft 'online' uitgezet? Standaard (geen rij) staat hij aan. (Bestaat de kolom nog niet, dan niemand.)
+  // Wie heeft 'online' aangezet? 2 dec 2026: standaard (geen rij) staat hij UIT (STANDAARD_UIT). (Bestaat de kolom nog niet, dan niemand.)
   const vrienden = ids.filter((id) => wederzijds.has(id));
   const { data: keuzes, error: f3 } = await supabase.from("chat_instellingen").select("gebruiker_id, push_uit").in("gebruiker_id", vrienden);
   if (f3) { console.error("chat_instellingen:", f3.code || f3); return antwoord({ ok: true, verstuurd: 0, reden: "geen schakelaar" }); }
-  const uitIds = new Set((keuzes || []).filter((r: { push_uit?: string[] }) => Array.isArray(r.push_uit) && r.push_uit.includes("online"))
-    .map((r: { gebruiker_id: string }) => r.gebruiker_id));
-  const aanIds = vrienden.filter((id) => !uitIds.has(id));
+  const aanIds = (keuzes || []).filter((r: { gebruiker_id: string; push_uit?: unknown }) => vrienden.includes(r.gebruiker_id) && !uitLijst(r).includes("online"))
+    .map((r: { gebruiker_id: string }) => r.gebruiker_id);
   if (!aanIds.length) return antwoord({ ok: true, verstuurd: 0, reden: "niemand wil het" });
   let { data: kandidaten, error: f4 } = await supabase.from("profiles")
     .select("id, taal, online_status, laatst_gezien, geblokkeerd").in("id", aanIds);
@@ -574,13 +590,17 @@ Deno.serve(async (req) => {
       if (!Object.hasOwn(LIKE_WAT, l.soort) || !LIKE_EMOJI.has(l.emoji)) return antwoord({ ok: false, reden: "ongeldige like" }, 400);
       const tijd = new Date(l.created_at).getTime();
       if (Date.now() - tijd > BERICHT_VERS_MS) return antwoord({ ok: false, reden: "te oud" });
-      const { data: eerder, error: fe } = await supabase.from("profiel_likes").select("id")
-        .eq("eigenaar", l.eigenaar).eq("liker", l.liker).neq("id", l.id)
-        .gte("created_at", new Date(tijd - LIKE_RUST_MS).toISOString()).lte("created_at", l.created_at).limit(1);
-      if (fe) throw fe;
-      if (eerder && eerder.length) return antwoord({ ok: true, verstuurd: 0, reden: "net al gemeld" });
+      // 2 dec 2026: gebundeld. Eerst het slot van deze like, dan hoogstens een likemelding per 10 minuten per eigenaar.
       if (!(await pakSlot(supabase, l.id))) return antwoord({ ok: true, verstuurd: 0, reden: "al verstuurd" });
-      return await stuurVriendMelding(supabase, l.liker, l.eigenaar, "like", null, { emoji: l.emoji, soort: l.soort });
+      if (!(await pakSlot(supabase, await slotId("like-rust:" + l.eigenaar + ":" + Math.floor(tijd / LIKE_RUST_MS))))) {
+        return antwoord({ ok: true, verstuurd: 0, reden: "net al gemeld" });
+      }
+      // Wie reageerde er het laatste uur nog meer? (alleen het aantal gaat mee, geen namen)
+      const { data: recent, error: fe } = await supabase.from("profiel_likes").select("liker")
+        .eq("eigenaar", l.eigenaar).gte("created_at", new Date(tijd - LIKE_BUNDEL_MS).toISOString()).lte("created_at", l.created_at);
+      if (fe) throw fe;
+      const anderen = new Set((recent || []).map((r: { liker: string }) => r.liker).filter((x: string) => x !== l.liker)).size;
+      return await stuurVriendMelding(supabase, l.liker, l.eigenaar, "like", null, { emoji: l.emoji, soort: l.soort, anderen });
     }
 
     // v266: iemand kwam online (trigger op profiles)
@@ -762,7 +782,7 @@ async function meldGroepSpel(supabase: any, req: Request, v: any) {
 // Een melding van afzender aan een vriend (bericht, buzz, oproep, gemist). Alleen naar een vriend, niet als de
 // afzender geblokkeerd is; tekst in de taal van de ontvanger.
 async function stuurVriendMelding(supabase: any, afzender: string, receiver_id: string, type: unknown,
-  uitn: { spel: string; van: string; sessie: string } | null = null, like: { emoji: string; soort: string } | null = null,
+  uitn: { spel: string; van: string; sessie: string } | null = null, like: { emoji: string; soort: string; anderen?: number } | null = null,
   berichtId?: string, speltijd?: string) {
   {
     if (afzender === receiver_id) return antwoord({ ok: false, reden: "niet naar jezelf" }, 400);
@@ -815,7 +835,8 @@ async function stuurVriendMelding(supabase: any, afzender: string, receiver_id: 
 
     // 5. De tekst, in de taal van de ontvanger.
     const taal = ontvanger.taal === "en" ? "en" : "nl";
-    const tekst = TEKSTEN[soort][taal];
+    const anderen = soort === "like" && like && like.anderen ? like.anderen : 0; // 2 dec 2026: gebundelde likes
+    const tekst = anderen ? { title: TEKSTEN.like[taal].title, body: LIKE_MEER[taal][anderen === 1 ? "een" : "meer"] } : TEKSTEN[soort][taal];
     const naam = String(ik.username || IEMAND[taal]).slice(0, 40);
     const bellen = soort === "oproep" || soort === "oproep-video";
     const naamVanSpel = uitn && spelBekend(uitn.spel) ? spelNaam(uitn.spel, taal) : "";
@@ -828,7 +849,7 @@ async function stuurVriendMelding(supabase: any, afzender: string, receiver_id: 
       title: tekst.title,
       body: tekst.body.replace("{naam}", naam).replace("{spel}", naamVanSpel)
         .replace("{tijd}", speltijd ? speltijdTekst(speltijd, taal) : "")
-        .replace("{emoji}", like ? like.emoji : "").replace("{wat}", like && LIKE_WAT[like.soort] ? LIKE_WAT[like.soort][taal] : ""),
+        .replace("{aantal}", String(anderen)).replace("{emoji}", like ? like.emoji : "").replace("{wat}", like && LIKE_WAT[like.soort] ? LIKE_WAT[like.soort][taal] : ""),
       url: bellen
         ? "/Fibro/bellen.html?vriend=" + encodeURIComponent(afzender) + "&naam=" + encodeURIComponent(naam) +
           "&inkomend=1" + (soort === "oproep-video" ? "&video=1" : "")
@@ -845,7 +866,7 @@ async function stuurVriendMelding(supabase: any, afzender: string, receiver_id: 
     if (isAfspraak) melding.tag = "afspraak-" + afzender; // 2 dec 2026: een afspraak vervangt de uitnodiging niet
     if (soort === "vriend-nieuw") melding.tag = "vriend-" + afzender; // v258
     if (soort === "gastenboek") melding.tag = "gastenboek-" + afzender;
-    if (soort === "like") melding.tag = "like-" + afzender;
+    if (soort === "like") melding.tag = "like"; // 2 dec 2026: een nieuwe likemelding vervangt de vorige (gebundeld)
     const payload = JSON.stringify({ ...melding, ...chat });
     const opties = LEVENSDUUR[soort] ? { TTL: LEVENSDUUR[soort], urgency: bellen || soort === "spel" || soort === "spel-nu" ? "high" : "normal" } : undefined;
 

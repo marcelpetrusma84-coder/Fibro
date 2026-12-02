@@ -54,8 +54,11 @@ assert.deepEqual(M.PUSH_SOORTEN.map(s => s.id).sort(), [...SOORTEN].sort(), 'men
 new Function('window', en)(globalThis.window)
 const EN = globalThis.window.FIBRO_EN || {}
 for (const s of M.PUSH_SOORTEN) assert.ok(EN[s.tekst] && EN[s.tekst] !== s.tekst || s.id === 'buzz', 'Engelse vertaling voor ' + s.id)
-for (const zin of ['Pushmeldingen', '\u{1F4AC} Berichten en \u{1F4DE} bellen: altijd aan']) assert.ok(EN[zin], 'Engels: ' + zin)
-let rpc = [], toestemming = 'aan', rpcFout = null, rij = null, gevraagd = 0, serverUit = []
+for (const zin of ['Pushmeldingen', '\u{1F4AC} Berichten en \u{1F4DE} bellen: altijd aan',
+  '\u{1F4DE} Op een iPhone gaat je telefoon niet over bij een oproep. Je krijgt een melding, net als bij een bericht.']) assert.ok(EN[zin], 'Engels: ' + zin)
+// 2 dec 2026: op een iPhone eerlijk zeggen dat de telefoon niet overgaat
+assert.match(index, /if \(soortToestel\(navigator, false\) === 'iphone'\) \{\s*const ios = document\.createElement\('div'\)\s*ios\.id = 'menuPushIphone'/)
+let rpc = [], toestemming = 'aan', rpcFout = null, rij = null, gevraagd = 0, serverUit = ['like', 'online'] // nieuwe rij: de standaard (sql/push-standaard.sql)
 const supabase = {
   rpc: async (naam, args) => {
     rpc.push([naam, args]); if (rpcFout) return { data: null, error: rpcFout }
@@ -66,19 +69,22 @@ const supabase = {
 }
 globalThis.__toestemming = () => { gevraagd++; return Promise.resolve(toestemming) }
 
-for (const s of SOORTEN) assert.equal(M.pushAan(s), true, s + ' standaard aan')
-let u = await M.wisselPush(supabase, 'u1', 'online')
-assert.deepEqual(u, { aan: false, reden: 'ok' }, 'eerste tik zet hem uit')
-assert.deepEqual(rpc.at(-1), ['zet_push', { p_soort: 'online', p_aan: false }])
+// 2 dec 2026: online en like standaard uit, de rest standaard aan
+assert.deepEqual(M.STANDAARD_UIT, ['like', 'online'])
+for (const s of SOORTEN) assert.equal(M.pushAan(s), !['like', 'online'].includes(s), s + (['like', 'online'].includes(s) ? ' standaard uit' : ' standaard aan'))
+let u = await M.wisselPush(supabase, 'u1', 'buzz')
+assert.deepEqual(u, { aan: false, reden: 'ok' }, 'eerste tik zet buzz uit')
+assert.deepEqual(rpc.at(-1), ['zet_push', { p_soort: 'buzz', p_aan: false }])
 assert.equal(gevraagd, 0, 'uitzetten vraagt niets')
-assert.equal(M.pushAan('online'), false); assert.equal(M.pushAan('buzz'), true, 'de andere blijven aan')
-u = await M.wisselPush(supabase, 'u1', 'like')
-assert.equal(M.pushAan('like'), false); assert.equal(M.pushAan('online'), false, 'twee tegelijk uit')
+assert.equal(M.pushAan('buzz'), false); assert.equal(M.pushAan('spel'), true, 'de andere blijven aan')
+assert.equal(M.pushAan('online'), false, 'online blijft standaard uit na een andere keuze')
 u = await M.wisselPush(supabase, 'u1', 'online')
-assert.deepEqual(u, { aan: true, reden: 'ok' }, 'weer aanzetten')
+assert.deepEqual(u, { aan: true, reden: 'ok' }, 'online zelf aanzetten')
 assert.equal(gevraagd, 1, 'aanzetten vraagt toestemming voor meldingen')
 assert.deepEqual(rpc.at(-1), ['zet_push', { p_soort: 'online', p_aan: true }])
 assert.equal(M.pushAan('like'), false, 'like blijft uit')
+u = await M.wisselPush(supabase, 'u1', 'online')
+assert.deepEqual(u, { aan: false, reden: 'ok' }, 'en weer uit')
 
 u = await M.wisselPush(supabase, 'u1', 'bericht')
 assert.equal(u.reden, 'onbekend', 'berichten kun je niet uitzetten')
@@ -99,5 +105,15 @@ rij = { push_uit: ['buzz', 'onzin'] }
 assert.deepEqual(await M.haalPushKeuzes(supabase, 'u1'), ['buzz'], 'keuzes van een ander toestel overnemen (onzin eruit)')
 assert.equal(M.pushAan('buzz'), false); assert.equal(M.pushAan('like'), true)
 rij = null
-assert.deepEqual(await M.haalPushKeuzes(supabase, 'u1'), [], 'geen rij = alles aan')
+assert.deepEqual(await M.haalPushKeuzes(supabase, 'u1'), ['like', 'online'], 'geen rij = de standaard (online en like uit)')
+assert.equal(M.pushAan('buzz'), true); assert.equal(M.pushAan('like'), false)
+
+// 5. 2 dec 2026: sql/push-standaard.sql (online en like standaard uit, ook voor wie al een rij had, maar maar een keer)
+const std = lees('sql/push-standaard.sql')
+assert.match(std, /^begin;[\s\S]*^commit;/m, 'alles of niets')
+assert.match(std, /alter column push_uit set default '\{like,online\}'/, 'nieuwe rij: online en like uit')
+assert.match(std, /column_default[\s\S]*'\{\}'[\s\S]*update public\.chat_instellingen/, 'bestaande rijen maar een keer bijwerken (alleen zolang de oude standaard er nog staat)')
+assert.match(std, /values \(\(select auth\.uid\(\)\), case when coalesce\(p_aan, true\) then array_remove\(array\['like', 'online'\]::text\[\], p_soort\)/, 'zet_push: een nieuwe rij begint bij de standaard')
+// stuur-push en de app gebruiken dezelfde lijst
+assert.match(push, /const STANDAARD_UIT = \["like", "online"\];/)
 console.log('ok: kopje Pushmeldingen, zelf kiezen, en de trigger voor de online-melding')

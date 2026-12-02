@@ -4,8 +4,9 @@
 //    een tik opent de chat met de nieuwe vriend. Alleen als de uitnodiging net gebruikt is en jullie vrienden zijn.
 //  - 'gastenboek' { gastenboek_id }: "<naam> schreef in je gastenboek". Niet je eigen gastenboek, niet als dezelfde
 //    vriend de laatste 10 minuten al schreef, en elke rij maar een keer.
-//  - 'like' { like_id } (4 nov): "<emoji> <naam> reageerde op je foto/nummer/video", dezelfde vriend hoogstens een per
-//    10 minuten bij dezelfde eigenaar, alleen een geldige emoji en soort, alleen tussen vrienden.
+//  - 'like' { like_id } (4 nov): "<emoji> <naam> reageerde op je foto/nummer/video", alleen een geldige emoji en soort,
+//    alleen tussen vrienden. 2 dec 2026: standaard UIT (geen rij in chat_instellingen = uit), en gebundeld: hoogstens een
+//    per 10 minuten per eigenaar, met het aantal van het laatste uur ("Tijn en 3 anderen"), tag 'like'.
 // Een app kan deze meldingen niet zelf sturen (receiver_id + type): dan 400. proef233 (spellen) blijft ook slagen.
 // node proef235.mjs [supabase/functions/stuur-push/index.ts] [map met node_modules]
 import fs from 'node:fs'
@@ -41,6 +42,8 @@ const DB = {
              { id: G, username: 'Gerrit', taal: 'nl', geblokkeerd: true }, { id: C, username: 'Cor', taal: 'nl', geblokkeerd: false }],
   push_subscriptions: [{ id: 's1', user_id: B, subscription: { endpoint: 'b1' } }, { id: 's3', user_id: A, subscription: { endpoint: 'a1' } }],
   messages: [], push_log: [], invite_tokens: [], guestbook_entries: [], profiel_likes: [],
+  // 2 dec 2026: Marcel en Bram zetten likes zelf aan (standaard uit)
+  chat_instellingen: [{ gebruiker_id: A, push_uit: [] }, { gebruiker_id: B, push_uit: [] }],
 }
 let verzonden = []
 function tabel(naam) {
@@ -138,18 +141,41 @@ id = like(1, A, B, 'foto', '❤️')
 r = await vraag({ like_id: id })
 const p9 = verzonden[0] && verzonden[0][1]
 check('like: melding naar de eigenaar, met emoji en wat', r.status === 200 && verzonden.length === 1 && verzonden[0][0] === 'a1' && p9.body === '❤️ Bram reageerde op je foto'
-  && p9.url === '/Fibro/index.html' && p9.tag === 'like-' + B && p9.type === 'like', [r, p9])
+  && p9.url === '/Fibro/index.html' && p9.tag === 'like' && p9.type === 'like', [r, p9])
 verzonden = []; r = await vraag({ like_id: id })
 check('like: elke like maar een keer', verzonden.length === 0 && r.data.reden === 'al verstuurd', r)
 verzonden = []; r = await vraag({ like_id: like(2, A, B, 'video', '🔥') })
-check('like: dezelfde vriend binnen 10 minuten nog een like: geen nieuwe melding', verzonden.length === 0 && r.data.reden === 'net al gemeld', r)
+check('like: binnen 10 minuten nog een like: geen nieuwe melding', verzonden.length === 0 && r.data.reden === 'net al gemeld', r)
 verzonden = []; await vraag({ like_id: like(3, B, A, 'muziek', '😂') })
 check('like: Engels, nummer', verzonden[0] && verzonden[0][1].body === '😂 Marcel reacted to your song', verzonden)
 verzonden = []
-const r10 = [await vraag({ like_id: like(4, A, C, 'foto', '❤️') }), await vraag({ like_id: like(5, B, A, 'foto', '💩') }), await vraag({ like_id: like(6, B, A, 'sticker', '❤️') }),
+const r10 = [await vraag({ like_id: like(4, C, A, 'foto', '❤️') }), await vraag({ like_id: like(5, B, A, 'foto', '💩') }), await vraag({ like_id: like(6, B, A, 'sticker', '❤️') }),
              await vraag({ like_id: like(7, A, B, 'foto', '❤️', oud()) }), await vraag({ like_id: U(299) }), await vraag({ receiver_id: B, type: 'like' }, 'pas-a')]
 check('like: geen vrienden, rare emoji of soort, oud, onbekend, of vanuit de app: niets', verzonden.length === 0 &&
   r10[0].status === 403 && r10[1].status === 400 && r10[2].status === 400 && r10[3].data.reden === 'te oud' && r10[4].status === 404 && r10[5].status === 400, r10.map(x => [x.status, x.data.reden]))
+
+// 10. 2 dec 2026: gebundeld. Een kwartier later reageert Cor ook (vriend van Marcel): "Cor en nog iemand"
+const later = (min) => new Date(Date.now() + min * 60 * 1000).toISOString()
+const echtNu = Date.now
+DB.friendships.push({ user_id: C, friend_id: A, status: 'accepted' }, { user_id: A, friend_id: C, status: 'accepted' })
+Date.now = () => echtNu() + 15 * 60 * 1000
+verzonden = []; r = await vraag({ like_id: like(8, A, C, 'foto', '😍', later(0)) })
+const p10 = verzonden[0] && verzonden[0][1]
+check('like gebundeld: "Cor en nog iemand reageerden op je profiel", tag like', p10 && p10.body === '😍 Cor en nog iemand reageerden op je profiel' && p10.tag === 'like', [r, p10])
+Date.now = () => echtNu() + 30 * 60 * 1000
+DB.profiel_likes.push({ id: U(209), eigenaar: A, liker: G, soort: 'foto', item: 'abc9', emoji: '❤️', created_at: later(-1) })
+verzonden = []; r = await vraag({ like_id: like(10, A, B, 'foto', '👏', later(0)) })
+check('like gebundeld: "Bram en 2 anderen" (iedereen van het laatste uur, zonder namen)', verzonden[0] && verzonden[0][1].body === '👏 Bram en 2 anderen reageerden op je profiel', [r, verzonden])
+// 11. standaard uit: Bram heeft geen rij meer (nooit iets gekozen) -> geen likemelding
+DB.chat_instellingen = [{ gebruiker_id: A, push_uit: [] }]
+Date.now = () => echtNu() + 45 * 60 * 1000
+verzonden = []; r = await vraag({ like_id: like(11, B, A, 'foto', '❤️', later(0)) })
+check('like: niets gekozen = standaard uit', verzonden.length === 0 && r.data.reden === 'uitgezet', r)
+DB.chat_instellingen = [{ gebruiker_id: B, push_uit: ['like'] }]
+Date.now = () => echtNu() + 60 * 60 * 1000
+verzonden = []; r = await vraag({ like_id: like(12, B, A, 'video', '❤️', later(0)) })
+check('like: zelf uitgezet = geen melding', verzonden.length === 0 && r.data.reden === 'uitgezet', r)
+Date.now = echtNu
 
 // 8. berichten zoals vroeger
 verzonden = []; DB.messages.push({ id: M(1), sender_id: A, receiver_id: B, content: 'e2e:v2:q', created_at: nu() })

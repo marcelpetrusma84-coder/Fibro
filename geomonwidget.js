@@ -27,7 +27,7 @@
 // Hij beweegt met een eenvoudige animatie (ademen en wiebelen); met honger, vies of verdrietig beweegt hij trager.
 // Alles staat op dit toestel (geomon.js); persoonlijk, dus alleen op je eigen Home.
 import * as G from './geomon.js?v=6'
-import * as V from './geomongevecht.js?v=2'
+import * as V from './geomongevecht.js?v=3'
 import { laadKaart, gebiedOp, BRON } from './geomongebied.js?v=2'
 import { maakTeller, startRadar } from './geomonradar.js?v=1'
 import { laadWinkels, dichtbij, dichtbijKerkhof } from './geomonwinkels.js?v=2'

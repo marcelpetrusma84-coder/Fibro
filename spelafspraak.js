@@ -110,8 +110,7 @@ function zetStijl() {
     cursor:pointer;letter-spacing:.3px;transition:transform .1s}
   .spelkaart-knoppen button:active{transform:scale(.96)}
   .spelkaart-knoppen button:disabled{opacity:.5}
-  .spelkaart-blauw{background:linear-gradient(180deg,#3d9bff,#1f6fe0);box-shadow:0 0 16px #3d9bff77}
-  .spelkaart-oranje{background:linear-gradient(180deg,#ff9a3d,#f06a12);box-shadow:0 0 16px #ff8a3d77}
+  .spelkaart-blauw,.spelkaart-oranje{background:#8b3fd1;border:1px solid #c084fc !important;box-shadow:0 0 16px #8b3fd177} /* 2 dec 2026 (Marcel): Stekky-paars */
   .spelkaart-tijdstip{font-size:11px;color:#bba6d8;margin-top:10px}
   .spelkaart-regel{text-align:center;font-size:13px;color:#d8c8f0;margin:8px auto;padding:6px 12px;border-radius:12px;
     background:#ffffff0d;max-width:86vw;width:fit-content}
@@ -129,7 +128,7 @@ function zetStijl() {
   .speltijd-knoppen{display:flex;gap:10px;margin-top:10px}
   .speltijd-knoppen button{flex:1;min-height:50px;border-radius:14px;font-weight:800;font-size:16px;cursor:pointer;color:#fff}
   .speltijd-annuleer{background:#ffffff14;border:1px solid #ffffff33}
-  .speltijd-ok{background:linear-gradient(180deg,#ff9a3d,#f06a12);border:0}`
+  .speltijd-ok{background:#8b3fd1;border:1px solid #c084fc}`
   document.head.appendChild(s)
 }
 

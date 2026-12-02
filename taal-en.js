@@ -3125,4 +3125,12 @@ window.FIBRO_EN = {
   "Jullie speltijd begint zo": "Your game starts soon",
   "{naam} wacht op je!": "{naam} is waiting for you!",
   "👋 Meedoen": "👋 Join",
+// v182: Geomon verdedigen en opladen
+  "Verdedigen": "Defend",
+  "Je gaat eerst en vangt de helft van de schade op. Je laadt op: je volgende aanval is sterker.": "You go first and block half the damage. You charge up: your next attack is stronger.",
+  "Opgeladen: {n} van {max}": "Charged: {n} of {max}",
+  "Leven van {naam}": "{naam}'s health",
+  "{naam} verdedigt en laadt op!": "{naam} defends and charges up!",
+  "{naam} gebruikt {aanval}, opgeladen!": "{naam} uses {aanval}, charged up!",
+  "Het schild van {naam} vangt de helft op!": "{naam}'s shield blocks half!",
 }

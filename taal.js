@@ -1,3 +1,4 @@
+// v182 (2 dec 2026): taal-en.js?v=182 (Geomon: verdedigen en opladen).
 // v180 (2 dec 2026): Blackjack-lounge en speltijd-vertalingen samengevoegd.
 // v179 (2 dec 2026): taal-en.js?v=179 (speltijd-widget op Home, speltijdwidget.js).
 // v178 (2 dec 2026): taal-en.js?v=178 (gemiste spel-uitnodiging en speltijd afspreken, spelafspraak.js).
@@ -182,7 +183,7 @@
   if (html && html.hasAttribute('data-taal')) html.setAttribute('lang', 'en')
   try {
     var hier = (document.currentScript && document.currentScript.src) || location.href
-    document.write('<script src="' + new URL('taal-en.js?v=181', hier).href + '"><\/script>')
+    document.write('<script src="' + new URL('taal-en.js?v=182', hier).href + '"><\/script>')
   } catch (e) {}
 
   function vertaal(el) {

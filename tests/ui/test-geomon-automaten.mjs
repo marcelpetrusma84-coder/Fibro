@@ -22,6 +22,7 @@ assert.equal(W.dichtbij(null, 52, 5), null); assert.equal(W.dichtbij(w, NaN, 5),
 assert.deepEqual(W.leesWinkels({ supermarkt: [[1, 2], 'x', [NaN, 1]] }).supermarkt, [[0.00001, 0.00002]])
 const echt = W.leesWinkels(JSON.parse(readFileSync(new URL('../../assets/geomon/nl-winkels.json', import.meta.url), 'utf8')))
 assert.ok(echt.supermarkt.length > 1000 && echt.drogist.length > 500, 'de echte lijst van Nederland')
+assert.ok(echt.tankstation.length > 1000 && echt.restaurant.length > 5000 && echt.winkelcentrum.length > 50, 'ook tankstations, restaurants en winkelcentra')
 const t0 = performance.now(); for (let i = 0; i < 100; i++) W.dichtbij(echt, 52.37 + i * 1e-4, 4.89); 
 assert.ok(performance.now() - t0 < 500, 'snel genoeg om bij elke GPS-meting te kijken')
 const stil = console.warn; console.warn = () => {}

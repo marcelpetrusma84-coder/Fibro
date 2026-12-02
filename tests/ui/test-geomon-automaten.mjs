@@ -3,7 +3,7 @@
 //     binnen 40 m vinden; verder weg = geen automaat
 //   - kopen (te duur, tas vol), gebruiken (alleen vrij, nooit boven 100), munten verdienen; oude opslag krijgt startmunten
 import assert from 'node:assert/strict'
-import { readFileSync } from 'node:fs'
+import { readFileSync, readdirSync, existsSync } from 'node:fs'
 
 const W = await import(new URL('../../geomonwinkels.js', import.meta.url))
 const G = await import(new URL('../../geomon.js', import.meta.url))
@@ -20,11 +20,20 @@ assert.equal(W.dichtbij(w, 52.015 + 55 * M, 5.006, 60)?.soort, 'supermarkt', 'me
 assert.equal(W.dichtbij(w, w.drogist[0][0], w.drogist[0][1])?.soort, 'drogist')
 assert.equal(W.dichtbij(null, 52, 5), null); assert.equal(W.dichtbij(w, NaN, 5), null)
 assert.deepEqual(W.leesWinkels({ supermarkt: [[1, 2], 'x', [NaN, 1]] }).supermarkt, [[0.00001, 0.00002]])
-const echt = W.leesWinkels(JSON.parse(readFileSync(new URL('../../assets/geomon/nl-winkels.json', import.meta.url), 'utf8')))
-assert.ok(echt.supermarkt.length > 1000 && echt.drogist.length > 500, 'de echte lijst van Nederland')
-assert.ok(echt.tankstation.length > 1000 && echt.restaurant.length > 5000 && echt.winkelcentrum.length > 50, 'ook tankstations, restaurants en winkelcentra')
-const t0 = performance.now(); for (let i = 0; i < 100; i++) W.dichtbij(echt, 52.37 + i * 1e-4, 4.89); 
-assert.ok(performance.now() - t0 < 500, 'snel genoeg om bij elke GPS-meting te kijken')
+// de echte plekken van de Benelux: alle tegels samen (assets/geomon/kaart, gemaakt door de Action Geomon-gebieden)
+const KMAP = new URL('../../assets/geomon/kaart/', import.meta.url)
+if (existsSync(new URL('index.json', KMAP))) {
+  const alles = {}
+  for (const f of readdirSync(KMAP).filter(f => /^\d+_\d+\.json$/.test(f))) {
+    const d = JSON.parse(readFileSync(new URL(f, KMAP), 'utf8'))
+    for (const [k, v] of Object.entries(d)) if (Array.isArray(v)) (alles[k] ||= []).push(...v)
+  }
+  const echt = W.leesWinkels({ schaal: 1e5, ...alles })
+  assert.ok(echt.supermarkt.length > 1000 && echt.drogist.length > 500, 'de echte lijst van de Benelux')
+  assert.ok(echt.tankstation.length > 1000 && echt.restaurant.length > 5000 && echt.winkelcentrum.length > 50, 'ook tankstations, restaurants en winkelcentra')
+  const t0 = performance.now(); for (let i = 0; i < 100; i++) W.dichtbij(echt, 52.37 + i * 1e-4, 4.89)
+  assert.ok(performance.now() - t0 < 500, 'snel genoeg om bij elke GPS-meting te kijken (zelfs met alles tegelijk)')
+}
 const stil = console.warn; console.warn = () => {}
 assert.equal(await W.laadWinkels({ opnieuw: true, ophalen: async () => ({ ok: false, status: 404 }) }), null)
 console.warn = stil

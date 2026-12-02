@@ -645,6 +645,15 @@ const STIJL = `
 .kt-eindekaart{display:flex;flex-direction:column;align-items:center;gap:12px;padding:22px 26px;border-radius:20px;background:linear-gradient(160deg,#8b3fd1,#6a2bab 55%,#1a0a2e);border:1px solid #c084fc;box-shadow:0 10px 40px #000c;text-align:center}
 .kt-eindetitel{font-size:26px;font-weight:900}
 .kt-eindesub{font-size:14px;opacity:.85}
+.bj-score{font-variant-numeric:tabular-nums}
+.bj-score-perfect,.bj-score-bust{display:inline-flex;align-items:center;gap:.22em;padding:.1em .36em;border-radius:.35em;font-weight:900;line-height:1.15}
+.bj-score-perfect{color:#10472d;background:#d9f4dc;box-shadow:inset 0 0 0 1px #acd8b3}
+.bj-score-bust{color:#a1182e;background:#ffe4e7}
+.kt-einde-details .kt-eindesub:has(.bj-score){opacity:1;line-height:1.65}
+.kt-einde-tik{touch-action:manipulation}
+.kt-einde-details .kt-eindekaart{box-sizing:border-box;width:min(420px,calc(100% - 24px));max-height:calc(100% - 20px);overflow:auto;overscroll-behavior:contain}
+.kt-einderegels{width:100%;display:grid;gap:6px;margin:0;padding:0;list-style:none}
+.kt-einderegels li{padding:7px 10px;border-radius:8px;background:#0003}
 .kt-keuze{position:absolute;inset:0;display:flex;align-items:center;justify-content:center;background:#0009;z-index:501}
 .kt-keuzekaart{padding:18px;border-radius:18px;background:#24103d;border:1px solid #c084fc;text-align:center;max-width:calc(100% - 16px);max-height:calc(100% - 16px);overflow-y:auto;overscroll-behavior:contain}
 .kt-keuzerij{display:grid;grid-template-columns:repeat(auto-fit,minmax(62px,62px));justify-content:center;gap:10px;margin:12px auto 0}
@@ -689,6 +698,7 @@ const esc = s => String(s).replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;',
 //   magSpelen(ids)  mogen deze kaarten nu gespeeld worden?
 //   onSpeel(ids, { snelheid, element })   de speler veegt kaarten omhoog
 //   onPak({ manier })                     de speler tikt ('tik') of veegt ('veeg') op de stapel
+//   onHandActie(kant)                     'links' of 'rechts' via een muisklik of twee tikken op de hand
 //   onReactie(emoji)                      de speler kiest een reactie
 //   onSelectie(ids)                       v5: de gekozen kaarten veranderen (tikken)
 //   stijl           v5: vaste kaartstijl ('perkament'): altijd die kaarten, geen knop 🎴
@@ -761,6 +771,7 @@ export function maakKaartTafel(container, opties = {}) {
   let gesleept = null                       // de kaart die je van de stapel veegt
   let loep = null                           // v7: de kaart onder je vinger (schuiven over de waaier)
   let laatsteTik = null                     // v7: voor de dubbeltik
+  let handDruk = null, handTik = null
   let laatsteZet = null                     // v7: wat de ander het laatst speelde
   let inst = kaartInstellingen()
 
@@ -769,6 +780,38 @@ export function maakKaartTafel(container, opties = {}) {
   el.addEventListener('pointerdown', e => {
     if (!handEl.contains(e.target)) laatsteTik = null
   }, true)
+
+  if (o.onHandActie) {
+    const resetHandTik = () => { handDruk = null; handTik = null }
+    handEl.style.touchAction = 'manipulation'
+    el.addEventListener('pointerdown', e => {
+      if (!stand.mijnBeurt || !handEl.contains(e.target) || !e.isPrimary || e.button !== 0 ||
+          handEl.closest('[inert]') || el.querySelector('.kt-keuze, .kt-einde, .cas-inzet')) return resetHandTik()
+      handDruk = { id: e.pointerId, x: e.clientX, y: e.clientY, tijd: e.timeStamp }
+    }, true)
+    const bewoog = e => Math.hypot(e.clientX - handDruk.x, e.clientY - handDruk.y) > 9
+    el.addEventListener('pointermove', e => {
+      if (handDruk?.id === e.pointerId && bewoog(e)) resetHandTik()
+    }, true)
+    el.addEventListener('pointercancel', resetHandTik, true)
+    el.addEventListener('pointerup', e => {
+      if (handDruk?.id !== e.pointerId) return
+      if (!stand.mijnBeurt || !handEl.contains(e.target) || bewoog(e) || e.timeStamp - handDruk.tijd >= 350) return resetHandTik()
+      handDruk = null
+      const vak = handEl.getBoundingClientRect()
+      const kant = e.clientX < vak.left + vak.width / 2 ? 'links' : 'rechts'
+      if (e.pointerType !== 'mouse') {
+        const tik = { kant, soort: e.pointerType, x: e.clientX, y: e.clientY, tijd: e.timeStamp }
+        const vorige = handTik
+        handTik = tik
+        if (vorige?.kant !== kant || vorige.soort !== tik.soort || tik.tijd - vorige.tijd >= 380 ||
+            Math.hypot(tik.x - vorige.x, tik.y - vorige.y) > 34) return
+      }
+      resetHandTik()
+      e.preventDefault()
+      o.onHandActie(kant)
+    }, true)
+  }
 
   // ── Maten: kaarten zo groot als past ──
   function meet() {
@@ -929,6 +972,7 @@ export function maakKaartTafel(container, opties = {}) {
       const dx = e.clientX - start.x, dy = e.clientY - start.y, duur = performance.now() - start.t
       const m = modus; start = null; modus = null
       k.classList.remove('kt-sleep')
+      if (o.onHandActie && e.defaultPrevented) { laatsteTik = null; legHand(); return }
       if (m === 'kijk') {   // v7: loslaten na het schuiven = die kaart kiezen
         const gekozen = e.type === 'pointercancel' ? null : (loep || kaartOnder(e.clientX, e.clientY))
         loep = null
@@ -939,7 +983,7 @@ export function maakKaartTafel(container, opties = {}) {
       if (!m && duur < 600) {
         // v7: dubbeltik op dezelfde kaart = meteen spelen (de eerste tik koos hem al)
         const nu = performance.now()
-        if (laatsteTik && laatsteTik.id === id() && nu - laatsteTik.t < 380) {
+        if (!o.onHandActie && laatsteTik && laatsteTik.id === id() && nu - laatsteTik.t < 380) {
           laatsteTik = null
           if (!selectie.includes(id())) kies(id())
           speelGroep(selectie.includes(id()) ? selectie.slice() : [id()], k)
@@ -1059,6 +1103,7 @@ export function maakKaartTafel(container, opties = {}) {
       inp.addEventListener('change', () => { kaartGeluid.tik(); zetKaartInstelling(i.sleutel, inp.checked) })
       d.querySelector('.kt-instelrij').appendChild(l)
     }
+    o.vulInstellingen?.(d.querySelector('.kt-instelrij'))
     d.querySelector('.kt-keuzekaart > .kt-knop').onclick = () => d.remove()
     d.addEventListener('click', e => { if (e.target === d) d.remove() })
     el.appendChild(d)
@@ -1225,6 +1270,7 @@ export function maakKaartTafel(container, opties = {}) {
 
   // ── Wat de tafel laat zien. stand = { hand, anderAantal, stapelAantal, afleg, mijnBeurt, speelbaar (ids), status } ──
   function toonStand(s) {
+    handDruk = null; handTik = null
     stand = { ...stand, ...s, speelbaar: new Set(s.speelbaar || []) }
     const hand = stand.hand
     const nieuw = hand.filter(id => !volgorde.includes(id))
@@ -1533,7 +1579,7 @@ export function maakKaartTafel(container, opties = {}) {
     })
   }
 
-  function einde({ titel, sub, gewonnen, opnieuw }) {
+  function einde({ titel, sub, gewonnen, opnieuw, regels = [], tikOpnieuw = false }) {
     // 26 nov 2026: scorebord (alleen tegen de computer, spel.html). Staat het eindscherm er al, dan is dit hetzelfde
     // potje nog een keer getekend: niet nog een keer tellen.
     if (!el.querySelector('.kt-einde')) { try { window.fibroSoloUitslag?.(gewonnen ? 'winst' : 'verlies') } catch (e) {} }
@@ -1543,9 +1589,35 @@ export function maakKaartTafel(container, opties = {}) {
     const d = document.createElement('div'); d.className = 'kt-einde'
     d.innerHTML = '<div class="kt-eindekaart"><div class="kt-eindetitel"></div><div class="kt-eindesub"></div><button type="button" class="kt-knop kt-nadruk kt-opnieuw"></button></div>'
     d.querySelector('.kt-eindetitel').textContent = titel
-    d.querySelector('.kt-eindesub').textContent = sub || ''
+    const subregel = d.querySelector('.kt-eindesub')
+    if (sub instanceof Node) subregel.append(sub)
+    else subregel.textContent = sub || ''
     const b = d.querySelector('.kt-opnieuw'); b.textContent = T('↻ Opnieuw spelen')
-    b.onclick = () => { d.remove(); opnieuw?.() }
+    if (regels.length) {
+      d.classList.add('kt-einde-details')
+      const lijst = document.createElement('ul'); lijst.className = 'kt-einderegels'
+      for (const regel of regels) {
+        const li = document.createElement('li'), sterk = document.createElement('strong')
+        sterk.textContent = regel
+        li.appendChild(sterk); lijst.appendChild(li)
+      }
+      b.before(lijst)
+    }
+    const verder = () => {
+      if (!d.isConnected) return
+      d.remove(); opnieuw?.()
+    }
+    b.onclick = verder
+    if (tikOpnieuw) {
+      d.classList.add('kt-einde-tik')
+      let aanraking = false
+      d.addEventListener('pointerdown', e => { aanraking = e.pointerType === 'touch' })
+      d.addEventListener('pointercancel', () => { aanraking = false })
+      d.addEventListener('click', e => {
+        if (e.pointerType === 'touch' || e.sourceCapabilities?.firesTouchEvents || (e.detail > 0 && aanraking)) verder()
+        aanraking = false
+      })
+    }
     el.appendChild(d)
     if (gewonnen && !rustig()) for (let i = 0; i < 14; i++) setTimeout(() => {
       const r = el.getBoundingClientRect()

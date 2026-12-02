@@ -6,16 +6,35 @@
 // 27 nov 2026 (Marcel): tegen de computer zet je tokens in (casino.js). spel.html zet window.fibroCasino klaar;
 // in de chat (tegen een vriend) bestaat het niet en speel je zonder inzet.
 import * as P from './eenentwintigen.js?v=1'
-import { maakKaartTafel, REACTIES } from './kaartspel-hulp.js?v=28'
+import { maakKaartTafel, REACTIES } from './kaartspel-hulp.js?v=31'
 import { meldGeslagen } from './beurtspel-hulp.js?v=1'
-import { verschil, uitbetaling } from './casino.js?v=6'
+import { verschil, uitbetaling } from './casino.js?v=7'
 import { maakGilded, gildedOpties } from './gilded-tafel.js?v=2'
 import { kiesSalonSpelers, salonPlaatje } from './salonspelers.js?v=1'   // 1 dec 2026 (Marcel): de Gilded Age-tafel, zoals Poker
+import { benIkVolwassen } from './leeftijd.js?v=1'
+import { maakBlackjackLounge } from './blackjack-lounge.js?v=1'
 
 const T = (s, v) => (window.T || ((x, w) => String(x).replace(/\{(\w+)\}/g, (m, k) => (w && k in w) ? w[k] : m)))(s, v)
 const BEURT_SECONDEN = 30
+const UITSLAG_PAUZE = 850
+const BLIJF_INDRUKTIJD = 280
 const wacht = ms => new Promise(k => setTimeout(k, ms))
 const esc = t => String(t).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]))
+
+function scoreCijfer(totaal) {
+  const cijfer = document.createElement(totaal >= P.DOEL ? 'strong' : 'span')
+  cijfer.className = 'bj-score'
+  cijfer.textContent = totaal
+  if (totaal > P.DOEL) cijfer.classList.add('bj-score-bust')
+  if (totaal === P.DOEL) {
+    cijfer.classList.add('bj-score-perfect')
+    const icoon = document.createElement('span')
+    icoon.setAttribute('aria-hidden', 'true')
+    icoon.textContent = '✦'
+    cijfer.append(icoon)
+  }
+  return cijfer
+}
 
 export function start({ spelKanaal, benIkSpeler1, vriendNaam }) {
   const inhoud = document.getElementById('spelInhoud')
@@ -32,8 +51,13 @@ export function start({ spelKanaal, benIkSpeler1, vriendNaam }) {
   let bezig = 0
   let rij = Promise.resolve()
   const score = { [ik]: 0, [hij]: 0 }
+  let nettoTokens = 0
+  let zonderInzetOnthouden = false
   const geteld = new Set()
   const casino = solo && window.fibroCasino && window.fibroCasino.spel === 'eenentwintigen' ? window.fibroCasino : null
+  const lounge = casino?.blackjackLounge && benIkVolwassen() === true ? maakBlackjackLounge(T) : null
+  const niveau = spelKanaal?.niveau || 'normaal'
+  let uitdaging = null, loungeRonde = null
   let pot = { inzet: 0 }       // de inzet van dit potje: { inzet, runId, saldo } (saldo = na het inzetten)
   let kiest = false            // het inzetscherm staat open
   let klokVoor = ''
@@ -47,7 +71,15 @@ export function start({ spelKanaal, benIkSpeler1, vriendNaam }) {
     magSpelen: () => false,                          // je speelt geen kaarten uit je hand
     onSpeel() {},
     onPak: pakKaart,
+    onHandActie: kant => {
+      if (kant === 'links') pakKaart({ manier: 'tik' })
+      else {
+        const knop = tafel.element.querySelector('.kt-knop[data-naam="blijf"]')
+        if (knop && !knop.disabled) blijf(knop)
+      }
+    },
     onReactie: emoji => { if (!solo) stuur('kaartreactie', { emoji }) },
+    vulInstellingen: lounge?.vulInstellingen,
     ...gildedOpties('blackjack'),   // de achtergrond kiezen in 🎴: Gilded Age (standaard), groen casino of hout
   })
   maakGilded(tafel)
@@ -77,27 +109,31 @@ export function start({ spelKanaal, benIkSpeler1, vriendNaam }) {
   function tekenInfo(staat) {
     const pil = (t, k) => '<span class="gd-pil"' + (k ? ' style="color:' + k + '"' : '') + '>' + t + '</span>'   // 1 dec 2026: gouden pilletjes (gilded-tafel.js)
     const mijn = P.totaal(staat.handen[ik])
-    let info = pil(T('Jij: {n}', { n: mijn }), mijn > 21 ? '#ff5c7a' : mijn === 21 ? '#86efac' : '')
+    let info = pil(T('Jij: {n}', { n: scoreCijfer(mijn).outerHTML }))
     if (staat.gestopt[hij] && !staat.klaar) info += pil(T('{naam} blijft', { naam: naamHtml }))
-    if (staat.klaar) info += pil(naamHtml + ': ' + P.totaal(staat.handen[hij]), P.totaal(staat.handen[hij]) > 21 ? '#ff5c7a' : '')
+    if (staat.klaar) info += pil(naamHtml + ': ' + scoreCijfer(P.totaal(staat.handen[hij])).outerHTML)
     if (pot.inzet) info += pil('🪙 ' + pot.inzet, '#fde68a')
+    if (staat.lounge) info += pil(T('Lounge: {n}/{doel}', { n: staat.lounge.gewonnen, doel: uitdaging.doel }), '#f9b985')
     tafel.info(info)
   }
 
   // Einde: de ander draait zijn kaarten om, dan de uitslag
   async function omdraaien(s) {
     tafel.toon(beeld(s, { anderAantal: 0, mijnBeurt: false, status: '' }))
-    await tafel.anderSpeeltAnimatie(s.handen[hij])
-    await wacht(400)
+    await tafel.anderSpeeltAnimatie(s.handen[hij], { leesbaar: solo })
+    await wacht(solo ? UITSLAG_PAUZE : 400)
+    if (s.lounge && s.winnaar === ik) await lounge.toonVoorwerp(tafel.element, s.lounge.gewonnen - 1)
   }
   function controleerEinde() {
     if (!staat || !staat.klaar) return
     const gewonnen = staat.winnaar === ik
     if (!geteld.has(spelId)) {
       geteld.add(spelId); if (staat.winnaar) score[staat.winnaar]++; if (staat.winnaar === hij) meldGeslagen('ik', 1, { geluid: false })
+      nettoTokens += staat.lounge?.bonus || 0
       // De inzet: de uitslag naar de server (één keer per potje)
       if (casino && pot.inzet && pot.runId && !pot.uitslag) {
         pot.uitslag = gewonnen ? 'winst' : staat.winnaar ? 'verlies' : 'gelijk'
+        nettoTokens += verschil(pot.inzet, pot.uitslag)
         casino.uitslag(pot.runId, pot.uitslag).catch(() => {})
       }
     }
@@ -106,45 +142,100 @@ export function start({ spelKanaal, benIkSpeler1, vriendNaam }) {
     if (pot.inzet && pot.uitslag) {
       const v = verschil(pot.inzet, pot.uitslag)
       tokens = '  ·  ' + (v > 0 ? T('+{n} tokens', { n: v }) : v < 0 ? T('−{n} tokens', { n: -v }) : T('Inzet terug')) +
-        '  ·  ' + T('Saldo: 🪙 {n}', { n: pot.saldo + uitbetaling(pot.inzet, pot.uitslag) })
+        '  ·  ' + T('Saldo: 🪙 {n}', { n: pot.saldo + uitbetaling(pot.inzet, pot.uitslag) + (staat.lounge?.bonus || 0) })
     }
-    tafel.einde({ gewonnen,
+    const regels = [T('Gewonnen: {n}', { n: score[ik] }), T('Verloren: {n}', { n: score[hij] })]
+    if (casino) {
+      const n = nettoTokens > 0 ? '+' + nettoTokens : nettoTokens < 0 ? '−' + Math.abs(nettoTokens) : '0'
+      regels.push(T('Netto deze sessie: {n} tokens', { n }))
+    }
+    if (staat.lounge?.bonus) regels.push(T('Middernachtbonus: +{n} tokens', { n: staat.lounge.bonus }))
+    const sub = document.createDocumentFragment()
+    const delen = { '{a}': scoreCijfer(a), '{b}': scoreCijfer(b), '{naam}': naam }
+    for (const deel of T('Jij {a} · {naam} {b}').split(/(\{a\}|\{b\}|\{naam\})/)) {
+      sub.append(delen[deel] ?? deel)
+    }
+    sub.append(tokens)
+    tafel.einde({ gewonnen, regels, tikOpnieuw: true,
       titel: gewonnen ? T('🎉 Jij wint!') : staat.winnaar ? T('😢 {naam} wint!', { naam }) : T('🤝 Gelijkspel!'),
-      sub: T('Jij {a} · {naam} {b}', { a, b, naam }) + '  ·  ' + T('Stand: jij {a} - {b} {naam}', { a: score[ik], b: score[hij], naam }) + tokens,
+      sub,
       opnieuw: nieuwSpelStarten })
   }
-  function naZet(oud) {
+  function naZet(oud, verwerkt) {
+    if (staat !== verwerkt || !tafel.element.isConnected) return
     teken()
     if (staat.klaar) controleerEinde()
     else if (staat.aanZet === ik && (!oud || oud.aanZet !== ik)) { tafel.geluid.beurt(); tafel.tril(15) }
   }
-  function zet(nieuw, animatie) {
+  function zet(nieuw, animatie, ingedrukteKnop = null) {
     const oud = staat
     staat = nieuw; nr++
     stuur('zet', { staat, nr, spelId })
-    tafel.knoppen([])                                // knoppen weg tot de animatie klaar is
-    inRij(async () => { if (animatie) await animatie(); naZet(oud) })
+    if (!ingedrukteKnop) tafel.knoppen([])
+    inRij(async () => {
+      if (ingedrukteKnop) {
+        await drukBlijf(ingedrukteKnop)
+        tafel.knoppen([])
+      }
+      if (animatie) await animatie()
+      naZet(oud, nieuw)
+    })
+  }
+  async function drukBlijf(knop) {
+    knop.setAttribute('aria-disabled', 'true')
+    knop.style.filter = 'brightness(.78)'
+    knop.style.boxShadow = 'inset 0 2px 6px #000b'
+    if (!matchMedia('(prefers-reduced-motion: reduce)').matches) knop.style.transform = 'translateY(3px) scale(.96)'
+    await wacht(BLIJF_INDRUKTIJD)
   }
 
   // ── Jij pakt een kaart (tik of veeg op de stapel) ──
+  async function toonPak(nieuw, manier) {
+    const l = nieuw.laatste
+    tafel.toon(beeld(nieuw, { afleg: [], mijnBeurt: false }))
+    await tafel.pakAnimatie(l.kaarten, { manier })
+    tekenInfo({ ...nieuw, klaar: false })
+    if (l.soort === 'dood') { tafel.effect(T('{n}: te veel!', { n: l.totaal })); tafel.tril([40, 60, 40]); await wacht(900) }
+    else if (l.eenentwintig) { tafel.effect('21!'); await wacht(700) }
+    if (nieuw.klaar) await omdraaien(nieuw)
+  }
   function pakKaart({ manier }) {
     if (bezig || !P.magPakken(staat, ik)) return
+    if (staat.lounge) { zetLounge('pak', manier); return }
     const nieuw = P.pak(staat, ik)
-    if (!nieuw) return
-    const l = nieuw.laatste
-    zet(nieuw, async () => {
-      tafel.toon(beeld(nieuw, { afleg: [], mijnBeurt: false }))
-      await tafel.pakAnimatie(l.kaarten, { manier })
-      tekenInfo({ ...nieuw, klaar: false })
-      if (l.soort === 'dood') { tafel.effect(T('{n}: te veel!', { n: l.totaal })); tafel.tril([40, 60, 40]); await wacht(900) }
-      else if (l.eenentwintig) { tafel.effect('21!'); await wacht(700) }
-      if (nieuw.klaar) await omdraaien(nieuw)
-    })
+    if (nieuw) zet(nieuw, () => toonPak(nieuw, manier))
   }
-  function blijf() {
-    if (bezig) return
+  function blijf(ingedrukteKnop = null) {
+    if (bezig || !P.magBlijven(staat, ik)) return
+    if (staat.lounge) { zetLounge('blijf', null, ingedrukteKnop); return }
     const n = P.stop(staat, ik)
-    if (n) zet(n, async () => { if (n.klaar) await omdraaien(n) })
+    if (n) zet(n, async () => { if (n.klaar) await omdraaien(n) }, ingedrukteKnop)
+  }
+  async function vraagLounge(actie, versie, ronde = loungeRonde) {
+    const r = await casino.blackjackLounge({ ...uitdaging, ronde, actie, versie, niveau })
+    const klaar = r.winnaar !== null
+    return { aanZet: ik, begint: ik, klaar, winnaar: r.winnaar, gestopt: { [ik]: klaar, [hij]: klaar },
+      handen: { [ik]: r.hand, [hij]: r.ander || Array(r.anderAantal).fill(null) },
+      stapel: Array(r.stapelAantal).fill(null), laatste: r.laatste, lounge: { ...r, ronde } }
+  }
+  function zetLounge(actie, manier, knop = null) {
+    const oud = staat
+    inRij(async () => {
+      if (staat !== oud || !tafel.element.isConnected) return
+      if (knop) await drukBlijf(knop)
+      tafel.knoppen([])
+      let nieuw
+      try { nieuw = await vraagLounge(actie, oud.lounge.versie, oud.lounge.ronde) }
+      catch {
+        teken()
+        tafel.status(T('Verbinding met de lounge weg. Probeer je zet opnieuw.'))
+        return
+      }
+      staat = nieuw
+      if (nieuw.laatste.soort === 'pak' || nieuw.laatste.soort === 'dood') await toonPak(nieuw, manier || 'tik')
+      else if (nieuw.klaar) await omdraaien(nieuw)
+      naZet(oud, nieuw)
+    })
   }
 
   // ── Een stand van de ander ──
@@ -152,6 +243,7 @@ export function start({ spelKanaal, benIkSpeler1, vriendNaam }) {
     const l = nieuw.laatste || {}
     if (l.soort === 'deel' || !oud) {
       tafel.sluitEinde()
+      tafel.info('')
       tafel.toon(beeld(nieuw, { mijnBeurt: false, afleg: [] }))
       await tafel.deelAnimatie({ mijnKaarten: nieuw.handen[ik], anderAantal: nieuw.handen[hij].length, open: null })
       if (P.totaal(nieuw.handen[ik]) === 21) { tafel.effect('21!'); await wacht(600) }
@@ -168,12 +260,13 @@ export function start({ spelKanaal, benIkSpeler1, vriendNaam }) {
     }
   }
   function ontvang(p, alsNieuwSpel) {
+    if (staat?.lounge) return
     if (!p || !P.geldigeStand(p.staat)) return
     const id = p.spelId ?? spelId, n = p.nr ?? 0
     if (!(alsNieuwSpel ? id > spelId : nieuwer(id, n))) return
     const oud = id === spelId ? staat : null
     spelId = id; nr = n; staat = p.staat
-    inRij(async () => { await verwerk(oud, p.staat); naZet(oud) })
+    inRij(async () => { await verwerk(oud, p.staat); naZet(oud, p.staat) })
   }
 
   spelKanaal.on('broadcast', { event: 'zet' }, msg => ontvang(msg.payload, false))
@@ -190,24 +283,48 @@ export function start({ spelKanaal, benIkSpeler1, vriendNaam }) {
 
   async function nieuwSpelStarten() {
     if (kiest) return
-    if (casino) {
-      // Eerst je inzet kiezen (zonder internet of account komt er meteen 'zonder inzet' terug)
-      kiest = true
-      tafel.sluitEinde()
-      try { pot = await casino.kiesInzet(tafel.element, { T }) } catch (e) { pot = { inzet: 0 } } finally { kiest = false }
+    kiest = true
+    pot = { inzet: 0 }
+    tafel.sluitEinde()
+    let nieuw = null, loungeFout = false
+    try {
+      if (casino && !zonderInzetOnthouden) {
+        try {
+          pot = await casino.kiesInzet(tafel.element, { T, onthoudZonderInzet: true })
+          zonderInzetOnthouden = pot.zonderInzetOnthouden === true
+        } catch { pot = { inzet: 0 } }
+      }
       if (!tafel.element.isConnected) return
-    }
+      const doel = lounge?.doel()
+      if (doel) {
+        if (uitdaging?.doel !== doel || staat?.lounge?.gewonnen === doel) {
+          uitdaging = { sessie: crypto.randomUUID(), doel }
+          loungeRonde = null
+        }
+        loungeRonde ||= crypto.randomUUID()
+        try {
+          nieuw = await vraagLounge('deel', 0)
+          loungeRonde = null
+        } catch { loungeFout = true }
+      } else {
+        uitdaging = null; loungeRonde = null
+      }
+    } finally { kiest = false }
+    if (!tafel.element.isConnected) return
     const begint = staat ? (staat.begint === 1 ? 2 : 1) : 1
     const id = Math.max(Date.now(), spelId + 1)
-    const nieuw = P.nieuwSpel({ begint })
+    nieuw ||= P.nieuwSpel({ begint })
     spelId = id; nr = 0; staat = nieuw
-    stuur('opnieuw', { staat, nr, spelId })
-    inRij(async () => { await verwerk(null, nieuw); naZet(null) })
+    if (!nieuw.lounge) stuur('opnieuw', { staat, nr, spelId })
+    inRij(async () => {
+      await verwerk(null, nieuw); naZet(null, nieuw)
+      if (loungeFout) tafel.effect(T('Lounge niet beschikbaar. Je speelt een gewoon potje.'), { gloed: false, geluid: false })
+    })
   }
 
   const timer = setInterval(() => {
     if (!tafel.element.isConnected) { clearInterval(timer); return }
-    if (!staat || (!staat.klaar && staat.aanZet !== ik)) stuur('vraag-stand', { spelId, nr })
+    if (!staat?.lounge && (!staat || (!staat.klaar && staat.aanZet !== ik))) stuur('vraag-stand', { spelId, nr })
   }, 3000)
 
   teken()

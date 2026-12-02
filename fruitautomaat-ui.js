@@ -9,7 +9,7 @@
 //    (maakFruitautomaat(host, { casino, server }), wachtspellen.js).
 import * as F from './fruitautomaat.js?v=2'
 import { ficheCss } from './fiches.js?v=1' // 1 dec 2026: Marcels pokerchips, één bouwsteen voor elk casinospel
-import { zetStijl as zetKaartStijl, kaartGeluid, tril } from './kaartspel-hulp.js?v=28'
+import { zetStijl as zetKaartStijl, kaartGeluid, tril } from './kaartspel-hulp.js?v=31'
 import { supabase } from './supabase.js?v=95'
 
 const T = (s, v) => (window.T || ((x, w) => String(x).replace(/\{(\w+)\}/g, (m, k) => (w && k in w) ? w[k] : m)))(s, v)

@@ -156,7 +156,7 @@ try:
         tekst = pg.inner_text('.kt-einde')
         # 1 dec 2026: tegen de computer is de dealer een Salonspeler (salonspelers.js), niet meer 'Computer'
         SALON = ('Thomas', 'Dorothy', 'Greg', 'Bartholomew', 'Michael', 'Fiona', 'Ted', 'Flora', 'Charlie', 'Grace', 'Cornelius', 'Clara')
-        check(('wint' in tekst or 'Gelijkspel' in tekst) and any(n in tekst for n in SALON) and 'Stand' in tekst, 'G: uitslag met de totalen (%s)' % tekst.replace('\n', ' '))
+        check(('wint' in tekst or 'Gelijkspel' in tekst) and any(n in tekst for n in SALON) and 'Gewonnen:' in tekst and 'Verloren:' in tekst, 'G: uitslag met de totalen (%s)' % tekst.replace('\n', ' '))
         # ── H: blijven pakken tot je af bent ──
         dood = False
         for poging in range(8):   # (begint de computer en is hij zelf af, dan nog een keer)

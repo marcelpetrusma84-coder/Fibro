@@ -116,3 +116,5 @@ proef371 | 40 | Geomon gevechten: winnen en level omhoog, verliezen, te moe, van
 proef372 | 40 | Geomon automaten: munten, voeren uit je tas, eten- en zorg-automaat, naar de supermarkt lopen, munten na winnen, Engels
 proef373 | 40 | Geomon Arena: twee spelers ruilen en vechten, niets dubbel, tegen de computer, geen geomon
 proef374 | 35 | Geomon: waarschuwing bij honger, overlijden na een week, leeg hok, een andere kiezen of vangen, geest bij het kerkhof
+proef375 | 35 | Gilded Age Black Jack: handgebaren op mobiel en pc, beurt bij 20 en eindscores 21 en 22
+proef376 | 65 | Gilded Age Black Jack: onthoud zonder inzet, mobiele replay, uitslag en de 18+-lounge

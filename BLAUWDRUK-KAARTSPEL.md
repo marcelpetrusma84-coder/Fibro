@@ -21,6 +21,7 @@ Elk kaartspel krijgt **vanzelf**:
 | Oplichten | Kaarten die je mag spelen krijgen een paarse gloed, de rest wordt donkerder. Kun je niets, dan licht de stapel op. Uit te zetten met ⚙️ > Hulp. |
 | Instellingen ⚙️ | v7: **Hulp: kaarten oplichten** (standaard aan), **Grote kaarten** (standaard uit) en **Trillen** (standaard aan). Per toestel, voor alle kaartspellen (`fibro_kaarttafel`). Een spel met een eigen instellingenscherm (Koningsjacht) zet `instellingKnop: false` en toont `KAART_INSTELLINGEN` zelf met `kaartInstellingen()` en `zetKaartInstelling()`. Test: `tests/tools/proef302.py`. |
 | Stapel | **Tik** = de kaart springt op, draait om en vliegt in een boog naar je hand. **Veeg** = de kaart gaat met je vinger mee en tolt naar je hand. |
+| Handactie links/rechts | Een spel kan `onHandActie(kant)` meegeven aan de kaarttafel. Tijdens je beurt werkt één muisklik of een dubbeltik op dezelfde helft van je kaartenrij. Black Jack gebruikt links voor **Kaart** en rechts voor **Ik blijf**. |
 | Schudden en delen | `deelAnimatie(...)`: twee halve stapels ritselen, dan om en om een kaart naar jou en de ander, dan de open kaart. |
 | De ander | Bovenin een kleine dichte waaier met het aantal kaarten. Zijn kaarten vliegen van daar naar de aflegstapel en draaien om. |
 | Beurtklok | `beurtKlok('ik' \| 'ander', 30)`: een ring die in 30 seconden leegloopt, rond je rondje én rond het webcamrondje. Alleen om te zien. |

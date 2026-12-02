@@ -1,5 +1,6 @@
 # proef381 (2 dec 2026, Marcel): Geomon - vegen tussen je geomon en wisselen in een gevecht (geomonwidget.js, geomongevecht.js).
 #  A. vegen op de widget: naar links = de volgende geomon (2/3), naar rechts = weer de vorige (1/3); een klein schuifje doet niets
+#     en opent je geomon ook niet als grote foto (fotoviewer.js)
 #  B. in een gevecht: 🔄 Wissel toont alleen wie kan vechten (niet de moeie beer); kies de haan: hij komt erin met zijn
 #     eigen aanvallen, de wilde valt hem meteen aan; de haan wint en krijgt de ervaring, de kikker houdt zijn leven
 #  C. jouw geomon is uitgeput: kies de volgende en vecht verder tot je wint; de kikker is uitgeput (leven 0, minder blij)
@@ -51,8 +52,10 @@ def ontmoet(pg, toeval):
 
 
 def veeg(pg, dx):
+    pg.evaluate("() => document.querySelector('.gmw-veld').scrollIntoView({ block: 'start' })")
+    pg.wait_for_timeout(150)
     box = pg.locator('.gmw-veld').bounding_box()
-    x, y = box['x'] + box['width'] / 2, box['y'] + box['height'] / 2
+    x, y = box['x'] + box['width'] / 2, box['y'] + box['height'] / 3
     pg.mouse.move(x, y); pg.mouse.down()
     pg.mouse.move(x + dx / 2, y + 3); pg.mouse.move(x + dx, y + 5)
     pg.mouse.up()
@@ -95,6 +98,8 @@ with sync_playwright() as p:
     check(wacht(pg, "() => document.querySelector('.gmw-pijlen span')?.textContent === '1/3'", 2000), 'A: naar rechts geveegd: weer 1/3')
     veeg(pg, 15)
     check(pg.evaluate(TEL) == '1/3' and pg.evaluate(ST)['actief'] == 'k1', 'A: een klein schuifje doet niets')
+    check(not pg.evaluate("() => !!document.getElementById('fibro-fotoviewer') && getComputedStyle(document.getElementById('fibro-fotoviewer')).display !== 'none'"),
+          'A: tikken op je geomon opent hem niet als grote foto')
     veeg(pg, 120)
     check(wacht(pg, "() => document.querySelector('.gmw-pijlen span')?.textContent === '3/3'", 2000), 'A: van de eerste naar rechts = de laatste (3/3)')
     pg.context.close()

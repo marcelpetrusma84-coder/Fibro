@@ -405,7 +405,7 @@ export function tekenGeomonWidget(c, { uid = '', T = globalThis.T || vul, storag
     arena.append(imgW, imgM, el('div', 'gmo-scan'))
     const tekst = el('div', 'gmg-tekst')
     const aanv = el('div', 'gmg-aanvallen')
-    let aanvKnoppen = []
+    let aanvKnoppen = [], bezig = false
     const onder = el('div', 'gmg-onder')
     const vangB = knopEl('gmg-knop rustig', '', 'vang'); vangB.onclick = () => speel({ soort: 'vang' })
     const wisselB = knopEl('gmg-knop rustig', '\u{1F504} ' + tt('Wissel'), 'wissel'); wisselB.onclick = () => kiesLijst(false)
@@ -427,7 +427,7 @@ export function tekenGeomonWidget(c, { uid = '', T = globalThis.T || vul, storag
       laag.dataset.mijn = g.id
       aanvKnoppen = (V.AANVALLEN_VAN[g.soort] || V.AANVALLEN_VAN.kikker).map(id => {
         const a = V.AANVALLEN[id]
-        const b = knopEl('gmg-knop', aanvalNaam(id)); b.dataset.aanval = id
+        const b = knopEl('gmg-knop', aanvalNaam(id)); b.dataset.aanval = id; b.disabled = bezig
         b.title = a.kracht ? tt('Kracht {k}, raakt {r}%', { k: a.kracht, r: Math.round(a.raak * 100) }) : tt(a.effect === 'genezen' ? 'Geneest jezelf' : 'Verzwakt de ander')
         b.onclick = () => speel({ soort: 'aanval', id })
         return b
@@ -443,7 +443,7 @@ export function tekenGeomonWidget(c, { uid = '', T = globalThis.T || vul, storag
       vangB.textContent = '\u{1F3AF} ' + tt('Vangen ({n}%)', { n: Math.round(V.vangKans(gv) * 100) })
     }
     const alle = () => [...aanvKnoppen, vangB, wisselB, vluchtB]
-    const zetKnoppen = aan => { alle().forEach(b => { b.disabled = !aan }); if (aan) wisselB.disabled = !kandidaten().length }
+    const zetKnoppen = aan => { bezig = !aan; alle().forEach(b => { b.disabled = !aan }); if (aan) wisselB.disabled = !kandidaten().length }
     const vraag = () => { tekst.textContent = zwak ? tt('Wat doet {naam}? (Hij voelt zich niet lekker en is wat zwakker.)', { naam: naamM }) : tt('Wat doet {naam}?', { naam: naamM }) }
     const zweefGetal = (wie, t, klasse = '') => { const z = el('div', 'gmg-zweef ' + wie + ' ' + klasse); z.textContent = t; arena.append(z); setTimeout(() => z.remove(), 900) }
     const toonMenu = keuzes => { aanv.hidden = onder.hidden = keuzes; lijst.hidden = !keuzes }
@@ -477,6 +477,7 @@ export function tekenGeomonWidget(c, { uid = '', T = globalThis.T || vul, storag
       await wacht(600)
     }
     async function stuurIn(g) {
+      zetKnoppen(false)
       const v = vechterVan(g)
       gv = V.stuurIn(gv, v)
       await wisselAnim(g, gv.mijn)

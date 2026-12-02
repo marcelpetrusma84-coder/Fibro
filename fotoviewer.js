@@ -1,4 +1,4 @@
-// fotoviewer.js — Fibro  (v2; v5 11-10-2026: ook in het Engels; v6 16-10-2026: stickers niet; v7 4-11-2026: likes; v8: chat; v9: een keer zien)
+// fotoviewer.js — Fibro  (v2; v5 11-10-2026: ook in het Engels; v6 16-10-2026: stickers niet; v7 4-11-2026: likes; v8: chat; v9: een keer zien; v10: geomon niet)
 //
 // Klik op een foto in een widget en hij opent groot over de pagina heen.
 // Staan er meer foto's in dezelfde widget, dan kun je doorbladeren met de
@@ -45,6 +45,8 @@
     if (img.closest('#gbl') || img.closest('#gbwLijst')) return false
     // Stickers (v6): tikken = beweging en geluid, niet groot openen
     if (img.closest('.sw-blok')) return false
+    // Geomon (v10, 2 dec 2026): tikken = je geomon laten springen, vegen = een andere geomon. Geen foto.
+    if (img.closest('.gmw')) return false
     if (img.getBoundingClientRect().width < MINIMALE_BREEDTE) return false
     if (!img.src) return false
     if (img.src.indexOf('data:image') !== 0 && !/^https?:|^blob:/.test(img.src)) return false

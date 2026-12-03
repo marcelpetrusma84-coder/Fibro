@@ -1585,7 +1585,7 @@ window.activeerPushNotificaties = async function() {
       alert(ios ? T('Meldingen werken op de iPhone vanaf iOS 16.4. Werk je iPhone bij en probeer het opnieuw.') : T('Push notificaties worden niet ondersteund op dit apparaat.'))
       return
     }
-    const reg = await navigator.serviceWorker.register('./service-worker.js?v=98')
+    const reg = await navigator.serviceWorker.register('./service-worker.js?v=99')
     await navigator.serviceWorker.ready
     const toestemming = await Notification.requestPermission()
     if (toestemming !== 'granted') {

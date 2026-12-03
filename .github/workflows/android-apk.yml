@@ -1,5 +1,5 @@
 # Bouwt de Android-app (APK) van Fibro. De app is een 'Trusted Web Activity': hij opent
-# https://marcelpetrusma84-coder.github.io/Fibro/ in Chrome, zonder adresbalk zodra assetlinks.json klopt.
+# https://stekky.online/ in Chrome, zonder adresbalk zodra assetlinks.json klopt.
 # Wijzigingen aan de website zelf hoeven dus GEEN nieuwe APK: de app laat altijd de nieuwste versie zien.
 # Uitleg: android/LEESMIJ.md
 #

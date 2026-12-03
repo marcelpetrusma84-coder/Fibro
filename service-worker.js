@@ -303,19 +303,27 @@ self.addEventListener('push', function(event) {
     try { if (self.FibroPushNamen) body = self.FibroPushNamen.naamInMelding(body, await self.FibroPushNamen.lees()) } catch (e) {} // v270
     const options = {
       body: body,
-      icon: schud ? '/Fibro/icon-buzz.png' : '/Fibro/icon-192.png?v=4', // v271: nieuw icoon (kleurverloop)
-      badge: '/Fibro/icon-192.png?v=4',
+      icon: appAdres(schud ? 'icon-buzz.png' : 'icon-192.png?v=4'), // v271: nieuw icoon (kleurverloop)
+      badge: appAdres('icon-192.png?v=4'),
       vibrate: schud ? [300, 80, 300, 80, 300, 80, 500] : isOproep ? [700, 300, 700, 300, 700, 300, 700] : [200, 100, 200],
       tag: tag,
       renotify: !!tag,
       requireInteraction: isOproep,
-      data: { url: data.url || '/chat.html' }
+      data: { url: appAdres(data.url) }
     }
     await Promise.all([self.registration.showNotification(title, options), telt ? badgeEenErbij() : null])
   })())
 });
 
+// 3 dec 2026: eigen domein (stekky.online). Een adres uit een pushmelding ('/Fibro/chat.html', 'chat.html' of
+// '/chat.html') wijst altijd naar de map waar de app staat: op github.io is dat /Fibro/, op stekky.online de hoofdmap.
+function appAdres(adres) {
+  const a = String(adres || 'chat.html')
+  try { if (/^https?:\/\//.test(a)) return new URL(a).href } catch (e) {}
+  return new URL(a.replace(/^\/(Fibro\/)?/, ''), self.registration.scope).href
+}
+
 self.addEventListener('notificationclick', function(event) {
   event.notification.close()
-  event.waitUntil(clients.openWindow(event.notification.data.url))
+  event.waitUntil(clients.openWindow(appAdres(event.notification.data && event.notification.data.url)))
 });

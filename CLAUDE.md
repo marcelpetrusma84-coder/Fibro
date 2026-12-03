@@ -47,7 +47,9 @@ Marcel stuurt meestal alleen een idee. Dit geldt dan altijd, tenzij hij iets and
 - In de PR: onder "Bouwstenen" welke je hergebruikte en welke er nieuw bij kwamen.
 
 ## Techniek
-- GitHub Pages onder `/Fibro/`. PWA met service worker die per `?v=` cachet.
+- GitHub Pages onder `/Fibro/`, straks op het eigen domein `https://stekky.online/` (in de hoofdmap). Schrijf
+  adressen daarom relatief (`chat.html`, `new URL('invite.html', import.meta.url)`), nooit `/Fibro/...` of
+  `github.io`. PWA met service worker die per `?v=` cachet.
 - Supabase-project `qmgatbphiplrfxrljtbe`. Edge function `stuur-push` (verify_jwt false).
 - Teksten: `taal.js` + `taal-en.js` (de Nederlandse zin is de sleutel; in het Engels `{app}` voor de appnaam).
   Na een nieuwe zin: `taal-en.js` en `taal.js` een hoger `?v=`.

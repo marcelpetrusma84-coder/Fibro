@@ -13,6 +13,9 @@
 //   - Een plek is [links, boven, breedte, hoogte] in procenten van het plaatje (b × h pixels).
 //   - 'vak' = iets om te tonen (schermpje, speaker), 'knop' = iets om op te tikken. { soort, aantal } = een rij (1-4).
 //     { soort, min, max } = een rij die per skin anders mag zijn (bijvoorbeeld 1 plaat of 2 spoeltjes die draaien).
+//     vierkant: true = dat vak moet (in pixels) vierkant zijn: iets ronds, of iets dat draait.
+//   Voor Stekky Studio (🎨 Skin maken) heeft het bestand ook WIDGET ({ id, naam, vorm }), VAK_UITLEG en KLEUR_UITLEG:
+//   wat elk vak en elke kleur is, in gewone woorden. skinwidgets.js zegt welke widgets skins hebben.
 //   - rond: true = ronde knoppen (het vlak krijgt dan de klasse sm-rond; de widget kiest welke knoppen rond worden).
 //   tests/ui/test-skins.mjs controleert vanzelf elk bestand *skins.js: alle vakken, binnen het plaatje, kleuren, webp en
 //   de maat van het plaatje.
@@ -112,6 +115,12 @@ export function maakSkinKiezer({ skins, plaatjeVan, gekozen = '', opKies, standa
 const isPlek = r => Array.isArray(r) && r.length === 4 && r.every(n => typeof n === 'number' && Number.isFinite(n) && n >= 0)
   && r[0] + r[2] <= 100.01 && r[1] + r[3] <= 100.01 && r[2] >= 1 && r[3] >= 1
 
+// Is r (procenten) in pixels ongeveer vierkant? (6% speling)
+export const isVierkant = (r, b, h) => { const w = r[2] * b, hh = r[3] * h; return Math.abs(w - hh) <= 0.06 * Math.max(w, hh) }
+
+// Alle plekken van een vak als lijst ({ soort, aantal } en { min, max } zijn al lijsten)
+export const isRij = soort => typeof soort === 'object' && (soort.aantal || soort.min != null || soort.max != null)
+
 // Geeft een lijst met wat er niet klopt (leeg = goed)
 export function controleerSkin(naam, sk, { vakken = {}, kleuren = [] } = {}) {
   const fout = []
@@ -131,6 +140,11 @@ export function controleerSkin(naam, sk, { vakken = {}, kleuren = [] } = {}) {
     } else if (!isPlek(sk[vak])) fout.push(naam + '.' + vak + ': geen goede plek ' + JSON.stringify(sk[vak]))
   }
   for (const k of kleuren) if (!/^#[0-9a-f]{6}$/i.test(sk[k] || '')) fout.push(naam + '.' + k + ': geen kleur (#rrggbb)')
+  if (!fout.length) for (const [vak, soort] of Object.entries(vakken)) {
+    if (typeof soort !== 'object' || !soort.vierkant) continue
+    const lijst = isRij(soort) ? (sk[vak] || []) : [sk[vak]]
+    lijst.forEach((r, i) => { if (!isVierkant(r, sk.b, sk.h)) fout.push(naam + '.' + vak + (isRij(soort) ? '[' + i + ']' : '') + ': moet vierkant zijn (iets ronds)') })
+  }
   return fout
 }
 

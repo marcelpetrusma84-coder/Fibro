@@ -105,7 +105,7 @@ console.log('PASS: de radio staat in de Store, op Home, bij vrienden, in Profiel
 {
   const { SKINS, SKIN_NAMEN } = await import(new URL('../../radioskins.js', import.meta.url))
   const { statSync, readFileSync: lb } = await import('node:fs')
-  assert.deepEqual(SKIN_NAMEN, ['hout', 'neon', 'scifi', 'natuur', 'graffiti', 'pixel', 'steampunk', 'draak', 'candy', 'onderwater', 'space'])
+  assert.deepEqual(SKIN_NAMEN.slice(0, 11), ['hout', 'neon', 'scifi', 'natuur', 'graffiti', 'pixel', 'steampunk', 'draak', 'candy', 'onderwater', 'space'], 'de skins van Marcel (nieuwe uit Stekky Studio komen erachter)')
   const goed = r => Array.isArray(r) && r.length === 4 && r.every(n => typeof n === 'number' && n >= 0) && r[0] + r[2] <= 100.01 && r[1] + r[3] <= 100.01 && r[2] > 2 && r[3] > 5
   for (const [naam, sk] of Object.entries(SKINS)) {
     for (const k of ['scherm', 'vorige', 'volgende', 'schaal', 'speaker', 'play', 'knop']) assert.ok(goed(sk[k]), naam + '.' + k)

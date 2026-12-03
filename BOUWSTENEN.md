@@ -213,6 +213,7 @@ Grotere uitleg staat in [BLAUWDRUK-BEURTSPEL.md](BLAUWDRUK-BEURTSPEL.md), [BLAUW
 | `tests/tools/studio-layout-installeer.mjs` | Een widget-layout in de app zetten. |
 | `tests/tools/studio-scorebord-installeer.mjs` | De scorebordinstellingen in de app zetten. |
 | `tests/tools/studio-installeer.mjs` | Een stickervel in de app zetten. |
+| `studio-skin-ui.js`, `studio-skin.js`, `skinwidgets.js`, `tests/tools/studio-skin-installeer.mjs` | **🎨 Skin maken voor een widget** (3 dec 2026): kies de widget (`skinwidgets.js`: radio, muziekspeler), eventueel een prompt voor Gemini (`maakSkinPrompt`), je plaatje, en wijs elk vak aan door er een rechthoek over te slepen (iets ronds wordt vanzelf vierkant). Kleuren, namen (NL en EN), voorbeeld en nakijken in gewone woorden (`valideerSkinBestand`). Geeft `<widget>-<naam>.stekkyskin.json`; het installeerscript zet het plaatje als webp in `<widget>skins/`, de regel in `<widget>skins.js` en de Engelse naam in `taal-en.js`. Een nieuwe widget met skins: een `<widget>skins.js` met `WIDGET`, `VAK_UITLEG` en `KLEUR_UITLEG`, en een regel in `skinwidgets.js`. |
 | `studio-knippen.js` | Plaatjes uit één grote plaat knippen (stickers, kaarten). Bruikbaar voor sprites van een platformspel. |
 | `studio-geluid.js` | Een geluid opruimen en een kleine mp3 maken. |
 | `studio-prompt.js` | Prompts voor Gemini die goed te knippen platen opleveren. |

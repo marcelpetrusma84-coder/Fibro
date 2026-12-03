@@ -18,9 +18,16 @@
 export const VAKKEN = {
   scherm: 'vak',                                  // het schermpje of etiket: de titel en "van open.audio"
   speel: 'knop',                                  // ▶ (en ■ als hij speelt)
-  draai: { soort: 'vak', min: 0, max: 2 },        // ronde delen die draaien als de muziek speelt (mag ook geen)
+  draai: { soort: 'vak', min: 0, max: 2, vierkant: true },   // ronde delen die draaien als de muziek speelt (mag ook geen)
 }
 export const KLEUREN = ['tekst', 'sub', 'accent']
+// Voor Stekky Studio (🎨 Skin maken): wat elk vak is, in gewone woorden, en welke kleur waarvoor is
+export const WIDGET = { id: 'muziek', naam: 'Muziekspeler', vorm: 'liggend, ongeveer 640 × 320 pixels (2 : 1)' }
+export const VAK_UITLEG = {
+  scherm: 'Het schermpje of etiket (daar komt de titel)', speel: 'De knop ▶ (luisteren en stoppen)',
+  draai: 'Iets ronds dat draait als de muziek speelt (spoeltje, plaat)',
+}
+export const KLEUR_UITLEG = { tekst: 'De titel', sub: 'De kleine tekst (van open.audio)', accent: 'Gloed van de knop' }
 
 export const SKINS = {
   cassette: { naam: 'Cassette', tekst: '#2a1240', sub: '#6a2bab', accent: '#c084fc', b: 640, h: 320,

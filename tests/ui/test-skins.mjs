@@ -8,6 +8,8 @@ import { fileURLToPath } from 'node:url'
 import path from 'node:path'
 const REPO = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '../..')
 const S = await import(new URL('../../skinmaker.js', import.meta.url))
+globalThis.window ||= {}
+const { SKIN_WIDGETS } = await import(new URL('../../skinwidgets.js', import.meta.url))
 
 // ---- controleerSkin zelf ----
 const VAK = { scherm: 'vak', knop: 'knop', rij: { soort: 'knop', aantal: 2 } }
@@ -28,6 +30,12 @@ for (const f of bestanden) {
   assert.ok(m.VAKKEN && typeof m.VAKKEN === 'object', f + ': VAKKEN (wat elke skin moet hebben)')
   assert.ok(m.SKINS && Object.keys(m.SKINS).length, f + ': SKINS')
   assert.equal(typeof m.skinPlaatje, 'function', f + ': skinPlaatje(naam)')
+  // 3 dec 2026: voor Stekky Studio (🎨 Skin maken): wat elk vak en elke kleur is, en de widget in skinwidgets.js
+  assert.ok(m.WIDGET && /^[a-z]+$/.test(m.WIDGET.id) && m.WIDGET.naam, f + ': WIDGET { id, naam, vorm }')
+  for (const v of Object.keys(m.VAKKEN)) assert.ok(m.VAK_UITLEG?.[v], f + ': VAK_UITLEG.' + v + ' (wat is dit vak, in gewone woorden)')
+  for (const k of m.KLEUREN || []) assert.ok(m.KLEUR_UITLEG?.[k], f + ': KLEUR_UITLEG.' + k)
+  const sw = SKIN_WIDGETS.find(w => w.bestand === f)
+  assert.ok(sw && sw.id === m.WIDGET.id && sw.map === f.replace(/\.js$/, ''), f + ': staat in skinwidgets.js (voor de Studio)')
   for (const [naam, sk] of Object.entries(m.SKINS)) {
     assert.deepEqual(S.controleerSkin(naam, sk, { vakken: m.VAKKEN, kleuren: m.KLEUREN || [] }), [], f + ': ' + naam)
     const url = new URL(m.skinPlaatje(naam))
@@ -45,4 +53,8 @@ for (const f of bestanden) {
   assert.match(code, new RegExp("from '\\./" + f.replace('.', '\\.') + "\\?v=\\d+'"), widget + ': gebruikt ' + f)
   assert.doesNotMatch(code, /el\('img'\)|createElement\('img'\)/, widget + ': geen <img> (fotoviewer)')
 }
+assert.equal(SKIN_WIDGETS.length, bestanden.length, 'skinwidgets.js noemt precies de *skins.js-bestanden')
+// vierkant: een rond vak dat scheef is, wordt gevonden
+assert.ok(S.controleerSkin('proef', { ...goed, knop: [60, 60, 20, 30] }, { vakken: { ...VAK, knop: { soort: 'knop', vierkant: true } } }).some(t => /vierkant/.test(t)), 'vierkant nagekeken')
+assert.deepEqual(S.controleerSkin('proef', { ...goed, knop: [60, 60, 10, 20] }, { vakken: { ...VAK, knop: { soort: 'knop', vierkant: true } } }), [], '10% van 400 = 20% van 200: vierkant')
 console.log('test-skins: ' + aantal + ' skins in ' + bestanden.length + ' bestand(en) zijn compleet')

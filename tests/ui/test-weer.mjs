@@ -87,7 +87,9 @@ if (handler) {
   ;[s, d] = await vraag('GOED1', 'POST', JSON.stringify({ lat: 52, lon: 5 }))
   assert.equal(s, 200); assert.ok(d.ok && d.stations.length === 5 && d.bron === 'KNMI', 'alle stations in één keer (gebied)')
   assert.ok(gehaald.every(g => g.sleutel === 'GEHEIM'), 'de sleutel gaat mee naar het KNMI')
-  assert.ok(gehaald.every(g => !/52|lat|lon/.test(new URL(g.u).search.replace(/POLYGON[^&]*/, ''))), 'geen locatie van de gebruiker naar het KNMI')
+  assert.ok(gehaald.every(g => { const q = new URL(g.u).searchParams
+    return [...q.keys()].every(k => ['coords', 'datetime', 'parameter-name'].includes(k)) && (!q.has('coords') || q.get('coords') === K.NL_GEBIED) }),
+  'geen locatie van de gebruiker naar het KNMI (alleen heel Nederland, de tijd en de codes)')
   assert.ok(!JSON.stringify(d).includes('GEHEIM'), 'de sleutel gaat nooit terug')
   const n = gehaald.length
   for (let i = 0; i < 5; i++) { [s, d] = await vraag('GOED' + i); assert.equal(s, 200) }

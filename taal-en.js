@@ -3163,4 +3163,13 @@ window.FIBRO_EN = {
   "Veld": "Field",
   "Water": "Water",
   "Bos": "Forest",
+  // 3 dec 2026: nieuwe herstelcode (herstel-herinnering.js v3)
+  "Herstelcode, gegevens downloaden, account verwijderen": "Recovery code, download data, delete account",
+  "\u{1F510} Nieuwe herstelcode": "\u{1F510} New recovery code",
+  "Nieuwe herstelcode maken": "Create new recovery code",
+  "\u{1F510} <b>Nieuwe herstelcode</b>": "\u{1F510} <b>New recovery code</b>",
+  "Met je herstelcode krijg je je berichten terug op een nieuwe telefoon of op een nieuw adres van Stekky. Je wachtwoord alleen is daar niet genoeg voor.": "With your recovery code you get your messages back on a new phone or at a new address of {app}. Your password alone is not enough for that.",
+  "Kwijt? Maak hier een nieuwe. Je oude herstelcode werkt daarna niet meer.": "Lost it? Create a new one here. Your old recovery code will stop working.",
+  "Je sleutel staat niet op dit toestel. Maak de nieuwe herstelcode op de telefoon waarop je je berichten wel kunt lezen.": "Your key is not on this device. Create the new recovery code on the phone where you can read your messages.",
+  "De sleutel op dit toestel hoort niet bij je account. Je herstelcode is niet veranderd.": "The key on this device does not belong to your account. Your recovery code has not changed.",
 }

@@ -42,9 +42,9 @@ import * as G from './geomon.js?v=8'
 import * as V from './geomongevecht.js?v=5'
 import { maakLevensbalk, maakSchildbalk } from './levensbalk.js?v=3'
 import { BRON } from './geomongebied.js?v=3'
-import { maakWereld } from './geomonwereld.js?v=1'
+import { maakWereld } from './geomonwereld.js?v=2'
 import { maakTeller, startRadar } from './geomonradar.js?v=1'
-import { wildeAutomaat, WILD_BINNEN } from './geomonwinkels.js?v=4'
+import { wildeAutomaat, WILD_BINNEN } from './geomonwinkels.js?v=5'
 
 const vul = (s, w) => String(s).replace(/\{(\w+)\}/g, (m, k) => (w && k in w ? w[k] : m))
 const STEM_ICOON = { blij: '\u{1F60A}', honger: '\u{1F37D}️', vies: '\u{1FAE7}', verdrietig: '\u{1F4A7}', gewoon: '' }
@@ -310,14 +310,15 @@ export function tekenGeomonWidget(c, { uid = '', T = globalThis.T || vul, storag
       if (kh && !geestGezien.has(kh.sleutel) && geest(G.geestVan(st))) geestGezien.add(kh.sleutel)   // één keer per kerkhof (pas als hij echt verscheen)
       // Een automaat bij een winkel, tankstation, restaurant of winkelcentrum; anders misschien een die zomaar ergens staat
       // (begroeid in het bos, roestig in de stad). Iets ruimer als je er al bent: niet steeds aan/uit op de grens.
-      const gebiedVan = (a, b) => wereld.gebied(a, b), kaartHier = wereld.klaar(p.lat, p.lon)
+      // Wilde automaten alleen op een veilige plek: niet op of vlak bij een drukke weg, spoor, water of industrie (3 dec 2026)
+      const gebiedVan = (a, b) => wereld.gebied(a, b), veiligOp = (a, b) => wereld.veilig(a, b), kaartHier = wereld.klaar(p.lat, p.lon)
       let w = wereld.winkelBij(p.lat, p.lon, winkelHier && winkelHier.soort !== 'wild' ? 60 : undefined)
       if (w) w = { ...w, automaat: G.automaatBij(w.soort, w.sleutel) }
       else {
-        const wa = kaartHier ? wildeAutomaat(p.lat, p.lon, gebiedVan, winkelHier?.soort === 'wild' ? 70 : WILD_BINNEN) : null
+        const wa = kaartHier ? wildeAutomaat(p.lat, p.lon, gebiedVan, winkelHier?.soort === 'wild' ? 70 : WILD_BINNEN, veiligOp) : null
         if (wa) w = { soort: 'wild', automaat: wa.soort, sleutel: wa.sleutel, afstand: wa.afstand }
       }
-      const vlakbij = !w && kaartHier ? wildeAutomaat(p.lat, p.lon, gebiedVan, 300) : null   // "warm": hij staat in de buurt
+      const vlakbij = !w && kaartHier ? wildeAutomaat(p.lat, p.lon, gebiedVan, 300, veiligOp) : null   // "warm": hij staat in de buurt
       wildInBuurt = vlakbij ? Math.max(WILD_BINNEN, Math.round(vlakbij.afstand / 10) * 10) : 0
       if ((w?.sleutel || null) !== (winkelHier?.sleutel || null)) {
         winkelHier = w

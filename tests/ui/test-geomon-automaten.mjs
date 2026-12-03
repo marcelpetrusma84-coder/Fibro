@@ -124,4 +124,20 @@ assert.equal(W.wildeAutomaat(een.lat + 80 * M, een.lon, () => 'bos', 300).sleute
 assert.equal(W.wildeAutomaat(een.lat, een.lon, (la, lo) => (la === een.lat && lo === een.lon ? 'bos' : 'stad')).soort, 'begroeid')
 assert.equal(W.wildeAutomaat(52, 5, null), null); assert.equal(W.wildeAutomaat(NaN, 5, () => 'bos'), null)
 
+// 3 dec 2026: veilig. Een onveilige plek (drukke weg, spoor, water, industrie) wordt overgeslagen: een andere plek in het
+// vakje, of geen automaat. Zonder veiligOp alles zoals vroeger.
+const nooit = () => false, altijd = () => true
+assert.equal(W.wildeAutomaat(een.lat, een.lon, () => 'bos', W.WILD_BINNEN, altijd).sleutel, een.sleutel, 'veilig: dezelfde plek als vroeger')
+assert.equal(W.wildeAutomaat(een.lat, een.lon, () => 'bos', W.WILD_BINNEN, nooit), null, 'overal onveilig: geen automaat')
+const behalveEen = (la, lo) => !(la === een.lat && lo === een.lon)
+const ander = W.wildeAutomaat(een.lat, een.lon, () => 'bos', 2000, behalveEen)
+assert.ok(ander && ander.sleutel !== een.sleutel && ander.sleutel.startsWith(een.sleutel + ':'), 'de gewone plek onveilig: een andere plek in hetzelfde vakje (' + ander?.sleutel + ')')
+assert.equal(W.wildeAutomaat(ander.lat, ander.lon, () => 'bos', W.WILD_BINNEN, behalveEen).sleutel, ander.sleutel, 'en die andere plek ligt ook altijd vast')
+// de andere plek ligt in hetzelfde vakje van 1 km
+const [vi, vj] = een.sleutel.slice(5).split(',').map(Number)
+const p1 = W.wildePlek(vi, vj, 1)
+assert.ok(Math.floor(p1.lat / (W.WILD_CEL / 111320)) === vi, 'poging 1 ligt in hetzelfde vakje')
+// in het water is de gewone plek: dan (net als vroeger) geen automaat, ook al zou een andere plek wel kunnen
+assert.equal(W.wildeVanVakje(vi, vj, (la, lo) => (la === een.lat && lo === een.lon ? 'water' : 'bos'), altijd), null, 'gewone plek in het water: niets (niet meer automaten dan vroeger)')
+
 console.log('test-geomon-automaten: winkels, kopen, gebruiken en munten kloppen')

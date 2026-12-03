@@ -23,7 +23,8 @@
 //   zoekZenders({ naam, land, tag })     -> [zenders] (owner, Radio Browser)
 //   tekenRadioWidget(el, { cfg, eigen, bewaar })
 
-import { SKINS, SKIN_NAMEN, skinPlaatje } from './radioskins.js?v=2'
+import { SKINS, SKIN_NAMEN, skinPlaatje } from './radioskins.js?v=3'
+import { maakSkinVlak, plek, skinKnop, stukVanPlaatje, maakSkinKiezer } from './skinmaker.js?v=1'   // 3 dec 2026: de skin-bouwsteen
 import { nuSpeelt, nuWeg } from './vergrendelscherm.js?v=1'
 
 Object.assign(window.FIBRO_EN ||= {}, {
@@ -186,12 +187,7 @@ const CSS = `
 .rd-balk .rd-naam{flex:1;min-width:0}
 /* v3: skins (radioskins.js): het plaatje met daarover het schermpje, het naaldje en onzichtbare knoppen */
 .rd-radio.rd-metskin{background:none;box-shadow:none;padding:0;gap:6px}
-.rd-skin{position:relative;width:100%;flex:none;background-size:100% 100%;background-repeat:no-repeat;border-radius:12px;container-type:inline-size;filter:drop-shadow(0 4px 10px rgba(0,0,0,.45))}
-.rd-skin>*{position:absolute;box-sizing:border-box}
-.rd-sk{border:none;background:transparent;padding:0;margin:0;cursor:pointer;border-radius:10px;-webkit-tap-highlight-color:transparent}
-.rd-sk:focus-visible{outline:2px solid #fff;outline-offset:1px}
-.rd-sk:active{background:rgba(255,255,255,.18)}
-.rd-sk:disabled{cursor:default;background:rgba(0,0,0,.42)}
+/* 3 dec 2026: het plaatje en de onzichtbare knoppen zelf komen uit skinmaker.js (.sm-vlak, .sm-knop) */
 .rd-sscherm{display:flex;flex-direction:column;justify-content:center;padding:0 5cqw;overflow:hidden;container-type:size;font-family:ui-monospace,'SF Mono',Menlo,Consolas,monospace;pointer-events:none}
 .rd-sscherm .rd-naam,.rd-sscherm .rd-sub{color:inherit;text-shadow:none}
 .rd-sscherm .rd-naam{font-size:min(36cqh,11.5cqw);font-weight:800;line-height:1.2} /* past ook in een laag schermpje (graffiti) */
@@ -208,13 +204,7 @@ const CSS = `
 .rd-sspeaker{pointer-events:none;border-radius:10px}
 .rd-radio.rd-speelt .rd-sspeaker{animation:rd-gloei 1.1s ease-in-out infinite}
 @keyframes rd-gloei{50%{box-shadow:0 0 0 2px var(--rd-accent),0 0 16px var(--rd-accent)}}
-.rd-skinkeus{display:grid;grid-template-columns:1fr 1fr;gap:8px}
-.rd-skinoptie{display:flex;flex-direction:column;gap:5px;border:none;border-radius:12px;padding:6px;background:rgba(0,0,0,.25);color:#fff;cursor:pointer;font-family:inherit;text-align:left}
-.rd-skinoptie[aria-pressed="true"]{box-shadow:0 0 0 2px #c084fc}
-.rd-skinoptie .rd-voorbeeld{width:100%;border-radius:9px;background-size:100% 100%;background-repeat:no-repeat}
 .rd-skinoptie .rd-standaard{aspect-ratio:608/260;border-radius:9px;background:linear-gradient(160deg,#5b2a86,#2a1240 72%)}
-.rd-skinoptie span{font-size:11.5px;font-weight:700;display:flex;flex-direction:column;gap:1px;line-height:1.25}
-.rd-skinoptie em{font-style:normal;font-weight:600;color:#c084fc;font-size:10.5px}
 `
 function zetCss() {
   if (document.getElementById('rd-css')) return
@@ -377,16 +367,8 @@ export function tekenRadioWidget(c, { cfg = null, eigen = false, bewaar = null, 
     radio.classList.add('rd-metskin')
     radio.style.setProperty('--rd-accent', sk.accent)
     const z = () => v.zenders[nr]
-    const vlak = el('div', 'rd-skin')
-    vlak.style.backgroundImage = 'url("' + skinPlaatje(v.skin) + '")'
-    vlak.style.aspectRatio = sk.b + ' / ' + sk.h
-    const plek = (e, r) => { e.style.left = r[0] + '%'; e.style.top = r[1] + '%'; e.style.width = r[2] + '%'; e.style.height = r[3] + '%'; return e }
-    const knopje = (cls, r, label, doe) => {
-      const b = plek(el('button', 'rd-sk ' + cls), r)
-      b.type = 'button'; b.title = label; b.setAttribute('aria-label', label)
-      b.onclick = stop(doe)
-      return b
-    }
+    const vlak = maakSkinVlak(sk, skinPlaatje(v.skin), { klasse: 'rd-skin' })
+    const knopje = (cls, r, label, doe) => skinKnop(r, { klasse: 'rd-sk ' + cls, label, doe })
     const speaker = plek(el('div', 'rd-sspeaker'), sk.speaker)
     const scherm = plek(el('div', 'rd-sscherm'), sk.scherm)
     scherm.style.color = sk.tekst
@@ -408,9 +390,7 @@ export function tekenRadioWidget(c, { cfg = null, eigen = false, bewaar = null, 
     const knop = knopje('rd-aan', sk.play, T('Aan'), () => { if (aan) { uitzetten(); werkBij() } else speel() })
     const draai = knopje('rd-draai', sk.knop, T('Andere zender'), () => zappen(1))
     // de draaiknop is een stukje van het plaatje zelf, zodat hij echt kan draaien
-    draai.style.backgroundImage = 'url("' + skinPlaatje(v.skin) + '")'
-    draai.style.backgroundSize = (10000 / sk.knop[2]) + '% ' + (10000 / sk.knop[3]) + '%'
-    draai.style.backgroundPosition = (sk.knop[0] / (100 - sk.knop[2]) * 100) + '% ' + (sk.knop[1] / (100 - sk.knop[3]) * 100) + '%'
+    stukVanPlaatje(draai, sk.knop, skinPlaatje(v.skin))
     let hoek = 0
     function zappen(stap) {
       const n = v.zenders.length
@@ -459,26 +439,17 @@ export function tekenRadioWidget(c, { cfg = null, eigen = false, bewaar = null, 
     terug.type = 'button'
     terug.onclick = stop(() => { radio.classList.remove('rd-bewerk'); toon() })
     balk.append(el('div', 'rd-naam', T('Kies een skin voor je radio')), terug)
-    const lijst = el('div', 'rd-skinkeus')
-    for (const naam of ['', ...SKIN_NAMEN]) {
-      const b = el('button', 'rd-skinoptie')
-      b.type = 'button'; b.dataset.skin = naam || 'standaard'
-      const gekozen = (v.skin || '') === naam
-      b.setAttribute('aria-pressed', String(gekozen))
-      // geen <img>: de fotoviewer van de app (fotoviewer.js) zou een tik op een plaatje in een widget openen als foto
-      if (naam) { const voorbeeld = el('div', 'rd-voorbeeld'); voorbeeld.style.backgroundImage = 'url("' + skinPlaatje(naam) + '")'; voorbeeld.style.aspectRatio = SKINS[naam].b + ' / ' + SKINS[naam].h; b.appendChild(voorbeeld) }
-      else b.appendChild(el('div', 'rd-standaard'))
-      const onder = el('span')
-      onder.append(el('b', null, naam ? T(SKINS[naam].naam) : T('Standaard')), el('em', null, gekozen ? '✓ ' + T('Gekozen') : ''))
-      b.appendChild(onder)
-      b.onclick = stop(() => {
+    // 3 dec 2026: het keuzescherm uit skinmaker.js (Standaard + alle skins, met voorbeeld en ✓ Gekozen)
+    const lijst = maakSkinKiezer({
+      skins: SKINS, plaatjeVan: skinPlaatje, gekozen: v.skin || '', T,
+      klasse: 'rd-skinkeus', optieKlasse: 'rd-skinoptie', standaardKlasse: 'rd-standaard',
+      opKies: naam => {
         radio.classList.remove('rd-bewerk')
         const nieuw = { zenders: v.zenders }
         if (naam) nieuw.skin = naam
         bewaar(nieuw)
-      })
-      lijst.appendChild(b)
-    }
+      },
+    })
     radio.append(balk, lijst)
   }
 

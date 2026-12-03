@@ -109,7 +109,7 @@ Grotere uitleg staat in [BLAUWDRUK-BEURTSPEL.md](BLAUWDRUK-BEURTSPEL.md), [BLAUW
 | `vergrendelscherm.js` | Het spelertje op het vergrendelscherm en de koptelefoonknoppen (Media Session). |
 | `buzzgeluid.js` | Een geluid dat op de iPhone ook meteen klinkt (zonder eerst te tikken). |
 | `animatie.js`, `thema.js`, `lettertypes.js`, `icoonthema.js`, `blokstijl.js`, `wallpaper.js` | Achtergrondanimaties, thema's, lettertypes, iconen, blokstijl en achtergronden. |
-| `levensbalk.js` | **De levensbalk van Koningsjacht** (2 dec 2026): donkere balk, groene vulling met glans, streepjes per stuk leven, ❤ getal erin, een lichte schadestreep die even blijft staan, rood als hij bijna op is. `maakLevensbalk({ label })` geeft `{ el, zet(waarde, max) }`. Ook de blauwe schildbalk: `maakSchildbalk({ label })` geeft `{ el, zet(waarde, max, tekst) }`. Gebruikt door Geomon (gevecht en Arena). |
+| `levensbalk.js` | **De levensbalk van Koningsjacht** (2 dec 2026): donkere balk, groene vulling met glans, streepjes per stuk leven, ❤ getal erin, een lichte schadestreep die even blijft staan, rood als hij bijna op is. `maakLevensbalk({ label, klasse, stap })` geeft `{ el, zet(waarde, max), wis() }` (`stap`: een streepje per zoveel leven; `wis`: lege balk). Ook de blauwe schildbalk: `maakSchildbalk({ label, klasse })` geeft `{ el, zet(waarde, max, tekst) }`. De hoogte kiest het spel zelf. Gebruikt door Geomon (gevecht en Arena) en Koningsjacht (sinds 3 dec 2026). |
 | `fotoviewer.js` | Een foto groot bekijken, bladeren, vegen, likes. Niet voor stickers (`.sw-blok`) en geomon (`.gmw`). |
 | `camerafilters.js` | Filters voor de camera tijdens bellen. |
 | `videohulp.js` | Een video omzetten naar H.264 (MP4) op het toestel. |
@@ -241,7 +241,6 @@ Hier is iets meer dan één keer gebouwd. Bij het volgende spel dat het nodig he
 | Wat | Waar het dubbel staat | Voorstel |
 |---|---|---|
 | Kaartspel maken en schudden (`maakDeck`, `schud`, `kaartInfo`, `isKaart`) | `pesten.js`, `toepen.js`, `eenentwintigen.js`, `eenendertigen.js`, `koningsjacht.js` (Poker, Video Poker en de sjablonen gebruiken al `kaarten-motor.js`) | Deze vijf ook op `kaarten-motor.js` zetten (let op: Pesten heeft jokers, Eenendertigen piket). |
-| Levensbalk en schildbalk | `levensbalk.js` (Geomon) en `koningsjacht-ui.js` (`.kj-balk`, `.kj-schildbalk`) | Koningsjacht overzetten op `levensbalk.js`. |
 | Pokerhanden beoordelen | `pokertexasholdem.js` (`besteHand`) en `videopoker.js` (`beoordeel`) | `beoordeel` bouwen op `score5`. |
 | Een toon of ruis maken met Web Audio | `kaartspel-hulp.js`, `bordgeluid.js`, `titelmuziek.js`, `stickerfx.js`, `dammen-geluid.js`, `flappy-geluid.js`, `koningsjacht-geluid.js`, `mollenmeppen.js`, `groeppiano.js` en een paar spellen | Eén *geluidmaker.js* met `toon`, `ruis`, deuntjes en "geluid aan" (via `spelmenu.js`). |
 | Scores op het toestel en dan naar de server | `spelscores.js`, `koningsjacht-scores.js`, `neon-raiders-scores.js` | Koningsjacht en Neon Raiders overzetten op `spelscores.js` als het schema het toelaat. |

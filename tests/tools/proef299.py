@@ -187,7 +187,7 @@ try:
         # (14 nov: eenmaal op CI mis zonder dat we zagen waarom; nu staat de hand, de status en de aflegstapel erbij)
         check(len(pg.evaluate(HAND)) == 8, 'B: 8 kaarten in je hand %s %s' % (pg.evaluate(HAND), pg.evaluate("() => [document.querySelector('.kt-status').textContent, [...document.querySelectorAll('.kt-afleg .kt-ak')].map(e => e.dataset.id), [...document.querySelectorAll('.kt-hand .kt-gekozen')].map(e => e.dataset.id)]")))
         vijand = pg.evaluate("() => document.querySelector('.kj-kaart').dataset.id")
-        check(vijand[1:] == 'B' and pg.evaluate(LEVEN) == '❤ 20 / 20', 'B: de eerste vijand is een boer met 20 leven (%s, %s)' % (vijand, pg.evaluate(LEVEN)))
+        check(vijand[1:] == 'B' and pg.evaluate(LEVEN) == '20 / 20', 'B: de eerste vijand is een boer met 20 leven (%s, %s)' % (vijand, pg.evaluate(LEVEN)))
         check('11' in pg.text_content('.kj-kasteel span'), 'B: nog 11 in het kasteel')
         check(pg.evaluate("() => getComputedStyle(document.querySelector('.kj-kaart .kt-pk-hoek')).position") == 'absolute', 'B: de vijand heeft ook het scherpe hoekje')
         check(pg.evaluate("() => !!JSON.parse(localStorage.getItem('fibro_koningsjacht_stand'))"), 'B: het spel staat bewaard')
@@ -225,7 +225,7 @@ try:
         kies(pg, 'k6')
         check('12 schade' in pg.evaluate(STATUS), 'C: de uitleg zegt 12 schade (%s)' % pg.evaluate(STATUS))
         knop(pg, 'aanval')
-        check(wacht(pg, KLAAR) and pg.evaluate(LEVEN) == '❤ 8 / 20', 'C: ♣ klaveren doet dubbele schade (%s)' % pg.evaluate(LEVEN))
+        check(wacht(pg, KLAAR) and pg.evaluate(LEVEN) == '8 / 20', 'C: ♣ klaveren doet dubbele schade (%s)' % pg.evaluate(LEVEN))
         check(pg.evaluate(KNOP, 'afweer') and 'Weer 10 af' in pg.evaluate(STATUS), 'C: de boer slaat terug met 10')
         fx = pg.evaluate('window.__fx')
         check(fx['gloeit'] >= 1 and fx['vonk'] >= 5 and fx['licht'] >= 2, 'K: aanval met licht: gloeiende kaart, vonken en lichtflitsen (%s)' % fx)
@@ -252,7 +252,7 @@ try:
               r.top < rand && Math.abs(r.top + r.height * .88 - (rand + 8)) < 3;
           });
         }"""), 'D: drie gloeiende halen botsen op de bovenrand, zonder achter het schild door te lopen')
-        check(wacht(pg, KLAAR) and pg.evaluate(LEVEN) == '❤ 1 / 20', 'D: veeg ♠7 omhoog: 7 schade')
+        check(wacht(pg, KLAAR) and pg.evaluate(LEVEN) == '1 / 20', 'D: veeg ♠7 omhoog: 7 schade')
         check(pg.evaluate("() => document.querySelector('.kj-regel').textContent").startswith('⚔️ 3') and '🛡️ 7' in pg.text_content('.kj-regel'), 'D: schild 7, de boer slaat nog maar met 3')
         kies(pg, 'h3'); knop(pg, 'afweer')
         check(wacht(pg, KLAAR) and pg.evaluate(KNOP, 'aanval'), 'D: afgeweerd met 3')
@@ -264,7 +264,7 @@ try:
         check('pak 5' in pg.evaluate(STATUS), 'F: de uitleg zegt pak 5')
         knop(pg, 'aanval')
         hand = pg.evaluate(HAND) if wacht(pg, KLAAR) else []
-        check(len(hand) == 6 and 'hB' in hand and pg.evaluate(LEVEN) == '❤ 15 / 20', 'F: ♦ ruiten: 5 kaarten gepakt, de verslagen boer zit erbij (%s)' % hand)
+        check(len(hand) == 6 and 'hB' in hand and pg.evaluate(LEVEN) == '15 / 20', 'F: ♦ ruiten: 5 kaarten gepakt, de verslagen boer zit erbij (%s)' % hand)
         kies(pg, 'hB'); knop(pg, 'afweer')
         check(wacht(pg, KLAAR) and pg.evaluate(KNOP, 'aanval') and 'hB' not in pg.evaluate(HAND), 'F: een boer in je hand weert 10 af')
 

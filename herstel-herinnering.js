@@ -7,8 +7,13 @@
 //  - kan dit toestel Face ID / vingerafdruk gebruiken: Face ID-herstel aanzetten (passkey-kluis.js);
 //  - anders: een herstelcode maken, in de kluis zetten (sleutel_kluis, versleuteld) en hem een keer laten zien.
 // De server ziet nooit je sleutel: alleen een dichte doos / een versleutelde kluis (zoals bij het registreren).
+//
+// v3 (3 dec 2026): ☰ > Accountinstellingen > 🔐 Nieuwe herstelcode (openNieuweHerstelcode). Herstelcode kwijt? Zolang je
+// sleutel op dit toestel staat, maakt Stekky er een nieuwe mee; de oude werkt daarna niet meer. Eerst controleren dat de
+// sleutel op dit toestel bij je account hoort (sleutelPastBij), anders nooit de kluis overschrijven. Nodig vóór de
+// verhuizing naar stekky.online: Face ID-herstel hoort bij het oude adres, een herstelcode werkt overal.
 
-import { passkeyStatus, lijstDozen, maakDoos } from './passkey-kluis.js?v=3'
+import { passkeyStatus, lijstDozen, maakDoos, sleutelPastBij } from './passkey-kluis.js?v=3'
 import { haalPrivateKeyOp, versleutelPrivateKey, maakHerstelSleutel } from './crypto.js?v=182'
 
 export const NA_DAGEN = 3        // pas een paar dagen na het aanmaken van je account
@@ -52,6 +57,89 @@ function knop(tekst, hoofd) {
   return k
 }
 
+// Een nieuwe herstelcode maken met de sleutel op dit toestel en in de kluis zetten. Geeft de code terug.
+// Fouten: e.code 'geen-sleutel' (niet op dit toestel), 'past-niet' (hoort niet bij je account), 'geen-controle'.
+export async function maakNieuweHerstelcode(supabase, uid) {
+  const fout = code => Object.assign(new Error(code), { code })
+  const lokaal = haalPrivateKeyOp(uid)
+  if (!lokaal) throw fout('geen-sleutel')
+  let publiek = null
+  try {
+    const { data, error } = await supabase.from('profiles').select('public_key').eq('id', uid).single()
+    if (error) throw error
+    publiek = data && data.public_key
+  } catch (e) { throw fout('geen-controle') }
+  if (!publiek) throw fout('geen-controle')
+  if (!(await sleutelPastBij(lokaal, publiek))) throw fout('past-niet')
+  const code = maakHerstelSleutel()
+  const blob = await versleutelPrivateKey(lokaal, code)
+  const { error } = await supabase.from('sleutel_kluis').upsert({ user_id: uid, blob })
+  if (error) throw error
+  return code
+}
+
+// De code laten zien met Kopiëren en "Ik heb hem opgeschreven" (klaar() na die tik)
+export function codeVak(code, klaar) {
+  const vak = document.createElement('div')
+  const kop = document.createElement('div'); kop.innerHTML = t('\u{1F510} <b>Je herstelcode</b>')
+  const uitleg = document.createElement('div'); uitleg.style.cssText = 'font-size:13px;opacity:.85;margin:4px 0 8px'
+  uitleg.textContent = t('Schrijf hem op: zonder deze code ben je je berichten kwijt op een nieuwe telefoon.')
+  const c = document.createElement('div')
+  c.className = 'herstelcode'
+  c.style.cssText = "font-family:'DM Mono',monospace;font-size:17px;letter-spacing:1px;padding:10px;border-radius:10px;border:1.5px solid var(--accent,#c084fc);text-align:center;user-select:all;-webkit-user-select:all"
+  c.textContent = code
+  const rij = document.createElement('div'); rij.style.cssText = 'display:flex;gap:8px;margin-top:8px;flex-wrap:wrap'
+  const kopie = knop(t('\u{1F4CB} Kopiëren'), true)
+  kopie.onclick = async () => { try { await navigator.clipboard.writeText(code); kopie.textContent = t('✅ Gekopieerd') } catch (e) { kopie.textContent = t('Kopiëren lukte niet. Schrijf hem over.') } }
+  const op = knop(t('Ik heb hem opgeschreven'), true)
+  op.style.background = 'rgba(255,255,255,0.15)'; op.style.color = 'var(--text,#fff)'
+  op.onclick = () => klaar && klaar()
+  rij.append(kopie, op)
+  vak.append(kop, uitleg, c, rij)
+  return vak
+}
+
+// ☰ > Accountinstellingen > 🔐 Nieuwe herstelcode: een vel met uitleg, een knop, en daarna de code
+export function openNieuweHerstelcode(supabase, uid) {
+  if (!uid || document.getElementById('nieuweHerstelcode')) return null
+  const achter = document.createElement('div')
+  achter.id = 'nieuweHerstelcode'
+  achter.style.cssText = 'position:fixed;inset:0;z-index:10050;background:rgba(0,0,0,0.6);display:flex;align-items:flex-end;justify-content:center'
+  const vel = document.createElement('div')
+  vel.setAttribute('role', 'dialog'); vel.setAttribute('aria-modal', 'true')
+  vel.style.cssText = 'width:100%;max-width:480px;box-sizing:border-box;background:var(--bg,#1a0a2e);color:var(--text,#fff);border-radius:20px 20px 0 0;padding:20px 18px calc(20px + env(safe-area-inset-bottom));font-size:15px;line-height:1.45'
+  const sluit = () => achter.remove()
+  achter.onclick = e => { if (e.target === achter) sluit() }
+  const toon = (...delen) => { vel.textContent = ''; vel.append(...delen) }
+  const zin = (html, stijl) => { const d = document.createElement('div'); d.innerHTML = html; if (stijl) d.style.cssText = stijl; return d }
+  const rij = (...k) => { const r = document.createElement('div'); r.style.cssText = 'display:flex;gap:8px;margin-top:14px;flex-wrap:wrap'; r.append(...k); return r }
+  const terug = knop(t('Annuleren'), true); terug.style.background = 'rgba(255,255,255,0.15)'; terug.style.color = 'var(--text,#fff)'; terug.onclick = sluit
+  const maak = knop(t('Nieuwe herstelcode maken'), true)
+  maak.id = 'maakHerstelcode'
+  maak.onclick = async () => {
+    maak.disabled = true; maak.textContent = t('Herstelcode maken...')
+    try {
+      const code = await maakNieuweHerstelcode(supabase, uid)
+      toon(codeVak(code, sluit))
+    } catch (e) {
+      const c = e && e.code
+      const ok = knop(t('Sluiten'), true); ok.onclick = sluit
+      toon(zin(c === 'geen-sleutel' ? t('Je sleutel staat niet op dit toestel. Maak de nieuwe herstelcode op de telefoon waarop je je berichten wel kunt lezen.')
+        : c === 'past-niet' ? t('De sleutel op dit toestel hoort niet bij je account. Je herstelcode is niet veranderd.')
+        : t('Dat lukte niet. Probeer het later nog eens.')), rij(ok))
+    }
+  }
+  toon(
+    zin(t('\u{1F510} <b>Nieuwe herstelcode</b>'), 'font-size:18px;margin-bottom:8px'),
+    zin(t('Met je herstelcode krijg je je berichten terug op een nieuwe telefoon of op een nieuw adres van Stekky. Je wachtwoord alleen is daar niet genoeg voor.')),
+    zin(t('Kwijt? Maak hier een nieuwe. Je oude herstelcode werkt daarna niet meer.'), 'margin-top:8px;opacity:.85'),
+    rij(maak, terug))
+  achter.append(vel)
+  document.body.append(achter)
+  maak.focus()
+  return achter
+}
+
 export async function toonHerstelKaart(plek, supabase, uid) {
   if (!plek || !uid || document.getElementById('herstelkaart')) return null
   const lokaal = haalPrivateKeyOp(uid)
@@ -82,25 +170,9 @@ export async function toonHerstelKaart(plek, supabase, uid) {
   async function metCode() {
     aan.disabled = true
     try {
-      const code = maakHerstelSleutel()
-      const blob = await versleutelPrivateKey(lokaal, code)
-      const { error } = await supabase.from('sleutel_kluis').upsert({ user_id: uid, blob })
-      if (error) throw error
+      const code = await maakNieuweHerstelcode(supabase, uid)
       tekst.textContent = ''
-      const kop = document.createElement('div'); kop.innerHTML = t('\u{1F510} <b>Je herstelcode</b>')
-      const uitleg = document.createElement('div'); uitleg.style.cssText = 'font-size:13px;opacity:.85;margin:4px 0 8px'
-      uitleg.textContent = t('Schrijf hem op: zonder deze code ben je je berichten kwijt op een nieuwe telefoon.')
-      const c = document.createElement('div')
-      c.style.cssText = "font-family:'DM Mono',monospace;font-size:17px;letter-spacing:1px;padding:10px;border-radius:10px;border:1.5px solid var(--accent,#c084fc);text-align:center;user-select:all"
-      c.textContent = code
-      const rij = document.createElement('div'); rij.style.cssText = 'display:flex;gap:8px;margin-top:8px;flex-wrap:wrap'
-      const kopie = knop(t('\u{1F4CB} Kopiëren'), true)
-      kopie.onclick = async () => { try { await navigator.clipboard.writeText(code); kopie.textContent = t('✅ Gekopieerd') } catch (e) { kopie.textContent = t('Kopiëren lukte niet. Schrijf hem over.') } }
-      const op = knop(t('Ik heb hem opgeschreven'), true)
-      op.style.background = 'rgba(255,255,255,0.15)'; op.style.color = 'var(--text,#fff)'
-      op.onclick = () => kaart.remove()
-      rij.append(kopie, op)
-      tekst.append(kop, uitleg, c, rij)
+      tekst.append(codeVak(code, () => kaart.remove()))
       aan.remove(); weg.remove()
     } catch (e) {
       aan.disabled = false

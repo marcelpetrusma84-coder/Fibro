@@ -188,6 +188,7 @@ Grotere uitleg staat in [BLAUWDRUK-BEURTSPEL.md](BLAUWDRUK-BEURTSPEL.md), [BLAUW
 | `service-worker.js`, `kastvullen.js` | Offline werken: elk bestand per `?v=` in de cache, en de cache vooraf vullen. |
 | `meldingen.js`, `meldingen-aan.js`, `pushmeldingen.js`, `pushnamen.js`, `ongelezen.js`, `chat-melding.js` | Buzz en meldingen op de pagina, meldingen aanzetten, pushkeuzes, namen in pushmeldingen, ongelezen tellers. |
 | `appslot.js`, `passkey-kluis.js` | App op slot (Face ID, pincode); de sleutel in een passkey-kluis. |
+| `herstel-herinnering.js` | **Herstel** (3 dec 2026): `maakNieuweHerstelcode(sb, uid)` (een nieuwe herstelcode met de sleutel op dit toestel, eerst `sleutelPastBij`, dan in `sleutel_kluis`), `codeVak(code, klaar)` (de code met Kopiëren en "Ik heb hem opgeschreven"), `openNieuweHerstelcode(sb, uid)` (☰ > Accountinstellingen) en het kaartje "Zet herstel aan" op Home (`toonHerstelKaart`). Browsertest: `proef389.py`. |
 | `balk-vast.js`, `menuschuif.js`, `swipe.js` | De balk onderin, schuiven over het menu, vegen tussen pagina's. |
 | `beginscherm.js`, `opslag.js`, `toestel.js` | Op het beginscherm zetten, opslag beschermen, soort toestel melden. |
 | `terugmelden.js`, `rapport.js`, `blokkade.js`, `persoonblok.js` | Fout of idee melden, iemand rapporteren, geblokkeerd account, zelf iemand blokkeren. |

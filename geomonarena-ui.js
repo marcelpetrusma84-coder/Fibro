@@ -15,8 +15,8 @@
 import { webcamRuimte, opWebcamWissel, meldGeslagen } from './beurtspel-hulp.js?v=1'
 import * as G from './geomon.js?v=8'
 import * as V from './geomongevecht.js?v=5'
-import { geomonStijl } from './geomonwidget.js?v=13'
-import { maakLevensbalk } from './levensbalk.js?v=2'
+import { geomonStijl } from './geomonwidget.js?v=14'
+import { maakLevensbalk } from './levensbalk.js?v=3'
 
 const T = window.T || ((s, v) => String(s).replace(/\{(\w+)\}/g, (m, k) => (v && k in v) ? v[k] : m))
 const isEn = () => { try { return localStorage.getItem('fibro_taal') === 'en' } catch (e) { return false } }

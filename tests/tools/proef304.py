@@ -57,14 +57,17 @@ try:
                   return { aantal:e.querySelector('.kj-wachters b').textContent,
                     hp:h.getAttribute('aria-valuenow'), max:h.getAttribute('aria-valuemax'),
                     schild:s.getAttribute('aria-valuenow'), aanval:s.getAttribute('aria-valuemax'),
-                    levenBreedte:e.querySelector('.kj-vul').style.width, schildBreedte:e.querySelector('.kj-schildvul').style.width,
+                    levenBreedte:e.querySelector('.lb-vul').style.width, schildBreedte:e.querySelector('.lb-schildvul').style.width,
                     binnen:r.left>=0 && r.right<=innerWidth && r.width>100,
                     tekst:[h.querySelector('span'),s.querySelector('span')].every(t=>t.scrollWidth<=t.clientWidth),
-                    segmenten:getComputedStyle(h,'::after').backgroundImage.includes('repeating-linear-gradient') };
+                    segmenten:getComputedStyle(h,'::after').backgroundImage.includes('repeating-linear-gradient'),
+                    gedeeld:h.classList.contains('lb') && s.classList.contains('lb-schild') && getComputedStyle(h).height==='23px'
+                      && h.style.getPropertyValue('--lb-segment')==='25%' && getComputedStyle(h.querySelector('.lb-tekst'),'::before').content.includes('\u2764') };
                 }""")
                 check(hud['aantal']=='3' and hud['hp']=='13' and hud['max']=='20' and hud['levenBreedte']=='65%',f'{breedte}px {stijl}: 3/12 verslagen, 13/20 leven en juiste groene vulling')
                 check(hud['schild']=='6' and hud['aanval']=='10' and hud['schildBreedte']=='60%',f'{breedte}px {stijl}: blauw toont 6 van 10 schade beschermd')
                 check(hud['binnen'] and hud['tekst'] and hud['segmenten'],f'{breedte}px {stijl}: segmenten en beide cijfers volledig zichtbaar')
+                check(hud['gedeeld'],f'{breedte}px {stijl}: de levensbalk komt uit levensbalk.js (23px hoog, streepje per 5 leven, ❤ ervoor)')
             pg.goto(basis+'tests/fixtures/koningsjacht-hand-preview.html?voorbeeld=afleg')
             check(pg.evaluate("""() => {
               const e=document.querySelector('.kt-afleg'), k=e.querySelector('.kt-ak');

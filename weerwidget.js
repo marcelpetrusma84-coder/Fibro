@@ -6,7 +6,8 @@
 //  - Jouw telefoon kiest zelf het dichtstbijzijnde station: met 📍 (één keer je locatie, alleen op dit toestel; we
 //    onthouden alleen het station, niet waar je bent) of door zelf een plaats te kiezen. De server weet niet waar je bent.
 //  - De widget laat zien: een plaatje van het weer, de temperatuur, wind in Beaufort met de richting, regen,
-//    luchtvochtigheid en een tip ("Paraplu mee!"). Onderaan "Bron: KNMI" (dat vraagt de licentie, CC-BY-4.0).
+//    luchtvochtigheid en twee praktische tips (v2: paraplu, wat je aantrekt, vriezen, glad, storm; zie tips()).
+//    Onderaan "Bron: KNMI" (dat vraagt de licentie, CC-BY-4.0).
 //  - Persoonlijk: alleen op je eigen Home (je station zegt iets over waar je woont).
 //
 // Opslag (localStorage, per account): 'fibro_weer_<uid>' = { station: id, naam } en 'fibro_weerdata' = { tijd, stations }
@@ -16,7 +17,7 @@
 //   FUNCTIE_URL, VERS_MS
 //   afstandKm(a, b), dichtstbij(stations, lat, lon)   -> station of null
 //   beaufort(ms) -> 0..12, windRichting(graden) -> 'ZW' / 'SW', voeltAls(t, ms) -> °C (gevoelstemperatuur bij wind)
-//   weerBeeld(st) -> { emoji, tekst }, tip(st) -> tekst of ''
+//   weerBeeld(st) -> { emoji, tekst }, tips(st, nu) -> [tekst, ...] (belangrijkste eerst), tip(st) -> de eerste of ''
 //   maakWeerOphaler(geefPas, { fetch }) -> async () => { stations, tijd, oud } of { fout }
 //   tekenWeerWidget(c, { supabase, uid, T, storage, ophalen, plek, nu })
 
@@ -32,9 +33,21 @@ Object.assign(globalThis.window ? (window.FIBRO_EN ||= {}) : {}, {
   'Andere plaats': 'Another place', 'Terug': 'Back', 'Vernieuwen': 'Refresh',
   'Zonnig': 'Sunny', 'Helder': 'Clear', 'Half bewolkt': 'Partly cloudy', 'Bewolkt': 'Cloudy', 'Mist': 'Fog', 'Motregen': 'Drizzle',
   'Regen': 'Rain', 'Buien': 'Showers', 'Sneeuw': 'Snow', 'Onweer': 'Thunder', 'Hagel': 'Hail', 'IJzel': 'Freezing rain', 'Storm': 'Storm', 'Hard waaien': 'Very windy',
-  'Paraplu mee!': 'Take an umbrella!', 'Pas op, glad!': 'Careful, slippery!', 'Muts en handschoenen aan.': 'Hat and gloves on.',
-  'Jas aan, het waait.': 'Wear a coat, it is windy.', 'Blijf liever binnen.': 'Better stay inside.', 'Zonnebrand op!': 'Put on sunscreen!',
-  'Drink genoeg water.': 'Drink enough water.', 'Lekker weer om naar buiten te gaan.': 'Nice weather to go outside.',
+  'Onweer: blijf uit het open veld en uit het water.': 'Thunder: stay out of open fields and out of the water.',
+  'Storm: blijf liever binnen en pas op voor vallende takken.': 'Storm: better stay inside and watch out for falling branches.',
+  'Harde wind: zet losse spullen in de tuin vast.': 'Strong wind: tie down loose things in the garden.',
+  'Pas op, glad! Loop en fiets rustig.': 'Careful, slippery! Walk and cycle slowly.',
+  'Sneeuw! Trek schoenen met een goed profiel aan.': 'Snow! Wear shoes with a good grip.',
+  'Het vriest: krab je autoruiten en pas op voor gladde plekken.': 'It is freezing: scrape your car windows and watch out for slippery spots.',
+  'Het kan gaan vriezen: pas op voor gladheid en dek gevoelige planten af.': 'It may freeze: watch out for ice and cover delicate plants.',
+  'Mist: doe je fietslicht aan en rij rustig.': 'Fog: turn on your bike light and go slowly.',
+  'Regenjas mee, een paraplu waait om.': 'Take a raincoat, an umbrella will blow inside out.', 'Paraplu mee!': 'Take an umbrella!',
+  'Winterjas, muts en handschoenen aan.': 'Winter coat, hat and gloves on.', 'Trek een dikke jas aan.': 'Wear a warm coat.',
+  'Een trui of een dun jasje is genoeg.': 'A sweater or a light jacket is enough.', 'T-shirt aan, neem een vest mee.': 'T-shirt on, take a cardigan along.',
+  'Korte broek en zomerkleren!': 'Shorts and summer clothes!', 'Zomerkleren, maar neem iets tegen de regen mee.': 'Summer clothes, but take something for the rain.',
+  'Het is heet: drink genoeg water en zoek de schaduw.': 'It is hot: drink enough water and find some shade.', 'Zonnebrand op!': 'Put on sunscreen!',
+  'Goed weer om de was buiten te hangen.': 'Good weather to hang the washing outside.',
+  'Mooi weer voor een wandeling (met je geomon)!': 'Nice weather for a walk (with your geomon)!',
 })
 const vul = (s, v) => String(s).replace(/\{(\w+)\}/g, (m, k) => (v && k in v ? v[k] : m))
 
@@ -95,19 +108,46 @@ export function weerBeeld(st, nu = new Date()) {
   return { emoji: dag ? '⛅' : '🌙', tekst: 'Droog' }
 }
 
-export function tip(st) {
-  if (!st) return ''
-  const b = weerBeeld(st).tekst, bft = beaufort(st.wind)
-  if (b === 'Onweer' || b === 'Storm') return 'Blijf liever binnen.'
-  if (b === 'IJzel' || (st.t != null && st.t <= 0 && (b === 'Regen' || b === 'Motregen' || b === 'Sneeuw'))) return 'Pas op, glad!'
-  if (b === 'Regen' || b === 'Buien' || b === 'Motregen' || b === 'Hagel') return 'Paraplu mee!'
-  if (st.t != null && st.t >= 28) return 'Drink genoeg water.'
-  if (st.t != null && st.t <= 3) return 'Muts en handschoenen aan.'
-  if (bft != null && bft >= 6) return 'Jas aan, het waait.'
-  if (b === 'Zonnig' && st.t != null && st.t >= 20) return 'Zonnebrand op!'
-  if (st.t != null && st.t >= 15 && st.t < 28 && (b === 'Zonnig' || b === 'Half bewolkt' || b === 'Droog' || b === 'Helder')) return 'Lekker weer om naar buiten te gaan.'
-  return ''
+// v2 (3 dec 2026, Marcel: "praktische tips: paraplu mee, of je een korte broek aan kan, en als het gaat vriezen"):
+// alle tips die nu passen, de belangrijkste eerst: eerst veiligheid (onweer, storm, glad, vriezen, mist), dan regen,
+// dan wat je aantrekt (op de gevoelstemperatuur), dan de leuke tips. De widget laat de eerste twee zien.
+// "Het kan gaan vriezen" is een inschatting uit de metingen van nu (net boven nul, 's avonds/'s nachts of vochtig):
+// het KNMI geeft in deze API geen verwachting.
+export function tips(st, nu = new Date()) {
+  if (!st) return []
+  const uit = []
+  const b = weerBeeld(st, nu).tekst, bft = beaufort(st.wind), t = st.t, voelt = voeltAls(st.t, st.wind)
+  const nat = ['Regen', 'Buien', 'Motregen', 'Hagel'].includes(b)
+  const droog = !nat && !['Sneeuw', 'IJzel', 'Onweer'].includes(b) && !(st.regen > 0)
+  const u = nu.getHours(), avond = u >= 17 || u < 8, dag = isDag(nu)
+  // 1. veiligheid
+  if (b === 'Onweer') uit.push('Onweer: blijf uit het open veld en uit het water.')
+  if (bft != null && bft >= 9) uit.push('Storm: blijf liever binnen en pas op voor vallende takken.')
+  else if (bft != null && bft >= 7) uit.push('Harde wind: zet losse spullen in de tuin vast.')
+  if (b === 'IJzel' || (t != null && t <= 0 && (nat || b === 'Sneeuw'))) uit.push('Pas op, glad! Loop en fiets rustig.')
+  else if (b === 'Sneeuw') uit.push('Sneeuw! Trek schoenen met een goed profiel aan.')
+  if (t != null && t <= 0) uit.push('Het vriest: krab je autoruiten en pas op voor gladde plekken.')
+  else if (t != null && t <= 3 && (avond || (st.vocht != null && st.vocht >= 90))) uit.push('Het kan gaan vriezen: pas op voor gladheid en dek gevoelige planten af.')
+  if (b === 'Mist') uit.push('Mist: doe je fietslicht aan en rij rustig.')
+  // 2. regen
+  if (nat) uit.push(bft != null && bft >= 6 ? 'Regenjas mee, een paraplu waait om.' : 'Paraplu mee!')
+  // 3. wat trek je aan (op de gevoelstemperatuur)
+  if (voelt != null) {
+    if (voelt <= 3) uit.push('Winterjas, muts en handschoenen aan.')
+    else if (voelt <= 10) uit.push('Trek een dikke jas aan.')
+    else if (voelt <= 16) uit.push('Een trui of een dun jasje is genoeg.')
+    else if (voelt <= 21) uit.push('T-shirt aan, neem een vest mee.')
+    else if (droog) uit.push('Korte broek en zomerkleren!')
+    else uit.push('Zomerkleren, maar neem iets tegen de regen mee.')
+  }
+  // 4. warm, zon en leuk
+  if (t != null && t >= 28) uit.push('Het is heet: drink genoeg water en zoek de schaduw.')
+  if (dag && b === 'Zonnig' && t != null && t >= 18) uit.push('Zonnebrand op!')
+  if (dag && droog && t != null && t >= 12 && bft != null && bft >= 2 && bft <= 5 && st.vocht != null && st.vocht < 75) uit.push('Goed weer om de was buiten te hangen.')
+  if (droog && t != null && t >= 15 && t < 28 && (bft == null || bft <= 5)) uit.push('Mooi weer voor een wandeling (met je geomon)!')
+  return uit
 }
+export const tip = (st, nu) => tips(st, nu)[0] || ''
 
 const goedStation = s => s && typeof s.id === 'string' && typeof s.lat === 'number' && typeof s.lon === 'number'
 export function maakWeerOphaler(geefPas, { fetch: f = globalThis.fetch, ms = 15000 } = {}) {
@@ -141,7 +181,7 @@ function zetStijl() {
 .weer-wat{display:flex;flex-direction:column;min-width:0}.weer-plaats{font-weight:800;font-size:15px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 .weer-soort{font-size:13px;opacity:.9}
 .weer-regels{display:flex;flex-wrap:wrap;gap:4px 12px;font-size:13px;opacity:.95}
-.weer-tip{font-weight:800;font-size:14px;color:#fde68a}
+.weer-tip{font-weight:800;font-size:13px;line-height:1.25;color:#fde68a}
 .weer-voet{margin-top:auto;display:flex;align-items:center;justify-content:space-between;font-size:11px;opacity:.8;gap:6px}
 .weer-knopje{border:0;background:#ffffff26;color:#fff;border-radius:10px;padding:5px 9px;font:inherit;font-size:12px;font-weight:700;cursor:pointer}
 .weer-midden{display:flex;flex-direction:column;align-items:center;justify-content:center;gap:8px;height:100%;text-align:center}
@@ -248,13 +288,13 @@ export function tekenWeerWidget(c, {
     const voelt = voeltAls(st.t, st.wind)
     if (voelt != null && voelt !== Math.round(st.t)) regels.append(div('', tt('Voelt als {t}°', { t: voelt })))
     else if (st.vocht != null) regels.append(div('', tt('Vocht {rh}%', { rh: Math.round(st.vocht) })))
-    const tp = tip(st)
+    const tp = tips(st, new Date(nu())).slice(0, 2)
     const voet = div('weer-voet')
     const meet = st.tijd ? new Date(st.tijd) : new Date(data.tijd)
     const tijd = String(meet.getHours()).padStart(2, '0') + ':' + String(meet.getMinutes()).padStart(2, '0')
     voet.append(div('', tt('Bron: KNMI · {tijd}', { tijd })), knop('📍 ' + tt('Andere plaats'), () => { scherm = 'lijst'; teken() }, 'weer-knopje'))
     doos.append(boven, regels)
-    if (tp) doos.append(div('weer-tip', tt(tp)))
+    for (const x of tp) doos.append(div('weer-tip', tt(x)))
     doos.append(voet)
   }
 

@@ -2,7 +2,7 @@
 # (weerwidget.js, widgets.js, edge function weer-ophalen)
 #  A. de widget staat in de lijst (Store/Home) en vraagt eerst waar je bent; de server krijgt geen locatie
 #  B. 📍 Weer bij mij: de telefoon kiest zelf het dichtstbijzijnde station (Utrecht → De Bilt); temperatuur, Beaufort,
-#     regen, tip "Paraplu mee!" en "Bron: KNMI"; een tik op een knop gaat niet door naar de widget eronder
+#     regen, twee tips ("Paraplu mee!", "Winterjas, muts en handschoenen aan.") en "Bron: KNMI"; een tik op een knop gaat niet door naar de widget eronder
 #  C. Andere plaats: de lijst met stations, kies Schiphol; na herladen onthouden (alleen het station, geen locatie)
 #  D. zonder KNMI-sleutel op de server: een nette melding, geen fout
 #  E. in het Engels: "Weather near me", "Take an umbrella!", "Source: KNMI", windrichting SW
@@ -50,7 +50,7 @@ try:
         check(wacht(pg, "document.getElementById('v').innerText.includes('De Bilt')"), 'B Utrecht → het station De Bilt')
         t = tekst(pg)
         check('6°' in t and 'Regen' in t and 'Wind 3 Bft ZW' in t and 'Regen 0,6 mm/u' in t, 'B 6°, Regen, Wind 3 Bft ZW, 0,6 mm/u (%s)' % t.replace('\n', ' | '))
-        check('Paraplu mee!' in t and 'Bron: KNMI' in t, 'B tip "Paraplu mee!" en "Bron: KNMI"')
+        check('Paraplu mee!' in t and 'Winterjas, muts en handschoenen aan.' in t and 'Bron: KNMI' in t, 'B twee tips "Paraplu mee!" en "Winterjas, muts en handschoenen aan." en "Bron: KNMI" (%s)' % t.replace('\n', ' | '))
         check(pg.evaluate("window.doorgetikt") == 0, 'B een tik op de knop gaat niet door naar de widget eronder')
         check(all(v == {} for v in VRAGEN), 'B ook nu geen locatie naar de server')
         pg.screenshot(path='/tmp/weer-debilt.png', clip={'x': 0, 'y': 0, 'width': 370, 'height': 190})

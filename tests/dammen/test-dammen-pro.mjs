@@ -159,7 +159,7 @@ console.log('balk op iPhone: ok')
 
 // 16. Geslagen met de webcamrondjes: ook een geluidje
 const ui3 = lees('dammen-ui.js')
-assert.match(ui3, /dammen-geluid\.js\?v=2/)
+assert.match(ui3, /dammen-geluid\.js\?v=\d+/)
 assert.match(ui3, /if \(wie === 'ik' && overlay && overlay\.classList\.contains\('dam-video-modus'\)\) geluid\.geslagen\(geslagen\)/)
 assert.match(lees('dammen-geluid.js'), /geslagen\(aantal = 1\) \{/)
 console.log('geluidje bij geslagen: ok')

@@ -1,3 +1,4 @@
+import { audio, toon, ruis } from './geluidmaker.js?v=1'
 import { stapelProfiel, maakStapelFeedback } from './kaart-stapel-feedback.js?v=1'
 // kaartspel-hulp.js - BLAUWDRUK voor alle kaartspellen in Stekky (v1, 11 nov 2026). Zie BLAUWDRUK-KAARTSPEL.md.
 // v2: de tafel is een eigen laag (isolation), zodat het pauzescherm van het spelmenu (spelmenu.js) er in de chat altijd boven ligt.
@@ -462,36 +463,7 @@ export function draaiVan(id, n = 0) {
 }
 
 // ─────────────────────────────── Geluid en trillen ───────────────────────────────
-let ac = null
-function audio() {
-  try {
-    const AC = window.AudioContext || window.webkitAudioContext
-    if (!ac && AC) ac = new AC()
-    if (ac && ac.state === 'suspended') ac.resume().catch(() => {})
-  } catch (e) { return null }
-  return ac
-}
-function ruis(duur, { van = 4000, naar = 800, luid = 0.18, q = 0.8, wacht = 0 } = {}) {
-  const a = audio(); if (!a) return
-  const t = a.currentTime + 0.01 + wacht
-  const len = Math.max(1, Math.floor(a.sampleRate * duur))
-  const buf = a.createBuffer(1, len, a.sampleRate), d = buf.getChannelData(0)
-  for (let i = 0; i < len; i++) d[i] = (Math.random() * 2 - 1) * (1 - i / len)
-  const bron = a.createBufferSource(); bron.buffer = buf
-  const f = a.createBiquadFilter(); f.type = 'bandpass'; f.Q.value = q
-  f.frequency.setValueAtTime(van, t); f.frequency.exponentialRampToValueAtTime(Math.max(60, naar), t + duur)
-  const g = a.createGain(); g.gain.setValueAtTime(luid, t); g.gain.exponentialRampToValueAtTime(0.0001, t + duur)
-  bron.connect(f); f.connect(g); g.connect(a.destination); bron.start(t); bron.stop(t + duur + 0.02)
-}
-function toon(freq, duur, { type = 'sine', luid = 0.08, wacht = 0, naar } = {}) {
-  const a = audio(); if (!a) return
-  const t = a.currentTime + 0.01 + wacht
-  const o = a.createOscillator(), g = a.createGain()
-  o.type = type; o.frequency.setValueAtTime(freq, t)
-  if (naar) o.frequency.exponentialRampToValueAtTime(naar, t + duur)
-  g.gain.setValueAtTime(0.0001, t); g.gain.exponentialRampToValueAtTime(luid, t + 0.015); g.gain.exponentialRampToValueAtTime(0.0001, t + duur)
-  o.connect(g); g.connect(a.destination); o.start(t); o.stop(t + duur + 0.02)
-}
+// toon, ruis en de gedeelde geluidskaart komen uit geluidmaker.js (3 dec 2026)
 export const kaartGeluid = {
   tik: () => ruis(0.04, { van: 5000, naar: 3000, luid: 0.08, q: 2 }),
   pak: () => { ruis(0.12, { van: 2500, naar: 5000, luid: 0.12 }); ruis(0.03, { van: 3000, naar: 2500, luid: 0.1, q: 3, wacht: 0.12 }) },

@@ -128,3 +128,4 @@ proef383 | 35 | Geomon: types en immuniteit, schildbalk, rustige zetten, teller 
 proef384 | 60 | Geomon: zes automaten in Marcels plaatjes, roestige zit soms vast, tankstation, begroeid in het bos en roestig in de stad, Engels
 proef385 | 30 | Geomon: de kaart in tegels: radar uit = niets, alleen de tegel waar je bent, daarna uit de kast
 proef386 | 4 | Geluidmaker: kaartspellen, Dammen, Flappy en Mollen meppen delen één geluidskaart (proef386)
+proef387 | 12 | Muziekspeler met skins: Cassette en Platenspeler, ▶ laadt Funkwhale eronder, spoeltjes draaien (proef387)

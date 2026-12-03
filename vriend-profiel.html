@@ -772,7 +772,7 @@ body.heeft-wallpaper::before { display:block; }
     const ruw = await laadFotoUitDB('vriend_' + vriendId + '_muziekwidget')
     if (!ruw) return false
     let M, cfg = null
-    try { M = await import('./muziekwidget.js?v=3') } catch (e) { console.warn('[muziekwidget]', e); return false }
+    try { M = await import('./muziekwidget.js?v=4') } catch (e) { console.warn('[muziekwidget]', e); return false }
     try { cfg = M.normaliseer(JSON.parse(ruw)) } catch (e) { return false }
     if (!cfg) return false
     await vriendAchtergrond(el, vriendId, 'muziekwidget') // de albumhoes, via sync (wbg:muziekwidget)

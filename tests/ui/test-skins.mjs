@@ -37,6 +37,12 @@ for (const f of bestanden) {
     assert.ok(statSync(fileURLToPath(url)).size < 150000, f + ': ' + naam + ': plaatje klein genoeg')
     aantal++
   }
-  assert.doesNotMatch(readFileSync(path.join(REPO, f.replace(/skins\.js$/, '.js')), 'utf8'), /el\('img'\)|createElement\('img'\)/, f + ': de widget gebruikt geen <img> (fotoviewer)')
+  // de widget zelf: <x>.js of <x>widget.js (radio.js, muziekwidget.js)
+  const widget = [f.replace(/skins\.js$/, '.js'), f.replace(/skins\.js$/, 'widget.js')].find(w => { try { return statSync(path.join(REPO, w)).isFile() } catch (e) { return false } })
+  assert.ok(widget, f + ': de widget erbij gevonden')
+  const code = readFileSync(path.join(REPO, widget), 'utf8')
+  assert.match(code, /from '\.\/skinmaker\.js\?v=\d+'/, widget + ': gebruikt skinmaker.js')
+  assert.match(code, new RegExp("from '\\./" + f.replace('.', '\\.') + "\\?v=\\d+'"), widget + ': gebruikt ' + f)
+  assert.doesNotMatch(code, /el\('img'\)|createElement\('img'\)/, widget + ': geen <img> (fotoviewer)')
 }
 console.log('test-skins: ' + aantal + ' skins in ' + bestanden.length + ' bestand(en) zijn compleet')

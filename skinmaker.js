@@ -12,6 +12,7 @@
 //   export const skinPlaatje = naam => new URL('./<widget>skins/' + naam + '.webp?v=1', import.meta.url).href
 //   - Een plek is [links, boven, breedte, hoogte] in procenten van het plaatje (b × h pixels).
 //   - 'vak' = iets om te tonen (schermpje, speaker), 'knop' = iets om op te tikken. { soort, aantal } = een rij (1-4).
+//     { soort, min, max } = een rij die per skin anders mag zijn (bijvoorbeeld 1 plaat of 2 spoeltjes die draaien).
 //   - rond: true = ronde knoppen (het vlak krijgt dan de klasse sm-rond; de widget kiest welke knoppen rond worden).
 //   tests/ui/test-skins.mjs controleert vanzelf elk bestand *skins.js: alle vakken, binnen het plaatje, kleuren, webp en
 //   de maat van het plaatje.
@@ -120,7 +121,11 @@ export function controleerSkin(naam, sk, { vakken = {}, kleuren = [] } = {}) {
   if (!Number.isInteger(sk.b) || !Number.isInteger(sk.h) || sk.b < 50 || sk.h < 50) fout.push(naam + ': b en h (pixels van het plaatje) kloppen niet')
   for (const [vak, soort] of Object.entries(vakken)) {
     const aantal = typeof soort === 'object' ? soort.aantal : 0
-    if (aantal) {
+    if (typeof soort === 'object' && (soort.min != null || soort.max != null)) {   // een rij van min tot max plekken (mag ook leeg)
+      const lijst = sk[vak] ?? [], min = soort.min ?? 0, max = soort.max ?? Infinity
+      if (!Array.isArray(lijst) || lijst.length < min || lijst.length > max) { fout.push(naam + '.' + vak + ': ' + min + ' tot ' + max + ' plekken'); continue }
+      lijst.forEach((r, i) => { if (!isPlek(r)) fout.push(naam + '.' + vak + '[' + i + ']: geen goede plek ' + JSON.stringify(r)) })
+    } else if (aantal) {
       if (!Array.isArray(sk[vak]) || sk[vak].length !== aantal) { fout.push(naam + '.' + vak + ': ' + aantal + ' plekken nodig'); continue }
       sk[vak].forEach((r, i) => { if (!isPlek(r)) fout.push(naam + '.' + vak + '[' + i + ']: geen goede plek ' + JSON.stringify(r)) })
     } else if (!isPlek(sk[vak])) fout.push(naam + '.' + vak + ': geen goede plek ' + JSON.stringify(sk[vak]))

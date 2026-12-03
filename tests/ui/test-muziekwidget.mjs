@@ -41,6 +41,13 @@ assert.deepEqual(M.normaliseer({ bron: 'funkwhale', server: 'open.audio', soort:
 assert.equal(M.normaliseer({ bron: 'funkwhale', server: 'kwaad.nl', soort: 'track', id: '1' }), null)
 assert.equal(M.normaliseer({ bron: 'youtube', soort: 'track', id: '1' }), null)
 assert.equal(M.normaliseer(null), null)
+// v4 (3 dec 2026): skins (muziekskins.js): alleen bekende namen, ook als het van een vriend komt
+const fw = { bron: 'funkwhale', server: 'open.audio', soort: 'track', id: '5', titel: 'X' }
+assert.equal(M.normaliseer({ ...fw, skin: 'cassette' }).skin, 'cassette')
+assert.equal(M.normaliseer({ ...fw, skin: 'platen' }).skin, 'platen')
+assert.equal(M.normaliseer({ ...fw, skin: '../x' }).skin, undefined, 'onbekende skin: weg')
+assert.equal(M.normaliseer({ ...fw, skin: 'constructor' }).skin, undefined)
+assert.equal('skin' in M.normaliseer(fw), false, 'zonder skin: geen skin')
 assert.equal(M.normaliseer({ bron: 'funkwhale', server: 'open.audio', soort: 'album', id: '1', titel: 'x'.repeat(300) }).titel.length, 80)
 console.log('PASS: normaliseer laat alleen de goedgekeurde Funkwhale-servers door')
 
@@ -113,7 +120,7 @@ assert.match(lees('profiel.html'), /id="widgetRij-muziekwidget" style="display:n
 assert.match(lees('profiel.html'), /muziekwidget: \{ id:'muziekwidget'/)
 assert.match(lees('vriend-profiel.html'), /if \(w\.id === 'muziekwidget'\) \{/)
 assert.match(lees('vriend-profiel.html'), /cfg = M\.normaliseer\(JSON\.parse\(ruw\)\)/, 'wat een vriend stuurt gaat door normaliseer')
-for (const f of ['index.html', 'vriend-profiel.html']) assert.match(lees(f), /import\('\.\/muziekwidget\.js\?v=3'\)/)
+for (const f of ['index.html', 'vriend-profiel.html']) assert.match(lees(f), /import\('\.\/muziekwidget\.js\?v=\d+'\)/)
 const en = lees('taal-en.js')
 assert.equal(item.titel, 'Funkwhale')
 assert.doesNotMatch(item.uitleg, /Bandcamp/)

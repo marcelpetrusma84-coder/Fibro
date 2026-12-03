@@ -1867,7 +1867,7 @@ async function renderMuziekwidget(c, uid) {
   try { cfg = JSON.parse(localStorage.getItem(key) || 'null') } catch (e) {}
   zetWidgetAchtergrond(c, 'widgetbg_muziekwidget_' + uid) // de albumhoes (of een eigen foto via 🖼)
   let M
-  try { M = await import('./muziekwidget.js?v=3') } catch (e) { console.warn('[muziekwidget]', e); return }
+  try { M = await import('./muziekwidget.js?v=4') } catch (e) { console.warn('[muziekwidget]', e); return }
   M.tekenMuziekWidget(c, {
     cfg, eigen: true,
     bewaar: async nieuw => { await bewaarMetInfo(c, uid, 'muziekwidget', M, cfg, nieuw); renderMuziekwidget(c, uid) },

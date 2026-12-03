@@ -1,4 +1,4 @@
-// geomongevecht.js (v5, 2 dec 2026, Marcel) - de regels van een gevecht tussen twee geomon (beurt om beurt).
+// geomongevecht.js (v6, 4 dec 2026, Marcel) - de regels van een gevecht tussen twee geomon (beurt om beurt).
 //
 // In gewone woorden:
 //   - Genezen kan maar 2 keer per gevecht.
@@ -8,6 +8,9 @@
 //   - Vangen lukt beter als de wilde verzwakt is (van 20% bij vol leven tot 90% bijna op). Mislukt het, dan valt hij aan.
 //   - Wilde geomon op 0: verslagen, hij loopt weg en jij krijgt ervaring. Jouw geomon op 0: uitgeput (geen dood).
 //   - Een hongerige, vieze of verdrietige geomon doet 15% minder schade (verzorgen loont).
+// v6 (4 dec 2026, Marcel): een kist (geomonkist.js, kistVechter) als tegenstander. Hij slaat niet terug: in plaats van
+//   een aanval telt hij af (over). Op 0 zakt hij weg (klaar = 'weg'); is zijn leven op, dan is hij open (klaar = 'gewonnen').
+//   Een kist vang je niet. Verzwakken (Kraaien) werkt wel: dan gaat hij makkelijker open.
 // v5 (2 dec 2026, Marcel): types, zoals de kleuren in Koningsjacht. Elke soort heeft een type (🌾 veld, 💧 water,
 //   🌲 bos) en zijn sterke aanval ook. Water wint van veld (het loopt onder), veld van bos; bos (de beer is al sterk) van niemand. Dan doet de sterke aanval
 //   20% meer schade ("super effectief"); andersom 15% minder. En net als een wachter in Koningsjacht is een geomon immuun
@@ -125,7 +128,7 @@ function doeAanval(wie, gv, id, rnd) {
   }
   if (a.effect === 'aanval-omlaag' || a.effect === 'verdediging-omlaag') {
     const k = a.effect === 'aanval-omlaag' ? 'aanval' : 'verdediging'
-    if (ander.trede[k] >= TREDE.length - 1) { g.effect = 'niets'; return g }
+    if (ander.trede[k] >= TREDE.length - 1 || (ander.kist && k === 'aanval')) { g.effect = 'niets'; return g }   // een kist heeft geen aanval
     ander.trede[k]++; g.effect = k + '-omlaag'; return g
   }
   const tf = typeFactor(a.type, ander.soort)
@@ -164,6 +167,9 @@ const fris = v => ({ ...v, trede: { aanval: 0, verdediging: 0 }, lading: 0, verd
 
 const kopie = gv => ({ ...gv, mijn: { ...gv.mijn, trede: { ...gv.mijn.trede } }, wild: { ...gv.wild, trede: { ...gv.wild.trede } } })
 
+// Een gevecht tegen een kist: kist = kistVechter(...) uit geomonkist.js
+export const kistGevecht = (mijn, kist) => ({ mijn: vechter(mijn.soort, mijn.level, mijn.leven ?? 100, mijn.zwak), wild: { ...kist, trede: { ...kist.trede } }, beurt: 0, klaar: null })
+
 // Eén beurt. keuze = { soort: 'aanval', id } | { soort: 'verdedig' } | { soort: 'vang' } | { soort: 'vlucht' } | { soort: 'wissel', vechter }.
 // Geeft { gv, gebeurd: [...] } terug; gv.klaar wordt 'gewonnen', 'verloren', 'gevangen' of 'gevlucht'.
 export function speelBeurt(oud, keuze, rnd = Math.random) {
@@ -171,6 +177,12 @@ export function speelBeurt(oud, keuze, rnd = Math.random) {
   const gv = kopie(oud); gv.beurt++
   const gebeurd = []
   const wildBeurt = () => {
+    if (gv.wild.kist) {                          // een kist slaat niet terug, maar zakt langzaam weg
+      gv.wild.over = Math.max(0, (gv.wild.over ?? 1) - 1)
+      gebeurd.push({ wie: 'wild', kist: true, over: gv.wild.over })
+      if (gv.wild.over <= 0) gv.klaar = 'weg'
+      return
+    }
     const g = doeAanval('wild', gv, computerKeuze(gv, 'wild', rnd), rnd); gebeurd.push(g)
     if (gv.mijn.leven <= 0) { gv.mijn.leven = 0; gv.klaar = 'verloren' }
   }
@@ -193,6 +205,7 @@ export function speelBeurt(oud, keuze, rnd = Math.random) {
     gv.mijn.verdedigt = false
     return { gv, gebeurd }
   }
+  if (keuze?.soort === 'vang' && gv.wild.kist) keuze = { soort: 'aanval' }   // een kist vang je niet
   if (keuze?.soort === 'vang') {
     const kans = vangKans(gv), gelukt = rnd() < kans
     gebeurd.push({ wie: 'mijn', vang: true, gelukt, kans })
@@ -235,6 +248,7 @@ export function speelRonde(oud, keuze1, keuze2, rnd = Math.random) {
 
 // Hoeveel ervaring levert dit op?
 export function ervaring(gv) {
+  if (gv.wild?.kist) return gv.klaar === 'gewonnen' ? 5 + 3 * gv.wild.level : 0
   if (gv.klaar === 'gewonnen') return 15 + 10 * gv.wild.level
   if (gv.klaar === 'gevangen') return 10 + 5 * gv.wild.level
   if (gv.klaar === 'verloren') return 5

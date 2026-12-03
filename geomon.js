@@ -1,4 +1,4 @@
-// geomon.js (v8, 2 dec 2026, Marcel) - de regels van Geomon: welke geomon er zijn, en hoe je geomon zich voelt.
+// geomon.js (v9, 4 dec 2026, Marcel) - de regels van Geomon: welke geomon er zijn, en hoe je geomon zich voelt.
 //
 // In gewone woorden: je geomon heeft drie meters van 0 tot 100: Buik (eten), Blij en Schoon. Ze zakken langzaam met de
 // tijd. Woont je geomon in zijn verblijf, dan rust hij en zakken ze half zo snel. Laat je hem eruit (tamagotchi-modus),
@@ -20,6 +20,8 @@
 // v8 (2 dec 2026, Marcel): zes automaten (AUTOMATEN): zorg bij de drogist, eten bij de supermarkt, gewoon en snack bij
 // tankstations, restaurants en winkelcentra, een begroeide in bos en natuur en een roestige in de stad. Nieuwe spullen:
 // snoepje, donut, limonade, bessen en noten.
+// v9 (4 dec 2026, Marcel): de kisten (geomonkist.js). Daarin zitten soms zeldzame spullen (zeldzaam: true, in geen enkele
+// automaat te koop) en heel soms een geomon-ei. Een ei broed je uit in je tas (broedUit): er komt een geomon uit.
 // Geen DOM in dit bestand, zodat de regels in Node te testen zijn (tests/ui/test-geomon.mjs).
 
 export const MAX = 100
@@ -66,6 +68,11 @@ export const ITEMS = {
   limonade: { soort: 'eten', icoon: '\u{1F964}', naam: 'Limonade', naamEn: 'Lemonade', prijs: 2, doet: { buik: 10, blij: 10 } },
   bessen: { soort: 'eten', icoon: '\u{1FAD0}', naam: 'Bessen', naamEn: 'Berries', prijs: 1, doet: { buik: 15 } },
   noten: { soort: 'eten', icoon: '\u{1F330}', naam: 'Noten', naamEn: 'Nuts', prijs: 2, doet: { buik: 20, leven: 5 } },
+  // v9: alleen uit een kist (zeldzaam), en het geomon-ei
+  honingpot: { soort: 'eten', zeldzaam: true, icoon: '\u{1F36F}', naam: 'Honingpot', naamEn: 'Honey pot', prijs: 0, doet: { buik: 60, blij: 30, leven: 10 } },
+  wonderdrank: { soort: 'zorg', zeldzaam: true, icoon: '\u2697\uFE0F', naam: 'Wonderdrank', naamEn: 'Wonder potion', prijs: 0, doet: { leven: 100, buik: 20, blij: 20, schoon: 20 } },
+  regenboogzeep: { soort: 'zorg', zeldzaam: true, icoon: '\u{1FAE7}', naam: 'Regenboogzeep', naamEn: 'Rainbow soap', prijs: 0, doet: { schoon: 100, blij: 30 } },
+  ei: { soort: 'ei', icoon: '\u{1F95A}', naam: 'Geomon-ei', naamEn: 'Geomon egg', prijs: 0, doet: {} },
 }
 
 // v8 (2 dec 2026, Marcel): zes automaten. Welke waar staat: PLEK_AUTOMAAT en geomonwinkels.js.
@@ -94,6 +101,7 @@ export function automaatBij(plek, sleutel = '') {
 export const itemsVan = automaat => AUTOMATEN[automaatBij(automaat)]?.items.slice() || []
 export const prijsIn = (id, automaat) => Math.max(1, (ITEMS[id]?.prijs || 0) - (AUTOMATEN[automaatBij(automaat)]?.korting || 0))
 export const isEten = id => ITEMS[id]?.soort === 'eten'
+export const isEi = id => ITEMS[id]?.soort === 'ei'
 export const BEGIN_MUNTEN = 10
 export const BEGIN_TAS = { appel: 3 }
 export const MAX_MUNTEN = 9999
@@ -288,11 +296,20 @@ export function koop(st, id, { automaat = null, rnd = Math.random } = {}) {
   return { st: { ...st, munten: st.munten - prijs, tas: { ...st.tas, [id]: (st.tas?.[id] || 0) + 1 } }, gelukt: true }
 }
 
+// Een ei uit je tas uitbroeden: er komt een willekeurige geomon (level 1) uit. Geeft { st, gelukt, soort }.
+export function broedUit(st, nu = Date.now(), rnd = Math.random) {
+  if (!(st.tas?.ei > 0) || st.geomon.length >= 200) return { st, gelukt: false }
+  const s = SOORTEN[Math.min(SOORTEN.length - 1, Math.floor(rnd() * SOORTEN.length))]
+  const tas = { ...st.tas, ei: st.tas.ei - 1 }
+  if (!tas.ei) delete tas.ei
+  return { st: vang({ ...st, tas }, s.id, nu, rnd), gelukt: true, soort: s.id }
+}
+
 // Iets uit je tas geven aan je actieve geomon (alleen als hij vrij is, zoals verzorgen)
 export function gebruik(st, id, nu = Date.now()) {
   const it = ITEMS[id]
   const b = bijwerken(st, nu)
-  if (!it || !b.vrij || !(b.tas?.[id] > 0)) return { st: b, gelukt: false }
+  if (!it || isEi(id) || !b.vrij || !(b.tas?.[id] > 0)) return { st: b, gelukt: false }
   const tas = { ...b.tas, [id]: b.tas[id] - 1 }
   if (!tas[id]) delete tas[id]
   return { st: { ...b, tas, geomon: b.geomon.map(g => {

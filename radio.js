@@ -23,8 +23,8 @@
 //   zoekZenders({ naam, land, tag })     -> [zenders] (owner, Radio Browser)
 //   tekenRadioWidget(el, { cfg, eigen, bewaar })
 
-import { SKINS, SKIN_NAMEN, skinPlaatje } from './radioskins.js?v=3'
-import { maakSkinVlak, plek, skinKnop, stukVanPlaatje, maakSkinKiezer } from './skinmaker.js?v=1'   // 3 dec 2026: de skin-bouwsteen
+import { SKINS, SKIN_NAMEN, skinPlaatje } from './radioskins.js?v=4'
+import { maakSkinVlak, plek, skinKnop, stukVanPlaatje, maakSkinKiezer } from './skinmaker.js?v=2'   // 3 dec 2026: de skin-bouwsteen
 import { nuSpeelt, nuWeg } from './vergrendelscherm.js?v=1'
 
 Object.assign(window.FIBRO_EN ||= {}, {

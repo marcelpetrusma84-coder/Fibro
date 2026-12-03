@@ -9,7 +9,7 @@
 //   valideerSkinBestand(bestand, widgetInfo)     -> lijst met wat er niet klopt (leeg = goed)
 //   maakSkinPrompt({ widget, thema, stijl })     -> een prompt voor Gemini
 // Het bestand zet Claude of Tijn in de app met tests/tools/studio-skin-installeer.mjs.
-import { controleerSkin, isRij, isVierkant } from './skinmaker.js?v=1'
+import { controleerSkin, isRij, isVierkant } from './skinmaker.js?v=2'
 
 export const SOORT = 'stekkyskin'
 export const VERSIE = 1

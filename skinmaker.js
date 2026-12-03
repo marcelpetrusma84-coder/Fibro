@@ -21,7 +21,7 @@
 //   de maat van het plaatje.
 //
 // Gebruik in de widget:
-//   import { maakSkinVlak, plek, skinKnop, stukVanPlaatje, maakSkinKiezer } from './skinmaker.js?v=1'
+//   import { maakSkinVlak, plek, skinKnop, stukVanPlaatje, maakSkinKiezer } from './skinmaker.js?v=2'
 //   const vlak = maakSkinVlak(sk, skinPlaatje(naam), { klasse: 'rd-skin' })    // het plaatje (schaalt mee)
 //   vlak.append(plek(scherm, sk.scherm))                                         // iets op zijn plek
 //   vlak.append(skinKnop(sk.play, { label: 'Aan', doe: () => ..., klasse: 'rd-aan' }))

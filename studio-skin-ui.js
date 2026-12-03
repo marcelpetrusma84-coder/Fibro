@@ -10,7 +10,7 @@
 // De logica (zonder scherm) staat in studio-skin.js; de skins zelf in <widget>skins.js (skinmaker.js).
 import { SKIN_WIDGETS, skinWidget } from './skinwidgets.js?v=1'
 import { plekken, maakVierkant, maakSkin, maakSkinBestand, valideerSkinBestand, maakSkinPrompt, maakSlug, MAX_KANT, MAX_TITEL } from './studio-skin.js?v=1'
-import { maakSkinVlak, plek as zetPlek } from './skinmaker.js?v=1'
+import { maakSkinVlak, plek as zetPlek } from './skinmaker.js?v=2'
 
 const $ = id => document.getElementById(id)
 function el(tag, opties = {}, kinderen = []) {

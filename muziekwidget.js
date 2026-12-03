@@ -29,7 +29,7 @@
 
 import { haalJson, plaatjeOpServer, maakPlaatje } from './voorbeeldplaatje.js?v=1'
 import { SKINS, SKIN_NAMEN, skinPlaatje } from './muziekskins.js?v=1'
-import { maakSkinVlak, plek, skinKnop, stukVanPlaatje, maakSkinKiezer } from './skinmaker.js?v=1'
+import { maakSkinVlak, plek, skinKnop, stukVanPlaatje, maakSkinKiezer } from './skinmaker.js?v=2'
 
 Object.assign(window.FIBRO_EN ||= {}, {
   'Ophalen…': 'Fetching…',

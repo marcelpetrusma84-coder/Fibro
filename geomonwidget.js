@@ -348,7 +348,7 @@ export function tekenGeomonWidget(c, { uid = '', T = globalThis.T || vul, storag
   const knopEl = (klasse, tekst, data) => { const b = el('button', klasse); b.type = 'button'; b.textContent = tekst; if (data) b.dataset.knop = data; return b }
   const aanvalNaam = id => { const a = V.AANVALLEN[id]; return a ? (isEn() ? a.naamEn : a.naam) : id }
   let geluid = null
-  const laadGeluid = () => (geluid ||= import('./kaartspel-hulp.js?v=31').catch(() => null))
+  const laadGeluid = () => (geluid ||= import('./kaartspel-hulp.js?v=32').catch(() => null))
   const klank = (naam, ...a) => { laadGeluid().then(m => { try { m?.kaartGeluid?.[naam]?.(...a) } catch (e) {} }) }
   const trilNu = p => { laadGeluid().then(m => { try { m?.tril?.(p) } catch (e) {} }) }
   const wacht = ms => new Promise(r => setTimeout(r, ms))

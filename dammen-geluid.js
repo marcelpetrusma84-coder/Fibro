@@ -2,8 +2,9 @@
 // In gewone woorden: een houten 'tok' bij een zet, een 'klak' per geslagen schijf, een belletje als je dam haalt,
 // en een deuntje bij winst, verlies of remise. Alles met Web Audio, zonder geluidsbestanden.
 // Aan of uit staat in localStorage 'fibro_dammen_geluid' (standaard aan).
+// v3 (3 dec 2026): de geluidskaart, de ruis en de tonen komen uit geluidmaker.js.
+import { audio, ruisBuffer, toon as maakToon } from './geluidmaker.js?v=1'
 
-let ac = null
 const SLEUTEL = 'fibro_dammen_geluid'
 
 export function geluidAan() {
@@ -15,29 +16,15 @@ export function zetGeluid(aan) {
 
 function context() {
     if (!geluidAan()) return null
-    try {
-        const AC = window.AudioContext || window.webkitAudioContext
-        if (!ac && AC) ac = new AC()
-        if (ac && ac.state === 'suspended') ac.resume().catch(() => {})
-    } catch (e) { return null }
-    return ac
+    return audio()
 }
 // Bij een tik het geluid alvast openzetten (de iPhone wil dat)
 export function ontgrendel() { context() }
 
-let ruisBuf = null
-function ruis(a) {
-    if (ruisBuf && ruisBuf.sampleRate === a.sampleRate) return ruisBuf
-    ruisBuf = a.createBuffer(1, Math.floor(a.sampleRate * 0.3), a.sampleRate)
-    const d = ruisBuf.getChannelData(0)
-    for (let i = 0; i < d.length; i++) d[i] = Math.random() * 2 - 1
-    return ruisBuf
-}
-
 // Een houten tik: een kort stukje ruis door een bandfilter, met een lage toon eronder
 function hout(a, t, { hoog = 1700, laag = 170, vol = 0.5, lang = 0.09 } = {}) {
     const b = a.createBufferSource(), f = a.createBiquadFilter(), g = a.createGain()
-    b.buffer = ruis(a)
+    b.buffer = ruisBuffer(a)
     f.type = 'bandpass'; f.frequency.value = hoog; f.Q.value = 2.2
     g.gain.setValueAtTime(vol, t)
     g.gain.exponentialRampToValueAtTime(0.0001, t + lang)
@@ -54,13 +41,7 @@ function hout(a, t, { hoog = 1700, laag = 170, vol = 0.5, lang = 0.09 } = {}) {
 }
 
 function toon(a, t, freq, lang, vol = 0.12, golf = 'triangle') {
-    const o = a.createOscillator(), g = a.createGain()
-    o.type = golf; o.frequency.value = freq
-    g.gain.setValueAtTime(0.0001, t)
-    g.gain.exponentialRampToValueAtTime(vol, t + 0.01)
-    g.gain.exponentialRampToValueAtTime(0.0001, t + lang)
-    o.connect(g); g.connect(a.destination)
-    o.start(t); o.stop(t + lang + 0.05)
+    maakToon(freq, lang, { om: t, luid: vol, type: golf, aan: 0.01, uitloop: 0.05 })
 }
 
 export const geluid = {

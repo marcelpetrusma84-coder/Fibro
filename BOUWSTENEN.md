@@ -101,6 +101,7 @@ Grotere uitleg staat in [BLAUWDRUK-BEURTSPEL.md](BLAUWDRUK-BEURTSPEL.md), [BLAUW
 
 | Bouwsteen | Wat het doet |
 |---|---|
+| `geluidmaker.js` | **De gedeelde geluidmaker** (3 dec 2026): één geluidskaart (AudioContext) voor de hele pagina, `ontgrendel()` bij een tik (iPhone), `toon(hz, duur, { type, luid, naar, wacht, om })`, `ruis(duur, { van, naar, q, soort, afnemend })` en `ruisBuffer(a)`. Geluid uit via het ☰-spelmenu werkt vanzelf. Gebruikt door de kaartspellen (`kaartGeluid`), Dammen, Flappy Friends en Mollen meppen. **Nieuw geluid? Begin hier.** |
 | `kaartGeluid` (in `kaartspel-hulp.js`) | Kant-en-klare geluidjes met Web Audio: tik, pak, schud, deel, beurt, speciaal, win, verlies... |
 | `titelmuziek.js` | Een klein synthesizertje en deuntjes (`speelTitelMuziek`, `DEUNTJES`). Ook bruikbaar buiten een titelscherm: Geomon speelt zo zijn gevechtsdeuntje `geomon` (2 dec 2026). |
 | `bordgeluid.js`, `schaak-slaggeluid.js`, `schaak-evaluatiegeluid.js` | Houten en stenen geluiden voor bordspellen. |
@@ -242,7 +243,7 @@ Hier is iets meer dan één keer gebouwd. Bij het volgende spel dat het nodig he
 |---|---|---|
 | Kaartspel maken en schudden (`maakDeck`, `schud`, `kaartInfo`, `isKaart`) | `pesten.js`, `toepen.js`, `eenentwintigen.js`, `eenendertigen.js`, `koningsjacht.js` (Poker, Video Poker en de sjablonen gebruiken al `kaarten-motor.js`) | Deze vijf ook op `kaarten-motor.js` zetten (let op: Pesten heeft jokers, Eenendertigen piket). |
 | Pokerhanden beoordelen | `pokertexasholdem.js` (`besteHand`) en `videopoker.js` (`beoordeel`) | `beoordeel` bouwen op `score5`. |
-| Een toon of ruis maken met Web Audio | `kaartspel-hulp.js`, `bordgeluid.js`, `titelmuziek.js`, `stickerfx.js`, `dammen-geluid.js`, `flappy-geluid.js`, `koningsjacht-geluid.js`, `mollenmeppen.js`, `groeppiano.js` en een paar spellen | Eén *geluidmaker.js* met `toon`, `ruis`, deuntjes en "geluid aan" (via `spelmenu.js`). |
+| Een eigen geluidskaart (AudioContext) en eigen toon/ruis | `bordgeluid.js`, `titelmuziek.js`, `stickerfx.js`, `koningsjacht-geluid.js`, `groeppiano.js`, `beurtspel-hulp.js`, `blockit-ui.js`, `ecto-ui.js`, `neon-raiders-ui.js`, `neopaddle-levels.js`, `pong-ui.js`, `runner-gunner-ui.js` | Overzetten op `geluidmaker.js` (de kaartspellen, Dammen, Flappy en Mollen meppen gingen al, 3 dec 2026). Koningsjacht en stickers hebben een eigen galm/volumeknop: die mogen hun eigen ketting houden, maar wel `audio()` gebruiken. |
 | Scores op het toestel en dan naar de server | `spelscores.js`, `koningsjacht-scores.js`, `neon-raiders-scores.js` | Koningsjacht en Neon Raiders overzetten op `spelscores.js` als het schema het toelaat. |
 | Fotosprite en ophalen | `rsswidget.js` en `mastodon.js` (eigen `vak`, `kiesPlaatjes`, `maakFotos`, `spriteDelen`, `tekenSprite`) | Mastodon de functies van `rsswidget.js` laten gebruiken. |
 | De opzet van een browsertest (webservertje, `check`, `wacht`, nep-Supabase, nagemaakt spelkanaal) | In bijna elke `tests/tools/proef*.py` opnieuw | Staat nu in `proefhulp.py`. Verander je een oude proef, zet hem dan meteen over. |
@@ -252,7 +253,7 @@ Hier is iets meer dan één keer gebouwd. Bij het volgende spel dat het nodig he
 ## Wat nog ontbreekt
 
 - **Een platformmotor** (springen, botsen, vijanden, camera, levels uit een bestand) en een leveleditor in Studio. `phaser.min.js` staat al in de app; `studio-knippen.js` kan sprites knippen.
-- **De gedeelde *geluidmaker.js* en *hulp.js*** uit de lijst hierboven.
+- **De gedeelde *hulp.js*** uit de lijst hierboven.
 
 ---
 

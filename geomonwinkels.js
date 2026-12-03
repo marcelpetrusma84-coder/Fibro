@@ -14,6 +14,10 @@
 //                                 kilometer, altijd op dezelfde plek (berekend, niet opgeslagen). Valt die plek in bos of
 //                                 natuur, dan is het een begroeide automaat; in de stad een roestige; anders staat er niets.
 //                                 Geeft { soort, afstand, lat, lon, sleutel } van de dichtstbijzijnde binnen 'binnen' meter.
+//   v4 (3 dec 2026, Marcel): veilig. wildeAutomaat(lat, lon, gebiedVan, binnen, veiligOp): staat de plek op of binnen
+//                                 30 m van een drukke weg, spoor, groot water, industrie, kazerne of vliegveld
+//                                 (veiligOp(lat, lon) geeft false, zie geomonwereld.js), dan probeert hij een andere plek in
+//                                 hetzelfde vakje (hoogstens WILD_POGINGEN). Lukt dat niet, dan staat er in dat vakje niets.
 // Gegevens: © OpenStreetMap-bijdragers (ODbL).
 import { afstand } from './geomonradar.js?v=1'
 
@@ -72,19 +76,32 @@ function hus(i, j, zout) {
   h ^= h >>> 15; h = Math.imul(h, 0x2c1b3c6d); h ^= h >>> 12; h = Math.imul(h, 0x297a2d39); h ^= h >>> 15
   return (h >>> 0) / 4294967296
 }
-export function wildePlek(i, j) {
-  return { lat: (i + hus(i, j, 1)) * CEL_LAT, lon: (j + hus(i, j, 2)) * CEL_LON, sleutel: 'wild:' + i + ',' + j }
+// poging 0 is de gewone plek (zoals altijd); 1, 2, ... zijn andere plekken in hetzelfde vakje (als de gewone niet veilig is)
+export function wildePlek(i, j, poging = 0) {
+  const z = poging * 10
+  return { lat: (i + hus(i, j, 1 + z)) * CEL_LAT, lon: (j + hus(i, j, 2 + z)) * CEL_LON, sleutel: 'wild:' + i + ',' + j + (poging ? ':' + poging : '') }
 }
-export function wildeAutomaat(lat, lon, gebiedVan, binnen = WILD_BINNEN) {
+export const WILD_POGINGEN = 8
+// De automaat van één vakje: { soort, lat, lon, sleutel } of null
+export function wildeVanVakje(i, j, gebiedVan, veiligOp) {
+  for (let poging = 0; poging < WILD_POGINGEN; poging++) {
+    const p = wildePlek(i, j, poging)
+    const soort = WILD_SOORT[gebiedVan(p.lat, p.lon)]
+    if (!soort) { if (poging === 0) return null; continue }   // geen bos of stad: daar staat (zoals altijd) niets
+    if (typeof veiligOp === 'function' && !veiligOp(p.lat, p.lon)) continue   // te dicht bij gevaar: een andere plek
+    return { soort, ...p }
+  }
+  return null
+}
+export function wildeAutomaat(lat, lon, gebiedVan, binnen = WILD_BINNEN, veiligOp = null) {
   if (!Number.isFinite(lat) || !Number.isFinite(lon) || typeof gebiedVan !== 'function') return null
   const i0 = Math.floor(lat / CEL_LAT), j0 = Math.floor(lon / CEL_LON)
   let beste = null
   for (let i = i0 - 1; i <= i0 + 1; i++) for (let j = j0 - 1; j <= j0 + 1; j++) {
-    const p = wildePlek(i, j)
-    const m = afstand({ lat, lon }, p)
-    if (m > binnen || (beste && m >= beste.afstand)) continue
-    const soort = WILD_SOORT[gebiedVan(p.lat, p.lon)]
-    if (soort) beste = { soort, afstand: Math.round(m), ...p }
+    const w = wildeVanVakje(i, j, gebiedVan, veiligOp)
+    if (!w) continue
+    const m = afstand({ lat, lon }, w)
+    if (m <= binnen && (!beste || m < beste.afstand)) beste = { ...w, afstand: Math.round(m) }
   }
   return beste
 }

@@ -17,10 +17,13 @@
 //   w.gebied(lat, lon)            'water' | 'stad' | 'bos' | 'platteland' | 'onbekend' (onbekend zolang de tegel er niet is)
 //   w.winkelBij(lat, lon, binnen) de dichtstbijzijnde plek met een automaat: { soort, afstand, lat, lon, sleutel } of null
 //   w.kerkhofBij(lat, lon)        een kerkhof in de buurt: { sleutel, afstand } of null
+//   w.veilig(lat, lon)            (3 dec 2026) mag hier een wilde automaat staan? false op of binnen 30 m van een drukke
+//                                 weg, spoor, groot water, industrie, kazerne of vliegveld (de lijst "onveilig" in de
+//                                 .json van de tegel), en ook als de tegel er nog niet is. Een oude tegel zonder die lijst: true.
 //   w.geladen()                   welke tegels er in het geheugen zitten (voor tests)
 // Gegevens: © OpenStreetMap-bijdragers (ODbL).
 import { leesKaart, gebiedOp } from './geomongebied.js?v=3'
-import { leesWinkels, dichtbij, dichtbijKerkhof } from './geomonwinkels.js?v=4'
+import { leesWinkels, dichtbij, dichtbijKerkhof } from './geomonwinkels.js?v=5'
 
 export const MAP = './assets/geomon/kaart/'
 export const KAST = 'fibro-geomon-kaart'
@@ -48,6 +51,16 @@ export function tegelsBij(index, lat, lon, rand = RAND) {
   const uit = []
   for (const a of di) for (const b of dj) uit.push((i + a) + '_' + (j + b))
   return uit
+}
+
+// De lijst [begin, lengte, begin, lengte, ...] als masker (1 = onveilig vakje)
+export function onveiligMasker(lijst, n) {
+  const m = new Uint8Array(n)
+  for (let i = 0; i + 1 < lijst.length; i += 2) {
+    const b = Math.max(0, Math.floor(lijst[i])), l = Math.floor(lijst[i + 1])
+    if (Number.isFinite(b) && Number.isFinite(l) && l > 0) m.fill(1, b, Math.min(n, b + l))
+  }
+  return m
 }
 
 async function gunzip(buf) {
@@ -127,6 +140,7 @@ export function maakWereld({
         pc ? haal(naam + '.json', pc, 'json') : null,
       ])
       const t = { kaart: bin ? leesKaart(await uitpakken(bin)) : null, winkels: js ? leesWinkels(js) : null }
+      t.onveilig = t.kaart && Array.isArray(js?.onveilig) ? onveiligMasker(js.onveilig, t.kaart.rijen * t.kaart.kolommen) : null
       tegels.set(naam, t)
       return t
     })().catch(e => { console.warn('[geomon] tegel', naam, 'niet geladen', e); return null }).finally(() => bezig.delete(naam))
@@ -148,6 +162,15 @@ export function maakWereld({
       if (!index || !Number.isFinite(lat) || !Number.isFinite(lon)) return 'onbekend'
       const t = tegels.get(tegelVan(index, lat, lon))
       return t?.kaart ? gebiedOp(t.kaart, lat, lon) : 'onbekend'
+    },
+    veilig(lat, lon) {
+      if (!index || !Number.isFinite(lat) || !Number.isFinite(lon)) return false
+      const t = tegels.get(tegelVan(index, lat, lon))
+      if (!t?.kaart) return false                         // nog niet geladen (of zee): niet zeker, dus niet
+      if (!t.onveilig) return true                        // een oude tegel zonder lijst
+      const k = t.kaart, r = Math.floor((k.noord - lat) / k.dlat), c = Math.floor((lon - k.west) / k.dlon)
+      if (r < 0 || c < 0 || r >= k.rijen || c >= k.kolommen) return false
+      return !t.onveilig[r * k.kolommen + c]
     },
     winkelBij(lat, lon, binnen) {
       let beste = null

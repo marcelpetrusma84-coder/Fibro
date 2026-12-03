@@ -3,7 +3,8 @@
 #     alles past op een telefoon van 360 bij 640; de gewone krijgt een eigen naambordje over het plaatje
 #  B. de roestige: 1 munt goedkoper, maar soms zit hij vast (munten weg, niets in je tas)
 #  C. met de radar (nagemaakte GPS, testkaartje): bij een tankstation de gewone of de snackautomaat; in het bos eerst
-#     "automaat ± ... m" en dan de begroeide automaat; in de stad de roestige
+#     "automaat ± ... m" en dan de begroeide automaat; in de stad de roestige. 3 dec 2026: de gewone plek van de roestige
+#     ligt vlak bij de rivier (onveilig): daar staat hij niet meer, maar op een andere plek in hetzelfde vakje
 #  D. in het Engels: Snack machine, Close, Sweet
 # Op de oude versie mislukt A (geen plaatjes, maar twee automaten).
 # PROEF_FOTO=<map> maakt schermafbeeldingen. python3 -I proef384.py <map>
@@ -59,7 +60,8 @@ BUIK = "() => document.querySelector('.gmw-meter[data-meter=buik] .gmw-vul')?.st
 
 AUTOMATEN = ['eten', 'zorg', 'gewoon', 'snack', 'begroeid', 'roestig']
 BEGROEID = (52.01537834629615, 5.022448174169281)   # wild:5790,342 in het bos van het testkaartje
-ROESTIG = (52.01927337472896, 5.0030463881262826)   # wild:5790,341 in de stad van het testkaartje
+BIJ_RIVIER = (52.01927337472896, 5.0030463881262826)   # wild:5790,341: de gewone plek, maar vlak bij de rivier (onveilig)
+ROESTIG = (52.016531709453865, 5.009465669797829)   # wild:5790,341:1, de andere plek in hetzelfde vakje (veilig; zie wildePlek in geomonwinkels.js)
 FOTO = os.environ.get('PROEF_FOTO')                  # map voor schermafbeeldingen (alleen als je kijkt)
 
 
@@ -167,8 +169,12 @@ with sync_playwright() as p:
     t = loop(pg, (BEGROEID[0] - 150 * M, BEGROEID[1]), BEGROEID, t)
     check(wacht(pg, "() => document.querySelector('.gmw-automaat')?.dataset.automaat === 'begroeid'", 3000), 'C: in het bos: 🌿 de begroeide automaat')
     check(pg.evaluate("() => document.querySelector('.gmw-automaat').dataset.winkel") == 'wild', 'C: hij staat er zomaar')
-    # naar de stad: de roestige
-    t = loop(pg, BEGROEID, ROESTIG, t, stap=60)
+    # naar de stad: bij de rivier staat hij niet (te gevaarlijk), wel op de veilige plek
+    t = loop(pg, BEGROEID, BIJ_RIVIER, t, stap=60)
+    t = loop(pg, (BIJ_RIVIER[0] - 100 * M, BIJ_RIVIER[1]), BIJ_RIVIER, t)
+    pg.wait_for_timeout(600)
+    check(not pg.evaluate("() => !!document.querySelector('.gmw-automaat')"), 'C: vlak bij de rivier staat geen automaat (onveilig)')
+    t = loop(pg, BIJ_RIVIER, ROESTIG, t, stap=40)
     t = loop(pg, (ROESTIG[0] - 100 * M, ROESTIG[1]), ROESTIG, t)
     check(wacht(pg, "() => document.querySelector('.gmw-automaat')?.dataset.automaat === 'roestig'", 3000), 'C: in de stad: 🔩 de roestige automaat (%s)' % pg.evaluate("() => document.querySelector('.gmw-automaat')?.dataset.automaat"))
     pg.click('.gmw-automaat')

@@ -11,6 +11,11 @@
 # stad is park), anders wat het meeste is. Sloten en vijvertjes tellen niet mee (anders is heel Nederland water),
 # rivieren, kanalen en meren wel.
 #
+# 3 dec 2026 (Marcel): veilige plekken. Een wilde automaat (geomonwinkels.js) mag niet op of vlak bij een drukke weg, het
+# spoor, groot water of op een industrieterrein, kazerne, vliegveld of bouwplaats staan. Daarvoor tekenen we ook een laag
+# "gevaar" in stukjes van 20 m, met een straal van VEILIG_STRAAL (30 m) eromheen. Een vakje van 100 m waarin ook maar één
+# stukje gevaar zit, heet onveilig. Per tegel staat in de .json onder "onveilig" welke vakjes dat zijn (zie schrijf).
+#
 # Draait in de GitHub Action .github/workflows/geomon-gebieden.yml (de kaart van Nederland is ruim 1 GB):
 #   python3 tests/gen/geomon_gebieden.py netherlands-latest.osm.pbf belgium-latest.osm.pbf luxembourg-latest.osm.pbf assets/geomon
 # Uitkomst (2 dec 2026): tegels in assets/geomon/kaart/ (zie schrijf) voor de hele Benelux.
@@ -58,6 +63,28 @@ def soort(tags):
 
 
 LIJN_BREED = {'river': 3, 'canal': 2}     # in stukjes van 20 m
+
+# ---- veilige plekken (3 dec 2026) ----
+VEILIG_STRAAL = 30                        # meter vrij rondom gevaar
+STUK_M = 20                               # een stukje is ~20 m
+RAND = 3                                  # rand om een gevaarlijk vlak, in stukjes: 1,5 stukje naar buiten = 30 m
+DRUKKE_WEGEN = ('motorway', 'trunk', 'primary', 'secondary', 'motorway_link', 'trunk_link', 'primary_link', 'secondary_link')
+WEG_BREED = 4                             # de weg zelf (~20 m) plus 30 m aan elke kant: 4 stukjes (~80 m)
+SPOOR = ('rail', 'light_rail', 'narrow_gauge', 'subway')
+GEVAAR_GEBIED = ('industrial', 'military', 'quarry', 'construction', 'railway', 'landfill')
+
+
+def is_gevaar_lijn(tags):
+    """Een drukke weg of spoor (niet in een tunnel)."""
+    if tags.get('tunnel') not in (None, 'no'): return False
+    return tags.get('highway') in DRUKKE_WEGEN or tags.get('railway') in SPOOR
+
+
+def is_gevaar_vlak(tags):
+    """Industrie, kazerne, groeve, bouwplaats, spoorterrein, stortplaats, vliegveld, centrale of hoogspanningsstation."""
+    g = tags.get
+    return g('landuse') in GEVAAR_GEBIED or g('military') is not None or g('aeroway') == 'aerodrome' \
+        or g('power') in ('plant', 'substation')
 KLEIN_WATER = 4                           # kleiner dan 4 stukjes (~1600 m2) en geen meer of rivier: telt niet
 WATER_NODIG = 4                           # bij het water: minstens 4 van de 25 stukjes (16%)
 
@@ -82,16 +109,22 @@ def maak(pbfs, uitmap, vak=BENELUX):
     print('raster %d x %d vakjes (%d x %d stukjes)' % (rijen, kolommen, H, W), flush=True)
     lagen = {k: Image.new('1', (W, H), 0) for k in (WATER, STAD, GROEN, LAND)}
     pen = {k: ImageDraw.Draw(v) for k, v in lagen.items()}
+    gevaar = Image.new('1', (W, H), 0); gpen = ImageDraw.Draw(gevaar)     # 3 dec 2026: waar geen wilde automaat mag staan
+
+    def gevaar_vlak(pts):
+        gpen.polygon(pts, fill=1)
+        gpen.line(pts + pts[:1], fill=1, width=RAND, joint='curve')       # de straal eromheen
     xy = lambda lon, lat: ((lon - west) / DLON * FIJN, (noord - lat) / DLAT * FIJN)
     winkels = {'supermarkt': [], 'drogist': [], 'tankstation': [], 'restaurant': [], 'winkelcentrum': [], 'kerkhof': []}
-    tel = {'vlakken': 0, 'lijnen': 0}
+    tel = {'vlakken': 0, 'lijnen': 0, 'gevaar': 0}
 
     def binnen(lat, lon): return zuid <= lat <= noord and west <= lon <= oost
 
     for pbf in pbfs:                                     # Nederland, België, Luxemburg na elkaar
         print('lezen:', pbf, flush=True)
-        fp = osmium.FileProcessor(pbf).with_locations().with_areas(osmium.filter.KeyFilter('landuse', 'natural', 'leisure', 'waterway', 'amenity'))\
-            .with_filter(osmium.filter.KeyFilter('landuse', 'natural', 'leisure', 'waterway', 'shop', 'amenity'))
+        fp = osmium.FileProcessor(pbf).with_locations()\
+            .with_areas(osmium.filter.KeyFilter('landuse', 'natural', 'leisure', 'waterway', 'amenity', 'military', 'aeroway', 'power'))\
+            .with_filter(osmium.filter.KeyFilter('landuse', 'natural', 'leisure', 'waterway', 'shop', 'amenity', 'highway', 'railway', 'military', 'aeroway', 'power'))
         for o in fp:
             if o.is_area():
                 if is_kerkhof(o.tags):                            # het midden van het kerkhof
@@ -106,6 +139,11 @@ def maak(pbfs, uitmap, vak=BENELUX):
                             straal = round(math.sqrt(opp / math.pi))
                             if binnen(lat, lon): winkels['kerkhof'].append([round(lat * 1e5), round(lon * 1e5), straal])
                         break
+                if is_gevaar_vlak(o.tags):
+                    for buiten in o.outer_rings():
+                        pts = [xy(n.lon, n.lat) for n in buiten if n.location.valid()]
+                        if len(pts) >= 3: gevaar_vlak(pts)
+                    tel['gevaar'] += 1
                 k = soort(o.tags)
                 if not k: continue
                 klein_water = k == WATER and o.tags.get('water') not in GROOT_WATER and o.tags.get('natural') != 'beach'
@@ -114,6 +152,8 @@ def maak(pbfs, uitmap, vak=BENELUX):
                     if len(pts) < 3: continue
                     if klein_water and abs(oppervlak(pts)) < KLEIN_WATER: continue   # een vijvertje telt niet
                     pen[k].polygon(pts, fill=1)
+                    if k == WATER and not klein_water and o.tags.get('natural') != 'beach':
+                        gevaar_vlak(pts)                                            # groot water: ook met de straal eromheen
                     for gat in o.inner_rings(buiten):
                         p2 = [xy(n.lon, n.lat) for n in gat if n.location.valid()]
                         if len(p2) >= 3: pen[k].polygon(p2, fill=0)
@@ -122,7 +162,12 @@ def maak(pbfs, uitmap, vak=BENELUX):
                 ww = o.tags.get('waterway')
                 if ww in LIJN_BREED:
                     pts = [xy(n.lon, n.lat) for n in o.nodes if n.location.valid()]
-                    if len(pts) >= 2: pen[WATER].line(pts, fill=1, width=LIJN_BREED[ww]); tel['lijnen'] += 1
+                    if len(pts) >= 2:
+                        pen[WATER].line(pts, fill=1, width=LIJN_BREED[ww]); tel['lijnen'] += 1
+                        gpen.line(pts, fill=1, width=LIJN_BREED[ww] + RAND - 1, joint='curve')
+                if is_gevaar_lijn(o.tags):
+                    pts = [xy(n.lon, n.lat) for n in o.nodes if n.location.valid()]
+                    if len(pts) >= 2: gpen.line(pts, fill=1, width=WEG_BREED, joint='curve'); tel['gevaar'] += 1
                 w = plek(o.tags)
                 if w and len(o.nodes) > 1:
                     ll = [(n.lat, n.lon) for n in o.nodes if n.location.valid()]
@@ -135,14 +180,15 @@ def maak(pbfs, uitmap, vak=BENELUX):
                 w = plek(o.tags)
                 if w and binnen(o.location.lat, o.location.lon):
                     winkels[w].append([round(o.location.lat * 1e5), round(o.location.lon * 1e5)])
-    print('getekend: %(vlakken)d vlakken, %(lijnen)d rivieren/kanalen' % tel, flush=True)
+    print('getekend: %(vlakken)d vlakken, %(lijnen)d rivieren/kanalen, %(gevaar)d wegen/spoor/gevaarlijke plekken' % tel, flush=True)
 
     # per vakje: hoeveel van de 25 stukjes
     def tel_per_vakje(img):
         a = np.asarray(img, dtype=np.uint8)
         return a.reshape(rijen, FIJN, kolommen, FIJN).sum(axis=(1, 3), dtype=np.uint8)   # hoogstens 25
     n = {k: tel_per_vakje(v) for k, v in lagen.items()}
-    del lagen, pen
+    onveilig = tel_per_vakje(gevaar) > 0                   # ook maar één stukje gevaar in het vakje
+    del lagen, pen, gevaar, gpen
     vol = FIJN * FIJN
     kaart = np.zeros((rijen, kolommen), np.uint8)
     rest = np.stack([n[STAD], n[GROEN], n[LAND]])            # 3 x rijen x kolommen
@@ -152,7 +198,18 @@ def maak(pbfs, uitmap, vak=BENELUX):
     for k in (LAND, STAD, GROEN):                            # wie minstens 40% heeft, wint (een park in de stad = park)
         kaart[n[k] >= 0.4 * vol] = k
     kaart[n[WATER] >= WATER_NODIG] = WATER
-    return kaart, (zuid, west, noord, oost, rijen, kolommen), winkels
+    return kaart, (zuid, west, noord, oost, rijen, kolommen), winkels, onveilig
+
+
+# De onveilige vakjes van één tegel als [begin, lengte, begin, lengte, ...] (rij na rij van noord naar zuid, net als de
+# .bin.gz): kort, want onveilige vakjes liggen meestal naast elkaar.
+def stukken(masker):
+    plat = np.concatenate([[False], masker.reshape(-1), [False]]).astype(np.int8)
+    d = np.diff(plat)
+    begin, eind = np.flatnonzero(d == 1), np.flatnonzero(d == -1)
+    uit = []
+    for b, e in zip(begin.tolist(), eind.tolist()): uit += [b, e - b]
+    return uit
 
 
 # Bestandsvorm van een tegel (.bin.gz): 'GMG1', rijen, kolommen (u16), zuid, west, noord (int32, x 1e6), dlat, dlon
@@ -174,7 +231,7 @@ def tegel_bytes(stuk, zuid, west):
     return gzip.compress(bytes(uit), compresslevel=9, mtime=0)   # mtime 0: zelfde kaart = zelfde bestand = zelfde code
 
 
-def schrijf(kaart, meta, winkels, uitmap):
+def schrijf(kaart, meta, winkels, uitmap, onveilig=None):
     """Schrijft uitmap/kaart/<rij>_<kolom>.bin.gz (gebieden) en .json (plekken) per tegel, en kaart/index.json met per tegel
     een korte code van de inhoud. Verandert een tegel niet, dan blijft zijn code gelijk en haalt niemand hem opnieuw."""
     zuid, west, noord, oost, rijen, kolommen = meta
@@ -193,7 +250,9 @@ def schrijf(kaart, meta, winkels, uitmap):
             naam = '%d_%d' % (ti, tj)
             stuk = kaart[r * TEGEL:(r + 1) * TEGEL, k * TEGEL:(k + 1) * TEGEL]
             plekken = per.get(naam)
-            if not stuk.any() and not plekken: continue                       # zee of buitenland: geen tegel
+            if not stuk.any() and not plekken: continue
+            if onveilig is not None and stuk.any():          # 3 dec 2026: altijd erbij (ook leeg), dan weet de app het zeker
+                plekken = {**(plekken or {}), 'onveilig': stukken(onveilig[r * TEGEL:(r + 1) * TEGEL, k * TEGEL:(k + 1) * TEGEL] & (stuk > 0))}                       # zee of buitenland: geen tegel
             codes = ['', '']
             if stuk.any():
                 b = tegel_bytes(np.ascontiguousarray(stuk), ZUID0 + ti * TLAT, WEST0 + tj * TLON)
@@ -209,6 +268,7 @@ def schrijf(kaart, meta, winkels, uitmap):
                    'tegel': TEGEL, 'tegels': index}, f, separators=(',', ':'), sort_keys=True)
     tel = {NAMEN[c]: int((kaart == c).sum()) for c in NAMEN}
     groot = sum(os.path.getsize(os.path.join(map_, f)) for f in os.listdir(map_))
+    if onveilig is not None: tel['onveilig'] = int((onveilig & (kaart > 0)).sum())
     print('vakjes:', tel, '|', ', '.join('%s: %d' % (k, len(set(map(tuple, v)))) for k, v in winkels.items()))
     print('%d tegels, samen %.0f kB' % (len(index), groot / 1024))
 
@@ -220,5 +280,5 @@ if __name__ == '__main__':
     a = ap.parse_args()
     vak = tuple(float(x) for x in a.vak.split(',')) if a.vak else BENELUX
     pbfs, uitmap = a.bestanden[:-1], a.bestanden[-1]
-    kaart, meta, winkels = maak(pbfs, uitmap, vak)
-    schrijf(kaart, meta, winkels, uitmap)
+    kaart, meta, winkels, onveilig = maak(pbfs, uitmap, vak)
+    schrijf(kaart, meta, winkels, uitmap, onveilig)

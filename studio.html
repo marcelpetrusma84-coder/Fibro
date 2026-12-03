@@ -170,6 +170,43 @@ textarea#promptTekst { width:100%; min-height:300px; margin-top:12px; line-heigh
     <div class="melding" id="loMelding" aria-live="polite"></div>
   </details>
 
+  <!-- 3 dec 2026 (Marcel): een skin maken voor een widget (studio-skin-ui.js, studio-skin.js, skinmaker.js) -->
+  <details class="promptblok" id="skinBlok">
+    <summary>🎨 Skin maken voor een widget</summary>
+    <p class="uitleg" style="margin-top:8px">Een skin is een plaatje van de widget (bijvoorbeeld een radio in neon-stijl) waar de app de echte knoppen en het schermpje overheen legt. Kies de widget en je plaatje, en wijs met je vinger of de muis aan waar elk onderdeel staat: tik in het lijstje op een onderdeel en sleep een rechthoek over die plek. Iets ronds wordt vanzelf een vierkantje.</p>
+    <div class="rij">
+      <label class="veld" style="flex:1 1 220px">Widget<select id="skWidget"></select></label>
+    </div>
+    <p class="uitleg" id="skVorm" style="margin-top:6px"></p>
+    <details style="margin-top:8px">
+      <summary style="font-size:13px;cursor:pointer">🪄 Prompt voor Gemini (als je het plaatje wilt laten maken)</summary>
+      <div class="rij" style="margin-top:8px">
+        <label class="veld" style="flex:1 1 200px">Thema<input type="text" id="skThema" maxlength="120" placeholder="bijvoorbeeld onderwater, jaren 80, ridders"></label>
+        <label class="veld" style="flex:2 1 260px">Stijl<input type="text" id="skStijl" maxlength="200" placeholder="bijvoorbeeld glanzend 3D, felle neonkleuren"></label>
+      </div>
+      <textarea id="skPromptTekst" readonly aria-label="De prompt voor Gemini" style="width:100%;min-height:180px;margin-top:8px;font-size:13px;line-height:1.45"></textarea>
+      <div class="rij" style="margin-top:8px"><button type="button" class="knop" id="skKopieer">📋 Kopieer de prompt</button><span class="melding" id="skKopieerMelding" aria-live="polite" style="margin:0"></span></div>
+    </details>
+    <div class="drop" id="skDrop" tabindex="0" role="button" aria-label="Kies het plaatje van de skin" style="margin-top:12px"><strong>Sleep je plaatje hierheen</strong><br>of klik om een plaatje te kiezen (PNG, JPG of WebP)</div>
+    <input type="file" id="skBestand" accept="image/png,image/jpeg,image/webp" class="verborgen">
+    <div id="skWerk" class="verborgen">
+      <div class="sk-werk">
+        <div class="sk-plaat" id="skPlaat" aria-label="Het plaatje: sleep hier een rechthoek over het gekozen onderdeel"><div class="sk-beeld"></div></div>
+        <div class="sk-plekken" id="skPlekken"></div>
+      </div>
+      <div class="rij" id="skKleuren" style="margin-top:12px"></div>
+      <div class="rij" style="margin-top:12px;align-items:flex-start">
+        <label class="veld" style="flex:1 1 200px">Naam van de skin<input type="text" id="skTitel" placeholder="bijvoorbeeld Onderwater"></label>
+        <label class="veld" style="flex:1 1 200px">Naam in het Engels<input type="text" id="skTitelEn" placeholder="bijvoorbeeld Underwater"></label>
+        <label class="veld" style="flex:0 1 160px">Korte naam (kleine letters)<input type="text" id="skNaam" maxlength="24" placeholder="onderwater"></label>
+      </div>
+      <div class="melding" id="skStatus" aria-live="polite"></div>
+      <div class="sk-voorbeeld" id="skVoorbeeld"></div>
+      <div class="rij" style="margin-top:14px"><button type="button" class="knop" id="skMaak">🎨 Skinbestand maken</button></div>
+    </div>
+    <div class="melding" id="skMelding" aria-live="polite"></div>
+  </details>
+
   <!-- 25 nov 2026: een nieuw spel beschrijven (studio-spel-ui.js, spelmaker.js) -->
   <details class="promptblok" id="spelBlok">
     <summary>🎲 Spel maken (beurtspel of kaartspel)</summary>
@@ -198,6 +235,7 @@ import './studio-layout-ui.js?v=6'
 import './studio-spel-ui.js?v=35'
 import './studio-kaarten-ui.js?v=2'
 import './studio-scorebord-ui.js?v=30'
+import './studio-skin-ui.js?v=1'
 </script>
 </body>
 </html>

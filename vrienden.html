@@ -754,8 +754,8 @@ startMeldingen()
     ['pong', '🏓', 'Neo Paddle'], ['pacman', '👻', 'Ghost Tag'], ['breakout', '🟪', 'Block It'], ['swarm', '🪲', 'The Swarm'],
     ['pinball', '🐍', 'Twin Snakes'], ['endlessrunner', '🏃', 'Runner & Gunner'], ['flappybird', '🦇', 'Flapper'], ['shmup', '🚀', 'Neon Raiders'],
   ]
-  // Het adres van de uitnodigingspagina staat alleen hier (later: eigen domein)
-  const UITNODIGING_ADRES = 'https://marcelpetrusma84-coder.github.io/Fibro/invite.html'
+  // Het adres van de uitnodigingspagina: waar de app zelf staat (3 dec 2026: nu github.io/Fibro/, straks stekky.online)
+  const UITNODIGING_ADRES = new URL('invite.html', location.href).href
   let timerInterval = null
   let secondsLeft = DUUR
 

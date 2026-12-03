@@ -48,11 +48,13 @@ Marcel stuurt meestal alleen een idee. Dit geldt dan altijd, tenzij hij iets and
 - In de PR: onder "Bouwstenen" welke je hergebruikte en welke er nieuw bij kwamen.
 
 ## Techniek
-- GitHub Pages onder `/Fibro/`. PWA met service worker die per `?v=` cachet.
+- GitHub Pages onder `/Fibro/`, straks op het eigen domein `https://stekky.online/` (in de hoofdmap). Schrijf
+  adressen daarom relatief (`chat.html`, `new URL('invite.html', import.meta.url)`), nooit `/Fibro/...` of
+  `github.io`. PWA met service worker die per `?v=` cachet.
 - Supabase-project `qmgatbphiplrfxrljtbe`. Edge function `stuur-push` (verify_jwt false).
 - Teksten: `taal.js` + `taal-en.js` (de Nederlandse zin is de sleutel; in het Engels `{app}` voor de appnaam).
   Na een nieuwe zin: `taal-en.js` en `taal.js` een hoger `?v=`.
-- Interne namen (`fibro_`-sleutels, `/Fibro/`-paden, FibroDB, FIBRO-codes) blijven bewust "fibro".
+- Interne namen (`fibro_`-sleutels, FibroDB, FIBRO-codes) blijven bewust "fibro".
 - Kleurstijl: knoppen `#8b3fd1` met witte letters, achtergrond app `#1a0a2e`, lichte accenten `#c084fc`.
   Inloggen/uitnodiging/tikscherm en het app-icoon: verloop `#8b3fd1` → `#6a2bab` → `#1a0a2e`.
 - App-icoon: `tests/gen/logo_bouw.py` (tekent alle formaten opnieuw).

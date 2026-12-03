@@ -1,6 +1,6 @@
 # Fibro als Android-app (APK)
 
-De app is een *Trusted Web Activity*. Hij opent https://marcelpetrusma84-coder.github.io/Fibro/
+De app is een *Trusted Web Activity*. Hij opent https://stekky.online/
 in Chrome, maar ziet eruit als een gewone app met een eigen icoon. De website zelf zit niet in de APK.
 Een wijziging aan Fibro is daardoor meteen in de app te zien. Een nieuwe APK is alleen nodig als
 het icoon, de naam of de kleuren van de app veranderen.
@@ -38,13 +38,13 @@ sleutel is ondertekend.
 ## Zonder adresbalk
 
 Android laat de app pas zonder adresbalk bovenin zien als de website de app "kent". Daarvoor moet
-`assetlinks.json` (in deze map) bereikbaar zijn op:
+`assetlinks.json` bereikbaar zijn op:
 
-    https://marcelpetrusma84-coder.github.io/.well-known/assetlinks.json
+    https://stekky.online/.well-known/assetlinks.json
 
-Dat is de hoofdmap van het domein, niet /Fibro/. Er is dus een aparte repo nodig met de naam
-`marcelpetrusma84-coder.github.io`. Daarin komen `.well-known/assetlinks.json` en een leeg
-bestand `.nojekyll`. Zonder die repo werkt de app ook, maar dan met een smalle adresbalk bovenin.
+Sinds het eigen domein (3 dec 2026, versie 1.1.0) staat Stekky in de hoofdmap van het domein. Het bestand
+staat daarom gewoon in deze repo: `.well-known/assetlinks.json` (een kopie van `android/assetlinks.json`;
+pas je de ene aan, pas dan de andere ook aan). `_config.yml` zorgt dat GitHub Pages die map meeneemt.
 
 ## Gegevens
 

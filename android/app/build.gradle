@@ -22,8 +22,8 @@ plugins {
 
 def twaManifest = [
     applicationId: 'nl.fibro.app',
-    hostName: 'marcelpetrusma84-coder.github.io', // The domain being opened in the TWA.
-    launchUrl: '/Fibro/index.html', // The start path for the TWA. Must be relative to the domain.
+    hostName: 'stekky.online', // The domain being opened in the TWA.
+    launchUrl: '/index.html', // The start path for the TWA. Must be relative to the domain.
     name: 'Stekky', // The application name.
     launcherName: 'Stekky', // The name shown on the Android Launcher.
     themeColor: '#1A0A2E', // The color used for the status bar.
@@ -57,8 +57,8 @@ android {
         applicationId "nl.fibro.app"
         minSdkVersion 24
         targetSdkVersion 36
-        versionCode 1
-        versionName "1.0.0"
+        versionCode 2
+        versionName "1.1.0"
 
         // The name for the application
         resValue "string", "appName", twaManifest.name
@@ -76,7 +76,7 @@ android {
 
         
             // This is used by Meta Quest.
-            resValue "string", "fullScopeUrl", 'https://marcelpetrusma84-coder.github.io/Fibro/'
+            resValue "string", "fullScopeUrl", 'https://stekky.online/'
         
 
         

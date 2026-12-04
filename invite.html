@@ -5,7 +5,7 @@
 <meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'unsafe-inline'; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob: https://qmgatbphiplrfxrljtbe.supabase.co; media-src 'self' data: blob:; font-src 'self' data:; connect-src 'self' https://qmgatbphiplrfxrljtbe.supabase.co wss://qmgatbphiplrfxrljtbe.supabase.co data: blob:; worker-src 'self' blob:; child-src 'self' blob:; frame-src 'self'; object-src 'none'; base-uri 'self'; form-action 'self'; manifest-src 'self'">
 <script src="huisregel.js?v=2"></script>
 <script src="foutmelder.js?v=4"></script>
-<script src="taal.js?v=190"></script>
+<script src="taal.js?v=191"></script>
 <script src="apk.js?v=3"></script>
 <script src="registratie.js?v=3"></script>
 <script>Object.assign(window.FIBRO_EN ||= {}, { 'Wie jou uitnodigde, heeft deze week al 5 nieuwe mensen op Stekky gebracht. Dat is het maximum. Probeer het over een paar dagen opnieuw.': 'The person who invited you has already brought 5 new people to Stekky this week. That is the maximum. Please try again in a few days.' }) // v255</script>
@@ -19,7 +19,8 @@
   'Deze uitnodiging is verlopen of al gebruikt. Vraag om een nieuwe uitnodigingslink.': 'This invitation has expired or was already used. Ask for a new invitation link.'
 })</script>
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
-<link rel="manifest" href="manifest.json?v=4">
+<link rel="manifest" href="manifest.json?v=5">
+<link rel="apple-touch-icon" href="apple-touch-icon.png?v=5">
 <meta name="mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <title data-t>Stekky — Uitnodiging</title>
@@ -102,7 +103,7 @@ hr { border:none; border-top:0.5px solid var(--border); margin:16px 0; }
 /* v272: strak lijn-oogje */ .ww-oog { transition:color .15s, background .15s; } .ww-oog:hover, .ww-oog[aria-pressed="true"] { color:#8b3fd1; } .ww-oog:hover { background:#f3e8ff; } .ww-oog svg { display:block; pointer-events:none; }
 </style>
 <link rel="stylesheet" href="android-fix.css?v=1">
-<link rel="icon" href="icon.svg?v=4" type="image/svg+xml">
+<link rel="icon" href="icon.svg?v=5" type="image/svg+xml">
 <link rel="stylesheet" href="stijl.css?v=4">
 </head>
 <body>
@@ -534,7 +535,7 @@ async function toonMeldWelkom(userId, plek) {
   const vak = document.getElementById('meldWelkom')
   if (!vak) return
   let m
-  try { m = await import('./meldingen-aan.js?v=7') } catch (e) { return }
+  try { m = await import('./meldingen-aan.js?v=8') } catch (e) { return }
   const stand = await m.meldStand()
   if (stand !== 'uit' && stand !== 'geweigerd') return
   const tekst = document.getElementById('meldWelkomTekst'), knop = document.getElementById('meldWelkomKnop')

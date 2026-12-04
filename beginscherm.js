@@ -44,7 +44,7 @@ const vinger = (x, y) => `<text x="${x}" y="${y}" font-size="22" text-anchor="mi
 const tekst = (x, y, t, o = {}) => `<text x="${x}" y="${y}" font-family="-apple-system,system-ui,sans-serif" font-size="${o.g || 10}" fill="${o.k || '#1c1c1e'}" font-weight="${o.w || 400}" text-anchor="${o.a || 'start'}">${esc(t)}</text>`
 const deelIcoon = (x, y, k = '#0a84ff') => `<g stroke="${k}" stroke-width="1.8" fill="none" stroke-linecap="round" stroke-linejoin="round"><path d="M${x - 5} ${y - 2} h-2 v10 h14 v-10 h-2"/><path d="M${x} ${y + 3} v-12 M${x - 4} ${y - 5} l4 -4 4 4"/></g>`
 const plusIcoon = (x, y) => `<g stroke="#1c1c1e" stroke-width="1.5" fill="none"><rect x="${x - 7}" y="${y - 7}" width="14" height="14" rx="3.5"/><path d="M${x} ${y - 4} v8 M${x - 4} ${y} h8"/></g>`
-const fibroIcoon = (x, y, s = 30) => `<image href="icon-192.png" x="${x - s / 2}" y="${y - s / 2}" width="${s}" height="${s}" clip-path="inset(0 round ${s * 0.22}px)"/>`
+const fibroIcoon = (x, y, s = 30) => `<image href="icon-192.png?v=5" x="${x - s / 2}" y="${y - s / 2}" width="${s}" height="${s}" clip-path="inset(0 round ${s * 0.22}px)"/>`
 
 // De adresbalk van Safari onderaan, per versie (y = midden van de balk)
 function safariBalk(versie, y = 118) {
@@ -132,6 +132,14 @@ function stappenAndroid() {
   ]
 }
 
+function stappenComputer() {
+  return [
+    [T('Open Stekky in Chrome of Edge en kies in het browsermenu <b>App installeren</b>.'), ''],
+    [T('Bevestig de installatie. Je computer kan dan een Stekky-icoon op het bureaublad of in het appmenu plaatsen.'), ''],
+    [T('Zie je geen installatiekeuze? Kies in het browsermenu <b>Snelkoppeling maken</b> en plaats die op je bureaublad.'), ''],
+  ]
+}
+
 // De uitleg openen. reden: 'meldingen' (Profiel > Meldingen aanzetten op een iPhone in Safari), 'account' (aanmelden op
 // een iPhone in Safari: eerst op het beginscherm, dan daar het account maken), 'setup' (na het aanmelden) of leeg.
 export function openBeginschermUitleg({ reden = '' } = {}) {
@@ -150,7 +158,8 @@ export function openBeginschermUitleg({ reden = '' } = {}) {
   const titel = el('h2', 'font-size:18px;margin:0 0 10px;color:var(--accent,#c084fc)')
   titel.id = 'bsTitel'
   titel.textContent = reden === 'meldingen' ? T('\u{1F514} Meldingen op je iPhone')
-    : reden === 'account' ? T('\u{1F4F2} Eerst Stekky op je beginscherm') : T('\u{1F4F2} Stekky op je beginscherm zetten')
+    : reden === 'account' ? T('\u{1F4F2} Eerst Stekky op je beginscherm')
+    : reden === 'desktop' ? T('Icon op desktop plaatsen') : T('\u{1F4F2} Stekky op je beginscherm zetten')
   kaart.appendChild(titel)
   const alinea = (html, css = '') => kaart.appendChild(el('p', 'font-size:14px;line-height:1.5;margin:0 0 12px;' + css, html))
   if (t.app) alinea(T('✓ Je gebruikt Stekky nu al als app.'), 'color:#86efac;font-weight:600')
@@ -166,7 +175,7 @@ export function openBeginschermUitleg({ reden = '' } = {}) {
   // keuze: iPhone (met versie) of Android
   const keuzes = el('div', 'display:flex;gap:6px;flex-wrap:wrap;margin:0 0 10px')
   const stappenPlek = el('ol', 'list-style:none;margin:0;padding:0')
-  let soort = t.android ? 'android' : 'iphone'
+  let soort = t.android ? 'android' : t.ios ? 'iphone' : 'computer'
   let versie = t.iosVersie || 'ios26'
   const knop = (label, actief, fn) => {
     const b = el('button', 'min-height:34px;padding:6px 12px;border-radius:17px;font:inherit;font-size:13px;cursor:pointer;border:1px solid ' +
@@ -179,7 +188,9 @@ export function openBeginschermUitleg({ reden = '' } = {}) {
   }
   let teken = function () {
     keuzes.textContent = ''
-    keuzes.append(knop('iPhone', soort === 'iphone', () => { soort = 'iphone'; teken() }), knop('Android', soort === 'android', () => { soort = 'android'; teken() }))
+    keuzes.append(knop('iPhone', soort === 'iphone', () => { soort = 'iphone'; teken() }),
+      knop('Android', soort === 'android', () => { soort = 'android'; teken() }),
+      knop(T('Computer'), soort === 'computer', () => { soort = 'computer'; teken() }))
     if (soort === 'iphone') {
       const rij = el('div', 'display:flex;gap:6px;flex-wrap:wrap;align-items:center;width:100%;margin-top:4px')
       rij.appendChild(el('span', 'font-size:12px;opacity:0.7;margin-right:2px', esc(T('Jouw iOS:'))))
@@ -189,12 +200,12 @@ export function openBeginschermUitleg({ reden = '' } = {}) {
       keuzes.appendChild(rij)
     }
     stappenPlek.textContent = ''
-    const stappen = soort === 'iphone' ? stappenIphone(versie) : stappenAndroid()
+    const stappen = soort === 'iphone' ? stappenIphone(versie) : soort === 'android' ? stappenAndroid() : stappenComputer()
     stappen.forEach(([html, svg], i) => {
       const li = el('li', 'border:0.5px solid var(--border,rgba(255,255,255,.15));border-radius:14px;padding:12px 12px 10px;margin:0 0 10px;background:rgba(255,255,255,0.04)')
       li.appendChild(el('div', 'display:flex;gap:10px;align-items:flex-start;font-size:14px;line-height:1.45',
         `<span style="flex-shrink:0;width:24px;height:24px;border-radius:50%;background:var(--accent,#c084fc);color:#1a0a2e;font-weight:700;font-size:13px;display:flex;align-items:center;justify-content:center">${i + 1}</span><span>${html}</span>`))
-      li.appendChild(el('div', '', svg))
+      if (svg) li.appendChild(el('div', '', svg))
       stappenPlek.appendChild(li)
     })
   }
@@ -218,12 +229,30 @@ export function openBeginschermUitleg({ reden = '' } = {}) {
   const tekenStappen = teken
   teken = () => { tekenStappen(); tekenDaarna() }
   teken()
-  kaart.append(keuzes, stappenPlek, daarna)
+  const installeer = el('button', 'width:100%;min-height:44px;border:0;border-radius:12px;background:#8b3fd1;color:#fff;font-family:inherit;font-size:15px;font-weight:700;cursor:pointer;margin:0 0 12px')
+  installeer.type = 'button'
+  installeer.textContent = T('Stekky installeren')
+  const toonInstallatie = () => { installeer.hidden = t.app || !window.StekkyInstall?.beschikbaar() }
+  toonInstallatie()
+  installeer.onclick = async () => {
+    installeer.disabled = true
+    const gelukt = await window.StekkyInstall.open().catch(() => false)
+    installeer.disabled = false
+    toonInstallatie()
+    if (gelukt) alinea(T('Stekky is geïnstalleerd. Kijk op je beginscherm of in het appmenu naar het nieuwe icoon.'))
+  }
+  window.addEventListener('stekky-install-beschikbaar', toonInstallatie)
+  window.addEventListener('stekky-app-geinstalleerd', toonInstallatie)
+  kaart.append(installeer, keuzes, stappenPlek, daarna)
   kaart.appendChild(el('p', 'font-size:11.5px;opacity:0.6;margin:0 0 12px', esc(T('De tekeningen zijn vereenvoudigd: ze laten zien waar je tikt.'))))
   const sluit = el('button', 'width:100%;min-height:44px;border-radius:12px;border:0.5px solid var(--border,rgba(255,255,255,.15));background:rgba(255,255,255,0.08);color:var(--text,#fff);font-size:15px;cursor:pointer;font-family:inherit')
   sluit.type = 'button'
   sluit.textContent = T('Sluiten')
-  const dicht = () => { achter.remove(); document.removeEventListener('keydown', escToets, true) }
+  const dicht = () => {
+    achter.remove(); document.removeEventListener('keydown', escToets, true)
+    window.removeEventListener('stekky-install-beschikbaar', toonInstallatie)
+    window.removeEventListener('stekky-app-geinstalleerd', toonInstallatie)
+  }
   const escToets = (e) => { if (e.key === 'Escape') dicht() }
   document.addEventListener('keydown', escToets, true)
   sluit.onclick = dicht

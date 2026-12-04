@@ -7,7 +7,8 @@
   <script src="login-sessie.js?v=2"></script>
   <script src="huisregel.js?v=2"></script>
 <script src="foutmelder.js?v=4"></script>
-  <script src="taal.js?v=190"></script>
+  <script src="taal.js?v=191"></script>
+  <script src="installatie.js?v=1"></script>
   <script src="apk.js?v=3"></script>
   <script src="registratie.js?v=3"></script>
   <script>try { FibroApk.hervatUitnodiging() } catch (e) {} // in de app: een uitnodiging die wacht (apk.js)</script>
@@ -110,11 +111,12 @@
     @keyframes spin { to{transform:rotate(360deg)} }
     .e2e-badge { display:inline-flex; align-items:center; gap:5px; background:rgba(34,197,94,0.1); border:0.5px solid rgba(34,197,94,0.3); border-radius:20px; padding:3px 8px; font-size:10px; color:#22c55e; margin-top:8px; }
   </style>
-  <link rel="manifest" href="manifest.json?v=4">
+  <link rel="manifest" href="manifest.json?v=5">
+  <link rel="apple-touch-icon" href="apple-touch-icon.png?v=5">
 <meta name="mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <link rel="stylesheet" href="android-fix.css?v=1">
-<link rel="icon" href="icon.svg?v=4" type="image/svg+xml">
+<link rel="icon" href="icon.svg?v=5" type="image/svg+xml">
 <link rel="stylesheet" href="stijl.css?v=4">
 </head>
 <body>
@@ -595,7 +597,7 @@
     // ── Push notificaties registreren ──
     try {
       if ('serviceWorker' in navigator && 'PushManager' in window) {
-        const reg = await navigator.serviceWorker.register('./service-worker.js?v=99')
+        const reg = await navigator.serviceWorker.register('./service-worker.js?v=100')
         await navigator.serviceWorker.ready
         const toestemming = await Notification.requestPermission()
         if (toestemming === 'granted') {
@@ -914,7 +916,7 @@ window.herstelMetSleutel = async function() {
 <script type="module">
 // v248: de kaart 'Gebruik je een iPhone?' bij Registreren, alleen op een iPhone in Safari (niet als app)
 // v249: ook op Android in de browser (niet in de app of de oude APK): 'Gebruik je Android?'. Dit vervangt de APK-download.
-import { iphoneZonderApp, openBeginschermUitleg, toestel } from './beginscherm.js?v=3'
+import { iphoneZonderApp, openBeginschermUitleg, toestel } from './beginscherm.js?v=4'
 const kaart = document.getElementById('reg-beginscherm')
 let weg = false
 try { weg = sessionStorage.getItem('fibro_reg_beginscherm_weg') === '1' } catch (e) {}

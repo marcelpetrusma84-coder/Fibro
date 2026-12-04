@@ -176,12 +176,14 @@ export function tekenWereld(ctx, n, pos, wereld) {
       ctx.setLineDash([])
     }
   }
-  // 4. gevaar: rood waas waar het niet veilig is (behalve water en gebieden zonder kaart)
-  ctx.fillStyle = '#ef444430'
+  // 4. gevaar: één zacht rood waas waar het niet veilig is (behalve water en gebieden zonder kaart)
+  l.clearRect(0, 0, n, n); l.fillStyle = '#ef4444'
+  let gevaar = 0
   for (const v of vakken) {
     if (v.veilig || v.g === 'onbekend' || v.g === 'water') continue
-    ctx.beginPath(); ctx.arc(naarX(v.lon), naarY(v.lat), px(STAP * 0.6), 0, Math.PI * 2); ctx.fill()
+    l.beginPath(); l.arc(naarX(v.lon), naarY(v.lat), px(STAP * 0.75), 0, Math.PI * 2); l.fill(); gevaar++
   }
+  if (gevaar) { ctx.save(); ctx.globalAlpha = 0.2; ctx.filter = 'blur(' + Math.max(3, px(8)).toFixed(1) + 'px)'; ctx.drawImage(laag, 0, 0); ctx.restore() }
   // 5. de bomen (bovenop, zodat het bos echt een bos is)
   for (const [x, y, h1, h2] of bomen.sort((a, b) => a[1] - b[1])) {
     const rr = px(3.2 + 2.2 * h1)

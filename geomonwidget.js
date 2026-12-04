@@ -61,7 +61,7 @@ import { BRON } from './geomongebied.js?v=3'
 import { maakWereld } from './geomonwereld.js?v=3'
 import { maakTeller, startRadar } from './geomonradar.js?v=1'
 import * as SG from './geomonsignalen.js?v=1'
-import { openRadarScherm } from './geomonradarscherm.js?v=1'
+import { openRadarScherm } from './geomonradarscherm.js?v=2'
 import { wildeAutomaat, WILD_BINNEN } from './geomonwinkels.js?v=5'
 
 const vul = (s, w) => String(s).replace(/\{(\w+)\}/g, (m, k) => (w && k in w ? w[k] : m))
@@ -401,9 +401,13 @@ export function tekenGeomonWidget(c, { uid = '', T = globalThis.T || vul, storag
     if (!radarScherm) return
     let automaten = []
     if (laatstePos && wereld) {
-      automaten = wereld.plekkenBij(laatstePos.lat, laatstePos.lon, 150).slice(0, 6).map(a => ({ soort: a.soort, lat: a.lat, lon: a.lon, afstand: a.afstand }))
+      // hooguit 3 automaten, niet vlak naast elkaar (in een stadscentrum telt elk restaurant)
+      for (const a of wereld.plekkenBij(laatstePos.lat, laatstePos.lon, 150)) {
+        if (automaten.length >= 3 || automaten.some(b => SG.afstandTot(a, b) < 40)) continue
+        automaten.push({ soort: a.soort, lat: a.lat, lon: a.lon, afstand: a.afstand })
+      }
       const wa = wildeAutomaat(laatstePos.lat, laatstePos.lon, (a, b) => wereld.gebied(a, b), 150, (a, b) => wereld.veilig(a, b))
-      if (wa && Number.isFinite(wa.lat)) automaten.push({ soort: 'wild', lat: wa.lat, lon: wa.lon, afstand: wa.afstand })
+      if (wa && Number.isFinite(wa.lat) && automaten.length < 4) automaten.push({ soort: 'wild', lat: wa.lat, lon: wa.lon, afstand: wa.afstand })
     }
     radarScherm.werkBij({ pos: laatstePos, gebied, gebiedIcoon: GEBIED_ICOON[gebied], signalen: signalen.lijst, automaten, gevolgd })
   }

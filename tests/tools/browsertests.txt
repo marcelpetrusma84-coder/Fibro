@@ -135,3 +135,4 @@ proef390 | 25 | Geomon: kisten (lootboxen): testknop, openbreken met buit en ope
 proef391 | 30 | Geomon: kist naast een wilde geomon, tikken om te kiezen wie je aanvalt, gevecht op het hele scherm (proef391)
 proef392 | 25 | Geomon: vlees als je een wilde geomon verslaat (biefstuk, plaatje, tas, tas vol, Engels) (proef392)
 proef393 | 30 | Geomon: radarscherm met signalen: getekende wereld met wegen, markers, kiezen, volgen (warmer), ontmoeting, nest, Engels (proef393)
+proef394 | 20 | Geomon: de radar draait mee (kompas, looprichting, noord boven bewaard) (proef394)

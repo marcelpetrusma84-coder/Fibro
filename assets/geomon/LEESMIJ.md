@@ -3,6 +3,8 @@
 - `haan.webp`, `kikker.webp`, `beer.webp`: de geomon (voorlopig, getekend naar Marcels tekening). Een nieuw plaatje met
   dezelfde naam vervangt het oude; zet dan in `geomon.js` het `?v=` van dat plaatje een hoger.
 - `automaat-*.webp`: de zes automaten (Marcels plaatjes).
+- `kist-<id>.webp` en `kist-<id>-open.webp`: de vier kisten (lootboxen: natuur, roestig, zorg, reis), dicht en open
+  (Marcels plaatjes van 4 dec 2026, losgeknipt met een doorzichtige achtergrond). Zie `geomonkist.js`.
 - `kaart/`: de kaart van de Benelux in tegels van ~20 x 20 km (2 dec 2026). Per tegel `<rij>_<kolom>.bin.gz` (welk
   gebied elk vakje van ~100 m is: water, stad, bos/park, platteland) en `<rij>_<kolom>.json` (supermarkten,
   drogisterijen, tankstations, restaurants, winkelcentra en kerkhoven), plus `index.json` (welke tegels er zijn). De

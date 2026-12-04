@@ -1,4 +1,4 @@
-// geomongevecht.js (v5, 2 dec 2026, Marcel) - de regels van een gevecht tussen twee geomon (beurt om beurt).
+// geomongevecht.js (v7, 4 dec 2026, Marcel) - de regels van een gevecht tussen twee geomon (beurt om beurt).
 //
 // In gewone woorden:
 //   - Genezen kan maar 2 keer per gevecht.
@@ -8,6 +8,15 @@
 //   - Vangen lukt beter als de wilde verzwakt is (van 20% bij vol leven tot 90% bijna op). Mislukt het, dan valt hij aan.
 //   - Wilde geomon op 0: verslagen, hij loopt weg en jij krijgt ervaring. Jouw geomon op 0: uitgeput (geen dood).
 //   - Een hongerige, vieze of verdrietige geomon doet 15% minder schade (verzorgen loont).
+// v7 (4 dec 2026, Marcel): een kist NAAST een wilde geomon (gv.kist, met nieuwGevecht(mijn, wild, kist)). Je kiest zelf
+//   wie je aanvalt: { soort: 'aanval', id, doel: 'kist' } (anders de wilde). De wilde valt jou gewoon aan; de kist telt
+//   elke beurt af (gebeurd: { wie: 'kist', over }). Leven op = open (gv.kist.open, gebeurd { wie: 'kist', open: true }),
+//   aftellen op = weggezakt (gv.kist.weg). Versla of vang je de wilde terwijl de kist er nog ligt, dan gaat het gevecht
+//   door tegen de kist alleen (gv.wildKlaar); daarna wordt gv.klaar alsnog 'gewonnen' of 'gevangen'. Vluchten of
+//   uitgeput = de kist is weg. kistErvaring(gv): ervaring voor een geopende kist.
+// v6 (4 dec 2026, Marcel): een kist (geomonkist.js, kistVechter) als tegenstander. Hij slaat niet terug: in plaats van
+//   een aanval telt hij af (over). Op 0 zakt hij weg (klaar = 'weg'); is zijn leven op, dan is hij open (klaar = 'gewonnen').
+//   Een kist vang je niet. Verzwakken (Kraaien) werkt wel: dan gaat hij makkelijker open.
 // v5 (2 dec 2026, Marcel): types, zoals de kleuren in Koningsjacht. Elke soort heeft een type (🌾 veld, 💧 water,
 //   🌲 bos) en zijn sterke aanval ook. Water wint van veld (het loopt onder), veld van bos; bos (de beer is al sterk) van niemand. Dan doet de sterke aanval
 //   20% meer schade ("super effectief"); andersom 15% minder. En net als een wachter in Koningsjacht is een geomon immuun
@@ -95,11 +104,17 @@ export function vechter(soort, level, levenProcent = 100, zwak = false) {
 // Hoe sterk is de wilde geomon? Ongeveer jouw level (1 lager tot 1 hoger).
 export const wildLevel = (mijnLevel, rnd = Math.random) => lvl(lvl(mijnLevel) + Math.floor(rnd() * 3) - 1)
 
-// mijn = { soort, level, leven (procent), zwak (stemming slecht) }; wild = { soort, level }
-export function nieuwGevecht(mijn, wild) {
-  return { mijn: vechter(mijn.soort, mijn.level, mijn.leven ?? 100, mijn.zwak), wild: vechter(wild.soort, wild.level, 100),
+// mijn = { soort, level, leven (procent), zwak (stemming slecht) }; wild = { soort, level }; kist (v7) = kistVechter(...) of niets
+export function nieuwGevecht(mijn, wild, kist = null) {
+  const gv = { mijn: vechter(mijn.soort, mijn.level, mijn.leven ?? 100, mijn.zwak), wild: vechter(wild.soort, wild.level, 100),
     beurt: 0, klaar: null }
+  if (kist) gv.kist = { ...kist, trede: { ...kist.trede } }
+  return gv
 }
+// Ligt er (nog) een kist die je kunt openbreken? Is de wilde er nog?
+export const kistActief = gv => Boolean(gv?.kist && !gv.kist.open && !gv.kist.weg)
+export const wildActief = gv => !gv?.wildKlaar
+export const kistErvaring = gv => (gv?.kist?.open ? 5 + 3 * gv.kist.level : 0)
 
 export const vangKans = gv => perk(0.2 + 0.7 * (1 - gv.wild.leven / gv.wild.max), 0.2, 0.9)
 
@@ -113,10 +128,11 @@ export function schade(aanvaller, verdediger, kracht, rnd = Math.random, type = 
 }
 
 // Eén aanval uitvoeren. Geeft wat er gebeurde (voor het scherm) en verandert de vechters.
-function doeAanval(wie, gv, id, rnd) {
-  const ik = gv[wie], ander = gv[wie === 'mijn' ? 'wild' : 'mijn']
+function doeAanval(wie, gv, id, rnd, doel = null) {
+  const ik = gv[wie], ander = doel === 'kist' ? gv.kist : gv[wie === 'mijn' ? 'wild' : 'mijn']
   const a = AANVALLEN[id]
   const g = { wie, aanval: id, raak: true }
+  if (doel === 'kist') g.doel = 'kist'
   if (a.raak < 1 && rnd() >= a.raak) { g.raak = false; return g }
   if (a.effect === 'genezen') {
     if (ik.genezen >= MAX_GENEZEN) { g.effect = 'op'; return g }
@@ -125,7 +141,7 @@ function doeAanval(wie, gv, id, rnd) {
   }
   if (a.effect === 'aanval-omlaag' || a.effect === 'verdediging-omlaag') {
     const k = a.effect === 'aanval-omlaag' ? 'aanval' : 'verdediging'
-    if (ander.trede[k] >= TREDE.length - 1) { g.effect = 'niets'; return g }
+    if (ander.trede[k] >= TREDE.length - 1 || (ander.kist && k === 'aanval')) { g.effect = 'niets'; return g }   // een kist heeft geen aanval
     ander.trede[k]++; g.effect = k + '-omlaag'; return g
   }
   const tf = typeFactor(a.type, ander.soort)
@@ -162,7 +178,11 @@ export function computerKeuze(gv, wie = 'wild', rnd = Math.random) {
 // Een vechter die (weer) het veld op komt: verzwakkingen zijn weg, het leven en het aantal keer genezen blijven.
 const fris = v => ({ ...v, trede: { aanval: 0, verdediging: 0 }, lading: 0, verdedigt: false })
 
-const kopie = gv => ({ ...gv, mijn: { ...gv.mijn, trede: { ...gv.mijn.trede } }, wild: { ...gv.wild, trede: { ...gv.wild.trede } } })
+const kopie = gv => ({ ...gv, mijn: { ...gv.mijn, trede: { ...gv.mijn.trede } }, wild: { ...gv.wild, trede: { ...gv.wild.trede } },
+  ...(gv.kist ? { kist: { ...gv.kist, trede: { ...gv.kist.trede } } } : {}) })
+
+// Een gevecht tegen een kist: kist = kistVechter(...) uit geomonkist.js
+export const kistGevecht = (mijn, kist) => ({ mijn: vechter(mijn.soort, mijn.level, mijn.leven ?? 100, mijn.zwak), wild: { ...kist, trede: { ...kist.trede } }, beurt: 0, klaar: null })
 
 // Eén beurt. keuze = { soort: 'aanval', id } | { soort: 'verdedig' } | { soort: 'vang' } | { soort: 'vlucht' } | { soort: 'wissel', vechter }.
 // Geeft { gv, gebeurd: [...] } terug; gv.klaar wordt 'gewonnen', 'verloren', 'gevangen' of 'gevlucht'.
@@ -170,20 +190,48 @@ export function speelBeurt(oud, keuze, rnd = Math.random) {
   if (oud.klaar) return { gv: oud, gebeurd: [] }
   const gv = kopie(oud); gv.beurt++
   const gebeurd = []
+  // v7: een kist naast de wilde. Is de wilde al verslagen of gevangen, dan sla je alleen nog de kist.
+  const metKist = kistActief(oud)
+  if (metKist && (!wildActief(oud) || keuze?.doel === 'kist') && (!keuze || ['aanval', 'vang'].includes(keuze.soort)))
+    keuze = { soort: 'aanval', id: keuze?.id, doel: 'kist' }
+  beurtKern(gv, keuze, rnd, gebeurd)
+  if (metKist) {
+    if (gv.kist.leven <= 0) { gv.kist.leven = 0; gv.kist.open = true; gebeurd.push({ wie: 'kist', open: true }) }
+    if (['gewonnen', 'gevangen'].includes(gv.klaar) && !gv.kist.open) { gv.wildKlaar = gv.klaar; gv.klaar = null }
+    if (!gv.klaar && !gv.kist.open) {              // de kist zakt een stukje weg
+      gv.kist.over = Math.max(0, (gv.kist.over ?? 1) - 1)
+      gebeurd.push({ wie: 'kist', over: gv.kist.over })
+      if (gv.kist.over <= 0) { gv.kist.weg = true; gebeurd.push({ wie: 'kist', weg: true }) }
+    }
+    if (!gv.klaar && gv.wildKlaar && !kistActief(gv)) gv.klaar = gv.wildKlaar
+  }
+  return { gv, gebeurd }
+}
+
+function beurtKern(gv, keuze, rnd, gebeurd) {
+  const wildWeg = !wildActief(gv)                 // v7: de wilde is al verslagen of gevangen (alleen de kist ligt er nog)
   const wildBeurt = () => {
+    if (wildWeg) return
+    if (gv.wild.kist) {                          // een kist slaat niet terug, maar zakt langzaam weg
+      gv.wild.over = Math.max(0, (gv.wild.over ?? 1) - 1)
+      gebeurd.push({ wie: 'wild', kist: true, over: gv.wild.over })
+      if (gv.wild.over <= 0) gv.klaar = 'weg'
+      return
+    }
     const g = doeAanval('wild', gv, computerKeuze(gv, 'wild', rnd), rnd); gebeurd.push(g)
     if (gv.mijn.leven <= 0) { gv.mijn.leven = 0; gv.klaar = 'verloren' }
   }
+  const doel = keuze?.doel === 'kist' && kistActief(gv) ? 'kist' : null
   const mijnBeurt = id => {
-    const g = doeAanval('mijn', gv, id, rnd); gebeurd.push(g)
-    if (gv.wild.leven <= 0) { gv.wild.leven = 0; gv.klaar = 'gewonnen' }
+    const g = doeAanval('mijn', gv, id, rnd, doel); gebeurd.push(g)
+    if (!doel && gv.wild.leven <= 0) { gv.wild.leven = 0; gv.klaar = 'gewonnen' }
   }
-  if (keuze?.soort === 'vlucht') { gv.klaar = 'gevlucht'; gebeurd.push({ wie: 'mijn', vlucht: true }); return { gv, gebeurd } }
+  if (keuze?.soort === 'vlucht') { gv.klaar = 'gevlucht'; gebeurd.push({ wie: 'mijn', vlucht: true }); return }
   if (keuze?.soort === 'wissel' && keuze.vechter?.leven > 0) {
     gv.mijn = fris(keuze.vechter)
     gebeurd.push({ wie: 'mijn', wissel: true, soort: gv.mijn.soort })
     wildBeurt()
-    return { gv, gebeurd }
+    return
   }
   if (keuze?.soort === 'verdedig') {             // altijd eerst; daarna valt de wilde aan op je schild
     gv.mijn.lading = Math.min(MAX_LADING, (gv.mijn.lading || 0) + 1)
@@ -191,24 +239,24 @@ export function speelBeurt(oud, keuze, rnd = Math.random) {
     gebeurd.push({ wie: 'mijn', verdedig: true, lading: gv.mijn.lading })
     wildBeurt()
     gv.mijn.verdedigt = false
-    return { gv, gebeurd }
+    return
   }
+  if (keuze?.soort === 'vang' && gv.wild.kist) keuze = { soort: 'aanval' }   // een kist vang je niet
   if (keuze?.soort === 'vang') {
     const kans = vangKans(gv), gelukt = rnd() < kans
     gebeurd.push({ wie: 'mijn', vang: true, gelukt, kans })
-    if (gelukt) { gv.klaar = 'gevangen'; return { gv, gebeurd } }
+    if (gelukt) { gv.klaar = 'gevangen'; return }
     wildBeurt()
-    return { gv, gebeurd }
+    return
   }
   const id = gv.mijn.aanvallen.includes(keuze?.id) ? keuze.id : gv.mijn.aanvallen[0]
   if (gv.mijn.snelheid >= gv.wild.snelheid) { mijnBeurt(id); if (!gv.klaar) wildBeurt() }
   else { wildBeurt(); if (!gv.klaar) mijnBeurt(id) }
-  return { gv, gebeurd }
 }
 
 // Jouw geomon is uitgeput: stuur een andere erin. Het gevecht gaat dan gewoon verder (de wilde krijgt geen extra beurt).
 export function stuurIn(oud, nieuw) {
-  if (oud.klaar !== 'verloren' || !(nieuw?.leven > 0)) return oud
+  if (oud.klaar !== 'verloren' || !(nieuw?.leven > 0)) return oud   // (een kist ernaast blijft liggen)
   return { ...kopie(oud), mijn: fris(nieuw), klaar: null }
 }
 
@@ -235,6 +283,7 @@ export function speelRonde(oud, keuze1, keuze2, rnd = Math.random) {
 
 // Hoeveel ervaring levert dit op?
 export function ervaring(gv) {
+  if (gv.wild?.kist) return gv.klaar === 'gewonnen' ? 5 + 3 * gv.wild.level : 0
   if (gv.klaar === 'gewonnen') return 15 + 10 * gv.wild.level
   if (gv.klaar === 'gevangen') return 10 + 5 * gv.wild.level
   if (gv.klaar === 'verloren') return 5

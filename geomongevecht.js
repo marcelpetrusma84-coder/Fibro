@@ -1,4 +1,4 @@
-// geomongevecht.js (v9, 4 dec 2026, Marcel) - de regels van een gevecht tussen twee geomon (beurt om beurt).
+// geomongevecht.js (v10, 4 dec 2026, Marcel) - de regels van een gevecht tussen twee geomon (beurt om beurt).
 //
 // In gewone woorden:
 //   - Genezen kan maar 2 keer per gevecht.
@@ -31,6 +31,9 @@
 // v4 (2 dec 2026, Marcel): verdedigen. Kies je { soort: 'verdedig' }, dan ga je altijd eerst en komt deze beurt maar
 //   de helft van de schade door. En je laadt op (⚡, hoogstens 3 keer): je volgende aanval die raakt doet per lading 25%
 //   meer schade, daarna is de lading op. Wisselen maakt de lading leeg. De computer verdedigt (nog) niet.
+// v10 (4 dec 2026, Marcel): de wilde geomon verdedigt soms (computerVerdedigt): als hij al wat leven kwijt is, nooit twee
+//   beurten achter elkaar en niet als hij al vol opgeladen is; ben jij opgeladen (⚡), dan blokt hij vaak. Hij gaat dan eerst ({ wie: 'wild', verdedig: true }), jouw
+//   aanval doet maar de helft, en zijn volgende aanval is sterker. Op het scherm staat hij dan in de verdedigingshouding.
 // v3 (2 dec 2026, Marcel): wisselen. Kies je { soort: 'wissel', vechter }, dan komt die geomon erin (zijn verzwakkingen
 //   zijn weg) en valt de wilde hem meteen aan: wisselen kost je beurt. Is jouw geomon uitgeput en heb je er nog een,
 //   dan stuurt stuurIn() de volgende erin zonder dat de wilde een extra aanval krijgt.
@@ -199,6 +202,17 @@ export function computerKeuze(gv, wie = 'wild', rnd = Math.random) {
   return rnd() < 0.4 ? sterk : gewoon
 }
 
+// v10: verdedigt de wilde (de computer) deze beurt? Alleen als hij al wat leven kwijt is, nooit twee keer achter elkaar.
+// Is de ander opgeladen (⚡), dan blokt hij vaak; anders soms, als hij al wat leven kwijt is.
+export const VERDEDIG_KANS = 0.08, BLOK_KANS = 0.5
+export function computerVerdedigt(gv, wie = 'wild', rnd = Math.random) {
+  const ik = gv[wie], ander = gv[wie === 'mijn' ? 'wild' : 'mijn']
+  if (!ik || ik.kist || ik.vorigeVerdedig || (ik.lading || 0) >= MAX_LADING) return false
+  if (ander?.lading > 0) return rnd() < BLOK_KANS
+  if (ik.leven > ik.max * 0.75) return false
+  return rnd() < VERDEDIG_KANS
+}
+
 // Een vechter die (weer) het veld op komt: verzwakkingen zijn weg, het leven en het aantal keer genezen blijven.
 const fris = v => ({ ...v, trede: { aanval: 0, verdediging: 0 }, lading: 0, verdedigt: false })
 
@@ -235,8 +249,20 @@ export function speelBeurt(oud, keuze, rnd = Math.random) {
 
 function beurtKern(gv, keuze, rnd, gebeurd) {
   const wildWeg = !wildActief(gv)                 // v7: de wilde is al verslagen of gevangen (alleen de kist ligt er nog)
+  // v10: de wilde verdedigt soms; dat gaat altijd eerst, en dan valt hij deze beurt niet aan
+  const wildSchild = !wildWeg && !gv.wild.kist && !['vlucht', 'kist', 'openen'].includes(keuze?.soort) && computerVerdedigt(gv, 'wild', rnd)
+  gv.wild.vorigeVerdedig = wildSchild
+  if (wildSchild) {
+    gv.wild.lading = Math.min(MAX_LADING, (gv.wild.lading || 0) + 1)
+    gv.wild.verdedigt = true
+    gebeurd.push({ wie: 'wild', verdedig: true, lading: gv.wild.lading })
+  }
+  try { beurtRest(gv, keuze, rnd, gebeurd, wildWeg, wildSchild) } finally { gv.wild.verdedigt = false }
+}
+
+function beurtRest(gv, keuze, rnd, gebeurd, wildWeg, wildSchild) {
   const wildBeurt = () => {
-    if (wildWeg) return
+    if (wildWeg || wildSchild) return
     if (gv.wild.kist) {                          // een kist slaat niet terug, maar zakt langzaam weg
       gv.wild.over = Math.max(0, (gv.wild.over ?? 1) - 1)
       gebeurd.push({ wie: 'wild', kist: true, over: gv.wild.over })

@@ -89,4 +89,12 @@ console.log('test-geomon: regels en widget kloppen')
   assert.deepEqual(G.leesStand(JSON.stringify({ geomon: [] })).teller, { gevangen: 0, verslagen: 0 }, 'oude standen zonder teller')
   console.log('test-geomon: teller goed')
 }
-
+// v11 (4 dec 2026): houdingen (Marcels kip: voor, achter, verdedig, gewond)
+{
+  const G = await import(new URL('../../geomon.js', import.meta.url))
+  assert.match(G.plaatjeVan('haan', 'achter'), /haan-achter\.webp/)
+  assert.match(G.plaatjeVan(G.soort('haan'), 'gewond'), /haan-gewond\.webp/)
+  assert.equal(G.plaatjeVan('beer', 'achter'), G.soort('beer').plaatje, 'geen eigen plaatje: het gewone')
+  assert.equal(G.soort('haan').zweeft, true)
+  console.log('test-geomon: houdingen goed')
+}

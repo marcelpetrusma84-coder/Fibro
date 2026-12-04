@@ -1,4 +1,4 @@
-// geomon.js (v10, 4 dec 2026, Marcel) - de regels van Geomon: welke geomon er zijn, en hoe je geomon zich voelt.
+// geomon.js (v11, 4 dec 2026, Marcel) - de regels van Geomon: welke geomon er zijn, en hoe je geomon zich voelt.
 //
 // In gewone woorden: je geomon heeft drie meters van 0 tot 100: Buik (eten), Blij en Schoon. Ze zakken langzaam met de
 // tijd. Woont je geomon in zijn verblijf, dan rust hij en zakken ze half zo snel. Laat je hem eruit (tamagotchi-modus),
@@ -23,6 +23,9 @@
 // v10 (4 dec 2026, Marcel): vlees. Versla je een wilde geomon, dan krijg je een stuk vlees (welk stuk hangt af van het type,
 // zie vleesVan in geomongevecht.js): kippenpoot, zalmmoot of biefstuk. Vlees is eten (vlees: true), in geen automaat te
 // koop, en heeft een plaatje (plaatje: Marcels tekening in assets/geomon/vlees-<id>.webp). stopInTas(st, id, n).
+// v11 (4 dec 2026, Marcel): houdingen. Een soort kan eigen plaatjes hebben per houding (houdingen: voor, achter,
+// verdedig, gewond); plaatjeVan(soort, houding) geeft dat plaatje, of anders gewoon het plaatje. De haan heeft Marcels
+// nieuwe kip: voor en achter flapperen met de vleugels (bewegend plaatje) en zweven als een ballonnetje (zweeft: true).
 // v9 (4 dec 2026, Marcel): de kisten (geomonkist.js). Daarin zitten soms zeldzame spullen (zeldzaam: true, in geen enkele
 // automaat te koop) en heel soms een geomon-ei. Een ei broed je uit in je tas (broedUit): er komt een geomon uit.
 // Geen DOM in dit bestand, zodat de regels in Node te testen zijn (tests/ui/test-geomon.mjs).
@@ -31,11 +34,18 @@ export const MAX = 100
 
 // De geomon. De plaatjes zijn voorlopig (1 dec 2026: getekend naar Marcels tekening); gebied = waar je hem later buiten tegenkomt.
 export const SOORTEN = [
-  { id: 'haan', naam: 'Haan', naamEn: 'Rooster', gebied: 'platteland', kleur: '#e3262e', plaatje: './assets/geomon/haan.webp?v=1' },
+  { id: 'haan', naam: 'Haan', naamEn: 'Rooster', gebied: 'platteland', kleur: '#e3262e', plaatje: './assets/geomon/haan.webp?v=2',
+    zweeft: true, houdingen: { voor: './assets/geomon/haan-voor.webp?v=1', achter: './assets/geomon/haan-achter.webp?v=1',
+      verdedig: './assets/geomon/haan-verdedig.webp?v=1', gewond: './assets/geomon/haan-gewond.webp?v=1' } },
   { id: 'kikker', naam: 'Kikker', naamEn: 'Frog', gebied: 'water', kleur: '#6cc24a', plaatje: './assets/geomon/kikker.webp?v=1' },
   { id: 'beer', naam: 'Beer', naamEn: 'Bear', gebied: 'bos', kleur: '#8e4b2b', plaatje: './assets/geomon/beer.webp?v=1' },
 ]
 export const soort = id => SOORTEN.find(s => s.id === id) || null
+// v11: het plaatje van een soort in een houding ('voor', 'achter', 'verdedig', 'gewond'); geen eigen plaatje = het gewone
+export function plaatjeVan(s, houding = 'voor') {
+  const so = typeof s === 'string' ? soort(s) : s
+  return so?.houdingen?.[houding] || so?.plaatje || ''
+}
 
 // Hoeveel punten per uur een meter zakt (buiten het verblijf); in het verblijf de helft.
 export const ZAKT_PER_UUR = { buik: 6, blij: 4, schoon: 3 }

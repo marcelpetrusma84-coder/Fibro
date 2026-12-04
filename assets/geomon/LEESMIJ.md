@@ -5,7 +5,8 @@
 - `automaat-*.webp`: de zes automaten (Marcels plaatjes).
 - `kist-<id>.webp` en `kist-<id>-open.webp`: de vier kisten (lootboxen: natuur, roestig, zorg, reis), dicht en open
   (Marcels plaatjes van 4 dec 2026, losgeknipt met een doorzichtige achtergrond). Zie `geomonkist.js`.
-- `kist-<id>-onderweg.webp`: dezelfde vier kisten van voren, voor een losse kist die je onderweg tegenkomt.
+- `kist-<id>-onderweg.webp` en `kist-<id>-onderweg-open.webp`: dezelfde vier kisten van voren (dicht en open), voor een
+  losse kist die je onderweg tegenkomt.
 - `kaart/`: de kaart van de Benelux in tegels van ~20 x 20 km (2 dec 2026). Per tegel `<rij>_<kolom>.bin.gz` (welk
   gebied elk vakje van ~100 m is: water, stad, bos/park, platteland) en `<rij>_<kolom>.json` (supermarkten,
   drogisterijen, tankstations, restaurants, winkelcentra en kerkhoven), plus `index.json` (welke tegels er zijn). De

@@ -96,8 +96,8 @@ with sync_playwright() as p:
     check(pg.evaluate("() => document.querySelector('.gmg-knop[data-knop=vlucht]').textContent").endswith('Laat liggen'), 'B: Laat liggen in plaats van Vluchten')
     uitslag, _ = breek_open(pg, 'klauw', klik=False)
     check(uitslag == 'open', 'B: de kist is open (%s)' % uitslag)
-    check(wacht(pg, "() => (document.querySelector('.gmg-wild.kist')?.getAttribute('src') || '').includes('kist-roestig-open.webp')", 3000),
-          'B: nu het plaatje van de open kist')
+    check(wacht(pg, "() => (document.querySelector('.gmg-wild.kist')?.getAttribute('src') || '').includes('kist-roestig-onderweg-open.webp')", 3000),
+          'B: nu het plaatje van de open kist (van voren)')
     st = pg.evaluate(ST)
     check(st['munten'] == 18, 'B: 18 munten erbij (%s)' % st['munten'])
     check(st['tas'] == {'donut': 1}, 'B: een donut in je tas (%s)' % st['tas'])

@@ -34,9 +34,10 @@ export const KISTEN = {
 }
 export const ZELDZAAM = Object.keys(ITEMS).filter(id => ITEMS[id].zeldzaam)
 // Het plaatje: dicht, of open (open = true) als je hem hebt opengebroken. Een losse kist onderweg (onderweg = true) heeft
-// Marcels plaatje van voren (kist-<id>-onderweg.webp, v2); naast een wilde geomon staat de kist schuin (kist-<id>.webp).
+// Marcels plaatje van voren (kist-<id>-onderweg.webp, v2; open: kist-<id>-onderweg-open.webp); naast een wilde geomon
+// staat de kist schuin (kist-<id>.webp, open: kist-<id>-open.webp).
 export const plaatje = (id, open = false, onderweg = false) =>
-  './assets/geomon/kist-' + (KISTEN[id] ? id : 'reis') + (open ? '-open' : onderweg ? '-onderweg' : '') + '.webp?v=1'
+  './assets/geomon/kist-' + (KISTEN[id] ? id : 'reis') + (onderweg ? '-onderweg' : '') + (open ? '-open' : '') + '.webp?v=1'
 const kies = (lijst, rnd) => lijst[Math.min(lijst.length - 1, Math.floor(rnd() * lijst.length))]
 
 // Wordt deze ontmoeting een kist? En ligt er een kist naast deze wilde geomon?

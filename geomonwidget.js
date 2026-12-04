@@ -47,7 +47,7 @@
 // Alles staat op dit toestel (geomon.js); persoonlijk, dus alleen op je eigen Home.
 import * as G from './geomon.js?v=9'
 import * as V from './geomongevecht.js?v=7'
-import * as K from './geomonkist.js?v=3'
+import * as K from './geomonkist.js?v=4'
 import { maakLevensbalk, maakSchildbalk } from './levensbalk.js?v=3'
 import { BRON } from './geomongebied.js?v=3'
 import { maakWereld } from './geomonwereld.js?v=2'
@@ -1000,7 +1000,7 @@ export function tekenGeomonWidget(c, { uid = '', T = globalThis.T || vul, storag
       if (klaar === 'gewonnen') {
         imgW.classList.remove('zak'); imgW.classList.add('open'); epic('win'); trilNu([30, 30, 80])
         tekst.textContent = tt('De kist gaat open!')
-        const openPlaatje = new Image(); openPlaatje.src = K.plaatje(kist, true)      // Marcels open kist
+        const openPlaatje = new Image(); openPlaatje.src = K.plaatje(kist, true, true)   // Marcels open kist van voren
         await w(450)
         imgW.src = openPlaatje.src; laag.dataset.open = '1'
         await w(450)

@@ -136,3 +136,4 @@ proef391 | 30 | Geomon: kist naast een wilde geomon, tikken om te kiezen wie je 
 proef392 | 25 | Geomon: vlees als je een wilde geomon verslaat (biefstuk, plaatje, tas, tas vol, Engels) (proef392)
 proef393 | 30 | Geomon: radarscherm met signalen: getekende wereld met wegen, markers, kiezen, volgen (warmer), ontmoeting, nest, Engels (proef393)
 proef394 | 20 | Geomon: de radar draait mee (kompas, looprichting, noord boven bewaard) (proef394)
+proef395 | 45 | Geomon: Marcels kip in het gevecht (achterkant, voorkant, zweven, verdedigen, gewond, poef en een kippenpoot) (proef395)

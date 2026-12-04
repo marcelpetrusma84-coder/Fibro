@@ -211,4 +211,27 @@ assert.deepEqual([oud.geomon[0].level, oud.geomon[0].xp, oud.geomon[0].leven], [
   const vol = V.speelBeurt(b, { soort: 'aanval', id: 'brullen' }, () => 0.5).gebeurd.find(g => g.wie === 'wild').schade
   assert.equal(k.opgevangen + k.schade, vol, 'opgevangen ' + k.opgevangen + ' + ' + k.schade + ' = ' + vol)
 }
+// v10 (4 dec 2026): de wilde verdedigt soms
+{
+  const vol = V.nieuwGevecht({ soort: 'haan', level: 5 }, { soort: 'haan', level: 5 })
+  assert.equal(V.computerVerdedigt(vol, 'wild', () => 0), false, 'vol leven en jij niet opgeladen: niet verdedigen')
+  const op = { ...vol, mijn: { ...vol.mijn, lading: 1 } }
+  assert.equal(V.computerVerdedigt(op, 'wild', () => 0.3), true, 'jij bent opgeladen: hij blokt vaak')
+  assert.equal(V.computerVerdedigt(op, 'wild', () => 0.6), false)
+  const moe = { ...vol, wild: { ...vol.wild, leven: Math.floor(vol.wild.max * 0.5) } }
+  assert.equal(V.computerVerdedigt(moe, 'wild', () => 0.05), true, 'al wat leven kwijt: soms')
+  assert.equal(V.computerVerdedigt({ ...moe, wild: { ...moe.wild, vorigeVerdedig: true } }, 'wild', () => 0), false, 'nooit twee keer achter elkaar')
+  // in een beurt: hij gaat eerst, jouw aanval doet de helft, hij valt niet aan en laadt op
+  const r = V.speelBeurt(op, { soort: 'aanval', id: 'pikken' }, () => 0.3)
+  assert.deepEqual(r.gebeurd[0], { wie: 'wild', verdedig: true, lading: 1 })
+  const raak = r.gebeurd.find(g => g.wie === 'mijn')
+  assert.ok(raak.geblokt && raak.opgevangen > 0, 'jouw aanval wordt half opgevangen')
+  assert.ok(!r.gebeurd.some(g => g.wie === 'wild' && g.aanval), 'de wilde valt deze beurt niet aan')
+  assert.equal(r.gv.wild.verdedigt, false, 'na de beurt staat hij weer gewoon')
+  assert.equal(r.gv.wild.lading, 1)
+  const r2 = V.speelBeurt(r.gv, { soort: 'aanval', id: 'pikken' }, () => 0)
+  assert.ok(!r2.gebeurd.some(g => g.wie === 'wild' && g.verdedig), 'niet twee beurten achter elkaar')
+  const vlucht = V.speelBeurt(op, { soort: 'vlucht' }, () => 0)
+  assert.ok(!vlucht.gebeurd.some(g => g.verdedig), 'vluchten: hij verdedigt niet')
+}
 console.log('test-geomon-gevecht: ' + JSON.stringify(uitslag) + ', gemiddeld ' + gem.toFixed(1) + ' beurten')

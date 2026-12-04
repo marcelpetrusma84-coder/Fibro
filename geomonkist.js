@@ -15,12 +15,12 @@
 //     in geen enkele automaat zit, en heel soms een geomon-ei. Het ei broed je uit in je tas (geomon.js, broedUit).
 // Geen DOM, zodat het in Node te testen is (tests/ui/test-geomon-kist.mjs). rnd = een functie die 0 tot 1 geeft.
 
-import { ITEMS, MAX_IN_TAS, verdien } from './geomon.js?v=10'
+import { ITEMS, MAX_IN_TAS, verdien } from './geomon.js?v=11'
 
 export const KIST_KANS = 1 / 25          // Marcel: "zelden"
 export const KIST_NAAST_KANS = 1 / 10    // zoveel wilde geomon hebben een kist naast zich in het gevecht (4 dec 2026)
 export const KIST_BEURTEN = 8            // zoveel beurten heb je om hem open te krijgen
-export { KIST_ACTIES, OPEN_GRENS, openGrens, kanOpenen, kistSchade } from './geomongevecht.js?v=9'
+export { KIST_ACTIES, OPEN_GRENS, openGrens, kanOpenen, kistSchade } from './geomongevecht.js?v=10'
 export const ZORG_KANS = 0.2             // overal kan ook een zorgkist liggen
 
 // leven/verdediging: hoe stevig (1 = gewoon); munten [van, tot]; items: waar hij uit kiest, en hoeveel;

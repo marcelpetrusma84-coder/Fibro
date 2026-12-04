@@ -1,0 +1,112 @@
+# geomon_houdingen.py (4 dec 2026, Marcel) - maakt van Marcels plaatje met vier houdingen (achterkant, voorkant,
+# verdedigen, gewond; in vakjes met een zwarte rand) de plaatjes voor Geomon:
+#   <id>.webp (voorkant, stilstaand), <id>-voor.webp en <id>-achter.webp (bewegend: de vleugels flapperen),
+#   <id>-verdedig.webp en <id>-gewond.webp. Alles 360 x 360, doorzichtige achtergrond, voeten op dezelfde plek.
+# De witte achtergrond gaat weg met een vulling vanaf de rand plus GrabCut (OpenCV); de schaduw op de grond ook.
+# Vleugels: per kant een strook (x-grens, y-van, y-tot, scharnier) in VLEUGELS, in pixels van het losgeknipte vakje.
+# Gebruik: python3 tests/gen/geomon_houdingen.py <plaatje.jpg> <id> [uitmap]     (eerst gebruikt voor de haan)
+import os, sys, math
+from PIL import Image
+import numpy as np, cv2
+from scipy import ndimage as nd
+
+VLEUGELS = {'voor':{'L':(106,135,268,(108,172)),'R':(290,135,268,(288,172))},
+          'achter':{'L':(98,140,262,(100,168)),'R':(296,140,262,(294,168))}}
+
+# de vier vakjes in Marcels plaatje van 864 x 1152 (binnenkant van de zwarte randen)
+VAKKEN = {'achter': (21, 103, 420, 564), 'voor': (443, 103, 843, 564), 'verdedig': (21, 671, 420, 1132), 'gewond': (443, 671, 843, 1132)}
+
+def snij(src, boxes, map_):
+    for naam,b in boxes.items():
+        c=src[b[1]+3:b[3]-3, b[0]+3:b[2]-3].copy()
+        h,w=c.shape[:2]
+        mn=c.min(2).astype(int); mx=c.max(2).astype(int)
+        bgish=(mn>=249)
+        lab,_=nd.label(bgish)
+        rand=set(np.unique(np.concatenate([lab[0],lab[-1],lab[:,0],lab[:,-1]])))-{0}
+        bg=np.isin(lab,list(rand))
+        obj=~bg
+        obj=nd.binary_closing(obj,structure=np.ones((3,3)),iterations=4)
+        obj=nd.binary_fill_holes(obj)
+        # biggest component only (plus nearby)
+        lab2,n=nd.label(obj); 
+        if n>1:
+            sizes=nd.sum(obj,lab2,range(1,n+1)); obj=np.isin(lab2,[i+1 for i,s in enumerate(sizes) if s>300])
+        # grabcut refine
+        m=np.where(obj,cv2.GC_PR_FGD,cv2.GC_BGD).astype(np.uint8)
+        er=nd.binary_erosion(obj,iterations=12); m[er]=cv2.GC_FGD
+        near=nd.binary_dilation(obj,iterations=3)&~obj; m[near]=cv2.GC_PR_BGD
+        bgd=np.zeros((1,65),np.float64); fgd=np.zeros((1,65),np.float64)
+        cv2.grabCut(c,m,None,bgd,fgd,4,cv2.GC_INIT_WITH_MASK)
+        fg=(m==cv2.GC_FGD)|(m==cv2.GC_PR_FGD)
+        fg=nd.binary_fill_holes(nd.binary_closing(fg,iterations=2))
+        # shadow on ground: greyish low-saturation pixels below feet -> handled by saturation+brightness
+        yy=np.arange(h)[:,None]*np.ones((1,w))
+        g=cv2.cvtColor(c,cv2.COLOR_BGR2GRAY).astype(np.float32)
+        m1=cv2.blur(g,(9,9)); m2=cv2.blur(g*g,(9,9)); sd=np.sqrt(np.maximum(m2-m1*m1,0))
+        kandidaat=(yy>0.70*h)&((mx-mn)<40)&(mn>110)&(sd<7)
+        labk,nk=nd.label(kandidaat)
+        # alleen stukken die tot onder in het vak reiken (de schaduw op de grond)
+        onder=set(np.unique(labk[int(0.9*h):,:]))-{0}
+        schaduw=np.isin(labk,list(onder))
+        schaduw=nd.binary_dilation(schaduw,iterations=4)&((mx-mn)<45)
+        schaduw|=(yy>0.86*h)&((mx-mn)<50)&(mn>80)
+        fg=fg&~schaduw
+        fg=nd.binary_opening(fg,iterations=1)
+        lab3,n3=nd.label(fg)
+        if n3>1:
+            sizes=nd.sum(fg,lab3,range(1,n3+1)); fg=np.isin(lab3,[i+1 for i,s in enumerate(sizes) if s>150])
+        a=(fg*255).astype(np.uint8)
+        a=cv2.GaussianBlur(cv2.erode(a,np.ones((2,2),np.uint8)),(3,3),0)
+        rgba=np.dstack([cv2.cvtColor(c,cv2.COLOR_BGR2RGB),a])
+        Image.fromarray(rgba).save(os.path.join(map_, f'{naam}.png'))
+
+
+def frames(map_, naam, n=8, hoek=24):
+    im=Image.open(os.path.join(map_, f'{naam}.png')).convert('RGBA'); a=np.array(im)
+    h,w=a.shape[:2]; P=30
+    out=[]
+    lagen={}
+    body=a.copy()
+    for k,(gx,y0,y1,piv) in VLEUGELS[naam].items():
+        X=np.arange(w)[None,:].astype(float); Y=np.arange(h)[:,None].astype(float)
+        R=26.0
+        wx=np.clip((gx-X)/R,0,1) if k=='L' else np.clip((X-gx)/R,0,1)
+        wy=np.clip(np.minimum(Y-y0,y1-Y)/14.0,0,1)
+        wm=wx*wy
+        laag=a.copy(); laag[...,3]=(a[...,3]*wm).astype(np.uint8)
+        body[...,3]=(body[...,3]*(1-np.clip(wm*1.6,0,1))).astype(np.uint8)
+        lagen[k]=(Image.fromarray(laag),piv)
+    bodyIm=Image.fromarray(body)
+    for i in range(n):
+        t=(1-math.cos(2*math.pi*i/n))/2           # 0..1..0
+        hk=-6+hoek*t                              # graden omhoog
+        c=Image.new('RGBA',(w+2*P,h+2*P),(0,0,0,0))
+        c.alpha_composite(bodyIm,(P,P))
+        for k,(laag,piv) in lagen.items():
+            ang= -hk if k=='L' else hk           # PIL draait tegen de klok in
+            r=laag.rotate(ang,resample=Image.BICUBIC,center=piv)
+            c.alpha_composite(r,(P,P))
+        out.append(c)
+    return out
+
+def maak(plaatje, id_, uit, werk='/tmp/geomon_houdingen'):
+    os.makedirs(werk, exist_ok=True)
+    snij(cv2.imread(plaatje), VAKKEN, werk)
+    S, P = 360, 30
+    voor, achter = frames(werk, 'voor'), frames(werk, 'achter')
+    W = max(voor[0].size)
+    def vierkant(im):
+        c = Image.new('RGBA', (W, W), (0, 0, 0, 0)); c.alpha_composite(im, ((W - im.width) // 2, W - im.height)); return c.resize((S, S), Image.LANCZOS)
+    def pad(im):
+        c = Image.new('RGBA', (im.width + 2 * P, im.height + 2 * P), (0, 0, 0, 0)); c.alpha_composite(im, (P, P)); return c
+    vf, af = [vierkant(f) for f in voor], [vierkant(f) for f in achter]
+    vf[0].save(os.path.join(uit, id_ + '.webp'), quality=86, method=6)
+    vf[0].save(os.path.join(uit, id_ + '-voor.webp'), save_all=True, append_images=vf[1:], duration=80, loop=0, quality=80, method=6)
+    af[0].save(os.path.join(uit, id_ + '-achter.webp'), save_all=True, append_images=af[1:], duration=80, loop=0, quality=80, method=6)
+    for n in ('verdedig', 'gewond'):
+        vierkant(pad(Image.open(os.path.join(werk, n + '.png')).convert('RGBA'))).save(os.path.join(uit, id_ + '-' + n + '.webp'), quality=86, method=6)
+
+
+if __name__ == '__main__':
+    maak(sys.argv[1], sys.argv[2], sys.argv[3] if len(sys.argv) > 3 else 'assets/geomon')

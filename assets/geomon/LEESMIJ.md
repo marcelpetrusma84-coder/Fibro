@@ -17,3 +17,6 @@ OpenStreetMap. Kaartgegevens © OpenStreetMap-bijdragers, beschikbaar onder de O
 https://www.openstreetmap.org/copyright. De kaarttegels vallen daarom ook onder de ODbL.
 - `vlees-<id>.webp` (kippenpoot, zalm, biefstuk): het vlees dat je krijgt als je een wilde geomon verslaat (Marcels
   tekening van 4 dec 2026, losgeknipt).
+- `marker-<soort>.webp` (geomon, kist, nest, automaat): de markers op het radarscherm (Marcels tekening van 4 dec 2026,
+  losgeknipt). Zie `geomonradarscherm.js`.
+- `kaart/wegen/`: de wegen en paden per wegtegel van ~5 x 5 km (4 dec 2026), gemaakt door dezelfde Action. Zie `geomonwereld.js`.

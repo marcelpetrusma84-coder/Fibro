@@ -1,4 +1,4 @@
-// geomon.js (v9, 4 dec 2026, Marcel) - de regels van Geomon: welke geomon er zijn, en hoe je geomon zich voelt.
+// geomon.js (v10, 4 dec 2026, Marcel) - de regels van Geomon: welke geomon er zijn, en hoe je geomon zich voelt.
 //
 // In gewone woorden: je geomon heeft drie meters van 0 tot 100: Buik (eten), Blij en Schoon. Ze zakken langzaam met de
 // tijd. Woont je geomon in zijn verblijf, dan rust hij en zakken ze half zo snel. Laat je hem eruit (tamagotchi-modus),
@@ -20,6 +20,9 @@
 // v8 (2 dec 2026, Marcel): zes automaten (AUTOMATEN): zorg bij de drogist, eten bij de supermarkt, gewoon en snack bij
 // tankstations, restaurants en winkelcentra, een begroeide in bos en natuur en een roestige in de stad. Nieuwe spullen:
 // snoepje, donut, limonade, bessen en noten.
+// v10 (4 dec 2026, Marcel): vlees. Versla je een wilde geomon, dan krijg je een stuk vlees (welk stuk hangt af van het type,
+// zie vleesVan in geomongevecht.js): kippenpoot, zalmmoot of biefstuk. Vlees is eten (vlees: true), in geen automaat te
+// koop, en heeft een plaatje (plaatje: Marcels tekening in assets/geomon/vlees-<id>.webp). stopInTas(st, id, n).
 // v9 (4 dec 2026, Marcel): de kisten (geomonkist.js). Daarin zitten soms zeldzame spullen (zeldzaam: true, in geen enkele
 // automaat te koop) en heel soms een geomon-ei. Een ei broed je uit in je tas (broedUit): er komt een geomon uit.
 // Geen DOM in dit bestand, zodat de regels in Node te testen zijn (tests/ui/test-geomon.mjs).
@@ -73,6 +76,10 @@ export const ITEMS = {
   wonderdrank: { soort: 'zorg', zeldzaam: true, icoon: '\u2697\uFE0F', naam: 'Wonderdrank', naamEn: 'Wonder potion', prijs: 0, doet: { leven: 100, buik: 20, blij: 20, schoon: 20 } },
   regenboogzeep: { soort: 'zorg', zeldzaam: true, icoon: '\u{1FAE7}', naam: 'Regenboogzeep', naamEn: 'Rainbow soap', prijs: 0, doet: { schoon: 100, blij: 30 } },
   ei: { soort: 'ei', icoon: '\u{1F95A}', naam: 'Geomon-ei', naamEn: 'Geomon egg', prijs: 0, doet: {} },
+  // v10: vlees, alleen door een wilde geomon te verslaan
+  kippenpoot: { soort: 'eten', vlees: true, icoon: '\u{1F357}', plaatje: './assets/geomon/vlees-kippenpoot.webp?v=1', naam: 'Kippenpoot', naamEn: 'Chicken leg', prijs: 0, doet: { buik: 45, blij: 15, leven: 10 } },
+  zalm: { soort: 'eten', vlees: true, icoon: '\u{1F363}', plaatje: './assets/geomon/vlees-zalm.webp?v=1', naam: 'Zalmmoot', naamEn: 'Salmon steak', prijs: 0, doet: { buik: 45, blij: 15, leven: 10 } },
+  biefstuk: { soort: 'eten', vlees: true, icoon: '\u{1F969}', plaatje: './assets/geomon/vlees-biefstuk.webp?v=1', naam: 'Biefstuk', naamEn: 'Steak', prijs: 0, doet: { buik: 45, blij: 15, leven: 10 } },
 }
 
 // v8 (2 dec 2026, Marcel): zes automaten. Welke waar staat: PLEK_AUTOMAAT en geomonwinkels.js.
@@ -294,6 +301,13 @@ export function koop(st, id, { automaat = null, rnd = Math.random } = {}) {
   const pech = AUTOMATEN[automaatBij(automaat)]?.pech || 0
   if (pech && rnd() < pech) return { st: { ...st, munten: st.munten - prijs }, gelukt: false, reden: 'vast' }
   return { st: { ...st, munten: st.munten - prijs, tas: { ...st.tas, [id]: (st.tas?.[id] || 0) + 1 } }, gelukt: true }
+}
+
+// Iets in je tas stoppen (vol = blijft liggen). Geeft { st, erbij }.
+export function stopInTas(st, id, n = 1) {
+  if (!ITEMS[id]) return { st, erbij: 0 }
+  const nu = st.tas?.[id] || 0, erbij = Math.max(0, Math.min(n, MAX_IN_TAS - nu))
+  return { st: erbij ? { ...st, tas: { ...(st.tas || {}), [id]: nu + erbij } } : st, erbij }
 }
 
 // Een ei uit je tas uitbroeden: er komt een willekeurige geomon (level 1) uit. Geeft { st, gelukt, soort }.

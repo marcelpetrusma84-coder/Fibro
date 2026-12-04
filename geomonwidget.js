@@ -45,9 +45,9 @@
 //   - Testmodus (binnen "lopen"): open Home met ?geomontest=1 (uit: ?geomontest=0); dan staat er een knop 🚶 +100 m.
 // Hij beweegt met een eenvoudige animatie (ademen en wiebelen); met honger, vies of verdrietig beweegt hij trager.
 // Alles staat op dit toestel (geomon.js); persoonlijk, dus alleen op je eigen Home.
-import * as G from './geomon.js?v=9'
-import * as V from './geomongevecht.js?v=7'
-import * as K from './geomonkist.js?v=4'
+import * as G from './geomon.js?v=10'
+import * as V from './geomongevecht.js?v=8'
+import * as K from './geomonkist.js?v=5'
 import { maakLevensbalk, maakSchildbalk } from './levensbalk.js?v=3'
 import { BRON } from './geomongebied.js?v=3'
 import { maakWereld } from './geomonwereld.js?v=2'
@@ -182,6 +182,10 @@ function zetStijl() {
 .gmg-wild.kist.weg{animation:gmk-weg 1.2s ease-in forwards}
 .gmg-wild.kist.open{animation:gmk-open .9s ease-out forwards}
 .gmt-kraak{animation:gmo-schud .5s ease-in-out}
+.gmi-plaatje{width:1.35em;height:1.35em;object-fit:contain;vertical-align:middle;filter:drop-shadow(0 2px 2px #0006)}
+.gmv-vlees{display:flex;align-items:center;justify-content:center;gap:10px;margin:4px 0 2px;font-weight:800;font-size:15px}
+.gmv-plaatje{font-size:56px;line-height:1;animation:gmv-pop .6s cubic-bezier(.3,1.6,.5,1) backwards .2s}
+@keyframes gmv-pop{from{transform:scale(.2) rotate(-25deg);opacity:0}}
 /* 4 dec 2026: een kist naast de wilde geomon; tik op wie je aanvalt */
 .gmo-naast{position:absolute;left:6%;bottom:4%;height:34%;max-width:40%;object-fit:contain;filter:drop-shadow(0 6px 6px #0008);animation:gmk-glim 2.4s ease-in-out infinite}
 .gmg-kistvak{position:absolute;right:3%;bottom:3%;width:36%;height:36%;display:flex;flex-direction:column;align-items:center;justify-content:flex-end;gap:3px;padding:0;border:0;border-radius:14px;background:none;color:#fff;font:inherit;cursor:pointer;-webkit-tap-highlight-color:transparent}
@@ -965,6 +969,8 @@ export function tekenGeomonWidget(c, { uid = '', T = globalThis.T || vul, storag
       if (klaar === 'verloren') bewaarScore('verslagen', false)
       const munten = klaar === 'gewonnen' ? G.MUNTEN.winnen(gv.wild.level) : klaar === 'gevangen' ? G.MUNTEN.vangen : 0
       st = G.verdien(st, munten)
+      let vlees = null                                   // verslagen: een stuk vlees, per type (4 dec 2026)
+      if (klaar === 'gewonnen') { const v = G.stopInTas(st, V.vleesVan(s.id)); st = v.st; vlees = { id: V.vleesVan(s.id), erbij: v.erbij } }
       bewaar()
       laag.dataset.uitslag = klaar
       const regels = []
@@ -976,6 +982,12 @@ export function tekenGeomonWidget(c, { uid = '', T = globalThis.T || vul, storag
       if (xp) regels.push(tt('+{n} ervaring', { n: xp }) + (munten ? '  ·  ' + tt('+{n} munten', { n: munten }) : ''))
       if (omhoog.length) { regels.push(...omhoog); setTimeout(() => klank('speciaal'), 600) }
       tekst.textContent = regels.join('\n')
+      if (vlees) {                                       // het stuk vlees, met Marcels plaatje
+        const v = el('div', 'gmv-vlees'); v.dataset.vlees = vlees.id
+        const im = itemIcoon(vlees.id, 'gmv-plaatje')
+        const t = el('span'); t.textContent = vlees.erbij ? tt('Je krijgt een {naam}!', { naam: itemNaam(vlees.id) }) : tt('Je tas zat vol: de {naam} bleef liggen.', { naam: itemNaam(vlees.id) })
+        v.append(im, t); tekst.after(v)
+      }
       if (kistBuit) {                                    // de kist naast de wilde was open: wat zat erin
         const buitEl = el('div', 'gmk-buit')
         const stuk = (t, z) => { const x = el('span', z ? 'zeldzaam' : ''); x.textContent = t; x.style.animationDelay = (buitEl.children.length * 0.12) + 's'; buitEl.append(x) }
@@ -1063,6 +1075,13 @@ export function tekenGeomonWidget(c, { uid = '', T = globalThis.T || vul, storag
 
   // ---- de tas en de automaten (fase 4) ----
   const itemNaam = id => (isEn() ? G.ITEMS[id].naamEn : G.ITEMS[id].naam)
+  // Het icoon van een spul: Marcels plaatje als het er een heeft (vlees), anders de emoji
+  const itemIcoon = (id, klasse) => {
+    const ic = el('span', klasse), it = G.ITEMS[id]
+    if (it.plaatje) { const im = el('img', 'gmi-plaatje'); im.src = it.plaatje; im.alt = ''; im.draggable = false; ic.append(im); ic.setAttribute('role', 'img'); ic.setAttribute('aria-label', itemNaam(id)) }
+    else ic.textContent = it.icoon
+    return ic
+  }
   const METER_ICOON = { leven: '❤️', buik: '\u{1F356}', blij: '\u{1F49C}', schoon: '✨' }
   const doetTekst = id => Object.entries(G.ITEMS[id].doet).map(([k, v]) => (v > 0 ? '+' : '') + v + ' ' + METER_ICOON[k]).join('  ')
   const werkMuntBij = () => { const m = doos.querySelector('.gmw-munt'); if (m) m.textContent = '\u{1FA99} ' + (st.munten || 0) }
@@ -1084,7 +1103,7 @@ export function tekenGeomonWidget(c, { uid = '', T = globalThis.T || vul, storag
     }
     for (const id of ids) {
       const b = el('button', 'gmt-item'); b.type = 'button'; b.dataset.item = id
-      const ic = el('span', 'gma-icoon'); ic.textContent = G.ITEMS[id].icoon
+      const ic = itemIcoon(id, 'gma-icoon')
       const t = el('span')
       const n1 = el('div', 'gma-naam'); n1.textContent = itemNaam(id)
       const n2 = el('div', 'gma-doet'); n2.textContent = G.isEi(id) ? tt('Tik om uit te broeden') : doetTekst(id) + (G.ITEMS[id].zeldzaam ? '  ✨ ' + tt('zeldzaam') : '')

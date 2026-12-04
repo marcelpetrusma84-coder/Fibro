@@ -15,3 +15,5 @@
 De kaarttegels worden gemaakt door `tests/gen/geomon_gebieden.py` (GitHub Action **Geomon-gebieden**) uit
 OpenStreetMap. Kaartgegevens © OpenStreetMap-bijdragers, beschikbaar onder de Open Database License (ODbL):
 https://www.openstreetmap.org/copyright. De kaarttegels vallen daarom ook onder de ODbL.
+- `vlees-<id>.webp` (kippenpoot, zalm, biefstuk): het vlees dat je krijgt als je een wilde geomon verslaat (Marcels
+  tekening van 4 dec 2026, losgeknipt).

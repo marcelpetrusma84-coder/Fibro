@@ -299,7 +299,7 @@ def maak(pbfs, uitmap, vak=BENELUX):
                         if len(ll) > 1 and ll[0] == ll[-1]: ll = ll[:-1]
                         if ll and binnen(*ll[0]): gebouwen.voeg(ll)
                         break
-                    if not o.tags.get('landuse') and not o.tags.get('amenity') and not o.tags.get('leisure'): continue
+                    # (geen 'continue': een gebouw kan ook een kazerne, centrale of hoogspanningsstation zijn = gevaar)
                 if is_park(o.tags):                               # een park: als vlak op de radar
                     for buiten in o.outer_rings():
                         ll = [(n.lat, n.lon) for n in buiten if n.location.valid()]

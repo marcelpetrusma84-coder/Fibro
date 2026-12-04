@@ -1,8 +1,9 @@
-// geomonkist.js (v1, 4 dec 2026, Marcel) - de lootboxen (kisten) van Geomon: welke kist, hoe sterk, en wat erin zit.
+// geomonkist.js (v2, 4 dec 2026, Marcel) - de lootboxen (kisten) van Geomon: welke kist, hoe sterk, en wat erin zit.
 //
 // In gewone woorden:
 //   - Buiten kom je soms (ongeveer 1 op de 25 ontmoetingen, KIST_KANS) geen wilde geomon tegen maar een kist.
-//   - Er zijn vier kisten (Marcels plaatjes: dicht assets/geomon/kist-<id>.webp, open kist-<id>-open.webp): de natuurkist (in het bos), de roestige kist
+//   - Er zijn vier kisten (Marcels plaatjes: dicht assets/geomon/kist-<id>.webp, open kist-<id>-open.webp,
+//     en v2: de losse kist onderweg van voren, kist-<id>-onderweg.webp): de natuurkist (in het bos), de roestige kist
 //     (in de stad), de reiskist (op het platteland en bij het water) en de zorgkist (overal, af en toe).
 //   - Soms (1 op de 10, KIST_NAAST_KANS) ligt er een kist naast een wilde geomon, in hetzelfde gevecht. Je tikt op de kist
 //     of op de geomon om te kiezen wie je aanvalt (geomongevecht.js v7, gv.kist).
@@ -32,8 +33,11 @@ export const KISTEN = {
     munten: [5, 10], items: ['visje', 'koekje', 'appel', 'pleister', 'vitamine'], aantal: 2, zeldzaam: 0.2, ei: 0.08 },
 }
 export const ZELDZAAM = Object.keys(ITEMS).filter(id => ITEMS[id].zeldzaam)
-// Het plaatje: dicht, of open (open = true) als je hem hebt opengebroken
-export const plaatje = (id, open = false) => './assets/geomon/kist-' + (KISTEN[id] ? id : 'reis') + (open ? '-open' : '') + '.webp?v=1'
+// Het plaatje: dicht, of open (open = true) als je hem hebt opengebroken. Een losse kist onderweg (onderweg = true) heeft
+// Marcels plaatje van voren (kist-<id>-onderweg.webp, v2; open: kist-<id>-onderweg-open.webp); naast een wilde geomon
+// staat de kist schuin (kist-<id>.webp, open: kist-<id>-open.webp).
+export const plaatje = (id, open = false, onderweg = false) =>
+  './assets/geomon/kist-' + (KISTEN[id] ? id : 'reis') + (onderweg ? '-onderweg' : '') + (open ? '-open' : '') + '.webp?v=1'
 const kies = (lijst, rnd) => lijst[Math.min(lijst.length - 1, Math.floor(rnd() * lijst.length))]
 
 // Wordt deze ontmoeting een kist? En ligt er een kist naast deze wilde geomon?

@@ -22,6 +22,11 @@
 # vallen weg) en per wegtegel van WEGTEGEL x WEGTEGEL vakjes (~5 x 5 km) bewaard in kaart/wegen/<rij>_<kolom>_<a>_<b>.bin.gz,
 # zodat de telefoon alleen het stukje rond je ophaalt. Zie wegen_bytes voor de bestandsvorm.
 #
+# 4 dec 2026 (Marcel, later die dag): parken en gebouwen. Een park (leisure=park of garden) komt als vlak (soort 10) in de
+# wegtegels: in elke wegtegel die het park raakt. Gebouwen worden simpele rechthoekjes (midden, breedte, lengte, draaiing),
+# zonder schuurtjes kleiner dan KLEIN_GEBOUW m2, in gebouwtegels van GEBOUWTEGEL x GEBOUWTEGEL vakjes (~2 x 2 km):
+# kaart/gebouwen/<rij>_<kolom>_<a>_<b>.bin.gz. Zie gebouwen_bytes voor de bestandsvorm.
+#
 # Draait in de GitHub Action .github/workflows/geomon-gebieden.yml (de kaart van Nederland is ruim 1 GB):
 #   python3 tests/gen/geomon_gebieden.py netherlands-latest.osm.pbf belgium-latest.osm.pbf luxembourg-latest.osm.pbf assets/geomon
 # Uitkomst (2 dec 2026): tegels in assets/geomon/kaart/ (zie schrijf) voor de hele Benelux.
@@ -49,6 +54,12 @@ WEGTEGEL = 50                            # een wegtegel is 50 x 50 vakjes (~5 x 
 WLAT, WLON = WEGTEGEL * DLAT, WEGTEGEL * DLON
 VEREENVOUDIG = 3.0                       # meter
 GROOT, STRAAT, PAD, RAILS = 1, 2, 3, 4
+PARK = 10                                # een vlak in de wegtegels (de laatste punt = de eerste)
+GEBOUWTEGEL = 20                         # een gebouwtegel is 20 x 20 vakjes (~2 x 2 km): 10 x 10 per tegel
+GLAT, GLON = GEBOUWTEGEL * DLAT, GEBOUWTEGEL * DLON
+KLEIN_GEBOUW = 25                        # m2: kleinere schuurtjes en garageboxen tellen niet
+def gebouwtegel_van(lat, lon): return int(math.floor((lat - ZUID0) / GLAT)), int(math.floor((lon - WEST0) / GLON))
+def is_park(tags): return tags.get('leisure') in ('park', 'garden') and tags.get('access') not in ('private', 'no')
 STRATEN = ('tertiary', 'tertiary_link', 'unclassified', 'residential', 'living_street', 'service', 'road', 'busway')
 PADEN = ('footway', 'path', 'cycleway', 'pedestrian', 'track', 'steps', 'bridleway')
 def wegtegel_van(lat, lon): return int(math.floor((lat - ZUID0) / WLAT)), int(math.floor((lon - WEST0) / WLON))
@@ -115,6 +126,20 @@ class Wegen:
         if len(stuk) >= 2: self._bewaar(wt, soort_, stuk)
         self.tel += 1
 
+    def vlak(self, soort_, pts):
+        """Een park: het hele (vereenvoudigde) vlak in elke wegtegel die het raakt."""
+        if len(pts) > 1 and pts[0] == pts[-1]: pts = pts[:-1]
+        if len(pts) < 3: return
+        # een rondje in twee helften vereenvoudigen (begin = eind gaat anders mis): tot het verste punt, en terug
+        far = max(range(len(pts)), key=lambda i: (pts[i][0] - pts[0][0]) ** 2 + (pts[i][1] - pts[0][1]) ** 2)
+        pts = vereenvoudig(pts[:far + 1], 4.0)[:-1] + vereenvoudig(pts[far:] + pts[:1], 4.0)
+        if len(pts) < 4: return
+        la = [p[0] for p in pts]; lo = [p[1] for p in pts]
+        (i0, j0), (i1, j1) = wegtegel_van(min(la), min(lo)), wegtegel_van(max(la), max(lo))
+        for i in range(i0, i1 + 1):
+            for j in range(j0, j1 + 1): self._bewaar((i, j), soort_, pts)
+        self.tel += 1
+
     def _bewaar(self, wt, soort_, pts):
         if len(pts) < 2: return
         b = self.per.setdefault(wt, bytearray())
@@ -124,6 +149,47 @@ class Wegen:
         for la, lo in pts:
             a, o = round(la * 1e5), round(lo * 1e5)
             varint(b, zigzag(a - vla)); varint(b, zigzag(o - vlo)); vla, vlo = a, o
+
+
+class Gebouwen:
+    """Gebouwen als rechthoekjes, per gebouwtegel (in de tegel van hun midden)."""
+    def __init__(self): self.per = {}; self.tel = 0; self.klein = 0
+
+    def voeg(self, pts):
+        if len(pts) < 3: return
+        lat0, lon0 = pts[0]
+        mx = 111320 * math.cos(math.radians(lat0))
+        xy = [((lo - lon0) * mx, (la - lat0) * 111320) for la, lo in pts]
+        if abs(oppervlak(xy)) < KLEIN_GEBOUW: self.klein += 1; return
+        # de richting van de langste zijde, en daarlangs het kleinste rechthoekje eromheen
+        best, hoek = -1, 0.0
+        for (x1, y1), (x2, y2) in zip(xy, xy[1:] + xy[:1]):
+            d = math.hypot(x2 - x1, y2 - y1)
+            if d > best: best, hoek = d, math.atan2(y2 - y1, x2 - x1)
+        c, s_ = math.cos(-hoek), math.sin(-hoek)
+        rx = [x * c - y * s_ for x, y in xy]; ry = [x * s_ + y * c for x, y in xy]
+        b, l = max(rx) - min(rx), max(ry) - min(ry)
+        mxr, myr = (max(rx) + min(rx)) / 2, (max(ry) + min(ry)) / 2
+        c2, s2 = math.cos(hoek), math.sin(hoek)
+        cx, cy = mxr * c2 - myr * s2, mxr * s2 + myr * c2
+        lat, lon = lat0 + cy / 111320, lon0 + cx / mx
+        gt = gebouwtegel_van(lat, lon)
+        buf = self.per.setdefault(gt, [bytearray(), round((ZUID0 + gt[0] * GLAT) * 1e5), round((WEST0 + gt[1] * GLON) * 1e5)])
+        a, o = round(lat * 1e5), round(lon * 1e5)
+        varint(buf[0], zigzag(a - buf[1])); varint(buf[0], zigzag(o - buf[2])); buf[1], buf[2] = a, o
+        varint(buf[0], min(1000, round(b * 2))); varint(buf[0], min(1000, round(l * 2)))
+        buf[0].append(round(math.degrees(hoek)) % 180)
+        self.tel += 1
+
+
+# Bestandsvorm van een gebouwtegel (.bin.gz): 'GMB1', zuid, west (int32, x 1e5: de hoek), dan gebouw na gebouw: het midden
+# als verschil met het vorige gebouw (het eerste: met de hoek), zigzag-varint in 1e-5 graad (lat, dan lon); breedte en
+# lengte in halve meters (varint); draaiing in graden 0-179 (u8, tegen de klok in vanaf oost).
+def gebouwen_bytes(gt, buf):
+    uit = bytearray(b'GMB1')
+    uit += struct.pack('<ii', round((ZUID0 + gt[0] * GLAT) * 1e5), round((WEST0 + gt[1] * GLON) * 1e5))
+    uit += buf
+    return gzip.compress(bytes(uit), compresslevel=9, mtime=0)
 
 
 # Bestandsvorm van een wegtegel (.bin.gz): 'GMW1', zuid, west (int32, x 1e5: de hoek van de wegtegel), dan lijntje na
@@ -215,16 +281,29 @@ def maak(pbfs, uitmap, vak=BENELUX):
     winkels = {'supermarkt': [], 'drogist': [], 'tankstation': [], 'restaurant': [], 'winkelcentrum': [], 'kerkhof': []}
     tel = {'vlakken': 0, 'lijnen': 0, 'gevaar': 0}
     wegen = Wegen()
+    gebouwen = Gebouwen()
 
     def binnen(lat, lon): return zuid <= lat <= noord and west <= lon <= oost
 
     for pbf in pbfs:                                     # Nederland, België, Luxemburg na elkaar
         print('lezen:', pbf, flush=True)
         fp = osmium.FileProcessor(pbf).with_locations()\
-            .with_areas(osmium.filter.KeyFilter('landuse', 'natural', 'leisure', 'waterway', 'amenity', 'military', 'aeroway', 'power'))\
-            .with_filter(osmium.filter.KeyFilter('landuse', 'natural', 'leisure', 'waterway', 'shop', 'amenity', 'highway', 'railway', 'military', 'aeroway', 'power'))
+            .with_areas(osmium.filter.KeyFilter('landuse', 'natural', 'leisure', 'waterway', 'amenity', 'military', 'aeroway', 'power', 'building'))\
+            .with_filter(osmium.filter.KeyFilter('landuse', 'natural', 'leisure', 'waterway', 'shop', 'amenity', 'highway', 'railway', 'military', 'aeroway', 'power', 'building'))
         for o in fp:
             if o.is_area():
+                b = o.tags.get('building')
+                if b and b != 'no':                               # een gebouw: een rechthoekje
+                    for buiten in o.outer_rings():
+                        ll = [(n.lat, n.lon) for n in buiten if n.location.valid()]
+                        if len(ll) > 1 and ll[0] == ll[-1]: ll = ll[:-1]
+                        if ll and binnen(*ll[0]): gebouwen.voeg(ll)
+                        break
+                    if not o.tags.get('landuse') and not o.tags.get('amenity') and not o.tags.get('leisure'): continue
+                if is_park(o.tags):                               # een park: als vlak op de radar
+                    for buiten in o.outer_rings():
+                        ll = [(n.lat, n.lon) for n in buiten if n.location.valid()]
+                        if len(ll) >= 4 and any(binnen(a, c) for a, c in ll): wegen.vlak(PARK, ll)
                 if is_kerkhof(o.tags):                            # het midden van het kerkhof
                     for buiten in o.outer_rings():
                         ll = [(n.lat, n.lon) for n in buiten if n.location.valid()]
@@ -283,7 +362,7 @@ def maak(pbfs, uitmap, vak=BENELUX):
                 if w and binnen(o.location.lat, o.location.lon):
                     winkels[w].append([round(o.location.lat * 1e5), round(o.location.lon * 1e5)])
     print('getekend: %(vlakken)d vlakken, %(lijnen)d rivieren/kanalen, %(gevaar)d wegen/spoor/gevaarlijke plekken' % tel,
-          '| %d wegen en paden' % wegen.tel, flush=True)
+          '| %d wegen, paden en parken | %d gebouwen (%d schuurtjes niet)' % (wegen.tel, gebouwen.tel, gebouwen.klein), flush=True)
 
     # per vakje: hoeveel van de 25 stukjes
     def tel_per_vakje(img):
@@ -301,7 +380,7 @@ def maak(pbfs, uitmap, vak=BENELUX):
     for k in (LAND, STAD, GROEN):                            # wie minstens 40% heeft, wint (een park in de stad = park)
         kaart[n[k] >= 0.4 * vol] = k
     kaart[n[WATER] >= WATER_NODIG] = WATER
-    return kaart, (zuid, west, noord, oost, rijen, kolommen), winkels, onveilig, wegen.per
+    return kaart, (zuid, west, noord, oost, rijen, kolommen), winkels, onveilig, wegen.per, {k: v[0] for k, v in gebouwen.per.items()}
 
 
 # De onveilige vakjes van één tegel als [begin, lengte, begin, lengte, ...] (rij na rij van noord naar zuid, net als de
@@ -334,7 +413,7 @@ def tegel_bytes(stuk, zuid, west):
     return gzip.compress(bytes(uit), compresslevel=9, mtime=0)   # mtime 0: zelfde kaart = zelfde bestand = zelfde code
 
 
-def schrijf(kaart, meta, winkels, uitmap, onveilig=None, wegen=None):
+def schrijf(kaart, meta, winkels, uitmap, onveilig=None, wegen=None, gebouwen=None):
     """Schrijft uitmap/kaart/<rij>_<kolom>.bin.gz (gebieden) en .json (plekken) per tegel, en kaart/index.json met per tegel
     een korte code van de inhoud. Verandert een tegel niet, dan blijft zijn code gelijk en haalt niemand hem opnieuw."""
     zuid, west, noord, oost, rijen, kolommen = meta
@@ -344,8 +423,20 @@ def schrijf(kaart, meta, winkels, uitmap, onveilig=None, wegen=None):
     for f in os.listdir(map_):                                           # oude tegels weg (een tegel kan leeg worden)
         if os.path.isfile(os.path.join(map_, f)): os.remove(os.path.join(map_, f))
     wmap = os.path.join(map_, 'wegen')
-    if os.path.isdir(wmap):
-        for f in os.listdir(wmap): os.remove(os.path.join(wmap, f))
+    gmap = os.path.join(map_, 'gebouwen')
+    for m in (wmap, gmap):
+        if os.path.isdir(m):
+            for f in os.listdir(m): os.remove(os.path.join(m, f))
+    # gebouwtegels, en per gewone tegel één code voor al zijn gebouwtegels samen (de vierde in index.json)
+    gcode = {}
+    if gebouwen:
+        os.makedirs(gmap, exist_ok=True)
+        n = TEGEL // GEBOUWTEGEL
+        for gt in sorted(gebouwen):
+            b = gebouwen_bytes(gt, gebouwen[gt])
+            ti, tj = gt[0] // n, gt[1] // n
+            open(os.path.join(gmap, '%d_%d_%d_%d.bin.gz' % (ti, tj, gt[0] % n, gt[1] % n)), 'wb').write(b)
+            gcode.setdefault('%d_%d' % (ti, tj), hashlib.sha1()).update(b)
     # 4 dec 2026: de wegtegels, en per gewone tegel één code voor al zijn wegtegels samen (die komt in index.json)
     wcode = {}
     if wegen:
@@ -367,11 +458,12 @@ def schrijf(kaart, meta, winkels, uitmap, onveilig=None, wegen=None):
             naam = '%d_%d' % (ti, tj)
             stuk = kaart[r * TEGEL:(r + 1) * TEGEL, k * TEGEL:(k + 1) * TEGEL]
             plekken = per.get(naam)
-            if not stuk.any() and not plekken and naam not in wcode: continue
+            if not stuk.any() and not plekken and naam not in wcode and naam not in gcode: continue
             if onveilig is not None and stuk.any():          # 3 dec 2026: altijd erbij (ook leeg), dan weet de app het zeker
                 plekken = {**(plekken or {}), 'onveilig': stukken(onveilig[r * TEGEL:(r + 1) * TEGEL, k * TEGEL:(k + 1) * TEGEL] & (stuk > 0))}                       # zee of buitenland: geen tegel
             codes = ['', '']
-            if naam in wcode: codes.append(wcode[naam].hexdigest()[:8])   # 4 dec 2026: de code van de wegen
+            if naam in wcode or naam in gcode:                             # 4 dec 2026: de code van de wegen en van de gebouwen
+                codes += [wcode[naam].hexdigest()[:8] if naam in wcode else '', gcode[naam].hexdigest()[:8] if naam in gcode else '']
             if stuk.any():
                 b = tegel_bytes(np.ascontiguousarray(stuk), ZUID0 + ti * TLAT, WEST0 + tj * TLON)
                 open(os.path.join(map_, naam + '.bin.gz'), 'wb').write(b)
@@ -383,12 +475,15 @@ def schrijf(kaart, meta, winkels, uitmap, onveilig=None, wegen=None):
             index[naam] = codes
     with open(os.path.join(map_, 'index.json'), 'w') as f:
         json.dump({'bron': '© OpenStreetMap-bijdragers (ODbL)', 'zuid': ZUID0, 'west': WEST0, 'dlat': DLAT, 'dlon': DLON,
-                   'tegel': TEGEL, 'wegtegel': WEGTEGEL, 'tegels': index}, f, separators=(',', ':'), sort_keys=True)
+                   'tegel': TEGEL, 'wegtegel': WEGTEGEL, 'gebouwtegel': GEBOUWTEGEL, 'tegels': index}, f, separators=(',', ':'), sort_keys=True)
     tel = {NAMEN[c]: int((kaart == c).sum()) for c in NAMEN}
     groot = sum(os.path.getsize(os.path.join(map_, f)) for f in os.listdir(map_) if os.path.isfile(os.path.join(map_, f)))
     if os.path.isdir(wmap):
         wgroot = sum(os.path.getsize(os.path.join(wmap, f)) for f in os.listdir(wmap))
         print('%d wegtegels, samen %.0f kB' % (len(os.listdir(wmap)), wgroot / 1024))
+    if os.path.isdir(gmap):
+        ggroot = sum(os.path.getsize(os.path.join(gmap, f)) for f in os.listdir(gmap))
+        print('%d gebouwtegels, samen %.0f kB' % (len(os.listdir(gmap)), ggroot / 1024))
     if onveilig is not None: tel['onveilig'] = int((onveilig & (kaart > 0)).sum())
     print('vakjes:', tel, '|', ', '.join('%s: %d' % (k, len(set(map(tuple, v)))) for k, v in winkels.items()))
     print('%d tegels, samen %.0f kB' % (len(index), groot / 1024))
@@ -401,5 +496,5 @@ if __name__ == '__main__':
     a = ap.parse_args()
     vak = tuple(float(x) for x in a.vak.split(',')) if a.vak else BENELUX
     pbfs, uitmap = a.bestanden[:-1], a.bestanden[-1]
-    kaart, meta, winkels, onveilig, wegen = maak(pbfs, uitmap, vak)
-    schrijf(kaart, meta, winkels, uitmap, onveilig, wegen)
+    kaart, meta, winkels, onveilig, wegen, gebouwen = maak(pbfs, uitmap, vak)
+    schrijf(kaart, meta, winkels, uitmap, onveilig, wegen, gebouwen)

@@ -1,3 +1,4 @@
+// v191 (4 dec 2026): taal-en.js?v=191 (Geomon: gemaakt met behulp van OpenStreetMap).
 // v190 (4 dec 2026): taal-en.js?v=190 (Geomon: radar met signalen).
 // v189 (4 dec 2026): taal-en.js?v=189 (Geomon: kisten openen met Slaan, Gooien, Schudden, Trekken).
 // v188 (4 dec 2026): taal-en.js?v=188 (Geomon: vlees als je een wilde geomon verslaat).
@@ -190,7 +191,7 @@
   if (html && html.hasAttribute('data-taal')) html.setAttribute('lang', 'en')
   try {
     var hier = (document.currentScript && document.currentScript.src) || location.href
-    document.write('<script src="' + new URL('taal-en.js?v=190', hier).href + '"><\/script>')
+    document.write('<script src="' + new URL('taal-en.js?v=191', hier).href + '"><\/script>')
   } catch (e) {}
 
   function vertaal(el) {

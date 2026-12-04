@@ -1,10 +1,11 @@
 // test-geomon-kist.mjs (4 dec 2026): de kisten (lootboxen) van Geomon (geomonkist.js, geomongevecht.js v6, geomon.js v9).
 //   - welke kist in welk gebied; zelden een kist
-//   - een kist slaat niet terug, telt af en zakt weg; leven op = open; niet te vangen; verzwakken helpt
+//   - een kist slaat niet terug, telt af en zakt weg; eigen acties (slaan, gooien, schudden, trekken); openen in het gele
+//     stuk; helemaal leeg = kapot
 //   - de buit: munten, spullen, zeldzaam, ei; past in de tas (vol = blijft liggen)
 //   - een ei uitbroeden geeft een geomon; zeldzame spullen zitten in geen enkele automaat
 //   - v7: een kist naast een wilde geomon: kiezen wie je aanvalt, verder tegen de kist als de wilde op is
-//   - een kist is te doen: op elk level krijg je hem meestal open in 6 beurten (alleen veel missen = weg)
+//   - een kist is te doen: met een slim plan krijg je hem bijna altijd open; alleen maar gooien = vaak kapot
 import assert from 'node:assert/strict'
 
 const K = await import(new URL('../../geomonkist.js', import.meta.url))
@@ -31,53 +32,76 @@ const r1 = zaad(7); let n = 0
 for (let i = 0; i < 10000; i++) if (K.isKist(r1)) n++
 assert.ok(n > 280 && n < 520, 'ongeveer 4% kisten: ' + n)
 
-// een kist als tegenstander
+// een kist als tegenstander (v3: eigen acties, openen in het gele stuk, helemaal leeg = kapot)
 const kist = K.kistVechter('roestig', 3)
-assert.equal(kist.over, K.KIST_BEURTEN); assert.equal(kist.leven, kist.max); assert.deepEqual(kist.aanvallen, [])
-let gv = V.kistGevecht({ soort: 'beer', level: 3 }, kist)
-let r = V.speelBeurt(gv, { soort: 'aanval', id: 'klauw' }, () => 0.5)
-assert.equal(r.gebeurd[0].wie, 'mijn'); assert.ok(r.gebeurd[0].schade > 0)
-assert.deepEqual(r.gebeurd[1], { wie: 'wild', kist: true, over: K.KIST_BEURTEN - 1 }, 'de kist slaat niet terug maar zakt weg')
-assert.equal(r.gv.mijn.leven, r.gv.mijn.max, 'geen schade aan jouw geomon')
-assert.equal(gv.wild.over, K.KIST_BEURTEN, 'het oude gevecht blijft zoals het was')
-// vangen kan niet: wordt een gewone aanval
-r = V.speelBeurt(gv, { soort: 'vang' }, () => 0.5)
-assert.ok(!r.gebeurd.some(g => g.vang)); assert.equal(r.gebeurd[0].aanval, 'klauw')
-// verdedigen: laadt op, de kist telt toch af
-r = V.speelBeurt(gv, { soort: 'verdedig' }, () => 0.5)
-assert.equal(r.gv.mijn.lading, 1); assert.equal(r.gv.wild.over, K.KIST_BEURTEN - 1)
-// steeds missen: na 6 beurten is hij weg
-gv = V.kistGevecht({ soort: 'beer', level: 3 }, kist)
-for (let i = 0; i < K.KIST_BEURTEN; i++) gv = V.speelBeurt(gv, { soort: 'aanval', id: 'berenknuffel' }, () => 0.99).gv
-assert.equal(gv.klaar, 'weg'); assert.equal(gv.wild.leven, gv.wild.max)
-assert.equal(V.ervaring(gv), 0, 'weggezakt: geen ervaring')
-// leven op = open (gewonnen), en ervaring
-gv = V.kistGevecht({ soort: 'beer', level: 30 }, K.kistVechter('natuur', 1))
-r = V.speelBeurt(gv, { soort: 'aanval', id: 'klauw' }, () => 0.5)
-assert.equal(r.gv.klaar, 'gewonnen'); assert.equal(r.gebeurd.length, 1, 'open: de kist telt niet meer af')
-assert.equal(V.ervaring(r.gv), 8)
-// verzwakken (kraaien) helpt: daarna meer schade
-gv = V.kistGevecht({ soort: 'haan', level: 3 }, K.kistVechter('reis', 3))
-const voor = V.speelBeurt(gv, { soort: 'aanval', id: 'pikken' }, () => 0.5).gebeurd[0].schade
-const zwak = V.speelBeurt(gv, { soort: 'aanval', id: 'kraaien' }, () => 0.5).gv
-assert.ok(V.speelBeurt(zwak, { soort: 'aanval', id: 'pikken' }, () => 0.5).gebeurd[0].schade > voor)
-
-// brullen (aanval omlaag) doet niets bij een kist
-assert.equal(V.speelBeurt(gv, { soort: 'aanval', id: 'kraaien' }, () => 0.5).gebeurd[0].effect, 'verdediging-omlaag')
-assert.equal(V.speelBeurt(V.kistGevecht({ soort: 'beer', level: 3 }, kist), { soort: 'aanval', id: 'brullen' }, () => 0.5).gebeurd[0].effect, 'niets')
-
-// te doen: met een geomon van hetzelfde level krijg je de meeste kisten open (gewone aanval, en de sterke als die vaak raakt)
-const r2 = zaad(11)
-for (const level of [1, 5, 25]) for (const soort of ['haan', 'kikker', 'beer']) for (const k of Object.keys(K.KISTEN)) {
-  let open = 0
-  for (let i = 0; i < 300; i++) {
-    let g = V.kistGevecht({ soort, level }, K.kistVechter(k, level))
-    const [gewoon, sterk] = V.AANVALLEN_VAN[soort]
-    while (!g.klaar) g = V.speelBeurt(g, { soort: 'aanval', id: i % 2 ? gewoon : sterk }, r2).gv
-    if (g.klaar === 'gewonnen') open++
-  }
-  assert.ok(open > 240, `level ${level}: ${soort} krijgt de ${k} meestal open (${open}/300)`)
+assert.equal(kist.over, K.KIST_BEURTEN); assert.equal(kist.leven, kist.max); assert.equal(kist.max, 55); assert.deepEqual(kist.aanvallen, [])
+assert.equal(K.kistVechter('roestig', 40).max, 55, 'het level maakt de kist niet sterker')
+assert.equal(K.openGrens(kist), 11, 'de laatste 20%')
+assert.deepEqual(Object.keys(K.KIST_ACTIES), ['slaan', 'gooien', 'schudden', 'trekken'])
+for (const [id, a] of Object.entries(K.KIST_ACTIES)) {
+  assert.ok(a.naam && a.naamEn && a.icoon, id)
+  assert.equal(K.kistSchade(id, () => 0), a.schade[0]); assert.equal(K.kistSchade(id, () => 0.999), a.schade[1])
 }
+assert.equal(K.kistSchade('trekken', () => 0.3), 7, 'trekken is altijd precies 7')
+assert.ok(K.KIST_ACTIES.gooien.schade[1] > K.KIST_ACTIES.slaan.schade[1] && K.KIST_ACTIES.schudden.schade[1] < K.KIST_ACTIES.slaan.schade[0], 'gooien veel, schudden weinig')
+let gv = V.kistGevecht({ soort: 'beer', level: 3 }, kist)
+let r = V.speelBeurt(gv, { soort: 'kist', actie: 'slaan' }, () => 0.5)
+assert.deepEqual(r.gebeurd[0], { wie: 'mijn', kistActie: 'slaan', schade: 11 })
+assert.deepEqual(r.gebeurd[1], { wie: 'wild', kist: true, over: K.KIST_BEURTEN - 1 }, 'de kist slaat niet terug maar zakt weg')
+assert.equal(r.gv.wild.leven, 44); assert.equal(r.gv.mijn.leven, r.gv.mijn.max, 'geen schade aan jouw geomon')
+assert.equal(gv.wild.over, K.KIST_BEURTEN, 'het oude gevecht blijft zoals het was')
+// een gewone aanval of vangen telt als Slaan
+for (const keuze of [{ soort: 'aanval', id: 'klauw' }, { soort: 'vang' }]) assert.equal(V.speelBeurt(gv, keuze, () => 0.5).gebeurd[0].kistActie, 'slaan')
+// openen kan pas in het gele stuk
+r = V.speelBeurt(gv, { soort: 'openen' }, () => 0.5)
+assert.deepEqual(r.gebeurd[0], { wie: 'mijn', openen: true, gelukt: false }); assert.equal(r.gv.klaar, null)
+assert.equal(r.gv.wild.over, K.KIST_BEURTEN - 1, 'een mislukte poging kost een beurt')
+// 55 -> gooien 20 -> 35 -> slaan 11 -> 24 -> trekken 7 -> 17 -> trekken 7 -> 10: geel, open!
+gv = V.kistGevecht({ soort: 'beer', level: 3 }, kist)
+for (const actie of ['gooien', 'slaan', 'trekken', 'trekken']) gv = V.speelBeurt(gv, { soort: 'kist', actie }, () => 0.5).gv
+assert.equal(gv.wild.leven, 10); assert.ok(K.kanOpenen(gv.wild)); assert.equal(gv.klaar, null)
+r = V.speelBeurt(gv, { soort: 'openen' }, () => 0.5)
+assert.equal(r.gv.klaar, 'gewonnen'); assert.equal(r.gv.wild.open, true); assert.equal(r.gebeurd.length, 1, 'open: hij telt niet meer af')
+assert.equal(V.ervaring(r.gv), 5 + 3 * 3)
+// nog een keer slaan: helemaal leeg = kapot, niks
+r = V.speelBeurt(gv, { soort: 'kist', actie: 'slaan' }, () => 0.5)
+assert.equal(r.gebeurd[0].schade, 10, 'meer schade dan er over is kan niet'); assert.equal(r.gv.klaar, 'kapot'); assert.equal(r.gv.wild.kapot, true)
+assert.equal(V.ervaring(r.gv), 0, 'kapot: geen ervaring')
+assert.ok(!K.kanOpenen(r.gv.wild))
+// niets doen: na KIST_BEURTEN beurten zakt hij weg
+gv = V.kistGevecht({ soort: 'beer', level: 3 }, kist)
+for (let i = 0; i < K.KIST_BEURTEN; i++) gv = V.speelBeurt(gv, { soort: 'openen' }, () => 0.5).gv
+assert.equal(gv.klaar, 'weg'); assert.equal(V.ervaring(gv), 0, 'weggezakt: geen ervaring')
+
+// te doen: met een slim plan (veel schade als het kan, daarna voorzichtig) krijg je hem bijna altijd open
+const plan = (g, rnd) => {
+  const k = g.wild.kist ? g.wild : g.kist, grens = K.openGrens(k)
+  if (K.kanOpenen(k)) return { soort: 'openen' }
+  const over = k.leven - grens               // zoveel moet er nog af om in het gele stuk te komen
+  const veilig = id => K.KIST_ACTIES[id].schade[1] < k.leven && K.KIST_ACTIES[id].schade[0] >= Math.min(over, 1)
+  for (const id of ['gooien', 'slaan', 'trekken', 'schudden']) if (veilig(id) && K.KIST_ACTIES[id].schade[1] <= k.leven - 1 && (id !== 'gooien' || over > 26)) return { soort: 'kist', actie: id }
+  return { soort: 'kist', actie: 'schudden' }
+}
+const r2 = zaad(11)
+for (const k of Object.keys(K.KISTEN)) {
+  let open = 0, kapot = 0
+  for (let i = 0; i < 400; i++) {
+    let g = V.kistGevecht({ soort: 'kikker', level: 5 }, K.kistVechter(k, 5))
+    while (!g.klaar) g = V.speelBeurt(g, plan(g, r2), r2).gv
+    if (g.klaar === 'gewonnen') open++
+    if (g.klaar === 'kapot') kapot++
+  }
+  assert.ok(open > 360, `de ${k} gaat met een goed plan meestal open (${open}/400)`)
+  assert.equal(kapot, 0, 'voorzichtig = nooit kapot')
+}
+// alleen maar gooien: vaak kapot of te ver
+const r5 = zaad(5); let kapot = 0
+for (let i = 0; i < 400; i++) {
+  let g = V.kistGevecht({ soort: 'beer', level: 5 }, K.kistVechter('reis', 5))
+  while (!g.klaar) g = V.speelBeurt(g, K.kanOpenen(g.wild) ? { soort: 'openen' } : { soort: 'kist', actie: 'gooien' }, r5).gv
+  if (g.klaar === 'kapot') kapot++
+}
+assert.ok(kapot > 100, 'wild gooien maakt de kist vaak kapot: ' + kapot)
 
 // de buit
 let b = K.buit('zorg', 1, reeks(0, 0, 0, 0.99, 0.99))
@@ -129,45 +153,59 @@ const naast = (rnd = () => 0.5) => V.nieuwGevecht({ soort: 'beer', level: 10 }, 
 gv = naast()
 assert.ok(V.kistActief(gv) && V.wildActief(gv))
 assert.equal(V.nieuwGevecht({ soort: 'beer', level: 1 }, { soort: 'haan', level: 1 }).kist, undefined, 'zonder kist: zoals altijd')
-// de kist aanvallen: de wilde slaat jou, de kist telt af
-r = V.speelBeurt(gv, { soort: 'aanval', id: 'klauw', doel: 'kist' }, () => 0.5)
+// een actie op de kist: de wilde slaat jou, de kist telt af
+r = V.speelBeurt(gv, { soort: 'kist', actie: 'slaan' }, () => 0.5)
 const opKist = r.gebeurd.find(g => g.wie === 'mijn')
-assert.equal(opKist.doel, 'kist'); assert.ok(opKist.schade > 0)
-assert.equal(r.gv.kist.leven, gv.kist.max - opKist.schade); assert.equal(r.gv.wild.leven, r.gv.wild.max, 'de wilde is niet geraakt')
+assert.deepEqual(opKist, { wie: 'mijn', kistActie: 'slaan', schade: 11, doel: 'kist' })
+assert.equal(r.gv.kist.leven, gv.kist.max - 11); assert.equal(r.gv.wild.leven, r.gv.wild.max, 'de wilde is niet geraakt')
 assert.ok(r.gebeurd.some(g => g.wie === 'wild' && g.aanval), 'de wilde valt jou aan'); assert.ok(r.gv.mijn.leven < r.gv.mijn.max)
 assert.deepEqual(r.gebeurd.at(-1), { wie: 'kist', over: K.KIST_BEURTEN - 1 })
 assert.equal(gv.kist.leven, gv.kist.max, 'het oude gevecht blijft zoals het was')
+// (oud) een aanval met doel kist telt als Slaan
+assert.equal(V.speelBeurt(gv, { soort: 'aanval', id: 'klauw', doel: 'kist' }, () => 0.5).gebeurd.find(g => g.wie === 'mijn').kistActie, 'slaan')
 // de wilde aanvallen (zonder doel): de kist telt toch af
 r = V.speelBeurt(gv, { soort: 'aanval', id: 'klauw' }, () => 0.5)
 assert.ok(r.gv.wild.leven < r.gv.wild.max); assert.equal(r.gv.kist.leven, r.gv.kist.max); assert.equal(r.gv.kist.over, K.KIST_BEURTEN - 1)
-// de kist open: buit-moment, daarna gewoon verder tegen de wilde (niet meer aftellen)
+// de kist in het gele stuk krijgen en openen: buit-moment, daarna gewoon verder tegen de wilde (niet meer aftellen)
 gv = V.nieuwGevecht({ soort: 'beer', level: 30 }, { soort: 'haan', level: 30 }, K.kistVechter('natuur', 1))
-r = V.speelBeurt(gv, { soort: 'aanval', id: 'klauw', doel: 'kist' }, () => 0.5)
+for (const actie of ['gooien', 'slaan', 'slaan']) gv = V.speelBeurt(gv, { soort: 'kist', actie }, () => 0.5).gv
+assert.equal(gv.kist.leven, 50 - 20 - 11 - 11); assert.ok(K.kanOpenen(gv.kist))
+r = V.speelBeurt(gv, { soort: 'openen' }, () => 0.5)
 assert.equal(r.gv.kist.open, true); assert.ok(r.gebeurd.some(g => g.wie === 'kist' && g.open)); assert.equal(r.gv.klaar, null)
+assert.ok(r.gebeurd.some(g => g.wie === 'wild' && g.aanval), 'openen kost een beurt: de wilde slaat')
 assert.equal(V.kistErvaring(r.gv), 8); assert.equal(V.kistActief(r.gv), false)
-const verder = V.speelBeurt(r.gv, { soort: 'aanval', id: 'klauw', doel: 'kist' }, () => 0.5)
+const verder = V.speelBeurt(r.gv, { soort: 'kist', actie: 'slaan' }, () => 0.5)
 assert.ok(verder.gv.wild.leven < verder.gv.wild.max, 'kist open: je slaat weer de wilde')
 assert.ok(!verder.gebeurd.some(g => g.wie === 'kist'))
+// helemaal leeg = kapot: niks, geen ervaring, en de wilde gaat door
+r = V.speelBeurt(gv, { soort: 'kist', actie: 'gooien' }, () => 0.5)
+assert.equal(r.gv.kist.kapot, true); assert.ok(r.gebeurd.some(g => g.wie === 'kist' && g.kapot)); assert.equal(r.gv.klaar, null)
+assert.equal(V.kistErvaring(r.gv), 0); assert.equal(V.kistActief(r.gv), false)
+assert.ok(!r.gebeurd.some(g => g.wie === 'kist' && 'over' in g), 'kapot: niet meer aftellen')
 // de wilde verslagen terwijl de kist er nog ligt: door tegen de kist alleen, daarna pas klaar
 gv = V.nieuwGevecht({ soort: 'beer', level: 30 }, { soort: 'haan', level: 1 }, K.kistVechter('roestig', 30))
 r = V.speelBeurt(gv, { soort: 'aanval', id: 'klauw' }, () => 0.5)
 assert.equal(r.gv.wild.leven, 0); assert.equal(r.gv.klaar, null); assert.equal(r.gv.wildKlaar, 'gewonnen'); assert.equal(V.wildActief(r.gv), false)
 gv = r.gv
-let rondes = 0
-while (!gv.klaar && rondes++ < 10) {
-  r = V.speelBeurt(gv, { soort: 'vang' }, () => 0.5)          // vangen kan niet meer: wordt een klap op de kist
-  assert.ok(!r.gebeurd.some(g => g.wie === 'wild'), 'de verslagen wilde doet niets meer')
-  assert.ok(!r.gebeurd.some(g => g.vang))
-  gv = r.gv
-}
+r = V.speelBeurt(gv, { soort: 'vang' }, () => 0.5)          // vangen kan niet meer: telt als Slaan op de kist
+assert.ok(!r.gebeurd.some(g => g.wie === 'wild'), 'de verslagen wilde doet niets meer')
+assert.equal(r.gebeurd[0].kistActie, 'slaan')
+gv = r.gv
+for (const actie of ['gooien', 'trekken', 'trekken']) gv = V.speelBeurt(gv, { soort: 'kist', actie }, () => 0.5).gv
+assert.equal(gv.kist.leven, 55 - 11 - 20 - 7 - 7); assert.equal(gv.klaar, null)
+gv = V.speelBeurt(gv, { soort: 'openen' }, () => 0.5).gv
 assert.equal(gv.klaar, 'gewonnen'); assert.equal(gv.kist.open, true)
-// gevangen terwijl de kist er ligt; daarna zakt de kist weg (steeds mis): klaar = gevangen
+// gevangen terwijl de kist er ligt; daarna zakt de kist weg (je doet niets nuttigs): klaar = gevangen
 gv = V.nieuwGevecht({ soort: 'haan', level: 5 }, { soort: 'beer', level: 5 }, K.kistVechter('reis', 5))
 r = V.speelBeurt(gv, { soort: 'vang' }, () => 0.01)
 assert.equal(r.gv.wildKlaar, 'gevangen'); assert.equal(r.gv.klaar, null)
 gv = r.gv
-while (!gv.klaar) gv = V.speelBeurt(gv, { soort: 'aanval', id: 'vleugelslag', doel: 'kist' }, () => 0.99).gv
+while (!gv.klaar) gv = V.speelBeurt(gv, { soort: 'openen' }, () => 0.5).gv
 assert.equal(gv.klaar, 'gevangen'); assert.equal(gv.kist.weg, true); assert.equal(V.kistErvaring(gv), 0)
+// en kapot terwijl de wilde al gevangen is: ook klaar
+gv = r.gv
+while (!gv.klaar) gv = V.speelBeurt(gv, { soort: 'kist', actie: 'gooien' }, () => 0.99).gv
+assert.equal(gv.klaar, 'gevangen'); assert.equal(gv.kist.kapot, true)
 // vluchten: de kist is weg (geen aftellen meer)
 r = V.speelBeurt(naast(), { soort: 'vlucht' }, () => 0.5)
 assert.equal(r.gv.klaar, 'gevlucht'); assert.ok(!r.gebeurd.some(g => g.wie === 'kist'))
@@ -175,8 +213,8 @@ assert.equal(r.gv.klaar, 'gevlucht'); assert.ok(!r.gebeurd.some(g => g.wie === '
 gv = naast()
 for (let i = 0; i < K.KIST_BEURTEN; i++) gv = V.speelBeurt(gv, { soort: 'verdedig' }, () => 0.99).gv
 assert.equal(gv.kist.weg, true); assert.equal(gv.klaar, null)
-r = V.speelBeurt(gv, { soort: 'aanval', id: 'klauw', doel: 'kist' }, () => 0.5)
-assert.equal(r.gebeurd.find(g => g.wie === 'mijn').doel, undefined, 'kist weg: je slaat de wilde')
+r = V.speelBeurt(gv, { soort: 'kist', actie: 'slaan' }, () => 0.5)
+assert.ok(r.gebeurd.find(g => g.wie === 'mijn').aanval, 'kist weg: je slaat de wilde')
 // kans op een kist naast een wilde
 const r4 = zaad(9); n = 0
 for (let i = 0; i < 10000; i++) if (K.kistNaast(r4)) n++

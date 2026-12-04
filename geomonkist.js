@@ -1,4 +1,4 @@
-// geomonkist.js (v2, 4 dec 2026, Marcel) - de lootboxen (kisten) van Geomon: welke kist, hoe sterk, en wat erin zit.
+// geomonkist.js (v3, 4 dec 2026, Marcel) - de lootboxen (kisten) van Geomon: welke kist, hoe sterk, en wat erin zit.
 //
 // In gewone woorden:
 //   - Buiten kom je soms (ongeveer 1 op de 25 ontmoetingen, KIST_KANS) geen wilde geomon tegen maar een kist.
@@ -7,8 +7,10 @@
 //     (in de stad), de reiskist (op het platteland en bij het water) en de zorgkist (overal, af en toe).
 //   - Soms (1 op de 10, KIST_NAAST_KANS) ligt er een kist naast een wilde geomon, in hetzelfde gevecht. Je tikt op de kist
 //     of op de geomon om te kiezen wie je aanvalt (geomongevecht.js v7, gv.kist).
-//   - Een kist heeft een eigen levensbalk. Je slaat hem open met de aanvallen van je geomon (geomongevecht.js). Hij slaat
-//     niet terug, maar na KIST_BEURTEN beurten zakt hij weg in de grond: dan ben je hem kwijt.
+//   - Een kist heeft een eigen levensbalk. v3 (4 dec 2026, Marcel): je geomon gebruikt eigen acties: Slaan, Gooien, Schudden
+//     en Trekken (KIST_ACTIES in geomongevecht.js), elk met zijn eigen schade. Is de balk bijna leeg (het gele stuk, de
+//     laatste 20%), dan kun je hem openen. Helemaal leeg = kapot: dan krijg je niks. Hij slaat niet terug, maar na
+//     KIST_BEURTEN beurten zakt hij weg in de grond: dan ben je hem ook kwijt.
 //   - Is hij open, dan krijg je de buit: munten (speelgeld, nooit te koop), eten of zorgspullen, soms iets zeldzaams dat
 //     in geen enkele automaat zit, en heel soms een geomon-ei. Het ei broed je uit in je tas (geomon.js, broedUit).
 // Geen DOM, zodat het in Node te testen is (tests/ui/test-geomon-kist.mjs). rnd = een functie die 0 tot 1 geeft.
@@ -17,7 +19,8 @@ import { ITEMS, MAX_IN_TAS, verdien } from './geomon.js?v=10'
 
 export const KIST_KANS = 1 / 25          // Marcel: "zelden"
 export const KIST_NAAST_KANS = 1 / 10    // zoveel wilde geomon hebben een kist naast zich in het gevecht (4 dec 2026)
-export const KIST_BEURTEN = 6            // zoveel beurten heb je om hem open te krijgen
+export const KIST_BEURTEN = 8            // zoveel beurten heb je om hem open te krijgen
+export { KIST_ACTIES, OPEN_GRENS, openGrens, kanOpenen, kistSchade } from './geomongevecht.js?v=9'
 export const ZORG_KANS = 0.2             // overal kan ook een zorgkist liggen
 
 // leven/verdediging: hoe stevig (1 = gewoon); munten [van, tot]; items: waar hij uit kiest, en hoeveel;
@@ -54,10 +57,10 @@ export function kiesKist(gebied, rnd = Math.random) {
 }
 
 // De kist als "vechter" voor geomongevecht.js: hij heeft geen aanvallen (slaat niet terug) en telt af (over).
-// Op elk level kost hij ongeveer 3 tot 5 klappen (de roestige iets meer); missen kost dus tijd.
+// Op elk level even sterk (de roestige iets steviger, de zorgkist iets zwakker): het level telt alleen voor de buit.
 export function kistVechter(id, level = 1) {
   const k = KISTEN[id] || KISTEN.reis, L = Math.max(1, Math.min(50, Math.round(Number(level) || 1))) - 1
-  const max = Math.round(52 * k.leven)        // altijd ongeveer even veel klappen: de verdediging groeit mee met je aanval
+  const max = Math.round(50 * k.leven)
   return { soort: 'kist', kist: KISTEN[id] ? id : 'reis', level: L + 1, max, leven: max, aanval: 0,
     verdediging: Math.round((10 + 2 * L) * k.verdediging), snelheid: 0, zwak: false, trede: { aanval: 0, verdediging: 0 },
     genezen: 0, lading: 0, verdedigt: false, aanvallen: [], over: KIST_BEURTEN }

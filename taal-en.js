@@ -3206,4 +3206,22 @@ window.FIBRO_EN = {
   // Geomon: vlees (4 dec 2026)
   "Je krijgt een {naam}!": "You get a {naam}!",
   "Je tas zat vol: de {naam} bleef liggen.": "Your bag was full: the {naam} was left behind.",
+  // Geomon: kist-acties (4 dec 2026)
+  "Slaan": "Hit",
+  "Gooien": "Throw",
+  "Schudden": "Shake",
+  "Trekken": "Pull",
+  "Openen": "Open",
+  "Schade: {n}": "Damage: {n}",
+  "Hier kan de kist open": "Here the chest can be opened",
+  "De kist kan open! Tik op Openen, of waag nog een klap.": "The chest can be opened! Tap Open, or risk one more hit.",
+  "Maak de balk bijna leeg (het gele stuk) en tik dan op Openen. Helemaal leeg = kapot!": "Get the bar almost empty (the yellow part), then tap Open. Completely empty = broken!",
+  "{naam} slaat op de kist!": "{naam} hits the chest!",
+  "{naam} gooit de kist tegen de grond!": "{naam} throws the chest on the ground!",
+  "{naam} schudt de kist heen en weer.": "{naam} shakes the chest back and forth.",
+  "{naam} trekt aan het slot.": "{naam} pulls at the lock.",
+  "In het gele stuk: de kist kan open!": "In the yellow part: the chest can be opened!",
+  "De kist zit nog te vast. Maak de balk eerst bijna leeg.": "The chest is still stuck. Get the bar almost empty first.",
+  "{naam} maakt de kist open...": "{naam} opens the chest...",
+  "Te hard! De {naam} is kapot. Je krijgt niks.": "Too hard! The {naam} is broken. You get nothing.",
 }

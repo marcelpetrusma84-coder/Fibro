@@ -1,8 +1,10 @@
 # proef390 (4 dec 2026, Marcel): Geomon - kisten (lootboxen) en het geomon-ei (geomonkist.js, geomonwidget.js, geomongevecht.js).
 #  A. testknop 🧰: een roestige kist (Marcels plaatje), knoppen Openbreken en Laat liggen; Laat liggen sluit
-#  B. openbreken met een sterke beer: eigen levensbalk, ⏳ 6, geen Vangen; de kist gaat open (plaatje van de open kist): munten en een donut in je tas,
+#  B. openbreken met een beer: eigen levensbalk met het gele stuk, ⏳ 8, de vier acties (geen gewone aanvallen, geen Vangen);
+#     Openen pas in het gele stuk; de kist gaat open (plaatje van de open kist): munten en een donut in je tas,
 #     de beer heeft geen schade en krijgt ervaring
-#  C. steeds mis: de kist slaat niet terug maar telt af (⏳ 6, 5, ...) en zakt na 6 beurten weg; niets erbij
+#  C. te hard (3x gooien): de kist is kapot, je krijgt niks
+#  C2. alleen schudden (te langzaam): de kist telt af (⏳ 8, 7, ...) en zakt na 8 beurten weg; niets erbij
 #  D. lopen met de radar: een kist onderweg (zorgkist); in de testmodus alleen met fibro_geomon_kist = 'altijd'
 #  E. een geomon-ei in je tas: tik = uitbroeden, er komt een geomon bij in je verblijf
 #  F. in het Engels: Break open, Leave it; geen paginafouten
@@ -49,7 +51,8 @@ ST = "() => JSON.parse(localStorage.getItem('%s'))" % SLEUTEL
 TEKST = "() => (document.querySelector('.gmg-tekst') || document.querySelector('.gmo-tekst'))?.textContent || ''"
 UITSLAG = "() => document.querySelector('.gmo')?.dataset.uitslag || ''"
 OVER = "() => document.querySelector('.gmg-over')?.textContent || ''"
-KLAAR = "() => { const b = document.querySelector('.gmg-knop[data-aanval]'); return !!document.querySelector('.gmo')?.dataset.uitslag || (b && !b.disabled) }"
+KLAAR = "() => { const b = document.querySelector('.gmg-knop[data-aanval], .gmg-knop[data-kist-actie]'); return !!document.querySelector('.gmo')?.dataset.uitslag || (b && !b.disabled) }"
+OPEN_KAN = "() => !document.querySelector('.gmg-knop[data-knop=openen]').disabled"
 
 
 def kist(pg, toeval):
@@ -58,14 +61,16 @@ def kist(pg, toeval):
     return wacht(pg, "() => !!document.querySelector('.gmo[data-soort=kist]:not(.wacht) [data-knop=vecht]')", 4000)
 
 
-def breek_open(pg, aanval, max_beurten=12, klik=True):
+def doe(pg, acties, klik=True):
+    # acties: 'slaan', 'gooien', 'schudden', 'trekken' of 'openen'
     if klik: pg.click('.gmo [data-knop=vecht]')
     overs = []
-    for _ in range(max_beurten):
+    for a in acties:
         wacht(pg, KLAAR, 8000)
         if pg.evaluate(UITSLAG): break
         overs.append(pg.evaluate(OVER))
-        pg.click('.gmg-knop[data-aanval=%s]' % aanval)
+        if a == 'openen': pg.click('.gmg-knop[data-knop=openen]', force=True)   # hij knippert (geel) als hij kan
+        else: pg.click('.gmg-knop[data-kist-actie=%s]' % a)
     wacht(pg, UITSLAG, 8000)
     return pg.evaluate(UITSLAG), overs
 
@@ -79,7 +84,7 @@ with sync_playwright() as p:
     check(pg.evaluate("() => document.querySelector('.gmo').dataset.kist") == 'roestig', 'A: een roestige kist')
     check('kist-roestig-onderweg.webp' in pg.evaluate("() => document.querySelector('.gmo-mon.kist').getAttribute('src')"), 'A: met Marcels plaatje van voren (onderweg)')
     check('Roestige kist' in pg.evaluate("() => document.querySelector('.gmo-titel').textContent"), 'A: titel "Een Roestige kist!"')
-    check('6 beurten' in pg.evaluate(TEKST), 'A: uitleg: je hebt 6 beurten')
+    check('8 beurten' in pg.evaluate(TEKST), 'A: uitleg: je hebt 8 beurten')
     pg.click('.gmo [data-knop=laat]')
     check(wacht(pg, "() => !document.querySelector('.gmo')", 3000), 'A: Laat liggen sluit')
     pg.context.close()
@@ -90,11 +95,23 @@ with sync_playwright() as p:
     pg.click('.gmo [data-knop=vecht]')
     wacht(pg, KLAAR, 4000)
     check('kist-roestig-onderweg.webp' in pg.evaluate("() => document.querySelector('.gmg-wild.kist').getAttribute('src')"), 'B: ook in het gevecht van voren')
-    check(pg.evaluate(OVER) == '⏳ 6', 'B: ⏳ 6 beurten (%s)' % pg.evaluate(OVER))
+    check(pg.evaluate(OVER) == '⏳ 8', 'B: ⏳ 8 beurten (%s)' % pg.evaluate(OVER))
+    acties = pg.evaluate("() => [...document.querySelectorAll('.gmg-knop[data-kist-actie]')].map(b => b.textContent)")
+    check(acties == ['👊 Slaan9–13', '🤾 Gooien14–26', '💫 Schudden2–5', '🪢 Trekken7'], 'B: vier acties met hun schade (%s)' % acties)
+    check(not pg.evaluate("() => !!document.querySelector('.gmg-knop[data-aanval]')"), 'B: geen gewone aanvallen tegen een kist')
+    check(not pg.evaluate(OPEN_KAN), 'B: Openen kan nog niet')
+    check(pg.evaluate("() => !!document.querySelector('.gmg-balk.wild .gmk-zone')"), 'B: het gele stuk op de balk')
     check(pg.evaluate("() => !!document.querySelector('.gmg-balk.wild .gmg-getal')"), 'B: de kist heeft een eigen levensbalk')
     check(not pg.evaluate("() => !!document.querySelector('.gmg-knop[data-knop=vang]')"), 'B: een kist vang je niet (geen Vangen)')
     check(pg.evaluate("() => document.querySelector('.gmg-knop[data-knop=vlucht]').textContent").endswith('Laat liggen'), 'B: Laat liggen in plaats van Vluchten')
-    uitslag, _ = breek_open(pg, 'klauw', klik=False)
+    doe(pg, ['gooien', 'slaan', 'trekken'], klik=False)          # 55 -> 35 -> 24 -> 17
+    wacht(pg, KLAAR, 8000)
+    check(not pg.evaluate(OPEN_KAN) and pg.evaluate("() => document.querySelector('.gmg-balk.wild .gmg-getal').textContent") == '17 / 55', 'B: 17 over: nog niet geel')
+    doe(pg, ['trekken'], klik=False)                             # -> 10: geel
+    wacht(pg, KLAAR, 8000)
+    check(pg.evaluate(OPEN_KAN), 'B: 10 over (geel): nu kan Openen')
+    check('kan open' in pg.evaluate(TEKST), 'B: uitleg: de kist kan open')
+    uitslag, _ = doe(pg, ['openen'], klik=False)
     check(uitslag == 'open', 'B: de kist is open (%s)' % uitslag)
     check(wacht(pg, "() => (document.querySelector('.gmg-wild.kist')?.getAttribute('src') || '').includes('kist-roestig-onderweg-open.webp')", 3000),
           'B: nu het plaatje van de open kist (van voren)')
@@ -109,15 +126,26 @@ with sync_playwright() as p:
     check(wacht(pg, "() => !document.querySelector('.gmo')", 3000), 'B: Mooi! sluit')
     pg.context.close()
 
-    # ── C ── steeds mis: de kist zakt weg
+    # ── C ── te hard: kapot
     pg = open_home(b, 'C', stand(mon('h1', 'haan', 3)))
-    kist(pg, 0.99)          # 0,99: geen zorgkist, een reiskist; elke aanval mist
-    uitslag, overs = breek_open(pg, 'vleugelslag')
-    check(uitslag == 'weg', 'C: de kist is weggezakt (%s)' % uitslag)
-    check(overs == ['⏳ 6', '⏳ 5', '⏳ 4', '⏳ 3', '⏳ 2', '⏳ 1'], 'C: telt af van 6 tot 1 (%s)' % overs)
+    kist(pg, 0.5)
+    uitslag, _ = doe(pg, ['gooien', 'gooien', 'gooien'])        # 55 -> 35 -> 15 -> kapot
+    check(uitslag == 'kapot', 'C: te hard gegooid: de kist is kapot (%s)' % uitslag)
+    check('kapot' in pg.evaluate(TEKST) and 'niks' in pg.evaluate(TEKST), 'C: melding: kapot, je krijgt niks')
     st = pg.evaluate(ST)
-    check(st['munten'] == 0 and st['tas'] == {} and st['geomon'][0]['leven'] == 100, 'C: niets erbij, en geen schade')
-    check('weggezakt' in pg.evaluate(TEKST), 'C: melding: weggezakt')
+    check(st['munten'] == 0 and st['tas'] == {} and st['geomon'][0]['xp'] == 0, 'C: niets erbij, geen ervaring')
+    check(pg.evaluate("() => document.querySelector('.gmg-wild.kist').classList.contains('kapot')"), 'C: de kist valt uit elkaar')
+    pg.context.close()
+
+    # ── C2 ── te lang wachten: de kist zakt weg
+    pg = open_home(b, 'C2', stand(mon('h1', 'haan', 3)))
+    kist(pg, 0.99)          # 0,99: geen zorgkist, een reiskist
+    uitslag, overs = doe(pg, ['schudden'] * 10)                   # steeds een beetje schudden: te langzaam
+    check(uitslag == 'weg', 'C2: de kist is weggezakt (%s)' % uitslag)
+    check(overs == ['⏳ %d' % n for n in range(8, 0, -1)], 'C2: telt af van 8 tot 1 (%s)' % overs)
+    st = pg.evaluate(ST)
+    check(st['munten'] == 0 and st['tas'] == {} and st['geomon'][0]['leven'] == 100, 'C2: niets erbij, en geen schade')
+    check('weggezakt' in pg.evaluate(TEKST), 'C2: melding: weggezakt')
     pg.context.close()
 
     # ── D ── lopen met de radar

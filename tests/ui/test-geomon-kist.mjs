@@ -3,6 +3,7 @@
 //   - een kist slaat niet terug, telt af en zakt weg; leven op = open; niet te vangen; verzwakken helpt
 //   - de buit: munten, spullen, zeldzaam, ei; past in de tas (vol = blijft liggen)
 //   - een ei uitbroeden geeft een geomon; zeldzame spullen zitten in geen enkele automaat
+//   - v7: een kist naast een wilde geomon: kiezen wie je aanvalt, verder tegen de kist als de wilde op is
 //   - een kist is te doen: op elk level krijg je hem meestal open in 6 beurten (alleen veel missen = weg)
 import assert from 'node:assert/strict'
 
@@ -120,5 +121,63 @@ assert.equal(u.st.actief, u.st.geomon[0].id)
 const vrij = G.zetVrij({ ...G.kiesEerste(G.legeStand(), 'kikker', 1000), tas: { wonderdrank: 1 } }, true, 1000)
 const metLaag = { ...vrij, geomon: vrij.geomon.map(g => ({ ...g, leven: 10 })) }
 assert.equal(G.gebruik(metLaag, 'wonderdrank', 1000).st.geomon[0].leven, 100)
+
+// ---- v7: een kist NAAST een wilde geomon ----
+const naast = (rnd = () => 0.5) => V.nieuwGevecht({ soort: 'beer', level: 10 }, { soort: 'haan', level: 10 }, K.kistVechter('reis', 10))
+gv = naast()
+assert.ok(V.kistActief(gv) && V.wildActief(gv))
+assert.equal(V.nieuwGevecht({ soort: 'beer', level: 1 }, { soort: 'haan', level: 1 }).kist, undefined, 'zonder kist: zoals altijd')
+// de kist aanvallen: de wilde slaat jou, de kist telt af
+r = V.speelBeurt(gv, { soort: 'aanval', id: 'klauw', doel: 'kist' }, () => 0.5)
+const opKist = r.gebeurd.find(g => g.wie === 'mijn')
+assert.equal(opKist.doel, 'kist'); assert.ok(opKist.schade > 0)
+assert.equal(r.gv.kist.leven, gv.kist.max - opKist.schade); assert.equal(r.gv.wild.leven, r.gv.wild.max, 'de wilde is niet geraakt')
+assert.ok(r.gebeurd.some(g => g.wie === 'wild' && g.aanval), 'de wilde valt jou aan'); assert.ok(r.gv.mijn.leven < r.gv.mijn.max)
+assert.deepEqual(r.gebeurd.at(-1), { wie: 'kist', over: K.KIST_BEURTEN - 1 })
+assert.equal(gv.kist.leven, gv.kist.max, 'het oude gevecht blijft zoals het was')
+// de wilde aanvallen (zonder doel): de kist telt toch af
+r = V.speelBeurt(gv, { soort: 'aanval', id: 'klauw' }, () => 0.5)
+assert.ok(r.gv.wild.leven < r.gv.wild.max); assert.equal(r.gv.kist.leven, r.gv.kist.max); assert.equal(r.gv.kist.over, K.KIST_BEURTEN - 1)
+// de kist open: buit-moment, daarna gewoon verder tegen de wilde (niet meer aftellen)
+gv = V.nieuwGevecht({ soort: 'beer', level: 30 }, { soort: 'haan', level: 30 }, K.kistVechter('natuur', 1))
+r = V.speelBeurt(gv, { soort: 'aanval', id: 'klauw', doel: 'kist' }, () => 0.5)
+assert.equal(r.gv.kist.open, true); assert.ok(r.gebeurd.some(g => g.wie === 'kist' && g.open)); assert.equal(r.gv.klaar, null)
+assert.equal(V.kistErvaring(r.gv), 8); assert.equal(V.kistActief(r.gv), false)
+const verder = V.speelBeurt(r.gv, { soort: 'aanval', id: 'klauw', doel: 'kist' }, () => 0.5)
+assert.ok(verder.gv.wild.leven < verder.gv.wild.max, 'kist open: je slaat weer de wilde')
+assert.ok(!verder.gebeurd.some(g => g.wie === 'kist'))
+// de wilde verslagen terwijl de kist er nog ligt: door tegen de kist alleen, daarna pas klaar
+gv = V.nieuwGevecht({ soort: 'beer', level: 30 }, { soort: 'haan', level: 1 }, K.kistVechter('roestig', 30))
+r = V.speelBeurt(gv, { soort: 'aanval', id: 'klauw' }, () => 0.5)
+assert.equal(r.gv.wild.leven, 0); assert.equal(r.gv.klaar, null); assert.equal(r.gv.wildKlaar, 'gewonnen'); assert.equal(V.wildActief(r.gv), false)
+gv = r.gv
+let rondes = 0
+while (!gv.klaar && rondes++ < 10) {
+  r = V.speelBeurt(gv, { soort: 'vang' }, () => 0.5)          // vangen kan niet meer: wordt een klap op de kist
+  assert.ok(!r.gebeurd.some(g => g.wie === 'wild'), 'de verslagen wilde doet niets meer')
+  assert.ok(!r.gebeurd.some(g => g.vang))
+  gv = r.gv
+}
+assert.equal(gv.klaar, 'gewonnen'); assert.equal(gv.kist.open, true)
+// gevangen terwijl de kist er ligt; daarna zakt de kist weg (steeds mis): klaar = gevangen
+gv = V.nieuwGevecht({ soort: 'haan', level: 5 }, { soort: 'beer', level: 5 }, K.kistVechter('reis', 5))
+r = V.speelBeurt(gv, { soort: 'vang' }, () => 0.01)
+assert.equal(r.gv.wildKlaar, 'gevangen'); assert.equal(r.gv.klaar, null)
+gv = r.gv
+while (!gv.klaar) gv = V.speelBeurt(gv, { soort: 'aanval', id: 'vleugelslag', doel: 'kist' }, () => 0.99).gv
+assert.equal(gv.klaar, 'gevangen'); assert.equal(gv.kist.weg, true); assert.equal(V.kistErvaring(gv), 0)
+// vluchten: de kist is weg (geen aftellen meer)
+r = V.speelBeurt(naast(), { soort: 'vlucht' }, () => 0.5)
+assert.equal(r.gv.klaar, 'gevlucht'); assert.ok(!r.gebeurd.some(g => g.wie === 'kist'))
+// de kist zakt weg terwijl de wilde er nog is: het gevecht gaat door
+gv = naast()
+for (let i = 0; i < K.KIST_BEURTEN; i++) gv = V.speelBeurt(gv, { soort: 'verdedig' }, () => 0.99).gv
+assert.equal(gv.kist.weg, true); assert.equal(gv.klaar, null)
+r = V.speelBeurt(gv, { soort: 'aanval', id: 'klauw', doel: 'kist' }, () => 0.5)
+assert.equal(r.gebeurd.find(g => g.wie === 'mijn').doel, undefined, 'kist weg: je slaat de wilde')
+// kans op een kist naast een wilde
+const r4 = zaad(9); n = 0
+for (let i = 0; i < 10000; i++) if (K.kistNaast(r4)) n++
+assert.ok(n > 850 && n < 1150, 'ongeveer 1 op 10: ' + n)
 
 console.log('test-geomon-kist: alles goed')

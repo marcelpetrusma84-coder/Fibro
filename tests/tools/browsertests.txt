@@ -132,3 +132,4 @@ proef387 | 12 | Muziekspeler met skins: Cassette en Platenspeler, ▶ laadt Funk
 proef388 | 12 | Stekky Studio: 🎨 Skin maken (vakken aanwijzen met muis en vinger, nakijken, skinbestand) (proef388)
 proef389 | 6 | Nieuwe herstelcode in ☰ > Accountinstellingen: code met de sleutel op dit toestel, kluis, past-niet en geen sleutel, Engels (proef389)
 proef390 | 25 | Geomon: kisten (lootboxen): testknop, openbreken met buit en open plaatje, wegzakken na 6 beurten, kist onderweg, ei uitbroeden, Engels (proef390)
+proef391 | 30 | Geomon: kist naast een wilde geomon, tikken om te kiezen wie je aanvalt, gevecht op het hele scherm (proef391)

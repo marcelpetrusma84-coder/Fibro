@@ -4,6 +4,8 @@
 //   - Buiten kom je soms (ongeveer 1 op de 25 ontmoetingen, KIST_KANS) geen wilde geomon tegen maar een kist.
 //   - Er zijn vier kisten (Marcels plaatjes: dicht assets/geomon/kist-<id>.webp, open kist-<id>-open.webp): de natuurkist (in het bos), de roestige kist
 //     (in de stad), de reiskist (op het platteland en bij het water) en de zorgkist (overal, af en toe).
+//   - Soms (1 op de 10, KIST_NAAST_KANS) ligt er een kist naast een wilde geomon, in hetzelfde gevecht. Je tikt op de kist
+//     of op de geomon om te kiezen wie je aanvalt (geomongevecht.js v7, gv.kist).
 //   - Een kist heeft een eigen levensbalk. Je slaat hem open met de aanvallen van je geomon (geomongevecht.js). Hij slaat
 //     niet terug, maar na KIST_BEURTEN beurten zakt hij weg in de grond: dan ben je hem kwijt.
 //   - Is hij open, dan krijg je de buit: munten (speelgeld, nooit te koop), eten of zorgspullen, soms iets zeldzaams dat
@@ -13,6 +15,7 @@
 import { ITEMS, MAX_IN_TAS, verdien } from './geomon.js?v=9'
 
 export const KIST_KANS = 1 / 25          // Marcel: "zelden"
+export const KIST_NAAST_KANS = 1 / 10    // zoveel wilde geomon hebben een kist naast zich in het gevecht (4 dec 2026)
 export const KIST_BEURTEN = 6            // zoveel beurten heb je om hem open te krijgen
 export const ZORG_KANS = 0.2             // overal kan ook een zorgkist liggen
 
@@ -33,8 +36,9 @@ export const ZELDZAAM = Object.keys(ITEMS).filter(id => ITEMS[id].zeldzaam)
 export const plaatje = (id, open = false) => './assets/geomon/kist-' + (KISTEN[id] ? id : 'reis') + (open ? '-open' : '') + '.webp?v=1'
 const kies = (lijst, rnd) => lijst[Math.min(lijst.length - 1, Math.floor(rnd() * lijst.length))]
 
-// Wordt deze ontmoeting een kist?
+// Wordt deze ontmoeting een kist? En ligt er een kist naast deze wilde geomon?
 export const isKist = (rnd = Math.random) => rnd() < KIST_KANS
+export const kistNaast = (rnd = Math.random) => rnd() < KIST_NAAST_KANS
 
 // Welke kist ligt er in dit gebied?
 export function kiesKist(gebied, rnd = Math.random) {

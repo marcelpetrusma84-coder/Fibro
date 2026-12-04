@@ -1,4 +1,4 @@
-// geomonwereld.js (v1, 2 dec 2026, Marcel) - de kaart van Geomon in tegels: alleen ophalen wat je nodig hebt.
+// geomonwereld.js (v2, 4 dec 2026, Marcel) - de kaart van Geomon in tegels: alleen ophalen wat je nodig hebt.
 //
 // In gewone woorden: de kaart van de Benelux is in stukken (tegels) van ongeveer 20 bij 20 km geknipt
 // (assets/geomon/kaart/, gemaakt door tests/gen/geomon_gebieden.py uit OpenStreetMap). Per tegel is er een kaartje met de
@@ -21,6 +21,13 @@
 //                                 weg, spoor, groot water, industrie, kazerne of vliegveld (de lijst "onveilig" in de
 //                                 .json van de tegel), en ook als de tegel er nog niet is. Een oude tegel zonder die lijst: true.
 //   w.geladen()                   welke tegels er in het geheugen zitten (voor tests)
+//   v2 (4 dec 2026): wegen en paden voor de radar (geomonradarscherm.js). Per tegel zijn er wegtegels van ~5 x 5 km
+//   (kaart/wegen/<rij>_<kolom>_<a>_<b>.bin.gz, met de code van de tegel als derde in index.json). Alleen de wegtegels
+//   binnen 'straal' worden opgehaald, net zo zuinig als de gewone tegels (kast, één keer).
+//   w.bijWegen(lat, lon, straal)  zorg dat de wegen hier geladen worden (Promise)
+//   w.wegen(lat, lon, straal)     de lijntjes in de buurt: [{ soort: 1 drukke weg | 2 straat | 3 pad | 4 spoor,
+//                                 punten: [lat, lon, lat, lon, ...] }]
+//   w.plekkenBij(lat, lon, straal) alle plekken met een automaat in de buurt: [{ soort, afstand, lat, lon, sleutel }]
 // Gegevens: © OpenStreetMap-bijdragers (ODbL).
 import { leesKaart, gebiedOp } from './geomongebied.js?v=3'
 import { leesWinkels, dichtbij, dichtbijKerkhof } from './geomonwinkels.js?v=5'
@@ -53,6 +60,48 @@ export function tegelsBij(index, lat, lon, rand = RAND) {
   return uit
 }
 
+// ---- wegen (v2) ----
+export const WEG = { GROOT: 1, STRAAT: 2, PAD: 3, SPOOR: 4 }
+// Welke wegtegels (namen 'rij_kolom_a_b') raken een rondje van 'straal' meter om dit punt?
+export function wegtegelsBij(index, lat, lon, straal = 200) {
+  const n = Math.max(1, Math.round(index.tegel / (index.wegtegel || index.tegel)))
+  const wlat = (index.wegtegel || index.tegel) * index.dlat, wlon = (index.wegtegel || index.tegel) * index.dlon
+  const dLat = straal / 111320, dLon = straal / (111320 * Math.cos(lat * Math.PI / 180))
+  const i0 = Math.floor((lat - dLat - index.zuid) / wlat), i1 = Math.floor((lat + dLat - index.zuid) / wlat)
+  const j0 = Math.floor((lon - dLon - index.west) / wlon), j1 = Math.floor((lon + dLon - index.west) / wlon)
+  const uit = []
+  for (let i = i0; i <= i1; i++) for (let j = j0; j <= j1; j++) {
+    const ti = Math.floor(i / n), tj = Math.floor(j / n)
+    uit.push({ naam: ti + '_' + tj + '_' + (i - ti * n) + '_' + (j - tj * n), tegel: ti + '_' + tj })
+  }
+  return uit
+}
+// Een uitgepakte wegtegel lezen (zie wegen_bytes in tests/gen/geomon_gebieden.py)
+export function leesWegen(bytes) {
+  const b = bytes instanceof Uint8Array ? bytes : new Uint8Array(bytes)
+  if (b.length < 12 || String.fromCharCode(b[0], b[1], b[2], b[3]) !== 'GMW1') throw new Error('Geen wegtegel')
+  const dv = new DataView(b.buffer, b.byteOffset, b.byteLength)
+  const z0 = dv.getInt32(4, true), w0 = dv.getInt32(8, true)
+  let i = 12
+  const vi = () => { let n = 0, s = 1, x; do { x = b[i++]; n += (x & 0x7f) * s; s *= 128 } while (x & 0x80 && i < b.length); return n }
+  const zz = n => (n % 2 ? -(n + 1) / 2 : n / 2)
+  const lijnen = []
+  while (i < b.length) {
+    const soort = b[i++], n = vi()
+    if (!n || n > 100000) break
+    const punten = new Float64Array(n * 2)
+    let la = z0, lo = w0, mnA = Infinity, mxA = -Infinity, mnO = Infinity, mxO = -Infinity
+    for (let k = 0; k < n; k++) {
+      la += zz(vi()); lo += zz(vi())
+      const a = la / 1e5, o = lo / 1e5
+      punten[2 * k] = a; punten[2 * k + 1] = o
+      if (a < mnA) mnA = a; if (a > mxA) mxA = a; if (o < mnO) mnO = o; if (o > mxO) mxO = o
+    }
+    lijnen.push({ soort, punten, vak: [mnA, mnO, mxA, mxO] })
+  }
+  return lijnen
+}
+
 // De lijst [begin, lengte, begin, lengte, ...] als masker (1 = onveilig vakje)
 export function onveiligMasker(lijst, n) {
   const m = new Uint8Array(n)
@@ -61,6 +110,11 @@ export function onveiligMasker(lijst, n) {
     if (Number.isFinite(b) && Number.isFinite(l) && l > 0) m.fill(1, b, Math.min(n, b + l))
   }
   return m
+}
+
+function afstandM(a1, o1, a2, o2) {
+  const r = Math.PI / 180, x = (o2 - o1) * r * Math.cos((a1 + a2) / 2 * r), y = (a2 - a1) * r
+  return Math.sqrt(x * x + y * y) * 6371000
 }
 
 async function gunzip(buf) {
@@ -82,6 +136,8 @@ export function maakWereld({
   const kastP = Promise.resolve(kast)
   const tegels = new Map()       // naam -> { kaart, winkels }
   const bezig = new Map()        // naam -> Promise
+  const wegtegels = new Map()    // v2: naam -> lijntjes (of [] als er daar geen zijn)
+  const wbezig = new Map()
   let index = null, indexP = null
 
   // Een bestand uit de kast, of van internet (en dan in de kast; oudere versies van hetzelfde bestand eruit).
@@ -148,6 +204,20 @@ export function maakWereld({
     return p
   }
 
+  function laadWegtegel({ naam, tegel }) {
+    if (wegtegels.has(naam)) return Promise.resolve(wegtegels.get(naam))
+    if (wbezig.has(naam)) return wbezig.get(naam)
+    const code = index?.tegels?.[tegel]?.[2]
+    if (!code) { wegtegels.set(naam, []); return Promise.resolve([]) }      // (nog) geen wegen in deze tegel
+    const p = haal('wegen/' + naam + '.bin.gz', code, 'bin')
+      .then(async bin => leesWegen(await uitpakken(bin)))
+      .catch(() => [])                                  // geen bestand = geen wegen in dit stukje
+      .then(l => { wegtegels.set(naam, l); return l })
+      .finally(() => wbezig.delete(naam))
+    wbezig.set(naam, p)
+    return p
+  }
+
   const eigen = (lat, lon) => (index ? tegels.get(tegelVan(index, lat, lon)) : null)
   const geladenTegels = () => [...tegels.values()]
 
@@ -189,5 +259,39 @@ export function maakWereld({
       return beste
     },
     geladen: () => [...tegels.keys()].sort(),
+    async bijWegen(lat, lon, straal = 200) {
+      if (!Number.isFinite(lat) || !Number.isFinite(lon)) return
+      const i = await zorgIndex(); if (!i) return
+      await Promise.all(wegtegelsBij(i, lat, lon, straal).map(laadWegtegel))
+    },
+    wegen(lat, lon, straal = 200) {
+      if (!index || !Number.isFinite(lat) || !Number.isFinite(lon)) return []
+      const dLat = straal / 111320, dLon = straal / (111320 * Math.cos(lat * Math.PI / 180))
+      const uit = [], gezien = new Set()
+      for (const { naam } of wegtegelsBij(index, lat, lon, straal)) {
+        for (const l of wegtegels.get(naam) || []) {
+          const [a0, o0, a1, o1] = l.vak
+          if (a1 < lat - dLat || a0 > lat + dLat || o1 < lon - dLon || o0 > lon + dLon || gezien.has(l)) continue
+          gezien.add(l); uit.push(l)
+        }
+      }
+      return uit
+    },
+    plekkenBij(lat, lon, straal = 150) {
+      const uit = []
+      if (!Number.isFinite(lat) || !Number.isFinite(lon)) return uit
+      const dLat = straal / 111000, dLon = straal / (111000 * Math.cos(lat * Math.PI / 180))
+      for (const t of geladenTegels()) {
+        for (const [soort, lijst] of Object.entries(t.winkels || {})) {
+          if (soort === 'kerkhof') continue
+          for (const [a, b] of lijst) {
+            if (Math.abs(a - lat) > dLat || Math.abs(b - lon) > dLon) continue
+            const m = afstandM(lat, lon, a, b)
+            if (m <= straal) uit.push({ soort, afstand: Math.round(m), lat: a, lon: b, sleutel: soort + ':' + a.toFixed(5) + ',' + b.toFixed(5) })
+          }
+        }
+      }
+      return uit.sort((x, y) => x.afstand - y.afstand)
+    },
   }
 }

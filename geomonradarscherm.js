@@ -1,0 +1,319 @@
+// geomonradarscherm.js (v1, 4 dec 2026, Marcel) - het radarscherm van Geomon: een kleine spelwereld rond jou.
+//
+// In gewone woorden: een rond scherm met jou in het midden (noord is boven). De wereld wordt getekend uit de kaarttegels
+// (geomonwereld.js): gras, bos met bomen, water met golfjes, stad met huisjes, en de wegen en paden (drukke wegen met een
+// rode rand: gevaar). Er is geen echte kaart: alles is getekend, net een spelwereld. Dezelfde plek ziet er altijd hetzelfde
+// uit (de bomen en huisjes staan vast op de wereld, niet op het scherm).
+// Daaroverheen: ringen op 50 en 100 m, een draaiende zwaai, en Marcels markers voor de signalen (geomonsignalen.js):
+// pootafdruk (geomon; grijs = zwak signaal), kist, nest (ei) en automaat. Tik op een marker: onderin zie je de hint, hoe
+// ver en welke kant, en een balk van koud naar warm. Met Volgen piept en trilt de radar steeds sneller als je dichterbij
+// komt (dat doet geomonwidget.js).
+//
+//   const r = openRadarScherm({ tt, wereld, opSluit, opVolgen })
+//   r.werkBij({ pos, gebied, signalen, automaten, gevolgd })   na elke nieuwe plek
+//   r.sluit()
+// Gegevens: © OpenStreetMap-bijdragers (ODbL).
+
+import { afstandTot, richtingTot, windstreek, warmte, hint, MAX, ZWAK_MAX } from './geomonsignalen.js?v=1'
+
+export const BEREIK = 125                      // meter van het midden tot de rand van het scherm
+const MARKER = { geomon: 'geomon', kist: 'kist', nest: 'nest', automaat: 'automaat' }
+export const markerAdres = soort => './assets/geomon/marker-' + (MARKER[soort] || 'geomon') + '.webp?v=1'
+
+const KLEUR = {
+  platteland: '#8fc45a', bos: '#4f8f3a', water: '#3f8fd0', stad: '#cbbfa9', onbekend: '#2b2240',
+}
+const WEGSTIJL = {                              // [breedte rand m, breedte m, rand, vulling]
+  3: [4.2, 2.8, '#9a7a4a', '#d8b679'],        // pad: zand
+  2: [9, 7, '#8f8a80', '#e4ded2'],            // straat
+  4: [6, 3, '#5d5a55', '#9d9890'],            // spoor
+  1: [17, 12, '#e24b4acc', '#4a4e57'],        // drukke weg: donker asfalt met een rode rand (gevaar)
+}
+
+let stijlGezet = false
+function stijl() {
+  if (stijlGezet || typeof document === 'undefined') return
+  stijlGezet = true
+  const s = document.createElement('style')
+  s.textContent = `
+.gmr{position:fixed;inset:0;z-index:2147483000;background:#140a24;color:#f3e8ff;display:flex;flex-direction:column;align-items:center;
+  font-family:inherit;padding:max(10px,env(safe-area-inset-top)) 12px max(12px,env(safe-area-inset-bottom));box-sizing:border-box;overflow-y:auto}
+.gmr *{box-sizing:border-box}
+.gmr-kop{width:100%;max-width:480px;display:flex;align-items:center;gap:10px;padding:10px 12px;border-radius:16px;
+  background:#22153a;box-shadow:inset 0 0 0 1.5px #b88a3d}
+.gmr-titel{flex:1;font-weight:800;font-size:19px;color:#f5d38a;text-align:center}
+.gmr-bereik{font-size:13px;font-weight:700;padding:5px 10px;border-radius:12px;background:#1a0f2e;box-shadow:inset 0 0 0 1px #c084fc55}
+.gmr-dicht{width:40px;height:40px;border-radius:50%;border:0;background:#1a0f2e;color:#f5d38a;font-size:20px;cursor:pointer;box-shadow:inset 0 0 0 1.5px #b88a3d}
+.gmr-status{margin:8px 0 10px;font-size:13px;padding:6px 12px;border-radius:12px;background:#1d1131;color:#d8c4f5;display:flex;gap:8px;align-items:center}
+.gmr-status b{color:#86efac;font-weight:700}
+.gmr-rond{position:relative;width:min(92vw,440px,calc(100dvh - 330px));min-width:240px;aspect-ratio:1;border-radius:50%;
+  box-shadow:0 0 0 5px #b88a3d,0 0 0 8px #3b2a12,0 10px 40px #000a;overflow:hidden;background:#2b2240;flex:none;touch-action:manipulation}
+.gmr-rond canvas{position:absolute;inset:0;width:100%;height:100%;display:block}
+.gmr-zwaai{position:absolute;inset:0;border-radius:50%;pointer-events:none;
+  background:conic-gradient(from 0deg,#7dd3fc00 0deg,#7dd3fc00 300deg,#7dd3fc33 352deg,#e0f2fe66 360deg);animation:gmr-draai 4s linear infinite}
+@keyframes gmr-draai{to{transform:rotate(360deg)}}
+.gmr-ik{position:absolute;left:50%;top:50%;width:18px;height:18px;margin:-9px 0 0 -9px;border-radius:50%;background:#8b3fd1;
+  box-shadow:0 0 0 3px #fff,0 0 0 6px #8b3fd166;pointer-events:none}
+.gmr-ik::after{content:"";position:absolute;inset:-14px;border-radius:50%;border:2px solid #c084fc;animation:gmr-puls 2s ease-out infinite}
+@keyframes gmr-puls{from{transform:scale(.4);opacity:1}to{transform:scale(1.6);opacity:0}}
+.gmr-n{position:absolute;left:50%;top:6px;transform:translateX(-50%);font-weight:800;font-size:13px;color:#f5d38a;text-shadow:0 1px 3px #000;pointer-events:none}
+.gmr-ring{position:absolute;font-size:11px;font-weight:700;color:#e0f2fe;text-shadow:0 1px 2px #000c;pointer-events:none;transform:translate(-50%,-100%)}
+.gmr-marker{position:absolute;width:15%;max-width:62px;aspect-ratio:160/183;transform:translate(-50%,-92%);border:0;padding:0;background:none;cursor:pointer;
+  -webkit-tap-highlight-color:transparent;filter:drop-shadow(0 3px 4px #000a);transition:transform .2s}
+.gmr-marker img{width:100%;height:100%;object-fit:contain;display:block;pointer-events:none}
+.gmr-marker.zwak img{filter:grayscale(1) brightness(1.2);animation:gmr-knipper 1.6s ease-in-out infinite}
+.gmr-marker.rand{opacity:.75}
+.gmr-marker.gekozen{transform:translate(-50%,-92%) scale(1.25);z-index:2}
+.gmr-marker.gekozen::after{content:attr(data-label);position:absolute;left:50%;bottom:104%;transform:translateX(-50%);white-space:nowrap;
+  font-size:11px;font-weight:800;padding:3px 8px;border-radius:10px;background:#14532d;color:#dcfce7;box-shadow:0 0 0 1.5px #4ade80}
+.gmr-marker.gekozen.onder::after{bottom:auto;top:104%}
+.gmr-marker.automaat{width:12%}
+@keyframes gmr-knipper{50%{opacity:.45}}
+.gmr-legenda{display:flex;flex-wrap:wrap;justify-content:center;gap:6px 12px;margin:14px 0 8px;font-size:12px;color:#d8c4f5;
+  padding:6px 12px;border-radius:14px;background:#1d1131}
+.gmr-legenda i{display:inline-block;width:10px;height:10px;border-radius:50%;margin-right:4px;vertical-align:-1px}
+.gmr-legenda i.lijn{width:14px;height:3px;border-radius:2px;vertical-align:2px}
+.gmr-paneel{width:100%;max-width:480px;padding:12px 14px;border-radius:16px;background:#22153a;box-shadow:inset 0 0 0 1.5px #b88a3d}
+.gmr-rij{display:flex;justify-content:space-between;align-items:baseline;gap:10px}
+.gmr-p-titel{font-weight:800;font-size:16px}
+.gmr-afstand{font-weight:800;font-size:26px;color:#fbbf24}
+.gmr-hint{color:#f5d38a;font-size:14px;margin:2px 0 10px}
+.gmr-richting{font-size:13px;color:#d8c4f5}
+.gmr-onder{display:flex;gap:12px;align-items:center}
+.gmr-volg{min-height:48px;padding:0 18px;border:0;border-radius:14px;background:#8b3fd1;color:#fff;font:inherit;font-weight:800;font-size:16px;cursor:pointer}
+.gmr-volg[aria-pressed=true]{background:#16a34a}
+.gmr-volg:disabled{opacity:.45}
+.gmr-warm{flex:1;font-size:12px;color:#d8c4f5}
+.gmr-warm-rij{display:flex;justify-content:space-between}
+.gmr-balk{position:relative;height:10px;border-radius:6px;background:linear-gradient(90deg,#38bdf8,#4ade80,#facc15,#f97316);margin:3px 0}
+.gmr-balk b{position:absolute;top:-4px;width:6px;height:18px;margin-left:-3px;border-radius:3px;background:#fff;box-shadow:0 0 8px #fff}
+.gmr-leeg{color:#d8c4f5;font-size:14px;text-align:center;padding:6px 0}
+.gmr-bron{font-size:10px;color:#a78bca;margin-top:8px}
+`
+  document.head.append(s)
+}
+
+// Een vast "toeval" per plek in de wereld: dezelfde boom staat altijd op dezelfde plek
+const hash = (i, j, k = 0) => { const x = Math.sin(i * 127.1 + j * 311.7 + k * 74.7) * 43758.5453; return x - Math.floor(x) }
+
+// De wereld tekenen op een canvas (vierkant, n x n pixels), met pos in het midden en noord boven.
+export function tekenWereld(ctx, n, pos, wereld) {
+  const mpp = (2 * BEREIK) / n                                  // meter per pixel
+  const mLat = 111320, mLon = 111320 * Math.cos(pos.lat * Math.PI / 180)
+  const naarX = lon => n / 2 + (lon - pos.lon) * mLon / mpp
+  const naarY = lat => n / 2 - (lat - pos.lat) * mLat / mpp
+  const px = m => m / mpp
+  ctx.clearRect(0, 0, n, n)
+  // 1. de gebieden: een raster van 20 m, als zachte vlekken
+  const STAP = 20, vakken = []
+  const iMid = Math.round(pos.lat * mLat / STAP), jMid = Math.round(pos.lon * mLon / STAP)
+  const r = Math.ceil(BEREIK * 1.15 / STAP)
+  const laag = document.createElement('canvas'); laag.width = laag.height = n
+  const l = laag.getContext('2d', { willReadFrequently: true })
+  l.fillStyle = KLEUR.platteland; l.fillRect(0, 0, n, n)
+  for (let i = iMid - r; i <= iMid + r; i++) for (let j = jMid - r; j <= jMid + r; j++) {
+    const lat = i * STAP / mLat, lon = j * STAP / mLon
+    const g = wereld.gebied(lat, lon)
+    const veilig = wereld.veilig(lat, lon)
+    vakken.push({ lat, lon, g, veilig, i, j })
+    l.fillStyle = KLEUR[g] || KLEUR.onbekend
+    l.beginPath(); l.arc(naarX(lon), naarY(lat), px(STAP * 0.85), 0, Math.PI * 2); l.fill()
+  }
+  ctx.save(); ctx.filter = 'blur(' + Math.max(2, px(7)).toFixed(1) + 'px)'; ctx.drawImage(laag, 0, 0); ctx.restore()
+  // de wegen alvast als masker: daar komen geen bomen of huisjes
+  const lijnen = wereld.wegen ? wereld.wegen(pos.lat, pos.lon, BEREIK * 1.3) : []
+  const pad = (c, punten) => {
+    c.beginPath()
+    for (let k = 0; k < punten.length; k += 2) {
+      const x = naarX(punten[k + 1]), y = naarY(punten[k])
+      if (k) c.lineTo(x, y); else c.moveTo(x, y)
+    }
+  }
+  let vrij = () => true
+  if (lijnen.length) {
+    l.clearRect(0, 0, n, n); l.lineCap = 'round'; l.lineJoin = 'round'; l.strokeStyle = '#000'
+    for (const w of lijnen) { l.lineWidth = px(WEGSTIJL[w.soort][0] + 5); pad(l, w.punten); l.stroke() }
+    const data = l.getImageData(0, 0, n, n).data
+    vrij = (x, y) => { const xi = Math.round(x), yi = Math.round(y); return xi < 0 || yi < 0 || xi >= n || yi >= n || data[(yi * n + xi) * 4 + 3] === 0 }
+  }
+  // 2. wat er in elk gebied staat: golfjes, grassprietjes, huisjes (bomen pas na de wegen)
+  const bomen = []
+  for (const v of vakken) {
+    for (let k = 0; k < 3; k++) {
+      const h1 = hash(v.i, v.j, k), h2 = hash(v.j, v.i, k + 9)
+      const x = naarX(v.lon + (h1 - 0.5) * STAP / mLon), y = naarY(v.lat + (h2 - 0.5) * STAP / mLat)
+      if (v.g === 'water') {
+        if (k > 1) continue
+        ctx.strokeStyle = '#cfe9ff88'; ctx.lineWidth = Math.max(1, px(0.8))
+        ctx.beginPath(); ctx.ellipse(x, y, px(3 + 3 * h1), px(1.2 + h2), 0, 0, Math.PI * 2); ctx.stroke()
+      } else if (v.g === 'platteland') {
+        ctx.strokeStyle = h1 > 0.5 ? '#6fa944' : '#a6d46d'; ctx.lineWidth = Math.max(1, px(0.7))
+        ctx.beginPath(); ctx.moveTo(x - px(1), y); ctx.lineTo(x, y - px(2.5)); ctx.lineTo(x + px(1), y); ctx.stroke()
+        if (h2 > 0.82) { ctx.fillStyle = h1 > 0.5 ? '#fde68a' : '#fbcfe8'; ctx.beginPath(); ctx.arc(x + px(2), y - px(1), Math.max(1, px(0.9)), 0, Math.PI * 2); ctx.fill() }
+      } else if (v.g === 'stad') {
+        if (k > 0 || h2 < 0.35 || !vrij(x, y)) continue
+        const b = px(7 + 5 * h1), hgt = px(6 + 4 * h2)
+        ctx.fillStyle = '#00000022'; ctx.fillRect(x - b / 2 + px(1.2), y - hgt / 2 + px(1.2), b, hgt)
+        ctx.fillStyle = h1 > 0.6 ? '#b4533a' : h1 > 0.3 ? '#8a7f74' : '#c46a4a'; ctx.fillRect(x - b / 2, y - hgt / 2, b, hgt)
+        ctx.fillStyle = '#ffffff22'; ctx.fillRect(x - b / 2, y - hgt / 2, b, hgt / 2)
+      } else if (v.g === 'bos' && vrij(x, y)) bomen.push([x, y, h1, h2])
+    }
+  }
+  // 3. de wegen en paden (rand eerst, dan de vulling; drukke wegen bovenop)
+  ctx.lineCap = 'round'; ctx.lineJoin = 'round'
+  for (const soort of [3, 2, 4, 1]) {
+    const [br, bv, rand, vul] = WEGSTIJL[soort]
+    const deze = lijnen.filter(w => w.soort === soort)
+    if (!deze.length) continue
+    ctx.strokeStyle = rand; ctx.lineWidth = Math.max(2, px(br)); ctx.setLineDash([])
+    for (const w of deze) { pad(ctx, w.punten); ctx.stroke() }
+    ctx.strokeStyle = vul; ctx.lineWidth = Math.max(1.5, px(bv))
+    for (const w of deze) { pad(ctx, w.punten); ctx.stroke() }
+    if (soort === 1 || soort === 4) {                 // middenstreep of bielzen
+      ctx.strokeStyle = soort === 1 ? '#f8fafc' : '#4b463f'; ctx.lineWidth = Math.max(1, px(soort === 1 ? 0.8 : 2.4))
+      ctx.setLineDash(soort === 1 ? [px(5), px(5)] : [px(0.6), px(1.8)])
+      for (const w of deze) { pad(ctx, w.punten); ctx.stroke() }
+      ctx.setLineDash([])
+    }
+  }
+  // 4. gevaar: rood waas waar het niet veilig is (behalve water en gebieden zonder kaart)
+  ctx.fillStyle = '#ef444430'
+  for (const v of vakken) {
+    if (v.veilig || v.g === 'onbekend' || v.g === 'water') continue
+    ctx.beginPath(); ctx.arc(naarX(v.lon), naarY(v.lat), px(STAP * 0.6), 0, Math.PI * 2); ctx.fill()
+  }
+  // 5. de bomen (bovenop, zodat het bos echt een bos is)
+  for (const [x, y, h1, h2] of bomen.sort((a, b) => a[1] - b[1])) {
+    const rr = px(3.2 + 2.2 * h1)
+    ctx.fillStyle = '#00000033'; ctx.beginPath(); ctx.ellipse(x + rr * 0.3, y + rr * 0.8, rr, rr * 0.45, 0, 0, Math.PI * 2); ctx.fill()
+    ctx.fillStyle = h2 > 0.5 ? '#2f6b2a' : '#3d7d2f'; ctx.beginPath(); ctx.arc(x, y, rr, 0, Math.PI * 2); ctx.fill()
+    ctx.fillStyle = h2 > 0.5 ? '#4f9a3c' : '#5fae45'; ctx.beginPath(); ctx.arc(x - rr * 0.3, y - rr * 0.3, rr * 0.55, 0, Math.PI * 2); ctx.fill()
+  }
+  // 6. de ringen op 50 en 100 m
+  ctx.setLineDash([px(4), px(4)]); ctx.strokeStyle = '#e0f2fecc'; ctx.lineWidth = Math.max(1, n / 300)
+  for (const m of [50, 100]) { ctx.beginPath(); ctx.arc(n / 2, n / 2, px(m), 0, Math.PI * 2); ctx.stroke() }
+  ctx.setLineDash([])
+  return { naarX, naarY, mpp, aantalWegen: lijnen.length }
+}
+
+export function openRadarScherm({ tt = s => s, wereld, opSluit = () => {}, opVolgen = () => {}, gebiedTekst = g => g, bron = '' } = {}) {
+  stijl()
+  const el = (tag, k, t) => { const e = document.createElement(tag); if (k) e.className = k; if (t != null) e.textContent = t; return e }
+  const laag = el('div', 'gmr'); laag.setAttribute('role', 'dialog'); laag.setAttribute('aria-label', tt('Geomon-radar'))
+  const kop = el('div', 'gmr-kop')
+  const dicht = el('button', 'gmr-dicht', '✕'); dicht.type = 'button'; dicht.setAttribute('aria-label', tt('Sluiten')); dicht.dataset.knop = 'sluit'
+  const titel = el('div', 'gmr-titel', '\u{1F4E1} ' + tt('Geomon-radar'))
+  const bereik = el('div', 'gmr-bereik', '◎ ' + MAX + ' m')
+  kop.append(dicht, titel, bereik)
+  const status = el('div', 'gmr-status')
+  const rond = el('div', 'gmr-rond')
+  const doek = el('canvas'); rond.append(doek)
+  const markers = el('div'); markers.style.cssText = 'position:absolute;inset:0'
+  const zwaai = el('div', 'gmr-zwaai'), ik = el('div', 'gmr-ik'), noord = el('div', 'gmr-n', 'N')
+  const r50 = el('div', 'gmr-ring', '50 m'), r100 = el('div', 'gmr-ring', '100 m')
+  rond.append(zwaai, r50, r100, markers, ik, noord)
+  const legenda = el('div', 'gmr-legenda')
+  for (const [kleur, naam, lijn] of [[KLEUR.bos, 'bos'], [KLEUR.water, 'water'], [KLEUR.stad, 'stad'], ['#e4ded2', 'wegen', 1], ['#ef4444', 'gevaar', 1]]) {
+    const s = el('span'); const i = el('i', lijn ? 'lijn' : ''); i.style.background = kleur; s.append(i, document.createTextNode(tt(naam))); legenda.append(s)
+  }
+  const paneel = el('div', 'gmr-paneel')
+  const bronEl = el('div', 'gmr-bron', bron)
+  laag.append(kop, status, rond, legenda, paneel, bronEl)
+  document.body.append(laag)
+
+  let toestand = {}, gekozen = null, wereldOp = null, n = 0
+  const sluit = () => { laag.remove(); opSluit() }
+  dicht.onclick = sluit
+
+  function maat() {
+    const b = rond.getBoundingClientRect().width || 300
+    const dpr = Math.min(2, window.devicePixelRatio || 1)
+    n = Math.round(b * dpr)
+    if (doek.width !== n) { doek.width = doek.height = n; wereldOp = null }
+  }
+
+  function tekenPaneel() {
+    const t = toestand, s = (t.signalen || []).find(x => x.id === gekozen) || null
+    paneel.replaceChildren()
+    if (!t.pos) { paneel.append(el('div', 'gmr-leeg', tt('Zoeken naar je plek (GPS)...'))); return }
+    if (!s) {
+      paneel.append(el('div', 'gmr-leeg', (t.signalen || []).length ? tt('Tik op een signaal om te zien wat het is.') : tt('Nog geen signalen. Loop een stukje...')))
+      return
+    }
+    const m = Math.round(afstandTot(t.pos, s)), wr = windstreek(richtingTot(t.pos, s)), wm = warmte(s, t.pos)
+    const r1 = el('div', 'gmr-rij')
+    r1.append(el('div', 'gmr-p-titel', '\u{1F4F6} ' + tt('Gekozen signaal')), el('div', 'gmr-afstand', m + ' m'))
+    const r2 = el('div', 'gmr-rij')
+    r2.append(el('div', 'gmr-hint', tt(hint(s))), el('div', 'gmr-richting', '\u{1F9ED} ' + tt(wr)))
+    const onder = el('div', 'gmr-onder')
+    const volg = el('button', 'gmr-volg', '\u{1F463} ' + tt(t.gevolgd === s.id ? 'Volgen aan' : 'Volgen')); volg.type = 'button'; volg.dataset.knop = 'volg'
+    volg.setAttribute('aria-pressed', String(t.gevolgd === s.id))
+    volg.onclick = () => opVolgen(t.gevolgd === s.id ? null : s.id)
+    const warm = el('div', 'gmr-warm')
+    const wr1 = el('div', 'gmr-warm-rij'); wr1.append(el('span', '', tt('Koud')), el('span', '', tt('Warm')))
+    const balk = el('div', 'gmr-balk'); const b = el('b'); b.style.left = Math.round(wm * 100) + '%'; balk.append(b)
+    balk.setAttribute('role', 'meter'); balk.setAttribute('aria-valuemin', '0'); balk.setAttribute('aria-valuemax', '100'); balk.setAttribute('aria-valuenow', String(Math.round(wm * 100)))
+    const sterk = el('div', '', tt('Signaalsterkte: {s}', { s: tt(wm > 0.66 ? 'sterk' : wm > 0.33 ? 'middel' : 'zwak') }))
+    warm.append(wr1, balk, sterk)
+    onder.append(volg, warm)
+    paneel.dataset.signaal = s.id
+    paneel.append(r1, r2, onder)
+  }
+
+  function tekenMarkers(proj) {
+    markers.replaceChildren()
+    const t = toestand
+    if (!t.pos || !proj) return
+    const breed = rond.getBoundingClientRect().width || 300, schaal = breed / n
+    const zet = (knop, lat, lon) => {
+      let x = proj.naarX(lon) * schaal, y = proj.naarY(lat) * schaal
+      const dx = x - breed / 2, dy = y - breed / 2, r = Math.hypot(dx, dy), max = breed / 2 * 0.86
+      if (r > max) { x = breed / 2 + dx / r * max; y = breed / 2 + dy / r * max; knop.classList.add('rand') }   // verder weg: aan de rand
+      knop.style.left = x + 'px'; knop.style.top = y + 'px'
+      if (y < breed * 0.3) knop.classList.add('onder')                 // bovenaan: het labeltje eronder (anders valt het weg)
+    }
+    for (const a of t.automaten || []) {
+      const k = el('button', 'gmr-marker automaat'); k.type = 'button'; k.dataset.automaat = a.soort; k.tabIndex = -1
+      const im = el('img'); im.src = markerAdres('automaat'); im.alt = tt('Automaat'); k.append(im)
+      k.title = tt('Automaat') + ' · ' + a.afstand + ' m'
+      zet(k, a.lat, a.lon); markers.append(k)
+    }
+    for (const s of t.signalen || []) {
+      const k = el('button', 'gmr-marker' + (s.zwak ? ' zwak' : '') + (s.id === gekozen ? ' gekozen' : '')); k.type = 'button'
+      k.dataset.signaal = s.id; k.dataset.soort = s.soort
+      k.dataset.label = tt('Signaal') + ' · ' + Math.round(afstandTot(t.pos, s)) + ' m'
+      const im = el('img'); im.src = markerAdres(s.soort); im.alt = tt(hint(s)); k.append(im)
+      k.setAttribute('aria-label', tt(hint(s)) + ', ' + Math.round(afstandTot(t.pos, s)) + ' m')
+      k.onclick = () => { gekozen = s.id; tekenMarkers(proj); tekenPaneel() }
+      zet(k, s.lat, s.lon); markers.append(k)
+    }
+  }
+
+  function werkBij(nieuw) {
+    toestand = { ...toestand, ...nieuw }
+    const t = toestand
+    if (gekozen && !(t.signalen || []).some(s => s.id === gekozen)) gekozen = null
+    if (!gekozen && t.gevolgd && (t.signalen || []).some(s => s.id === t.gevolgd)) gekozen = t.gevolgd
+    status.replaceChildren()
+    if (t.pos) {
+      status.append(document.createTextNode((t.gebiedIcoon || '') + ' ' + tt(gebiedTekst(t.gebied || 'onbekend')) + ' · ' + tt('Omgeving scannen...') + ' '), el('b', '', '\u{1F4E1} ' + tt('Actief')))
+    } else status.textContent = tt('Zoeken naar je plek (GPS)...')
+    maat()
+    let proj = null
+    if (t.pos) {
+      const ctx = doek.getContext('2d')
+      proj = tekenWereld(ctx, n, t.pos, wereld)
+      wereldOp = t.pos
+      const breed = rond.getBoundingClientRect().width || 300
+      r50.style.left = r100.style.left = '50%'
+      r50.style.top = (breed / 2 - 50 / BEREIK * breed / 2) + 'px'; r100.style.top = (breed / 2 - 100 / BEREIK * breed / 2) + 'px'
+      laag.dataset.wegen = String(proj.aantalWegen)
+    }
+    tekenMarkers(proj)
+    tekenPaneel()
+  }
+
+  return { el: laag, werkBij, sluit, kies: id => { gekozen = id; werkBij({}) } }
+}
+
+export { ZWAK_MAX }

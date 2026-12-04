@@ -1,0 +1,46 @@
+<?xml version='1.0' encoding='UTF-8'?>
+<osm version='0.6'>
+<node id='1' version='1' lat='52.09' lon='5.1'/>
+<node id='2' version='1' lat='52.09' lon='5.12'/>
+<node id='3' version='1' lat='52.1' lon='5.12'/>
+<node id='4' version='1' lat='52.1' lon='5.1'/>
+<node id='5' version='1' lat='52.09' lon='5.12'/>
+<node id='6' version='1' lat='52.09' lon='5.14'/>
+<node id='7' version='1' lat='52.1' lon='5.14'/>
+<node id='8' version='1' lat='52.1' lon='5.12'/>
+<node id='9' version='1' lat='52.1' lon='5.1'/>
+<node id='10' version='1' lat='52.1' lon='5.11'/>
+<node id='11' version='1' lat='52.104' lon='5.11'/>
+<node id='12' version='1' lat='52.104' lon='5.1'/>
+<node id='13' version='1' lat='52.092' lon='5.1'/>
+<node id='14' version='1' lat='52.095' lon='5.11'/>
+<node id='15' version='1' lat='52.098' lon='5.12'/>
+<node id='16' version='1' lat='52.1' lon='5.13'/>
+<node id='17' version='1' lat='52.11' lon='5.14'/>
+<node id='18' version='1' lat='52.093' lon='5.125'/>
+<node id='19' version='1' lat='52.093' lon='5.13'/>
+<node id='20' version='1' lat='52.093' lon='5.135'/>
+<node id='21' version='1' lat='52.093' lon='5.125'/>
+<node id='22' version='1' lat='52.0930001' lon='5.1275'/>
+<node id='23' version='1' lat='52.093' lon='5.13'/>
+<node id='24' version='1' lat='52.095' lon='5.102'/>
+<node id='25' version='1' lat='52.0951' lon='5.104'/>
+<node id='26' version='1' lat='52.0953' lon='5.106'/>
+<node id='27' version='1' lat='52.0955' lon='5.108'/>
+<node id='28' version='1' lat='52.091' lon='5.101'/>
+<node id='29' version='1' lat='52.091' lon='5.119'/>
+<node id='30' version='1' lat='52.096' lon='5.121'/>
+<node id='31' version='1' lat='52.096' lon='5.129'/>
+<node id='32' version='1' lat='52.097' lon='5.121'/>
+<node id='33' version='1' lat='52.097' lon='5.129'/>
+<way id='1000' version='1'><nd ref='1'/><nd ref='2'/><nd ref='3'/><nd ref='4'/><nd ref='1'/><tag k='landuse' v='forest'/></way>
+<way id='1001' version='1'><nd ref='5'/><nd ref='6'/><nd ref='7'/><nd ref='8'/><nd ref='5'/><tag k='landuse' v='residential'/></way>
+<way id='1002' version='1'><nd ref='9'/><nd ref='10'/><nd ref='11'/><nd ref='12'/><nd ref='9'/><tag k='natural' v='water'/><tag k='water' v='lake'/></way>
+<way id='1003' version='1'><nd ref='13'/><nd ref='14'/><nd ref='15'/><nd ref='16'/><nd ref='17'/><tag k='highway' v='primary'/><tag k='name' v='N123'/></way>
+<way id='1004' version='1'><nd ref='18'/><nd ref='19'/><nd ref='20'/><tag k='highway' v='residential'/></way>
+<way id='1005' version='1'><nd ref='21'/><nd ref='22'/><nd ref='23'/><tag k='highway' v='service'/><tag k='service' v='driveway'/></way>
+<way id='1006' version='1'><nd ref='24'/><nd ref='25'/><nd ref='26'/><nd ref='27'/><tag k='highway' v='footway'/></way>
+<way id='1007' version='1'><nd ref='28'/><nd ref='29'/><tag k='railway' v='rail'/></way>
+<way id='1008' version='1'><nd ref='30'/><nd ref='31'/><tag k='highway' v='primary'/><tag k='tunnel' v='yes'/></way>
+<way id='1009' version='1'><nd ref='32'/><nd ref='33'/><tag k='highway' v='proposed'/></way>
+</osm>

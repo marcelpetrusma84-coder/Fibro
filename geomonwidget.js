@@ -42,6 +42,11 @@
 //     Soms (1 op 10) ligt er een kist NAAST een wilde geomon: tik op de kist of de geomon om te kiezen wie je aanvalt (🎯).
 //     De wilde valt jou aan, de kist telt af. Open = de buit meteen in je tas. Testmodus: knop ⚔️🧰.
 //   - Het gevecht vult het hele scherm (4 dec 2026, Marcel).
+//   - 📡 Signalen (4 dec 2026, Marcel, geomonsignalen.js): met de radar aan liggen er 2 tot 4 signalen om je heen (60-100 m;
+//     een zwak signaal, iets zeldzaams, tot 200 m): een wilde geomon, een kist of (zelden) een nest met een ei. Loop erheen:
+//     binnen 40 m begint de ontmoeting. Dit vervangt "elke 100 meter een geomon". Met 🗺️ open je het radarscherm
+//     (geomonradarscherm.js): een getekende spelwereld met wegen, Marcels markers, en Volgen (piept warmer als je dichterbij
+//     komt). Een zwak signaal is een sterkere geomon (+3 levels). Je loopt nog steeds munten bij elkaar.
 //   - Een kist open je met eigen acties (4 dec 2026, Marcel, geomongevecht.js v9): 👊 Slaan, 🤾 Gooien, 💫 Schudden,
 //     🪢 Trekken, elk met zijn eigen schade. Zit de balk in het gele stuk, dan kun je op 🔓 Openen tikken. Helemaal leeg =
 //     de kist is kapot en je krijgt niks.
@@ -53,8 +58,10 @@ import * as V from './geomongevecht.js?v=9'
 import * as K from './geomonkist.js?v=6'
 import { maakLevensbalk, maakSchildbalk } from './levensbalk.js?v=3'
 import { BRON } from './geomongebied.js?v=3'
-import { maakWereld } from './geomonwereld.js?v=2'
+import { maakWereld } from './geomonwereld.js?v=3'
 import { maakTeller, startRadar } from './geomonradar.js?v=1'
+import * as SG from './geomonsignalen.js?v=1'
+import { openRadarScherm } from './geomonradarscherm.js?v=1'
 import { wildeAutomaat, WILD_BINNEN } from './geomonwinkels.js?v=5'
 
 const vul = (s, w) => String(s).replace(/\{(\w+)\}/g, (m, k) => (w && k in w ? w[k] : m))
@@ -98,6 +105,8 @@ function zetStijl() {
 .gmw-wissel button{min-height:32px;border:0;border-radius:11px;background:none;color:inherit;font:inherit;font-weight:700;cursor:pointer;opacity:.75}
 .gmw-wissel button.aan{background:#8b3fd1;color:#fff;opacity:1}
 .gmw-radar{min-height:38px;padding:0 10px;border:0;border-radius:14px;background:#ffffff14;color:inherit;font:inherit;font-weight:700;cursor:pointer;white-space:nowrap}
+.gmw-radarkaart{position:absolute;right:8px;bottom:34px;z-index:3;width:46px;height:46px;border:0;border-radius:50%;background:#22153a;
+  font-size:22px;cursor:pointer;box-shadow:0 0 0 2px #b88a3d,0 4px 10px #0008}
 .gmw-radar.aan{background:#0e7490;color:#fff;box-shadow:0 0 10px #22d3ee88}
 .gmw-kies{display:flex;flex-direction:column;align-items:center;justify-content:center;gap:10px;height:100%;text-align:center}
 .gmw-kies-titel{font-size:15px;font-weight:900}
@@ -371,9 +380,71 @@ export function tekenGeomonWidget(c, { uid = '', T = globalThis.T || vul, storag
   const teller = maakTeller()
   let testRond = 0        // testknop 🏧: welke automaat is de volgende
   let wildInBuurt = 0      // meter tot een automaat die zomaar ergens staat (0 = geen in de buurt)
-  const werkInfoBij = () => { if (infoEl) infoEl.textContent = (GEBIED_ICOON[gebied] || '') + ' ' + tt('nog {m} m', { m: teller.totTot() })
-    + (wildInBuurt ? '  \u00B7  \u{1F3E7} ' + tt('automaat ± {m} m', { m: wildInBuurt }) : '') }
-  const stopRadar = () => { if (stopGps) { stopGps(); stopGps = null } winkelHier = null }
+  // De signalen op de radar (geomonsignalen.js) en het radarscherm (geomonradarscherm.js)
+  let signalen = SG.nieuweSignalen(), laatstePos = null, gevolgd = null, radarScherm = null, laatsteWarm = -1
+  const dichtsteSignaal = () => {
+    if (!laatstePos) return null
+    let beste = null
+    for (const x of signalen.lijst) { const m = SG.afstandTot(laatstePos, x); if (!beste || m < beste.m) beste = { s: x, m } }
+    return beste
+  }
+  const werkInfoBij = () => {
+    if (!infoEl) return
+    const d = dichtsteSignaal(), n = signalen.lijst.length
+    infoEl.textContent = (GEBIED_ICOON[gebied] || '') + ' ' + (n ? tt('{n} signalen · dichtstbij {m} m', { n, m: Math.round(d.m) }) : tt('De radar zoekt...'))
+      + (wildInBuurt ? '  \u00B7  \u{1F3E7} ' + tt('automaat ± {m} m', { m: wildInBuurt }) : '')
+    // voor de browsertests: het dichtstbijzijnde signaal (lat,lon,soort,gebied)
+    if (d) infoEl.dataset.signaal = [d.s.lat.toFixed(6), d.s.lon.toFixed(6), d.s.soort, d.s.gebied].join(','); else delete infoEl.dataset.signaal
+    infoEl.dataset.aantal = String(n)
+  }
+  function werkRadarBij() {
+    if (!radarScherm) return
+    let automaten = []
+    if (laatstePos && wereld) {
+      automaten = wereld.plekkenBij(laatstePos.lat, laatstePos.lon, 150).slice(0, 6).map(a => ({ soort: a.soort, lat: a.lat, lon: a.lon, afstand: a.afstand }))
+      const wa = wildeAutomaat(laatstePos.lat, laatstePos.lon, (a, b) => wereld.gebied(a, b), 150, (a, b) => wereld.veilig(a, b))
+      if (wa && Number.isFinite(wa.lat)) automaten.push({ soort: 'wild', lat: wa.lat, lon: wa.lon, afstand: wa.afstand })
+    }
+    radarScherm.werkBij({ pos: laatstePos, gebied, gebiedIcoon: GEBIED_ICOON[gebied], signalen: signalen.lijst, automaten, gevolgd })
+  }
+  function openRadar() {
+    if (radarScherm) return
+    wereld ||= maakWereld()
+    radarScherm = openRadarScherm({
+      tt, wereld,
+      opSluit: () => { radarScherm = null },
+      opVolgen: id => { gevolgd = id; laatsteWarm = -1; if (id) { klank('tik'); trilNu(30) } werkRadarBij() },
+      gebiedTekst: g => GEBIED_TEKST[g] || GEBIED_TEKST.onbekend,
+      bron: tt('Kaart: {bron}', { bron: tt(BRON) }),
+    })
+    if (laatstePos) wereld.bijWegen(laatstePos.lat, laatstePos.lon, 160).then(werkRadarBij)
+    werkRadarBij()
+  }
+  // Volgen: piepen en trillen, steeds meer naarmate je warmer wordt
+  function volgPiep() {
+    const s = gevolgd && signalen.lijst.find(x => x.id === gevolgd)
+    if (!s || !laatstePos) return
+    const stap = Math.floor(SG.warmte(s, laatstePos) * 4)
+    if (stap > laatsteWarm) { klank('tik'); trilNu(stap >= 3 ? [40, 30, 40, 30, 40] : stap >= 2 ? [40, 40, 40] : 40) }
+    laatsteWarm = stap
+  }
+  // Je bent bij een signaal
+  function signaalRaak(x) {
+    if (gevolgd === x.id) gevolgd = null
+    if (open && open.isConnected) return
+    if (radarScherm) radarScherm.sluit()
+    if (x.soort === 'kist') kistOntmoeting(x.gebied, K.kiesKist(x.gebied))
+    else if (x.soort === 'nest') {
+      const r = G.stopInTas(st, 'ei'); st = r.st; bewaar(); klank('speciaal'); trilNu([40, 40, 90])
+      meld(r.erbij ? '\u{1F95A} ' + tt('Je vond een nest met een geomon-ei! Broed het uit in je tas.') : tt('Je vond een nest, maar je tas zit vol.'))
+    } else ontmoeting(x.gebied, { geenKist: true, extraLevel: x.zwak ? 3 : 0 })
+  }
+  const stopRadar = () => {
+    if (stopGps) { stopGps(); stopGps = null }
+    winkelHier = null
+    if (radarScherm) radarScherm.sluit()
+    signalen = SG.nieuweSignalen(); gevolgd = null; laatstePos = null
+  }
   function meld(tekst) {
     const veld = doos.querySelector('.gmw-veld'); if (!veld) return
     const m = document.createElement('div'); m.className = 'gmw-melding'; m.textContent = tekst
@@ -413,9 +484,18 @@ export function tekenGeomonWidget(c, { uid = '', T = globalThis.T || vul, storag
       const wasKlaar = wereld.klaar(p.lat, p.lon)
       wereld.bij(p.lat, p.lon).then(() => { if (!wasKlaar && wereld.klaar(p.lat, p.lon)) kijkRond(p) })   // haalt de tegel hier op (de eerste keer)
       kijkRond(p)
-      const n = teller.punt(p)
-      werkInfoBij()
-      if (n > 0) { st = G.verdien(st, n * G.MUNTEN.lopen); bewaar(); werkMuntBij(); ontmoeting(gebied) }
+      laatstePos = { lat: p.lat, lon: p.lon }
+      if (radarScherm) wereld.bijWegen(p.lat, p.lon, 160).then(werkRadarBij)
+      const n = teller.punt(p)                            // lopen geeft nog steeds munten
+      if (n > 0) { st = G.verdien(st, n * G.MUNTEN.lopen); bewaar(); werkMuntBij() }
+      // de signalen: oude weg, nieuwe erbij, en ben je ergens? (niet tijdens een gevecht of automaat)
+      const bezig = open && open.isConnected
+      const r = SG.bijwerken(signalen, laatstePos, wereld)
+      if (!(bezig && r.raak)) signalen = r.staat
+      if (gevolgd && !signalen.lijst.some(x => x.id === gevolgd) && r.raak?.id !== gevolgd) gevolgd = null
+      volgPiep()
+      werkInfoBij(); werkRadarBij()
+      if (r.raak && !bezig) signaalRaak(r.raak)
     }, fout => {
       if (fout !== 'geweigerd' && fout !== 'geen-gps') return     // even geen signaal: gewoon doorgaan
       stopRadar(); st = G.zetRadar(st, false); bewaar(); teken()
@@ -490,13 +570,14 @@ export function tekenGeomonWidget(c, { uid = '', T = globalThis.T || vul, storag
     setTimeout(() => f.remove(), kort ? 320 : 1150)
   }
 
-  function ontmoeting(waar, { kist = null, naast = null } = {}) {
+  // geenKist: via een signaal (de kisten zijn daar eigen signalen); extraLevel: een zwak signaal is een sterkere geomon
+  function ontmoeting(waar, { kist = null, naast = null, geenKist = false, extraLevel = 0 } = {}) {
     if (open && open.isConnected) return
-    if (kist || kistNu()) { kistOntmoeting(waar, kist || K.kiesKist(waar)); return }
+    if (kist || (!geenKist && kistNu())) { kistOntmoeting(waar, kist || K.kiesKist(waar)); return }
     const s = G.kiesOntmoeting(waar)
     naast ||= kistNaastNu() ? K.kiesKist(waar) : null     // soms ligt er een kist naast de wilde geomon (4 dec 2026)
     const mijn = G.actieve(st)
-    const wl = V.wildLevel(mijn?.level || 1)
+    const wl = Math.min(50, V.wildLevel(mijn?.level || 1) + extraLevel)
     trilNu([90, 50, 90])
     const naam = soortNaam(s)
     const laag = el('div', 'gmo'); laag.dataset.soort = s.id; laag.dataset.level = wl
@@ -1293,6 +1374,9 @@ export function tekenGeomonWidget(c, { uid = '', T = globalThis.T || vul, storag
     infoEl = null
     if (st.radar) {
       infoEl = document.createElement('div'); infoEl.className = 'gmw-info'; veld.append(infoEl)
+      // 🗺️ het radarscherm met de signalen (4 dec 2026)
+      const rk = knop('gmw-radarkaart', '\u{1F5FA}\uFE0F', openRadar); rk.dataset.knop = 'radarscherm'
+      rk.title = tt('Radar openen'); rk.setAttribute('aria-label', tt('Radar openen')); veld.append(rk)
       if (testmodus) {
         const rij = document.createElement('div'); rij.className = 'gmw-testrij'
         rij.append(knop('gmw-test', '\u{1F6B6} +100 m', () => {
@@ -1328,7 +1412,7 @@ export function tekenGeomonWidget(c, { uid = '', T = globalThis.T || vul, storag
     const radar = knop('gmw-radar' + (st.radar ? ' aan' : ''), '\u{1F4E1} ' + (st.radar ? tt('Radar aan') : tt('Radar uit')), () => {
       st = G.zetRadar(st, !st.radar); bewaar(); teken()
     })
-    radar.title = st.radar ? tt('Elke 100 meter kom je een geomon tegen. Kaart: {bron}', { bron: tt(BRON) }) : tt('Uit: de app gebruikt je locatie niet')
+    radar.title = st.radar ? tt('Loop naar de signalen op de radar. Kaart: {bron}', { bron: tt(BRON) }) : tt('Uit: de app gebruikt je locatie niet')
     return radar
   }
 

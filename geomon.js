@@ -1,4 +1,4 @@
-// geomon.js (v11, 4 dec 2026, Marcel) - de regels van Geomon: welke geomon er zijn, en hoe je geomon zich voelt.
+// geomon.js (v12, 4 dec 2026, Marcel) - de regels van Geomon: welke geomon er zijn, en hoe je geomon zich voelt.
 //
 // In gewone woorden: je geomon heeft drie meters van 0 tot 100: Buik (eten), Blij en Schoon. Ze zakken langzaam met de
 // tijd. Woont je geomon in zijn verblijf, dan rust hij en zakken ze half zo snel. Laat je hem eruit (tamagotchi-modus),
@@ -26,6 +26,8 @@
 // v11 (4 dec 2026, Marcel): houdingen. Een soort kan eigen plaatjes hebben per houding (houdingen: voor, achter,
 // verdedig, gewond); plaatjeVan(soort, houding) geeft dat plaatje, of anders gewoon het plaatje. De haan heeft Marcels
 // nieuwe kip: voor en achter flapperen met de vleugels (bewegend plaatje) en zweven als een ballonnetje (zweeft: true).
+// v12: alleen de vleugels van de kip flapperen, niet meer de zijkant van haar lichaam (nieuwe haan-voor/-achter);
+// bij het scharnier is het gat opgevuld met dezelfde veren, zodat de achtergrond er niet doorheen schijnt.
 // v9 (4 dec 2026, Marcel): de kisten (geomonkist.js). Daarin zitten soms zeldzame spullen (zeldzaam: true, in geen enkele
 // automaat te koop) en heel soms een geomon-ei. Een ei broed je uit in je tas (broedUit): er komt een geomon uit.
 // Geen DOM in dit bestand, zodat de regels in Node te testen zijn (tests/ui/test-geomon.mjs).
@@ -34,8 +36,8 @@ export const MAX = 100
 
 // De geomon. De plaatjes zijn voorlopig (1 dec 2026: getekend naar Marcels tekening); gebied = waar je hem later buiten tegenkomt.
 export const SOORTEN = [
-  { id: 'haan', naam: 'Haan', naamEn: 'Rooster', gebied: 'platteland', kleur: '#e3262e', plaatje: './assets/geomon/haan.webp?v=2',
-    zweeft: true, houdingen: { voor: './assets/geomon/haan-voor.webp?v=1', achter: './assets/geomon/haan-achter.webp?v=1',
+  { id: 'haan', naam: 'Haan', naamEn: 'Rooster', gebied: 'platteland', kleur: '#e3262e', plaatje: './assets/geomon/haan.webp?v=4',
+    zweeft: true, houdingen: { voor: './assets/geomon/haan-voor.webp?v=3', achter: './assets/geomon/haan-achter.webp?v=3',
       verdedig: './assets/geomon/haan-verdedig.webp?v=1', gewond: './assets/geomon/haan-gewond.webp?v=1' } },
   { id: 'kikker', naam: 'Kikker', naamEn: 'Frog', gebied: 'water', kleur: '#6cc24a', plaatje: './assets/geomon/kikker.webp?v=1' },
   { id: 'beer', naam: 'Beer', naamEn: 'Bear', gebied: 'bos', kleur: '#8e4b2b', plaatje: './assets/geomon/beer.webp?v=1' },

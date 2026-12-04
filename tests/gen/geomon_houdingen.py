@@ -3,15 +3,19 @@
 #   <id>.webp (voorkant, stilstaand), <id>-voor.webp en <id>-achter.webp (bewegend: de vleugels flapperen),
 #   <id>-verdedig.webp en <id>-gewond.webp. Alles 360 x 360, doorzichtige achtergrond, voeten op dezelfde plek.
 # De witte achtergrond gaat weg met een vulling vanaf de rand plus GrabCut (OpenCV); de schaduw op de grond ook.
-# Vleugels: per kant een strook (x-grens, y-van, y-tot, scharnier) in VLEUGELS, in pixels van het losgeknipte vakje.
+# Vleugels: per kant de omtrek van de vleugel en het scharnier in VLEUGELS, in pixels van het losgeknipte vakje.
 # Gebruik: python3 tests/gen/geomon_houdingen.py <plaatje.jpg> <id> [uitmap]     (eerst gebruikt voor de haan)
 import os, sys, math
 from PIL import Image
 import numpy as np, cv2
 from scipy import ndimage as nd
 
-VLEUGELS = {'voor':{'L':(106,135,268,(108,172)),'R':(290,135,268,(288,172))},
-          'achter':{'L':(98,140,262,(100,168)),'R':(296,140,262,(294,168))}}
+# Per kant: de omtrek van alleen de vleugel (punten x, y) en het scharnier bij de schouder. Het lichaam blijft staan;
+# alleen wat binnen de omtrek valt, flappert mee (5 dec 2026: eerst flapperde de zijkant van het lichaam ook mee).
+VLEUGELS = {'voor': {'L': ([(0, 150), (98, 160), (100, 200), (86, 212), (78, 250), (0, 250)], (98, 185)),
+                     'R': ([(394, 150), (296, 160), (296, 200), (310, 212), (318, 250), (394, 250)], (296, 185))},
+            'achter': {'L': ([(0, 150), (112, 160), (110, 198), (90, 212), (74, 250), (0, 250)], (108, 182)),
+                       'R': ([(393, 150), (283, 160), (285, 198), (304, 212), (318, 250), (393, 250)], (288, 182))}}
 
 # de vier vakjes in Marcels plaatje van 864 x 1152 (binnenkant van de zwarte randen)
 VAKKEN = {'achter': (21, 103, 420, 564), 'voor': (443, 103, 843, 564), 'verdedig': (21, 671, 420, 1132), 'gewond': (443, 671, 843, 1132)}
@@ -68,22 +72,31 @@ def frames(map_, naam, n=8, hoek=24):
     out=[]
     lagen={}
     body=a.copy()
-    for k,(gx,y0,y1,piv) in VLEUGELS[naam].items():
-        X=np.arange(w)[None,:].astype(float); Y=np.arange(h)[:,None].astype(float)
-        R=26.0
-        wx=np.clip((gx-X)/R,0,1) if k=='L' else np.clip((X-gx)/R,0,1)
-        wy=np.clip(np.minimum(Y-y0,y1-Y)/14.0,0,1)
-        wm=wx*wy
-        laag=a.copy(); laag[...,3]=(a[...,3]*wm).astype(np.uint8)
-        body[...,3]=(body[...,3]*(1-np.clip(wm*1.6,0,1))).astype(np.uint8)
-        lagen[k]=(Image.fromarray(laag),piv)
+    from PIL import ImageDraw, ImageFilter
+    for k, (omtrek, piv) in VLEUGELS[naam].items():
+        m = Image.new('L', (w, h), 0); ImageDraw.Draw(m).polygon(omtrek, fill=255)
+        wm = np.array(m.filter(ImageFilter.GaussianBlur(1))).astype(float) / 255
+        laag = a.copy(); laag[..., 3] = (a[..., 3] * wm).astype(np.uint8)
+        # het lichaam houdt een randje van 5 px onder de vleugel, zodat er bij het scharnier geen naad doorschijnt
+        weg = np.array(m.filter(ImageFilter.MinFilter(11)).filter(ImageFilter.GaussianBlur(1))).astype(float) / 255
+        # opvulling bij het scharnier: dezelfde veren, uitgesmeerd tussen rust en de stand van nu (alleen dicht bij de schouder)
+        Y, X = np.mgrid[0:h, 0:w]
+        dicht = np.clip((48 - np.hypot(X - piv[0], Y - piv[1])) / 16, 0, 1)
+        weg = np.maximum(weg, wm * (1 - dicht))           # verder van de schouder: geen losse randjes laten hangen
+        body[..., 3] = (body[..., 3] * (1 - weg)).astype(np.uint8)
+        vul = laag.copy(); vul[..., 3] = (laag[..., 3] * dicht).astype(np.uint8)
+        lagen[k] = (Image.fromarray(laag), piv, Image.fromarray(vul))
     bodyIm=Image.fromarray(body)
     for i in range(n):
         t=(1-math.cos(2*math.pi*i/n))/2           # 0..1..0
         hk=-6+hoek*t                              # graden omhoog
         c=Image.new('RGBA',(w+2*P,h+2*P),(0,0,0,0))
+        for k,(laag,piv,vul) in lagen.items():  # eerst de opvulling, onder het lichaam
+            ang= -hk if k=='L' else hk           # PIL draait tegen de klok in
+            for j in range(7):
+                c.alpha_composite(vul.rotate(ang * j / 6, resample=Image.BICUBIC, center=piv), (P, P))
         c.alpha_composite(bodyIm,(P,P))
-        for k,(laag,piv) in lagen.items():
+        for k,(laag,piv,vul) in lagen.items():
             ang= -hk if k=='L' else hk           # PIL draait tegen de klok in
             r=laag.rotate(ang,resample=Image.BICUBIC,center=piv)
             c.alpha_composite(r,(P,P))

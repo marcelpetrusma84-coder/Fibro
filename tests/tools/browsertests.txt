@@ -137,3 +137,4 @@ proef392 | 25 | Geomon: vlees als je een wilde geomon verslaat (biefstuk, plaatj
 proef393 | 30 | Geomon: radarscherm met signalen: getekende wereld met wegen, markers, kiezen, volgen (warmer), ontmoeting, nest, Engels (proef393)
 proef394 | 20 | Geomon: de radar draait mee (kompas, looprichting, noord boven bewaard) (proef394)
 proef395 | 45 | Geomon: Marcels kip in het gevecht (achterkant, voorkant, zweven, verdedigen, gewond, poef en een kippenpoot) (proef395)
+proef396 | 25 | Geomon: geluid op de iPhone (alvast laden, 'interrupted', afspelen op stil) (proef396)

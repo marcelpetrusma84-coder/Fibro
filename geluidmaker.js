@@ -1,4 +1,4 @@
-// geluidmaker.js (v1, 3 dec 2026) - de gedeelde geluidmaker voor spellen: piepjes, tonen en ruis met Web Audio.
+// geluidmaker.js (v2, 5 dec 2026) - de gedeelde geluidmaker voor spellen: piepjes, tonen en ruis met Web Audio.
 //
 // In gewone woorden:
 //   - Alle spellen op een pagina delen één "geluidskaart" (AudioContext). Dat is zuiniger, en een iPhone hoeft het
@@ -8,6 +8,14 @@
 //   - Geluid aan of uit gaat vanzelf via het ☰-spelmenu (spelmenu.js): dat draait de volumeknop van elke
 //     geluidskaart dicht. Een spel met een eigen aan/uit-knop kijkt daar zelf naar voordat het toon() of ruis() roept.
 //   - Geen geluid (oude browser, of de pagina mag nog niet): dan gebeurt er gewoon niets, zonder fout.
+//   - v2 (5 dec 2026, Marcel: 'het geluid bij Geomon werkt niet altijd op de iPhone'):
+//     * een iPhone zet het geluid op 'interrupted' (na een telefoontje, een melding, de app even weg of het scherm uit).
+//       Vroeger zetten we het alleen weer aan bij 'suspended'; nu bij alles behalve 'running' en 'closed'.
+//     * bij elke tik op de pagina gaat het geluid vanzelf open (ontgrendel), ook als het spel dat zelf vergat; en als de
+//       pagina weer in beeld komt proberen we het opnieuw.
+//     * staat de iPhone op stil (het schuifje), dan bleef Web Audio stil. Vanaf iOS 17 mag een pagina zeggen dat haar
+//       geluid 'afspelen' is: dat doen we zolang er een spel open is dat dat vraagt (AFSPELEN: Koningsjacht, of een
+//       scherm met data-geluid-afspelen, zoals de gevechten en de radar van Geomon). Daarna weer gewoon ('auto').
 //
 // Gebruik:
 //   import { audio, ontgrendel, toon, ruis, ruisBuffer } from './geluidmaker.js?v=1'
@@ -25,23 +33,42 @@
 let ac = null
 let stilGespeeld = false
 
-// De gedeelde geluidskaart (of null). Staat hij stil (iPhone, tabblad op de achtergrond), dan zetten we hem weer aan.
+// De gedeelde geluidskaart (of null). Staat hij stil (iPhone: 'suspended' of 'interrupted'), dan zetten we hem weer aan.
 export function audio() {
   try {
     const AC = window.AudioContext || window.webkitAudioContext
     if (!ac && AC) ac = new AC()
-    if (ac && ac.state === 'suspended') ac.resume().catch(() => {})
+    if (ac && ac.state !== 'running' && ac.state !== 'closed') ac.resume().catch(() => {})
   } catch (e) { return null }
   return ac
+}
+export const geluidStaat = () => (ac ? ac.state : 'geen')   // voor de tests: 'running' = het geluid staat open
+
+// v2: 'afspelen' (ook als de iPhone op stil staat) zolang zo'n scherm open is
+export const AFSPELEN = '.kj, [data-geluid-afspelen]'
+export function zetSessie() {
+  try {
+    const s = typeof navigator !== 'undefined' && navigator.audioSession
+    if (!s || typeof document === 'undefined') return
+    const wil = document.querySelector(AFSPELEN) ? 'playback' : 'auto'
+    if (s.type !== wil) s.type = wil
+  } catch (e) {}
 }
 
 // Bij een echte tik: het geluid openzetten. Een iPhone wil daarvoor één keer een (stil) geluidje horen.
 export function ontgrendel() {
+  zetSessie()
   const a = audio(); if (!a) return null
   if (!stilGespeeld) {
     try { const b = a.createBufferSource(); b.buffer = a.createBuffer(1, 1, 22050); b.connect(a.destination); b.start(0); stilGespeeld = true } catch (e) {}
   }
   return a
+}
+
+// v2: bij elke tik vanzelf (ook als het spel dat zelf vergat), en als de pagina weer in beeld komt
+if (typeof document !== 'undefined') {
+  for (const soort of ['pointerdown', 'touchend', 'click', 'keydown']) document.addEventListener(soort, () => ontgrendel(), { capture: true, passive: true })
+  document.addEventListener('visibilitychange', () => { if (document.visibilityState === 'visible' && ac) audio() })
 }
 
 // 0,3 seconde witte ruis, één keer gemaakt (voor wie zelf iets met ruis bouwt)

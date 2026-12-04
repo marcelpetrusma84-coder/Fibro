@@ -27,7 +27,7 @@ const luisteraars = {}
 let tafelInBeeld = true
 const document = {
   addEventListener(soort, fn) { (luisteraars[soort] = luisteraars[soort] || []).push(fn) },
-  querySelector: sel => (sel === '.kj' && tafelInBeeld ? {} : null),
+  querySelector: sel => (sel.split(',').map(x => x.trim()).includes('.kj') && tafelInBeeld ? {} : null),   // 5 dec 2026: ook '.kj, [data-geluid-afspelen]'
 }
 const tik = () => { for (const fn of luisteraars.pointerdown || []) fn({}) }
 const window = new EventTarget(); window.AudioContext = Audio

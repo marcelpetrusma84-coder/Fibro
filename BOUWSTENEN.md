@@ -102,7 +102,7 @@ Grotere uitleg staat in [BLAUWDRUK-BEURTSPEL.md](BLAUWDRUK-BEURTSPEL.md), [BLAUW
 
 | Bouwsteen | Wat het doet |
 |---|---|
-| `geluidmaker.js` | **De gedeelde geluidmaker** (3 dec 2026): één geluidskaart (AudioContext) voor de hele pagina, `ontgrendel()` bij een tik (iPhone), `toon(hz, duur, { type, luid, naar, wacht, om })`, `ruis(duur, { van, naar, q, soort, afnemend })` en `ruisBuffer(a)`. Geluid uit via het ☰-spelmenu werkt vanzelf. Gebruikt door de kaartspellen (`kaartGeluid`), Dammen, Flappy Friends en Mollen meppen. **Nieuw geluid? Begin hier.** |
+| `geluidmaker.js` | **De gedeelde geluidmaker** (3 dec 2026): één geluidskaart (AudioContext) voor de hele pagina, `ontgrendel()` bij een tik (iPhone), `toon(hz, duur, { type, luid, naar, wacht, om })`, `ruis(duur, { van, naar, q, soort, afnemend })` en `ruisBuffer(a)`. Geluid uit via het ☰-spelmenu werkt vanzelf. v2 (5 dec 2026): weer aan na 'interrupted' (iPhone), vanzelf open bij elke tik, en 'afspelen' (ook als de iPhone op stil staat) zolang er een scherm open is met `data-geluid-afspelen` of Koningsjacht (`AFSPELEN`, `zetSessie`, `geluidStaat`). Gebruikt door de kaartspellen (`kaartGeluid`), Dammen, Flappy Friends en Mollen meppen. **Nieuw geluid? Begin hier.** |
 | `kaartGeluid` (in `kaartspel-hulp.js`) | Kant-en-klare geluidjes met Web Audio: tik, pak, schud, deel, beurt, speciaal, win, verlies... |
 | `titelmuziek.js` | Een klein synthesizertje en deuntjes (`speelTitelMuziek`, `DEUNTJES`). Ook bruikbaar buiten een titelscherm: Geomon speelt zo zijn gevechtsdeuntje `geomon` (2 dec 2026). |
 | `bordgeluid.js`, `schaak-slaggeluid.js`, `schaak-evaluatiegeluid.js` | Houten en stenen geluiden voor bordspellen. |

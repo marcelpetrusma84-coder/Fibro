@@ -44,7 +44,7 @@
 | Bestand | Rol | Heeft het scherm nodig? |
 |---|---|---|
 | `geomon.js` | De stand van je geomon, verzorgen, munten, tas, spullen (`ITEMS`), automaten, vangen, ruilen, overlijden, opslaan | Nee |
-| `geomongevecht.js` | Gevechten: waarden, aanvallen, types, verdedigen, wisselen, vangkans; de kist als tegenstander (`KIST_ACTIES`: slaan, gooien, schudden, trekken); vlees (`vleesVan`) | Nee |
+| `geomongevecht.js` | Gevechten: waarden, aanvallen, types, verdedigen (ook de wilde: `computerVerdedigt`), wisselen, vangkans; de kist als tegenstander (`KIST_ACTIES`: slaan, gooien, schudden, trekken); vlees (`vleesVan`) | Nee |
 | `geomonkist.js` | De vier kisten, hun plaatjes (dicht, open, onderweg) en de buit | Nee |
 | `geomonsignalen.js` | Signalen maken, bijwerken, raak, warmte, richting, windstreek, hint | Nee |
 | `geomonwereld.js` | De kaart: haalt alleen de tegels op waar je bent, bewaart ze op de telefoon | Nee |
@@ -76,6 +76,9 @@
 
 **Een nieuwe geomon-soort**
 1. `geomon.js`: een regel in `SOORTEN` (id, naam, naamEn, gebied, kleur, plaatje) en het plaatje `assets/geomon/<id>.webp`.
+   Heb je een plaatje met vier houdingen (achter, voor, verdedigen, gewond)? Maak de plaatjes met
+   `python3 tests/gen/geomon_houdingen.py <plaatje> <id>` en zet ze in `houdingen` (net als de haan). `zweeft: true` laat
+   hem zweven als een ballonnetje. In het gevecht zie je je eigen geomon van achteren en de tegenstander van voren.
 2. `geomongevecht.js`: waarden in `BASIS`, aanvallen in `AANVALLEN`, het type in `TYPE_VAN` (en zo nodig `VLEES_VAN_TYPE`).
 3. Engelse teksten in `taal-en.js`; tests in `tests/ui/test-geomon*.mjs`.
 

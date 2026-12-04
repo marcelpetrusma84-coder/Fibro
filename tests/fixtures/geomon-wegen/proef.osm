@@ -43,4 +43,34 @@
 <way id='1007' version='1'><nd ref='28'/><nd ref='29'/><tag k='railway' v='rail'/></way>
 <way id='1008' version='1'><nd ref='30'/><nd ref='31'/><tag k='highway' v='primary'/><tag k='tunnel' v='yes'/></way>
 <way id='1009' version='1'><nd ref='32'/><nd ref='33'/><tag k='highway' v='proposed'/></way>
+<node id='900001' version='1' lat='52.0935000' lon='5.1255000'/>
+<node id='900002' version='1' lat='52.0935000' lon='5.1285000'/>
+<node id='900003' version='1' lat='52.0950000' lon='5.1285000'/>
+<node id='900004' version='1' lat='52.0950000' lon='5.1255000'/>
+<way id='90001' version='1'><nd ref='900001'/><nd ref='900002'/><nd ref='900003'/><nd ref='900004'/><nd ref='900001'/><tag k='leisure' v='park'/><tag k='name' v='Proefpark'/></way>
+<node id='900005' version='1' lat='52.0924641' lon='5.1264269'/>
+<node id='900006' version='1' lat='52.0924641' lon='5.1265731'/>
+<node id='900007' version='1' lat='52.0925359' lon='5.1265731'/>
+<node id='900008' version='1' lat='52.0925359' lon='5.1264269'/>
+<way id='90002' version='1'><nd ref='900005'/><nd ref='900006'/><nd ref='900007'/><nd ref='900008'/><nd ref='900005'/><tag k='building' v='house'/></way>
+<node id='900009' version='1' lat='52.0924380' lon='5.1267569'/>
+<node id='900010' version='1' lat='52.0924919' lon='5.1269089'/>
+<node id='900011' version='1' lat='52.0925620' lon='5.1268431'/>
+<node id='900012' version='1' lat='52.0925081' lon='5.1266911'/>
+<way id='90003' version='1'><nd ref='900009'/><nd ref='900010'/><nd ref='900011'/><nd ref='900012'/><nd ref='900009'/><tag k='building' v='yes'/></way>
+<node id='900013' version='1' lat='52.0921326' lon='5.1269076'/>
+<node id='900014' version='1' lat='52.0921326' lon='5.1274924'/>
+<node id='900015' version='1' lat='52.0922674' lon='5.1274924'/>
+<node id='900016' version='1' lat='52.0922674' lon='5.1269076'/>
+<way id='90004' version='1'><nd ref='900013'/><nd ref='900014'/><nd ref='900015'/><nd ref='900016'/><nd ref='900013'/><tag k='building' v='apartments'/></way>
+<node id='900017' version='1' lat='52.0919865' lon='5.1274781'/>
+<node id='900018' version='1' lat='52.0919865' lon='5.1275219'/>
+<node id='900019' version='1' lat='52.0920135' lon='5.1275219'/>
+<node id='900020' version='1' lat='52.0920135' lon='5.1274781'/>
+<way id='90005' version='1'><nd ref='900017'/><nd ref='900018'/><nd ref='900019'/><nd ref='900020'/><nd ref='900017'/><tag k='building' v='shed'/></way>
+<node id='900021' version='1' lat='52.1006551' lon='5.1149269'/>
+<node id='900022' version='1' lat='52.1006551' lon='5.1150731'/>
+<node id='900023' version='1' lat='52.1007449' lon='5.1150731'/>
+<node id='900024' version='1' lat='52.1007449' lon='5.1149269'/>
+<way id='90006' version='1'><nd ref='900021'/><nd ref='900022'/><nd ref='900023'/><nd ref='900024'/><nd ref='900021'/><tag k='building' v='yes'/><tag k='amenity' v='place_of_worship'/></way>
 </osm>

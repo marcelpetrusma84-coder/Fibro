@@ -3264,4 +3264,6 @@ window.FIBRO_EN = {
   "Iets scharrelt tussen de huizen...": "Something scurries between the houses...",
   "Iets beweegt in het gras...": "Something moves in the grass...",
   "Er beweegt iets...": "Something is moving...",
+  // Geomon: OpenStreetMap vermelden (4 dec 2026)
+  "Geomon is gemaakt met behulp van OpenStreetMap": "Geomon is made with the help of OpenStreetMap",
 }

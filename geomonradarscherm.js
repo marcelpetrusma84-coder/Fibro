@@ -1,9 +1,11 @@
-// geomonradarscherm.js (v1, 4 dec 2026, Marcel) - het radarscherm van Geomon: een kleine spelwereld rond jou.
+// geomonradarscherm.js (v2, 4 dec 2026, Marcel) - het radarscherm van Geomon: een kleine spelwereld rond jou.
 //
 // In gewone woorden: een rond scherm met jou in het midden (noord is boven). De wereld wordt getekend uit de kaarttegels
 // (geomonwereld.js): gras, bos met bomen, water met golfjes, stad met huisjes, en de wegen en paden (drukke wegen met een
 // rode rand: gevaar). Er is geen echte kaart: alles is getekend, net een spelwereld. Dezelfde plek ziet er altijd hetzelfde
 // uit (de bomen en huisjes staan vast op de wereld, niet op het scherm).
+// v2 (4 dec 2026): echte gebouwen uit de kaart (rechthoekjes met een dak; zolang ze er niet zijn: zelfgetekende huisjes)
+// en parken als grasveld met losse bomen in plaats van een dicht bos.
 // Daaroverheen: ringen op 50 en 100 m, een draaiende zwaai, en Marcels markers voor de signalen (geomonsignalen.js):
 // pootafdruk (geomon; grijs = zwak signaal), kist, nest (ei) en automaat. Tik op een marker: onderin zie je de hint, hoe
 // ver en welke kant, en een balk van koud naar warm. Met Volgen piept en trilt de radar steeds sneller als je dichterbij
@@ -16,7 +18,10 @@
 
 import { afstandTot, richtingTot, windstreek, warmte, hint, MAX, ZWAK_MAX } from './geomonsignalen.js?v=1'
 
+export const OSM_LINK = 'https://www.openstreetmap.org/copyright'
 export const BEREIK = 125                      // meter van het midden tot de rand van het scherm
+const PARK = 10
+const GROOT_GEBOUW = 2500                       // m2: groter = doorzichtig (het rechthoekje is dan vaak veel groter dan het gebouw)
 const MARKER = { geomon: 'geomon', kist: 'kist', nest: 'nest', automaat: 'automaat' }
 export const markerAdres = soort => './assets/geomon/marker-' + (MARKER[soort] || 'geomon') + '.webp?v=1'
 
@@ -88,7 +93,7 @@ function stijl() {
 .gmr-balk{position:relative;height:10px;border-radius:6px;background:linear-gradient(90deg,#38bdf8,#4ade80,#facc15,#f97316);margin:3px 0}
 .gmr-balk b{position:absolute;top:-4px;width:6px;height:18px;margin-left:-3px;border-radius:3px;background:#fff;box-shadow:0 0 8px #fff}
 .gmr-leeg{color:#d8c4f5;font-size:14px;text-align:center;padding:6px 0}
-.gmr-bron{font-size:10px;color:#a78bca;margin-top:8px}
+.gmr-bron{font-size:11px;color:#c4b5fd;margin-top:8px;text-align:center;text-decoration:underline;text-underline-offset:2px}
 `
   document.head.append(s)
 }
@@ -120,8 +125,18 @@ export function tekenWereld(ctx, n, pos, wereld) {
     l.beginPath(); l.arc(naarX(lon), naarY(lat), px(STAP * 0.85), 0, Math.PI * 2); l.fill()
   }
   ctx.save(); ctx.filter = 'blur(' + Math.max(2, px(7)).toFixed(1) + 'px)'; ctx.drawImage(laag, 0, 0); ctx.restore()
-  // de wegen alvast als masker: daar komen geen bomen of huisjes
-  const lijnen = wereld.wegen ? wereld.wegen(pos.lat, pos.lon, BEREIK * 1.3) : []
+  // de wegen (en parken) uit de kaart; de wegen en gebouwen alvast als masker: daar komen geen bomen of huisjes
+  const alles = wereld.wegen ? wereld.wegen(pos.lat, pos.lon, BEREIK * 1.3) : []
+  const lijnen = alles.filter(w => w.soort !== PARK), parken = alles.filter(w => w.soort === PARK)
+  const echt = Boolean(wereld.gebouwenKlaar?.(pos.lat, pos.lon, BEREIK * 1.3))
+  const gebouwen = echt ? wereld.gebouwen(pos.lat, pos.lon, BEREIK * 1.3) : []
+  const hoeken = g => {                                  // de vier hoeken van een gebouw op het scherm
+    const r = g.hoek * Math.PI / 180, c = Math.cos(r), s_ = Math.sin(r), x0 = naarX(g.lon), y0 = naarY(g.lat)
+    return [[-1, -1], [1, -1], [1, 1], [-1, 1]].map(([a, b]) => {
+      const dx = a * g.b / 2, dy = b * g.l / 2               // b langs de richting (de langste zijde), l dwars erop
+      return [x0 + px(dx * c - dy * s_), y0 - px(dx * s_ + dy * c)]
+    })
+  }
   const pad = (c, punten) => {
     c.beginPath()
     for (let k = 0; k < punten.length; k += 2) {
@@ -130,12 +145,27 @@ export function tekenWereld(ctx, n, pos, wereld) {
     }
   }
   let vrij = () => true
-  if (lijnen.length) {
-    l.clearRect(0, 0, n, n); l.lineCap = 'round'; l.lineJoin = 'round'; l.strokeStyle = '#000'
+  if (lijnen.length || gebouwen.length) {
+    l.clearRect(0, 0, n, n); l.lineCap = 'round'; l.lineJoin = 'round'; l.strokeStyle = '#000'; l.fillStyle = '#000'
     for (const w of lijnen) { l.lineWidth = px(WEGSTIJL[w.soort][0] + 5); pad(l, w.punten); l.stroke() }
+    for (const g of gebouwen) { if (g.b * g.l > GROOT_GEBOUW) continue; const h = hoeken(g); l.beginPath(); h.forEach(([x, y], k) => (k ? l.lineTo(x, y) : l.moveTo(x, y))); l.closePath(); l.fill() }
     const data = l.getImageData(0, 0, n, n).data
     vrij = (x, y) => { const xi = Math.round(x), yi = Math.round(y); return xi < 0 || yi < 0 || xi >= n || yi >= n || data[(yi * n + xi) * 4 + 3] === 0 }
   }
+  // 1b. de parken: een grasveld met een randje
+  const parkVlakken = parken.map(w => { const v = []; for (let k = 0; k < w.punten.length; k += 2) v.push([naarX(w.punten[k + 1]), naarY(w.punten[k])]); return v })
+  for (const v of parkVlakken) {
+    ctx.beginPath(); v.forEach(([x, y], k) => (k ? ctx.lineTo(x, y) : ctx.moveTo(x, y))); ctx.closePath()
+    ctx.fillStyle = '#a3d672'; ctx.fill()
+    ctx.strokeStyle = '#6aa646'; ctx.lineWidth = Math.max(1, px(1.6)); ctx.stroke()
+  }
+  const inPark = (x, y) => parkVlakken.some(v => {
+    let binnen = false
+    for (let a = 0, b = v.length - 1; a < v.length; b = a++) {
+      if ((v[a][1] > y) !== (v[b][1] > y) && x < (v[b][0] - v[a][0]) * (y - v[a][1]) / (v[b][1] - v[a][1]) + v[a][0]) binnen = !binnen
+    }
+    return binnen
+  })
   // 2. wat er in elk gebied staat: golfjes, grassprietjes, huisjes (bomen pas na de wegen)
   const bomen = []
   for (const v of vakken) {
@@ -151,12 +181,16 @@ export function tekenWereld(ctx, n, pos, wereld) {
         ctx.beginPath(); ctx.moveTo(x - px(1), y); ctx.lineTo(x, y - px(2.5)); ctx.lineTo(x + px(1), y); ctx.stroke()
         if (h2 > 0.82) { ctx.fillStyle = h1 > 0.5 ? '#fde68a' : '#fbcfe8'; ctx.beginPath(); ctx.arc(x + px(2), y - px(1), Math.max(1, px(0.9)), 0, Math.PI * 2); ctx.fill() }
       } else if (v.g === 'stad') {
-        if (k > 0 || h2 < 0.35 || !vrij(x, y)) continue
+        if (echt || k > 0 || h2 < 0.35 || !vrij(x, y)) continue      // echte gebouwen: dan geen zelfgetekende huisjes
         const b = px(7 + 5 * h1), hgt = px(6 + 4 * h2)
         ctx.fillStyle = '#00000022'; ctx.fillRect(x - b / 2 + px(1.2), y - hgt / 2 + px(1.2), b, hgt)
         ctx.fillStyle = h1 > 0.6 ? '#b4533a' : h1 > 0.3 ? '#8a7f74' : '#c46a4a'; ctx.fillRect(x - b / 2, y - hgt / 2, b, hgt)
         ctx.fillStyle = '#ffffff22'; ctx.fillRect(x - b / 2, y - hgt / 2, b, hgt / 2)
-      } else if (v.g === 'bos' && vrij(x, y)) bomen.push([x, y, h1, h2])
+      } else if (v.g === 'bos' && vrij(x, y)) {
+        if (inPark(x, y) && (k > 0 || h2 < 0.55)) continue             // in een park: losse bomen op het gras
+        bomen.push([x, y, h1, h2])
+      }
+      if (v.g !== 'bos' && k === 0 && h1 > 0.8 && inPark(x, y) && vrij(x, y)) bomen.push([x, y, h1, h2])   // ook een boom in een stadspark
     }
   }
   // 3. de wegen en paden (rand eerst, dan de vulling; drukke wegen bovenop)
@@ -184,6 +218,22 @@ export function tekenWereld(ctx, n, pos, wereld) {
     l.beginPath(); l.arc(naarX(v.lon), naarY(v.lat), px(STAP * 0.75), 0, Math.PI * 2); l.fill(); gevaar++
   }
   if (gevaar) { ctx.save(); ctx.globalAlpha = 0.2; ctx.filter = 'blur(' + Math.max(3, px(8)).toFixed(1) + 'px)'; ctx.drawImage(laag, 0, 0); ctx.restore() }
+  // 4b. de gebouwen: een schaduw, een dak en een nok
+  for (const g of gebouwen) {
+    const h = hoeken(g), hh = hash(Math.round(g.lat * 1e5), Math.round(g.lon * 1e5))
+    const dak = hh > 0.66 ? '#b4533a' : hh > 0.33 ? '#8a7f74' : '#c46a4a'
+    const vorm = (dx = 0, dy = 0) => { ctx.beginPath(); h.forEach(([x, y], k) => (k ? ctx.lineTo(x + dx, y + dy) : ctx.moveTo(x + dx, y + dy))); ctx.closePath() }
+    if (g.b * g.l > GROOT_GEBOUW) {                         // een groot gebouw met een rare vorm (station, winkelcentrum):
+      vorm(); ctx.fillStyle = '#8f949b70'; ctx.fill()        // doorzichtig grijs, zodat je de straten erdoor nog ziet
+      ctx.strokeStyle = '#00000030'; ctx.lineWidth = Math.max(0.8, px(0.4)); ctx.stroke()
+      continue
+    }
+    vorm(px(1.4), px(1.4)); ctx.fillStyle = '#00000030'; ctx.fill()
+    vorm(); ctx.fillStyle = dak; ctx.fill(); ctx.strokeStyle = '#00000040'; ctx.lineWidth = Math.max(0.8, px(0.4)); ctx.stroke()
+    const [a, b, c, d] = h                                  // de nok: midden van de korte zijden
+    ctx.strokeStyle = '#ffffff40'; ctx.lineWidth = Math.max(0.8, px(0.6))
+    ctx.beginPath(); ctx.moveTo((a[0] + d[0]) / 2, (a[1] + d[1]) / 2); ctx.lineTo((b[0] + c[0]) / 2, (b[1] + c[1]) / 2); ctx.stroke()
+  }
   // 5. de bomen (bovenop, zodat het bos echt een bos is)
   for (const [x, y, h1, h2] of bomen.sort((a, b) => a[1] - b[1])) {
     const rr = px(3.2 + 2.2 * h1)
@@ -195,7 +245,7 @@ export function tekenWereld(ctx, n, pos, wereld) {
   ctx.setLineDash([px(4), px(4)]); ctx.strokeStyle = '#e0f2fecc'; ctx.lineWidth = Math.max(1, n / 300)
   for (const m of [50, 100]) { ctx.beginPath(); ctx.arc(n / 2, n / 2, px(m), 0, Math.PI * 2); ctx.stroke() }
   ctx.setLineDash([])
-  return { naarX, naarY, mpp, aantalWegen: lijnen.length }
+  return { naarX, naarY, mpp, aantalWegen: lijnen.length, aantalParken: parken.length, aantalGebouwen: gebouwen.length, echteGebouwen: echt }
 }
 
 export function openRadarScherm({ tt = s => s, wereld, opSluit = () => {}, opVolgen = () => {}, gebiedTekst = g => g, bron = '' } = {}) {
@@ -219,7 +269,8 @@ export function openRadarScherm({ tt = s => s, wereld, opSluit = () => {}, opVol
     const s = el('span'); const i = el('i', lijn ? 'lijn' : ''); i.style.background = kleur; s.append(i, document.createTextNode(tt(naam))); legenda.append(s)
   }
   const paneel = el('div', 'gmr-paneel')
-  const bronEl = el('div', 'gmr-bron', bron)
+  // Geomon is gemaakt met behulp van OpenStreetMap: altijd zichtbaar, met een link naar de licentie (ODbL)
+  const bronEl = el('a', 'gmr-bron', bron); bronEl.href = OSM_LINK; bronEl.target = '_blank'; bronEl.rel = 'noopener'
   laag.append(kop, status, rond, legenda, paneel, bronEl)
   document.body.append(laag)
 
@@ -309,7 +360,8 @@ export function openRadarScherm({ tt = s => s, wereld, opSluit = () => {}, opVol
       const breed = rond.getBoundingClientRect().width || 300
       r50.style.left = r100.style.left = '50%'
       r50.style.top = (breed / 2 - 50 / BEREIK * breed / 2) + 'px'; r100.style.top = (breed / 2 - 100 / BEREIK * breed / 2) + 'px'
-      laag.dataset.wegen = String(proj.aantalWegen)
+      laag.dataset.wegen = String(proj.aantalWegen); laag.dataset.parken = String(proj.aantalParken)
+      laag.dataset.gebouwen = proj.echteGebouwen ? String(proj.aantalGebouwen) : 'zelf'
     }
     tekenMarkers(proj)
     tekenPaneel()

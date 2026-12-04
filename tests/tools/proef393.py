@@ -1,6 +1,8 @@
 # proef393 (4 dec 2026, Marcel): Geomon - het radarscherm met signalen (geomonradarscherm.js, geomonsignalen.js,
 # geomonwereld.js v2). De GPS is nagemaakt; de kaart is het proefkaartje met wegen (tests/fixtures/geomon-wegen).
-#  A. knop 🗺️: het radarscherm met de getekende wereld (met de proefweg), drie signalen met Marcels markers; ✕ sluit
+#  A. knop 🗺️: het radarscherm met de getekende wereld (met de proefweg), drie signalen met Marcels markers; ✕ sluit;
+#     onderaan: Geomon is gemaakt met behulp van OpenStreetMap (link naar de licentie)
+#  A2. in de woonwijk: het proefpark en de echte huizen (rechthoekjes; het schuurtje niet)
 #  B. tik op een signaal: hint, afstand, windstreek, koud-warm; Volgen aan
 #  C. naar het gevolgde signaal lopen: warmer; binnen 40 m sluit de radar en verschijnt de wilde geomon
 #  D. een nest (zeldzaam): erheen lopen geeft een geomon-ei in je tas
@@ -103,8 +105,20 @@ with sync_playwright() as p:
     check(leeg > 100, 'A: de wereld is getekend (%d)' % leeg)
     check('In het bos' in pg.evaluate("() => document.querySelector('.gmr-status').textContent"), 'A: je staat in het bos')
     check('Tik op een signaal' in pg.evaluate("() => document.querySelector('.gmr-paneel').textContent"), 'A: uitleg: tik op een signaal')
+    bron = pg.evaluate("() => [document.querySelector('.gmr-bron').textContent, document.querySelector('.gmr-bron').getAttribute('href')]")
+    check('Geomon is gemaakt met behulp van OpenStreetMap' in bron[0] and 'ODbL' in bron[0] and bron[1] == 'https://www.openstreetmap.org/copyright',
+          'A: "Geomon is gemaakt met behulp van OpenStreetMap", met een link naar de licentie (%s)' % bron)
     pg.click('.gmr [data-knop=sluit]')
     check(wacht(pg, "() => !document.querySelector('.gmr')", 2000), 'A: ✕ sluit de radar')
+
+    # ── A2 ── in de woonwijk: het park en de echte huizen (4 dec 2026)
+    gps(pg, 52.0931, 5.1268, 25_000)
+    pg.click('[data-knop=radarscherm]')
+    check(wacht(pg, "() => +(document.querySelector('.gmr')?.dataset.parken || 0) >= 1", 4000), 'A2: het Proefpark wordt getekend')
+    check(wacht(pg, "() => document.querySelector('.gmr')?.dataset.gebouwen === '3'", 4000),
+          'A2: de drie echte huizen (geen schuurtje, geen zelfgetekende huisjes) (%s)' % pg.evaluate("() => document.querySelector('.gmr')?.dataset.gebouwen"))
+    pg.click('.gmr [data-knop=sluit]')
+    gps(pg, HIER[0], HIER[1], 26_000)
 
     # ── B ── een signaal kiezen en volgen
     pg.click('[data-knop=radarscherm]')

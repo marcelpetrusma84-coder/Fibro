@@ -1,0 +1,129 @@
+# Blauwdruk: Geomon
+
+*Gemaakt op 4 december 2026. Geomon is het GPS-spel in Stekky: je verzorgt een geomon, loopt naar buiten, volgt signalen op de radar en vindt wilde geomon, kisten en nesten. Deze blauwdruk laat zien hoe de onderdelen in elkaar passen. Wat elk bestand precies kan, staat in [BOUWSTENEN.md](BOUWSTENEN.md) (hoofdstuk 3) en in het begin van elk bestand.*
+
+## 1. Het spel in één rondje (de gameplay loop)
+
+```
+  verzorgen (Home)  ──►  radar aan, naar buiten  ──►  signaal kiezen en volgen (koud → warm)
+        ▲                                                        │
+        │                                              binnen 40 m: je bent er
+        │                                                        ▼
+  munten, eten, spullen  ◄──  winnen / vangen / kist open  ◄──  geomon, kist of nest
+  (automaten, tas)              (gevecht, vlees, buit, ei)
+```
+
+- **Verzorgen:** Buik, Blij en Schoon zakken met de tijd. Een week een lege buik = je geomon overlijdt (geest op het kerkhof).
+- **Lopen:** elke meter telt voor munten. De radar laat 2 tot 4 signalen zien op 60 tot 100 m (zwak of zeldzaam tot 200 m).
+- **Ontmoeting:** een wilde geomon (soms met een kist ernaast), een kist alleen, of een nest met een ei.
+- **Belonen:** winnen geeft ervaring en vlees (welk vlees hangt af van het type), vangen geeft een nieuwe geomon, een kist geeft buit, een ei broedt uit.
+- **Uitgeven:** munten bij de automaten (bij supermarkt, drogist, tankstation, of een wilde automaat), voor eten en zorgspullen.
+- **Samen:** Geomon Arena: vechten en ruilen met een vriend, of oefenen tegen de computer.
+
+## 2. De onderdelen (wie praat met wie)
+
+```
+                         geomonwidget.js  (de widget 🥚 op Home: alles wat je ziet en tikt)
+                                │
+     ┌──────────────┬───────────┼───────────────┬──────────────────┬───────────────┐
+     ▼              ▼           ▼               ▼                  ▼               ▼
+ geomon.js    geomonradar.js  geomonsignalen.js  geomonradarscherm.js  geomongevecht.js  geomonkist.js
+ (stand,      (GPS aan,       (signalen rond     (het radarscherm:     (gevechten,       (kisten en
+ verzorgen,   meters tellen)  je, warm/koud)     getekende wereld,     kist-acties,      buit)
+ tas, munten,                       │            markers, draait mee)  vlees)
+ automaten)                         ▼                  │
+                              geomonwereld.js  ◄───────┘
+                              (de kaart in tegels: gebied, veilig, wegen, parken, gebouwen,
+                               winkels, kerkhoven)
+                                    ▲
+                              geomongebied.js, geomonwinkels.js (oudere kaartjes en wilde automaten)
+
+ geomonarena-ui.js + geomonarena.js   (Geomon Arena: met een vriend, of tegen de computer)
+```
+
+| Bestand | Rol | Heeft het scherm nodig? |
+|---|---|---|
+| `geomon.js` | De stand van je geomon, verzorgen, munten, tas, spullen (`ITEMS`), automaten, vangen, ruilen, overlijden, opslaan | Nee |
+| `geomongevecht.js` | Gevechten: waarden, aanvallen, types, verdedigen (ook de wilde: `computerVerdedigt`), wisselen, vangkans; de kist als tegenstander (`KIST_ACTIES`: slaan, gooien, schudden, trekken); vlees (`vleesVan`) | Nee |
+| `geomonkist.js` | De vier kisten, hun plaatjes (dicht, open, onderweg) en de buit | Nee |
+| `geomonsignalen.js` | Signalen maken, bijwerken, raak, warmte, richting, windstreek, hint | Nee |
+| `geomonwereld.js` | De kaart: haalt alleen de tegels op waar je bent, bewaart ze op de telefoon | Nee |
+| `geomonradar.js` | De GPS aanzetten en meters tellen (met filters voor stilstaan en de auto) | Nee |
+| `geomonradarscherm.js` | Het radarscherm over de hele app: getekende wereld, markers, paneel, meedraaien | Ja |
+| `geomonwidget.js` | De widget en alle schermen (verblijf, gevecht, kist, automaat, ei) | Ja |
+| `geomonarena-ui.js`, `geomonarena.js` | Geomon Arena (spel in de chat) en de computerspeler | Ja / Nee |
+
+**Vuistregel:** de rekenregels zitten in bestanden zonder scherm (die kun je met `node` testen); `geomonwidget.js` en `geomonradarscherm.js` tekenen alleen en roepen die regels aan.
+
+## 3. De kaart: van OpenStreetMap naar je telefoon
+
+```
+ OpenStreetMap (Benelux)  ──►  tests/gen/geomon_gebieden.py  ──►  assets/geomon/kaart/
+                               (GitHub Action "Geomon-gebieden")     index.json
+                                                                     <ti>_<tj>.bin.gz + .json   gebied + plekken, tegel ~20 km
+                                                                     wegen/...bin.gz             wegen en parken, tegel ~5 km
+                                                                     gebouwen/...bin.gz          gebouwen, tegel ~2 km
+```
+
+- **Opnieuw maken:** de Action draait vanzelf als `geomon_gebieden.py` verandert op een `claude/...`-branch, en zet de nieuwe tegels op die branch. Een paar keer per jaar verversen is genoeg.
+- **Op de telefoon:** `maakWereld()` haalt alleen de tegels rond je op en bewaart ze (Cache API). `index.json` kijkt hij hoogstens één keer per dag na. Een tegel wordt alleen opnieuw opgehaald als zijn code in `index.json` veranderd is.
+- **Privacy:** je locatie gaat nergens heen; de telefoon rekent alles zelf uit.
+- **Grootte (dec 2026):** alles samen ongeveer 120 MB op de server; een speler haalt maar een paar tegels op (meestal minder dan 1 MB).
+- **Licentie:** © OpenStreetMap-bijdragers (ODbL). Commercieel mag, met naamsvermelding (`OSM_LINK` onderaan de radar, de Store-uitleg en `over.html#kaart`). Gemaakte kaarttegels vallen onder dezelfde licentie.
+- **Veilig:** signalen komen nooit in het water, op drukke wegen, spoor, industrie, kazernes of vliegvelden (`wereld.veilig`).
+
+## 4. Zo voeg je iets toe
+
+**Een nieuwe geomon-soort**
+1. `geomon.js`: een regel in `SOORTEN` (id, naam, naamEn, gebied, kleur, plaatje) en het plaatje `assets/geomon/<id>.webp`.
+   Heb je een plaatje met vier houdingen (achter, voor, verdedigen, gewond)? Maak de plaatjes met
+   `python3 tests/gen/geomon_houdingen.py <plaatje> <id>` en zet ze in `houdingen` (net als de haan). `zweeft: true` laat
+   hem zweven als een ballonnetje. In het gevecht zie je je eigen geomon van achteren en de tegenstander van voren.
+2. `geomongevecht.js`: waarden in `BASIS`, aanvallen in `AANVALLEN`, het type in `TYPE_VAN` (en zo nodig `VLEES_VAN_TYPE`).
+3. Engelse teksten in `taal-en.js`; tests in `tests/ui/test-geomon*.mjs`.
+
+**Een nieuwe kist**
+1. `geomonkist.js`: een regel in `KISTEN`, het gebied waar hij voorkomt in `kiesKist`, en vier plaatjes: `kist-<id>.webp`, `-open`, `-onderweg`, `-onderweg-open`.
+2. Buit aanpassen in `buit()`; test in `tests/ui/test-geomon-kist.mjs`.
+
+**Een nieuw spul (eten, zorg, zeldzaam, vlees)**
+1. `geomon.js`: een regel in `ITEMS` (wat het doet, prijs, eventueel `plaatje`).
+2. Verkoopt een automaat het? Zet het in `AUTOMATEN`. Is het buit? In `geomonkist.js`.
+
+**Een nieuw soort signaal of marker**
+1. `geomonsignalen.js`: de kans in `KANS` en een `hint`.
+2. `geomonradarscherm.js`: een marker `assets/geomon/marker-<soort>.webp` (via `markerAdres`).
+3. `geomonwidget.js`: wat er gebeurt als je er bent (`signaalRaak`).
+
+**Iets nieuws op de kaart (bijvoorbeeld bankjes of speeltuinen)**
+1. `tests/gen/geomon_gebieden.py`: uit OpenStreetMap halen en in een tegel zetten (kijk hoe `Wegen` en `Gebouwen` het doen).
+2. `geomonwereld.js`: inlezen; `geomonradarscherm.js`: tekenen in `tekenWereld`.
+3. Een kleine proefkaart in `tests/fixtures/geomon-wegen/` en een test in `tests/ui/test-geomon-wegen.mjs`.
+4. Let op de grootte: kleine tegels, alleen wat de speler echt ziet.
+
+## 5. Testen
+
+- **Zonder scherm (node):** `tests/ui/test-geomon.mjs`, `-gevecht`, `-kist`, `-vlees`, `-signalen`, `-wereld`, `-wegen`, `-radar`, `-automaten`, `-overlijden`, `-arena`.
+- **In de browser:** `proef369` tot en met `proef394` (zie `tests/tools/browsertests.txt`). Ze gebruiken een nagemaakte GPS (`window.__gps(lat, lon, nauwkeurigheid, tijd)`) en een kleine testkaart (`geomon_testkaart` in `proefhulp.py`). Het kompas doe je na met een `deviceorientationabsolute`-event (zie `proef394`).
+- **Testknoppen in de app:** met `fibro_geomon_kist` in localStorage (`altijd` of `naast`) verschijnen 🧰 en ⚔️🧰, om meteen een kist te krijgen.
+
+## 6. Vaste getallen (om aan te draaien)
+
+| Wat | Waar | Nu |
+|---|---|---|
+| Afstand van een signaal | `geomonsignalen.js` `MIN`/`MAX`, zwak `ZWAK_*` | 60-100 m, zwak 120-200 m |
+| Je bent er | `RAAK` | 40 m |
+| Aantal signalen | `AANTAL` / `MAX_AANTAL` | 3 / 4 |
+| Kans op kist / nest / zwak signaal | `KANS` | 14% / 3% / 10% |
+| Bereik van de radar | `geomonradarscherm.js` `BEREIK` | 125 m |
+| Kist naast een wilde geomon | `geomonkist.js` `KIST_NAAST_KANS` | 1 op 10 |
+| Beurten voor een kist | `KIST_BEURTEN` | 8 |
+| Kist open te maken onder | `geomongevecht.js` `OPEN_GRENS` | 20% van de balk |
+| Overlijden na lege buik | `geomon.js` `STERF_NA_UREN` | 168 uur (een week) |
+| Meters Buik, Blij, Schoon / maximaal level / tas | `MAX` / `MAX_LEVEL` / `MAX_IN_TAS` | 100 / 50 / 99 |
+
+## 7. Ideeën voor later (nog niet gebouwd)
+
+- Een echte iPhone-app (App Store) zodat de iPhone de kompastoestemming voor altijd onthoudt.
+- De kaart op een eigen opslag (bijvoorbeeld Cloudflare R2) als er veel spelers komen.
+- Meer op de kaart: speeltuinen, bankjes, uitkijkpunten als plekken voor nesten of automaten.

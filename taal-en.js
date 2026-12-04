@@ -1,4 +1,4 @@
-// v191 (4 dec 2026): wachtwoordloos account herstellen met herstelsleutel; gebruikersnaam onthouden met toestemming.
+// v193 (4 dec 2026): wachtwoordloos account herstellen met herstelsleutel; gebruikersnaam onthouden met toestemming.
 // taal-en.js - de Engelse woordenlijst van Fibro (v12, 16 oktober 2026, v170)
 // Wordt alleen geladen als de taal Engels is (zie taal.js). Links staat de Nederlandse tekst precies zoals
 // in de code of de html (de sleutel), rechts de Engelse. {n}, {naam} enz. zijn invulplekken; {app} is de
@@ -3292,4 +3292,9 @@ window.FIBRO_EN = {
   "Iets scharrelt tussen de huizen...": "Something scurries between the houses...",
   "Iets beweegt in het gras...": "Something moves in the grass...",
   "Er beweegt iets...": "Something is moving...",
+  // Geomon: OpenStreetMap vermelden (4 dec 2026)
+  "Geomon is gemaakt met behulp van OpenStreetMap": "Geomon is made with the help of OpenStreetMap",
+  // Geomon: de radar draait mee (4 dec 2026)
+  "Noord boven": "North up",
+  "De wereld draait met je mee": "The world turns with you",
 }

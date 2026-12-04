@@ -1,9 +1,14 @@
-// geomonradarscherm.js (v1, 4 dec 2026, Marcel) - het radarscherm van Geomon: een kleine spelwereld rond jou.
+// geomonradarscherm.js (v3, 4 dec 2026, Marcel) - het radarscherm van Geomon: een kleine spelwereld rond jou.
 //
 // In gewone woorden: een rond scherm met jou in het midden (noord is boven). De wereld wordt getekend uit de kaarttegels
 // (geomonwereld.js): gras, bos met bomen, water met golfjes, stad met huisjes, en de wegen en paden (drukke wegen met een
 // rode rand: gevaar). Er is geen echte kaart: alles is getekend, net een spelwereld. Dezelfde plek ziet er altijd hetzelfde
 // uit (de bomen en huisjes staan vast op de wereld, niet op het scherm).
+// v2 (4 dec 2026): echte gebouwen uit de kaart (rechthoekjes met een dak; zolang ze er niet zijn: zelfgetekende huisjes)
+// en parken als grasveld met losse bomen in plaats van een dicht bos.
+// v3 (4 dec 2026): de wereld draait met je mee (boven = waar je heen kijkt). Met het kompas van de telefoon (op een iPhone
+// eerst toestemming, gevraagd bij het openen); zonder kompas: de richting waarin je loopt (toestand.richting). De markers
+// blijven rechtop, de N draait mee langs de rand. Knop 🧭: terug naar "noord boven" (bewaard op dit toestel).
 // Daaroverheen: ringen op 50 en 100 m, een draaiende zwaai, en Marcels markers voor de signalen (geomonsignalen.js):
 // pootafdruk (geomon; grijs = zwak signaal), kist, nest (ei) en automaat. Tik op een marker: onderin zie je de hint, hoe
 // ver en welke kant, en een balk van koud naar warm. Met Volgen piept en trilt de radar steeds sneller als je dichterbij
@@ -16,7 +21,10 @@
 
 import { afstandTot, richtingTot, windstreek, warmte, hint, MAX, ZWAK_MAX } from './geomonsignalen.js?v=1'
 
+export const OSM_LINK = 'https://www.openstreetmap.org/copyright'
 export const BEREIK = 125                      // meter van het midden tot de rand van het scherm
+const PARK = 10
+const GROOT_GEBOUW = 2500                       // m2: groter = doorzichtig (het rechthoekje is dan vaak veel groter dan het gebouw)
 const MARKER = { geomon: 'geomon', kist: 'kist', nest: 'nest', automaat: 'automaat' }
 export const markerAdres = soort => './assets/geomon/marker-' + (MARKER[soort] || 'geomon') + '.webp?v=1'
 
@@ -52,18 +60,24 @@ function stijl() {
 .gmr-zwaai{position:absolute;inset:0;border-radius:50%;pointer-events:none;
   background:conic-gradient(from 0deg,#7dd3fc00 0deg,#7dd3fc00 300deg,#7dd3fc33 352deg,#e0f2fe66 360deg);animation:gmr-draai 4s linear infinite}
 @keyframes gmr-draai{to{transform:rotate(360deg)}}
+.gmr-wereld{position:absolute;inset:0;transition:transform .3s linear;will-change:transform}
+.gmr-draai{width:40px;height:40px;border-radius:50%;border:0;background:#1a0f2e;color:#f5d38a;font-size:19px;cursor:pointer;box-shadow:inset 0 0 0 1.5px #b88a3d}
+.gmr-draai[aria-pressed=true]{background:#3b2a12;box-shadow:inset 0 0 0 1.5px #fbbf24,0 0 10px #fbbf2466}
+.gmr-ik.kijkt::before{content:"";position:absolute;left:50%;bottom:100%;margin-left:-10px;width:20px;height:16px;
+  background:linear-gradient(#c084fc00,#c084fc);clip-path:polygon(50% 0,100% 100%,0 100%);opacity:.9}
+.gmr-pijl{display:inline-block;transition:transform .3s linear}
 .gmr-ik{position:absolute;left:50%;top:50%;width:18px;height:18px;margin:-9px 0 0 -9px;border-radius:50%;background:#8b3fd1;
   box-shadow:0 0 0 3px #fff,0 0 0 6px #8b3fd166;pointer-events:none}
 .gmr-ik::after{content:"";position:absolute;inset:-14px;border-radius:50%;border:2px solid #c084fc;animation:gmr-puls 2s ease-out infinite}
 @keyframes gmr-puls{from{transform:scale(.4);opacity:1}to{transform:scale(1.6);opacity:0}}
-.gmr-n{position:absolute;left:50%;top:6px;transform:translateX(-50%);font-weight:800;font-size:13px;color:#f5d38a;text-shadow:0 1px 3px #000;pointer-events:none}
+.gmr-n{position:absolute;left:50%;top:6px;transform:translateX(-50%) rotate(var(--tegen,0deg));font-weight:800;font-size:13px;color:#f5d38a;text-shadow:0 1px 3px #000;pointer-events:none}
 .gmr-ring{position:absolute;font-size:11px;font-weight:700;color:#e0f2fe;text-shadow:0 1px 2px #000c;pointer-events:none;transform:translate(-50%,-100%)}
-.gmr-marker{position:absolute;width:15%;max-width:62px;aspect-ratio:160/183;transform:translate(-50%,-92%);border:0;padding:0;background:none;cursor:pointer;
+.gmr-marker{position:absolute;width:15%;max-width:62px;aspect-ratio:160/183;transform:translate(-50%,-92%) rotate(var(--tegen,0deg));transform-origin:50% 92%;border:0;padding:0;background:none;cursor:pointer;
   -webkit-tap-highlight-color:transparent;filter:drop-shadow(0 3px 4px #000a);transition:transform .2s}
 .gmr-marker img{width:100%;height:100%;object-fit:contain;display:block;pointer-events:none}
 .gmr-marker.zwak img{filter:grayscale(1) brightness(1.2);animation:gmr-knipper 1.6s ease-in-out infinite}
 .gmr-marker.rand{opacity:.75}
-.gmr-marker.gekozen{transform:translate(-50%,-92%) scale(1.25);z-index:2}
+.gmr-marker.gekozen{transform:translate(-50%,-92%) rotate(var(--tegen,0deg)) scale(1.25);z-index:2}
 .gmr-marker.gekozen::after{content:attr(data-label);position:absolute;left:50%;bottom:104%;transform:translateX(-50%);white-space:nowrap;
   font-size:11px;font-weight:800;padding:3px 8px;border-radius:10px;background:#14532d;color:#dcfce7;box-shadow:0 0 0 1.5px #4ade80}
 .gmr-marker.gekozen.onder::after{bottom:auto;top:104%}
@@ -88,7 +102,7 @@ function stijl() {
 .gmr-balk{position:relative;height:10px;border-radius:6px;background:linear-gradient(90deg,#38bdf8,#4ade80,#facc15,#f97316);margin:3px 0}
 .gmr-balk b{position:absolute;top:-4px;width:6px;height:18px;margin-left:-3px;border-radius:3px;background:#fff;box-shadow:0 0 8px #fff}
 .gmr-leeg{color:#d8c4f5;font-size:14px;text-align:center;padding:6px 0}
-.gmr-bron{font-size:10px;color:#a78bca;margin-top:8px}
+.gmr-bron{font-size:11px;color:#c4b5fd;margin-top:8px;text-align:center;text-decoration:underline;text-underline-offset:2px}
 `
   document.head.append(s)
 }
@@ -120,8 +134,18 @@ export function tekenWereld(ctx, n, pos, wereld) {
     l.beginPath(); l.arc(naarX(lon), naarY(lat), px(STAP * 0.85), 0, Math.PI * 2); l.fill()
   }
   ctx.save(); ctx.filter = 'blur(' + Math.max(2, px(7)).toFixed(1) + 'px)'; ctx.drawImage(laag, 0, 0); ctx.restore()
-  // de wegen alvast als masker: daar komen geen bomen of huisjes
-  const lijnen = wereld.wegen ? wereld.wegen(pos.lat, pos.lon, BEREIK * 1.3) : []
+  // de wegen (en parken) uit de kaart; de wegen en gebouwen alvast als masker: daar komen geen bomen of huisjes
+  const alles = wereld.wegen ? wereld.wegen(pos.lat, pos.lon, BEREIK * 1.3) : []
+  const lijnen = alles.filter(w => w.soort !== PARK), parken = alles.filter(w => w.soort === PARK)
+  const echt = Boolean(wereld.gebouwenKlaar?.(pos.lat, pos.lon, BEREIK * 1.3))
+  const gebouwen = echt ? wereld.gebouwen(pos.lat, pos.lon, BEREIK * 1.3) : []
+  const hoeken = g => {                                  // de vier hoeken van een gebouw op het scherm
+    const r = g.hoek * Math.PI / 180, c = Math.cos(r), s_ = Math.sin(r), x0 = naarX(g.lon), y0 = naarY(g.lat)
+    return [[-1, -1], [1, -1], [1, 1], [-1, 1]].map(([a, b]) => {
+      const dx = a * g.b / 2, dy = b * g.l / 2               // b langs de richting (de langste zijde), l dwars erop
+      return [x0 + px(dx * c - dy * s_), y0 - px(dx * s_ + dy * c)]
+    })
+  }
   const pad = (c, punten) => {
     c.beginPath()
     for (let k = 0; k < punten.length; k += 2) {
@@ -130,12 +154,27 @@ export function tekenWereld(ctx, n, pos, wereld) {
     }
   }
   let vrij = () => true
-  if (lijnen.length) {
-    l.clearRect(0, 0, n, n); l.lineCap = 'round'; l.lineJoin = 'round'; l.strokeStyle = '#000'
+  if (lijnen.length || gebouwen.length) {
+    l.clearRect(0, 0, n, n); l.lineCap = 'round'; l.lineJoin = 'round'; l.strokeStyle = '#000'; l.fillStyle = '#000'
     for (const w of lijnen) { l.lineWidth = px(WEGSTIJL[w.soort][0] + 5); pad(l, w.punten); l.stroke() }
+    for (const g of gebouwen) { if (g.b * g.l > GROOT_GEBOUW) continue; const h = hoeken(g); l.beginPath(); h.forEach(([x, y], k) => (k ? l.lineTo(x, y) : l.moveTo(x, y))); l.closePath(); l.fill() }
     const data = l.getImageData(0, 0, n, n).data
     vrij = (x, y) => { const xi = Math.round(x), yi = Math.round(y); return xi < 0 || yi < 0 || xi >= n || yi >= n || data[(yi * n + xi) * 4 + 3] === 0 }
   }
+  // 1b. de parken: een grasveld met een randje
+  const parkVlakken = parken.map(w => { const v = []; for (let k = 0; k < w.punten.length; k += 2) v.push([naarX(w.punten[k + 1]), naarY(w.punten[k])]); return v })
+  for (const v of parkVlakken) {
+    ctx.beginPath(); v.forEach(([x, y], k) => (k ? ctx.lineTo(x, y) : ctx.moveTo(x, y))); ctx.closePath()
+    ctx.fillStyle = '#a3d672'; ctx.fill()
+    ctx.strokeStyle = '#6aa646'; ctx.lineWidth = Math.max(1, px(1.6)); ctx.stroke()
+  }
+  const inPark = (x, y) => parkVlakken.some(v => {
+    let binnen = false
+    for (let a = 0, b = v.length - 1; a < v.length; b = a++) {
+      if ((v[a][1] > y) !== (v[b][1] > y) && x < (v[b][0] - v[a][0]) * (y - v[a][1]) / (v[b][1] - v[a][1]) + v[a][0]) binnen = !binnen
+    }
+    return binnen
+  })
   // 2. wat er in elk gebied staat: golfjes, grassprietjes, huisjes (bomen pas na de wegen)
   const bomen = []
   for (const v of vakken) {
@@ -151,12 +190,16 @@ export function tekenWereld(ctx, n, pos, wereld) {
         ctx.beginPath(); ctx.moveTo(x - px(1), y); ctx.lineTo(x, y - px(2.5)); ctx.lineTo(x + px(1), y); ctx.stroke()
         if (h2 > 0.82) { ctx.fillStyle = h1 > 0.5 ? '#fde68a' : '#fbcfe8'; ctx.beginPath(); ctx.arc(x + px(2), y - px(1), Math.max(1, px(0.9)), 0, Math.PI * 2); ctx.fill() }
       } else if (v.g === 'stad') {
-        if (k > 0 || h2 < 0.35 || !vrij(x, y)) continue
+        if (echt || k > 0 || h2 < 0.35 || !vrij(x, y)) continue      // echte gebouwen: dan geen zelfgetekende huisjes
         const b = px(7 + 5 * h1), hgt = px(6 + 4 * h2)
         ctx.fillStyle = '#00000022'; ctx.fillRect(x - b / 2 + px(1.2), y - hgt / 2 + px(1.2), b, hgt)
         ctx.fillStyle = h1 > 0.6 ? '#b4533a' : h1 > 0.3 ? '#8a7f74' : '#c46a4a'; ctx.fillRect(x - b / 2, y - hgt / 2, b, hgt)
         ctx.fillStyle = '#ffffff22'; ctx.fillRect(x - b / 2, y - hgt / 2, b, hgt / 2)
-      } else if (v.g === 'bos' && vrij(x, y)) bomen.push([x, y, h1, h2])
+      } else if (v.g === 'bos' && vrij(x, y)) {
+        if (inPark(x, y) && (k > 0 || h2 < 0.55)) continue             // in een park: losse bomen op het gras
+        bomen.push([x, y, h1, h2])
+      }
+      if (v.g !== 'bos' && k === 0 && h1 > 0.8 && inPark(x, y) && vrij(x, y)) bomen.push([x, y, h1, h2])   // ook een boom in een stadspark
     }
   }
   // 3. de wegen en paden (rand eerst, dan de vulling; drukke wegen bovenop)
@@ -184,6 +227,22 @@ export function tekenWereld(ctx, n, pos, wereld) {
     l.beginPath(); l.arc(naarX(v.lon), naarY(v.lat), px(STAP * 0.75), 0, Math.PI * 2); l.fill(); gevaar++
   }
   if (gevaar) { ctx.save(); ctx.globalAlpha = 0.2; ctx.filter = 'blur(' + Math.max(3, px(8)).toFixed(1) + 'px)'; ctx.drawImage(laag, 0, 0); ctx.restore() }
+  // 4b. de gebouwen: een schaduw, een dak en een nok
+  for (const g of gebouwen) {
+    const h = hoeken(g), hh = hash(Math.round(g.lat * 1e5), Math.round(g.lon * 1e5))
+    const dak = hh > 0.66 ? '#b4533a' : hh > 0.33 ? '#8a7f74' : '#c46a4a'
+    const vorm = (dx = 0, dy = 0) => { ctx.beginPath(); h.forEach(([x, y], k) => (k ? ctx.lineTo(x + dx, y + dy) : ctx.moveTo(x + dx, y + dy))); ctx.closePath() }
+    if (g.b * g.l > GROOT_GEBOUW) {                         // een groot gebouw met een rare vorm (station, winkelcentrum):
+      vorm(); ctx.fillStyle = '#8f949b70'; ctx.fill()        // doorzichtig grijs, zodat je de straten erdoor nog ziet
+      ctx.strokeStyle = '#00000030'; ctx.lineWidth = Math.max(0.8, px(0.4)); ctx.stroke()
+      continue
+    }
+    vorm(px(1.4), px(1.4)); ctx.fillStyle = '#00000030'; ctx.fill()
+    vorm(); ctx.fillStyle = dak; ctx.fill(); ctx.strokeStyle = '#00000040'; ctx.lineWidth = Math.max(0.8, px(0.4)); ctx.stroke()
+    const [a, b, c, d] = h                                  // de nok: midden van de korte zijden
+    ctx.strokeStyle = '#ffffff40'; ctx.lineWidth = Math.max(0.8, px(0.6))
+    ctx.beginPath(); ctx.moveTo((a[0] + d[0]) / 2, (a[1] + d[1]) / 2); ctx.lineTo((b[0] + c[0]) / 2, (b[1] + c[1]) / 2); ctx.stroke()
+  }
   // 5. de bomen (bovenop, zodat het bos echt een bos is)
   for (const [x, y, h1, h2] of bomen.sort((a, b) => a[1] - b[1])) {
     const rr = px(3.2 + 2.2 * h1)
@@ -195,7 +254,7 @@ export function tekenWereld(ctx, n, pos, wereld) {
   ctx.setLineDash([px(4), px(4)]); ctx.strokeStyle = '#e0f2fecc'; ctx.lineWidth = Math.max(1, n / 300)
   for (const m of [50, 100]) { ctx.beginPath(); ctx.arc(n / 2, n / 2, px(m), 0, Math.PI * 2); ctx.stroke() }
   ctx.setLineDash([])
-  return { naarX, naarY, mpp, aantalWegen: lijnen.length }
+  return { naarX, naarY, mpp, aantalWegen: lijnen.length, aantalParken: parken.length, aantalGebouwen: gebouwen.length, echteGebouwen: echt }
 }
 
 export function openRadarScherm({ tt = s => s, wereld, opSluit = () => {}, opVolgen = () => {}, gebiedTekst = g => g, bron = '' } = {}) {
@@ -206,25 +265,88 @@ export function openRadarScherm({ tt = s => s, wereld, opSluit = () => {}, opVol
   const dicht = el('button', 'gmr-dicht', '✕'); dicht.type = 'button'; dicht.setAttribute('aria-label', tt('Sluiten')); dicht.dataset.knop = 'sluit'
   const titel = el('div', 'gmr-titel', '\u{1F4E1} ' + tt('Geomon-radar'))
   const bereik = el('div', 'gmr-bereik', '◎ ' + MAX + ' m')
-  kop.append(dicht, titel, bereik)
+  // 🧭 de wereld draait mee (standaard), of noord boven
+  let noordBoven = false
+  try { noordBoven = localStorage.getItem('fibro_geomon_radar_noord') === '1' } catch (e) {}
+  const draaiKnop = el('button', 'gmr-draai', '\u{1F9ED}'); draaiKnop.type = 'button'; draaiKnop.dataset.knop = 'draai'
+  kop.append(dicht, titel, draaiKnop, bereik)
   const status = el('div', 'gmr-status')
   const rond = el('div', 'gmr-rond')
-  const doek = el('canvas'); rond.append(doek)
+  // De wereld (kaart, markers en de N) draait samen; de zwaai, jij en de ringlabels niet
+  const draaiLaag = el('div', 'gmr-wereld')
+  const doek = el('canvas')
   const markers = el('div'); markers.style.cssText = 'position:absolute;inset:0'
   const zwaai = el('div', 'gmr-zwaai'), ik = el('div', 'gmr-ik'), noord = el('div', 'gmr-n', 'N')
   const r50 = el('div', 'gmr-ring', '50 m'), r100 = el('div', 'gmr-ring', '100 m')
-  rond.append(zwaai, r50, r100, markers, ik, noord)
+  draaiLaag.append(doek, markers, noord)
+  rond.append(draaiLaag, zwaai, r50, r100, ik)
   const legenda = el('div', 'gmr-legenda')
   for (const [kleur, naam, lijn] of [[KLEUR.bos, 'bos'], [KLEUR.water, 'water'], [KLEUR.stad, 'stad'], ['#e4ded2', 'wegen', 1], ['#ef4444', 'gevaar', 1]]) {
     const s = el('span'); const i = el('i', lijn ? 'lijn' : ''); i.style.background = kleur; s.append(i, document.createTextNode(tt(naam))); legenda.append(s)
   }
   const paneel = el('div', 'gmr-paneel')
-  const bronEl = el('div', 'gmr-bron', bron)
+  // Geomon is gemaakt met behulp van OpenStreetMap: altijd zichtbaar, met een link naar de licentie (ODbL)
+  const bronEl = el('a', 'gmr-bron', bron); bronEl.href = OSM_LINK; bronEl.target = '_blank'; bronEl.rel = 'noopener'
   laag.append(kop, status, rond, legenda, paneel, bronEl)
   document.body.append(laag)
 
   let toestand = {}, gekozen = null, wereldOp = null, n = 0
-  const sluit = () => { laag.remove(); opSluit() }
+
+  // ---- meedraaien ----
+  let hoek = 0, kompasTijd = 0, pijlEl = null       // hoek: waar je heen kijkt (graden vanaf noord, doorgeteld: geen sprong bij 360)
+  function zetDraai() {
+    const h = noordBoven ? 0 : hoek
+    draaiLaag.style.transform = 'rotate(' + (-h).toFixed(1) + 'deg)'
+    rond.style.setProperty('--tegen', h.toFixed(1) + 'deg')
+    ik.classList.toggle('kijkt', !noordBoven)
+    laag.dataset.draai = String(Math.round(((h % 360) + 360) % 360))
+    draaiKnop.setAttribute('aria-pressed', String(!noordBoven))
+    draaiKnop.title = tt(noordBoven ? 'Noord boven' : 'De wereld draait met je mee')
+    draaiKnop.setAttribute('aria-label', draaiKnop.title)
+    const s = (toestand.signalen || []).find(x => x.id === gekozen)
+    if (pijlEl && s && toestand.pos) pijlEl.style.transform = 'rotate(' + (richtingTot(toestand.pos, s) - h).toFixed(0) + 'deg)'
+  }
+  function richting(nieuw, zacht = 0.35) {           // naar een nieuwe richting, een beetje afgevlakt (het kompas trilt)
+    if (!Number.isFinite(nieuw)) return
+    const d = ((nieuw - hoek) % 360 + 540) % 360 - 180
+    hoek += Math.abs(d) > 120 ? d : d * zacht
+    zetDraai()
+  }
+  const scherm = () => { try { return screen.orientation?.angle || window.orientation || 0 } catch (e) { return 0 } }
+  const opKompas = e => {
+    let h = null
+    if (typeof e.webkitCompassHeading === 'number') h = e.webkitCompassHeading             // iPhone
+    else if (e.absolute && typeof e.alpha === 'number') h = 360 - e.alpha                     // Android
+    if (h == null) return
+    kompasTijd = Date.now()
+    richting((h + scherm()) % 360)
+  }
+  const kompasAan = () => {
+    window.addEventListener('deviceorientationabsolute', opKompas)
+    window.addEventListener('deviceorientation', opKompas)
+  }
+  const kompasUit = () => {
+    window.removeEventListener('deviceorientationabsolute', opKompas)
+    window.removeEventListener('deviceorientation', opKompas)
+  }
+  // Op een iPhone mag het kompas pas na toestemming; dat moet in een tik (het openen van de radar of de knop 🧭)
+  const vraagKompas = () => {
+    kompasAan()                                       // luisteren mag altijd: zonder toestemming komt er gewoon niets binnen
+    try {
+      const D = window.DeviceOrientationEvent
+      if (D && typeof D.requestPermission === 'function') D.requestPermission().catch(() => {})
+    } catch (e) {}
+  }
+  if (!noordBoven) vraagKompas()
+  draaiKnop.onclick = () => {
+    noordBoven = !noordBoven
+    try { if (noordBoven) localStorage.setItem('fibro_geomon_radar_noord', '1'); else localStorage.removeItem('fibro_geomon_radar_noord') } catch (e) {}
+    if (!noordBoven) vraagKompas()
+    zetDraai()
+  }
+  zetDraai()
+
+  const sluit = () => { kompasUit(); laag.remove(); opSluit() }
   dicht.onclick = sluit
 
   function maat() {
@@ -246,7 +368,10 @@ export function openRadarScherm({ tt = s => s, wereld, opSluit = () => {}, opVol
     const r1 = el('div', 'gmr-rij')
     r1.append(el('div', 'gmr-p-titel', '\u{1F4F6} ' + tt('Gekozen signaal')), el('div', 'gmr-afstand', m + ' m'))
     const r2 = el('div', 'gmr-rij')
-    r2.append(el('div', 'gmr-hint', tt(hint(s))), el('div', 'gmr-richting', '\u{1F9ED} ' + tt(wr)))
+    const rEl = el('div', 'gmr-richting')
+    pijlEl = el('span', 'gmr-pijl', '\u2B06\uFE0F'); pijlEl.setAttribute('aria-hidden', 'true')
+    rEl.append(pijlEl, document.createTextNode(' ' + tt(wr)))
+    r2.append(el('div', 'gmr-hint', tt(hint(s))), rEl)
     const onder = el('div', 'gmr-onder')
     const volg = el('button', 'gmr-volg', '\u{1F463} ' + tt(t.gevolgd === s.id ? 'Volgen aan' : 'Volgen')); volg.type = 'button'; volg.dataset.knop = 'volg'
     volg.setAttribute('aria-pressed', String(t.gevolgd === s.id))
@@ -286,7 +411,7 @@ export function openRadarScherm({ tt = s => s, wereld, opSluit = () => {}, opVol
       k.dataset.label = tt('Signaal') + ' · ' + Math.round(afstandTot(t.pos, s)) + ' m'
       const im = el('img'); im.src = markerAdres(s.soort); im.alt = tt(hint(s)); k.append(im)
       k.setAttribute('aria-label', tt(hint(s)) + ', ' + Math.round(afstandTot(t.pos, s)) + ' m')
-      k.onclick = () => { gekozen = s.id; tekenMarkers(proj); tekenPaneel() }
+      k.onclick = () => { gekozen = s.id; tekenMarkers(proj); pijlEl = null; tekenPaneel(); zetDraai() }
       zet(k, s.lat, s.lon); markers.append(k)
     }
   }
@@ -294,6 +419,8 @@ export function openRadarScherm({ tt = s => s, wereld, opSluit = () => {}, opVol
   function werkBij(nieuw) {
     toestand = { ...toestand, ...nieuw }
     const t = toestand
+    // geen kompas (of al even niets gehoord): draai met de richting waarin je loopt
+    if (Number.isFinite(nieuw.richting) && Date.now() - kompasTijd > 3000) richting(nieuw.richting, 1)
     if (gekozen && !(t.signalen || []).some(s => s.id === gekozen)) gekozen = null
     if (!gekozen && t.gevolgd && (t.signalen || []).some(s => s.id === t.gevolgd)) gekozen = t.gevolgd
     status.replaceChildren()
@@ -309,10 +436,13 @@ export function openRadarScherm({ tt = s => s, wereld, opSluit = () => {}, opVol
       const breed = rond.getBoundingClientRect().width || 300
       r50.style.left = r100.style.left = '50%'
       r50.style.top = (breed / 2 - 50 / BEREIK * breed / 2) + 'px'; r100.style.top = (breed / 2 - 100 / BEREIK * breed / 2) + 'px'
-      laag.dataset.wegen = String(proj.aantalWegen)
+      laag.dataset.wegen = String(proj.aantalWegen); laag.dataset.parken = String(proj.aantalParken)
+      laag.dataset.gebouwen = proj.echteGebouwen ? String(proj.aantalGebouwen) : 'zelf'
     }
     tekenMarkers(proj)
+    pijlEl = null
     tekenPaneel()
+    zetDraai()
   }
 
   return { el: laag, werkBij, sluit, kies: id => { gekozen = id; werkBij({}) } }

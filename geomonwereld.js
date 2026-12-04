@@ -1,4 +1,4 @@
-// geomonwereld.js (v2, 4 dec 2026, Marcel) - de kaart van Geomon in tegels: alleen ophalen wat je nodig hebt.
+// geomonwereld.js (v3, 4 dec 2026, Marcel) - de kaart van Geomon in tegels: alleen ophalen wat je nodig hebt.
 //
 // In gewone woorden: de kaart van de Benelux is in stukken (tegels) van ongeveer 20 bij 20 km geknipt
 // (assets/geomon/kaart/, gemaakt door tests/gen/geomon_gebieden.py uit OpenStreetMap). Per tegel is er een kaartje met de
@@ -28,6 +28,10 @@
 //   w.wegen(lat, lon, straal)     de lijntjes in de buurt: [{ soort: 1 drukke weg | 2 straat | 3 pad | 4 spoor,
 //                                 punten: [lat, lon, lat, lon, ...] }]
 //   w.plekkenBij(lat, lon, straal) alle plekken met een automaat in de buurt: [{ soort, afstand, lat, lon, sleutel }]
+//   v3 (4 dec 2026): parken (soort 10, een vlak: in w.wegen) en gebouwen als rechthoekjes in gebouwtegels van ~2 x 2 km
+//   (kaart/gebouwen/..., met de code als vierde in index.json).
+//   w.bijGebouwen(lat, lon, straal)  zorg dat de gebouwen hier geladen worden (Promise)
+//   w.gebouwen(lat, lon, straal)     [{ lat, lon, b (breedte m), l (lengte m), hoek (graden, tegen de klok in vanaf oost) }]
 // Gegevens: © OpenStreetMap-bijdragers (ODbL).
 import { leesKaart, gebiedOp } from './geomongebied.js?v=3'
 import { leesWinkels, dichtbij, dichtbijKerkhof } from './geomonwinkels.js?v=5'
@@ -61,11 +65,11 @@ export function tegelsBij(index, lat, lon, rand = RAND) {
 }
 
 // ---- wegen (v2) ----
-export const WEG = { GROOT: 1, STRAAT: 2, PAD: 3, SPOOR: 4 }
+export const WEG = { GROOT: 1, STRAAT: 2, PAD: 3, SPOOR: 4, PARK: 10 }
 // Welke wegtegels (namen 'rij_kolom_a_b') raken een rondje van 'straal' meter om dit punt?
-export function wegtegelsBij(index, lat, lon, straal = 200) {
-  const n = Math.max(1, Math.round(index.tegel / (index.wegtegel || index.tegel)))
-  const wlat = (index.wegtegel || index.tegel) * index.dlat, wlon = (index.wegtegel || index.tegel) * index.dlon
+export function wegtegelsBij(index, lat, lon, straal = 200, maat = index.wegtegel) {
+  const n = Math.max(1, Math.round(index.tegel / (maat || index.tegel)))
+  const wlat = (maat || index.tegel) * index.dlat, wlon = (maat || index.tegel) * index.dlon
   const dLat = straal / 111320, dLon = straal / (111320 * Math.cos(lat * Math.PI / 180))
   const i0 = Math.floor((lat - dLat - index.zuid) / wlat), i1 = Math.floor((lat + dLat - index.zuid) / wlat)
   const j0 = Math.floor((lon - dLon - index.west) / wlon), j1 = Math.floor((lon + dLon - index.west) / wlon)
@@ -100,6 +104,26 @@ export function leesWegen(bytes) {
     lijnen.push({ soort, punten, vak: [mnA, mnO, mxA, mxO] })
   }
   return lijnen
+}
+
+// ---- gebouwen (v3) ----
+export const gebouwtegelsBij = (index, lat, lon, straal = 200) => (index.gebouwtegel ? wegtegelsBij(index, lat, lon, straal, index.gebouwtegel) : [])
+// Een uitgepakte gebouwtegel lezen (zie gebouwen_bytes in tests/gen/geomon_gebieden.py)
+export function leesGebouwen(bytes) {
+  const b = bytes instanceof Uint8Array ? bytes : new Uint8Array(bytes)
+  if (b.length < 12 || String.fromCharCode(b[0], b[1], b[2], b[3]) !== 'GMB1') throw new Error('Geen gebouwtegel')
+  const dv = new DataView(b.buffer, b.byteOffset, b.byteLength)
+  let la = dv.getInt32(4, true), lo = dv.getInt32(8, true), i = 12
+  const vi = () => { let n = 0, s = 1, x; do { x = b[i++]; n += (x & 0x7f) * s; s *= 128 } while (x & 0x80 && i < b.length); return n }
+  const zz = n => (n % 2 ? -(n + 1) / 2 : n / 2)
+  const uit = []
+  while (i < b.length) {
+    la += zz(vi()); lo += zz(vi())
+    const br = vi() / 2, l = vi() / 2, hoek = b[i++]
+    if (hoek === undefined) break
+    uit.push({ lat: la / 1e5, lon: lo / 1e5, b: br, l, hoek })
+  }
+  return uit
 }
 
 // De lijst [begin, lengte, begin, lengte, ...] als masker (1 = onveilig vakje)
@@ -138,6 +162,7 @@ export function maakWereld({
   const bezig = new Map()        // naam -> Promise
   const wegtegels = new Map()    // v2: naam -> lijntjes (of [] als er daar geen zijn)
   const wbezig = new Map()
+  const gebouwtegels = new Map(), gbezig = new Map()   // v3
   let index = null, indexP = null
 
   // Een bestand uit de kast, of van internet (en dan in de kast; oudere versies van hetzelfde bestand eruit).
@@ -218,6 +243,20 @@ export function maakWereld({
     return p
   }
 
+  function laadGebouwtegel({ naam, tegel }) {
+    if (gebouwtegels.has(naam)) return Promise.resolve(gebouwtegels.get(naam))
+    if (gbezig.has(naam)) return gbezig.get(naam)
+    const code = index?.tegels?.[tegel]?.[3]
+    if (!code) { gebouwtegels.set(naam, []); return Promise.resolve([]) }
+    const p = haal('gebouwen/' + naam + '.bin.gz', code, 'bin')
+      .then(async bin => leesGebouwen(await uitpakken(bin)))
+      .catch(() => [])                                  // geen bestand = geen gebouwen in dit stukje
+      .then(l => { gebouwtegels.set(naam, l); return l })
+      .finally(() => gbezig.delete(naam))
+    gbezig.set(naam, p)
+    return p
+  }
+
   const eigen = (lat, lon) => (index ? tegels.get(tegelVan(index, lat, lon)) : null)
   const geladenTegels = () => [...tegels.values()]
 
@@ -276,6 +315,25 @@ export function maakWereld({
         }
       }
       return uit
+    },
+    async bijGebouwen(lat, lon, straal = 200) {
+      if (!Number.isFinite(lat) || !Number.isFinite(lon)) return
+      const i = await zorgIndex(); if (!i) return
+      await Promise.all(gebouwtegelsBij(i, lat, lon, straal).map(laadGebouwtegel))
+    },
+    gebouwen(lat, lon, straal = 200) {
+      if (!index || !Number.isFinite(lat) || !Number.isFinite(lon)) return []
+      const dLat = (straal + 50) / 111320, dLon = (straal + 50) / (111320 * Math.cos(lat * Math.PI / 180))
+      const uit = []
+      for (const { naam } of gebouwtegelsBij(index, lat, lon, straal)) {
+        for (const g of gebouwtegels.get(naam) || []) if (Math.abs(g.lat - lat) <= dLat && Math.abs(g.lon - lon) <= dLon) uit.push(g)
+      }
+      return uit
+    },
+    // Zijn de gebouwen hier al geladen? (zolang niet: geen echte gebouwen, dus de radar tekent zelf huisjes)
+    gebouwenKlaar(lat, lon, straal = 200) {
+      if (!index?.gebouwtegel) return false
+      return gebouwtegelsBij(index, lat, lon, straal).every(t => gebouwtegels.has(t.naam))
     },
     plekkenBij(lat, lon, straal = 150) {
       const uit = []

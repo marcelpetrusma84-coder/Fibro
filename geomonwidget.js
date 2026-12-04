@@ -42,11 +42,14 @@
 //     Soms (1 op 10) ligt er een kist NAAST een wilde geomon: tik op de kist of de geomon om te kiezen wie je aanvalt (🎯).
 //     De wilde valt jou aan, de kist telt af. Open = de buit meteen in je tas. Testmodus: knop ⚔️🧰.
 //   - Het gevecht vult het hele scherm (4 dec 2026, Marcel).
+//   - Geomon is gemaakt met behulp van OpenStreetMap (ODbL): dat staat op de radar, bij een ontmoeting, in de Store en op
+//     over.html (#kaart), steeds met een link naar openstreetmap.org/copyright.
 //   - 📡 Signalen (4 dec 2026, Marcel, geomonsignalen.js): met de radar aan liggen er 2 tot 4 signalen om je heen (60-100 m;
 //     een zwak signaal, iets zeldzaams, tot 200 m): een wilde geomon, een kist of (zelden) een nest met een ei. Loop erheen:
 //     binnen 40 m begint de ontmoeting. Dit vervangt "elke 100 meter een geomon". Met 🗺️ open je het radarscherm
 //     (geomonradarscherm.js): een getekende spelwereld met wegen, Marcels markers, en Volgen (piept warmer als je dichterbij
 //     komt). Een zwak signaal is een sterkere geomon (+3 levels). Je loopt nog steeds munten bij elkaar.
+//     De radar draait met je mee (kompas, of anders de richting waarin je loopt: looprichting).
 //   - Een kist open je met eigen acties (4 dec 2026, Marcel, geomongevecht.js v9): 👊 Slaan, 🤾 Gooien, 💫 Schudden,
 //     🪢 Trekken, elk met zijn eigen schade. Zit de balk in het gele stuk, dan kun je op 🔓 Openen tikken. Helemaal leeg =
 //     de kist is kapot en je krijgt niks.
@@ -58,10 +61,10 @@ import * as V from './geomongevecht.js?v=9'
 import * as K from './geomonkist.js?v=6'
 import { maakLevensbalk, maakSchildbalk } from './levensbalk.js?v=3'
 import { BRON } from './geomongebied.js?v=3'
-import { maakWereld } from './geomonwereld.js?v=3'
+import { maakWereld } from './geomonwereld.js?v=4'
 import { maakTeller, startRadar } from './geomonradar.js?v=1'
 import * as SG from './geomonsignalen.js?v=1'
-import { openRadarScherm } from './geomonradarscherm.js?v=2'
+import { openRadarScherm } from './geomonradarscherm.js?v=5'
 import { wildeAutomaat, WILD_BINNEN } from './geomonwinkels.js?v=5'
 
 const vul = (s, w) => String(s).replace(/\{(\w+)\}/g, (m, k) => (w && k in w ? w[k] : m))
@@ -151,7 +154,7 @@ function zetStijl() {
 .gmo-knop{min-height:46px;border:0;border-radius:14px;background:#8b3fd1;color:#fff;font:inherit;font-size:15px;font-weight:800;cursor:pointer}
 .gmo-knop.rustig{background:#ffffff1a}
 .gmo-knop:disabled{opacity:.5}
-.gmo-bron{margin-top:10px;font-size:10px;opacity:.55}
+.gmo-bron{display:block;margin-top:10px;font-size:10px;opacity:.6;color:inherit}
 .gmo-knoppen.drie{grid-template-columns:1fr 1fr 1fr}
 .gmo-knoppen.drie .gmo-knop{font-size:13px;padding:0 4px}
 .gmw-lv{position:absolute;right:8px;top:40px;z-index:3;padding:2px 7px;border-radius:9px;background:#000a;color:#fde68a;font-size:11px;font-weight:800}
@@ -382,6 +385,7 @@ export function tekenGeomonWidget(c, { uid = '', T = globalThis.T || vul, storag
   let wildInBuurt = 0      // meter tot een automaat die zomaar ergens staat (0 = geen in de buurt)
   // De signalen op de radar (geomonsignalen.js) en het radarscherm (geomonradarscherm.js)
   let signalen = SG.nieuweSignalen(), laatstePos = null, gevolgd = null, radarScherm = null, laatsteWarm = -1
+  let looprichting = null, loopVan = null          // de richting waarin je loopt (als de telefoon geen kompas heeft)
   const dichtsteSignaal = () => {
     if (!laatstePos) return null
     let beste = null
@@ -409,7 +413,7 @@ export function tekenGeomonWidget(c, { uid = '', T = globalThis.T || vul, storag
       const wa = wildeAutomaat(laatstePos.lat, laatstePos.lon, (a, b) => wereld.gebied(a, b), 150, (a, b) => wereld.veilig(a, b))
       if (wa && Number.isFinite(wa.lat) && automaten.length < 4) automaten.push({ soort: 'wild', lat: wa.lat, lon: wa.lon, afstand: wa.afstand })
     }
-    radarScherm.werkBij({ pos: laatstePos, gebied, gebiedIcoon: GEBIED_ICOON[gebied], signalen: signalen.lijst, automaten, gevolgd })
+    radarScherm.werkBij({ pos: laatstePos, gebied, gebiedIcoon: GEBIED_ICOON[gebied], signalen: signalen.lijst, automaten, gevolgd, richting: looprichting ?? undefined })
   }
   function openRadar() {
     if (radarScherm) return
@@ -419,9 +423,9 @@ export function tekenGeomonWidget(c, { uid = '', T = globalThis.T || vul, storag
       opSluit: () => { radarScherm = null },
       opVolgen: id => { gevolgd = id; laatsteWarm = -1; if (id) { klank('tik'); trilNu(30) } werkRadarBij() },
       gebiedTekst: g => GEBIED_TEKST[g] || GEBIED_TEKST.onbekend,
-      bron: tt('Kaart: {bron}', { bron: tt(BRON) }),
+      bron: tt('Geomon is gemaakt met behulp van OpenStreetMap') + ' · ' + tt(BRON) + ' (ODbL)',
     })
-    if (laatstePos) wereld.bijWegen(laatstePos.lat, laatstePos.lon, 160).then(werkRadarBij)
+    if (laatstePos) Promise.all([wereld.bijWegen(laatstePos.lat, laatstePos.lon, 160), wereld.bijGebouwen(laatstePos.lat, laatstePos.lon, 160)]).then(werkRadarBij)
     werkRadarBij()
   }
   // Volgen: piepen en trillen, steeds meer naarmate je warmer wordt
@@ -447,7 +451,7 @@ export function tekenGeomonWidget(c, { uid = '', T = globalThis.T || vul, storag
     if (stopGps) { stopGps(); stopGps = null }
     winkelHier = null
     if (radarScherm) radarScherm.sluit()
-    signalen = SG.nieuweSignalen(); gevolgd = null; laatstePos = null
+    signalen = SG.nieuweSignalen(); gevolgd = null; laatstePos = null; looprichting = null; loopVan = null
   }
   function meld(tekst) {
     const veld = doos.querySelector('.gmw-veld'); if (!veld) return
@@ -489,7 +493,9 @@ export function tekenGeomonWidget(c, { uid = '', T = globalThis.T || vul, storag
       wereld.bij(p.lat, p.lon).then(() => { if (!wasKlaar && wereld.klaar(p.lat, p.lon)) kijkRond(p) })   // haalt de tegel hier op (de eerste keer)
       kijkRond(p)
       laatstePos = { lat: p.lat, lon: p.lon }
-      if (radarScherm) wereld.bijWegen(p.lat, p.lon, 160).then(werkRadarBij)
+      if (!loopVan) loopVan = laatstePos
+      else if (SG.afstandTot(loopVan, laatstePos) >= 8) { looprichting = SG.richtingTot(loopVan, laatstePos); loopVan = laatstePos }
+      if (radarScherm) Promise.all([wereld.bijWegen(p.lat, p.lon, 160), wereld.bijGebouwen(p.lat, p.lon, 160)]).then(werkRadarBij)
       const n = teller.punt(p)                            // lopen geeft nog steeds munten
       if (n > 0) { st = G.verdien(st, n * G.MUNTEN.lopen); bewaar(); werkMuntBij() }
       // de signalen: oude weg, nieuwe erbij, en ben je ergens? (niet tijdens een gevecht of automaat)
@@ -598,7 +604,8 @@ export function tekenGeomonWidget(c, { uid = '', T = globalThis.T || vul, storag
     const tekst = el('div', 'gmo-tekst')
     if (naast) tekst.textContent = tt('Er ligt ook een {naam}! Vecht om hem open te breken.', { naam: kistNaam(naast) })
     const knoppen = el('div', 'gmo-knoppen drie')
-    const bron = el('div', 'gmo-bron'); bron.textContent = tt('Kaart: {bron}', { bron: tt(BRON) })
+    const bron = el('a', 'gmo-bron'); bron.textContent = tt('Kaart: {bron}', { bron: tt(BRON) }) + ' (ODbL)'
+    bron.href = 'https://www.openstreetmap.org/copyright'; bron.target = '_blank'; bron.rel = 'noopener'
     const sluit = () => { laag.remove(); open = null; muziek(false); teken() }
     const eenKnop = (label, op) => { const b = knopEl('gmo-knop', label, 'klaar'); b.onclick = op; knoppen.className = 'gmo-knoppen een'; knoppen.replaceChildren(b) }
     let over = G.VANG_POGINGEN

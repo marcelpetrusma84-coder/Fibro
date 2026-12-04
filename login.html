@@ -107,6 +107,8 @@
     .message.success { background:rgba(192,132,252,0.1); border:1px solid rgba(192,132,252,0.3); color:var(--accent); display:block; }
     .beta-info { font-size:12px; color:#fbbf24; line-height:1.6; margin-bottom:16px; padding:10px 12px; border:1px solid rgba(251,191,36,0.3); background:rgba(251,191,36,0.08); border-radius:8px; }
     .herstelsleutel-info { font-size:12px; color:var(--text-muted); line-height:1.6; margin-top:16px; padding:12px; border:1px dashed var(--border); border-radius:8px; }
+    .onthoud-naam-regel { display:flex; align-items:center; gap:9px; margin:-5px 0 14px; color:var(--text-muted); font-size:13px; cursor:pointer; }
+    .onthoud-naam-regel input { width:18px; height:18px; accent-color:var(--accent); flex:0 0 auto; }
     .spinner { display:inline-block; width:14px; height:14px; border:2px solid rgba(13,13,15,0.3); border-top-color:#0d0d0f; border-radius:50%; animation:spin 0.6s linear infinite; margin-right:8px; vertical-align:middle; }
     @keyframes spin { to{transform:rotate(360deg)} }
     .e2e-badge { display:inline-flex; align-items:center; gap:5px; background:rgba(34,197,94,0.1); border:0.5px solid rgba(34,197,94,0.3); border-radius:20px; padding:3px 8px; font-size:10px; color:#22c55e; margin-top:8px; }
@@ -157,8 +159,9 @@
       <div class="message" id="login-msg"></div>
       <div class="field">
         <label data-t>Gebruikersnaam</label>
-        <input type="text" id="login-username" placeholder="bijv. ChonkyCapibara404" data-t-attr="placeholder" autocomplete="username" />
+        <input type="text" id="login-username" name="username" placeholder="bijv. ChonkyCapibara404" data-t-attr="placeholder" autocomplete="username" />
       </div>
+      <label class="onthoud-naam-regel"><input type="checkbox" id="onthoud-login-naam" /> <span data-t>Gebruikersnaam onthouden op dit apparaat</span></label>
       <div class="field">
         <label data-t>Wachtwoord</label>
         <input type="password" id="login-wachtwoord" placeholder="••••••••" autocomplete="current-password" />
@@ -241,11 +244,12 @@
     <div class="panel" id="panel-herstellen">
       <div class="message" id="herstel-msg"></div>
       <div class="field">
-        <label data-t>Gebruikersnaam</label>
-        <input type="text" id="herstel-username" placeholder="jouwuniekename" data-t-attr="placeholder" />
+        <label data-t>Gebruikersnaam (zonder @)</label>
+        <input type="text" id="herstel-username" name="username" placeholder="jouwuniekename" data-t-attr="placeholder" autocomplete="username" autocapitalize="none" spellcheck="false" onkeydown="voorkomHerstelAt(event)" onbeforeinput="voorkomHerstelAt(event)" oninput="schoonHerstelNaam(this)" />
       </div>
+      <label class="onthoud-naam-regel"><input type="checkbox" id="onthoud-herstel-naam" /> <span data-t>Gebruikersnaam onthouden op dit apparaat</span></label>
       <div class="field">
-        <label data-t>Wachtwoord</label>
+        <label data-t>Huidig wachtwoord (optioneel)</label>
         <input type="password" id="herstel-wachtwoord" placeholder="je wachtwoord" data-t-attr="placeholder" autocomplete="current-password" />
       </div>
       <div class="field">
@@ -256,8 +260,24 @@
         </div>
       </div>
       <button class="btn btn-primary" onclick="herstelMetSleutel()" data-t>Account herstellen</button>
+      <div style="font-size:13px;color:var(--text-muted);line-height:1.5;margin:10px 0;" data-t>Je herstelsleutel is genoeg. Na herstel kies je verplicht een nieuw wachtwoord.</div>
       <div style="text-align:center;font-size:12px;opacity:0.6;margin:12px 0 2px;" data-t>of</div>
       <button class="btn btn-primary" onclick="herstelMetFaceId()" data-t>Herstel met Face ID</button>
+    </div>
+
+    <div class="panel" id="panel-herstel-nieuw-wachtwoord">
+      <div class="message" id="herstel-nieuw-msg"></div>
+      <div style="font-size:15px;line-height:1.5;margin-bottom:14px;" data-t>Je herstelsleutel is gecontroleerd. Kies nu een nieuw wachtwoord voor je account.</div>
+      <div class="field">
+        <label data-t>Nieuw wachtwoord</label>
+        <input type="password" id="herstel-nieuw-wachtwoord" placeholder="Minimaal 8 tekens" autocomplete="new-password" />
+      </div>
+      <div class="field">
+        <label data-t>Nog een keer</label>
+        <input type="password" id="herstel-nieuw-wachtwoord2" placeholder="••••••••" autocomplete="new-password" />
+      </div>
+      <button class="btn btn-primary" onclick="bevestigHerstelWachtwoord()" data-t>Nieuw wachtwoord opslaan</button>
+      <button class="btn" onclick="switchTab('herstellen')" data-t>Terug naar herstel</button>
     </div>
   </div>
   <div id="apkPlek"></div>
@@ -267,7 +287,7 @@
 <script>
   // v271: tik je op een knop voordat de app helemaal geladen is (traag internet), dan gaf dat de fout
   // "Can't find variable: inloggen". Nu wacht de knop even (hoogstens 15 s) tot de app klaar is en doet dan alsnog wat je vroeg.
-  ;['inloggen', 'registreren', 'herstelMetFaceId', 'herstelMetSleutel', 'nieuweNaam', 'switchTab'].forEach(function (naam) {
+  ;['inloggen', 'registreren', 'herstelMetFaceId', 'herstelMetSleutel', 'bevestigHerstelWachtwoord', 'nieuweNaam', 'switchTab'].forEach(function (naam) {
     if (typeof window[naam] === 'function') return
     var wacht = function () {
       var args = arguments, tot = Date.now() + 15000
@@ -302,6 +322,37 @@
       if (/^invite\.html\?token=[A-Za-z0-9_-]{1,80}(&spel=[a-z]{1,20})?(#s=[0-9a-f]{32})?$/.test(terug)) return terug
     } catch (e) {}
     return 'index.html'
+  }
+
+  const ONTHOUD_NAAM_SLEUTEL = 'stekky_onthouden_gebruikersnaam'
+  function bewaarNaamAlsToegestaan(veldId, checkboxId) {
+    const veld = document.getElementById(veldId), toestemming = document.getElementById(checkboxId)
+    if (!veld || !toestemming) return
+    try {
+      if (toestemming.checked && veld.value.trim()) localStorage.setItem(ONTHOUD_NAAM_SLEUTEL, veld.value.trim().replace(/@/g, ''))
+      else if (!toestemming.checked) localStorage.removeItem(ONTHOUD_NAAM_SLEUTEL)
+    } catch (e) {}
+  }
+  function vulOnthoudenNaamIn() {
+    let naam = ''
+    try { naam = localStorage.getItem(ONTHOUD_NAAM_SLEUTEL) || '' } catch (e) {}
+    if (!naam) return
+    for (const [veldId, checkboxId] of [['login-username','onthoud-login-naam'], ['herstel-username','onthoud-herstel-naam']]) {
+      const veld = document.getElementById(veldId), checkbox = document.getElementById(checkboxId)
+      if (veld && !veld.value) veld.value = naam
+      if (checkbox) checkbox.checked = true
+    }
+  }
+  window.schoonHerstelNaam = function(veld) { if (veld && veld.value.includes('@')) veld.value = veld.value.replace(/@/g, '') }
+  window.voorkomHerstelAt = function(event) {
+    if (event && (event.key === '@' || (typeof event.data === 'string' && event.data.includes('@')))) event.preventDefault()
+  }
+  window.addEventListener('DOMContentLoaded', vulOnthoudenNaamIn, { once: true })
+  setTimeout(vulOnthoudenNaamIn, 0)
+  document.getElementById('onthoud-login-naam')?.addEventListener('change', () => bewaarNaamAlsToegestaan('login-username','onthoud-login-naam'))
+  document.getElementById('onthoud-herstel-naam')?.addEventListener('change', () => bewaarNaamAlsToegestaan('herstel-username','onthoud-herstel-naam'))
+  for (const [veldId, checkboxId] of [['login-username','onthoud-login-naam'], ['herstel-username','onthoud-herstel-naam']]) {
+    document.getElementById(veldId)?.addEventListener('input', () => bewaarNaamAlsToegestaan(veldId, checkboxId))
   }
 
   // v226: mag je hier een account maken? (registratie.js, sql/registratie-schakelaar.sql). Op deze pagina heb je
@@ -573,6 +624,8 @@
     const btn = document.getElementById('login-btn')
     const msg = document.getElementById('login-msg')
 
+    bewaarNaamAlsToegestaan('login-username', 'onthoud-login-naam')
+
     if (!username || !wachtwoord) { toonBericht(msg,'error',T('Vul alle velden in.')); return }
 
     btn.disabled = true
@@ -745,51 +798,128 @@ window.formatHerstel = function(el) {
   el.value = d.join('-')
 }
 
-window.herstelMetSleutel = async function() {
+  let herstelSessie = null
+  window.herstelMetSleutel = async function() {
     const msg = document.getElementById('herstel-msg')
-    const username = document.getElementById('herstel-username').value.trim()
-    const wachtwoord = (document.getElementById('herstel-wachtwoord')||{}).value || ''
-    const ruweCode = document.getElementById('herstelsleutel-input').value
+    const usernameVeld = document.getElementById('herstel-username')
+    window.schoonHerstelNaam(usernameVeld)
+    const username = usernameVeld.value.trim().replace(/@/g, '')
+    const huidigWachtwoord = (document.getElementById('herstel-wachtwoord') || {}).value || ''
+    const code = normaliseerHerstelSleutel(document.getElementById('herstelsleutel-input').value)
+    bewaarNaamAlsToegestaan('herstel-username', 'onthoud-herstel-naam')
+    if (!username) { toonBericht(msg, 'error', T('Vul je gebruikersnaam in, zonder @.')); return }
+    if (username.includes('@')) { toonBericht(msg, 'error', T('Gebruik alleen je gebruikersnaam, zonder @.')); return }
+    if (!code) { toonBericht(msg, 'error', T('Herstelsleutel klopt niet (FIBRO-XXXX-XXXX-XXXX).')); return }
 
-    if (!username || !wachtwoord) { toonBericht(msg,'error',T('Vul je naam en wachtwoord in.')); return }
-    const code = normaliseerHerstelSleutel(ruweCode)
-    if (!code) { toonBericht(msg,'error',T('Herstelsleutel klopt niet (FIBRO-XXXX-XXXX-XXXX).')); return }
-
-    toonBericht(msg,'info',T('Bezig met herstellen, dit duurt even...'))
+    toonBericht(msg, 'info', T('Bezig met herstellen, dit duurt even...'))
+    herstelSessie = null
+    let heeftSessie = false
     try {
-      const nep_email = username.toLowerCase() + '@fibro.internal'
-      const { data, error } = await supabase.auth.signInWithPassword({ email: nep_email, password: wachtwoord })
-      if (error) { toonBericht(msg,'error',T('Naam of wachtwoord klopt niet.')); return }
-      await eerstNieuwWachtwoord(data.user) // v265
-
-      const userId = data.user.id
-      const { data: kluis } = await supabase.from('sleutel_kluis').select('blob').eq('user_id', userId).maybeSingle()
-      if (!kluis || !kluis.blob) { toonBericht(msg,'error',T('Geen sleutelkluis gevonden voor dit account.')); return }
-
-      const priv = await ontsleutelPrivateKey(kluis.blob, code)
-      // v202: nooit een werkende sleutel vervangen door een oude of verkeerde reservekopie: eerst controleren dat
-      // deze sleutel past bij de publieke sleutel van het account, zoals Face ID-herstel al deed (PR #4 van valentijnpeters)
-      let publiek
-      try {
-        const { data: profiel, error: profielFout } = await supabase.from('profiles')
-          .select('public_key').eq('id', userId).single()
-        if (profielFout || !profiel?.public_key) throw new Error('profile-key-unavailable')
+      let kluisBlob, publiek, userId, proofToken = null
+      if (huidigWachtwoord) {
+        const { data, error } = await supabase.auth.signInWithPassword({
+          email: username.toLowerCase() + '@fibro.internal', password: huidigWachtwoord
+        })
+        if (error || !data?.user) { toonBericht(msg, 'error', T('Naam of wachtwoord klopt niet.')); return }
+        userId = data.user.id
+        heeftSessie = true
+        const [{ data: kluis, error: kluisFout }, { data: profiel, error: profielFout }] = await Promise.all([
+          supabase.from('sleutel_kluis').select('blob').eq('user_id', userId).maybeSingle(),
+          supabase.from('profiles').select('public_key').eq('id', userId).single()
+        ])
+        if (kluisFout || profielFout || !kluis?.blob || !profiel?.public_key) throw new Error('herstelgegevens-ontbreken')
+        kluisBlob = kluis.blob
         publiek = profiel.public_key
-      } catch {
-        toonBericht(msg, 'error', T('Stekky kon je accountsleutel niet controleren. Probeer het opnieuw als je internet hebt.'))
-        return
+      } else {
+        // De sleutel blijft op dit toestel: de server krijgt alleen de versleutelde kluis en later een bewijs
+        // met de herstelde ECDH-sleutel. Zo kan herstel ook zonder oud wachtwoord veilig verder.
+        const { data, error } = await supabase.functions.invoke('herstel-wachtwoord', {
+          body: { actie: 'begin', gebruikersnaam: username }
+        })
+        if (error || !data?.proofToken || !data?.blob || !data?.publicKey) throw new Error('herstel-start-mislukt')
+        kluisBlob = data.blob
+        publiek = data.publicKey
+        proofToken = data.proofToken
+      }
+
+      let priv
+      try { priv = await ontsleutelPrivateKey(kluisBlob, code) }
+      catch {
+        if (heeftSessie) await supabase.auth.signOut()
+        toonBericht(msg, 'error', T('Herstelsleutel klopt niet voor dit account.')); return
       }
       if (!(await sleutelPastBij(priv, publiek))) {
+        if (heeftSessie) await supabase.auth.signOut()
         toonBericht(msg, 'error', T('Deze herstelsleutel hoort niet meer bij je account. De sleutel op dit toestel is niet veranderd.'))
         return
       }
-      slaPrivateKeyOp(userId, priv)
-      sessionStorage.removeItem('fibro_sleutel_mist')
-      toonBericht(msg,'success',T('Gelukt! Je berichten zijn weer leesbaar.'))
-      setTimeout(() => { window.location.href = naInloggenAdres() }, 1200)
+      herstelSessie = { username, userId, priv, proofToken, heeftSessie }
+      document.getElementById('panel-herstellen').classList.remove('active')
+      document.getElementById('panel-herstel-nieuw-wachtwoord').classList.add('active')
+      document.getElementById('herstel-nieuw-wachtwoord').focus()
+      toonBericht(document.getElementById('herstel-nieuw-msg'), 'info', T('Je herstelsleutel is gecontroleerd. Kies nu een nieuw wachtwoord voor je account.'))
     } catch (e) {
       console.error(e)
-      toonBericht(msg,'error',T('Herstelsleutel klopt niet voor dit account.'))
+      if (heeftSessie) await supabase.auth.signOut().catch(() => {})
+      toonBericht(msg, 'error', T('Herstel is niet gelukt. Controleer je gebruikersnaam en herstelsleutel en probeer opnieuw.'))
+    }
+  }
+
+  async function tekenHerstelBewijs(privateKeyB64, token) {
+    const bin = atob(privateKeyB64)
+    const bytes = Uint8Array.from(bin, c => c.charCodeAt(0))
+    const ecdh = await crypto.subtle.importKey('pkcs8', bytes, { name: 'ECDH', namedCurve: 'P-256' }, true, ['deriveBits'])
+    const jwk = await crypto.subtle.exportKey('jwk', ecdh)
+    const signingKey = await crypto.subtle.importKey('jwk', {
+      kty: jwk.kty, crv: jwk.crv, x: jwk.x, y: jwk.y, d: jwk.d, ext: true
+    }, { name: 'ECDSA', namedCurve: 'P-256' }, false, ['sign'])
+    const signature = await crypto.subtle.sign({ name: 'ECDSA', hash: 'SHA-256' }, signingKey, new TextEncoder().encode(token))
+    const sigBytes = new Uint8Array(signature)
+    let binSig = ''
+    for (const byte of sigBytes) binSig += String.fromCharCode(byte)
+    return btoa(binSig)
+  }
+
+  window.bevestigHerstelWachtwoord = async function() {
+    const msg = document.getElementById('herstel-nieuw-msg')
+    const wachtwoord = document.getElementById('herstel-nieuw-wachtwoord').value
+    const bevestiging = document.getElementById('herstel-nieuw-wachtwoord2').value
+    if (!herstelSessie) { window.switchTab('herstellen'); return }
+    if (wachtwoord.length < 8) { toonBericht(msg, 'error', T('Wachtwoord minimaal 8 tekens.')); return }
+    if (wachtwoord !== bevestiging) { toonBericht(msg, 'error', T('De twee wachtwoorden zijn niet hetzelfde.')); return }
+    const knop = document.querySelector('#panel-herstel-nieuw-wachtwoord .btn-primary')
+    if (knop) { knop.disabled = true; knop.textContent = T('Nieuw wachtwoord opslaan...') }
+    let wachtwoordGewijzigd = false
+    try {
+      if (herstelSessie.heeftSessie) {
+        const { error } = await supabase.auth.updateUser({ password: wachtwoord, data: { tijdelijk_wachtwoord: false } })
+        if (error) throw error
+        wachtwoordGewijzigd = true
+      } else {
+        const signature = await tekenHerstelBewijs(herstelSessie.priv, herstelSessie.proofToken)
+        const { data, error } = await supabase.functions.invoke('herstel-wachtwoord', {
+          body: { actie: 'afronden', proofToken: herstelSessie.proofToken, signature, nieuwWachtwoord: wachtwoord }
+        })
+        if (error || !data?.ok) throw error || new Error('herstel-afronden-mislukt')
+        wachtwoordGewijzigd = true
+        const { data: loginData, error: loginFout } = await supabase.auth.signInWithPassword({
+          email: herstelSessie.username.toLowerCase() + '@fibro.internal', password: wachtwoord
+        })
+        if (loginFout) throw loginFout
+        herstelSessie.userId = loginData.user.id
+      }
+      slaPrivateKeyOp(herstelSessie.userId, herstelSessie.priv)
+      sessionStorage.removeItem('fibro_sleutel_mist')
+      herstelSessie = null
+      toonBericht(msg, 'success', T('Wachtwoord opgeslagen. Je berichten zijn hersteld.'))
+      setTimeout(() => { window.location.href = naInloggenAdres() }, 900)
+    } catch (e) {
+      console.error(e)
+      toonBericht(msg, 'error', T(wachtwoordGewijzigd
+        ? 'Je nieuwe wachtwoord is opgeslagen. Meld je nu aan met dat wachtwoord om verder te gaan.'
+        : 'Nieuw wachtwoord opslaan is mislukt. Je herstelde sleutel is nog niet gewijzigd; probeer het opnieuw.'))
+    } finally {
+      if (knop) { knop.disabled = false; knop.textContent = T('Nieuw wachtwoord opslaan') }
     }
   }
 

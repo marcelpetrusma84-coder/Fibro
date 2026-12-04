@@ -1,4 +1,4 @@
-// v191 (4 dec 2026): taal-en.js?v=191 (Stekky installeren en meldingenpaneel testen).
+// v191 (4 dec 2026): taal-en.js?v=191 (installatie-optie, meldingenpaneel en herstel zonder oud wachtwoord).
 // v190 (4 dec 2026): taal-en.js?v=190 (Geomon: radar met signalen).
 // v189 (4 dec 2026): taal-en.js?v=189 (Geomon: kisten openen met Slaan, Gooien, Schudden, Trekken).
 // v188 (4 dec 2026): taal-en.js?v=188 (Geomon: vlees als je een wilde geomon verslaat).

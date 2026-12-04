@@ -3266,4 +3266,7 @@ window.FIBRO_EN = {
   "Er beweegt iets...": "Something is moving...",
   // Geomon: OpenStreetMap vermelden (4 dec 2026)
   "Geomon is gemaakt met behulp van OpenStreetMap": "Geomon is made with the help of OpenStreetMap",
+  // Geomon: de radar draait mee (4 dec 2026)
+  "Noord boven": "North up",
+  "De wereld draait met je mee": "The world turns with you",
 }

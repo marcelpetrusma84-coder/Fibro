@@ -43,7 +43,7 @@ assert.equal((await W.laadWinkels({ opnieuw: true, ophalen: async () => ({ ok: t
 assert.deepEqual(G.itemsVan('supermarkt'), ['appel', 'koekje', 'visje', 'groentebak'])
 assert.deepEqual(G.itemsVan('drogist'), ['pleister', 'opknapper', 'vitamine', 'verzorgborstel'])
 for (const [id, it] of Object.entries(G.ITEMS)) {
-  assert.ok((it.prijs > 0 || it.zeldzaam || it.soort === 'ei') && it.naam && it.naamEn && it.icoon, id)   // 4 dec 2026: uit een kist hoeft geen prijs
+  assert.ok((it.prijs > 0 || it.zeldzaam || it.vlees || it.soort === 'ei') && it.naam && it.naamEn && it.icoon, id)   // 4 dec 2026: uit een kist hoeft geen prijs
   for (const k of Object.keys(it.doet)) assert.ok(['leven', 'buik', 'blij', 'schoon'].includes(k), id + ': ' + k)
 }
 

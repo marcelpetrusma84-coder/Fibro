@@ -3203,4 +3203,7 @@ window.FIBRO_EN = {
   "zeldzaam": "rare",
   "Het ei komt uit!": "The egg hatches!",
   "Een {naam}! Hij woont nu in je verblijf.": "A {naam}! It now lives in your enclosure.",
+  // Geomon: vlees (4 dec 2026)
+  "Je krijgt een {naam}!": "You get a {naam}!",
+  "Je tas zat vol: de {naam} bleef liggen.": "Your bag was full: the {naam} was left behind.",
 }

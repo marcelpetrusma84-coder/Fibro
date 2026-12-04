@@ -1,4 +1,4 @@
-// geomongevecht.js (v7, 4 dec 2026, Marcel) - de regels van een gevecht tussen twee geomon (beurt om beurt).
+// geomongevecht.js (v8, 4 dec 2026, Marcel) - de regels van een gevecht tussen twee geomon (beurt om beurt).
 //
 // In gewone woorden:
 //   - Genezen kan maar 2 keer per gevecht.
@@ -8,6 +8,8 @@
 //   - Vangen lukt beter als de wilde verzwakt is (van 20% bij vol leven tot 90% bijna op). Mislukt het, dan valt hij aan.
 //   - Wilde geomon op 0: verslagen, hij loopt weg en jij krijgt ervaring. Jouw geomon op 0: uitgeput (geen dood).
 //   - Een hongerige, vieze of verdrietige geomon doet 15% minder schade (verzorgen loont).
+// v8 (4 dec 2026, Marcel): vlees per type (vleesVan): versla je een wilde geomon, dan krijg je een stuk vlees: veld (haan)
+//   een kippenpoot, water (kikker) een zalmmoot, bos (beer) een biefstuk. De spullen staan in geomon.js (ITEMS).
 // v7 (4 dec 2026, Marcel): een kist NAAST een wilde geomon (gv.kist, met nieuwGevecht(mijn, wild, kist)). Je kiest zelf
 //   wie je aanvalt: { soort: 'aanval', id, doel: 'kist' } (anders de wilde). De wilde valt jou gewoon aan; de kist telt
 //   elke beurt af (gebeurd: { wie: 'kist', over }). Leven op = open (gv.kist.open, gebeurd { wie: 'kist', open: true }),
@@ -62,6 +64,9 @@ export const TYPES = {
 }
 export const TYPE_VAN = { haan: 'veld', kikker: 'water', beer: 'bos' }
 export const SUPER = 1.2, NIET_ZO = 0.85
+// Welk stuk vlees je krijgt als je een wilde geomon van dit type verslaat (v8)
+export const VLEES_VAN_TYPE = { veld: 'kippenpoot', water: 'zalm', bos: 'biefstuk' }
+export const vleesVan = soort => VLEES_VAN_TYPE[TYPE_VAN[soort]] || 'biefstuk'
 // Hoe goed werkt een aanval van dit type tegen deze soort? 1 = gewoon, 0 = immuun.
 export function typeFactor(aanvalType, soort) {
   const doel = TYPE_VAN[soort]

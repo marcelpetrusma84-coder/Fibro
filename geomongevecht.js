@@ -1,4 +1,4 @@
-// geomongevecht.js (v8, 4 dec 2026, Marcel) - de regels van een gevecht tussen twee geomon (beurt om beurt).
+// geomongevecht.js (v9, 4 dec 2026, Marcel) - de regels van een gevecht tussen twee geomon (beurt om beurt).
 //
 // In gewone woorden:
 //   - Genezen kan maar 2 keer per gevecht.
@@ -8,6 +8,10 @@
 //   - Vangen lukt beter als de wilde verzwakt is (van 20% bij vol leven tot 90% bijna op). Mislukt het, dan valt hij aan.
 //   - Wilde geomon op 0: verslagen, hij loopt weg en jij krijgt ervaring. Jouw geomon op 0: uitgeput (geen dood).
 //   - Een hongerige, vieze of verdrietige geomon doet 15% minder schade (verzorgen loont).
+// v9 (4 dec 2026, Marcel): een kist open je met eigen acties (KIST_ACTIES): Slaan, Gooien, Schudden, Trekken, elk met zijn
+//   eigen schade. Is de balk bijna leeg (OPEN_GRENS, het gele stuk), dan kun je hem openen ({ soort: 'openen' }). Is de balk
+//   helemaal leeg, dan is de kist kapot (kapot, klaar = 'kapot' bij een losse kist) en krijg je niks.
+//   Keuze: { soort: 'kist', actie: 'slaan' }. Een gewone aanval op een kist telt als Slaan.
 // v8 (4 dec 2026, Marcel): vlees per type (vleesVan): versla je een wilde geomon, dan krijg je een stuk vlees: veld (haan)
 //   een kippenpoot, water (kikker) een zalmmoot, bos (beer) een biefstuk. De spullen staan in geomon.js (ITEMS).
 // v7 (4 dec 2026, Marcel): een kist NAAST een wilde geomon (gv.kist, met nieuwGevecht(mijn, wild, kist)). Je kiest zelf
@@ -64,6 +68,21 @@ export const TYPES = {
 }
 export const TYPE_VAN = { haan: 'veld', kikker: 'water', beer: 'bos' }
 export const SUPER = 1.2, NIET_ZO = 0.85
+// De acties tegen een kist (v9): [van, tot] schade. Trekken is altijd precies hetzelfde.
+export const KIST_ACTIES = {
+  slaan: { icoon: '\u{1F44A}', naam: 'Slaan', naamEn: 'Hit', schade: [9, 13] },
+  gooien: { icoon: '\u{1F93E}', naam: 'Gooien', naamEn: 'Throw', schade: [14, 26] },
+  schudden: { icoon: '\u{1F4AB}', naam: 'Schudden', naamEn: 'Shake', schade: [2, 5] },
+  trekken: { icoon: '\u{1FAA2}', naam: 'Trekken', naamEn: 'Pull', schade: [7, 7] },
+}
+export const OPEN_GRENS = 0.2                    // de laatste 20% van de balk: dan kan hij open
+export const openGrens = k => Math.ceil((k?.max || 0) * OPEN_GRENS)
+export const kanOpenen = k => Boolean(k && !k.open && !k.kapot && !k.weg && k.leven > 0 && k.leven <= openGrens(k))
+export function kistSchade(actie, rnd = Math.random) {
+  const [van, tot] = (KIST_ACTIES[actie] || KIST_ACTIES.slaan).schade
+  return van + Math.min(tot - van, Math.floor(rnd() * (tot - van + 1)))
+}
+
 // Welk stuk vlees je krijgt als je een wilde geomon van dit type verslaat (v8)
 export const VLEES_VAN_TYPE = { veld: 'kippenpoot', water: 'zalm', bos: 'biefstuk' }
 export const vleesVan = soort => VLEES_VAN_TYPE[TYPE_VAN[soort]] || 'biefstuk'
@@ -117,7 +136,7 @@ export function nieuwGevecht(mijn, wild, kist = null) {
   return gv
 }
 // Ligt er (nog) een kist die je kunt openbreken? Is de wilde er nog?
-export const kistActief = gv => Boolean(gv?.kist && !gv.kist.open && !gv.kist.weg)
+export const kistActief = gv => Boolean(gv?.kist && !gv.kist.open && !gv.kist.weg && !gv.kist.kapot)
 export const wildActief = gv => !gv?.wildKlaar
 export const kistErvaring = gv => (gv?.kist?.open ? 5 + 3 * gv.kist.level : 0)
 
@@ -197,13 +216,14 @@ export function speelBeurt(oud, keuze, rnd = Math.random) {
   const gebeurd = []
   // v7: een kist naast de wilde. Is de wilde al verslagen of gevangen, dan sla je alleen nog de kist.
   const metKist = kistActief(oud)
-  if (metKist && (!wildActief(oud) || keuze?.doel === 'kist') && (!keuze || ['aanval', 'vang'].includes(keuze.soort)))
-    keuze = { soort: 'aanval', id: keuze?.id, doel: 'kist' }
+  if (metKist && (!keuze || (keuze.soort === 'aanval' && keuze.doel === 'kist') ||
+    (!wildActief(oud) && ['aanval', 'vang', 'verdedig'].includes(keuze.soort)))) keuze = { soort: 'kist', actie: 'slaan' }
+  if (!metKist && ['kist', 'openen'].includes(keuze?.soort) && !gv.wild.kist) keuze = { soort: 'aanval' }   // geen kist meer
   beurtKern(gv, keuze, rnd, gebeurd)
   if (metKist) {
-    if (gv.kist.leven <= 0) { gv.kist.leven = 0; gv.kist.open = true; gebeurd.push({ wie: 'kist', open: true }) }
-    if (['gewonnen', 'gevangen'].includes(gv.klaar) && !gv.kist.open) { gv.wildKlaar = gv.klaar; gv.klaar = null }
-    if (!gv.klaar && !gv.kist.open) {              // de kist zakt een stukje weg
+    if (gv.kist.leven <= 0 && !gv.kist.kapot) { gv.kist.leven = 0; gv.kist.kapot = true; gebeurd.push({ wie: 'kist', kapot: true }) }
+    if (['gewonnen', 'gevangen'].includes(gv.klaar) && kistActief(gv)) { gv.wildKlaar = gv.klaar; gv.klaar = null }
+    if (!gv.klaar && kistActief(gv)) {             // de kist zakt een stukje weg
       gv.kist.over = Math.max(0, (gv.kist.over ?? 1) - 1)
       gebeurd.push({ wie: 'kist', over: gv.kist.over })
       if (gv.kist.over <= 0) { gv.kist.weg = true; gebeurd.push({ wie: 'kist', weg: true }) }
@@ -226,7 +246,28 @@ function beurtKern(gv, keuze, rnd, gebeurd) {
     const g = doeAanval('wild', gv, computerKeuze(gv, 'wild', rnd), rnd); gebeurd.push(g)
     if (gv.mijn.leven <= 0) { gv.mijn.leven = 0; gv.klaar = 'verloren' }
   }
-  const doel = keuze?.doel === 'kist' && kistActief(gv) ? 'kist' : null
+  const doel = null
+  // v9: een actie tegen de kist (Slaan, Gooien, Schudden, Trekken) of hem openen
+  const kistDoe = () => {
+    const los = Boolean(gv.wild.kist), k = los ? gv.wild : gv.kist
+    if (keuze.soort === 'openen') {
+      const gelukt = kanOpenen(k)
+      gebeurd.push({ wie: 'mijn', openen: true, gelukt })
+      if (gelukt) { k.open = true; if (los) gv.klaar = 'gewonnen'; else gebeurd.push({ wie: 'kist', open: true }) }
+      return
+    }
+    const actie = KIST_ACTIES[keuze.actie] ? keuze.actie : 'slaan'
+    const schade = Math.min(k.leven, kistSchade(actie, rnd))
+    k.leven -= schade
+    gebeurd.push({ wie: 'mijn', kistActie: actie, schade, ...(los ? {} : { doel: 'kist' }) })
+    if (los && k.leven <= 0) { k.leven = 0; k.kapot = true; gv.klaar = 'kapot' }
+  }
+  if (gv.wild.kist && !['kist', 'openen', 'vlucht', 'wissel', 'verdedig'].includes(keuze?.soort)) keuze = { soort: 'kist', actie: 'slaan' }
+  if (['kist', 'openen'].includes(keuze?.soort)) {
+    if (gv.wild.kist || wildWeg || gv.mijn.snelheid >= gv.wild.snelheid) { kistDoe(); if (!gv.klaar) wildBeurt() }
+    else { wildBeurt(); if (!gv.klaar) kistDoe() }
+    return
+  }
   const mijnBeurt = id => {
     const g = doeAanval('mijn', gv, id, rnd, doel); gebeurd.push(g)
     if (!doel && gv.wild.leven <= 0) { gv.wild.leven = 0; gv.klaar = 'gewonnen' }

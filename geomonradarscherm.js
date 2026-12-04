@@ -21,6 +21,7 @@ import { afstandTot, richtingTot, windstreek, warmte, hint, MAX, ZWAK_MAX } from
 export const OSM_LINK = 'https://www.openstreetmap.org/copyright'
 export const BEREIK = 125                      // meter van het midden tot de rand van het scherm
 const PARK = 10
+const GROOT_GEBOUW = 2500                       // m2: groter = doorzichtig (het rechthoekje is dan vaak veel groter dan het gebouw)
 const MARKER = { geomon: 'geomon', kist: 'kist', nest: 'nest', automaat: 'automaat' }
 export const markerAdres = soort => './assets/geomon/marker-' + (MARKER[soort] || 'geomon') + '.webp?v=1'
 
@@ -147,7 +148,7 @@ export function tekenWereld(ctx, n, pos, wereld) {
   if (lijnen.length || gebouwen.length) {
     l.clearRect(0, 0, n, n); l.lineCap = 'round'; l.lineJoin = 'round'; l.strokeStyle = '#000'; l.fillStyle = '#000'
     for (const w of lijnen) { l.lineWidth = px(WEGSTIJL[w.soort][0] + 5); pad(l, w.punten); l.stroke() }
-    for (const g of gebouwen) { const h = hoeken(g); l.beginPath(); h.forEach(([x, y], k) => (k ? l.lineTo(x, y) : l.moveTo(x, y))); l.closePath(); l.fill() }
+    for (const g of gebouwen) { if (g.b * g.l > GROOT_GEBOUW) continue; const h = hoeken(g); l.beginPath(); h.forEach(([x, y], k) => (k ? l.lineTo(x, y) : l.moveTo(x, y))); l.closePath(); l.fill() }
     const data = l.getImageData(0, 0, n, n).data
     vrij = (x, y) => { const xi = Math.round(x), yi = Math.round(y); return xi < 0 || yi < 0 || xi >= n || yi >= n || data[(yi * n + xi) * 4 + 3] === 0 }
   }
@@ -222,6 +223,11 @@ export function tekenWereld(ctx, n, pos, wereld) {
     const h = hoeken(g), hh = hash(Math.round(g.lat * 1e5), Math.round(g.lon * 1e5))
     const dak = hh > 0.66 ? '#b4533a' : hh > 0.33 ? '#8a7f74' : '#c46a4a'
     const vorm = (dx = 0, dy = 0) => { ctx.beginPath(); h.forEach(([x, y], k) => (k ? ctx.lineTo(x + dx, y + dy) : ctx.moveTo(x + dx, y + dy))); ctx.closePath() }
+    if (g.b * g.l > GROOT_GEBOUW) {                         // een groot gebouw met een rare vorm (station, winkelcentrum):
+      vorm(); ctx.fillStyle = '#8f949b70'; ctx.fill()        // doorzichtig grijs, zodat je de straten erdoor nog ziet
+      ctx.strokeStyle = '#00000030'; ctx.lineWidth = Math.max(0.8, px(0.4)); ctx.stroke()
+      continue
+    }
     vorm(px(1.4), px(1.4)); ctx.fillStyle = '#00000030'; ctx.fill()
     vorm(); ctx.fillStyle = dak; ctx.fill(); ctx.strokeStyle = '#00000040'; ctx.lineWidth = Math.max(0.8, px(0.4)); ctx.stroke()
     const [a, b, c, d] = h                                  // de nok: midden van de korte zijden

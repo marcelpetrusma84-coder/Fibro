@@ -8,7 +8,7 @@
 //
 //   const m = maakMollenMeppen()    m.el = het spel (zet het waar je wilt), m.stop(), m.record()
 //   molKnop(houder)                  een knop "🔨 Mollen meppen" in houder; een tik zet het spel op die plek
-import { audio as geluidskaart, ontgrendel } from './geluidmaker.js?v=1'
+import { audio as geluidskaart, ontgrendel } from './geluidmaker.js?v=2'
 export const RONDE_MS = 30000
 export const GROOTTE = 4
 const T = (s, v) => (typeof window !== 'undefined' && window.T ? window.T(s, v) : String(s).replace(/\{(\w+)\}/g, (m, k) => (v && k in v) ? v[k] : m))

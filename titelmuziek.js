@@ -1,6 +1,7 @@
 // titelmuziek.js - de muziekjes van de titelschermen (v3, 2 nov 2026; v2: ook 'click', en een stil geluidje voor de iPhone;
 // v3: de muziek speelt door in het menu van het spel en stopt pas bij 'fibro-spel-begint';
-// v4: in een spelvenster op Home gaat 'stoppen' naar Home, waar de muziek speelt)
+// v4: in een spelvenster op Home gaat 'stoppen' naar Home, waar de muziek speelt;
+// 5 dec 2026: ook weer aan na 'interrupted' (iPhone: telefoontje, melding, scherm uit), niet alleen na 'suspended')
 //
 // In gewone woorden: een klein synthesizertje (Web Audio, geen bestanden) en voor elk spel een eigen deuntje,
 // zelf geschreven in de stijl van oude spelcomputers. Een deuntje herhaalt zich tot stop() komt.
@@ -40,7 +41,7 @@ let stilGespeeld = false
 function ontgrendel() {
     const a = context()
     if (!a) return
-    if (a.state === 'suspended') a.resume().catch(() => {})
+    if (a.state !== 'running' && a.state !== 'closed') a.resume().catch(() => {})   // ook 'interrupted' (iPhone)
     if (!stilGespeeld) {   // v2: oudere iPhones openen het geluid pas echt met een (stil) geluidje tijdens de tik
         try {
             const bron = a.createBufferSource()
@@ -296,7 +297,7 @@ export function speelTitelMuziek(id) {
     stopTitelMuziek(0.2)
     const a = context()
     if (!a) return false
-    if (a.state === 'suspended') a.resume().catch(() => {})
+    if (a.state !== 'running' && a.state !== 'closed') a.resume().catch(() => {})   // ook 'interrupted' (iPhone)
     // Is het geluid nog niet aan (nog niet getikt), dan staat de klok van de AudioContext stil: de muziek begint
     // vanzelf bij de eerste tik (ontgrendel).
     const uit = a.createGain()

@@ -64,7 +64,7 @@ import { BRON } from './geomongebied.js?v=3'
 import { maakWereld } from './geomonwereld.js?v=4'
 import { maakTeller, startRadar } from './geomonradar.js?v=1'
 import * as SG from './geomonsignalen.js?v=1'
-import { openRadarScherm } from './geomonradarscherm.js?v=5'
+import { openRadarScherm } from './geomonradarscherm.js?v=6'
 import { wildeAutomaat, WILD_BINNEN } from './geomonwinkels.js?v=5'
 
 const vul = (s, w) => String(s).replace(/\{(\w+)\}/g, (m, k) => (w && k in w ? w[k] : m))
@@ -541,13 +541,23 @@ export function tekenGeomonWidget(c, { uid = '', T = globalThis.T || vul, storag
     schudden: '{naam} schudt de kist heen en weer.', trekken: '{naam} trekt aan het slot.',
   }
   let geluid = null
-  const laadGeluid = () => (geluid ||= import('./kaartspel-hulp.js?v=32').catch(() => null))
+  const laadGeluid = () => (geluid ||= import('./kaartspel-hulp.js?v=33').catch(() => null))
   const klank = (naam, ...a) => { laadGeluid().then(m => { try { m?.kaartGeluid?.[naam]?.(...a) } catch (e) {} }) }
   const trilNu = p => { laadGeluid().then(m => { try { m?.tril?.(p) } catch (e) {} }) }
   const wacht = ms => new Promise(r => setTimeout(r, ms))
   // De stoere geluiden van Koningsjacht (zwaard, schild, immuun...). Pas geladen in het eerste gevecht.
   let kjGeluid = null
-  const epic = (naam, ...a) => { (kjGeluid ||= import('./koningsjacht-geluid.js?v=4').catch(() => null)).then(m => { try { m?.speel?.(naam, ...a) } catch (e) {} }) }
+  const epic = (naam, ...a) => { (kjGeluid ||= import('./koningsjacht-geluid.js?v=5').catch(() => null)).then(m => { try { m?.speel?.(naam, ...a) } catch (e) {} }) }
+  // 5 dec 2026 (Marcel: 'het geluid werkt niet altijd op de iPhone'): een iPhone zet het geluid alleen aan tijdens een
+  // tik. De geluiden werden pas geladen bij het eerste geluidje (na de tik), en dan bleef het stil. Daarom laden we ze
+  // alvast als de widget er staat; bij de volgende tik gaat het geluid dan open (geluidmaker.js en de andere doen dat zelf).
+  let geluidKlaar = false
+  const laadGeluidAlvast = () => {
+    if (geluidKlaar) return
+    geluidKlaar = true
+    const doe = () => { laadGeluid(); kjGeluid ||= import('./koningsjacht-geluid.js?v=5').catch(() => null); laadMuziek() }
+    if (typeof requestIdleCallback === 'function') requestIdleCallback(doe, { timeout: 4000 }); else setTimeout(doe, 1500)
+  }
   // 🐢 Rustige zetten (zoals "Slow moves" in Koningsjacht): alles in een gevecht gaat langzamer. Bewaard op dit toestel.
   const RUSTIG = 'fibro_geomon_rustig'
   const rustig = () => { try { return storage?.getItem(RUSTIG) === 'aan' } catch (e) { return false } }
@@ -587,7 +597,7 @@ export function tekenGeomonWidget(c, { uid = '', T = globalThis.T || vul, storag
 
   // ---- muziek en overgang (2 dec 2026) ----
   let muziekMod = null
-  const laadMuziek = () => (muziekMod ||= import('./titelmuziek.js?v=11').catch(() => null))
+  const laadMuziek = () => (muziekMod ||= import('./titelmuziek.js?v=12').catch(() => null))
   const muziek = aan => { laadMuziek().then(m => { try { if (aan) m?.speelTitelMuziek('geomon'); else if (m?.speeltNu() === 'geomon') m.stopTitelMuziek(0.6) } catch (e) {} }) }
   function overgang(klaar, kort = false) {
     const f = el('div', 'gmw-flits' + (kort ? ' kort' : '')); f.dataset.overgang = kort ? 'kort' : 'lang'
@@ -606,7 +616,7 @@ export function tekenGeomonWidget(c, { uid = '', T = globalThis.T || vul, storag
     const wl = Math.min(50, V.wildLevel(mijn?.level || 1) + extraLevel)
     trilNu([90, 50, 90])
     const naam = soortNaam(s)
-    const laag = el('div', 'gmo'); laag.dataset.soort = s.id; laag.dataset.level = wl
+    const laag = el('div', 'gmo'); laag.dataset.geluidAfspelen = '1'; laag.dataset.soort = s.id; laag.dataset.level = wl
     const kaartEl = el('div', 'gmo-kaart')
     const titel = el('div', 'gmo-titel'); titel.textContent = tt('Een wilde {naam}!', { naam })
     const plek = el('div', 'gmo-gebied'); plek.textContent = (GEBIED_ICOON[waar] || '') + ' ' + tt(GEBIED_TEKST[waar] || GEBIED_TEKST.onbekend) + ' · ' + tt('Level {n}', { n: wl })
@@ -697,7 +707,7 @@ export function tekenGeomonWidget(c, { uid = '', T = globalThis.T || vul, storag
     const wl = V.wildLevel(mijn?.level || 1)
     const naam = kistNaam(kist)
     trilNu([40, 40, 40])
-    const laag = el('div', 'gmo'); laag.dataset.soort = 'kist'; laag.dataset.kist = kist; laag.dataset.level = wl
+    const laag = el('div', 'gmo'); laag.dataset.geluidAfspelen = '1'; laag.dataset.soort = 'kist'; laag.dataset.kist = kist; laag.dataset.level = wl
     const kaartEl = el('div', 'gmo-kaart')
     const titel = el('div', 'gmo-titel'); titel.textContent = '\u{1F9F0} ' + tt('Een {naam}!', { naam })
     const plek = el('div', 'gmo-gebied'); plek.textContent = (GEBIED_ICOON[waar] || '') + ' ' + tt(GEBIED_TEKST[waar] || GEBIED_TEKST.onbekend) + ' · ' + tt('Level {n}', { n: wl })
@@ -1307,7 +1317,7 @@ export function tekenGeomonWidget(c, { uid = '', T = globalThis.T || vul, storag
 
   function openTas(alleenEten = false) {
     if (open && open.isConnected) return
-    const laag = el('div', 'gmo'); laag.dataset.scherm = 'tas'
+    const laag = el('div', 'gmo'); laag.dataset.geluidAfspelen = '1'; laag.dataset.scherm = 'tas'
     const kaartEl = el('div', 'gmo-kaart')
     const titel = el('div', 'gmo-titel'); titel.textContent = alleenEten ? '\u{1F34E} ' + tt('Wat geef je te eten?') : '\u{1F392} ' + tt('Je tas')
     const sub = el('div', 'gmo-gebied'); sub.textContent = '\u{1FA99} ' + tt('{n} munten', { n: st.munten || 0 })
@@ -1377,7 +1387,7 @@ export function tekenGeomonWidget(c, { uid = '', T = globalThis.T || vul, storag
     if (open && open.isConnected) return
     const u = UITERLIJK[automaat]; if (!u) return
     const A = G.AUTOMATEN[automaat]
-    const laag = el('div', 'gmo'); laag.dataset.scherm = 'automaat'; laag.dataset.winkel = plek; laag.dataset.automaat = automaat
+    const laag = el('div', 'gmo'); laag.dataset.geluidAfspelen = '1'; laag.dataset.scherm = 'automaat'; laag.dataset.winkel = plek; laag.dataset.automaat = automaat
     const kast = el('div', 'gma-kast'); kast.dataset.automaat = automaat
     kast.style.setProperty('--r', u.r)
     kast.style.backgroundImage = 'url(./assets/geomon/automaat-' + automaat + '.webp?v=' + (u.v || 1) + ')'
@@ -1516,7 +1526,7 @@ export function tekenGeomonWidget(c, { uid = '', T = globalThis.T || vul, storag
     if (!o || (open && open.isConnected)) return false
     const s = G.soort(o.soort), naam = o.naam || soortNaam(s)
     trilNu([30, 80, 30])
-    const laag = el('div', 'gmo'); laag.dataset.scherm = 'geest'; laag.dataset.soort = o.soort
+    const laag = el('div', 'gmo'); laag.dataset.geluidAfspelen = '1'; laag.dataset.scherm = 'geest'; laag.dataset.soort = o.soort
     const kaartEl = el('div', 'gmo-kaart')
     const titel = el('div', 'gmo-titel'); titel.textContent = '\u{1F47B} ' + tt('De geest van {naam}', { naam })
     let datum = ''
@@ -1558,6 +1568,7 @@ export function tekenGeomonWidget(c, { uid = '', T = globalThis.T || vul, storag
   }
 
   function teken(net = false) {
+    laadGeluidAlvast()
     const g = G.actieve(st)
     if (!g) { if (st.overleden?.length) leegHok(); else kiesScherm(); return }
     const s = G.soort(g.soort)

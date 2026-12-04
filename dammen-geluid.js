@@ -3,7 +3,7 @@
 // en een deuntje bij winst, verlies of remise. Alles met Web Audio, zonder geluidsbestanden.
 // Aan of uit staat in localStorage 'fibro_dammen_geluid' (standaard aan).
 // v3 (3 dec 2026): de geluidskaart, de ruis en de tonen komen uit geluidmaker.js.
-import { audio, ruisBuffer, toon as maakToon } from './geluidmaker.js?v=1'
+import { audio, ruisBuffer, toon as maakToon } from './geluidmaker.js?v=2'
 
 const SLEUTEL = 'fibro_dammen_geluid'
 

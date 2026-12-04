@@ -2,7 +2,7 @@
 // Alles wordt gemaakt met Web Audio, dus er zijn geen geluidsbestanden nodig.
 
 // 3 dec 2026: de geluidskaart, de tonen en de ruis komen uit geluidmaker.js. Aan/uit blijft van Flappy zelf.
-import { toon as maakToon, ruis as maakRuis } from './geluidmaker.js?v=1'
+import { toon as maakToon, ruis as maakRuis } from './geluidmaker.js?v=2'
 
 const OPSLAG = 'fibro_flappy_geluid'
 

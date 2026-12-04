@@ -260,7 +260,7 @@ export function tekenWereld(ctx, n, pos, wereld) {
 export function openRadarScherm({ tt = s => s, wereld, opSluit = () => {}, opVolgen = () => {}, gebiedTekst = g => g, bron = '' } = {}) {
   stijl()
   const el = (tag, k, t) => { const e = document.createElement(tag); if (k) e.className = k; if (t != null) e.textContent = t; return e }
-  const laag = el('div', 'gmr'); laag.setAttribute('role', 'dialog'); laag.setAttribute('aria-label', tt('Geomon-radar'))
+  const laag = el('div', 'gmr'); laag.dataset.geluidAfspelen = '1'; laag.setAttribute('role', 'dialog'); laag.setAttribute('aria-label', tt('Geomon-radar'))
   const kop = el('div', 'gmr-kop')
   const dicht = el('button', 'gmr-dicht', '✕'); dicht.type = 'button'; dicht.setAttribute('aria-label', tt('Sluiten')); dicht.dataset.knop = 'sluit'
   const titel = el('div', 'gmr-titel', '\u{1F4E1} ' + tt('Geomon-radar'))

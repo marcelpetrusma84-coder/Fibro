@@ -460,7 +460,7 @@ window.veiligeUrl = function(v){
 
 <script src="beltoon.js?v=11"></script>
 <script type="module">
-  import { koppelSpelIcoonFallback } from './spelicoon.js?v=53'
+  import { koppelSpelIcoonFallback } from './spelicoon.js?v=54'
   koppelSpelIcoonFallback()
 </script>
 <script type="module">
@@ -509,12 +509,12 @@ window.veiligeUrl = function(v){
   import * as Schaak from './schaak.js?v=95'
   import { maakSpelMenu } from './spelmenu.js?v=2' // 11 nov 2026: hamburgermenu rechtsboven in elk spel (pauze, geluid, microfoon, camera, menu, verlaten)
   import { startSpelBerichtInChat } from './spelbericht.js?v=2'
-  import { STUDIO_SPELLEN, studioSpel, spelBestand as studioBestand, spelIcoon as studioIcoon } from './studio-spellen.js?v=47' // 25 nov 2026: spellen uit Stekky Studio
-  import { kanMetVriend } from './samenspelen.js?v=43' // 26 nov 2026: uitdaging na een uitnodiging met een spel
-  import { kanSpelMeesturen } from './uitnodigen.js?v=43' // 26 nov 2026: welke spellen ook tegen de computer kunnen (spel.html)
-  import { molKnop } from './mollenmeppen.js?v=3' // 26 nov 2026: Mollen meppen op het wachtscherm, tot je vriend er is
-  import { isCasinoSpel, wachtspelKnoppen } from './wachtspellen.js?v=11' // 28 nov 2026: bij Black Jack en Poker een gokje terwijl je wacht
-  import { gameAan, mijnDownloads } from './store.js?v=88' // 11 nov 2026: spellen uit de Store // 11 nov 2026: berichten van andere vrienden linksboven in het spel
+  import { STUDIO_SPELLEN, studioSpel, spelBestand as studioBestand, spelIcoon as studioIcoon } from './studio-spellen.js?v=48' // 25 nov 2026: spellen uit Stekky Studio
+  import { kanMetVriend } from './samenspelen.js?v=44' // 26 nov 2026: uitdaging na een uitnodiging met een spel
+  import { kanSpelMeesturen } from './uitnodigen.js?v=44' // 26 nov 2026: welke spellen ook tegen de computer kunnen (spel.html)
+  import { molKnop } from './mollenmeppen.js?v=4' // 26 nov 2026: Mollen meppen op het wachtscherm, tot je vriend er is
+  import { isCasinoSpel, wachtspelKnoppen } from './wachtspellen.js?v=12' // 28 nov 2026: bij Black Jack en Poker een gokje terwijl je wacht
+  import { gameAan, mijnDownloads } from './store.js?v=89' // 11 nov 2026: spellen uit de Store // 11 nov 2026: berichten van andere vrienden linksboven in het spel
   import * as Bordgeluid from './bordgeluid.js?v=203'
   import { initReacties, startLangIndrukken, tekenReacties } from './reacties.js?v=181'
   import { geefAntwoordOp, wisAntwoordOp } from './reply.js?v=144'
@@ -540,7 +540,7 @@ window.veiligeUrl = function(v){
   // wacht het spel er even op.
   let titelModule = null
   const laadTitelscherm = () => titelModule ? Promise.resolve(titelModule)
-    : laadModule('./titelscherm.js?v=63').then(m => (titelModule = m))
+    : laadModule('./titelscherm.js?v=64').then(m => (titelModule = m))
   const laadRustig = f => ('requestIdleCallback' in window ? requestIdleCallback(f, { timeout: 4000 }) : setTimeout(f, 2500))
   laadRustig(() => laadTitelscherm().catch(() => {}))
   pasBlokstijlToe()
@@ -3098,16 +3098,16 @@ console.timeLog('[chat] berichten', 'opgehaald')
   // ander accepteert. Spellen die nog in chat.html zitten hoeven niets.
   const SPEL_BESTAND = {
     botkaaseiren: './bke-ui.js?v=240',
-    dammen: './dammen-ui.js?v=153',
+    dammen: './dammen-ui.js?v=154',
     pong: './pong-ui.js?v=243',
     vieroprij: './vieroprij-ui.js?v=241',
-    pesten: './pesten-ui.js?v=27',
-    toepen: './toepen-ui.js?v=25',
-    eenentwintigen: './eenentwintigen-ui.js?v=35',
-    koningsjacht: './koningsjacht-ui.js?v=66',
+    pesten: './pesten-ui.js?v=28',
+    toepen: './toepen-ui.js?v=26',
+    eenentwintigen: './eenentwintigen-ui.js?v=36',
+    koningsjacht: './koningsjacht-ui.js?v=67',
     schaken: './schaken-ui.js?v=278',
     schakendrie: './schaken-drie-ui.js?v=45',
-    flappybird: './flappy-ui.js?v=148',
+    flappybird: './flappy-ui.js?v=149',
     breakout: './blockit-ui.js?v=151',
     spaceinvaders: './invaders-ui.js?v=147',
     swarm: './swarm-ui.js?v=148',
@@ -3920,7 +3920,7 @@ console.timeLog('[chat] berichten', 'opgehaald')
 
   // ─── Pesten (kaartspel, 11 nov 2026) ───
   async function startPesten() {
-    const m = await laadModule('./pesten-ui.js?v=27')
+    const m = await laadModule('./pesten-ui.js?v=28')
     m.start({ Bordgeluid, spelKanaal, benIkSpeler1, vriendNaam: spelVriendUsername() })
   }
   // ─── Toepen en Black Jack (kaartspellen uit de Store, 11 nov 2026): hetzelfde als Pesten ───
@@ -4123,7 +4123,7 @@ console.timeLog('[chat] berichten', 'opgehaald')
   // ─── Dammen (internationaal, 10x10) ───
   // v3 nov (sneller): dammen pas laden als je het speelt, zoals de andere spellen
   async function startDammen() {
-    const [Dammen, DammenUI] = await Promise.all([laadModule('./dammen.js?v=95'), laadModule('./dammen-ui.js?v=153')])
+    const [Dammen, DammenUI] = await Promise.all([laadModule('./dammen.js?v=95'), laadModule('./dammen-ui.js?v=154')])
     DammenUI.start({ Dammen, Bordgeluid, spelKanaal, benIkSpeler1, vriendNaam: spelVriendUsername() })
   }
 
@@ -4201,7 +4201,7 @@ console.timeLog('[chat] berichten', 'opgehaald')
 
   // ─── Flappy Bird Multiplayer ───
   async function startFlappyBird() {
-    const m = await laadModule('./flappy-ui.js?v=148')
+    const m = await laadModule('./flappy-ui.js?v=149')
     m.start({ spelKanaal, benIkSpeler1, vriendNaam: spelVriendUsername(), isActief: () => spelActief === 'flappybird' && !spelGestopt })
   }
 

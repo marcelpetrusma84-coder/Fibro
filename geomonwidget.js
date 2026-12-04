@@ -47,7 +47,7 @@
 // Alles staat op dit toestel (geomon.js); persoonlijk, dus alleen op je eigen Home.
 import * as G from './geomon.js?v=9'
 import * as V from './geomongevecht.js?v=7'
-import * as K from './geomonkist.js?v=2'
+import * as K from './geomonkist.js?v=3'
 import { maakLevensbalk, maakSchildbalk } from './levensbalk.js?v=3'
 import { BRON } from './geomongebied.js?v=3'
 import { maakWereld } from './geomonwereld.js?v=2'
@@ -176,7 +176,7 @@ function zetStijl() {
 .gmg-wild.schud{animation:gmo-schud .5s ease-in-out}
 .gmg-wild.weg{animation:gmo-weg .8s ease-in forwards}
 .gmo-mon.kist,.gmg-wild.kist{animation:none;filter:drop-shadow(0 8px 8px #0008)}
-.gmg-wild.kist{height:44%;top:9%}
+.gmg-wild.kist{height:auto;width:54%;max-height:44%;object-fit:contain;top:6%;right:5%}
 .gmo-mon.kist{height:70%;animation:gmk-glim 2.4s ease-in-out infinite}
 .gmg-wild.kist.zak{animation:gmk-zak .5s ease-out forwards}
 .gmg-wild.kist.weg{animation:gmk-weg 1.2s ease-in forwards}
@@ -564,7 +564,7 @@ export function tekenGeomonWidget(c, { uid = '', T = globalThis.T || vul, storag
     const titel = el('div', 'gmo-titel'); titel.textContent = '\u{1F9F0} ' + tt('Een {naam}!', { naam })
     const plek = el('div', 'gmo-gebied'); plek.textContent = (GEBIED_ICOON[waar] || '') + ' ' + tt(GEBIED_TEKST[waar] || GEBIED_TEKST.onbekend) + ' · ' + tt('Level {n}', { n: wl })
     const veld = el('div', 'gmo-veld'); veld.dataset.gebied = GEBIED_ICOON[waar] ? waar : 'onbekend'
-    const img = el('img', 'gmo-mon kist'); img.alt = naam; img.src = K.plaatje(kist); img.draggable = false
+    const img = el('img', 'gmo-mon kist'); img.alt = naam; img.src = K.plaatje(kist, false, true); img.draggable = false   // onderweg: van voren
     veld.append(img)
     const tekst = el('div', 'gmo-tekst')
     tekst.textContent = tt('Er ligt een kist! Sla hem open voor hij wegzakt: je hebt {n} beurten.', { n: K.KIST_BEURTEN })
@@ -581,7 +581,7 @@ export function tekenGeomonWidget(c, { uid = '', T = globalThis.T || vul, storag
         return
       }
       breek.disabled = true
-      const s = { id: 'kist', naam: K.KISTEN[kist].naam, naamEn: K.KISTEN[kist].naamEn, plaatje: K.plaatje(kist) }
+      const s = { id: 'kist', naam: K.KISTEN[kist].naam, naamEn: K.KISTEN[kist].naamEn, plaatje: K.plaatje(kist, false, true) }
       overgang(() => gevecht({ s, wl, waar, kaartEl, laag, sluit, kist }), true)
     }
     knoppen.append(breek, laat)

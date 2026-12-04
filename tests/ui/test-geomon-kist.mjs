@@ -23,6 +23,8 @@ assert.ok(K.KISTEN[K.kiesKist('onbekend', reeks(0.5, 0.9))])
 for (const id of Object.keys(K.KISTEN)) {
   assert.match(K.plaatje(id), new RegExp('kist-' + id + '\\.webp'))
   assert.match(K.plaatje(id, true), new RegExp('kist-' + id + '-open\\.webp'), 'ook een open plaatje')
+  assert.match(K.plaatje(id, false, true), new RegExp('kist-' + id + '-onderweg\\.webp'), 'onderweg: van voren')
+  assert.match(K.plaatje(id, true, true), new RegExp('kist-' + id + '-open\\.webp'), 'onderweg open: de open kist')
 }
 // zelden: ongeveer 1 op 25
 const r1 = zaad(7); let n = 0

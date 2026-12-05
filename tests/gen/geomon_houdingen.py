@@ -5,6 +5,8 @@
 # De witte achtergrond gaat weg met een vulling vanaf de rand plus GrabCut (OpenCV); de schaduw op de grond ook.
 # Vleugels: per kant de omtrek van de vleugel en het scharnier in VLEUGELS, in pixels van het losgeknipte vakje.
 # Gebruik: python3 tests/gen/geomon_houdingen.py <plaatje.jpg> <id> [uitmap]     (eerst gebruikt voor de haan)
+# 5 dec 2026 (de beer): de vier vakjes worden zelf gevonden (zoekVakken), dus het plaatje mag elke maat hebben. Alleen een
+# soort met een regel in VLEUGELS flappert; de rest (de beer) krijgt een stilstaand voor- en achterplaatje.
 import os, sys, math
 from PIL import Image
 import numpy as np, cv2
@@ -12,15 +14,50 @@ from scipy import ndimage as nd
 
 # Per kant: de omtrek van alleen de vleugel (punten x, y) en het scharnier bij de schouder. Het lichaam blijft staan;
 # alleen wat binnen de omtrek valt, flappert mee (5 dec 2026: eerst flapperde de zijkant van het lichaam ook mee).
-VLEUGELS = {'voor': {'L': ([(0, 150), (98, 160), (100, 200), (86, 212), (78, 250), (0, 250)], (98, 185)),
+VLEUGELS = {'haan': {'voor': {'L': ([(0, 150), (98, 160), (100, 200), (86, 212), (78, 250), (0, 250)], (98, 185)),
                      'R': ([(394, 150), (296, 160), (296, 200), (310, 212), (318, 250), (394, 250)], (296, 185))},
             'achter': {'L': ([(0, 150), (112, 160), (110, 198), (90, 212), (74, 250), (0, 250)], (108, 182)),
-                       'R': ([(393, 150), (283, 160), (285, 198), (304, 212), (318, 250), (393, 250)], (288, 182))}}
+                       'R': ([(393, 150), (283, 160), (285, 198), (304, 212), (318, 250), (393, 250)], (288, 182))}}}
 
 # de vier vakjes in Marcels plaatje van 864 x 1152 (binnenkant van de zwarte randen)
 VAKKEN = {'achter': (21, 103, 420, 564), 'voor': (443, 103, 843, 564), 'verdedig': (21, 671, 420, 1132), 'gewond': (443, 671, 843, 1132)}
 
-def snij(src, boxes, map_):
+
+def zoekVakken(src):
+    """De vier vakjes zelf vinden: de binnenkant van de lange zwarte lijnen. Linksboven = achter, rechtsboven = voor,
+    linksonder = verdedig, rechtsonder = gewond. Niet precies vier gevonden: None (dan VAKKEN)."""
+    g = cv2.cvtColor(src, cv2.COLOR_BGR2GRAY); H, W = g.shape
+    d = (g < 140).astype(np.uint8)
+    hl = cv2.morphologyEx(d, cv2.MORPH_OPEN, cv2.getStructuringElement(cv2.MORPH_RECT, (W // 6, 1)))
+    vl = cv2.morphologyEx(d, cv2.MORPH_OPEN, cv2.getStructuringElement(cv2.MORPH_RECT, (1, H // 6)))
+    lijnen = cv2.dilate(hl | vl, np.ones((3, 3), np.uint8))
+    n, _, st, _ = cv2.connectedComponentsWithStats(1 - lijnen, connectivity=4)
+    vak = [(int(x), int(y), int(x + w), int(y + h)) for x, y, w, h, a in st[1:]
+           if a > 0.05 * H * W and x > 0 and y > 0 and x + w < W and y + h < H]
+    if len(vak) != 4: return None
+    vak.sort(key=lambda v: (v[1] > H / 2, v[0] > W / 2))
+    return dict(zip(('achter', 'voor', 'verdedig', 'gewond'), vak))
+
+def haalWitWeg(rgb, a, band=12, T=140.0):
+    """5 dec 2026 (de beer): de randjes van een harige geomon zijn half wit (de achtergrond schijnt tussen de haren door).
+    Vlak bij de rand (binnen 'band' px): hoe witter een pixel, hoe doorzichtiger; en de kleur zonder het wit erin
+    (kleur = a * echt + (1 - a) * wit, dus echt = (kleur - (1 - a) * 255) / a)."""
+    a = a.astype(np.float32) / 255
+    buiten = a < 0.5
+    rand = nd.distance_transform_edt(~buiten) <= band
+    # onder het hoofd (ogen en tanden zitten in het bovenste stuk) mag het overal: ook een ingesloten spleetje bij een hand
+    rand[int(0.42 * rand.shape[0]):] = True
+    mn = rgb.min(2); sat = rgb.max(2) - mn
+    wit = np.clip((mn - T) / (255 - T), 0, 1) * np.clip(1 - sat / 90, 0, 1)
+    a2 = np.where(rand, np.minimum(a, 1 - wit), a)
+    k = np.maximum(a2, 0.15)[..., None]
+    echt = (rgb - (1 - k) * 255) / k
+    rgb = np.where((rand & (wit > 0))[..., None], echt, rgb)
+    a2 = cv2.GaussianBlur(a2, (3, 3), 0)
+    return rgb, (np.clip(a2, 0, 1) * 255).astype(np.uint8)
+
+
+def snij(src, boxes, map_, ontwit=False):
     for naam,b in boxes.items():
         c=src[b[1]+3:b[3]-3, b[0]+3:b[2]-3].copy()
         h,w=c.shape[:2]
@@ -57,23 +94,44 @@ def snij(src, boxes, map_):
         schaduw|=(yy>0.86*h)&((mx-mn)<50)&(mn>80)
         fg=fg&~schaduw
         fg=nd.binary_opening(fg,iterations=1)
+        # 5 dec 2026 (de beer): wit dat helemaal ingesloten ligt (tussen arm en lijf) is ook achtergrond, als het een flink stuk is
+        wit=fg&(mn>=222)&((mx-mn)<22)
+        labw,nw=nd.label(wit)
+        if nw:
+            grootte=nd.sum(wit,labw,range(1,nw+1))
+            gat=np.isin(labw,[i+1 for i,s_ in enumerate(grootte) if s_>=40])
+            fg=fg&~nd.binary_dilation(gat,iterations=2)
+        # smalle witte spleetjes vlak bij de achtergrond (tussen hand en been): ook als ze klein zijn. Ver van de rand
+        # (het wit van de ogen, de tanden) blijft staan.
+        if ontwit:
+            wit=fg&(mn>=195)&((mx-mn)<32)
+            bijRand=nd.distance_transform_edt(fg)<=12
+            labw,nw=nd.label(wit)
+            if nw:
+                raak=set(np.unique(labw[wit&bijRand]))-{0}
+                fg=fg&~nd.binary_dilation(np.isin(labw,list(raak)),iterations=1)
+        # en een wit randje langs de buitenkant (twee keer)
+        for _ in range(2): fg=fg&~((fg&~nd.binary_erosion(fg,iterations=2))&(mn>=205)&((mx-mn)<28))
         lab3,n3=nd.label(fg)
         if n3>1:
             sizes=nd.sum(fg,lab3,range(1,n3+1)); fg=np.isin(lab3,[i+1 for i,s in enumerate(sizes) if s>150])
         a=(fg*255).astype(np.uint8)
         a=cv2.GaussianBlur(cv2.erode(a,np.ones((2,2),np.uint8)),(3,3),0)
-        rgba=np.dstack([cv2.cvtColor(c,cv2.COLOR_BGR2RGB),a])
+        rgb=cv2.cvtColor(c,cv2.COLOR_BGR2RGB).astype(np.float32)
+        if ontwit: rgb,a=haalWitWeg(rgb,a)
+        rgba=np.dstack([np.clip(rgb,0,255).astype(np.uint8),a])
         Image.fromarray(rgba).save(os.path.join(map_, f'{naam}.png'))
 
 
-def frames(map_, naam, n=8, hoek=24):
+def frames(map_, naam, n=8, hoek=24, vleugels=None):
+    if not vleugels: n = 1                      # zonder vleugels: één stilstaand plaatje
     im=Image.open(os.path.join(map_, f'{naam}.png')).convert('RGBA'); a=np.array(im)
     h,w=a.shape[:2]; P=30
     out=[]
     lagen={}
     body=a.copy()
     from PIL import ImageDraw, ImageFilter
-    for k, (omtrek, piv) in VLEUGELS[naam].items():
+    for k, (omtrek, piv) in (vleugels or {}).get(naam, {}).items():
         m = Image.new('L', (w, h), 0); ImageDraw.Draw(m).polygon(omtrek, fill=255)
         wm = np.array(m.filter(ImageFilter.GaussianBlur(1))).astype(float) / 255
         laag = a.copy(); laag[..., 3] = (a[..., 3] * wm).astype(np.uint8)
@@ -105,9 +163,11 @@ def frames(map_, naam, n=8, hoek=24):
 
 def maak(plaatje, id_, uit, werk='/tmp/geomon_houdingen'):
     os.makedirs(werk, exist_ok=True)
-    snij(cv2.imread(plaatje), VAKKEN, werk)
+    src = cv2.imread(plaatje)
+    snij(src, zoekVakken(src) or VAKKEN, werk, ontwit=id_ not in VLEUGELS)   # de haan bleef zoals hij was
     S, P = 360, 30
-    voor, achter = frames(werk, 'voor'), frames(werk, 'achter')
+    vl = VLEUGELS.get(id_)
+    voor, achter = frames(werk, 'voor', vleugels=vl), frames(werk, 'achter', vleugels=vl)
     W = max(voor[0].size)
     def vierkant(im):
         c = Image.new('RGBA', (W, W), (0, 0, 0, 0)); c.alpha_composite(im, ((W - im.width) // 2, W - im.height)); return c.resize((S, S), Image.LANCZOS)
@@ -115,8 +175,9 @@ def maak(plaatje, id_, uit, werk='/tmp/geomon_houdingen'):
         c = Image.new('RGBA', (im.width + 2 * P, im.height + 2 * P), (0, 0, 0, 0)); c.alpha_composite(im, (P, P)); return c
     vf, af = [vierkant(f) for f in voor], [vierkant(f) for f in achter]
     vf[0].save(os.path.join(uit, id_ + '.webp'), quality=86, method=6)
-    vf[0].save(os.path.join(uit, id_ + '-voor.webp'), save_all=True, append_images=vf[1:], duration=80, loop=0, quality=80, method=6)
-    af[0].save(os.path.join(uit, id_ + '-achter.webp'), save_all=True, append_images=af[1:], duration=80, loop=0, quality=80, method=6)
+    for naam, f in (('voor', vf), ('achter', af)):
+        if len(f) > 1: f[0].save(os.path.join(uit, id_ + '-' + naam + '.webp'), save_all=True, append_images=f[1:], duration=80, loop=0, quality=80, method=6)
+        else: f[0].save(os.path.join(uit, id_ + '-' + naam + '.webp'), quality=86, method=6)
     for n in ('verdedig', 'gewond'):
         vierkant(pad(Image.open(os.path.join(werk, n + '.png')).convert('RGBA'))).save(os.path.join(uit, id_ + '-' + n + '.webp'), quality=86, method=6)
 

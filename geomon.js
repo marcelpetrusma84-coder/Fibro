@@ -30,6 +30,7 @@
 // bij het scharnier is het gat opgevuld met dezelfde veren, zodat de achtergrond er niet doorheen schijnt.
 // v13 (5 dec 2026, Marcel): de beer heeft Marcels nieuwe beer in vier houdingen (voor, achter, verdedigen, gewond). Hij
 // zweeft niet en flappert niet: hij ademt rustig, net als elke geomon die niet zweeft.
+// v14 (5 dec 2026, Marcel): ook de kikker in vier houdingen (Marcels nieuwe kikker). Nu hebben alle drie hun eigen plaatjes.
 // v9 (4 dec 2026, Marcel): de kisten (geomonkist.js). Daarin zitten soms zeldzame spullen (zeldzaam: true, in geen enkele
 // automaat te koop) en heel soms een geomon-ei. Een ei broed je uit in je tas (broedUit): er komt een geomon uit.
 // Geen DOM in dit bestand, zodat de regels in Node te testen zijn (tests/ui/test-geomon.mjs).
@@ -41,7 +42,9 @@ export const SOORTEN = [
   { id: 'haan', naam: 'Haan', naamEn: 'Rooster', gebied: 'platteland', kleur: '#e3262e', plaatje: './assets/geomon/haan.webp?v=4',
     zweeft: true, houdingen: { voor: './assets/geomon/haan-voor.webp?v=3', achter: './assets/geomon/haan-achter.webp?v=3',
       verdedig: './assets/geomon/haan-verdedig.webp?v=1', gewond: './assets/geomon/haan-gewond.webp?v=1' } },
-  { id: 'kikker', naam: 'Kikker', naamEn: 'Frog', gebied: 'water', kleur: '#6cc24a', plaatje: './assets/geomon/kikker.webp?v=1' },
+  { id: 'kikker', naam: 'Kikker', naamEn: 'Frog', gebied: 'water', kleur: '#6cc24a', plaatje: './assets/geomon/kikker.webp?v=2',
+    houdingen: { voor: './assets/geomon/kikker-voor.webp?v=1', achter: './assets/geomon/kikker-achter.webp?v=1',
+      verdedig: './assets/geomon/kikker-verdedig.webp?v=1', gewond: './assets/geomon/kikker-gewond.webp?v=1' } },
   { id: 'beer', naam: 'Beer', naamEn: 'Bear', gebied: 'bos', kleur: '#8e4b2b', plaatje: './assets/geomon/beer.webp?v=2',
     houdingen: { voor: './assets/geomon/beer-voor.webp?v=1', achter: './assets/geomon/beer-achter.webp?v=1',
       verdedig: './assets/geomon/beer-verdedig.webp?v=1', gewond: './assets/geomon/beer-gewond.webp?v=1' } },

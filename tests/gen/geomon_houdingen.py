@@ -23,6 +23,11 @@ VLEUGELS = {'haan': {'voor': {'L': ([(0, 150), (98, 160), (100, 200), (86, 212),
 VAKKEN = {'achter': (21, 103, 420, 564), 'voor': (443, 103, 843, 564), 'verdedig': (21, 671, 420, 1132), 'gewond': (443, 671, 843, 1132)}
 
 
+# 5 dec 2026: alleen bij een harige geomon worden half witte randjes doorzichtig gemaakt (haalWitWeg). Bij een gladde
+# (de kikker) zou dat ook het wit van zijn grote ogen en de glimmers op zijn huid wegpoetsen.
+HARIG = {'beer'}
+
+
 def zoekVakken(src):
     """De vier vakjes zelf vinden: de binnenkant van de lange zwarte lijnen. Linksboven = achter, rechtsboven = voor,
     linksonder = verdedig, rechtsonder = gewond. Niet precies vier gevonden: None (dan VAKKEN)."""
@@ -38,7 +43,7 @@ def zoekVakken(src):
     vak.sort(key=lambda v: (v[1] > H / 2, v[0] > W / 2))
     return dict(zip(('achter', 'voor', 'verdedig', 'gewond'), vak))
 
-def haalWitWeg(rgb, a, band=12, T=140.0):
+def haalWitWeg(rgb, a, band=12, T=140.0, onderHetHoofd=True):
     """5 dec 2026 (de beer): de randjes van een harige geomon zijn half wit (de achtergrond schijnt tussen de haren door).
     Vlak bij de rand (binnen 'band' px): hoe witter een pixel, hoe doorzichtiger; en de kleur zonder het wit erin
     (kleur = a * echt + (1 - a) * wit, dus echt = (kleur - (1 - a) * 255) / a)."""
@@ -46,7 +51,7 @@ def haalWitWeg(rgb, a, band=12, T=140.0):
     buiten = a < 0.5
     rand = nd.distance_transform_edt(~buiten) <= band
     # onder het hoofd (ogen en tanden zitten in het bovenste stuk) mag het overal: ook een ingesloten spleetje bij een hand
-    rand[int(0.42 * rand.shape[0]):] = True
+    if onderHetHoofd: rand[int(0.42 * rand.shape[0]):] = True
     mn = rgb.min(2); sat = rgb.max(2) - mn
     wit = np.clip((mn - T) / (255 - T), 0, 1) * np.clip(1 - sat / 90, 0, 1)
     a2 = np.where(rand, np.minimum(a, 1 - wit), a)
@@ -95,12 +100,31 @@ def snij(src, boxes, map_, ontwit=False):
         fg=fg&~schaduw
         fg=nd.binary_opening(fg,iterations=1)
         # 5 dec 2026 (de beer): wit dat helemaal ingesloten ligt (tussen arm en lijf) is ook achtergrond, als het een flink stuk is
-        wit=fg&(mn>=222)&((mx-mn)<22)
+        wit=fg&(mn>=222)&((mx-mn)<22)&ontwit       # (alleen bij een harige geomon: een kikker heeft grote witte ogen)
         labw,nw=nd.label(wit)
         if nw:
             grootte=nd.sum(wit,labw,range(1,nw+1))
             gat=np.isin(labw,[i+1 for i,s_ in enumerate(grootte) if s_>=40])
             fg=fg&~nd.binary_dilation(gat,iterations=2)
+        # ingesloten witte gaten (onder een vin, tussen arm en lijf, tussen de benen): achtergrond. Maar niet het wit van een
+        # oog: daar ligt een zwarte pupil naast (5 dec 2026, de kikker).
+        if not ontwit:
+            wit=fg&(mn>=205)&((mx-mn)<22)
+            labw,nw=nd.label(wit)
+            # pupillen: flinke, ronde zwarte vlekken (een donker plooitje in de huid telt niet)
+            zw=nd.binary_opening(mx<45,iterations=3)
+            labz,nz=nd.label(zw)
+            donker=np.isin(labz,[i+1 for i,s_ in enumerate(nd.sum(zw,labz,range(1,nz+1))) if s_>=80]) if nz else zw
+            weg=[]
+            for i_,sl in enumerate(nd.find_objects(labw)):
+                if sl is None: continue
+                stuk=labw[sl]==i_+1
+                if stuk.sum()<25: continue
+                y0,y1=max(0,sl[0].start-24),sl[0].stop+24; x0,x1=max(0,sl[1].start-24),sl[1].stop+24
+                rond=nd.binary_dilation(labw[y0:y1,x0:x1]==i_+1,iterations=22)
+                if (rond&donker[y0:y1,x0:x1]).sum()>30: continue          # een pupil ernaast: een oog
+                weg.append(i_+1)
+            if weg: fg=fg&~nd.binary_dilation(np.isin(labw,weg),iterations=2)
         # smalle witte spleetjes vlak bij de achtergrond (tussen hand en been): ook als ze klein zijn. Ver van de rand
         # (het wit van de ogen, de tanden) blijft staan.
         if ontwit:
@@ -111,14 +135,15 @@ def snij(src, boxes, map_, ontwit=False):
                 raak=set(np.unique(labw[wit&bijRand]))-{0}
                 fg=fg&~nd.binary_dilation(np.isin(labw,list(raak)),iterations=1)
         # en een wit randje langs de buitenkant (twee keer)
-        for _ in range(2): fg=fg&~((fg&~nd.binary_erosion(fg,iterations=2))&(mn>=205)&((mx-mn)<28))
+        for _ in range(2 if ontwit else 0): fg=fg&~((fg&~nd.binary_erosion(fg,iterations=2))&(mn>=205)&((mx-mn)<28))
         lab3,n3=nd.label(fg)
         if n3>1:
             sizes=nd.sum(fg,lab3,range(1,n3+1)); fg=np.isin(lab3,[i+1 for i,s in enumerate(sizes) if s>150])
         a=(fg*255).astype(np.uint8)
         a=cv2.GaussianBlur(cv2.erode(a,np.ones((2,2),np.uint8)),(3,3),0)
         rgb=cv2.cvtColor(c,cv2.COLOR_BGR2RGB).astype(np.float32)
-        if ontwit: rgb,a=haalWitWeg(rgb,a)
+        # harig: overal onder het hoofd; glad (de kikker): alleen een smal randje, anders verdwijnen de glimmers op zijn huid
+        rgb,a=haalWitWeg(rgb,a) if ontwit else haalWitWeg(rgb,a,band=5,T=185.0,onderHetHoofd=False)
         rgba=np.dstack([np.clip(rgb,0,255).astype(np.uint8),a])
         Image.fromarray(rgba).save(os.path.join(map_, f'{naam}.png'))
 
@@ -164,7 +189,7 @@ def frames(map_, naam, n=8, hoek=24, vleugels=None):
 def maak(plaatje, id_, uit, werk='/tmp/geomon_houdingen'):
     os.makedirs(werk, exist_ok=True)
     src = cv2.imread(plaatje)
-    snij(src, zoekVakken(src) or VAKKEN, werk, ontwit=id_ not in VLEUGELS)   # de haan bleef zoals hij was
+    snij(src, zoekVakken(src) or VAKKEN, werk, ontwit=id_ in HARIG)
     S, P = 360, 30
     vl = VLEUGELS.get(id_)
     voor, achter = frames(werk, 'voor', vleugels=vl), frames(werk, 'achter', vleugels=vl)

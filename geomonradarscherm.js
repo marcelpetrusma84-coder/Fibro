@@ -30,7 +30,7 @@
 // Gegevens: © OpenStreetMap-bijdragers (ODbL).
 
 import { afstandTot, richtingTot, windstreek, warmte, hint, MAX, ZWAK_MAX } from './geomonsignalen.js?v=2'
-import { maakSfeer, haalWeer, WEER_BRON } from './geomonsfeer.js?v=1'
+import { maakSfeer, haalWeer, WEER_BRON } from './geomonsfeer.js?v=2'
 
 // Een automaat kiezen op de radar: zijn eigen id (de signalen hebben een getal, automaten een tekst)
 const automaatId = a => 'a:' + (a.sleutel || a.soort + ':' + Number(a.lat).toFixed(5) + ',' + Number(a.lon).toFixed(5))

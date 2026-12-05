@@ -4,6 +4,7 @@
 #  C. overdag met zon: vlinders in het groen en wolkenschaduwen; de laag draait mee met de wereld
 #  D. in de app: het echte weer wordt opgehaald bij Open-Meteo (mag van de huisregel van Home), met een afgeronde plek,
 #     en staat op de radar (hier: sneeuw); onderaan "Weerdata: Open-Meteo.com"
+#  F. zuinig (geomonsfeer.js v2): hooguit 30 beelden per seconde
 #  E. geen paginafouten
 # Op de oude versie mislukt A (geen laag).
 # python3 -I proef402.py <map>
@@ -12,7 +13,7 @@ from proefhulp import *
 from playwright.sync_api import sync_playwright
 
 OPEN = r"""async ([tijd, weer]) => {
-  const R = await import('./geomonradarscherm.js?v=10')
+  const R = await import('./geomonradarscherm.js?v=11')
   await R.laadTegels()
   const la = 52.1, lo = 5.1, mLon = 111320 * Math.cos(la * Math.PI / 180)
   const oost = m => lo + m / mLon, noord = m => la + m / 111320
@@ -60,6 +61,11 @@ with sync_playwright() as p:
     check(k['weer'] == 'zon' and k['leven'][4] == 0, 'C: zon: geen regen of sneeuw')
     check(k['leven'][3] >= 1, 'C: wolkenschaduwen (%d)' % k['leven'][3])
     check(k['leeg'][3] < 60, 'C: overdag is de laag bijna doorzichtig (%s)' % k['leeg'])
+    # ── F ── hooguit 30 beelden per seconde
+    f = pg.evaluate("""async () => { const c = document.querySelector('.gmr-sfeer'); const a = Number(c.dataset.beelden)
+      const t0 = performance.now(); await new Promise(z => setTimeout(z, 2000)); return [Number(c.dataset.beelden) - a, performance.now() - t0] }""")
+    per = f[0] / (f[1] / 1000)
+    check(10 <= per <= 33, 'F: hooguit 30 beelden per seconde (%.1f)' % per)
 
     # ── D ── in de app: het echte weer
     _bron = open(os.path.join(os.path.dirname(os.path.abspath(__file__)), 'proef370.py')).read()

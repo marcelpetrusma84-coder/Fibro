@@ -14,7 +14,7 @@
 // verhuizing naar stekky.online: Face ID-herstel hoort bij het oude adres, een herstelcode werkt overal.
 
 import { passkeyStatus, lijstDozen, maakDoos, sleutelPastBij } from './passkey-kluis.js?v=3'
-import { haalPrivateKeyOp, versleutelPrivateKey, maakHerstelSleutel } from './crypto.js?v=182'
+import { haalPrivateKeyOp, versleutelPrivateKey, maakHerstelSleutel } from './crypto.js?v=183'
 
 export const NA_DAGEN = 3        // pas een paar dagen na het aanmaken van je account
 export const RUST_DAGEN = 7      // weggetikt: een week niet
@@ -86,7 +86,7 @@ export function codeVak(code, klaar) {
   uitleg.textContent = t('Schrijf hem op: zonder deze code ben je je berichten kwijt op een nieuwe telefoon.')
   const c = document.createElement('div')
   c.className = 'herstelcode'
-  c.style.cssText = "font-family:'DM Mono',monospace;font-size:17px;letter-spacing:1px;padding:10px;border-radius:10px;border:1.5px solid var(--accent,#c084fc);text-align:center;user-select:all;-webkit-user-select:all"
+  c.style.cssText = "font-family:'DM Mono',monospace;overflow-wrap:anywhere;font-size:17px;letter-spacing:1px;padding:10px;border-radius:10px;border:1.5px solid var(--accent,#c084fc);text-align:center;user-select:all;-webkit-user-select:all"
   c.textContent = code
   const rij = document.createElement('div'); rij.style.cssText = 'display:flex;gap:8px;margin-top:8px;flex-wrap:wrap'
   const kopie = knop(t('\u{1F4CB} Kopiëren'), true)

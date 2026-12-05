@@ -99,4 +99,13 @@ await oudeServer.push({ type: 'bericht' })
 assert.equal(oudeServer.meldingen.get(tag).body, '1 nieuw chatbericht')
 await oudeServer.push({ type: 'groep' })
 assert.equal(oudeServer.meldingen.get(tag).body, '2 nieuwe chatberichten')
+
+// Losse soorten blijven als eigen kaarten zichtbaar in het meldingenpaneel.
+for (const [type, kaart] of [['spel', 'spel-vriend'], ['online', 'online'],
+  ['gastenboek', 'gastenboek-vriend'], ['like', 'like-vriend'], ['oproep', 'oproep-vriend']]) {
+  await oudeServer.push({ type, tag: kaart, title: 'Stekky', body: type, url: 'chat.html' })
+  assert.equal(oudeServer.meldingen.get(kaart).body, type)
+  assert.equal(oudeServer.meldingen.get(kaart).badge, scope + 'icon-badge.png?v=1')
+}
+assert.equal(oudeServer.meldingen.size, 6, 'chat plus vijf andere soorten in de meldingenlade')
 console.log('chatmeldingenteller: ok')

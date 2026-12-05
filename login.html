@@ -7,7 +7,8 @@
   <script src="login-sessie.js?v=2"></script>
   <script src="huisregel.js?v=2"></script>
 <script src="foutmelder.js?v=4"></script>
-  <script src="taal.js?v=193"></script>
+  <script src="taal.js?v=195"></script>
+  <script src="installatie.js?v=1"></script>
   <script src="apk.js?v=3"></script>
   <script src="registratie.js?v=3"></script>
   <script>try { FibroApk.hervatUitnodiging() } catch (e) {} // in de app: een uitnodiging die wacht (apk.js)</script>
@@ -30,7 +31,7 @@
        was dan het scherm, bijv. Registreren op een telefoon). margin:auto 0 op .container houdt hem in het midden als hij past. */
     /* v271: kleurverloop van het nieuwe paars (boven) naar het donkere paars van de app (onder) */
     html { min-height:100%; background:#1a0a2e linear-gradient(180deg,#8b3fd1 0%,#6a2bab 40%,#1a0a2e 100%) no-repeat; }
-    body { background:transparent; color:var(--text); font-family:'DM Mono',monospace; min-height:100dvh; display:flex; align-items:flex-start; justify-content:center; padding:24px; overflow-x:hidden; }
+    body { background:transparent; color:var(--text); font-family:'DM Mono',monospace;overflow-wrap:anywhere; min-height:100dvh; display:flex; align-items:flex-start; justify-content:center; padding:24px; overflow-x:hidden; }
     body::before { content:''; position:fixed; inset:0; background-image:url("data:image/svg+xml,%3Csvg viewBox='0 0 256 256' xmlns='http://www.w3.org/2000/svg'%3E%3Cfilter id='noise'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.9' numOctaves='4' stitchTiles='stitch'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23noise)' opacity='0.04'/%3E%3C/svg%3E"); pointer-events:none; z-index:0; }
     .container { width:100%; max-width:420px; margin:auto 0; position:relative; z-index:1; animation:fadeUp 0.4s ease both; }
     @keyframes fadeUp { from{opacity:0;transform:translateY(16px)} to{opacity:1;transform:translateY(0)} }
@@ -85,16 +86,16 @@
     /* v272: strak lijn-oogje (SVG), wordt paars bij aanwijzen en als het wachtwoord zichtbaar is */
     .ww-oog { transition:color .15s, background .15s; } .ww-oog:hover, .ww-oog[aria-pressed="true"] { color:#8b3fd1; } .ww-oog:hover { background:#f3e8ff; } .ww-oog svg { display:block; pointer-events:none; }
     .tabs { display:flex; gap:4px; margin-bottom:28px; background:var(--bg); padding:4px; border-radius:8px; }
-    .tab { flex:1; padding:8px; border:none; background:transparent; color:var(--text-muted); font-family:'DM Mono',monospace; font-size:12px; letter-spacing:1px; text-transform:uppercase; cursor:pointer; border-radius:6px; transition:all 0.2s; }
+    .tab { flex:1; padding:8px; border:none; background:transparent; color:var(--text-muted); font-family:'DM Mono',monospace;overflow-wrap:anywhere; font-size:12px; letter-spacing:1px; text-transform:uppercase; cursor:pointer; border-radius:6px; transition:all 0.2s; }
     .tab.active { background:var(--surface); color:var(--accent); border:1px solid var(--border); }
     .panel { display:none; }
     .panel.active { display:block; }
     .field { margin-bottom:16px; }
     label { display:block; font-size:11px; letter-spacing:1.5px; text-transform:uppercase; color:var(--text-muted); margin-bottom:8px; }
-    input { width:100%; background:var(--bg); border:1px solid var(--border); border-radius:8px; padding:12px 16px; color:var(--text); font-family:'DM Mono',monospace; font-size:16px !important; outline:none; transition:border-color 0.2s,transform 0.2s; }
+    input { width:100%; background:var(--bg); border:1px solid var(--border); border-radius:8px; padding:12px 16px; color:var(--text); font-family:'DM Mono',monospace;overflow-wrap:anywhere; font-size:16px !important; outline:none; transition:border-color 0.2s,transform 0.2s; }
     input:focus { border-color:var(--accent); }
     input::placeholder { color:var(--text-muted); }
-    .btn { width:100%; padding:14px; border:none; border-radius:8px; font-family:'DM Mono',monospace; font-size:13px; letter-spacing:1px; text-transform:uppercase; cursor:pointer; transition:all 0.2s; margin-top:8px; min-height:44px; }
+    .btn { width:100%; padding:14px; border:none; border-radius:8px; font-family:'DM Mono',monospace;overflow-wrap:anywhere; font-size:13px; letter-spacing:1px; text-transform:uppercase; cursor:pointer; transition:all 0.2s; margin-top:8px; min-height:44px; }
     .btn-primary { background:var(--accent); color:#0d0d0f; font-weight:500; }
     .btn-primary:hover { background:#d4ff6e; transform:translateY(-1px); }
     .btn-primary:disabled { opacity:0.5; cursor:not-allowed; transform:none; }
@@ -106,15 +107,18 @@
     .message.success { background:rgba(192,132,252,0.1); border:1px solid rgba(192,132,252,0.3); color:var(--accent); display:block; }
     .beta-info { font-size:12px; color:#fbbf24; line-height:1.6; margin-bottom:16px; padding:10px 12px; border:1px solid rgba(251,191,36,0.3); background:rgba(251,191,36,0.08); border-radius:8px; }
     .herstelsleutel-info { font-size:12px; color:var(--text-muted); line-height:1.6; margin-top:16px; padding:12px; border:1px dashed var(--border); border-radius:8px; }
+    .onthoud-naam-regel { display:flex; align-items:center; gap:9px; margin:-5px 0 14px; color:var(--text-muted); font-size:13px; cursor:pointer; }
+    .onthoud-naam-regel input { width:18px; height:18px; accent-color:var(--accent); flex:0 0 auto; }
     .spinner { display:inline-block; width:14px; height:14px; border:2px solid rgba(13,13,15,0.3); border-top-color:#0d0d0f; border-radius:50%; animation:spin 0.6s linear infinite; margin-right:8px; vertical-align:middle; }
     @keyframes spin { to{transform:rotate(360deg)} }
     .e2e-badge { display:inline-flex; align-items:center; gap:5px; background:rgba(34,197,94,0.1); border:0.5px solid rgba(34,197,94,0.3); border-radius:20px; padding:3px 8px; font-size:10px; color:#22c55e; margin-top:8px; }
   </style>
-  <link rel="manifest" href="manifest.json?v=4">
+  <link rel="manifest" href="manifest.json?v=5">
+  <link rel="apple-touch-icon" href="apple-touch-icon.png?v=5">
 <meta name="mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <link rel="stylesheet" href="android-fix.css?v=1">
-<link rel="icon" href="icon.svg?v=4" type="image/svg+xml">
+<link rel="icon" href="icon.svg?v=5" type="image/svg+xml">
 <link rel="stylesheet" href="stijl.css?v=4">
 </head>
 <body>
@@ -155,8 +159,9 @@
       <div class="message" id="login-msg"></div>
       <div class="field">
         <label data-t>Gebruikersnaam</label>
-        <input type="text" id="login-username" placeholder="bijv. ChonkyCapibara404" data-t-attr="placeholder" autocomplete="username" />
+        <input type="text" id="login-username" name="username" placeholder="bijv. ChonkyCapibara404" data-t-attr="placeholder" autocomplete="username" />
       </div>
+      <label class="onthoud-naam-regel"><input type="checkbox" id="onthoud-login-naam" /> <span data-t>Gebruikersnaam onthouden op dit apparaat</span></label>
       <div class="field">
         <label data-t>Wachtwoord</label>
         <input type="password" id="login-wachtwoord" placeholder="••••••••" autocomplete="current-password" />
@@ -178,7 +183,7 @@
     <!-- v265: NIEUW WACHTWOORD (na inloggen met een tijdelijk wachtwoord) -->
     <div class="panel" id="panel-nieuwwachtwoord">
       <div class="message" id="nieuw-msg"></div>
-      <div style="font-size:14px;color:var(--text);margin-bottom:12px;" data-t>Je bent ingelogd met een tijdelijk wachtwoord. Kies nu zelf een nieuw wachtwoord.</div>
+      <div id="nieuw-uitleg" style="font-size:14px;color:var(--text);margin-bottom:12px;" data-t>Je bent ingelogd met een tijdelijk wachtwoord. Kies nu zelf een nieuw wachtwoord.</div>
       <div class="field">
         <label data-t>Nieuw wachtwoord</label>
         <input type="password" id="nieuw-wachtwoord" placeholder="••••••••" autocomplete="new-password" />
@@ -239,24 +244,29 @@
     <div class="panel" id="panel-herstellen">
       <div class="message" id="herstel-msg"></div>
       <div class="field">
-        <label data-t>Gebruikersnaam</label>
-        <input type="text" id="herstel-username" placeholder="jouwuniekename" data-t-attr="placeholder" />
+        <label data-t>Gebruikersnaam (zonder @)</label>
+        <input type="text" id="herstel-username" name="username" placeholder="jouwuniekename" data-t-attr="placeholder" autocomplete="username" autocapitalize="none" spellcheck="false" onkeydown="voorkomHerstelAt(event)" onbeforeinput="voorkomHerstelAt(event)" oninput="schoonHerstelNaam(this)" />
       </div>
+      <label class="onthoud-naam-regel"><input type="checkbox" id="onthoud-herstel-naam" /> <span data-t>Gebruikersnaam onthouden op dit apparaat</span></label>
       <div class="field">
-        <label data-t>Wachtwoord</label>
+        <label data-t>Huidig wachtwoord</label>
         <input type="password" id="herstel-wachtwoord" placeholder="je wachtwoord" data-t-attr="placeholder" autocomplete="current-password" />
       </div>
       <div class="field">
         <label data-t>Herstelsleutel</label>
         <div style="display:flex;align-items:center;gap:0;">
           <span style="background:rgba(255,255,255,0.06);border:1px solid var(--border);border-right:none;border-radius:8px 0 0 8px;padding:10px 10px;font-size:14px;color:var(--text-muted);white-space:nowrap;">FIBRO-</span>
-          <input type="text" id="herstelsleutel-input" placeholder="XXXXXXXXXXXX" maxlength="14" autocapitalize="characters" autocorrect="off" spellcheck="false" style="border-radius:0 8px 8px 0;flex:1;letter-spacing:1px;" oninput="formatHerstel(this)" />
+          <input type="text" id="herstelsleutel-input" placeholder="XXXX-XXXX-XXXX-XXXX" maxlength="32" autocomplete="off" autocapitalize="characters" autocorrect="off" spellcheck="false" aria-describedby="herstelcode-uitleg" style="border-radius:0 8px 8px 0;flex:1;min-width:0;letter-spacing:1px;" oninput="formatHerstel(this)" />
         </div>
       </div>
       <button class="btn btn-primary" onclick="herstelMetSleutel()" data-t>Account herstellen</button>
+      <div id="herstelcode-uitleg" style="font-size:13px;line-height:1.5;margin-top:8px;" data-t>Nieuwe herstelcodes hebben vier blokjes. Hoofdletters of kleine letters, spaties en streepjes mag je gebruiken. Oude codes met drie blokjes werken ook.</div>
+      <div style="font-size:13px;color:var(--text-muted);line-height:1.5;margin:10px 0;" data-t>Herstellen vraagt je wachtwoord én je herstelcode. Daarna kies je een nieuw wachtwoord.</div>
       <div style="text-align:center;font-size:12px;opacity:0.6;margin:12px 0 2px;" data-t>of</div>
       <button class="btn btn-primary" onclick="herstelMetFaceId()" data-t>Herstel met Face ID</button>
     </div>
+
+
   </div>
   <div id="apkPlek"></div>
   <script>try { if (FibroApk.toonDownload()) { var k = FibroApk.kaart(); if (k) document.getElementById('apkPlek').appendChild(k) } } catch (e) {} // Android in de browser: de app aanbieden</script>
@@ -282,7 +292,7 @@
 </script>
 <script type="module">
   import { createClient } from './supabase-lib.js?v=1'
-  import { genereerKeypair, slaPrivateKeyOp, haalPrivateKeyOp, ontsleutelPrivateKey, normaliseerHerstelSleutel, versleutelPrivateKey, maakHerstelSleutel } from './crypto.js?v=182'
+  import { genereerKeypair, slaPrivateKeyOp, haalPrivateKeyOp, ontsleutelPrivateKey, normaliseerHerstelSleutel, versleutelPrivateKey, maakHerstelSleutel } from './crypto.js?v=183'
   import { passkeyStatus, lijstDozen, maakDoos, openDoos, sleutelPastBij } from './passkey-kluis.js?v=3'
   import { maakNaamBouwer } from './naambouwer.js?v=4'
 
@@ -300,6 +310,37 @@
       if (/^invite\.html\?token=[A-Za-z0-9_-]{1,80}(&spel=[a-z]{1,20})?(#s=[0-9a-f]{32})?$/.test(terug)) return terug
     } catch (e) {}
     return 'index.html'
+  }
+
+  const ONTHOUD_NAAM_SLEUTEL = 'stekky_onthouden_gebruikersnaam'
+  function bewaarNaamAlsToegestaan(veldId, checkboxId) {
+    const veld = document.getElementById(veldId), toestemming = document.getElementById(checkboxId)
+    if (!veld || !toestemming) return
+    try {
+      if (toestemming.checked && veld.value.trim()) localStorage.setItem(ONTHOUD_NAAM_SLEUTEL, veld.value.trim().replace(/@/g, ''))
+      else if (!toestemming.checked) localStorage.removeItem(ONTHOUD_NAAM_SLEUTEL)
+    } catch (e) {}
+  }
+  function vulOnthoudenNaamIn() {
+    let naam = ''
+    try { naam = localStorage.getItem(ONTHOUD_NAAM_SLEUTEL) || '' } catch (e) {}
+    if (!naam) return
+    for (const [veldId, checkboxId] of [['login-username','onthoud-login-naam'], ['herstel-username','onthoud-herstel-naam']]) {
+      const veld = document.getElementById(veldId), checkbox = document.getElementById(checkboxId)
+      if (veld && !veld.value) veld.value = naam
+      if (checkbox) checkbox.checked = true
+    }
+  }
+  window.schoonHerstelNaam = function(veld) { if (veld && veld.value.includes('@')) veld.value = veld.value.replace(/@/g, '') }
+  window.voorkomHerstelAt = function(event) {
+    if (event && (event.key === '@' || (typeof event.data === 'string' && event.data.includes('@')))) event.preventDefault()
+  }
+  window.addEventListener('DOMContentLoaded', vulOnthoudenNaamIn, { once: true })
+  setTimeout(vulOnthoudenNaamIn, 0)
+  document.getElementById('onthoud-login-naam')?.addEventListener('change', () => bewaarNaamAlsToegestaan('login-username','onthoud-login-naam'))
+  document.getElementById('onthoud-herstel-naam')?.addEventListener('change', () => bewaarNaamAlsToegestaan('herstel-username','onthoud-herstel-naam'))
+  for (const [veldId, checkboxId] of [['login-username','onthoud-login-naam'], ['herstel-username','onthoud-herstel-naam']]) {
+    document.getElementById(veldId)?.addEventListener('input', () => bewaarNaamAlsToegestaan(veldId, checkboxId))
   }
 
   // v226: mag je hier een account maken? (registratie.js, sql/registratie-schakelaar.sql). Op deze pagina heb je
@@ -490,7 +531,7 @@
     const h0 = document.createElement('div'); h0.style.cssText = 'font-size:18px;font-weight:700;margin-bottom:6px;'; h0.textContent = T('Je herstelcode')
     const t1 = document.createElement('div'); t1.style.cssText = 'font-size:14px;line-height:1.5;opacity:0.85;margin-bottom:12px;'; t1.textContent = T('Schrijf hem op: zonder deze code ben je je berichten kwijt op een nieuwe telefoon.')
     const c = document.createElement('div')
-    c.style.cssText = "background:var(--bg);border:1.5px solid var(--accent);border-radius:10px;padding:16px;font-size:18px;letter-spacing:2px;color:var(--accent);font-family:'DM Mono',monospace;margin-bottom:12px;"
+    c.style.cssText = "background:var(--bg);border:1.5px solid var(--accent);border-radius:10px;padding:16px;font-size:18px;letter-spacing:2px;color:var(--accent);font-family:'DM Mono',monospace;overflow-wrap:anywhere;margin-bottom:12px;"
     c.textContent = code
     const kopie = kopieerKnop(code)
     const t2 = document.createElement('div'); t2.style.cssText = 'font-size:12px;color:var(--danger,#f87171);margin:10px 0 18px;'; t2.textContent = T('Je ziet hem maar één keer.')
@@ -571,6 +612,8 @@
     const btn = document.getElementById('login-btn')
     const msg = document.getElementById('login-msg')
 
+    bewaarNaamAlsToegestaan('login-username', 'onthoud-login-naam')
+
     if (!username || !wachtwoord) { toonBericht(msg,'error',T('Vul alle velden in.')); return }
 
     btn.disabled = true
@@ -595,7 +638,7 @@
     // ── Push notificaties registreren ──
     try {
       if ('serviceWorker' in navigator && 'PushManager' in window) {
-        const reg = await navigator.serviceWorker.register('./service-worker.js?v=99')
+        const reg = await navigator.serviceWorker.register('./service-worker.js?v=100')
         await navigator.serviceWorker.ready
         const toestemming = await Notification.requestPermission()
         if (toestemming === 'granted') {
@@ -703,7 +746,7 @@
         <div style="font-size:32px;margin-bottom:10px;">🎉</div>
         <div style="font-size:18px;font-weight:700;margin-bottom:6px;">${T('Je herstelcode')}</div>
         <div style="font-size:14px;line-height:1.5;opacity:0.85;margin-bottom:12px;">${T('Schrijf hem op: zonder deze code ben je je berichten kwijt op een nieuwe telefoon.')}</div>
-        <div style="background:var(--bg);border:1.5px solid var(--accent);border-radius:12px;padding:16px;font-size:18px;letter-spacing:2px;color:var(--accent);font-family:'DM Mono',monospace;">
+        <div style="background:var(--bg);border:1.5px solid var(--accent);border-radius:12px;padding:16px;font-size:18px;letter-spacing:2px;color:var(--accent);font-family:'DM Mono',monospace;overflow-wrap:anywhere;">
           ${herstelsleutel}
         </div>
         <div id="reg-kopie"></div>
@@ -734,31 +777,28 @@
 })()
 
 window.formatHerstel = function(el) {
-  let v = el.value.toUpperCase().replace(/[^A-Z0-9]/g, '')
-  v = v.replace(/^FIBRO/, '')
-  v = v.replace(/[^ABCDEFGHJKLMNPQRSTUVWXYZ23456789]/g, '')
-  v = v.slice(0, 12)
-  const d = []
-  for (let i = 0; i < v.length; i += 4) d.push(v.slice(i, i + 4))
-  el.value = d.join('-')
+  // Laat onbekende tekens staan: herstel mag een overschrijffout nooit stilzwijgend verwijderen.
+  el.value = el.value.toUpperCase().replace(/^FIBRO[\s-]*/i, '')
 }
 
 window.herstelMetSleutel = async function() {
     const msg = document.getElementById('herstel-msg')
-    const username = document.getElementById('herstel-username').value.trim()
+    const naamVeld = document.getElementById('herstel-username')
+    window.schoonHerstelNaam(naamVeld)
+    const username = naamVeld.value.trim()
+    bewaarNaamAlsToegestaan('herstel-username', 'onthoud-herstel-naam')
     const wachtwoord = (document.getElementById('herstel-wachtwoord')||{}).value || ''
     const ruweCode = document.getElementById('herstelsleutel-input').value
 
     if (!username || !wachtwoord) { toonBericht(msg,'error',T('Vul je naam en wachtwoord in.')); return }
     const code = normaliseerHerstelSleutel(ruweCode)
-    if (!code) { toonBericht(msg,'error',T('Herstelsleutel klopt niet (FIBRO-XXXX-XXXX-XXXX).')); return }
+    if (!code) { toonBericht(msg,'error',T('Controleer je herstelcode: vier blokjes van vier tekens, of drie blokjes bij een oude code.')); return }
 
     toonBericht(msg,'info',T('Bezig met herstellen, dit duurt even...'))
     try {
       const nep_email = username.toLowerCase() + '@fibro.internal'
       const { data, error } = await supabase.auth.signInWithPassword({ email: nep_email, password: wachtwoord })
       if (error) { toonBericht(msg,'error',T('Naam of wachtwoord klopt niet.')); return }
-      await eerstNieuwWachtwoord(data.user) // v265
 
       const userId = data.user.id
       const { data: kluis } = await supabase.from('sleutel_kluis').select('blob').eq('user_id', userId).maybeSingle()
@@ -781,6 +821,8 @@ window.herstelMetSleutel = async function() {
         toonBericht(msg, 'error', T('Deze herstelsleutel hoort niet meer bij je account. De sleutel op dit toestel is niet veranderd.'))
         return
       }
+      // Pas na controle van wachtwoord, herstelcode en sleutelpaar een nieuw wachtwoord kiezen.
+      await eerstNieuwWachtwoord(data.user, true)
       slaPrivateKeyOp(userId, priv)
       sessionStorage.removeItem('fibro_sleutel_mist')
       toonBericht(msg,'success',T('Gelukt! Je berichten zijn weer leesbaar.'))
@@ -823,8 +865,8 @@ window.herstelMetSleutel = async function() {
   // v265: ingelogd met een tijdelijk wachtwoord van een moderator (supabase/functions/wachtwoord-reset)?
   // Dan eerst zelf een nieuw wachtwoord kiezen; daarna gaat het inloggen gewoon verder.
   // Klaar = het seintje tijdelijk_wachtwoord gaat uit, samen met het nieuwe wachtwoord.
-  async function eerstNieuwWachtwoord(user) {
-    if (!user || !user.user_metadata || user.user_metadata.tijdelijk_wachtwoord !== true) return
+  async function eerstNieuwWachtwoord(user, verplicht = false) {
+    if (!user || (!verplicht && user.user_metadata?.tijdelijk_wachtwoord !== true)) return
     globalThis.FibroLoginSessie?.toonFormulier()
     const vorige = document.querySelector('.panel.active')
     const tabs = document.querySelector('.tabs')
@@ -833,6 +875,9 @@ window.herstelMetSleutel = async function() {
     document.getElementById('panel-nieuwwachtwoord').classList.add('active')
     const msg = document.getElementById('nieuw-msg')
     const btn = document.getElementById('nieuw-btn')
+    document.getElementById('nieuw-uitleg').textContent = T(verplicht
+      ? 'Je herstelcode is gecontroleerd. Kies nu een nieuw wachtwoord.'
+      : 'Je bent ingelogd met een tijdelijk wachtwoord. Kies nu zelf een nieuw wachtwoord.')
     await new Promise(klaar => {
       btn.onclick = async () => {
         const w1 = document.getElementById('nieuw-wachtwoord').value
@@ -914,7 +959,7 @@ window.herstelMetSleutel = async function() {
 <script type="module">
 // v248: de kaart 'Gebruik je een iPhone?' bij Registreren, alleen op een iPhone in Safari (niet als app)
 // v249: ook op Android in de browser (niet in de app of de oude APK): 'Gebruik je Android?'. Dit vervangt de APK-download.
-import { iphoneZonderApp, openBeginschermUitleg, toestel } from './beginscherm.js?v=3'
+import { iphoneZonderApp, openBeginschermUitleg, toestel } from './beginscherm.js?v=4'
 const kaart = document.getElementById('reg-beginscherm')
 let weg = false
 try { weg = sessionStorage.getItem('fibro_reg_beginscherm_weg') === '1' } catch (e) {}

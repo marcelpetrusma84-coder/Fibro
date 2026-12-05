@@ -51,7 +51,7 @@ try:
         pg.click('#maakHerstelcode')
         check(wacht(pg, "() => !!document.querySelector('#nieuweHerstelcode .herstelcode')", 6000), 'B de code staat in beeld')
         code = pg.evaluate("() => document.querySelector('#nieuweHerstelcode .herstelcode').textContent")
-        check(re.fullmatch(r'FIBRO-[A-Z0-9]{4}-[A-Z0-9]{4}-[A-Z0-9]{4}', code or '') is not None, 'B in de vorm FIBRO-XXXX-XXXX-XXXX (%s)' % code)
+        check(re.fullmatch(r'FIBRO-(?:[ACDEFHJKMNPQRTVWXY3479]{4}-){3}[ACDEFHJKMNPQRTVWXY3479]{4}', code or '') is not None, 'B vier leesbare blokjes van vier tekens (%s)' % code)
         kluis = pg.evaluate("() => window.__kluis")
         check(len(kluis) == 1 and kluis[0]['tabel'] == 'sleutel_kluis' and kluis[0]['user_id'] == UID and len(kluis[0].get('blob') or '') > 40, 'B één nieuwe blob in de kluis (%d)' % len(kluis))
         terug = pg.evaluate("async c => { const m = await import('./crypto.js?v=182'); return (await m.ontsleutelPrivateKey(window.__kluis[0].blob, c)) === window.__ik }", code)

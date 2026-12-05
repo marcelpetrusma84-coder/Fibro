@@ -244,22 +244,31 @@ function hex(buffer) {
 // ═══════════════════════════════════════════════════════════
 
 const HERSTEL_CHARS = 'ABCDEFGHJKLMNPQRSTUVWXYZ23456789'
+// Nieuwe codes: hoofdletters, zonder 0/O, 1/I/L, 2/Z, 5/S, 6/G en 8/B.
+// Vier blokjes met samen 16 uniforme tekens leveren ruim 70 bits toeval.
+const LEESBARE_HERSTEL_CHARS = 'ACDEFHJKMNPQRTVWXY3479'
 const PBKDF2_RONDES = 600000
 
 export function maakHerstelSleutel() {
-  const deel = n => Array.from(
-    crypto.getRandomValues(new Uint8Array(n)),
-    b => HERSTEL_CHARS[b % HERSTEL_CHARS.length]
-  ).join('')
-  return 'FIBRO-' + deel(4) + '-' + deel(4) + '-' + deel(4)
+  let kern = ''
+  const grens = 256 - (256 % LEESBARE_HERSTEL_CHARS.length)
+  while (kern.length < 16) {
+    for (const byte of crypto.getRandomValues(new Uint8Array(32))) {
+      // Rejection sampling voorkomt dat sommige letters vaker voorkomen dan andere.
+      if (byte < grens && kern.length < 16) kern += LEESBARE_HERSTEL_CHARS[byte % LEESBARE_HERSTEL_CHARS.length]
+    }
+  }
+  return 'FIBRO-' + kern.match(/.{4}/g).join('-')
 }
 
 export function normaliseerHerstelSleutel(invoer) {
-  const schoon = (invoer || '').toUpperCase().replace(/[^A-Z0-9]/g, '')
+  if (typeof invoer !== 'string') return null
+  const schoon = invoer.toUpperCase().replace(/[\s\u2010-\u2015-]/g, '')
   const kern = schoon.startsWith('FIBRO') ? schoon.slice(5) : schoon
-  if (kern.length !== 12) return null
-  for (const c of kern) if (!HERSTEL_CHARS.includes(c)) return null
-  return 'FIBRO-' + kern.slice(0,4) + '-' + kern.slice(4,8) + '-' + kern.slice(8,12)
+  // Oude codes blijven byte voor byte dezelfde PBKDF2-invoer opleveren.
+  const alphabet = kern.length === 12 ? HERSTEL_CHARS : kern.length === 16 ? LEESBARE_HERSTEL_CHARS : ''
+  if (!alphabet || [...kern].some(c => !alphabet.includes(c))) return null
+  return 'FIBRO-' + kern.match(/.{4}/g).join('-')
 }
 
 async function leidKluisSleutelAf(code, salt) {

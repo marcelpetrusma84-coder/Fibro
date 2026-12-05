@@ -1,4 +1,4 @@
-// geomonsfeer.js (v1, 5 dec 2026, Marcel) - de sfeer op de Geomon-radar: leven, dag en nacht, en het weer.
+// geomonsfeer.js (v2, 5 dec 2026, Marcel) - de sfeer op de Geomon-radar: leven, dag en nacht, en het weer.
 //
 // In gewone woorden: een bewegende laag bovenop de getekende wereld (geomonradarscherm.js). Daarop:
 //   - leven: vogeltjes die overvliegen, eendjes op het water, vlinders in parken en tuinen, wolkenschaduwen die drijven
@@ -21,6 +21,7 @@ export const WEER_URL = 'https://api.open-meteo.com/v1/forecast'
 export const WEER_BRON = 'Weerdata: Open-Meteo.com'
 const WEER_BEWAAR = 30 * 60e3
 const SLEUTEL = 'fibro_geomon_weer'
+export const BEELD_MS = 1000 / 30                 // hooguit 30 beelden per seconde (batterij)
 
 // ---- de zon ----
 // Een eenvoudige berekening (NOAA): goed tot op een halve graad, genoeg voor licht en donker.
@@ -232,14 +233,18 @@ export function maakSfeer(doek, { nu = () => new Date(), beweging = true } = {})
         ctx.beginPath(); ctx.arc(d.x, d.y, (1.6 + d.z * 2) * k, 0, 7); ctx.fill()
       }
     }
+    doek.dataset.beelden = String((Number(doek.dataset.beelden) || 0) + 1)
     doek.dataset.dagdeel = s.naam; doek.dataset.weer = w
     doek.dataset.leven = [vogels.length, eenden.length, vlinders.length, wolken.length, deeltjes.length].join(',')
   }
 
+  // v2 (5 dec 2026): zuiniger: hooguit 30 keer per seconde tekenen (een telefoon wil 60); op het oog bijna hetzelfde,
+  // maar de helft van het werk voor de batterij
+  let laatst = 0
   const stap = t => {
     raf = 0
     if (!doek.isConnected) return
-    if (typeof document === 'undefined' || !document.hidden) teken(t)
+    if ((typeof document === 'undefined' || !document.hidden) && t - laatst >= BEELD_MS - 2) { laatst = t; teken(t) }
     if (beweging) raf = requestAnimationFrame(stap)
   }
   return {

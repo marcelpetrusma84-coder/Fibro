@@ -1,4 +1,4 @@
-// geomonradarscherm.js (v3, 4 dec 2026, Marcel) - het radarscherm van Geomon: een kleine spelwereld rond jou.
+// geomonradarscherm.js (v4, 5 dec 2026, Marcel) - het radarscherm van Geomon: een kleine spelwereld rond jou.
 //
 // In gewone woorden: een rond scherm met jou in het midden (noord is boven). De wereld wordt getekend uit de kaarttegels
 // (geomonwereld.js): gras, bos met bomen, water met golfjes, stad met huisjes, en de wegen en paden (drukke wegen met een
@@ -9,6 +9,7 @@
 // v3 (4 dec 2026): de wereld draait met je mee (boven = waar je heen kijkt). Met het kompas van de telefoon (op een iPhone
 // eerst toestemming, gevraagd bij het openen); zonder kompas: de richting waarin je loopt (toestand.richting). De markers
 // blijven rechtop, de N draait mee langs de rand. Knop 🧭: terug naar "noord boven" (bewaard op dit toestel).
+// v4 (5 dec 2026): de wegen bovenop de gebouwen en beter te zien (wit met een donkere rand). Golfjes niet op een straat of gebouw.
 // Daaroverheen: ringen op 50 en 100 m, een draaiende zwaai, en Marcels markers voor de signalen (geomonsignalen.js):
 // pootafdruk (geomon; grijs = zwak signaal), kist, nest (ei) en automaat. Tik op een marker: onderin zie je de hint, hoe
 // ver en welke kant, en een balk van koud naar warm. Met Volgen piept en trilt de radar steeds sneller als je dichterbij
@@ -32,8 +33,8 @@ const KLEUR = {
   platteland: '#8fc45a', bos: '#4f8f3a', water: '#3f8fd0', stad: '#cbbfa9', onbekend: '#2b2240',
 }
 const WEGSTIJL = {                              // [breedte rand m, breedte m, rand, vulling]
-  3: [4.2, 2.8, '#9a7a4a', '#d8b679'],        // pad: zand
-  2: [9, 7, '#8f8a80', '#e4ded2'],            // straat
+  3: [4.4, 2.8, '#7a5a2e', '#e8c17a'],        // pad: zand
+  2: [9.5, 7, '#5f5a52', '#fbf8f1'],         // straat: wit met een donkere rand (5 dec 2026: beter te zien)
   4: [6, 3, '#5d5a55', '#9d9890'],            // spoor
   1: [17, 12, '#e24b4acc', '#4a4e57'],        // drukke weg: donker asfalt met een rode rand (gevaar)
 }
@@ -118,23 +119,9 @@ export function tekenWereld(ctx, n, pos, wereld) {
   const naarY = lat => n / 2 - (lat - pos.lat) * mLat / mpp
   const px = m => m / mpp
   ctx.clearRect(0, 0, n, n)
-  // 1. de gebieden: een raster van 20 m, als zachte vlekken
-  const STAP = 20, vakken = []
-  const iMid = Math.round(pos.lat * mLat / STAP), jMid = Math.round(pos.lon * mLon / STAP)
-  const r = Math.ceil(BEREIK * 1.15 / STAP)
   const laag = document.createElement('canvas'); laag.width = laag.height = n
   const l = laag.getContext('2d', { willReadFrequently: true })
-  l.fillStyle = KLEUR.platteland; l.fillRect(0, 0, n, n)
-  for (let i = iMid - r; i <= iMid + r; i++) for (let j = jMid - r; j <= jMid + r; j++) {
-    const lat = i * STAP / mLat, lon = j * STAP / mLon
-    const g = wereld.gebied(lat, lon)
-    const veilig = wereld.veilig(lat, lon)
-    vakken.push({ lat, lon, g, veilig, i, j })
-    l.fillStyle = KLEUR[g] || KLEUR.onbekend
-    l.beginPath(); l.arc(naarX(lon), naarY(lat), px(STAP * 0.85), 0, Math.PI * 2); l.fill()
-  }
-  ctx.save(); ctx.filter = 'blur(' + Math.max(2, px(7)).toFixed(1) + 'px)'; ctx.drawImage(laag, 0, 0); ctx.restore()
-  // de wegen (en parken) uit de kaart; de wegen en gebouwen alvast als masker: daar komen geen bomen of huisjes
+  // de wegen, parken en gebouwen uit de kaart; de wegen en gebouwen eerst als masker: daar komen geen bomen, huisjes of golfjes
   const alles = wereld.wegen ? wereld.wegen(pos.lat, pos.lon, BEREIK * 1.3) : []
   const lijnen = alles.filter(w => w.soort !== PARK), parken = alles.filter(w => w.soort === PARK)
   const echt = Boolean(wereld.gebouwenKlaar?.(pos.lat, pos.lon, BEREIK * 1.3))
@@ -155,12 +142,28 @@ export function tekenWereld(ctx, n, pos, wereld) {
   }
   let vrij = () => true
   if (lijnen.length || gebouwen.length) {
-    l.clearRect(0, 0, n, n); l.lineCap = 'round'; l.lineJoin = 'round'; l.strokeStyle = '#000'; l.fillStyle = '#000'
+    l.lineCap = 'round'; l.lineJoin = 'round'; l.strokeStyle = '#000'; l.fillStyle = '#000'
     for (const w of lijnen) { l.lineWidth = px(WEGSTIJL[w.soort][0] + 5); pad(l, w.punten); l.stroke() }
     for (const g of gebouwen) { if (g.b * g.l > GROOT_GEBOUW) continue; const h = hoeken(g); l.beginPath(); h.forEach(([x, y], k) => (k ? l.lineTo(x, y) : l.moveTo(x, y))); l.closePath(); l.fill() }
     const data = l.getImageData(0, 0, n, n).data
     vrij = (x, y) => { const xi = Math.round(x), yi = Math.round(y); return xi < 0 || yi < 0 || xi >= n || yi >= n || data[(yi * n + xi) * 4 + 3] === 0 }
   }
+  // 1. de gebieden: een raster van 20 m, als zachte vlekken
+  const STAP = 20, vakken = []
+  const iMid = Math.round(pos.lat * mLat / STAP), jMid = Math.round(pos.lon * mLon / STAP)
+  const r = Math.ceil(BEREIK * 1.15 / STAP)
+  const vlek = document.createElement('canvas'); vlek.width = vlek.height = n
+  const v2 = vlek.getContext('2d')
+  v2.fillStyle = KLEUR.platteland; v2.fillRect(0, 0, n, n)
+  for (let i = iMid - r; i <= iMid + r; i++) for (let j = jMid - r; j <= jMid + r; j++) {
+    const lat = i * STAP / mLat, lon = j * STAP / mLon
+    const g = wereld.gebied(lat, lon)
+    const veilig = wereld.veilig(lat, lon)
+    vakken.push({ lat, lon, g, veilig, i, j })
+    v2.fillStyle = KLEUR[g] || KLEUR.onbekend
+    v2.beginPath(); v2.arc(naarX(lon), naarY(lat), px(STAP * 0.85), 0, Math.PI * 2); v2.fill()
+  }
+  ctx.save(); ctx.filter = 'blur(' + Math.max(2, px(7)).toFixed(1) + 'px)'; ctx.drawImage(vlek, 0, 0); ctx.restore()
   // 1b. de parken: een grasveld met een randje
   const parkVlakken = parken.map(w => { const v = []; for (let k = 0; k < w.punten.length; k += 2) v.push([naarX(w.punten[k + 1]), naarY(w.punten[k])]); return v })
   for (const v of parkVlakken) {
@@ -182,7 +185,7 @@ export function tekenWereld(ctx, n, pos, wereld) {
       const h1 = hash(v.i, v.j, k), h2 = hash(v.j, v.i, k + 9)
       const x = naarX(v.lon + (h1 - 0.5) * STAP / mLon), y = naarY(v.lat + (h2 - 0.5) * STAP / mLat)
       if (v.g === 'water') {
-        if (k > 1) continue
+        if (k > 1 || !vrij(x, y)) continue
         ctx.strokeStyle = '#cfe9ff88'; ctx.lineWidth = Math.max(1, px(0.8))
         ctx.beginPath(); ctx.ellipse(x, y, px(3 + 3 * h1), px(1.2 + h2), 0, 0, Math.PI * 2); ctx.stroke()
       } else if (v.g === 'platteland') {
@@ -200,23 +203,6 @@ export function tekenWereld(ctx, n, pos, wereld) {
         bomen.push([x, y, h1, h2])
       }
       if (v.g !== 'bos' && k === 0 && h1 > 0.8 && inPark(x, y) && vrij(x, y)) bomen.push([x, y, h1, h2])   // ook een boom in een stadspark
-    }
-  }
-  // 3. de wegen en paden (rand eerst, dan de vulling; drukke wegen bovenop)
-  ctx.lineCap = 'round'; ctx.lineJoin = 'round'
-  for (const soort of [3, 2, 4, 1]) {
-    const [br, bv, rand, vul] = WEGSTIJL[soort]
-    const deze = lijnen.filter(w => w.soort === soort)
-    if (!deze.length) continue
-    ctx.strokeStyle = rand; ctx.lineWidth = Math.max(2, px(br)); ctx.setLineDash([])
-    for (const w of deze) { pad(ctx, w.punten); ctx.stroke() }
-    ctx.strokeStyle = vul; ctx.lineWidth = Math.max(1.5, px(bv))
-    for (const w of deze) { pad(ctx, w.punten); ctx.stroke() }
-    if (soort === 1 || soort === 4) {                 // middenstreep of bielzen
-      ctx.strokeStyle = soort === 1 ? '#f8fafc' : '#4b463f'; ctx.lineWidth = Math.max(1, px(soort === 1 ? 0.8 : 2.4))
-      ctx.setLineDash(soort === 1 ? [px(5), px(5)] : [px(0.6), px(1.8)])
-      for (const w of deze) { pad(ctx, w.punten); ctx.stroke() }
-      ctx.setLineDash([])
     }
   }
   // 4. gevaar: één zacht rood waas waar het niet veilig is (behalve water en gebieden zonder kaart)
@@ -242,6 +228,24 @@ export function tekenWereld(ctx, n, pos, wereld) {
     const [a, b, c, d] = h                                  // de nok: midden van de korte zijden
     ctx.strokeStyle = '#ffffff40'; ctx.lineWidth = Math.max(0.8, px(0.6))
     ctx.beginPath(); ctx.moveTo((a[0] + d[0]) / 2, (a[1] + d[1]) / 2); ctx.lineTo((b[0] + c[0]) / 2, (b[1] + c[1]) / 2); ctx.stroke()
+  }
+  // 4c. de wegen en paden, bovenop de gebouwen (5 dec 2026): een gebouw is een rechthoekje om het echte gebouw heen en
+  // kan dus net over de straat vallen; zo blijft de straat altijd te zien. Rand eerst, dan de vulling; drukke wegen bovenop.
+  ctx.lineCap = 'round'; ctx.lineJoin = 'round'
+  for (const soort of [3, 2, 4, 1]) {
+    const [br, bv, rand, vul] = WEGSTIJL[soort]
+    const deze = lijnen.filter(w => w.soort === soort)
+    if (!deze.length) continue
+    ctx.strokeStyle = rand; ctx.lineWidth = Math.max(2, px(br)); ctx.setLineDash([])
+    for (const w of deze) { pad(ctx, w.punten); ctx.stroke() }
+    ctx.strokeStyle = vul; ctx.lineWidth = Math.max(1.5, px(bv))
+    for (const w of deze) { pad(ctx, w.punten); ctx.stroke() }
+    if (soort === 1 || soort === 4) {                 // middenstreep of bielzen
+      ctx.strokeStyle = soort === 1 ? '#f8fafc' : '#4b463f'; ctx.lineWidth = Math.max(1, px(soort === 1 ? 0.8 : 2.4))
+      ctx.setLineDash(soort === 1 ? [px(5), px(5)] : [px(0.6), px(1.8)])
+      for (const w of deze) { pad(ctx, w.punten); ctx.stroke() }
+      ctx.setLineDash([])
+    }
   }
   // 5. de bomen (bovenop, zodat het bos echt een bos is)
   for (const [x, y, h1, h2] of bomen.sort((a, b) => a[1] - b[1])) {
@@ -281,7 +285,7 @@ export function openRadarScherm({ tt = s => s, wereld, opSluit = () => {}, opVol
   draaiLaag.append(doek, markers, noord)
   rond.append(draaiLaag, zwaai, r50, r100, ik)
   const legenda = el('div', 'gmr-legenda')
-  for (const [kleur, naam, lijn] of [[KLEUR.bos, 'bos'], [KLEUR.water, 'water'], [KLEUR.stad, 'stad'], ['#e4ded2', 'wegen', 1], ['#ef4444', 'gevaar', 1]]) {
+  for (const [kleur, naam, lijn] of [[KLEUR.bos, 'bos'], [KLEUR.water, 'water'], [KLEUR.stad, 'stad'], [WEGSTIJL[2][3], 'wegen', 1], ['#ef4444', 'gevaar', 1]]) {
     const s = el('span'); const i = el('i', lijn ? 'lijn' : ''); i.style.background = kleur; s.append(i, document.createTextNode(tt(naam))); legenda.append(s)
   }
   const paneel = el('div', 'gmr-paneel')

@@ -64,7 +64,7 @@ import { BRON } from './geomongebied.js?v=3'
 import { maakWereld } from './geomonwereld.js?v=4'
 import { maakTeller, startRadar } from './geomonradar.js?v=1'
 import * as SG from './geomonsignalen.js?v=1'
-import { openRadarScherm } from './geomonradarscherm.js?v=6'
+import { openRadarScherm } from './geomonradarscherm.js?v=7'
 import { wildeAutomaat, WILD_BINNEN } from './geomonwinkels.js?v=5'
 
 const vul = (s, w) => String(s).replace(/\{(\w+)\}/g, (m, k) => (w && k in w ? w[k] : m))

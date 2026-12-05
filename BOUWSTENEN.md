@@ -149,7 +149,7 @@ Grotere uitleg staat in [BLAUWDRUK-BEURTSPEL.md](BLAUWDRUK-BEURTSPEL.md), [BLAUW
 
 | Bouwsteen | Wat het doet |
 |---|---|
-| `crypto.js` | Berichten versleutelen tussen twee mensen (ECDH + AES-GCM), herstelsleutel. |
+| `crypto.js` | Berichten versleutelen tussen twee mensen (ECDH + AES-GCM), herstelsleutel. Nieuwe herstelcodes hebben vier blokjes met elk vier goed te onderscheiden tekens (crypto.getRandomValues met rejection sampling); oude codes met drie blokjes blijven geldig. Geïnspireerd op Tijns readable_passwords en Crockfords leesbare groepering. |
 | `groepsleutel.js` | Versleutelen voor een hele groep (ook bestanden: `versleutelGroepsBytes`). |
 | `paren.js` | Een **afgeschermd kanaal per vriendenpaar**: alleen jullie twee (online, seintjes, typen). |
 | `sync.js`, `syncbeurt.js` | Je profiel rechtstreeks van telefoon naar telefoon (en met welke vriend als eerste). `lokaleVriendNaam` = de naam die jij je vriend gaf. |

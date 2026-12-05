@@ -1,4 +1,4 @@
-// v194 (5 dec 2026): herstel vereist wachtwoord en herstelcode; gebruikersnaam onthouden met toestemming.
+// v195 (5 dec 2026): herstel vereist wachtwoord en herstelcode; gebruikersnaam onthouden met toestemming.
 // taal-en.js - de Engelse woordenlijst van Fibro (v12, 16 oktober 2026, v170)
 // Wordt alleen geladen als de taal Engels is (zie taal.js). Links staat de Nederlandse tekst precies zoals
 // in de code of de html (de sleutel), rechts de Engelse. {n}, {naam} enz. zijn invulplekken; {app} is de
@@ -181,6 +181,8 @@ window.FIBRO_EN = {
   "Account aanmaken": "Create account",
   "💡 Na registratie zet je herstel met Face ID of je vingerafdruk aan.": "💡 After signing up, you can turn on recovery with Face ID or your fingerprint.",
   "Gebruikersnaam onthouden op dit apparaat": "Remember username on this device",
+  "Nieuwe herstelcodes hebben vier blokjes. Hoofdletters of kleine letters, spaties en streepjes mag je gebruiken. Oude codes met drie blokjes werken ook.": "New recovery codes have four groups. You can use upper or lower case, spaces and hyphens. Older codes with three groups work too.",
+  "Controleer je herstelcode: vier blokjes van vier tekens, of drie blokjes bij een oude code.": "Check your recovery code: four groups of four characters, or three groups for an older code.",
   "Huidig wachtwoord": "Current password",
   "Herstellen vraagt je wachtwoord én je herstelcode. Daarna kies je een nieuw wachtwoord.": "Recovery requires your password and recovery code. Then you choose a new password.",
   "Je herstelcode is gecontroleerd. Kies nu een nieuw wachtwoord.": "Your recovery code has been verified. Choose a new password now.",

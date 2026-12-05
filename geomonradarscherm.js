@@ -1,4 +1,4 @@
-// geomonradarscherm.js (v4, 5 dec 2026, Marcel) - het radarscherm van Geomon: een kleine spelwereld rond jou.
+// geomonradarscherm.js (v5, 5 dec 2026, Marcel) - het radarscherm van Geomon: een kleine spelwereld rond jou.
 //
 // In gewone woorden: een rond scherm met jou in het midden (noord is boven). De wereld wordt getekend uit de kaarttegels
 // (geomonwereld.js): gras, bos met bomen, water met golfjes, stad met huisjes, en de wegen en paden (drukke wegen met een
@@ -9,6 +9,8 @@
 // v3 (4 dec 2026): de wereld draait met je mee (boven = waar je heen kijkt). Met het kompas van de telefoon (op een iPhone
 // eerst toestemming, gevraagd bij het openen); zonder kompas: de richting waarin je loopt (toestand.richting). De markers
 // blijven rechtop, de N draait mee langs de rand. Knop 🧭: terug naar "noord boven" (bewaard op dit toestel).
+// v5 (5 dec 2026): een marker voor geneeskrachtige kruiden (Marcels groene speld), en je kunt op een automaat tikken: onderin
+// zie je welke automaat het is, bij welke plek, hoe ver en welke kant (zonder Volgen en zonder de koud-warm-balk).
 // v4 (5 dec 2026): de wegen bovenop de gebouwen en beter te zien (wit met een donkere rand). Golfjes niet op een straat of gebouw.
 // Daaroverheen: ringen op 50 en 100 m, een draaiende zwaai, en Marcels markers voor de signalen (geomonsignalen.js):
 // pootafdruk (geomon; grijs = zwak signaal), kist, nest (ei) en automaat. Tik op een marker: onderin zie je de hint, hoe
@@ -17,17 +19,24 @@
 //
 //   const r = openRadarScherm({ tt, wereld, opSluit, opVolgen })
 //   r.werkBij({ pos, gebied, signalen, automaten, gevolgd })   na elke nieuwe plek
+//     automaten: [{ soort (de plek: supermarkt, drogist, ... of wild), lat, lon, afstand, sleutel, automaat, naam, icoon }]
 //   r.sluit()
 // Gegevens: © OpenStreetMap-bijdragers (ODbL).
 
-import { afstandTot, richtingTot, windstreek, warmte, hint, MAX, ZWAK_MAX } from './geomonsignalen.js?v=1'
+import { afstandTot, richtingTot, windstreek, warmte, hint, MAX, ZWAK_MAX } from './geomonsignalen.js?v=2'
+
+// Een automaat kiezen op de radar: zijn eigen id (de signalen hebben een getal, automaten een tekst)
+const automaatId = a => 'a:' + (a.sleutel || a.soort + ':' + Number(a.lat).toFixed(5) + ',' + Number(a.lon).toFixed(5))
 
 export const OSM_LINK = 'https://www.openstreetmap.org/copyright'
 export const BEREIK = 125                      // meter van het midden tot de rand van het scherm
 const PARK = 10
 const GROOT_GEBOUW = 2500                       // m2: groter = doorzichtig (het rechthoekje is dan vaak veel groter dan het gebouw)
-const MARKER = { geomon: 'geomon', kist: 'kist', nest: 'nest', automaat: 'automaat' }
+const MARKER = { geomon: 'geomon', kist: 'kist', nest: 'nest', automaat: 'automaat', kruiden: 'kruiden' }
 export const markerAdres = soort => './assets/geomon/marker-' + (MARKER[soort] || 'geomon') + '.webp?v=1'
+// Bij welke plek een automaat staat (de tekst onderin als je erop tikt)
+const PLEK_TEKST = { supermarkt: 'Bij de supermarkt', drogist: 'Bij de drogist', tankstation: 'Bij het tankstation',
+  restaurant: 'Bij een restaurant', winkelcentrum: 'Bij het winkelcentrum', wild: 'Zomaar ergens buiten' }
 
 const KLEUR = {
   platteland: '#8fc45a', bos: '#4f8f3a', water: '#3f8fd0', stad: '#cbbfa9', onbekend: '#2b2240',
@@ -295,6 +304,7 @@ export function openRadarScherm({ tt = s => s, wereld, opSluit = () => {}, opVol
   document.body.append(laag)
 
   let toestand = {}, gekozen = null, wereldOp = null, n = 0
+  const gekozenAutomaat = () => (toestand.automaten || []).find(a => automaatId(a) === gekozen) || null
 
   // ---- meedraaien ----
   let hoek = 0, kompasTijd = 0, pijlEl = null       // hoek: waar je heen kijkt (graden vanaf noord, doorgeteld: geen sprong bij 360)
@@ -307,7 +317,7 @@ export function openRadarScherm({ tt = s => s, wereld, opSluit = () => {}, opVol
     draaiKnop.setAttribute('aria-pressed', String(!noordBoven))
     draaiKnop.title = tt(noordBoven ? 'Noord boven' : 'De wereld draait met je mee')
     draaiKnop.setAttribute('aria-label', draaiKnop.title)
-    const s = (toestand.signalen || []).find(x => x.id === gekozen)
+    const s = (toestand.signalen || []).find(x => x.id === gekozen) || gekozenAutomaat()
     if (pijlEl && s && toestand.pos) pijlEl.style.transform = 'rotate(' + (richtingTot(toestand.pos, s) - h).toFixed(0) + 'deg)'
   }
   function richting(nieuw, zacht = 0.35) {           // naar een nieuwe richting, een beetje afgevlakt (het kompas trilt)
@@ -364,6 +374,21 @@ export function openRadarScherm({ tt = s => s, wereld, opSluit = () => {}, opVol
     const t = toestand, s = (t.signalen || []).find(x => x.id === gekozen) || null
     paneel.replaceChildren()
     if (!t.pos) { paneel.append(el('div', 'gmr-leeg', tt('Zoeken naar je plek (GPS)...'))); return }
+    const au = s ? null : gekozenAutomaat()
+    if (au) {                                         // een automaat (5 dec 2026): welke, waar, hoe ver en welke kant
+      const r1 = el('div', 'gmr-rij')
+      r1.append(el('div', 'gmr-p-titel', (au.icoon || '\u{1F3E7}') + ' ' + tt(au.naam || 'Automaat')), el('div', 'gmr-afstand', Math.round(afstandTot(t.pos, au)) + ' m'))
+      const r2 = el('div', 'gmr-rij')
+      const rEl = el('div', 'gmr-richting')
+      pijlEl = el('span', 'gmr-pijl', '\u2B06\uFE0F'); pijlEl.setAttribute('aria-hidden', 'true')
+      rEl.append(pijlEl, document.createTextNode(' ' + tt(windstreek(richtingTot(t.pos, au)))))
+      r2.append(el('div', 'gmr-hint', tt(PLEK_TEKST[au.soort] || 'Automaat')), rEl)
+      paneel.dataset.signaal = automaatId(au)
+      paneel.dataset.automaat = au.automaat || ''
+      paneel.append(r1, r2, el('div', 'gmr-leeg', tt('Loop erheen om iets te kopen.')))
+      return
+    }
+    delete paneel.dataset.automaat
     if (!s) {
       paneel.append(el('div', 'gmr-leeg', (t.signalen || []).length ? tt('Tik op een signaal om te zien wat het is.') : tt('Nog geen signalen. Loop een stukje...')))
       return
@@ -404,9 +429,13 @@ export function openRadarScherm({ tt = s => s, wereld, opSluit = () => {}, opVol
       if (y < breed * 0.3) knop.classList.add('onder')                 // bovenaan: het labeltje eronder (anders valt het weg)
     }
     for (const a of t.automaten || []) {
-      const k = el('button', 'gmr-marker automaat'); k.type = 'button'; k.dataset.automaat = a.soort; k.tabIndex = -1
+      const aid = automaatId(a)
+      const k = el('button', 'gmr-marker automaat' + (aid === gekozen ? ' gekozen' : '')); k.type = 'button'; k.dataset.automaat = a.soort
       const im = el('img'); im.src = markerAdres('automaat'); im.alt = tt('Automaat'); k.append(im)
       k.title = tt('Automaat') + ' · ' + a.afstand + ' m'
+      k.dataset.label = tt('Automaat') + ' · ' + Math.round(afstandTot(t.pos, a)) + ' m'
+      k.setAttribute('aria-label', tt(a.naam || 'Automaat') + ', ' + Math.round(afstandTot(t.pos, a)) + ' m')
+      k.onclick = () => { gekozen = aid; tekenMarkers(proj); pijlEl = null; tekenPaneel(); zetDraai() }   // 5 dec 2026: kiezen
       zet(k, a.lat, a.lon); markers.append(k)
     }
     for (const s of t.signalen || []) {
@@ -425,7 +454,7 @@ export function openRadarScherm({ tt = s => s, wereld, opSluit = () => {}, opVol
     const t = toestand
     // geen kompas (of al even niets gehoord): draai met de richting waarin je loopt
     if (Number.isFinite(nieuw.richting) && Date.now() - kompasTijd > 3000) richting(nieuw.richting, 1)
-    if (gekozen && !(t.signalen || []).some(s => s.id === gekozen)) gekozen = null
+    if (gekozen && !(t.signalen || []).some(s => s.id === gekozen) && !gekozenAutomaat()) gekozen = null
     if (!gekozen && t.gevolgd && (t.signalen || []).some(s => s.id === t.gevolgd)) gekozen = t.gevolgd
     status.replaceChildren()
     if (t.pos) {

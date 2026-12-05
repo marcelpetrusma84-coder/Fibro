@@ -4,6 +4,7 @@
 //   - verder dan 150 m of ouder dan 20 minuten: weg, en er komt een nieuw
 //   - binnen 40 m: raak (en weg uit de lijst); warmte loopt op als je dichterbij komt; richting en windstreek
 //   - geen kaart (nog niet geladen): geen signalen
+//   - (5 dec 2026) geneeskrachtige kruiden: alleen in het groen; in de stad dan een geomon
 import assert from 'node:assert/strict'
 const S = await import(new URL('../../geomonsignalen.js', import.meta.url))
 
@@ -47,6 +48,19 @@ assert.ok(tel('nest') > 40 && tel('nest') < 150, 'nesten (zeldzaam): ' + tel('ne
 assert.ok(veel.filter(s => s.zwak).length > 180, 'zwakke signalen')
 assert.ok(veel.some(s => s.soort === 'geomon' && s.gebied === 'water') && veel.some(s => s.soort === 'geomon' && s.gebied === 'bos'))
 assert.ok(!veel.some(s => s.zwak && s.soort !== 'geomon'), 'alleen een geomon kan een zwak signaal zijn')
+// 5 dec 2026: geneeskrachtige kruiden, alleen in het groen (bos, park, platteland)
+assert.ok(tel('kruiden') > 250 && tel('kruiden') < 480, 'kruiden: ' + tel('kruiden'))
+assert.ok(veel.filter(s => s.soort === 'kruiden').every(s => S.KRUIDEN_GEBIED.includes(s.gebied)), 'kruiden in het groen')
+assert.equal(S.hint({ soort: 'kruiden' }), 'Het ruikt hier naar kruiden...')
+{ // in de stad: geen kruiden, maar wel net zo vaak een signaal (dan een geomon)
+  const stad = { klaar: () => true, gebied: () => 'stad', veilig: () => true }, inStad = []
+  for (let i = 0; i < 1000; i++) { const s = S.maakSignaal(HIER, stad, r, 0, i); if (s) inStad.push(s) }
+  assert.ok(inStad.length === 1000 && !inStad.some(s => s.soort === 'kruiden'), 'stad: geen kruiden, wel altijd een signaal')
+  // half stad, half park: de kruiden komen in het park
+  const half = { klaar: () => true, gebied: (lat, lon) => (lon > 5.12 ? 'bos' : 'stad'), veilig: () => true }, inHalf = []
+  for (let i = 0; i < 2000; i++) { const s = S.maakSignaal(HIER, half, r, 0, i); if (s?.soort === 'kruiden') inHalf.push(s) }
+  assert.ok(inHalf.length > 150 && inHalf.every(s => s.lon > 5.12), 'kruiden alleen in het park: ' + inHalf.length)
+}
 
 // ---- geen kaart: geen signalen ----
 const leeg = { klaar: () => false, gebied: () => 'onbekend', veilig: () => false }

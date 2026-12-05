@@ -1,6 +1,6 @@
 # Blauwdruk: Geomon
 
-*Gemaakt op 4 december 2026. Geomon is het GPS-spel in Stekky: je verzorgt een geomon, loopt naar buiten, volgt signalen op de radar en vindt wilde geomon, kisten en nesten. Deze blauwdruk laat zien hoe de onderdelen in elkaar passen. Wat elk bestand precies kan, staat in [BOUWSTENEN.md](BOUWSTENEN.md) (hoofdstuk 3) en in het begin van elk bestand.*
+*Gemaakt op 4 december 2026. Geomon is het GPS-spel in Stekky: je verzorgt een geomon, loopt naar buiten, volgt signalen op de radar en vindt wilde geomon, kisten, nesten en geneeskrachtige kruiden. Deze blauwdruk laat zien hoe de onderdelen in elkaar passen. Wat elk bestand precies kan, staat in [BOUWSTENEN.md](BOUWSTENEN.md) (hoofdstuk 3) en in het begin van elk bestand.*
 
 ## 1. Het spel in één rondje (de gameplay loop)
 
@@ -114,7 +114,8 @@
 | Afstand van een signaal | `geomonsignalen.js` `MIN`/`MAX`, zwak `ZWAK_*` | 60-100 m, zwak 120-200 m |
 | Je bent er | `RAAK` | 40 m |
 | Aantal signalen | `AANTAL` / `MAX_AANTAL` | 3 / 4 |
-| Kans op kist / nest / zwak signaal | `KANS` | 14% / 3% / 10% |
+| Kans op kist / nest / kruiden / zwak signaal | `KANS` | 14% / 3% / 12% (alleen in het groen) / 10% |
+| Wat kruiden doen | `geomon.js` `ITEMS.kruiden.doet` | leven +40 |
 | Bereik van de radar | `geomonradarscherm.js` `BEREIK` | 125 m |
 | Kist naast een wilde geomon | `geomonkist.js` `KIST_NAAST_KANS` | 1 op 10 |
 | Beurten voor een kist | `KIST_BEURTEN` | 8 |

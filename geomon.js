@@ -28,6 +28,8 @@
 // nieuwe kip: voor en achter flapperen met de vleugels (bewegend plaatje) en zweven als een ballonnetje (zweeft: true).
 // v12: alleen de vleugels van de kip flapperen, niet meer de zijkant van haar lichaam (nieuwe haan-voor/-achter);
 // bij het scharnier is het gat opgevuld met dezelfde veren, zodat de achtergrond er niet doorheen schijnt.
+// v13 (5 dec 2026, Marcel): de beer heeft Marcels nieuwe beer in vier houdingen (voor, achter, verdedigen, gewond). Hij
+// zweeft niet en flappert niet: hij ademt rustig, net als elke geomon die niet zweeft.
 // v9 (4 dec 2026, Marcel): de kisten (geomonkist.js). Daarin zitten soms zeldzame spullen (zeldzaam: true, in geen enkele
 // automaat te koop) en heel soms een geomon-ei. Een ei broed je uit in je tas (broedUit): er komt een geomon uit.
 // Geen DOM in dit bestand, zodat de regels in Node te testen zijn (tests/ui/test-geomon.mjs).
@@ -40,7 +42,9 @@ export const SOORTEN = [
     zweeft: true, houdingen: { voor: './assets/geomon/haan-voor.webp?v=3', achter: './assets/geomon/haan-achter.webp?v=3',
       verdedig: './assets/geomon/haan-verdedig.webp?v=1', gewond: './assets/geomon/haan-gewond.webp?v=1' } },
   { id: 'kikker', naam: 'Kikker', naamEn: 'Frog', gebied: 'water', kleur: '#6cc24a', plaatje: './assets/geomon/kikker.webp?v=1' },
-  { id: 'beer', naam: 'Beer', naamEn: 'Bear', gebied: 'bos', kleur: '#8e4b2b', plaatje: './assets/geomon/beer.webp?v=1' },
+  { id: 'beer', naam: 'Beer', naamEn: 'Bear', gebied: 'bos', kleur: '#8e4b2b', plaatje: './assets/geomon/beer.webp?v=2',
+    houdingen: { voor: './assets/geomon/beer-voor.webp?v=1', achter: './assets/geomon/beer-achter.webp?v=1',
+      verdedig: './assets/geomon/beer-verdedig.webp?v=1', gewond: './assets/geomon/beer-gewond.webp?v=1' } },
 ]
 export const soort = id => SOORTEN.find(s => s.id === id) || null
 // v11: het plaatje van een soort in een houding ('voor', 'achter', 'verdedig', 'gewond'); geen eigen plaatje = het gewone

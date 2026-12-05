@@ -96,7 +96,7 @@ with sync_playwright() as p:
     pg = open_home(b, 'D', stand([kikker(169), {'id': 'b1', 'soort': 'beer', 'level': 4, 'bijgewerkt': NU}]))
     check(pg.evaluate(MODUS) == 'leeg', 'D: leeg hok, ook met een beer in je verzameling')
     pg.click('.gmw-knop[data-actie=kies-ander]')
-    check(wacht(pg, "() => document.querySelector('.gmw-mon')?.src.includes('beer.webp')", 3000), 'D: "Kies een andere geomon": de beer woont nu in het hok')
+    check(wacht(pg, "() => document.querySelector('.gmw-mon')?.src.includes('/geomon/beer')", 3000), 'D: "Kies een andere geomon": de beer woont nu in het hok')
     pg.context.close()
 
     # ── E ── een nieuwe vangen

@@ -77,7 +77,7 @@
 **Een nieuwe geomon-soort**
 1. `geomon.js`: een regel in `SOORTEN` (id, naam, naamEn, gebied, kleur, plaatje) en het plaatje `assets/geomon/<id>.webp`.
    Heb je een plaatje met vier houdingen (achter, voor, verdedigen, gewond)? Maak de plaatjes met
-   `python3 tests/gen/geomon_houdingen.py <plaatje> <id>` en zet ze in `houdingen` (net als de haan en de beer). Het script vindt de vier vakjes zelf; alleen een soort met een regel in `VLEUGELS` flappert met zijn vleugels. `zweeft: true` laat
+   `python3 tests/gen/geomon_houdingen.py <plaatje> <id>` en zet ze in `houdingen` (net als de haan, de beer en de kikker). Het script vindt de vier vakjes zelf; alleen een soort met een regel in `VLEUGELS` flappert met zijn vleugels. `zweeft: true` laat
    hem zweven als een ballonnetje. In het gevecht zie je je eigen geomon van achteren en de tegenstander van voren.
 2. `geomongevecht.js`: waarden in `BASIS`, aanvallen in `AANVALLEN`, het type in `TYPE_VAN` (en zo nodig `VLEES_VAN_TYPE`).
 3. Engelse teksten in `taal-en.js`; tests in `tests/ui/test-geomon*.mjs`.

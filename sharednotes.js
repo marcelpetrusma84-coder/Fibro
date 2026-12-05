@@ -1,5 +1,5 @@
 // SharedNotes, gebaseerd op sjabloon-widget.js. Registratie in widgets.js zet hem op Home en in Store.
-import { maakSharedNotesClient, SHAREDNOTES_THEMAS } from './sharednotes-data.js?v=1'
+import { maakSharedNotesClient, SHAREDNOTES_THEMAS } from './sharednotes-data.js?v=2'
 
 
 function node(tag, klasse, tekst) {
@@ -11,9 +11,49 @@ function node(tag, klasse, tekst) {
 function stijl() {
   if (!document.getElementById('sharednotes-css')) {
     const link = node('link'); link.id = 'sharednotes-css'; link.rel = 'stylesheet'
-    link.href = new URL('./sharednotes.css?v=2', import.meta.url).href
+    link.href = new URL('./sharednotes.css?v=5', import.meta.url).href
     document.head.append(link)
   }
+}
+// Spraak zoals in Softable: de browser stem, bij voorkeur een natuurlijke Engelse stem.
+const SN_GEEN_BEHEERDER = 'Sorry, you are not the master of this note.'
+const SN_TOEGESTAAN = 'Permission granted'
+const SN_GEWEIGERD = 'Permission denied'
+let snSpraak = null
+function kiesEngelseStem(stemmen = []) {
+  const engels = stemmen.filter(stem => /^en\b/i.test(stem.lang || ''))
+  if (!engels.length) return null
+  const graag = ['guy', 'ryan', 'christopher', 'eric', 'roger', 'steffan', 'david', 'mark', 'george', 'daniel', 'male']
+  const score = stem => {
+    const naam = String(stem.name || '').toLowerCase()
+    let waarde = stem.default ? 10 : 0
+    graag.forEach((woord, i) => { if (naam.includes(woord)) waarde += 260 - i * 15 })
+    if (/natural|online|neural/.test(naam)) waarde += 170
+    if (/male/.test(naam)) waarde += 120
+    if (/female|aria|jenny|libby|zira|hazel|sonia|ava|emma/.test(naam)) waarde -= 240
+    if (stem.lang === 'en-GB') waarde += 35
+    if (stem.lang === 'en-US') waarde += 25
+    return waarde
+  }
+  return engels.slice().sort((a, b) => score(b) - score(a))[0] || null
+}
+function spreek(tekst) {
+  const synthese = globalThis.speechSynthesis
+  if (!synthese || typeof globalThis.SpeechSynthesisUtterance !== 'function') return
+  try {
+    synthese.cancel()
+    const stem = kiesEngelseStem(synthese.getVoices?.() || [])
+    const uiting = new SpeechSynthesisUtterance(tekst)
+    const natuurlijk = Boolean(stem && /natural|online|neural/i.test(stem.name || ''))
+    uiting.lang = stem?.lang || 'en-GB'
+    uiting.rate = natuurlijk ? 1.16 : 1.07
+    uiting.pitch = natuurlijk ? 0.72 : 0.58
+    uiting.volume = 1
+    if (stem) uiting.voice = stem
+    snSpraak = uiting
+    uiting.onend = uiting.onerror = () => { if (snSpraak === uiting) snSpraak = null }
+    synthese.speak(uiting)
+  } catch { /* geen stem op dit toestel: de tekst staat er gewoon */ }
 }
 
 export function tekenSharedNotesWidget(c, { supabase, uid, T = globalThis.T, client } = {}) {
@@ -26,16 +66,97 @@ export function tekenSharedNotesWidget(c, { supabase, uid, T = globalThis.T, cli
   root.addEventListener('click', e => e.stopPropagation())
   c.replaceChildren(root)
   if (!uid) { root.append(node('p', 'sn-status', t('Aanmelden is nodig voor SharedNotes.'))); return }
+  // De paarse titelbalk van de widget klapt alles open en dicht. Na Home begint hij dicht,
+  // zodat SharedNotes weinig ruimte inneemt tot je hem nodig hebt.
+  const blok = c.closest('.widget-blok')
+  const kop = blok?.querySelector('.widget-header')
+  if (blok && kop && !blok.dataset.snUitklapKlaar) {
+    blok.dataset.snUitklapKlaar = '1'
+    const rijHoogte = blok.style.gridRow
+    const zetWidgetDicht = dicht => {
+      blok.classList.toggle('sn-dicht', dicht)
+      blok.style.gridRow = dicht ? 'span 1' : rijHoogte
+      c.style.display = dicht ? 'none' : ''
+      kop.setAttribute('aria-expanded', String(!dicht))
+    }
+    let laatsteTik = 0
+    kop.classList.add('sn-kop-uitklap')
+    kop.setAttribute('role', 'button')
+    kop.tabIndex = 0
+    kop.addEventListener('click', e => {
+      // Enter of spatie op het toetsenbord klapt meteen; er is geen dubbelklik nodig.
+      if (e.detail === 0) { e.preventDefault(); zetWidgetDicht(!blok.classList.contains('sn-dicht')); return }
+      const nu = performance.now()
+      if (laatsteTik && nu - laatsteTik < 360) {
+        laatsteTik = 0; zetWidgetDicht(!blok.classList.contains('sn-dicht'))
+      } else laatsteTik = nu
+    })
+    kop.addEventListener('keydown', e => {
+      if (e.key === 'Enter' || e.key === ' ') {
+        e.preventDefault(); zetWidgetDicht(!blok.classList.contains('sn-dicht'))
+      }
+    })
+    zetWidgetDicht(true)
+  }
   const api = client || maakSharedNotesClient(supabase, uid)
   let lijsten = [], gekozen = '', bezig = false, gestopt = false, laadNr = 0, dialog = null, naHerhaling = null
   let concept = '', metVakje = true, melding = '', fout = false, eerstGeladen = false
   let toonVerborgen = false
+  let verzoekStand = null
+  const gemeld = new Set()
+  function meldEenmalig(sleutel, tekst) {
+    if (gemeld.has(sleutel)) return
+    gemeld.add(sleutel); spreek(tekst)
+  }
   const lijst = () => lijsten.find(l => l.id === gekozen) || null
 
   function knop(tekst, actie, klasse = 'sn-knop') {
     const button = node('button', klasse, tekst); button.type = 'button'
     button.addEventListener('click', actie)
     return button
+  }
+  function stopTicker(tekst) {
+    if (!tekst.dataset.snTicker) return
+    delete tekst.dataset.snTicker
+    tekst.classList.remove('sn-ticker')
+    tekst.textContent = tekst.dataset.snTekst || ''
+    tekst.style.removeProperty('--sn-ticker-afstand')
+    tekst.style.removeProperty('--sn-ticker-duur')
+  }
+  // Eén tik: de regel gaat als een journaalticker lopen. Nog een tik: hij stopt weer.
+  function startTicker(tekst) {
+    if (tekst.dataset.snTicker || tekst.scrollWidth <= tekst.clientWidth) return
+    const inhoud = tekst.dataset.snTekst || tekst.textContent
+    const spoor = node('span', 'sn-tekst-spoor')
+    const eerste = node('span', 'sn-tekst-deel', inhoud)
+    const tweede = node('span', 'sn-tekst-deel', inhoud)
+    tweede.setAttribute('aria-hidden', 'true')
+    spoor.append(eerste, tweede)
+    spoor.style.animationPlayState = 'paused'
+    tekst.replaceChildren(spoor)
+    tekst.classList.add('sn-ticker')
+    tekst.dataset.snTicker = '1'
+    requestAnimationFrame(() => {
+      if (!tekst.dataset.snTicker || !spoor.isConnected) return
+      const afstand = eerste.offsetWidth + (parseFloat(getComputedStyle(spoor).gap) || 0)
+      tekst.style.setProperty('--sn-ticker-afstand', `-${afstand}px`)
+      tekst.style.setProperty('--sn-ticker-duur', `${Math.max(4, afstand / 60)}s`)
+      spoor.style.animationPlayState = 'running'
+    })
+  }
+  function regelKlik(tekst, regel, nummer, vast) {
+    let laatste = 0
+    tekst.addEventListener('click', e => {
+      // Enter of spatie op het toetsenbord opent meteen; er is geen dubbelklik nodig.
+      if (e.detail === 0) { stopTicker(tekst); openRegel(regel, nummer, vast); return }
+      const nu = performance.now()
+      if (laatste && nu - laatste < 360) {
+        laatste = 0; stopTicker(tekst); openRegel(regel, nummer, vast)
+      } else {
+        laatste = nu
+        if (tekst.dataset.snTicker) stopTicker(tekst); else startTicker(tekst)
+      }
+    })
   }
   function sluitDialog() { if (dialog) { dialog.close(); dialog.remove(); dialog = null } }
   function venster(titel) {
@@ -105,28 +226,50 @@ export function tekenSharedNotesWidget(c, { supabase, uid, T = globalThis.T, cli
       return false
     } finally { bezig = false; teken() }
   }
-  function themaSelect(waarde) {
-    const select = node('select', 'sn-select'); select.setAttribute('aria-label', t('Thema'))
+  const themaNaam = id => t(({ supermarkt: 'Supermarkt', scrumboard: 'Scrumboard', bouwmarkt: 'Bouwmarkt' })[id] || 'Supermarkt')
+  const themaKunst = id => {
+    const beeld = node('img', 'sn-thema-kunst')
+    beeld.src = new URL(`./assets/sharednotes-thema-${id}.svg`, import.meta.url).href
+    beeld.alt = ''
+    beeld.setAttribute('aria-hidden', 'true')
+    return beeld
+  }
+  function themaKeuze(waarde) {
+    const groep = node('fieldset', 'sn-thema-keuze')
+    const legenda = node('legend', '', t('Kies een vaste stijl'))
+    groep.append(legenda)
     for (const id of SHAREDNOTES_THEMAS) {
-      const optie = node('option', '', t(id === 'supermarkt' ? 'Supermarkt' : 'Scrumboard'))
-      optie.value = id; select.append(optie)
+      const label = node('label', 'sn-thema-optie sn-thema-' + id)
+      const radio = node('input', 'sn-thema-radio')
+      radio.type = 'radio'; radio.name = 'sharednotes-thema'; radio.value = id; radio.checked = id === waarde
+      radio.setAttribute('aria-label', themaNaam(id))
+      const beeld = node('span', 'sn-thema-miniatuur')
+      beeld.append(themaKunst(id))
+      const tekst = node('span', 'sn-thema-tekst')
+      tekst.append(node('strong', '', themaNaam(id)), node('small', '', t(({
+        supermarkt: 'Lijntjespapier voor boodschappen en dagelijkse lijstjes.',
+        scrumboard: 'Een overzichtelijk bord met Open, Afgerond en Vervallen.',
+        bouwmarkt: 'Werkbankblauwdruk, gereedschap en stevige werkplaatskaarten.',
+      })[id])))
+      label.append(radio, beeld, tekst)
+      groep.append(label)
     }
-    select.value = waarde
-    return select
+    return groep
   }
   function nieuweLijst() {
     const { inhoud, bericht } = venster(t('Nieuwe lijst'))
     const label = node('label', 'sn-label', t('Lijstnaam'))
     const naam = node('input', 'sn-invoer'); naam.maxLength = 80; naam.required = true
     naam.value = t('Nieuwe lijst'); label.append(naam)
-    const thema = themaSelect('supermarkt')
+    const thema = themaKeuze('supermarkt')
     const form = node('form', 'sn-form')
     const maak = node('button', 'sn-knop sn-primair', t('Maak lijst')); maak.type = 'submit'
     form.append(label, thema, node('p', 'sn-thema-uitleg', t('Het thema staat vast na het aanmaken.')), maak); inhoud.append(form)
     form.onsubmit = async e => {
       e.preventDefault(); if (!naam.value.trim()) { naam.focus(); return }
       maak.disabled = true
-      await bewaar(() => api.maak(naam.value.trim(), thema.value), sluitDialog, bericht)
+      const gekozenThema = thema.querySelector('input[name="sharednotes-thema"]:checked')?.value || 'supermarkt'
+      await bewaar(() => api.maak(naam.value.trim(), gekozenThema), sluitDialog, bericht)
       maak.disabled = false
     }
     naam.focus(); naam.select()
@@ -175,16 +318,56 @@ export function tekenSharedNotesWidget(c, { supabase, uid, T = globalThis.T, cli
     const vak = node('input'); vak.type = 'checkbox'; vak.checked = regel.afvinkbaar
     vakLabel.prepend(vak)
     vak.onchange = () => bewaar(() => api.wijzig(vastgelegdeLijst, { soort: 'afvinkbaar', id: regel.id, waarde: vak.checked }), sluitDialog, bericht)
+    const isEigenaar = () => vastgelegdeLijst.eigenaar === uid
+    const mijnVerzoek = () => (vastgelegdeLijst.verzoeken || [])
+      .find(v => v.regel === regel.id && v.gebruiker === uid)
     const verwijder = knop(t('Verwijderen'), () => {
+      const verzoek = mijnVerzoek()
+      // Alleen de beheerder mag meteen verwijderen. Een deelnemer hoort eerst dat hij niet de beheerder is
+      // en kan daarna om toestemming vragen.
+      if (!isEigenaar() && verzoek?.status !== 'ja') {
+        const box = node('div', 'sn-verwijdervraag sn-spraakblok')
+        if (verzoek?.status === 'nee') {
+          spreek(SN_GEWEIGERD)
+          box.append(node('p', 'sn-spraak sn-geweigerd', SN_GEWEIGERD))
+        } else {
+          spreek(SN_GEEN_BEHEERDER)
+          box.append(node('p', 'sn-spraak', SN_GEEN_BEHEERDER))
+          if (!verzoek) {
+            const vraag = knop('Vraag toestemming', () => {
+              vraag.disabled = true
+              bewaar(() => api.wijzig(vastgelegdeLijst, {
+                soort: 'verzoeken', regel: regel.id, verzoek: crypto.randomUUID(),
+              }), sluitDialog, bericht)
+            }, 'sn-knop sn-primair')
+            box.append(vraag)
+          } else {
+            box.append(node('p', '', 'Wacht op toestemming van de beheerder…'))
+          }
+        }
+        inhoud.append(box)
+        return
+      }
       verwijder.disabled = true
       const vraag = node('div', 'sn-verwijdervraag', t('Deze regel verwijderen?'))
+      if (!isEigenaar()) {
+        spreek(SN_TOEGESTAAN)
+        vraag.prepend(node('p', 'sn-spraak sn-gunstig', SN_TOEGESTAAN))
+      }
       vraag.append(knop(t('Ja, verwijderen'), () => bewaar(() => api.wijzig(vastgelegdeLijst,
         { soort: 'verwijderen', id: regel.id }), sluitDialog, bericht), 'sn-knop sn-gevaar'),
       knop(t('Annuleren'), () => { vraag.remove(); verwijder.disabled = false }))
       inhoud.append(vraag)
     }, 'sn-knop sn-gevaar')
     acties.append(opslaan, doorstrepen, verwijder)
-    inhoud.append(tekst, vakLabel, acties)
+    inhoud.append(tekst, vakLabel)
+    if (!isEigenaar()) {
+      const verzoek = mijnVerzoek()
+      if (verzoek?.status === 'ja') inhoud.append(node('p', 'sn-spraak sn-gunstig', SN_TOEGESTAAN))
+      if (verzoek?.status === 'nee') inhoud.append(node('p', 'sn-spraak sn-geweigerd', SN_GEWEIGERD))
+      if (verzoek?.status === 'open') inhoud.append(node('p', 'sn-spraak', 'Wacht op toestemming van de beheerder…'))
+    }
+    inhoud.append(acties)
   }
   async function delen() {
     const vast = lijst()
@@ -232,13 +415,15 @@ export function tekenSharedNotesWidget(c, { supabase, uid, T = globalThis.T, cli
     }
     const rij = node('li', 'sn-regel' + (regel.klaar ? ' sn-klaar' : '') + (regel.vervallen ? ' sn-vervallen' : ''))
     rij.dataset.item = regel.id
-    const pijlen = node('div', 'sn-pijlen')
-    for (const [symbool, richting, titel, uit] of [
-      ['↑', 'omhoog', 'Omhoog', nummer === 1], ['↓', 'omlaag', 'Omlaag', nummer === vast.regels.filter(r => !r.verwijderd_op).length],
-    ]) {
-      const pijl = knop(symbool, () => bewaar(() => api.wijzig(vast, { soort: 'verplaatsen', id: regel.id, richting })), 'sn-pijl')
-      pijl.setAttribute('aria-label', t(titel)); pijl.disabled = uit; pijlen.append(pijl)
+    const maakPijl = (symbool, richting, titel, uit) => {
+      const pijl = knop(symbool, () => bewaar(() => api.wijzig(vast, { soort: 'verplaatsen', id: regel.id, richting })),
+        'sn-pijl ' + (richting === 'omhoog' ? 'sn-pijl-op' : 'sn-pijl-neer'))
+      pijl.setAttribute('aria-label', t(titel)); pijl.disabled = uit
+      return pijl
     }
+    // Omhoog blijft links, omlaag staat helemaal rechts zodat je niet snel de verkeerde raakt.
+    const omhoog = maakPijl('↑', 'omhoog', 'Omhoog', nummer === 1)
+    const omlaag = maakPijl('↓', 'omlaag', 'Omlaag', nummer === vast.regels.filter(r => !r.verwijderd_op).length)
     const n = node('span', 'sn-nummer', String(nummer).padStart(2, '0'))
     const vak = node('span', 'sn-checkbox-plek')
     if (regel.afvinkbaar) {
@@ -247,10 +432,13 @@ export function tekenSharedNotesWidget(c, { supabase, uid, T = globalThis.T, cli
       check.onchange = () => bewaar(() => api.wijzig(vast, { soort: 'klaar', id: regel.id, waarde: check.checked }))
       vak.append(check)
     }
-    const tekst = knop(regel.tekst, () => openRegel(regel, nummer, vast), 'sn-regeltekst')
+    const tekst = node('button', 'sn-regeltekst', regel.tekst)
+    tekst.type = 'button'
+    tekst.dataset.snTekst = regel.tekst
     tekst.setAttribute('aria-label', t('Regel {n} openen', { n: nummer }) + ': ' + regel.tekst)
     tekst.title = regel.tekst
-    rij.append(pijlen, n, vak, tekst)
+    regelKlik(tekst, regel, nummer, vast)
+    rij.append(omhoog, n, vak, tekst, omlaag)
     return rij
   }
   function teken() {
@@ -270,7 +458,7 @@ export function tekenSharedNotesWidget(c, { supabase, uid, T = globalThis.T, cli
       const kies = node('select', 'sn-select sn-lijstkeuze'); kies.setAttribute('aria-label', t('Lijstnaam'))
       for (const l of lijsten) { const optie = node('option', '', l.titel); optie.value = l.id; kies.append(optie) }
       kies.value = gekozen; kies.onchange = () => { gekozen = kies.value; toonVerborgen = false; teken() }
-      const thema = node('span', 'sn-thema-label', t(huidig.thema === 'supermarkt' ? 'Supermarkt' : 'Scrumboard'))
+      const thema = node('span', 'sn-thema-label', themaNaam(huidig.thema))
       const deel = knop('♧ ' + t(huidig.eigenaar === uid ? 'Delen' : 'Deelnemers'), delen, 'sn-knop sn-deel')
       const beheerder = huidig.deelnemers.find(p => p.id === huidig.eigenaar)
       thema.title = t('Beheerder: {naam}', { naam: beheerder?.naam || '' })
@@ -284,7 +472,59 @@ export function tekenSharedNotesWidget(c, { supabase, uid, T = globalThis.T, cli
       }
       const beschrijving = huidig.deelnemers.length > 1 ? t('{n} deelnemers', { n: huidig.deelnemers.length }) : t('Alleen jij')
       namen.setAttribute('aria-label', beschrijving); namen.title = beschrijving
+      if (huidig.thema === 'bouwmarkt') {
+        const merkbeeld = themaKunst('bouwmarkt'); merkbeeld.classList.add('sn-bouwmarkt-beeld')
+        merkbeeld.setAttribute('aria-hidden', 'true'); titellijntje.append(merkbeeld)
+      }
       titellijntje.append(titel, namen); papier.append(titellijntje)
+      // Verzoeken om een regel te verwijderen: de beheerder beslist, de deelnemer ziet en hoort het antwoord.
+      const verzoeken = huidig.verzoeken || []
+      if (huidig.eigenaar === uid) {
+        const open = verzoeken.filter(v => v.status === 'open')
+        if (open.length) {
+          const box = node('section', 'sn-verzoeken')
+          box.append(node('h4', 'sn-verzoeken-titel', 'Verzoeken om te verwijderen'))
+          for (const v of open) {
+            const doelregel = huidig.regels.find(r => r.id === v.regel)
+            const rij = node('div', 'sn-verzoek')
+            rij.append(node('p', 'sn-verzoek-tekst', '{naam} wil deze regel verwijderen:'.replace('{naam}', v.naam || '')),
+              node('p', 'sn-verzoek-regel', doelregel?.tekst || ''))
+            const knoppen = node('div', 'sn-verzoek-knoppen')
+            knoppen.append(
+              knop('Toestaan', () => bewaar(() => api.wijzig(huidig,
+                { soort: 'beslissen', verzoek: v.id, waarde: true })), 'sn-knop sn-primair'),
+              knop('Weigeren', () => bewaar(() => api.wijzig(huidig,
+                { soort: 'beslissen', verzoek: v.id, waarde: false }))))
+            rij.append(knoppen); box.append(rij)
+          }
+          papier.append(box)
+        }
+      } else {
+        const mijn = verzoeken.filter(v => v.gebruiker === uid)
+        if (mijn.length) {
+          const box = node('section', 'sn-verzoeken sn-mijn-verzoeken')
+          for (const v of mijn) {
+            const doelregel = huidig.regels.find(r => r.id === v.regel)
+            const zin = v.status === 'ja' ? SN_TOEGESTAAN : v.status === 'nee' ? SN_GEWEIGERD
+              : 'Wacht op toestemming van de beheerder…'
+            const rij = node('div', 'sn-verzoek')
+            rij.append(node('p', 'sn-verzoek-tekst', zin),
+              node('p', 'sn-verzoek-regel', doelregel?.tekst || ''))
+            box.append(rij)
+          }
+          papier.append(box)
+        }
+        // Zodra de beheerder beslist, hoort en leest de deelnemer het antwoord één keer.
+        const stand = new Map(mijn.map(v => [v.id, v.status]))
+        if (verzoekStand) {
+          for (const [id, status] of stand) {
+            const vorige = verzoekStand.get(id)
+            if (vorige === 'open' && status === 'ja') meldEenmalig('verzoek-ja-' + id, SN_TOEGESTAAN)
+            if (vorige === 'open' && status === 'nee') meldEenmalig('verzoek-nee-' + id, SN_GEWEIGERD)
+          }
+        }
+        verzoekStand = stand
+      }
       const scroll = node('div', 'sn-regels')
       const actief = huidig.regels.filter(r => !r.verwijderd_op)
       const verwijderd = huidig.eigenaar === uid ? huidig.regels.filter(r => r.verwijderd_op) : []

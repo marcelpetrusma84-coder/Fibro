@@ -1,4 +1,5 @@
 // SharedNotes: lijsten, thema’s en verwijderde regels.
+// v196 (5 dec 2026): taal-en.js?v=196 (SharedNotes: Bouwmarkt-thema).
 // v191 (4 dec 2026): taal-en.js?v=191 (Geomon: gemaakt met behulp van OpenStreetMap).
 // v190 (4 dec 2026): taal-en.js?v=190 (Geomon: radar met signalen).
 // v189 (4 dec 2026): taal-en.js?v=189 (Geomon: kisten openen met Slaan, Gooien, Schudden, Trekken).
@@ -192,7 +193,7 @@
   if (html && html.hasAttribute('data-taal')) html.setAttribute('lang', 'en')
   try {
     var hier = (document.currentScript && document.currentScript.src) || location.href
-    document.write('<script src="' + new URL('taal-en.js?v=195', hier).href + '"><\/script>')
+    document.write('<script src="' + new URL('taal-en.js?v=196', hier).href + '"><\/script>')
   } catch (e) {}
 
   function vertaal(el) {

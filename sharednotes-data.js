@@ -1,6 +1,6 @@
 // SharedNotes: serverbewaring, versiecontrole en veilig opnieuw proberen na een netwerkfout.
 // Alle inhoud en deelnemers komen van RPC's die zelf de toegangsrechten controleren.
-export const SHAREDNOTES_THEMAS = ['supermarkt', 'scrumboard']
+export const SHAREDNOTES_THEMAS = ['supermarkt', 'scrumboard', 'bouwmarkt']
 
 export function maakSharedNotesClient(supabase, uid) {
   if (!supabase?.rpc || !uid) throw new Error('Aanmelden is nodig voor SharedNotes.')

@@ -8,10 +8,14 @@ create table if not exists public.sharednotes_lijsten (
   id uuid primary key,
   eigenaar uuid not null references public.profiles(id) on delete cascade,
   titel text not null check (length(titel) between 1 and 80),
-  thema text not null default 'supermarkt' check (thema in ('supermarkt', 'scrumboard')),
+  thema text not null default 'supermarkt' check (thema in ('supermarkt', 'scrumboard', 'bouwmarkt')),
   versie bigint not null default 0,
   bijgewerkt timestamptz not null default now()
 );
+-- Ook bestaande SharedNotes-installaties kunnen Bouwmarkt veilig als thema opslaan.
+alter table public.sharednotes_lijsten drop constraint if exists sharednotes_lijsten_thema_check;
+alter table public.sharednotes_lijsten add constraint sharednotes_lijsten_thema_check
+  check (thema in ('supermarkt', 'scrumboard', 'bouwmarkt'));
 create table if not exists public.sharednotes_deelnemers (
   lijst uuid not null references public.sharednotes_lijsten(id) on delete cascade,
   gebruiker uuid not null references public.profiles(id) on delete cascade,
@@ -43,12 +47,27 @@ create table if not exists public.sharednotes_aanvragen (
   tijd timestamptz not null default now()
 );
 create index if not exists sharednotes_tempo on public.sharednotes_aanvragen(gebruiker, tijd);
+-- Een deelnemer kan niet zelf verwijderen. Hij vraagt de beheerder om toestemming.
+create table if not exists public.sharednotes_verzoeken (
+  id uuid primary key,
+  lijst uuid not null references public.sharednotes_lijsten(id) on delete cascade,
+  regel uuid not null references public.sharednotes_regels(id) on delete cascade,
+  gebruiker uuid not null references public.profiles(id) on delete cascade,
+  status text not null default 'open' check (status in ('open', 'ja', 'nee')),
+  behandeld_door uuid references public.profiles(id) on delete set null,
+  behandeld_op timestamptz,
+  tijd timestamptz not null default now(),
+  unique (regel, gebruiker)
+);
+create index if not exists sharednotes_verzoek_open on public.sharednotes_verzoeken(lijst, status);
 alter table public.sharednotes_lijsten enable row level security;
 alter table public.sharednotes_deelnemers enable row level security;
 alter table public.sharednotes_regels enable row level security;
 alter table public.sharednotes_aanvragen enable row level security;
+alter table public.sharednotes_verzoeken enable row level security;
 revoke all on public.sharednotes_lijsten, public.sharednotes_deelnemers,
-  public.sharednotes_regels, public.sharednotes_aanvragen from public, anon, authenticated;
+  public.sharednotes_regels, public.sharednotes_aanvragen, public.sharednotes_verzoeken
+  from public, anon, authenticated;
 
 create or replace function public.sharednotes_toegang(p_lijst uuid, p_gebruiker uuid)
 returns boolean language sql stable security definer set search_path = pg_catalog, pg_temp as $$
@@ -76,7 +95,12 @@ returns jsonb language sql stable security definer set search_path = pg_catalog,
       'verwijderd_door', r.verwijderd_door, 'verwijderd_naam',
         (select p.username from public.profiles p where p.id = r.verwijderd_door)) order by r.positie, r.id)
       from public.sharednotes_regels r where r.lijst = l.id
-        and (r.verwijderd_op is null or l.eigenaar = auth.uid())), '[]'::jsonb))
+        and (r.verwijderd_op is null or l.eigenaar = auth.uid())), '[]'::jsonb),
+    'verzoeken', coalesce((select jsonb_agg(jsonb_build_object('id', v.id, 'regel', v.regel,
+      'gebruiker', v.gebruiker, 'naam', (select p.username from public.profiles p where p.id = v.gebruiker),
+      'status', v.status, 'tijd', v.tijd) order by v.tijd desc)
+      from public.sharednotes_verzoeken v where v.lijst = l.id
+        and (v.gebruiker = auth.uid() or l.eigenaar = auth.uid())), '[]'::jsonb))
   from public.sharednotes_lijsten l where l.id = p_lijst;
 $$;
 revoke all on function public.sharednotes_snapshot(uuid) from public, anon, authenticated;
@@ -113,7 +137,7 @@ begin
   if (select count(*) from public.sharednotes_lijsten where eigenaar = auth.uid()) >= 30 then
     raise exception 'List limit reached' using errcode = '54000'; end if;
   if p_id is null or p_titel is null or length(btrim(p_titel)) not between 1 and 80
-     or p_thema is null or p_thema not in ('supermarkt', 'scrumboard') then
+     or p_thema is null or p_thema not in ('supermarkt', 'scrumboard', 'bouwmarkt') then
     raise exception 'Invalid list' using errcode = '22023'; end if;
   insert into public.sharednotes_lijsten(id, eigenaar, titel, thema) values (p_id, auth.uid(), btrim(p_titel), p_thema);
   return public.sharednotes_snapshot(p_id);
@@ -180,6 +204,25 @@ begin
     insert into public.sharednotes_regels(id, lijst, tekst, positie, afvinkbaar)
       select (p_actie->>'id')::uuid, p_lijst, btrim(p_actie->>'tekst'), coalesce(max(positie), 0) + 1,
         coalesce((p_actie->>'afvinkbaar')::boolean, true) from public.sharednotes_regels where lijst = p_lijst;
+  elsif soort = 'verzoeken' then
+    -- Een deelnemer mag niet zelf verwijderen en vraagt het de beheerder.
+    if l.eigenaar = auth.uid() then raise exception 'Owner does not request' using errcode = '22023'; end if;
+    if p_actie->>'regel' is null or p_actie->>'verzoek' is null then
+      raise exception 'Invalid request' using errcode = '22023'; end if;
+    select * into r from public.sharednotes_regels where lijst = p_lijst and id = (p_actie->>'regel')::uuid;
+    if not found or r.verwijderd_op is not null then raise exception 'Item missing' using errcode = '40001'; end if;
+    insert into public.sharednotes_verzoeken(id, lijst, regel, gebruiker)
+      values ((p_actie->>'verzoek')::uuid, p_lijst, r.id, auth.uid())
+      on conflict (regel, gebruiker) do nothing;
+  elsif soort = 'beslissen' then
+    if l.eigenaar <> auth.uid() then raise exception 'Owner only' using errcode = '42501'; end if;
+    waarde := (p_actie->>'waarde')::boolean;
+    if waarde is null or p_actie->>'verzoek' is null then
+      raise exception 'Invalid decision' using errcode = '22023'; end if;
+    update public.sharednotes_verzoeken set status = case when waarde then 'ja' else 'nee' end,
+      behandeld_door = auth.uid(), behandeld_op = clock_timestamp()
+      where id = (p_actie->>'verzoek')::uuid and lijst = p_lijst and status = 'open';
+    if not found then raise exception 'Request missing' using errcode = '40001'; end if;
   else
     select * into r from public.sharednotes_regels where lijst = p_lijst and id = (p_actie->>'id')::uuid;
     if not found then raise exception 'Item missing' using errcode = '40001'; end if;
@@ -203,8 +246,13 @@ begin
         if waarde is null then raise exception 'Invalid checkbox' using errcode = '22023'; end if;
         update public.sharednotes_regels set afvinkbaar = waarde, klaar = case when waarde then klaar else false end where id = r.id;
       when 'verwijderen' then
+        if l.eigenaar <> auth.uid() and not exists (
+          select 1 from public.sharednotes_verzoeken
+          where regel = r.id and gebruiker = auth.uid() and status = 'ja') then
+          raise exception 'Owner only' using errcode = '42501'; end if;
         update public.sharednotes_regels set verwijderd_op = clock_timestamp(), verwijderd_door = auth.uid(),
           beheerder_verborgen = (auth.uid() = l.eigenaar) where id = r.id;
+        delete from public.sharednotes_verzoeken where regel = r.id;
       when 'verbergen' then
         if l.eigenaar <> auth.uid() then raise exception 'Owner only' using errcode = '42501'; end if;
         waarde := (p_actie->>'waarde')::boolean;
@@ -216,6 +264,7 @@ begin
         if (select count(*) from public.sharednotes_regels where lijst = p_lijst and verwijderd_op is null) >= 200 then
           raise exception 'Item limit reached' using errcode = '54000'; end if;
         update public.sharednotes_regels set verwijderd_op = null, verwijderd_door = null, beheerder_verborgen = false where id = r.id;
+        delete from public.sharednotes_verzoeken where regel = r.id;
       when 'verplaatsen' then
         if p_actie->>'richting' not in ('omhoog', 'omlaag') or p_actie->>'richting' is null then
           raise exception 'Invalid direction' using errcode = '22023'; end if;

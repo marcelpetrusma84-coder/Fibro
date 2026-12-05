@@ -126,8 +126,9 @@ function stijl() {
 // v6 (5 dec 2026): de spelwereld in tegels en plaatjes (Marcels tegelset, assets/geomon/wereld/): gras, bos, water en
 // stoeptegels als naadloze structuur (vast op de wereld, dus ze schuiven mee als je loopt), echte daken op de gebouwen en
 // bomen van bovenaf. Zolang de plaatjes er nog niet zijn (of als ze niet laden) tekent de radar zoals eerst.
-const TEGEL = { gras: 'gras', bos: 'bos', water: 'water', stad: 'tegels' }
-const TEGEL_M = { gras: 24, bos: 24, water: 30, tegels: 14 }      // zoveel meter is één tegel van 256 px
+const TEGEL = { gras: 'gras', bos: 'bos', water: 'water', tuin: 'tuin', plein: 'klinkers' }
+// (stad = tuin in een woonwijk (gras met maaibanen), plein in een druk centrum (klinkers): zie dichtheid in tekenWereld)
+const TEGEL_M = { gras: 24, bos: 24, water: 30, tuin: 20, klinkers: 6 }      // zoveel meter is één tegel van 256 px
 const SPRITE = ['boom1', 'boom2']
 const tegels = {}
 let tegelsBezig = null
@@ -235,8 +236,20 @@ export function tekenWereld(ctx, n, pos, wereld) {
   if (T) {
     const m = document.createElement('canvas'); m.width = m.height = n
     const mc = m.getContext('2d')
+    // de stad: hoeveel van de grond rond een vakje is gebouw? Veel (een centrum): klinkers; weinig (een woonwijk): tuinen
+    const opp = gebouwen.map(gb => ({ x: naarX(gb.lon), y: naarY(gb.lat), m2: Math.min(gb.b * gb.l, 900) }))
+    for (const v of vakken) {
+      if (v.g === 'platteland') v.t = 'gras'
+      else if (v.g !== 'stad') v.t = v.g
+      else {
+        const x = naarX(v.lon), y = naarY(v.lat), r2 = px(18) ** 2
+        let m2 = 0
+        for (const o of opp) if ((o.x - x) ** 2 + (o.y - y) ** 2 < r2) m2 += o.m2
+        v.t = m2 / (Math.PI * 18 * 18) > 0.42 ? 'plein' : 'tuin'
+      }
+    }
     for (const [g, naam] of Object.entries(TEGEL)) {
-      const deze = vakken.filter(v => v.g === g)
+      const deze = vakken.filter(v => v.t === g)
       if (!deze.length) continue
       const vlekjes = (straal, kleur) => {
         mc.globalCompositeOperation = 'source-over'; mc.clearRect(0, 0, n, n); mc.fillStyle = kleur
@@ -284,6 +297,7 @@ export function tekenWereld(ctx, n, pos, wereld) {
         ctx.beginPath(); ctx.moveTo(x - px(1), y); ctx.lineTo(x, y - px(2.5)); ctx.lineTo(x + px(1), y); ctx.stroke()
         if (h2 > 0.82) { ctx.fillStyle = h1 > 0.5 ? '#fde68a' : '#fbcfe8'; ctx.beginPath(); ctx.arc(x + px(2), y - px(1), Math.max(1, px(0.9)), 0, Math.PI * 2); ctx.fill() }
       } else if (v.g === 'stad') {
+        if (T && v.t === 'tuin' && k < 2 && h1 > 0.62 && vrij(x, y)) { bomen.push([x, y, h1 * 0.35, h2]); continue }   // v6: tuinstruiken
         if (echt || k > 0 || h2 < 0.35 || !vrij(x, y)) continue      // echte gebouwen: dan geen zelfgetekende huisjes
         const b = px(7 + 5 * h1), hgt = px(6 + 4 * h2)
         ctx.fillStyle = '#00000022'; ctx.fillRect(x - b / 2 + px(1.2), y - hgt / 2 + px(1.2), b, hgt)
@@ -303,7 +317,19 @@ export function tekenWereld(ctx, n, pos, wereld) {
     if (v.veilig || v.g === 'onbekend' || v.g === 'water') continue
     l.beginPath(); l.arc(naarX(v.lon), naarY(v.lat), px(STAP * 0.75), 0, Math.PI * 2); l.fill(); gevaar++
   }
-  if (gevaar) { ctx.save(); ctx.globalAlpha = T ? 0.13 : 0.2; ctx.filter = 'blur(' + Math.max(3, px(8)).toFixed(1) + 'px)'; ctx.drawImage(laag, 0, 0); ctx.restore() }
+  if (gevaar && T) {                                  // v6: gevaar als rode schuine strepen (zoals een gevarenzone in een spel)
+    const z = document.createElement('canvas'); z.width = z.height = n
+    const zc = z.getContext('2d')
+    zc.filter = 'blur(' + Math.max(3, px(6)).toFixed(1) + 'px)'; zc.drawImage(laag, 0, 0); zc.filter = 'none'
+    zc.globalCompositeOperation = 'source-in'
+    const st = document.createElement('canvas'); st.width = st.height = 16
+    const sc = st.getContext('2d'); sc.strokeStyle = '#ef4444'; sc.lineWidth = 4
+    sc.beginPath(); sc.moveTo(-4, 20); sc.lineTo(20, -4); sc.moveTo(-4, 4); sc.lineTo(4, -4); sc.moveTo(12, 20); sc.lineTo(20, 12); sc.stroke()
+    const pt = zc.createPattern(st, 'repeat'), sch = Math.max(0.6, px(3) / 16)
+    try { pt.setTransform(new DOMMatrix([sch, 0, 0, sch, 0, 0])) } catch (e) {}
+    zc.fillStyle = pt; zc.fillRect(0, 0, n, n)
+    ctx.save(); ctx.globalAlpha = 0.28; ctx.drawImage(z, 0, 0); ctx.restore()
+  } else if (gevaar) { ctx.save(); ctx.globalAlpha = 0.2; ctx.filter = 'blur(' + Math.max(3, px(8)).toFixed(1) + 'px)'; ctx.drawImage(laag, 0, 0); ctx.restore() }
   // v6: een schilddak: vier dakvlakken (de nok langs de lange kant), elk met pannen en een eigen tint (licht van linksboven)
   const DAKKLEUR = [['#d2693f', '#b8532f'], ['#c4553a', '#a5422c'], ['#b8613a', '#9c4d2c'], ['#7d8590', '#646b75']]
   const P = T ? pannenPatroon() : null

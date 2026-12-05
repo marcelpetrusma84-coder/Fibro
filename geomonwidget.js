@@ -56,15 +56,15 @@
 //   - Testmodus (binnen "lopen"): open Home met ?geomontest=1 (uit: ?geomontest=0); dan staat er een knop 🚶 +100 m.
 // Hij beweegt met een eenvoudige animatie (ademen en wiebelen); met honger, vies of verdrietig beweegt hij trager.
 // Alles staat op dit toestel (geomon.js); persoonlijk, dus alleen op je eigen Home.
-import * as G from './geomon.js?v=15'
+import * as G from './geomon.js?v=16'
 import * as V from './geomongevecht.js?v=10'
-import * as K from './geomonkist.js?v=11'
+import * as K from './geomonkist.js?v=12'
 import { maakLevensbalk, maakSchildbalk } from './levensbalk.js?v=3'
 import { BRON } from './geomongebied.js?v=3'
 import { maakWereld } from './geomonwereld.js?v=4'
 import { maakTeller, startRadar } from './geomonradar.js?v=1'
-import * as SG from './geomonsignalen.js?v=1'
-import { openRadarScherm } from './geomonradarscherm.js?v=7'
+import * as SG from './geomonsignalen.js?v=2'
+import { openRadarScherm } from './geomonradarscherm.js?v=8'
 import { wildeAutomaat, WILD_BINNEN } from './geomonwinkels.js?v=5'
 
 const vul = (s, w) => String(s).replace(/\{(\w+)\}/g, (m, k) => (w && k in w ? w[k] : m))
@@ -424,10 +424,12 @@ export function tekenGeomonWidget(c, { uid = '', T = globalThis.T || vul, storag
       // hooguit 3 automaten, niet vlak naast elkaar (in een stadscentrum telt elk restaurant)
       for (const a of wereld.plekkenBij(laatstePos.lat, laatstePos.lon, 150)) {
         if (automaten.length >= 3 || automaten.some(b => SG.afstandTot(a, b) < 40)) continue
-        automaten.push({ soort: a.soort, lat: a.lat, lon: a.lon, afstand: a.afstand })
+        const au = G.automaatBij(a.soort, a.sleutel)
+        automaten.push({ soort: a.soort, lat: a.lat, lon: a.lon, afstand: a.afstand, sleutel: a.sleutel, automaat: au, naam: UITERLIJK[au]?.naam, icoon: automaatIcoon(au) })
       }
       const wa = wildeAutomaat(laatstePos.lat, laatstePos.lon, (a, b) => wereld.gebied(a, b), 150, (a, b) => wereld.veilig(a, b))
-      if (wa && Number.isFinite(wa.lat) && automaten.length < 4) automaten.push({ soort: 'wild', lat: wa.lat, lon: wa.lon, afstand: wa.afstand })
+      if (wa && Number.isFinite(wa.lat) && automaten.length < 4) automaten.push({ soort: 'wild', lat: wa.lat, lon: wa.lon, afstand: wa.afstand,
+        sleutel: wa.sleutel, automaat: wa.soort, naam: UITERLIJK[wa.soort]?.naam, icoon: automaatIcoon(wa.soort) })
     }
     radarScherm.werkBij({ pos: laatstePos, gebied, gebiedIcoon: GEBIED_ICOON[gebied], signalen: signalen.lijst, automaten, gevolgd, richting: looprichting ?? undefined })
   }
@@ -461,6 +463,9 @@ export function tekenGeomonWidget(c, { uid = '', T = globalThis.T || vul, storag
     else if (x.soort === 'nest') {
       const r = G.stopInTas(st, 'ei'); st = r.st; bewaar(); klank('speciaal'); trilNu([40, 40, 90])
       meld(r.erbij ? '\u{1F95A} ' + tt('Je vond een nest met een geomon-ei! Broed het uit in je tas.') : tt('Je vond een nest, maar je tas zit vol.'))
+    } else if (x.soort === 'kruiden') {             // geneeskrachtige kruiden: in je tas (5 dec 2026)
+      const r = G.stopInTas(st, 'kruiden'); st = r.st; bewaar(); klank(r.erbij ? 'speciaal' : 'nee'); trilNu(r.erbij ? [40, 40, 90] : 60)
+      meld(r.erbij ? '\u{1F33F} ' + tt('Je plukte geneeskrachtige kruiden! Geef ze aan je geomon om zijn levensbalk aan te vullen.') : tt('Hier groeien kruiden, maar je tas zit vol.'))
     } else ontmoeting(x.gebied, { geenKist: true, extraLevel: x.zwak ? 3 : 0 })
   }
   const stopRadar = () => {

@@ -30,6 +30,9 @@
 // bij het scharnier is het gat opgevuld met dezelfde veren, zodat de achtergrond er niet doorheen schijnt.
 // v13 (5 dec 2026, Marcel): de beer heeft Marcels nieuwe beer in vier houdingen (voor, achter, verdedigen, gewond). Hij
 // zweeft niet en flappert niet: hij ademt rustig, net als elke geomon die niet zweeft.
+// v15 (5 dec 2026, Marcel): geneeskrachtige kruiden (ITEMS.kruiden). Op de radar ligt soms een kruidensignaal in het bos,
+// een park of op het platteland (geomonsignalen.js). Loop erheen: de kruiden gaan in je tas. Geef ze aan je geomon: zijn
+// levensbalk gaat 40 omhoog. In geen automaat en geen kist te koop.
 // v14 (5 dec 2026, Marcel): ook de kikker in vier houdingen (Marcels nieuwe kikker). Nu hebben alle drie hun eigen plaatjes.
 // v9 (4 dec 2026, Marcel): de kisten (geomonkist.js). Daarin zitten soms zeldzame spullen (zeldzaam: true, in geen enkele
 // automaat te koop) en heel soms een geomon-ei. Een ei broed je uit in je tas (broedUit): er komt een geomon uit.
@@ -94,6 +97,8 @@ export const ITEMS = {
   honingpot: { soort: 'eten', zeldzaam: true, icoon: '\u{1F36F}', naam: 'Honingpot', naamEn: 'Honey pot', prijs: 0, doet: { buik: 60, blij: 30, leven: 10 } },
   wonderdrank: { soort: 'zorg', zeldzaam: true, icoon: '\u2697\uFE0F', naam: 'Wonderdrank', naamEn: 'Wonder potion', prijs: 0, doet: { leven: 100, buik: 20, blij: 20, schoon: 20 } },
   regenboogzeep: { soort: 'zorg', zeldzaam: true, icoon: '\u{1FAE7}', naam: 'Regenboogzeep', naamEn: 'Rainbow soap', prijs: 0, doet: { schoon: 100, blij: 30 } },
+  // v15: geneeskrachtige kruiden, alleen te plukken bij een kruidensignaal op de radar (bos, park, platteland)
+  kruiden: { soort: 'zorg', geplukt: true, icoon: '\u{1F33F}', plaatje: './assets/geomon/kruiden.webp?v=1', naam: 'Geneeskrachtige kruiden', naamEn: 'Healing herbs', prijs: 0, doet: { leven: 40 } },
   ei: { soort: 'ei', icoon: '\u{1F95A}', naam: 'Geomon-ei', naamEn: 'Geomon egg', prijs: 0, doet: {} },
   // v10: vlees, alleen door een wilde geomon te verslaan
   kippenpoot: { soort: 'eten', vlees: true, icoon: '\u{1F357}', plaatje: './assets/geomon/vlees-kippenpoot.webp?v=1', naam: 'Kippenpoot', naamEn: 'Chicken leg', prijs: 0, doet: { buik: 45, blij: 15, leven: 10 } },

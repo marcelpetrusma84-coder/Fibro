@@ -123,7 +123,7 @@ with sync_playwright() as p:
     check(len(st['geomon']) == 2 and st['geomon'][1]['soort'] == 'haan' and st['actief'] == 'k1', 'C: twee geomon bewaard, de kikker blijft actief')
     check(wacht(pg, "() => document.querySelector('.gmw-pijlen span')?.textContent === '1/2'", 3000), 'C: ◀ 1/2 ▶ in de widget')
     pg.click('.gmw-pijlen button[data-pijl=verder]')
-    check(wacht(pg, "() => document.querySelector('.gmw-mon')?.src.includes('haan.webp')", 3000), 'C: ▶ toont de haan')
+    check(wacht(pg, "() => document.querySelector('.gmw-mon')?.src.includes('haan-voor.webp')", 3000), 'C: ▶ toont de haan')
     check(pg.evaluate("() => __gpsOpen()") == 1, 'C: nog steeds één GPS-kanaal (niet dubbel)')
 
     # ── D ── naar het volgende signaal: mis, mis, mis -> weg; stilstaan geeft niets

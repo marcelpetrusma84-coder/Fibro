@@ -2,6 +2,9 @@
 
 - `haan.webp`, `kikker.webp`, `beer.webp`: de geomon (voorlopig, getekend naar Marcels tekening). Een nieuw plaatje met
   dezelfde naam vervangt het oude; zet dan in `geomon.js` het `?v=` van dat plaatje een hoger.
+- `haan-voor.webp`, `haan-achter.webp`, `haan-verdedig.webp`, `haan-gewond.webp` (4 dec 2026): Marcels kip in vier
+  houdingen (voor en achter bewegen: de vleugels flapperen). `haan.webp` is de voorkant, stilstaand. Gemaakt met
+  `tests/gen/geomon_houdingen.py` uit Marcels plaatje met de vier vakjes. Zie `houdingen` in `geomon.js`.
 - `automaat-*.webp`: de zes automaten (Marcels plaatjes).
 - `kist-<id>.webp` en `kist-<id>-open.webp`: de vier kisten (lootboxen: natuur, roestig, zorg, reis), dicht en open
   (Marcels plaatjes van 4 dec 2026, losgeknipt met een doorzichtige achtergrond). Zie `geomonkist.js`.

@@ -4,8 +4,8 @@
 // vriend) en stuurt terug wat hij kiest ('actie'): een geomon (een willekeurige soort, op jouw level: makkelijk 2 lager,
 // moeilijk 2 hoger) en elke ronde een aanval (computerKeuze uit geomongevecht.js). Ruilen doet de computer niet.
 //   export function bot({ stuur, niveau, isDicht }) -> { ontvang(event, payload), stop() }
-import * as V from './geomongevecht.js?v=9'
-import { SOORTEN } from './geomon.js?v=10'
+import * as V from './geomongevecht.js?v=10'
+import { SOORTEN } from './geomon.js?v=14'
 
 export const NIVEAU_LEVEL = { makkelijk: -2, normaal: 0, moeilijk: 2 }
 

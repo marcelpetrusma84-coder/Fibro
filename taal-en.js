@@ -3290,4 +3290,6 @@ window.FIBRO_EN = {
   // Geomon: de radar draait mee (4 dec 2026)
   "Noord boven": "North up",
   "De wereld draait met je mee": "The world turns with you",
+  // Geomon: verslagen = poef, en een stuk vlees (4 dec 2026)
+  "{naam} is verslagen! Poef!": "{naam} is defeated! Poof!",
 }

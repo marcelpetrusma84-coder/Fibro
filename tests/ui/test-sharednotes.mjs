@@ -2,7 +2,7 @@ import assert from 'node:assert/strict'
 import { readFile } from 'node:fs/promises'
 const bron = await readFile(new URL('../../sharednotes-data.js', import.meta.url), 'utf8')
 const { maakSharedNotesClient, SHAREDNOTES_THEMAS } = await import('data:text/javascript;base64,' + Buffer.from(bron).toString('base64'))
-assert.deepEqual(SHAREDNOTES_THEMAS, ['supermarkt', 'scrumboard'])
+assert.deepEqual(SHAREDNOTES_THEMAS, ['supermarkt', 'scrumboard', 'bouwmarkt'])
 const uid = 'aaaaaaaa-0000-4000-8000-000000000001'
 const lijst = { id: 'bbbbbbbb-0000-4000-8000-000000000001', versie: 7 }
 const calls = []
@@ -55,11 +55,36 @@ const eigenaar = maakSharedNotesClient(maakVoorbeeldBackend(PERSONEN.ik, storage
 const deelnemer = maakSharedNotesClient(maakVoorbeeldBackend(PERSONEN.ankie, storage), PERSONEN.ankie)
 let lijstNu = (await deelnemer.laad()).find(l => l.id === PERSONEN.supermarkt)
 const weg = lijstNu.regels[1]
+// Een deelnemer mag niet zelf verwijderen: eerst toestemming vragen aan de beheerder.
+await assert.rejects(() => deelnemer.wijzig(lijstNu, { soort: 'verwijderen', id: weg.id }), e => e.code === '42501')
+const verzoek = crypto.randomUUID()
+lijstNu = await deelnemer.wijzig(lijstNu, { soort: 'verzoeken', regel: weg.id, verzoek })
+assert.equal(lijstNu.verzoeken.length, 1, 'deelnemer ziet zijn eigen verzoek')
+assert.equal(lijstNu.verzoeken[0].status, 'open')
+const beheerderNu = (await eigenaar.laad()).find(l => l.id === PERSONEN.supermarkt)
+assert.equal(beheerderNu.verzoeken.length, 1, 'beheerder krijgt het verzoek')
+assert.equal(beheerderNu.verzoeken[0].naam, 'Ankie')
+await assert.rejects(() => eigenaar.wijzig(beheerderNu, { soort: 'verzoeken', regel: weg.id, verzoek: crypto.randomUUID() }), e => e.code === '22023')
+// De beheerder geeft toestemming; pas daarna mag de deelnemer verwijderen.
+let beheerderLijst = await eigenaar.wijzig(beheerderNu, { soort: 'beslissen', verzoek, waarde: true })
+assert.equal(beheerderLijst.verzoeken[0].status, 'ja')
+lijstNu = (await deelnemer.laad()).find(l => l.id === PERSONEN.supermarkt)
+assert.equal(lijstNu.verzoeken[0].status, 'ja', 'deelnemer leest permission granted')
 lijstNu = await deelnemer.wijzig(lijstNu, { soort: 'verwijderen', id: weg.id })
 assert.equal(lijstNu.regels.length, 5, 'verwijderde tekst ontbreekt in het antwoord voor de deelnemer')
 assert.equal(JSON.stringify(await deelnemer.laad()).includes(weg.id), false)
 await assert.rejects(() => deelnemer.wijzig(lijstNu, { soort: 'herstellen', id: weg.id }), e => e.code === '42501')
 await assert.rejects(() => deelnemer.wijzig(lijstNu, { soort: 'verbergen', id: weg.id, waarde: true }), e => e.code === '42501')
+// Een geweigerd verzoek laat de regel staan.
+const blijft = lijstNu.regels.find(r => r.id !== weg.id)
+const verzoek2 = crypto.randomUUID()
+lijstNu = await deelnemer.wijzig(lijstNu, { soort: 'verzoeken', regel: blijft.id, verzoek: verzoek2 })
+beheerderLijst = (await eigenaar.laad()).find(l => l.id === PERSONEN.supermarkt)
+beheerderLijst = await eigenaar.wijzig(beheerderLijst, { soort: 'beslissen', verzoek: verzoek2, waarde: false })
+assert.equal(beheerderLijst.verzoeken.find(v => v.id === verzoek2).status, 'nee')
+lijstNu = (await deelnemer.laad()).find(l => l.id === PERSONEN.supermarkt)
+assert.equal(lijstNu.verzoeken.find(v => v.id === verzoek2).status, 'nee', 'deelnemer leest permission denied')
+await assert.rejects(() => deelnemer.wijzig(lijstNu, { soort: 'verwijderen', id: blijft.id }), e => e.code === '42501')
 lijstNu = (await eigenaar.laad()).find(l => l.id === PERSONEN.supermarkt)
 assert.equal(lijstNu.regels.find(r => r.id === weg.id).verwijderd_naam, 'Ankie')
 assert.equal(lijstNu.regels.find(r => r.id === weg.id).beheerder_verborgen, false)

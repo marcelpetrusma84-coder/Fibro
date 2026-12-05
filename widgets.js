@@ -22,9 +22,9 @@
 import { benIkVolwassen } from './leeftijd.js?v=1'
 
 export const WIDGET_LIJST = [
-  { id: 'sharednotes', icoon: '📝', titel: 'SharedNotes', titelEn: 'SharedNotes', w: 4, h: 4, bestand: './sharednotes.js?v=2', teken: 'tekenSharedNotesWidget', persoonlijk: true,
-    uitleg: ['Een genummerd lijstje voor jezelf of samen met vrienden. Zet regels omhoog of omlaag, vink af, streep door en kies Supermarkt of Scrumboard. Alleen de gekozen deelnemers mogen je lijst lezen en bewerken.',
-      'A numbered list for yourself or together with friends. Move items up or down, check them off, cross them out and choose Groceries or Scrum board. Only the participants you choose may read and edit your list.'] },
+  { id: 'sharednotes', icoon: '📝', titel: 'SharedNotes', titelEn: 'SharedNotes', w: 4, h: 4, bestand: './sharednotes.js?v=5', teken: 'tekenSharedNotesWidget', persoonlijk: true,
+    uitleg: ['Een genummerd lijstje voor jezelf of samen met vrienden. Zet regels omhoog of omlaag, vink af, streep door en kies Supermarkt, Scrumboard of Bouwmarkt. Alleen de gekozen deelnemers mogen je lijst lezen en bewerken.',
+      'A numbered list for yourself or together with friends. Move items up or down, check them off, cross them out and choose Groceries, Scrum board or Hardware store. Only the participants you choose may read and edit your list.'] },
   { id: 'scorebord', icoon: '\u{1F3C6}', titel: 'Scorebord', titelEn: 'Scoreboard', w: 4, h: 3, bestand: './scorebordwidget.js?v=52', teken: 'tekenScorebordWidget', persoonlijk: true,
     uitleg: ['Al je spellen op een rij: jouw beste score naast die van je beste vriend. Wie staat er voor? Tik op een spel om meteen te spelen. Alleen je echte vrienden doen mee, en alleen jij ziet deze widget.',
       'All your games in a row: your best score next to your best friend\'s. Who is ahead? Tap a game to play right away. Only your real friends take part, and only you see this widget.'] },

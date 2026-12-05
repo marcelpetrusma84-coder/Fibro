@@ -19,8 +19,15 @@
 // 30 okt 2026: Neo Paddle v2 en de levels van Neo Paddle.
 window.FIBRO_EN = {
 // SharedNotes: samen lijsten maken en beheerderrechten.
+// v196: SharedNotes heeft ook de vaste stijl Bouwmarkt.
   "Supermarkt": "Groceries",
   "Scrumboard": "Scrum board",
+  "Bouwmarkt": "Hardware store",
+  "Kies een vaste stijl": "Choose a fixed style",
+  "Lijntjespapier voor boodschappen en dagelijkse lijstjes.": "Lined paper for groceries and everyday lists.",
+  "Een overzichtelijk bord met Open, Afgerond en Vervallen.": "A clear board with Open, Done and Dropped columns.",
+  "Werkbankblauwdruk, gereedschap en stevige werkplaatskaarten.": "Workshop blueprints, tools and sturdy workbench cards.",
+  "Het thema staat vast na het aanmaken.": "The style is fixed after the list is created.",
   "Thema": "Theme",
   "Nieuwe lijst": "New list",
   "Lijstnaam": "List name",

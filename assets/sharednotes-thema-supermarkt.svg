@@ -1,0 +1,7 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 600 220" role="img" aria-label="Supermarktmand met verse producten">
+  <defs><linearGradient id="bg" x2="0" y2="1"><stop stop-color="#dcebd8"/><stop offset="1" stop-color="#9bbb91"/></linearGradient><linearGradient id="basket" x2="0" y2="1"><stop stop-color="#8d6546"/><stop offset="1" stop-color="#563b2c"/></linearGradient></defs>
+  <path fill="url(#bg)" d="M0 0h600v220H0z"/><path fill="#fff" opacity=".4" d="M0 150h600v70H0z"/><path stroke="#77916e" stroke-width="3" opacity=".45" d="M40 0v220M560 0v220"/>
+  <path d="M210 78h185l-18 112H228z" fill="url(#basket)" stroke="#50382b" stroke-width="7"/><path d="M196 82h212M223 115h166M229 151h150" stroke="#c49a68" stroke-width="8" opacity=".9"/><path d="m246 82 12 108m47-108v108m45-108-9 108" stroke="#d5b484" stroke-width="5" opacity=".8"/>
+  <circle cx="264" cy="66" r="34" fill="#d95745"/><path d="M263 32q8-18 23-19-2 17-17 23" fill="#547b47"/><circle cx="323" cy="54" r="29" fill="#e9b64d"/><path d="M318 29q3-18 20-21-1 16-13 25" fill="#63834d"/><path d="M352 79q-3-41 31-44 32 4 22 47-5 30-28 32-24-3-25-35" fill="#68904c"/><path d="M363 54q17-13 32 0m-34 16q17-13 33 0" fill="none" stroke="#d2dfa7" stroke-width="6"/>
+  <path d="M150 190h300" stroke="#725439" stroke-width="8" stroke-linecap="round"/><path d="M0 204h600" stroke="#fff" stroke-width="3" opacity=".35"/>
+</svg>

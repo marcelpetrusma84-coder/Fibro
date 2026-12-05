@@ -1,4 +1,4 @@
-// geomonradarscherm.js (v5, 5 dec 2026, Marcel) - het radarscherm van Geomon: een kleine spelwereld rond jou.
+// geomonradarscherm.js (v6, 5 dec 2026, Marcel) - het radarscherm van Geomon: een kleine spelwereld rond jou.
 //
 // In gewone woorden: een rond scherm met jou in het midden (noord is boven). De wereld wordt getekend uit de kaarttegels
 // (geomonwereld.js): gras, bos met bomen, water met golfjes, stad met huisjes, en de wegen en paden (drukke wegen met een
@@ -9,6 +9,9 @@
 // v3 (4 dec 2026): de wereld draait met je mee (boven = waar je heen kijkt). Met het kompas van de telefoon (op een iPhone
 // eerst toestemming, gevraagd bij het openen); zonder kompas: de richting waarin je loopt (toestand.richting). De markers
 // blijven rechtop, de N draait mee langs de rand. Knop 🧭: terug naar "noord boven" (bewaard op dit toestel).
+// v6 (5 dec 2026): een echte spelwereld: gras, bos, water (met een stenen kade) en stoeptegels als structuur uit Marcels
+// tegelset, schilddaken met pannen in elke maat, platte daken op grote gebouwen, asfalt met een witte streep, stoepen in
+// de stad, bomen en struiken van bovenaf (laadTegels, tegelsKlaar). Zonder de plaatjes: zoals v5.
 // v5 (5 dec 2026): een marker voor geneeskrachtige kruiden (Marcels groene speld), en je kunt op een automaat tikken: onderin
 // zie je welke automaat het is, bij welke plek, hoe ver en welke kant (zonder Volgen en zonder de koud-warm-balk).
 // v4 (5 dec 2026): de wegen bovenop de gebouwen en beter te zien (wit met een donkere rand). Golfjes niet op een straat of gebouw.
@@ -41,6 +44,8 @@ const PLEK_TEKST = { supermarkt: 'Bij de supermarkt', drogist: 'Bij de drogist',
 const KLEUR = {
   platteland: '#8fc45a', bos: '#4f8f3a', water: '#3f8fd0', stad: '#cbbfa9', onbekend: '#2b2240',
 }
+// v6 (met tegels): een straat is asfalt met een lichte stoeprand en een witte streep (net als in Marcels tegelset)
+const STRAAT_ASFALT = { 2: [10, 7, '#e3ddcf', '#5d636b'] }
 const WEGSTIJL = {                              // [breedte rand m, breedte m, rand, vulling]
   3: [4.4, 2.8, '#7a5a2e', '#e8c17a'],        // pad: zand
   2: [9.5, 7, '#5f5a52', '#fbf8f1'],         // straat: wit met een donkere rand (5 dec 2026: beter te zien)
@@ -118,6 +123,52 @@ function stijl() {
 }
 
 // Een vast "toeval" per plek in de wereld: dezelfde boom staat altijd op dezelfde plek
+// v6 (5 dec 2026): de spelwereld in tegels en plaatjes (Marcels tegelset, assets/geomon/wereld/): gras, bos, water en
+// stoeptegels als naadloze structuur (vast op de wereld, dus ze schuiven mee als je loopt), echte daken op de gebouwen en
+// bomen van bovenaf. Zolang de plaatjes er nog niet zijn (of als ze niet laden) tekent de radar zoals eerst.
+const TEGEL = { gras: 'gras', bos: 'bos', water: 'water', stad: 'tegels' }
+const TEGEL_M = { gras: 24, bos: 24, water: 30, tegels: 14 }      // zoveel meter is één tegel van 256 px
+const SPRITE = ['boom1', 'boom2']
+const tegels = {}
+let tegelsBezig = null
+export const tegelsKlaar = () => [...Object.values(TEGEL), ...SPRITE].every(k => tegels[k]?.complete && tegels[k].naturalWidth > 0)
+export function laadTegels() {
+  if (tegelsBezig) return tegelsBezig
+  if (typeof Image === 'undefined') return Promise.resolve(false)
+  tegelsBezig = Promise.all([...Object.values(TEGEL), ...SPRITE].map(k => new Promise(ok => {
+    const im = new Image(); im.decoding = 'async'
+    im.onload = () => ok(true); im.onerror = () => ok(false)
+    im.src = new URL('./assets/geomon/wereld/' + k + '.webp?v=1', import.meta.url).href
+    tegels[k] = im
+  }))).then(r => r.every(Boolean))
+  return tegelsBezig
+}
+
+// Dakpannen: een klein patroon met rijen pannen (gemaakt in de code, één keer). Rijen liggen langs de dakgoot.
+let pannen = null
+function pannenPatroon() {
+  if (pannen || typeof document === 'undefined') return pannen
+  const maak = staand => {
+    const c = document.createElement('canvas'); c.width = c.height = 32
+    const x = c.getContext('2d')
+    x.fillStyle = '#ffffff'; x.fillRect(0, 0, 32, 32)
+    x.fillStyle = 'rgba(0,0,0,.22)'
+    for (let r = 0; r < 4; r++) {                     // 4 rijen pannen, verspringend
+      const y = r * 8
+      x.fillRect(0, y + 6, 32, 2)                     // schaduw onder de rij
+      for (let k = 0; k < 4; k++) x.fillRect((k * 8 + (r % 2) * 4) % 32, y, 1.2, 6)
+    }
+    x.fillStyle = 'rgba(255,255,255,.35)'
+    for (let r = 0; r < 4; r++) x.fillRect(0, r * 8, 32, 1)
+    if (!staand) return c
+    const d = document.createElement('canvas'); d.width = d.height = 32
+    const y = d.getContext('2d'); y.translate(16, 16); y.rotate(Math.PI / 2); y.drawImage(c, -16, -16)
+    return d
+  }
+  pannen = { liggend: maak(false), staand: maak(true) }
+  return pannen
+}
+
 const hash = (i, j, k = 0) => { const x = Math.sin(i * 127.1 + j * 311.7 + k * 74.7) * 43758.5453; return x - Math.floor(x) }
 
 // De wereld tekenen op een canvas (vierkant, n x n pixels), met pos in het midden en noord boven.
@@ -173,12 +224,41 @@ export function tekenWereld(ctx, n, pos, wereld) {
     v2.beginPath(); v2.arc(naarX(lon), naarY(lat), px(STAP * 0.85), 0, Math.PI * 2); v2.fill()
   }
   ctx.save(); ctx.filter = 'blur(' + Math.max(2, px(7)).toFixed(1) + 'px)'; ctx.drawImage(vlek, 0, 0); ctx.restore()
+  // v6: daaroverheen de tegels, per gebied (een zachte rand tussen de gebieden), vast op de wereld
+  const T = tegelsKlaar()
+  const patroon = (naam, c = ctx) => {
+    const pt = c.createPattern(tegels[naam], 'repeat'), tp = px(TEGEL_M[naam]), sch = tp / 256
+    const ox = ((n / 2 - pos.lon * mLon / mpp) % tp + tp) % tp, oy = ((n / 2 + pos.lat * mLat / mpp) % tp + tp) % tp
+    try { pt.setTransform(new DOMMatrix([sch, 0, 0, sch, ox, oy])) } catch (e) {}
+    return pt
+  }
+  if (T) {
+    const m = document.createElement('canvas'); m.width = m.height = n
+    const mc = m.getContext('2d')
+    for (const [g, naam] of Object.entries(TEGEL)) {
+      const deze = vakken.filter(v => v.g === g)
+      if (!deze.length) continue
+      const vlekjes = (straal, kleur) => {
+        mc.globalCompositeOperation = 'source-over'; mc.clearRect(0, 0, n, n); mc.fillStyle = kleur
+        mc.filter = 'blur(' + Math.max(1.5, px(g === 'water' ? 2.5 : 5)).toFixed(1) + 'px)'
+        for (const v of deze) { mc.beginPath(); mc.arc(naarX(v.lon), naarY(v.lat), px(straal), 0, Math.PI * 2); mc.fill() }
+      }
+      if (g === 'water') {                              // een stenen kade rond het water
+        vlekjes(STAP * 0.85 + 2.2, '#b9b2a6'); mc.filter = 'none'; ctx.drawImage(m, 0, 0)
+        vlekjes(STAP * 0.85 + 0.9, '#8c857a'); mc.filter = 'none'; ctx.drawImage(m, 0, 0)
+      }
+      vlekjes(STAP * 0.85, '#000')
+      mc.filter = 'none'; mc.globalCompositeOperation = 'source-in'
+      mc.fillStyle = patroon(naam, mc); mc.fillRect(0, 0, n, n)
+      ctx.drawImage(m, 0, 0)
+    }
+  }
   // 1b. de parken: een grasveld met een randje
   const parkVlakken = parken.map(w => { const v = []; for (let k = 0; k < w.punten.length; k += 2) v.push([naarX(w.punten[k + 1]), naarY(w.punten[k])]); return v })
   for (const v of parkVlakken) {
     ctx.beginPath(); v.forEach(([x, y], k) => (k ? ctx.lineTo(x, y) : ctx.moveTo(x, y))); ctx.closePath()
-    ctx.fillStyle = '#a3d672'; ctx.fill()
-    ctx.strokeStyle = '#6aa646'; ctx.lineWidth = Math.max(1, px(1.6)); ctx.stroke()
+    ctx.fillStyle = T ? patroon('gras') : '#a3d672'; ctx.fill()
+    ctx.strokeStyle = T ? '#3f7a32' : '#6aa646'; ctx.lineWidth = Math.max(1, px(T ? 2.2 : 1.6)); ctx.stroke()   // v6: een heg
   }
   const inPark = (x, y) => parkVlakken.some(v => {
     let binnen = false
@@ -194,10 +274,12 @@ export function tekenWereld(ctx, n, pos, wereld) {
       const h1 = hash(v.i, v.j, k), h2 = hash(v.j, v.i, k + 9)
       const x = naarX(v.lon + (h1 - 0.5) * STAP / mLon), y = naarY(v.lat + (h2 - 0.5) * STAP / mLat)
       if (v.g === 'water') {
-        if (k > 1 || !vrij(x, y)) continue
+        if (T || k > 1 || !vrij(x, y)) continue               // v6: het water heeft al golfjes
         ctx.strokeStyle = '#cfe9ff88'; ctx.lineWidth = Math.max(1, px(0.8))
         ctx.beginPath(); ctx.ellipse(x, y, px(3 + 3 * h1), px(1.2 + h2), 0, 0, Math.PI * 2); ctx.stroke()
       } else if (v.g === 'platteland') {
+        if (T && k === 1 && h1 > 0.9 && vrij(x, y)) { bomen.push([x, y, h1 * 0.4, h2]); continue }   // v6: hier en daar een struik
+        if (T && h2 <= 0.82) continue                        // v6: het gras zit in de tegel, alleen nog de bloemetjes
         ctx.strokeStyle = h1 > 0.5 ? '#6fa944' : '#a6d46d'; ctx.lineWidth = Math.max(1, px(0.7))
         ctx.beginPath(); ctx.moveTo(x - px(1), y); ctx.lineTo(x, y - px(2.5)); ctx.lineTo(x + px(1), y); ctx.stroke()
         if (h2 > 0.82) { ctx.fillStyle = h1 > 0.5 ? '#fde68a' : '#fbcfe8'; ctx.beginPath(); ctx.arc(x + px(2), y - px(1), Math.max(1, px(0.9)), 0, Math.PI * 2); ctx.fill() }
@@ -221,18 +303,59 @@ export function tekenWereld(ctx, n, pos, wereld) {
     if (v.veilig || v.g === 'onbekend' || v.g === 'water') continue
     l.beginPath(); l.arc(naarX(v.lon), naarY(v.lat), px(STAP * 0.75), 0, Math.PI * 2); l.fill(); gevaar++
   }
-  if (gevaar) { ctx.save(); ctx.globalAlpha = 0.2; ctx.filter = 'blur(' + Math.max(3, px(8)).toFixed(1) + 'px)'; ctx.drawImage(laag, 0, 0); ctx.restore() }
+  if (gevaar) { ctx.save(); ctx.globalAlpha = T ? 0.13 : 0.2; ctx.filter = 'blur(' + Math.max(3, px(8)).toFixed(1) + 'px)'; ctx.drawImage(laag, 0, 0); ctx.restore() }
+  // v6: een schilddak: vier dakvlakken (de nok langs de lange kant), elk met pannen en een eigen tint (licht van linksboven)
+  const DAKKLEUR = [['#d2693f', '#b8532f'], ['#c4553a', '#a5422c'], ['#b8613a', '#9c4d2c'], ['#7d8590', '#646b75']]
+  const P = T ? pannenPatroon() : null
+  function tekenDak(g, hh) {
+    const a = px(g.b) / 2, c = px(g.l) / 2, nk = Math.max(0, a - c)       // nok van -nk tot +nk
+    const [kl] = [DAKKLEUR[Math.floor(hh * 3.999) % (hh > 0.9 ? 4 : 3)]]
+    const tint = (vlak, licht) => {
+      ctx.fillStyle = kl[0]; ctx.fill(vlak)
+      if (P) { ctx.save(); ctx.clip(vlak); ctx.globalCompositeOperation = 'multiply'; ctx.fillStyle = ctx.createPattern(vlak.staand ? P.staand : P.liggend, 'repeat')
+        const sch = Math.max(0.35, px(0.9) / 8); try { ctx.fillStyle.setTransform(new DOMMatrix([sch, 0, 0, sch, 0, 0])) } catch (e) {}
+        ctx.fill(vlak); ctx.restore() }
+      ctx.fillStyle = licht > 0 ? 'rgba(255,240,220,' + (0.16 * licht) + ')' : 'rgba(40,10,0,' + (-0.22 * licht) + ')'; ctx.fill(vlak)
+    }
+    const v = (...pt) => { const q = new Path2D(); pt.forEach(([x, y], k) => (k ? q.lineTo(x, y) : q.moveTo(x, y))); q.closePath(); return q }
+    ctx.save(); ctx.translate(naarX(g.lon), naarY(g.lat)); ctx.rotate(-g.hoek * Math.PI / 180)
+    // het licht komt van linksboven op het scherm: welk vlak kijkt die kant op?
+    const r = g.hoek * Math.PI / 180, licht = (nx, ny) => { const sx = nx * Math.cos(r) + ny * Math.sin(r), sy = -nx * Math.sin(r) + ny * Math.cos(r); return -(sx * 0.6 + sy * 0.8) }
+    const boven = v([-a, -c], [a, -c], [nk, 0], [-nk, 0]), onder = v([-a, c], [a, c], [nk, 0], [-nk, 0])
+    const links = v([-a, -c], [-a, c], [-nk, 0]), rechts = v([a, -c], [a, c], [nk, 0])
+    links.staand = rechts.staand = true
+    tint(boven, licht(0, -1)); tint(onder, licht(0, 1)); tint(links, licht(-1, 0)); tint(rechts, licht(1, 0))
+    ctx.strokeStyle = 'rgba(60,20,5,.35)'; ctx.lineWidth = Math.max(0.6, px(0.25))
+    for (const q of [boven, onder, links, rechts]) ctx.stroke(q)                         // de graten
+    ctx.strokeStyle = 'rgba(255,230,200,.55)'; ctx.lineWidth = Math.max(0.8, px(0.45))
+    ctx.beginPath(); ctx.moveTo(-nk, 0); ctx.lineTo(nk, 0); ctx.stroke()                // de nok
+    ctx.strokeStyle = '#ead2b0'; ctx.lineWidth = Math.max(0.8, px(0.5)); ctx.strokeRect(-a, -c, 2 * a, 2 * c)   // dakrand
+    ctx.restore()
+  }
   // 4b. de gebouwen: een schaduw, een dak en een nok
   for (const g of gebouwen) {
     const h = hoeken(g), hh = hash(Math.round(g.lat * 1e5), Math.round(g.lon * 1e5))
     const dak = hh > 0.66 ? '#b4533a' : hh > 0.33 ? '#8a7f74' : '#c46a4a'
     const vorm = (dx = 0, dy = 0) => { ctx.beginPath(); h.forEach(([x, y], k) => (k ? ctx.lineTo(x + dx, y + dy) : ctx.moveTo(x + dx, y + dy))); ctx.closePath() }
+    if (g.b * g.l > GROOT_GEBOUW && T) {                    // v6: een plat dak (grijs, met een rand en wat kastjes)
+      vorm(px(2), px(2)); ctx.fillStyle = '#00000038'; ctx.fill()
+      vorm(); ctx.fillStyle = '#9aa0a8e6'; ctx.fill(); ctx.strokeStyle = '#d7dbe0'; ctx.lineWidth = Math.max(1, px(1.2)); ctx.stroke()
+      ctx.save(); ctx.translate(naarX(g.lon), naarY(g.lat)); ctx.rotate(-g.hoek * Math.PI / 180)
+      for (let k = 0; k < 3; k++) {                         // kastjes op het dak (vaste plek per gebouw)
+        const kx = (hash(k, hh * 1000) - 0.5) * px(g.b) * 0.6, ky = (hash(hh * 1000, k) - 0.5) * px(g.l) * 0.6, km = px(3 + 2 * hash(k, k, hh))
+        ctx.fillStyle = '#0000002e'; ctx.fillRect(kx - km / 2 + px(0.8), ky - km / 2 + px(0.8), km, km)
+        ctx.fillStyle = '#c9cdd3'; ctx.fillRect(kx - km / 2, ky - km / 2, km, km)
+      }
+      ctx.restore()
+      continue
+    }
     if (g.b * g.l > GROOT_GEBOUW) {                         // een groot gebouw met een rare vorm (station, winkelcentrum):
       vorm(); ctx.fillStyle = '#8f949b70'; ctx.fill()        // doorzichtig grijs, zodat je de straten erdoor nog ziet
       ctx.strokeStyle = '#00000030'; ctx.lineWidth = Math.max(0.8, px(0.4)); ctx.stroke()
       continue
     }
-    vorm(px(1.4), px(1.4)); ctx.fillStyle = '#00000030'; ctx.fill()
+    vorm(px(T ? 2.2 : 1.4), px(T ? 2.2 : 1.4)); ctx.fillStyle = T ? '#00000040' : '#00000030'; ctx.fill()
+    if (T) { tekenDak(g, hh); continue }                   // v6: een schilddak met pannen, in elke maat
     vorm(); ctx.fillStyle = dak; ctx.fill(); ctx.strokeStyle = '#00000040'; ctx.lineWidth = Math.max(0.8, px(0.4)); ctx.stroke()
     const [a, b, c, d] = h                                  // de nok: midden van de korte zijden
     ctx.strokeStyle = '#ffffff40'; ctx.lineWidth = Math.max(0.8, px(0.6))
@@ -242,16 +365,27 @@ export function tekenWereld(ctx, n, pos, wereld) {
   // kan dus net over de straat vallen; zo blijft de straat altijd te zien. Rand eerst, dan de vulling; drukke wegen bovenop.
   ctx.lineCap = 'round'; ctx.lineJoin = 'round'
   for (const soort of [3, 2, 4, 1]) {
-    const [br, bv, rand, vul] = WEGSTIJL[soort]
-    const deze = lijnen.filter(w => w.soort === soort)
+    let [br, bv, rand, vul] = T && STRAAT_ASFALT[soort] ? STRAAT_ASFALT[soort] : WEGSTIJL[soort]
+    let deze = lijnen.filter(w => w.soort === soort)
+    if (T && soort === 3) {                            // v6: een pad in de stad is een stoep van tegels, buiten een zandpad
+      const inStad = w => { const k = Math.floor(w.punten.length / 4) * 2; return !['bos', 'platteland'].includes(wereld.gebied(w.punten[k], w.punten[k + 1])) }
+      const stoep = deze.filter(inStad)
+      if (stoep.length) {
+        ctx.strokeStyle = '#9a9387'; ctx.lineWidth = Math.max(2, px(4)); ctx.setLineDash([])
+        for (const w of stoep) { pad(ctx, w.punten); ctx.stroke() }
+        ctx.strokeStyle = '#dcd6ca'; ctx.lineWidth = Math.max(1.5, px(2.8))
+        for (const w of stoep) { pad(ctx, w.punten); ctx.stroke() }
+      }
+      deze = deze.filter(w => !inStad(w))
+    }
     if (!deze.length) continue
     ctx.strokeStyle = rand; ctx.lineWidth = Math.max(2, px(br)); ctx.setLineDash([])
     for (const w of deze) { pad(ctx, w.punten); ctx.stroke() }
     ctx.strokeStyle = vul; ctx.lineWidth = Math.max(1.5, px(bv))
     for (const w of deze) { pad(ctx, w.punten); ctx.stroke() }
-    if (soort === 1 || soort === 4) {                 // middenstreep of bielzen
-      ctx.strokeStyle = soort === 1 ? '#f8fafc' : '#4b463f'; ctx.lineWidth = Math.max(1, px(soort === 1 ? 0.8 : 2.4))
-      ctx.setLineDash(soort === 1 ? [px(5), px(5)] : [px(0.6), px(1.8)])
+    if (soort === 1 || soort === 4 || (soort === 2 && T)) {   // middenstreep of bielzen (v6: ook een streep op de straat)
+      ctx.strokeStyle = soort === 4 ? '#4b463f' : '#f8fafc'; ctx.lineWidth = Math.max(1, px(soort === 4 ? 2.4 : soort === 2 ? 0.5 : 0.8))
+      ctx.setLineDash(soort === 4 ? [px(0.6), px(1.8)] : soort === 2 ? [px(3), px(3)] : [px(5), px(5)])
       for (const w of deze) { pad(ctx, w.punten); ctx.stroke() }
       ctx.setLineDash([])
     }
@@ -260,6 +394,7 @@ export function tekenWereld(ctx, n, pos, wereld) {
   for (const [x, y, h1, h2] of bomen.sort((a, b) => a[1] - b[1])) {
     const rr = px(3.2 + 2.2 * h1)
     ctx.fillStyle = '#00000033'; ctx.beginPath(); ctx.ellipse(x + rr * 0.3, y + rr * 0.8, rr, rr * 0.45, 0, 0, Math.PI * 2); ctx.fill()
+    if (T) { const d = rr * 2.5; ctx.drawImage(tegels[h2 > 0.5 ? 'boom1' : 'boom2'], x - d / 2, y - d / 2, d, d); continue }   // v6
     ctx.fillStyle = h2 > 0.5 ? '#2f6b2a' : '#3d7d2f'; ctx.beginPath(); ctx.arc(x, y, rr, 0, Math.PI * 2); ctx.fill()
     ctx.fillStyle = h2 > 0.5 ? '#4f9a3c' : '#5fae45'; ctx.beginPath(); ctx.arc(x - rr * 0.3, y - rr * 0.3, rr * 0.55, 0, Math.PI * 2); ctx.fill()
   }
@@ -267,7 +402,7 @@ export function tekenWereld(ctx, n, pos, wereld) {
   ctx.setLineDash([px(4), px(4)]); ctx.strokeStyle = '#e0f2fecc'; ctx.lineWidth = Math.max(1, n / 300)
   for (const m of [50, 100]) { ctx.beginPath(); ctx.arc(n / 2, n / 2, px(m), 0, Math.PI * 2); ctx.stroke() }
   ctx.setLineDash([])
-  return { naarX, naarY, mpp, aantalWegen: lijnen.length, aantalParken: parken.length, aantalGebouwen: gebouwen.length, echteGebouwen: echt }
+  return { naarX, naarY, mpp, aantalWegen: lijnen.length, aantalParken: parken.length, aantalGebouwen: gebouwen.length, echteGebouwen: echt, tegels: T }
 }
 
 export function openRadarScherm({ tt = s => s, wereld, opSluit = () => {}, opVolgen = () => {}, gebiedTekst = g => g, bron = '' } = {}) {
@@ -478,6 +613,13 @@ export function openRadarScherm({ tt = s => s, wereld, opSluit = () => {}, opVol
     zetDraai()
   }
 
+  // v6: de tegels laden; zodra ze er zijn, de wereld opnieuw tekenen (en de legenda: wegen = asfalt)
+  laadTegels().then(ok => {
+    if (!ok || !laag.isConnected) return
+    const w = [...legenda.querySelectorAll('span')].find(x => x.textContent === tt('wegen'))?.querySelector('i')
+    if (w) w.style.background = STRAAT_ASFALT[2][3]
+    wereldOp = null; werkBij({})
+  })
   return { el: laag, werkBij, sluit, kies: id => { gekozen = id; werkBij({}) } }
 }
 

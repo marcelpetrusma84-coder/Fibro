@@ -142,3 +142,4 @@ proef397 | 15 | Geomon: de wegen op de radar zijn goed te zien, ook als een gebo
 proef398 | 10 | Geomon: Marcels beer en kikker in vier houdingen (voor, achter, verdedigen, gewond) (proef398)
 proef399 | 12 | SharedNotes: genummerde regels, volledige tekst, verplaatsen, afvinken, doorstrepen, verwijderen, twee thema's en expliciet delen met vrienden (proef399)
 proef400 | 15 | Geomon: geneeskrachtige kruiden (in je tas, levensbalk +40) en een automaat kiezen op de radar (proef400)
+proef401 | 10 | Geomon: de radar als spelwereld: tegels, daken met pannen, asfalt (proef401)

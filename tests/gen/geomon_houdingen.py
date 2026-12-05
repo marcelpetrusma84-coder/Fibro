@@ -114,7 +114,12 @@ def snij(src, boxes, map_, ontwit=False):
             # pupillen: flinke, ronde zwarte vlekken (een donker plooitje in de huid telt niet)
             zw=nd.binary_opening(mx<45,iterations=3)
             labz,nz=nd.label(zw)
-            donker=np.isin(labz,[i+1 for i,s_ in enumerate(nd.sum(zw,labz,range(1,nz+1))) if s_>=80]) if nz else zw
+            pupil=[]
+            for i,sl in enumerate(nd.find_objects(labz) if nz else []):
+                if sl is None: continue
+                n_=(labz[sl]==i+1).sum(); hh,ww=sl[0].stop-sl[0].start,sl[1].stop-sl[1].start
+                if n_>=80 and 0.6<hh/ww<1.6 and n_/(hh*ww)>0.6: pupil.append(i+1)   # rond en vol (geen mondhoek of plooi)
+            donker=np.isin(labz,pupil)
             weg=[]
             for i_,sl in enumerate(nd.find_objects(labw)):
                 if sl is None: continue

@@ -1,4 +1,4 @@
-// geomonradarscherm.js (v6, 5 dec 2026, Marcel) - het radarscherm van Geomon: een kleine spelwereld rond jou.
+// geomonradarscherm.js (v7, 5 dec 2026, Marcel) - het radarscherm van Geomon: een kleine spelwereld rond jou.
 //
 // In gewone woorden: een rond scherm met jou in het midden (noord is boven). De wereld wordt getekend uit de kaarttegels
 // (geomonwereld.js): gras, bos met bomen, water met golfjes, stad met huisjes, en de wegen en paden (drukke wegen met een
@@ -9,6 +9,9 @@
 // v3 (4 dec 2026): de wereld draait met je mee (boven = waar je heen kijkt). Met het kompas van de telefoon (op een iPhone
 // eerst toestemming, gevraagd bij het openen); zonder kompas: de richting waarin je loopt (toestand.richting). De markers
 // blijven rechtop, de N draait mee langs de rand. Knop 🧭: terug naar "noord boven" (bewaard op dit toestel).
+// v7 (5 dec 2026): karakter (geomonsfeer.js): vogeltjes, eendjes, vlinders en wolkenschaduwen; dag en nacht naar de echte
+// tijd (oranje gloed, 's nachts verlichte ramen en lantaarnpalen); het echte weer (Open-Meteo): zon, bewolkt, mist, regen,
+// sneeuw, onweer. tekenWereld geeft daarvoor plekken (water, groen, lampen, huizen).
 // v6 (5 dec 2026): een echte spelwereld: gras, bos, water (met een stenen kade) en stoeptegels als structuur uit Marcels
 // tegelset, schilddaken met pannen in elke maat, platte daken op grote gebouwen, asfalt met een witte streep, stoepen in
 // de stad, bomen en struiken van bovenaf (laadTegels, tegelsKlaar). Zonder de plaatjes: zoals v5.
@@ -27,6 +30,7 @@
 // Gegevens: © OpenStreetMap-bijdragers (ODbL).
 
 import { afstandTot, richtingTot, windstreek, warmte, hint, MAX, ZWAK_MAX } from './geomonsignalen.js?v=2'
+import { maakSfeer, haalWeer, WEER_BRON } from './geomonsfeer.js?v=1'
 
 // Een automaat kiezen op de radar: zijn eigen id (de signalen hebben een getal, automaten een tekst)
 const automaatId = a => 'a:' + (a.sleutel || a.soort + ':' + Number(a.lat).toFixed(5) + ',' + Number(a.lon).toFixed(5))
@@ -428,10 +432,44 @@ export function tekenWereld(ctx, n, pos, wereld) {
   ctx.setLineDash([px(4), px(4)]); ctx.strokeStyle = '#e0f2fecc'; ctx.lineWidth = Math.max(1, n / 300)
   for (const m of [50, 100]) { ctx.beginPath(); ctx.arc(n / 2, n / 2, px(m), 0, Math.PI * 2); ctx.stroke() }
   ctx.setLineDash([])
-  return { naarX, naarY, mpp, aantalWegen: lijnen.length, aantalParken: parken.length, aantalGebouwen: gebouwen.length, echteGebouwen: echt, tegels: T }
+  // v7: de plekken voor de bewegende laag (geomonsfeer.js): water (eendjes, glinsteringen), groen (vlinders),
+  // lantaarnpalen langs de straten en de huizen (verlichte ramen); in pixels op dit doek
+  const binnen = (x, y) => x > 0 && y > 0 && x < n && y < n
+  const plekken = { water: [], groen: [], lampen: [], huizen: [] }
+  for (const v of vakken) {
+    const x = naarX(v.lon), y = naarY(v.lat)
+    if (!binnen(x, y) || !vrij(x, y)) continue
+    if (v.g === 'water') plekken.water.push([x, y])
+    else if (v.t === 'tuin' || v.g === 'platteland' || inPark(x, y)) plekken.groen.push([x, y])
+  }
+  plekken.groen.sort((a, b) => hash(a[0], a[1]) - hash(b[0], b[1])); plekken.groen.length = Math.min(plekken.groen.length, 40)
+  plekken.water.sort((a, b) => hash(a[1], a[0]) - hash(b[1], b[0]))
+  for (const w of lijnen) {
+    if (w.soort !== 2 && w.soort !== 1) continue
+    const zij = px(WEGSTIJL[w.soort][0] / 2 + 0.6)
+    let rest = 14, kant = 1                                           // elke 28 m een lantaarnpaal, om en om aan een kant
+    for (let k = 0; k + 3 < w.punten.length; k += 2) {
+      const x1 = naarX(w.punten[k + 1]), y1 = naarY(w.punten[k]), x2 = naarX(w.punten[k + 3]), y2 = naarY(w.punten[k + 2])
+      const d = Math.hypot(x2 - x1, y2 - y1); if (!d) continue
+      let a = rest * px(1)
+      while (a < d) {
+        const x = x1 + (x2 - x1) * a / d + (y2 - y1) / d * zij * kant, y = y1 + (y2 - y1) * a / d - (x2 - x1) / d * zij * kant
+        if (binnen(x, y)) plekken.lampen.push([x, y])
+        kant = -kant; a += px(28)
+      }
+      rest = (a - d) / px(1)
+    }
+  }
+  for (const g of gebouwen) {
+    if (g.b * g.l > GROOT_GEBOUW) continue
+    const x = naarX(g.lon), y = naarY(g.lat)
+    if (binnen(x, y)) plekken.huizen.push([x, y, px(g.b), px(g.l), hash(Math.round(g.lat * 1e5), Math.round(g.lon * 1e5), 3)])
+  }
+  return { naarX, naarY, mpp, aantalWegen: lijnen.length, aantalParken: parken.length, aantalGebouwen: gebouwen.length, echteGebouwen: echt, tegels: T, plekken }
 }
 
-export function openRadarScherm({ tt = s => s, wereld, opSluit = () => {}, opVolgen = () => {}, gebiedTekst = g => g, bron = '' } = {}) {
+export function openRadarScherm({ tt = s => s, wereld, opSluit = () => {}, opVolgen = () => {}, gebiedTekst = g => g, bron = '',
+  nu = () => new Date(), weerOphalen = haalWeer } = {}) {
   stijl()
   const el = (tag, k, t) => { const e = document.createElement(tag); if (k) e.className = k; if (t != null) e.textContent = t; return e }
   const laag = el('div', 'gmr'); laag.dataset.geluidAfspelen = '1'; laag.setAttribute('role', 'dialog'); laag.setAttribute('aria-label', tt('Geomon-radar'))
@@ -452,7 +490,13 @@ export function openRadarScherm({ tt = s => s, wereld, opSluit = () => {}, opVol
   const markers = el('div'); markers.style.cssText = 'position:absolute;inset:0'
   const zwaai = el('div', 'gmr-zwaai'), ik = el('div', 'gmr-ik'), noord = el('div', 'gmr-n', 'N')
   const r50 = el('div', 'gmr-ring', '50 m'), r100 = el('div', 'gmr-ring', '100 m')
-  draaiLaag.append(doek, markers, noord)
+  // v7: de bewegende laag (geomonsfeer.js): leven, dag en nacht, weer. Hij draait mee met de wereld.
+  const sfeerDoek = el('canvas', 'gmr-sfeer'); sfeerDoek.setAttribute('aria-hidden', 'true')
+  let beweging = true
+  try { beweging = !window.matchMedia('(prefers-reduced-motion: reduce)').matches } catch (e) {}
+  const sfeer = maakSfeer(sfeerDoek, { nu, beweging })
+  let weerTijd = 0
+  draaiLaag.append(doek, sfeerDoek, markers, noord)
   rond.append(draaiLaag, zwaai, r50, r100, ik)
   const legenda = el('div', 'gmr-legenda')
   for (const [kleur, naam, lijn] of [[KLEUR.bos, 'bos'], [KLEUR.water, 'water'], [KLEUR.stad, 'stad'], [WEGSTIJL[2][3], 'wegen', 1], ['#ef4444', 'gevaar', 1]]) {
@@ -461,7 +505,8 @@ export function openRadarScherm({ tt = s => s, wereld, opSluit = () => {}, opVol
   const paneel = el('div', 'gmr-paneel')
   // Geomon is gemaakt met behulp van OpenStreetMap: altijd zichtbaar, met een link naar de licentie (ODbL)
   const bronEl = el('a', 'gmr-bron', bron); bronEl.href = OSM_LINK; bronEl.target = '_blank'; bronEl.rel = 'noopener'
-  laag.append(kop, status, rond, legenda, paneel, bronEl)
+  const weerBron = el('a', 'gmr-bron', tt(WEER_BRON)); weerBron.href = 'https://open-meteo.com/'; weerBron.target = '_blank'; weerBron.rel = 'noopener'
+  laag.append(kop, status, rond, legenda, paneel, bronEl, weerBron)
   document.body.append(laag)
 
   let toestand = {}, gekozen = null, wereldOp = null, n = 0
@@ -521,7 +566,7 @@ export function openRadarScherm({ tt = s => s, wereld, opSluit = () => {}, opVol
   }
   zetDraai()
 
-  const sluit = () => { kompasUit(); laag.remove(); opSluit() }
+  const sluit = () => { kompasUit(); sfeer.stop(); laag.remove(); opSluit() }
   dicht.onclick = sluit
 
   function maat() {
@@ -627,6 +672,11 @@ export function openRadarScherm({ tt = s => s, wereld, opSluit = () => {}, opVol
       const ctx = doek.getContext('2d')
       proj = tekenWereld(ctx, n, t.pos, wereld)
       wereldOp = t.pos
+      sfeer.zet({ n, plekken: proj.plekken, pos: t.pos })
+      if (Date.now() - weerTijd > 30 * 60e3) {                    // het weer: hooguit eens per half uur (en bewaard op dit toestel)
+        weerTijd = Date.now()
+        Promise.resolve(weerOphalen(t.pos.lat, t.pos.lon)).then(w => { if (w && laag.isConnected) sfeer.zet({ weer: w }) }).catch(() => {})
+      }
       const breed = rond.getBoundingClientRect().width || 300
       r50.style.left = r100.style.left = '50%'
       r50.style.top = (breed / 2 - 50 / BEREIK * breed / 2) + 'px'; r100.style.top = (breed / 2 - 100 / BEREIK * breed / 2) + 'px'
@@ -646,7 +696,7 @@ export function openRadarScherm({ tt = s => s, wereld, opSluit = () => {}, opVol
     if (w) w.style.background = STRAAT_ASFALT[2][3]
     wereldOp = null; werkBij({})
   })
-  return { el: laag, werkBij, sluit, kies: id => { gekozen = id; werkBij({}) } }
+  return { el: laag, werkBij, sluit, kies: id => { gekozen = id; werkBij({}) }, sfeer }
 }
 
 export { ZWAK_MAX }

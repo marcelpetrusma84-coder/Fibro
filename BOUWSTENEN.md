@@ -149,6 +149,7 @@ Grotere uitleg staat in [BLAUWDRUK-BEURTSPEL.md](BLAUWDRUK-BEURTSPEL.md), [BLAUW
 
 | Bouwsteen | Wat het doet |
 |---|---|
+| `sharednotes.js`, `sharednotes-data.js` + `sql/sharednotes.sql` | **SharedNotes**: samen lijsten maken met expliciet gekozen vrienden, nummering, pijltjes, optionele checkbox, doorstrepen, volledige tekst in een dialoog en verwijderen. Alleen de beheerder ontvangt verwijderhistorie met de verwijderaar, kan die verbergen en terugzetten; thema staat vast na aanmaak. Thema's Supermarkt en Scrumboard. Registratie in `widgets.js`; privé op Home. Server controleert iedere actie, blokkeert ongeldige vrienden, voorkomt verloren wijzigingen met lijstversies en herhaalde acties met aanvraag-id's. Pollt iedere vijf seconden zolang de widget zichtbaar is. Preview `tests/fixtures/sharednotes-preview.html`, browsertest `proef399.py`, database-regressie `tests/tools/sharednotes-database.mjs` (echte PostgreSQL met PGlite). Activeren vereist eerst toestemming voor de SQL. |
 | `crypto.js` | Berichten versleutelen tussen twee mensen (ECDH + AES-GCM), herstelsleutel. |
 | `groepsleutel.js` | Versleutelen voor een hele groep (ook bestanden: `versleutelGroepsBytes`). |
 | `paren.js` | Een **afgeschermd kanaal per vriendenpaar**: alleen jullie twee (online, seintjes, typen). |
@@ -291,7 +292,7 @@ Elk bestand in `sql/` hoort bij één onderdeel; de naam zegt waarbij.
 
 - **Account en privacy:** `account-verwijderen.sql`, `mijn-gegevens-likes.sql`, `mijn-gegevens-postbus.sql`, `minimumleeftijd.sql`, `registratie-schakelaar.sql`, `passkey-kluis.sql`, `taal.sql`, `toon-online.sql`, `profielen-publiek-dicht.sql`, `profielrechten.sql`, `profielvelden.sql`, `profiel-versie.sql`, `profiel-post.sql`, `profiel-likes.sql`, `profiel-via-vrienden.sql`, `foto-etiketten.sql`.
 - **Vrienden en blokkeren:** `vriendschap-rechten.sql`, `vriendverzoek-groep.sql`, `vriendverzoek-push.sql`, `uitnodiger-foto.sql`, `uitnodigingen-grens.sql`, `blokkeren.sql`, `blokkade-melding.sql`, `geblokkeerd-regels.sql`, `persoonlijk-blokkeren.sql`, `persoonlijk-blokkeren-2.sql`, `persoonlijk-blokkeren-3.sql`.
-- **Chat en groep:** `berichten-bewaren.sql`, `berichten-verwijderen.sql`, `belregels.sql`, `gelezen-vinkjes.sql`, `ongelezen.sql`, `chat-melding-teller.sql`, `groepen.sql`, `groep-extra.sql`, `groep-geblokkeerd.sql`, `groep-onbekenden.sql`, `realtime-kanalen.sql`, `poll.sql`.
+- **Chat en groep:** `berichten-bewaren.sql`, `berichten-verwijderen.sql`, `belregels.sql`, `gelezen-vinkjes.sql`, `ongelezen.sql`, `chat-melding-teller.sql`, `groepen.sql`, `groep-extra.sql`, `groep-geblokkeerd.sql`, `groep-onbekenden.sql`, `realtime-kanalen.sql`, `poll.sql`, `sharednotes.sql`.
 - **Meldingen:** `pushmeldingen.sql`, `push-vanaf-server.sql`, `contact-push.sql`.
 - **Spellen en Store:** `spel-scores.sql`, `spel-afspraken.sql` (speltijd afspreken, melding op de tijd), `koningsjacht-scores.sql`, `neon-raiders-scores.sql`, `schaken-drie-spelers.sql`, `casino-tokens.sql`, `videopoker.sql`, `casino-volwassen.sql`, `stekky-store.sql`, `stekky-store-iedereen.sql`.
 - **Beheer en veiligheid:** `foutmeldingen.sql`, `terugmeldingen.sql`, `controle-alles.sql`, `database-groei.sql`, `fibro-plus-afschermen.sql`, `functies-afgeschermd.sql`, `rechten-ronde2.sql`.

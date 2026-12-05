@@ -53,6 +53,7 @@ def haalWitWeg(rgb, a, band=12, T=140.0, onderHetHoofd=True):
     # onder het hoofd (ogen en tanden zitten in het bovenste stuk) mag het overal: ook een ingesloten spleetje bij een hand
     if onderHetHoofd: rand[int(0.42 * rand.shape[0]):] = True
     mn = rgb.min(2); sat = rgb.max(2) - mn
+    if not np.isscalar(T): T = np.where(np.arange(rgb.shape[0])[:, None] > 0.45 * rgb.shape[0], T[1], T[0])   # (hoofd, lijf)
     wit = np.clip((mn - T) / (255 - T), 0, 1) * np.clip(1 - sat / 90, 0, 1)
     a2 = np.where(rand, np.minimum(a, 1 - wit), a)
     k = np.maximum(a2, 0.15)[..., None]
@@ -90,13 +91,16 @@ def snij(src, boxes, map_, ontwit=False):
         yy=np.arange(h)[:,None]*np.ones((1,w))
         g=cv2.cvtColor(c,cv2.COLOR_BGR2GRAY).astype(np.float32)
         m1=cv2.blur(g,(9,9)); m2=cv2.blur(g*g,(9,9)); sd=np.sqrt(np.maximum(m2-m1*m1,0))
-        kandidaat=(yy>0.70*h)&((mx-mn)<40)&(mn>110)&(sd<7)
+        # (5 dec 2026) bij een gladde geomon strenger: de schaduw is grijs, zijn tenen en zwemvliezen zijn wat gekleurd
+        s1,s2,s3=40,45,50
+        if not ontwit: s1,s2,s3=22,26,26
+        kandidaat=(yy>0.70*h)&((mx-mn)<s1)&(mn>110)&(sd<7)
         labk,nk=nd.label(kandidaat)
         # alleen stukken die tot onder in het vak reiken (de schaduw op de grond)
         onder=set(np.unique(labk[int(0.9*h):,:]))-{0}
         schaduw=np.isin(labk,list(onder))
-        schaduw=nd.binary_dilation(schaduw,iterations=4)&((mx-mn)<45)
-        schaduw|=(yy>0.86*h)&((mx-mn)<50)&(mn>80)
+        schaduw=nd.binary_dilation(schaduw,iterations=4)&((mx-mn)<s2)
+        schaduw|=(yy>0.86*h)&((mx-mn)<s3)&(mn>80)
         fg=fg&~schaduw
         fg=nd.binary_opening(fg,iterations=1)
         # 5 dec 2026 (de beer): wit dat helemaal ingesloten ligt (tussen arm en lijf) is ook achtergrond, als het een flink stuk is
@@ -124,7 +128,7 @@ def snij(src, boxes, map_, ontwit=False):
             for i_,sl in enumerate(nd.find_objects(labw)):
                 if sl is None: continue
                 stuk=labw[sl]==i_+1
-                if stuk.sum()<25: continue
+                if stuk.sum()<(6 if sl[0].start>0.45*h else 25): continue   # onder het hoofd (tussen de vingers): ook kleine
                 y0,y1=max(0,sl[0].start-24),sl[0].stop+24; x0,x1=max(0,sl[1].start-24),sl[1].stop+24
                 rond=nd.binary_dilation(labw[y0:y1,x0:x1]==i_+1,iterations=22)
                 if (rond&donker[y0:y1,x0:x1]).sum()>30: continue          # een pupil ernaast: een oog
@@ -148,7 +152,7 @@ def snij(src, boxes, map_, ontwit=False):
         a=cv2.GaussianBlur(cv2.erode(a,np.ones((2,2),np.uint8)),(3,3),0)
         rgb=cv2.cvtColor(c,cv2.COLOR_BGR2RGB).astype(np.float32)
         # harig: overal onder het hoofd; glad (de kikker): alleen een smal randje, anders verdwijnen de glimmers op zijn huid
-        rgb,a=haalWitWeg(rgb,a) if ontwit else haalWitWeg(rgb,a,band=5,T=185.0,onderHetHoofd=False)
+        rgb,a=haalWitWeg(rgb,a) if ontwit else haalWitWeg(rgb,a,band=6,T=(170.0,145.0),onderHetHoofd=False)
         rgba=np.dstack([np.clip(rgb,0,255).astype(np.uint8),a])
         Image.fromarray(rgba).save(os.path.join(map_, f'{naam}.png'))
 

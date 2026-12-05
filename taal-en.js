@@ -1,4 +1,4 @@
-// v193 (4 dec 2026): wachtwoordloos account herstellen met herstelsleutel; gebruikersnaam onthouden met toestemming.
+// v194 (5 dec 2026): herstel vereist wachtwoord en herstelcode; gebruikersnaam onthouden met toestemming.
 // taal-en.js - de Engelse woordenlijst van Fibro (v12, 16 oktober 2026, v170)
 // Wordt alleen geladen als de taal Engels is (zie taal.js). Links staat de Nederlandse tekst precies zoals
 // in de code of de html (de sleutel), rechts de Engelse. {n}, {naam} enz. zijn invulplekken; {app} is de
@@ -181,20 +181,13 @@ window.FIBRO_EN = {
   "Account aanmaken": "Create account",
   "💡 Na registratie zet je herstel met Face ID of je vingerafdruk aan.": "💡 After signing up, you can turn on recovery with Face ID or your fingerprint.",
   "Gebruikersnaam onthouden op dit apparaat": "Remember username on this device",
+  "Huidig wachtwoord": "Current password",
+  "Herstellen vraagt je wachtwoord én je herstelcode. Daarna kies je een nieuw wachtwoord.": "Recovery requires your password and recovery code. Then you choose a new password.",
+  "Je herstelcode is gecontroleerd. Kies nu een nieuw wachtwoord.": "Your recovery code has been verified. Choose a new password now.",
   "Gebruikersnaam (zonder @)": "Username (without @)",
-  "Huidig wachtwoord (optioneel)": "Current password (optional)",
-  "Je herstelsleutel is genoeg. Na herstel kies je verplicht een nieuw wachtwoord.": "Your recovery key is enough. After recovery, you must choose a new password.",
-  "Je herstelsleutel is gecontroleerd. Kies nu een nieuw wachtwoord voor je account.": "Your recovery key has been verified. Choose a new password for your account.",
-  "Nieuw wachtwoord opslaan": "Save new password",
-  "Nieuw wachtwoord opslaan...": "Saving new password...",
-  "Terug naar herstel": "Back to recovery",
   "Vul je gebruikersnaam in, zonder @.": "Enter your username without @.",
   "Gebruik alleen je gebruikersnaam, zonder @.": "Enter only your username, without @.",
-  "Herstel is niet gelukt. Controleer je gebruikersnaam en herstelsleutel en probeer opnieuw.": "Recovery failed. Check your username and recovery key, then try again.",
   "De twee wachtwoorden zijn niet hetzelfde.": "The two passwords do not match.",
-  "Wachtwoord opgeslagen. Je berichten zijn hersteld.": "Password saved. Your messages have been restored.",
-  "Je nieuwe wachtwoord is opgeslagen. Meld je nu aan met dat wachtwoord om verder te gaan.": "Your new password has been saved. Sign in with it now to continue.",
-  "Nieuw wachtwoord opslaan is mislukt. Je herstelde sleutel is nog niet gewijzigd; probeer het opnieuw.": "Saving the new password failed. Your recovered key has not changed; please try again.",
   "Account herstellen": "Recover account",
   "of": "or",
   "Herstel met Face ID": "Recover with Face ID",

@@ -203,7 +203,7 @@ Grotere uitleg staat in [BLAUWDRUK-BEURTSPEL.md](BLAUWDRUK-BEURTSPEL.md), [BLAUW
 | Bouwsteen | Wat het doet |
 |---|---|
 | **Patroon voor een RPC** | `security definer`, `set search_path = pg_catalog, pg_temp`, eerst controleren wie je bent (zie `casino_ik` in `sql/casino-tokens.sql`), een tempo-grens per minuut, en `revoke all` op tabellen: alleen de functie mag erin. Herhaalbaar schrijven (`if not exists`, `create or replace`). |
-| Edge functions in `supabase/functions/` | `stuur-push` (pushmeldingen), `rss-ophalen` (feeds via de server), `get-turn-credentials` (TURN-pasje), `fediverse` (inloggen bij Mastodon/PeerTube), `wachtwoord-reset`, `herstel-wachtwoord` (herstelsleutel als wachtwoordloos bewijs; stelt na controle verplicht een nieuw wachtwoord in). |
+| Edge functions in `supabase/functions/` | `stuur-push` (pushmeldingen), `rss-ophalen` (feeds via de server), `get-turn-credentials` (TURN-pasje), `fediverse` (inloggen bij Mastodon/PeerTube), `wachtwoord-reset`. |
 | SQL-bestanden in `sql/` | Elk bestand eenmaal uitvoeren in Supabase. Het overzicht staat in [Alleen voor één onderdeel](#server-sql). |
 
 ---

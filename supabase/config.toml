@@ -22,10 +22,3 @@ entrypoint = "./functions/rss-ophalen/index.ts"
 enabled = true
 verify_jwt = false
 entrypoint = "./functions/fediverse/index.ts"
-
-# Herstel met herstelsleutel kan zonder bestaand wachtwoord; de functie controleert zelf
-# een ondertekend bewijs met de bestaande E2E-sleutel voordat ze een nieuw wachtwoord zet.
-[functions.herstel-wachtwoord]
-enabled = true
-verify_jwt = false
-entrypoint = "./functions/herstel-wachtwoord/index.ts"

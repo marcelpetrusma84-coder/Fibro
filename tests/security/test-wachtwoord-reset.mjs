@@ -43,11 +43,13 @@ assert.doesNotMatch(modFn, /localStorage|sessionStorage|innerHTML/, 'niet beware
 const login = await lees('login.html')
 assert.match(login, /id="panel-nieuwwachtwoord"/)
 assert.match(login, /id="vergeten-link"/)
-assert.equal((login.match(/await eerstNieuwWachtwoord\(data\.user\)/g) || []).length, 3,
-  'gewoon inloggen, herstel met sleutel en met Face ID')
+assert.equal((login.match(/await eerstNieuwWachtwoord\(data\.user\)/g) || []).length, 2,
+  'gewoon inloggen en herstel met Face ID controleren het tijdelijke wachtwoord')
+assert.equal((login.match(/await eerstNieuwWachtwoord\(data\.user, true\)/g) || []).length, 1,
+  'herstel met sleutel vraagt altijd een nieuw wachtwoord na de sleutelcontrole')
 assert.match(login, /eerstNieuwWachtwoord\(session\.user\)\.then/, 'ook bij een bestaande sessie')
 
-const s = login.indexOf('  async function eerstNieuwWachtwoord(user)')
+const s = login.indexOf('  async function eerstNieuwWachtwoord(user, verplicht = false)')
 const e = login.indexOf('\n  function toonBericht(', s)
 assert(s > 0 && e > s)
 const bron = login.slice(s, e)
@@ -65,7 +67,7 @@ function maakDom() {
   }
   const panelen = [maak('panel-inloggen', { actief: true }), maak('panel-nieuwwachtwoord')]
   const tabs = maak('tabs')
-  for (const id of ['nieuw-msg', 'nieuw-btn', 'nieuw-wachtwoord', 'nieuw-wachtwoord2']) maak(id)
+  for (const id of ['nieuw-msg', 'nieuw-btn', 'nieuw-wachtwoord', 'nieuw-wachtwoord2', 'nieuw-uitleg']) maak(id)
   const document = {
     getElementById: id => els[id],
     querySelector: sel => sel === '.tabs' ? tabs : sel === '.panel.active' ? panelen.find(p => p.classList.has('active')) : null,
@@ -74,7 +76,7 @@ function maakDom() {
   return { els, document }
 }
 
-async function draai(user, stappen = []) {
+async function draai(user, stappen = [], verplicht = false) {
   const { els, document } = maakDom()
   const updates = []
   const ctx = {
@@ -84,7 +86,7 @@ async function draai(user, stappen = []) {
     supabase: { auth: { updateUser: async u => { updates.push(u); return { error: null } } } },
   }
   vm.runInNewContext(bron + '\nthis.f = eerstNieuwWachtwoord', ctx)
-  const p = ctx.f(user)
+  const p = ctx.f(user, verplicht)
   let klaar = false
   p.then(() => { klaar = true })
   await new Promise(r => setImmediate(r))
@@ -116,6 +118,14 @@ assert.deepEqual(JSON.parse(JSON.stringify(r.updates)), [{ password: 'langgenoeg
 assert(r.els['panel-inloggen'].classList.has('active'), 'daarna gaat het inloggen gewoon verder')
 assert(!r.els['panel-nieuwwachtwoord'].classList.has('active'))
 assert.equal(r.els.tabs.style.display, '')
+
+// Herstelcode gecontroleerd: ook met een gewoon wachtwoord moet de gebruiker een nieuw kiezen.
+r = await draai({ id: 'c', user_metadata: {} }, [['nieuw-geheim', 'nieuw-geheim']], true)
+assert.equal(r.klaar, true)
+assert.equal(r.updates[0].password, 'nieuw-geheim')
+assert.match(r.els['nieuw-uitleg'].textContent, /herstelcode is gecontroleerd/)
+r = await draai({ id: 'c', user_metadata: {} }, [], true)
+assert.equal(r.klaar, false, 'zonder nieuw wachtwoord blijft herstel wachten, zonder tijdslimiet')
 
 // ── 4. Vertalingen ──
 const en = await lees('taal-en.js')

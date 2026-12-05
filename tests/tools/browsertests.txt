@@ -140,3 +140,4 @@ proef395 | 45 | Geomon: Marcels kip in het gevecht (achterkant, voorkant, zweven
 proef396 | 25 | Geomon: geluid op de iPhone (alvast laden, 'interrupted', afspelen op stil) (proef396)
 proef397 | 15 | Geomon: de wegen op de radar zijn goed te zien, ook als een gebouw er net overheen valt (proef397)
 proef398 | 10 | Geomon: Marcels beer en kikker in vier houdingen (voor, achter, verdedigen, gewond) (proef398)
+proef399 | 12 | SharedNotes: genummerde regels, volledige tekst, verplaatsen, afvinken, doorstrepen, verwijderen, twee thema's en expliciet delen met vrienden (proef399)

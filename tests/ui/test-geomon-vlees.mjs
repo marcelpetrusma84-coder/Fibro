@@ -8,7 +8,11 @@ assert.equal(V.vleesVan('haan'), 'kippenpoot', 'veld: kippenpoot')
 assert.equal(V.vleesVan('kikker'), 'zalm', 'water: zalmmoot')
 assert.equal(V.vleesVan('beer'), 'biefstuk', 'bos: biefstuk')
 for (const t of Object.keys(V.TYPES)) assert.ok(G.ITEMS[V.VLEES_VAN_TYPE[t]], 'elk type heeft vlees: ' + t)
-for (const s of G.SOORTEN) assert.ok(G.ITEMS[V.vleesVan(s.id)].vlees, 'elke geomon geeft vlees: ' + s.id)
+for (const s of G.SOORTEN) {
+  const it = G.ITEMS[V.vleesVan(s.id)]
+  if (s.id === 'yogi') assert.ok(it.geplukt && it.doet.leven > 0, 'Yogi (psyche) geeft geneeskrachtige kruiden (6 dec 2026)')
+  else assert.ok(it.vlees, 'elke geomon geeft vlees: ' + s.id)
+}
 // vlees is eten, met Marcels plaatje, en niet te koop
 for (const id of ['kippenpoot', 'zalm', 'biefstuk']) {
   const it = G.ITEMS[id]

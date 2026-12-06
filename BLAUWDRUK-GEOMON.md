@@ -52,6 +52,7 @@
 | `geomonwereld.js` | De kaart: haalt alleen de tegels op waar je bent, bewaart ze op de telefoon | Nee |
 | `geomonradar.js` | De GPS aanzetten en meters tellen (met filters voor stilstaan en de auto) | Nee |
 | `geomonradarscherm.js` | Het radarscherm over de hele app: getekende spelwereld (tegels, daken met pannen, asfalt, tuinen, kades), markers, paneel (ook een automaat kiezen), meedraaien | Ja |
+| `geomonmediteer.js` | Yogi mediteert: zweeft met zijn ogen dicht, landt soms en spiekt met één oog | Ja |
 | `geomonsfeer.js` | De bewegende laag op de radar: vogels, eendjes, vlinders, wolken; dag en nacht naar de zon; het echte weer (Open-Meteo); hooguit 30 beelden per seconde | Ja |
 | `geomonwidget.js` | De widget en alle schermen (verblijf, gevecht, kist, automaat, ei) | Ja |
 | `geomonarena-ui.js`, `geomonarena.js` | Geomon Arena (spel in de chat) en de computerspeler | Ja / Nee |
@@ -80,8 +81,9 @@
 **Een nieuwe geomon-soort**
 1. `geomon.js`: een regel in `SOORTEN` (id, naam, naamEn, gebied, kleur, plaatje) en het plaatje `assets/geomon/<id>.webp`.
    Heb je een plaatje met vier houdingen (achter, voor, verdedigen, gewond)? Maak de plaatjes met
-   `python3 tests/gen/geomon_houdingen.py <plaatje> <id>` en zet ze in `houdingen` (net als de haan, de beer en de kikker). Het script vindt de vier vakjes zelf; alleen een soort met een regel in `VLEUGELS` flappert met zijn vleugels. `zweeft: true` laat
-   hem zweven als een ballonnetje. In het gevecht zie je je eigen geomon van achteren en de tegenstander van voren.
+   `python3 tests/gen/geomon_houdingen.py <plaatje> <id>` en zet ze in `houdingen` (net als de haan, de beer, de kikker en Yogi). Witte kleren of een gekleurde achtergrond? Zet de id in `VULLEN` (dan wordt de achtergrond van buitenaf ingekleurd). Het script vindt de vier vakjes zelf; alleen een soort met een regel in `VLEUGELS` flappert met zijn vleugels. `zweeft: true` laat
+   hem zweven als een ballonnetje (`zweeftIn: ['voor', 'achter']`: alleen in die houdingen). Zeldzaam? `zeldzaam: true` en
+   `gebied: 'overal'` (zoals Yogi: zie `kiesOntmoeting`); `mediteert: true` met een plaatje `spiek` laat hem landen en spieken. In het gevecht zie je je eigen geomon van achteren en de tegenstander van voren.
 2. `geomongevecht.js`: waarden in `BASIS`, aanvallen in `AANVALLEN`, het type in `TYPE_VAN` (en zo nodig `VLEES_VAN_TYPE`).
 3. Engelse teksten in `taal-en.js`; tests in `tests/ui/test-geomon*.mjs`.
 

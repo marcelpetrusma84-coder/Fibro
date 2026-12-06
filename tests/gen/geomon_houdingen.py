@@ -26,6 +26,8 @@ VAKKEN = {'achter': (21, 103, 420, 564), 'voor': (443, 103, 843, 564), 'verdedig
 # 5 dec 2026: alleen bij een harige geomon worden half witte randjes doorzichtig gemaakt (haalWitWeg). Bij een gladde
 # (de kikker) zou dat ook het wit van zijn grote ogen en de glimmers op zijn huid wegpoetsen.
 HARIG = {'beer'}
+# 6 dec 2026: een geomon met witte kleren (Yogi): de achtergrond van buitenaf inkleuren (snijVullen)
+VULLEN = {'yogi'}
 
 
 def zoekVakken(src):
@@ -157,6 +159,59 @@ def snij(src, boxes, map_, ontwit=False):
         Image.fromarray(rgba).save(os.path.join(map_, f'{naam}.png'))
 
 
+def snijVullen(src, boxes, map_):
+    """6 dec 2026 (Yogi, met een witte broek): de achtergrond van buitenaf inkleuren (floodFill vanaf de rand, kleine
+    stapjes), zodat wit dat bij de geomon hoort (een witte broek) blijft staan. Werkt met elke effen achtergrond (wit of
+    lichtgroen): de kleur van de achtergrond wordt aan de rand gemeten. Daarna: ingesloten stukjes achtergrond (tussen arm
+    en lijf) weg, grijze rookwolkjes onderaan weg, en een zacht randje zonder de achtergrondkleur erin."""
+    for naam, b in boxes.items():
+        c = src[b[1] + 3:b[3] - 3, b[0] + 3:b[2] - 3].copy(); h, w = c.shape[:2]
+        randpx = np.concatenate([c[0], c[-1], c[:, 0], c[:, -1]]).astype(float)
+        bgk = np.median(randpx, 0)                                       # de kleur van de achtergrond (BGR)
+        m = np.zeros((h + 2, w + 2), np.uint8)
+        flags = 4 | cv2.FLOODFILL_MASK_ONLY | (255 << 8)
+        rand = [(x, 0) for x in range(0, w, 4)] + [(x, h - 1) for x in range(0, w, 4)] + [(0, y) for y in range(0, h, 4)] + [(w - 1, y) for y in range(0, h, 4)]
+        for x, y in rand:
+            if m[y + 1, x + 1] == 0 and np.abs(c[y, x].astype(float) - bgk).max() < 30: cv2.floodFill(c, m, (x, y), 0, (2, 2, 2), (2, 2, 2), flags)   # stapjes van 2: anders loopt hij een lichte broek in
+        bg = m[1:-1, 1:-1] > 0
+        cf = c.astype(float); afst = np.abs(cf - bgk).max(2)
+        mn = c.min(2).astype(int); mx = c.max(2).astype(int); sat = mx - mn
+        yy = np.arange(h)[:, None] * np.ones((1, w))
+        # rook en schaduw onderaan: grijs, licht, vast aan de achtergrond
+        rook = (yy > 0.62 * h) & (sat < 10) & (mn > 200) & ~bg
+        lab, n = nd.label(rook)
+        if n:
+            raak = set(np.unique(lab[nd.binary_dilation(bg, iterations=2) & rook])) - {0}
+            bg |= np.isin(lab, list(raak))
+        # de schaduw op de grond: dezelfde tint als de achtergrond, alleen donkerder, onderaan en vast aan de achtergrond
+        lum = cf.mean(2) + 1e-3; tint = cf / lum[..., None]; bgt = bgk / bgk.mean()
+        schaduw = (yy > 0.86 * h) & ~bg & (np.abs(tint - bgt).max(2) < 0.05) & (lum < bgk.mean() - 2) & (lum > 80)
+        lab, n = nd.label(schaduw)
+        if n:
+            raak = set(np.unique(lab[nd.binary_dilation(bg, iterations=2) & schaduw])) - {0}
+            bg |= np.isin(lab, list(raak))
+        # ingesloten stukjes achtergrond: (bijna) precies de achtergrondkleur en egaal
+        zelfde = ~bg & (afst < 9)
+        lab, n = nd.label(zelfde)
+        if n:
+            groot = [i + 1 for i, s_ in enumerate(nd.sum(zelfde, lab, range(1, n + 1))) if s_ >= 40]
+            bg |= np.isin(lab, groot)
+        fg = ~bg
+        lab3, n3 = nd.label(fg)
+        if n3 > 1:
+            sizes = nd.sum(fg, lab3, range(1, n3 + 1)); fg = np.isin(lab3, [int(np.argmax(sizes)) + 1])
+        a = cv2.GaussianBlur((fg * 255).astype(np.uint8), (3, 3), 0).astype(np.float32) / 255
+        rgb = cv2.cvtColor(c, cv2.COLOR_BGR2RGB).astype(np.float32); bgr = bgk[::-1]
+        # het randje: hoe meer het op de achtergrond lijkt, hoe doorzichtiger; en de kleur zonder de achtergrond erin
+        rand_ = nd.distance_transform_edt(a >= 0.5) <= 3
+        lijkt = np.clip(1 - (np.abs(rgb - bgr).max(2) - 6) / 40, 0, 1)
+        a = np.where(rand_, np.minimum(a, 1 - lijkt), a)
+        k = np.maximum(a, 0.15)[..., None]
+        rgb = np.where(rand_[..., None], (rgb - (1 - k) * bgr) / k, rgb)
+        a = cv2.GaussianBlur(a, (3, 3), 0)
+        Image.fromarray(np.dstack([np.clip(rgb, 0, 255).astype(np.uint8), (np.clip(a, 0, 1) * 255).astype(np.uint8)])).save(os.path.join(map_, f'{naam}.png'))
+
+
 def frames(map_, naam, n=8, hoek=24, vleugels=None):
     if not vleugels: n = 1                      # zonder vleugels: één stilstaand plaatje
     im=Image.open(os.path.join(map_, f'{naam}.png')).convert('RGBA'); a=np.array(im)
@@ -198,7 +253,8 @@ def frames(map_, naam, n=8, hoek=24, vleugels=None):
 def maak(plaatje, id_, uit, werk='/tmp/geomon_houdingen'):
     os.makedirs(werk, exist_ok=True)
     src = cv2.imread(plaatje)
-    snij(src, zoekVakken(src) or VAKKEN, werk, ontwit=id_ in HARIG)
+    if id_ in VULLEN: snijVullen(src, zoekVakken(src) or VAKKEN, werk)
+    else: snij(src, zoekVakken(src) or VAKKEN, werk, ontwit=id_ in HARIG)
     S, P = 360, 30
     vl = VLEUGELS.get(id_)
     voor, achter = frames(werk, 'voor', vleugels=vl), frames(werk, 'achter', vleugels=vl)

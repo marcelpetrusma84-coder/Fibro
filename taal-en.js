@@ -18,6 +18,31 @@
 // v200: alleen het open slotje bij een vriend, met uitleg (slotuitleg.js).
 // 30 okt 2026: Neo Paddle v2 en de levels van Neo Paddle.
 window.FIBRO_EN = {
+// v198: optionele militaire rangbadges per lid in een groepschat.
+  "Rangbadges tonen": "Show rank badges",
+  "Zichtbaar voor": "Visible to",
+  "Alleen beheerder": "Admin only",
+  "Voor iedereen": "Everyone",
+  "Jij kiest voor ieder groepslid een rang. De gekozen zichtbaarheid geldt voor alle badges.": "You choose a rank for each group member. The selected visibility applies to all badges.",
+  "Zichtbaarheid wijzigen lukte niet": "Could not change visibility",
+  "Rang voor {naam}": "Rank for {naam}",
+  "Rang opslaan lukte niet": "Could not save the rank",
+  "Rangbadges wijzigen lukte niet": "Could not change rank badges",
+  "Geen rang": "No rank",
+  "Soldaat": "Soldier",
+  "Korporaal": "Corporal",
+  "Sergeant": "Sergeant",
+  "Sergeant-majoor": "Sergeant major",
+  "Adjudant": "Warrant officer",
+  "Luitenant": "Lieutenant",
+  "Kapitein": "Captain",
+  "Majoor": "Major",
+  "Luitenant-kolonel": "Lieutenant colonel",
+  "Kolonel": "Colonel",
+  "Brigadegeneraal": "Brigadier general",
+  "Generaal-majoor": "Major general",
+  "Luitenant-generaal": "Lieutenant general",
+  "Generaal": "General",
 // SharedNotes: samen lijsten maken en beheerderrechten.
 // v196: SharedNotes heeft ook de vaste stijl Bouwmarkt.
   "Supermarkt": "Groceries",

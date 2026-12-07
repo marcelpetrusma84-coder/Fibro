@@ -15,7 +15,7 @@
 <script src="huisregel.js?v=2"></script>
 <script src="foutmelder.js?v=4"></script>
 <script src="balk-vast.js?v=1"></script>
-<script src="taal.js?v=197"></script>
+<script src="taal.js?v=198"></script>
 <script src="appslot.js?v=3"></script>
 <script src="verbinding.js?v=3"></script>
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
@@ -81,6 +81,29 @@ button { font-family:inherit; }
 .b-kol { display:flex; flex-direction:column; gap:2px; min-width:0; }
 .b-rij.mijn .b-kol { align-items:flex-end; }
 .b-naam { font-size:12px; font-weight:700; }
+.b-naam { display:flex; align-items:center; gap:5px; }
+.groep-rang { display:inline-flex; align-items:center; justify-content:center; flex:none; width:24px; height:30px; filter:drop-shadow(0 2px 3px #0008); vertical-align:middle; }
+.groep-rang svg { display:block; }
+.groep-rang { position:relative; }
+.groep-rang:is(:hover,:focus)::after { content:attr(data-label); position:absolute; z-index:20; left:100%; top:0; margin-left:6px; white-space:nowrap; padding:5px 8px; border-radius:8px; background:#141e15; border:1px solid #d6aa4d; color:#fff9e9; font-size:12px; font-weight:700; box-shadow:0 6px 18px #0009; }
+.rang-instelling { padding:11px 12px; border:1px solid rgba(245,203,105,.35); background:rgba(51,63,38,.3); border-radius:14px; }
+.rang-instelling[hidden] { display:none; }
+.rang-kop { display:flex; align-items:center; gap:10px; font-size:15px; font-weight:700; }
+.rang-kop input { width:21px; height:21px; accent-color:#d6aa4d; }
+.rang-zicht { margin:10px 0 0; padding:0; border:0; }
+.rang-zicht:disabled { opacity:.42; filter:grayscale(1); cursor:not-allowed; }
+.rang-zicht legend { font-size:12px; color:#f6dfa6; font-weight:700; margin-bottom:5px; }
+.rang-zicht-keuze { display:flex; gap:4px; padding:4px; border-radius:12px; background:#140d20; border:1px solid #a87f46; }
+.rang-zicht-keuze label { position:relative; flex:1; text-align:center; cursor:pointer; padding:8px 5px; border-radius:9px; color:#d5c9e2; font-size:13px; font-weight:700; }
+.rang-zicht-keuze label:has(input:checked) { color:#1e180b; background:linear-gradient(135deg,#ffe29a,#d6aa4d); box-shadow:0 2px 8px #0008; }
+.rang-zicht-keuze input { position:absolute; opacity:0; width:100%; height:100%; inset:0; margin:0; cursor:pointer; }
+.rang-zicht-keuze label:has(input:focus-visible) { outline:2px solid #fff; outline-offset:2px; }
+.rang-uitleg { color:var(--muted); font-size:12px; line-height:1.35; margin:4px 0 0 31px; }
+.rang-regel { display:flex; flex-direction:column; gap:5px; min-width:0; flex:1; }
+.rang-regel label { font-size:12px; color:#f6dfa6; font-weight:700; }
+.rang-regel input { width:100%; min-height:28px; accent-color:#d6aa4d; }
+.lid.met-rang { flex-wrap:wrap; }
+.lid.met-rang .rang-regel { flex-basis:100%; margin-left:54px; }
 .bubbel { padding:9px 13px; border-radius:18px 18px 18px 4px; background:rgba(255,255,255,0.09); border:1px solid rgba(255,255,255,0.12); font-size:15px; line-height:1.35; white-space:pre-wrap; word-break:break-word; }
 .b-rij.mijn .bubbel { border-radius:18px 18px 4px 18px; background:var(--knop); border-color:transparent; }
 .bubbel.slot { font-style:italic; color:var(--muted); }
@@ -453,6 +476,14 @@ button { font-family:inherit; }
 <div id="ledenPaneel" hidden>
   <div class="paneel" role="dialog" aria-modal="true" aria-labelledby="paneelTitel">
     <div class="rij-kop"><div class="vraag" id="paneelTitel" data-t>Leden</div><button type="button" class="klein-knop" id="paneelDicht" data-t>Sluiten</button></div>
+    <div id="rangInstelling" class="rang-instelling" hidden>
+      <label class="rang-kop"><input type="checkbox" id="rangAan"><span data-t>Rangbadges tonen</span></label>
+      <fieldset class="rang-zicht" id="rangZichtveld"><legend data-t>Zichtbaar voor</legend><div class="rang-zicht-keuze">
+        <label><input type="radio" name="rangZicht" id="rangPrive" value="prive"><span data-t>Alleen beheerder</span></label>
+        <label><input type="radio" name="rangZicht" id="rangPubliek" value="iedereen" checked><span data-t>Voor iedereen</span></label>
+      </div></fieldset>
+      <p class="rang-uitleg" data-t>Jij kiest voor ieder groepslid een rang. De gekozen zichtbaarheid geldt voor alle badges.</p>
+    </div>
     <div id="ledenLijst"></div>
     <div id="toevoegenDeel" hidden>
       <div class="veld-label" style="margin:8px 0" data-t>Vriend toevoegen</div>
@@ -478,6 +509,7 @@ button { font-family:inherit; }
   import { maakPiano, speelDeuntje, leesDeuntje, lengteMs } from './groeppiano.js?v=1'
   import { maakGroepKaartspel } from './groepkaartspel.js?v=56' // 25 nov 2026: kaartspellen met de groep (multiplayer stap 2)
   import { maakGroepBord, tekenLijn, KLEUREN as BORD_KLEUREN, DIKTES as BORD_DIKTES, ACHTERGROND as BORD_ACHTERGROND } from './groepbord.js?v=2'
+  import { rangLabel, maakRangBadge } from './groepsrangen.js?v=2'
   import { houOpen } from './lijntjes.js?v=1'
   import { haalVriendFotos, geldigeFoto } from './vriendfotos.js?v=2'
   import { bewaardeSessieZonderInternet } from './offline.js?v=146'
@@ -493,6 +525,8 @@ button { font-family:inherit; }
 
   let ik = null, mijnPriv = null, mijnPub = null
   let groep = null, leden = [], ledenTijd = 0, lijn = null
+  let rangenAan = false, rangenAlleenBeheerder = false, rangenBeschikbaar = false
+  const rangen = new Map()
   // 17 nov 2026: wie ik persoonlijk blokkeerde (mijn_geblokkeerden). In een groep blijft hij gewoon lid en merkt hij
   // niets, maar bij mij zijn zijn berichten ingeklapt, tellen zijn reacties en stemmen niet, hoor en zie ik hem niet
   // in de voice/webcam chat en staat er 'geblokkeerd' bij Leden.
@@ -677,6 +711,41 @@ button { font-family:inherit; }
     $('groepSub').textContent = leden.length ? T('{n} leden', { n: leden.length }) : ''
   }
   const lidVan = id => leden.find(l => l.id === id)
+  async function haalRangen() {
+    if (!groep) return
+    const [instelling, badges] = await Promise.all([
+      supabase.from('groepen').select('rangen_aan, rangen_alleen_beheerder').eq('id', groep.id).maybeSingle(),
+      supabase.from('groep_rangen').select('user_id, rang').eq('groep_id', groep.id),
+    ])
+    rangenBeschikbaar = !instelling.error && !badges.error
+    if (!rangenBeschikbaar) return
+    rangenAan = !!instelling.data?.rangen_aan
+    rangenAlleenBeheerder = !!instelling.data?.rangen_alleen_beheerder
+    rangen.clear()
+    for (const rij of badges.data || []) rangen.set(rij.user_id, rij.rang)
+    verversRangBadges()
+  }
+  function badgeVoor(lid) {
+    return rangenAan && (!rangenAlleenBeheerder || lidVan(ik)?.rol === 'beheerder')
+      ? maakRangBadge(rangen.get(lid?.id) || 0, naamVan(lid), T) : null
+  }
+  function verversRangBadges() {
+    for (const rij of $('berichten').querySelectorAll('.b-rij[data-van]')) {
+      const naam = rij.querySelector('.b-naam')
+      if (!naam) continue
+      naam.querySelector('.groep-rang')?.remove()
+      const badge = badgeVoor(lidVan(rij.dataset.van))
+      if (badge) naam.prepend(badge)
+    }
+    for (const rij of $('ledenLijst').querySelectorAll('.lid[data-lid]')) {
+      rij.querySelector('.groep-rang')?.remove()
+      const badge = badgeVoor(lidVan(rij.dataset.lid))
+      if (badge) rij.querySelector('.vriend-naam')?.before(badge)
+    }
+  }
+  function meldRangWijziging() {
+    lijn?.kanaal?.()?.send({ type: 'broadcast', event: 'rangen', payload: {} }).catch?.(() => {})
+  }
   // Profielfoto's (voor de rondjes in de voice chat): die van jezelf en van leden die je vriend zijn. Van iemand die
   // je niet kent krijg je de foto niet (de database geeft hem alleen aan vrienden); die houdt zijn emoji of letter.
   const fotoVan = new Map()
@@ -996,7 +1065,12 @@ button { font-family:inherit; }
     const kleur = kleurVan(r.sender_id)
     rij.innerHTML = '<span class="av" style="background:' + kleur + '">' + avatarHtml(afz) + '</span>'
       + '<div class="b-kol">' + (mijn ? '' : '<div class="b-naam" style="color:' + kleur + '"></div>') + '<div class="bubbel"></div><div class="b-tijd">' + esc(tijdTekst(r.created_at)) + '</div></div>'
-    if (!mijn) rij.querySelector('.b-naam').textContent = naamVan(afz)
+    if (!mijn) {
+      const naam = rij.querySelector('.b-naam')
+      naam.textContent = naamVan(afz)
+      const badge = badgeVoor(afz)
+      if (badge) naam.prepend(badge)
+    }
     $('berichten').appendChild(rij)
     const bub = rij.querySelector('.bubbel')
     if (antwoordOp) {
@@ -1209,6 +1283,7 @@ button { font-family:inherit; }
     sysBericht(T('🔒 Berichten in deze groep zijn end-to-end versleuteld'))
     if (!mijnPriv) { sysBericht(T('Je sleutel staat niet op dit toestel. Zet hem terug met je herstelcode (Stijl > Instellingen).')); zetInvoer(false) }
     try { await haalLeden(true) } catch (e) { sysBericht(T('Leden laden lukte niet')) }
+    await haalRangen()
     await haalGeblokt()
     haalVriendStand()
     haalFotos()
@@ -1234,6 +1309,7 @@ button { font-family:inherit; }
       .on('broadcast', { event: 'bord' }, m => { bord?.ontvang(m && m.payload).catch?.(e => console.warn('[groep] bord', e)) })
       .on('broadcast', { event: 'muziek' }, m => { muziek?.ontvang(m && m.payload).catch?.(e => console.warn('[groep] muziek', e)) })
       .on('broadcast', { event: 'gs' }, m => { try { kaartspel?.ontvang(m && m.payload) } catch (e) { console.warn('[groep] spel', e) } }) // 25 nov 2026: groepkaartspel.js
+      .on('broadcast', { event: 'rangen' }, () => { haalRangen().catch(() => {}) })
       .on('broadcast', { event: 'typen' }, m => { const v = m && m.payload && m.payload.van; if (v && v !== ik && lidVan(v) && !isGeblokt(v)) { typers.set(v, Date.now()); werkTypenBij() } }), haalGemist)
     markeerGelezen()
     ruimOp(groep.id)
@@ -1970,15 +2046,43 @@ button { font-family:inherit; }
   // ── Leden ──
   async function tekenLedenPaneel() {
     await haalLeden(true).catch(() => {})
+    await haalRangen()
     const ikBeheerder = lidVan(ik)?.rol === 'beheerder'
+    $('rangInstelling').hidden = !ikBeheerder || !rangenBeschikbaar
+    $('rangAan').checked = rangenAan
+    $('rangZichtveld').disabled = !rangenAan
+    $('rangPrive').checked = rangenAlleenBeheerder
+    $('rangPubliek').checked = !rangenAlleenBeheerder
     const lijst = $('ledenLijst'); lijst.innerHTML = ''
     for (const l of leden) {
-      const r = document.createElement('div'); r.className = 'lid'
+      const r = document.createElement('div'); r.className = 'lid'; r.dataset.lid = l.id
       r.innerHTML = '<span class="av" style="background:' + kleurVan(l.id) + '">' + avatarHtml(l) + '</span><span class="vriend-naam"></span>'
       const naam = r.querySelector('.vriend-naam')
       naam.textContent = naamVan(l) + (l.id === ik ? ' (' + T('jij') + ')' : '')
+      const badge = badgeVoor(l)
+      if (badge) naam.before(badge)
       if (l.rol === 'beheerder') { const s = document.createElement('span'); s.className = 'lid-rol'; s.textContent = T('beheerder'); r.appendChild(s) }
       if (isGeblokt(l.id)) { const s = document.createElement('span'); s.className = 'lid-blok'; s.textContent = T('geblokkeerd'); s.title = T('Alleen jij ziet dit. Je ziet zijn berichten ingeklapt en hoort hem niet.'); r.appendChild(s) }
+      if (ikBeheerder && rangenBeschikbaar) {
+        r.classList.add('met-rang')
+        const regel = document.createElement('div'); regel.className = 'rang-regel'
+        const label = document.createElement('label'); label.textContent = rangLabel(rangen.get(l.id) || 0, T)
+        const slider = document.createElement('input'); slider.type = 'range'; slider.min = '0'; slider.max = '14'; slider.step = '1'
+        slider.value = String(rangen.get(l.id) || 0)
+        slider.setAttribute('aria-label', T('Rang voor {naam}', { naam: naamVan(l) }))
+        slider.addEventListener('input', () => { label.textContent = rangLabel(slider.value, T); slider.setAttribute('aria-valuetext', label.textContent) })
+        slider.setAttribute('aria-valuetext', label.textContent)
+        slider.addEventListener('change', async () => {
+          slider.disabled = true
+          const nieuw = Number(slider.value)
+          const { error } = await supabase.rpc('groep_rang_instellen', { p_groep: groep.id, p_lid: l.id, p_rang: nieuw })
+          slider.disabled = false
+          if (error) { slider.value = String(rangen.get(l.id) || 0); label.textContent = rangLabel(slider.value, T); toast(T('Rang opslaan lukte niet')); return }
+          if (nieuw) rangen.set(l.id, nieuw); else rangen.delete(l.id)
+          verversRangBadges(); meldRangWijziging()
+        })
+        regel.append(label, slider); r.appendChild(regel)
+      }
       vriendKnoppen(l, r)
       if (ikBeheerder && l.id !== ik) {
         const b = document.createElement('button'); b.type = 'button'; b.className = 'klein-knop rood'; b.textContent = T('Weghalen')
@@ -2013,6 +2117,26 @@ button { font-family:inherit; }
       }
     }
   }
+  $('rangAan').addEventListener('change', async e => {
+    const aan = e.target.checked
+    e.target.disabled = true
+    $('rangZichtveld').disabled = true
+    const { error } = await supabase.rpc('groep_rangen_aanzetten', { p_groep: groep.id, p_aan: aan })
+    e.target.disabled = false
+    if (error) { e.target.checked = rangenAan; $('rangZichtveld').disabled = !rangenAan; toast(T('Rangbadges wijzigen lukte niet')); return }
+    rangenAan = aan
+    $('rangZichtveld').disabled = !rangenAan
+    verversRangBadges(); meldRangWijziging()
+  })
+  for (const id of ['rangPrive', 'rangPubliek']) $(id).addEventListener('change', async e => {
+    const prive = e.target.id === 'rangPrive'
+    $('rangPrive').disabled = $('rangPubliek').disabled = true
+    const { error } = await supabase.rpc('groep_rangen_zichtbaarheid', { p_groep: groep.id, p_alleen_beheerder: prive })
+    $('rangPrive').disabled = $('rangPubliek').disabled = false
+    if (error) { $('rangPrive').checked = rangenAlleenBeheerder; $('rangPubliek').checked = !rangenAlleenBeheerder; toast(T('Zichtbaarheid wijzigen lukte niet')); return }
+    rangenAlleenBeheerder = prive
+    verversRangBadges(); meldRangWijziging()
+  })
   $('ledenKnop').addEventListener('click', async () => { $('ledenPaneel').hidden = false; await haalGeblokt(); await haalVriendStand(); tekenLedenPaneel() })
   $('paneelDicht').addEventListener('click', () => { $('ledenPaneel').hidden = true })
   $('ledenPaneel').addEventListener('click', e => { if (e.target.id === 'ledenPaneel') $('ledenPaneel').hidden = true })

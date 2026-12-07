@@ -1,0 +1,66 @@
+<!doctype html>
+<html lang="nl">
+<head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Stekky — groepsrangen testen</title>
+<style>
+* { box-sizing:border-box } body { margin:0; min-height:100vh; color:#f8f2ff; background:radial-gradient(circle at 50% 0,#45235e,#1a0a2e 68%); font:15px system-ui,sans-serif }
+main { max-width:860px; margin:auto; padding:24px 16px 70px } h1 { font-size:27px; margin:0 0 5px } p { color:#d5c9e2; line-height:1.45 } .uitleg { margin:0 0 18px }
+.layout { display:grid; grid-template-columns:minmax(0,1fr) minmax(0,1.1fr); gap:18px } .paneel { border:1px solid #8a64a7; background:#271139; border-radius:19px; padding:18px; box-shadow:0 16px 36px #08011055 }
+.kop { display:flex; align-items:center; gap:9px; font-size:18px; font-weight:750; margin-bottom:13px } .kop span { color:#d6aa4d } .aan { display:flex; align-items:center; gap:10px; padding:11px; background:#38433177; border:1px solid #d6aa4d77; border-radius:13px; font-weight:700 } .aan input { width:21px; height:21px; accent-color:#d6aa4d } .rij { padding:11px 0; border-bottom:1px solid #ffffff20 } .rij:last-child { border:0 } .identiteit { display:flex; align-items:center; gap:9px; margin-bottom:4px; min-width:0 } .avatar { width:35px; height:35px; border-radius:50%; display:grid; place-items:center; background:#ba8ee0; color:#1a0a2e; font-weight:800; flex:none } .naam { font-weight:700; overflow:hidden; text-overflow:ellipsis; white-space:nowrap } .beheerder { font-size:11px; color:#f8d37a; margin-left:auto } .rang { display:inline-flex; flex:none; filter:drop-shadow(0 2px 3px #000a) } .rang svg { display:block } .slider { width:100%; accent-color:#d6aa4d } .label { font-size:12px; color:#f6dfa6; font-weight:700; display:block; margin:2px 0 0 44px } .slider { margin-left:44px; width:calc(100% - 44px); min-height:30px }
+.chat { display:flex; flex-direction:column; gap:15px; min-height:430px; background:linear-gradient(150deg,#1d153c,#1b0e32 60%,#321448) } .chatnaam { padding-bottom:12px; border-bottom:1px solid #ffffff28; font-weight:750 } .msg { display:flex; gap:9px; align-items:flex-start } .msg .avatar { width:32px; height:32px; font-size:13px } .msgkop { display:flex; align-items:center; gap:5px; font-size:12px; font-weight:750 } .bubbel { margin-top:3px; border-radius:4px 15px 15px 15px; background:#ffffff19; border:1px solid #ffffff22; padding:9px 12px; line-height:1.3 } .noot { font-size:12px; color:#d6cae1; margin-top:auto } .preset { display:flex; gap:8px; flex-wrap:wrap; margin:11px 0 7px } button { cursor:pointer; padding:8px 11px; color:white; background:#5a297e; border:1px solid #a87ac7; border-radius:11px; font:inherit } button:hover { background:#7b3aab } button:focus-visible,input:focus-visible { outline:3px solid #ffe29a; outline-offset:3px }
+.badgeplek .rang { position:relative; }
+.badgeplek .rang:is(:hover,:focus)::after { content:attr(data-label); position:absolute; z-index:5; left:100%; top:0; margin-left:5px; white-space:nowrap; padding:5px 8px; background:#141e15; border:1px solid #d6aa4d; border-radius:8px; color:white; box-shadow:0 5px 15px #000a; }
+.zicht { margin:12px 0; } .zicht strong { display:block; font-size:12px; color:#f6dfa6; margin-bottom:5px } .segment { display:flex; gap:4px; padding:4px; border:1px solid #a87f46; border-radius:13px; background:#140d20 } .segment label { position:relative; flex:1; text-align:center; cursor:pointer; padding:9px 5px; border-radius:9px; color:#d5c9e2; font-weight:700; font-size:13px } .segment label:has(input:checked) { color:#1e180b; background:linear-gradient(135deg,#ffe29a,#d6aa4d); box-shadow:0 2px 8px #0009 } .segment input { position:absolute; inset:0; width:100%; height:100%; opacity:0; cursor:pointer } .viewer { display:flex; align-items:center; gap:9px; margin:9px 0 15px; color:#e4d7f0; font-size:13px } select { color:white; background:#4d2867; border:1px solid #a87ac7; border-radius:8px; padding:6px } [hidden] { display:none!important }
+.zicht:has(input:disabled) { opacity:.42; filter:grayscale(1); cursor:not-allowed }
+@media(max-width:670px) { .layout { grid-template-columns:1fr } .chat { min-height:340px } }
+</style>
+</head>
+<body><main>
+<h1>Groepsrangen</h1><p class="uitleg">De beheerder kiest per persoon een rang. De slider loopt van 0 · Geen rang via 14 · Soldaat naar 1 · Generaal. Wissel tussen beheerder en groepslid om de zichtbaarheid te testen.</p>
+<div class="layout">
+<section class="paneel"><div class="kop"><span>✦</span> Leden en instellingen</div>
+<div class="admin-only"><label class="aan"><input id="aan" type="checkbox" checked> Rangbadges tonen</label>
+<div class="zicht"><strong>Zichtbaar voor</strong><div class="segment"><label><input id="prive" name="zicht" type="radio">Alleen beheerder</label><label><input id="iedereen" name="zicht" type="radio" checked>Voor iedereen</label></div></div></div>
+<label class="viewer">Bekijk als <select id="kijkAls"><option value="beheerder">Valentijn · beheerder</option><option value="lid">Ankie · groepslid</option></select></label>
+<div id="leden"></div></section>
+<section class="paneel chat"><div class="chatnaam">Zaterdag-gamers · groepschat</div><div id="berichten"></div><p class="noot">In de echte groepschat kan alleen de beheerder wijzigen. De server controleert dat ook.</p></section>
+</div></main>
+<script type="module">
+import { rangLabel, maakRangBadge } from '../../groepsrangen.js?v=2'
+const mensen = [
+  { naam:'Valentijn', letter:'V', rang:14, beheerder:true, tekst:'Klaar voor een potje vanavond?' },
+  { naam:'Ankie', letter:'A', rang:8, tekst:'Ja, ik ben er om acht uur!' },
+  { naam:'Marcel', letter:'M', rang:3, tekst:'Ik sluit ook aan.' },
+  { naam:'Jan', letter:'J', rang:0, tekst:'Ik kom iets later.' },
+]
+const $ = id => document.getElementById(id)
+function badge(p) { const zichtbaar=$('aan').checked && (!$('prive').checked || $('kijkAls').value==='beheerder'); const b = zichtbaar ? maakRangBadge(p.rang, p.naam) : null; if (b) b.classList.add('rang'); return b }
+function ident(p, vak, index) { const a = document.createElement('span'); a.className='avatar'; a.textContent=p.letter; const n = document.createElement('span'); n.className='naam'; n.textContent=p.naam; const plek=document.createElement('span'); plek.className='badgeplek'; plek.dataset.index=index; vak.append(a,plek,n) }
+function verversBadges() { for (const plek of document.querySelectorAll('.badgeplek')) { const b=badge(mensen[+plek.dataset.index]); plek.replaceChildren(...(b?[b]:[])) } }
+function teken() {
+  $('leden').replaceChildren(); $('berichten').replaceChildren()
+  $('prive').disabled=$('iedereen').disabled=!$('aan').checked
+  const beheerder=$('kijkAls').value==='beheerder'
+  document.querySelector('.admin-only').hidden=!beheerder
+  for (const [index,p] of mensen.entries()) {
+    const r=document.createElement('div'); r.className='rij'; const i=document.createElement('div'); i.className='identiteit'; ident(p,i,index)
+    if (p.beheerder) { const rol=document.createElement('span'); rol.className='beheerder'; rol.textContent='beheerder'; i.append(rol) }
+    r.append(i)
+    if (beheerder) { const l=document.createElement('label'); l.className='label'; l.textContent=rangLabel(p.rang)
+      const s=document.createElement('input'); s.className='slider'; s.type='range'; s.min='0'; s.max='14'; s.value=p.rang; s.setAttribute('aria-label','Rang voor '+p.naam); s.setAttribute('aria-valuetext',rangLabel(p.rang)); s.oninput=()=>{ p.rang=+s.value; l.textContent=rangLabel(p.rang); s.setAttribute('aria-valuetext',l.textContent); verversBadges() }
+      r.append(l,s) }
+    $('leden').append(r)
+    const m=document.createElement('div'); m.className='msg'; const av=document.createElement('span'); av.className='avatar'; av.textContent=p.letter
+    const col=document.createElement('div'); const kop=document.createElement('div'); kop.className='msgkop'; const plek=document.createElement('span'); plek.className='badgeplek'; plek.dataset.index=index; const naam=document.createElement('span'); naam.textContent=p.naam; kop.append(plek,naam)
+    const bub=document.createElement('div'); bub.className='bubbel'; bub.textContent=p.tekst; col.append(kop,bub); m.append(av,col); $('berichten').append(m)
+  }
+  verversBadges()
+}
+$('aan').onchange=teken
+$('prive').onchange=teken
+$('iedereen').onchange=teken
+$('kijkAls').onchange=teken
+teken()
+</script>
+</body></html>

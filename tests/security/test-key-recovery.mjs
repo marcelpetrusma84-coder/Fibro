@@ -25,21 +25,28 @@ const code = 'FIBRO-ABCD-EFGH-JKLM'
 const blob = await cryptoApi.versleutelPrivateKey(account.privateKeyB64, code)
 
 async function recover({ publicKey = account.publicKeyB64, profileError = null,
-  fetchFailure = false, vault = blob, suppliedCode = code, signInError = null } = {}) {
+  fetchFailure = false, vault = blob, suppliedCode = code, signInError = null,
+  password = 'test-only-password', beforePasswordSave = async () => {} } = {}) {
   const elements = {
     'herstel-msg': {},
     'herstel-username': { value: 'SyntheticUser' },
-    'herstel-wachtwoord': { value: 'test-only-password' },
+    'herstel-wachtwoord': { value: password },
     'herstelsleutel-input': { value: suppliedCode }
   }
   const saved = new Map([['account-id', 'existing-device-key']])
   const cleared = [], timers = [], calls = []
+  const passwordSteps = [], authCalls = []
   const context = {
     window: { location: { href: 'login.html#herstellen' } },
     document: { getElementById: id => elements[id] },
     T: text => text,
     toonBericht: (el, type, text) => { el.type = type; el.text = text },
-    eerstNieuwWachtwoord: async () => {}, // v265
+    bewaarNaamAlsToegestaan: () => {},
+    eerstNieuwWachtwoord: async (user, verplicht) => {
+      passwordSteps.push({ user, verplicht })
+      assert.equal(saved.get('account-id'), 'existing-device-key', 'geen nieuwe sleutel opslaan voor wachtwoordcontrole')
+      await beforePasswordSave()
+    },
     normaliseerHerstelSleutel: cryptoApi.normaliseerHerstelSleutel,
     ontsleutelPrivateKey: cryptoApi.ontsleutelPrivateKey,
     sleutelPastBij,
@@ -48,7 +55,10 @@ async function recover({ publicKey = account.publicKeyB64, profileError = null,
     setTimeout: callback => timers.push(callback),
     console: { error: () => {} },
     supabase: {
-      auth: { signInWithPassword: async () => ({ data: { user: { id: 'account-id' } }, error: signInError }) },
+      auth: { signInWithPassword: async options => {
+        authCalls.push(options)
+        return { data: { user: { id: 'account-id' } }, error: signInError }
+      } },
       from(table) {
         calls.push(table)
         return {
@@ -62,9 +72,12 @@ async function recover({ publicKey = account.publicKeyB64, profileError = null,
       }
     }
   }
+  const cleanStart = html.indexOf('window.schoonHerstelNaam = function')
+  const cleanEnd = html.indexOf('window.voorkomHerstelAt', cleanStart)
+  vm.runInNewContext(html.slice(cleanStart, cleanEnd), context)
   vm.runInNewContext(handler, context)
   await context.window.herstelMetSleutel()
-  return { saved, cleared, timers, calls, message: elements['herstel-msg'], location: context.window.location }
+  return { saved, cleared, timers, calls, passwordSteps, authCalls, message: elements['herstel-msg'], location: context.window.location }
 }
 
 const valid = await recover()
@@ -73,6 +86,16 @@ assert.equal(valid.message.type, 'success')
 assert.deepEqual(valid.cleared, ['fibro_sleutel_mist'])
 assert.equal(valid.timers.length, 1)
 assert.deepEqual(valid.calls, ['sleutel_kluis', 'profiles'])
+assert.equal(valid.passwordSteps.length, 1)
+assert.equal(valid.passwordSteps[0].verplicht, true, 'nieuw wachtwoord verplicht na herstel')
+
+const noPassword = await recover({ password: '' })
+assert.equal(noPassword.message.type, 'error')
+assert.deepEqual(noPassword.authCalls, [], 'geen wachtwoord betekent geen herstelpoging')
+assert.deepEqual(noPassword.calls, [], 'kluis wordt pas na aanmelding opgevraagd')
+assert.deepEqual(noPassword.passwordSteps, [])
+assert.equal(noPassword.saved.get('account-id'), 'existing-device-key')
+assert.doesNotMatch(html, /invoke\('herstel-wachtwoord'|proofToken|tekenHerstelBewijs/, 'geen herstelroute met alleen de lokale chatsleutel')
 
 for (const options of [
   { publicKey: unrelated.publicKeyB64 },
@@ -90,6 +113,7 @@ for (const options of [
   assert.deepEqual(failed.timers, [], 'Failed recovery must not redirect')
   assert.equal(failed.location.href, 'login.html#herstellen')
   assert.equal(failed.message.type, 'error')
+  assert.deepEqual(failed.passwordSteps, [], 'geen wachtwoordwijziging bij ongeldige herstelcode of accountsleutel')
 }
 const mismatched = await recover({ publicKey: unrelated.publicKeyB64 })
 assert.match(mismatched.message.text, /hoort niet meer bij je account/) // v202: Nederlandse tekst (Engels via taal-en.js)

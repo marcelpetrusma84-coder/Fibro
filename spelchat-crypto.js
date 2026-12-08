@@ -1,4 +1,4 @@
-import { versleutel, ontsleutelBericht, sleutelVingerafdruk, isZelfdeSleutel } from './crypto.js?v=182'
+import { versleutel, ontsleutelBericht, sleutelVingerafdruk, isZelfdeSleutel } from './crypto.js?v=183'
 
 const TYPES = new Set(['spelchat', 'spelsticker'])
 const MAX_CIPHERTEXT = 18000

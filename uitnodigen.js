@@ -11,7 +11,7 @@
 // vingerafdruk en naam), en maakt de tik zelf de link meteen. Kon de link daarna niet bewaard worden, dan zegt een
 // melding dat hij niet werkt.
 import { supabase } from './supabase.js?v=95'
-import { haalPrivateKeyOp, eigenPubliekeSleutel, sleutelVingerafdruk } from './crypto.js?v=182'
+import { haalPrivateKeyOp, eigenPubliekeSleutel, sleutelVingerafdruk } from './crypto.js?v=183'
 import { STUDIO_SPELLEN } from './studio-spellen.js?v=58'
 
 // v29 (3 dec 2026): het adres waar de app zelf staat (nu github.io/Fibro/, straks stekky.online). Zo werken

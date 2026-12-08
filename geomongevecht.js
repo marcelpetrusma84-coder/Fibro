@@ -1,4 +1,4 @@
-// geomongevecht.js (v10, 4 dec 2026, Marcel) - de regels van een gevecht tussen twee geomon (beurt om beurt).
+// geomongevecht.js (v11, 6 dec 2026, Marcel) - de regels van een gevecht tussen twee geomon (beurt om beurt).
 //
 // In gewone woorden:
 //   - Genezen kan maar 2 keer per gevecht.
@@ -8,6 +8,9 @@
 //   - Vangen lukt beter als de wilde verzwakt is (van 20% bij vol leven tot 90% bijna op). Mislukt het, dan valt hij aan.
 //   - Wilde geomon op 0: verslagen, hij loopt weg en jij krijgt ervaring. Jouw geomon op 0: uitgeput (geen dood).
 //   - Een hongerige, vieze of verdrietige geomon doet 15% minder schade (verzorgen loont).
+// v11 (6 dec 2026, Marcel): Yogi en het type Psyche. Psyche wint van water, bos wint van psyche (veld > bos > psyche >
+//   water > veld). Yogi: Laten zweven (de ander optillen en laten vallen), Gedachtestoot (psyche) en Meditatie (genezen).
+//   Versla je hem, dan krijg je geneeskrachtige kruiden in plaats van vlees.
 // v9 (4 dec 2026, Marcel): een kist open je met eigen acties (KIST_ACTIES): Slaan, Gooien, Schudden, Trekken, elk met zijn
 //   eigen schade. Is de balk bijna leeg (OPEN_GRENS, het gele stuk), dan kun je hem openen ({ soort: 'openen' }). Is de balk
 //   helemaal leeg, dan is de kist kapot (kapot, klaar = 'kapot' bij een losse kist) en krijg je niks.
@@ -48,6 +51,7 @@ export const BASIS = {
   haan: { leven: 42, aanval: 12, verdediging: 9, snelheid: 13 },
   kikker: { leven: 46, aanval: 10, verdediging: 10, snelheid: 12 },
   beer: { leven: 54, aanval: 13, verdediging: 12, snelheid: 8 },
+  yogi: { leven: 44, aanval: 12, verdediging: 9, snelheid: 14 },     // v11: snel en slim, niet zo sterk
 }
 const STANDAARD = { leven: 46, aanval: 11, verdediging: 10, snelheid: 10 }
 
@@ -62,14 +66,19 @@ export const AANVALLEN = {
   klauw: { naam: 'Klauw', naamEn: 'Claw', kracht: 45, raak: 0.9 },
   berenknuffel: { naam: 'Berenknuffel', naamEn: 'Bear hug', kracht: 65, raak: 0.7, type: 'bos' },
   brullen: { naam: 'Brullen', naamEn: 'Roar', kracht: 0, raak: 1, effect: 'aanval-omlaag' },
+  // v11 (6 dec 2026): Yogi. Laten zweven = de ander optillen met je gedachten en laten vallen (gewone aanval)
+  zweven: { naam: 'Laten zweven', naamEn: 'Levitate', kracht: 40, raak: 0.95 },
+  gedachtestoot: { naam: 'Gedachtestoot', naamEn: 'Mind blast', kracht: 58, raak: 0.78, type: 'psyche' },
+  meditatie: { naam: 'Meditatie', naamEn: 'Meditate', kracht: 0, raak: 1, effect: 'genezen' },
 }
 // Types: wie wint van wie (de sterke aanval van een soort heeft het type van die soort)
 export const TYPES = {
   veld: { naam: 'Veld', naamEn: 'Field', icoon: '\u{1F33E}', sterkTegen: 'bos' },
   water: { naam: 'Water', naamEn: 'Water', icoon: '\u{1F4A7}', sterkTegen: 'veld' },
-  bos: { naam: 'Bos', naamEn: 'Forest', icoon: '\u{1F332}', sterkTegen: null },
+  bos: { naam: 'Bos', naamEn: 'Forest', icoon: '\u{1F332}', sterkTegen: 'psyche' },
+  psyche: { naam: 'Psyche', naamEn: 'Psychic', icoon: '\u{1F52E}', sterkTegen: 'water' },   // v11: Yogi
 }
-export const TYPE_VAN = { haan: 'veld', kikker: 'water', beer: 'bos' }
+export const TYPE_VAN = { haan: 'veld', kikker: 'water', beer: 'bos', yogi: 'psyche' }
 export const SUPER = 1.2, NIET_ZO = 0.85
 // De acties tegen een kist (v9): [van, tot] schade. Trekken is altijd precies hetzelfde.
 export const KIST_ACTIES = {
@@ -87,7 +96,7 @@ export function kistSchade(actie, rnd = Math.random) {
 }
 
 // Welk stuk vlees je krijgt als je een wilde geomon van dit type verslaat (v8)
-export const VLEES_VAN_TYPE = { veld: 'kippenpoot', water: 'zalm', bos: 'biefstuk' }
+export const VLEES_VAN_TYPE = { veld: 'kippenpoot', water: 'zalm', bos: 'biefstuk', psyche: 'kruiden' }   // Yogi: geneeskrachtige kruiden
 export const vleesVan = soort => VLEES_VAN_TYPE[TYPE_VAN[soort]] || 'biefstuk'
 // Hoe goed werkt een aanval van dit type tegen deze soort? 1 = gewoon, 0 = immuun.
 export function typeFactor(aanvalType, soort) {
@@ -102,6 +111,7 @@ export const AANVALLEN_VAN = {
   haan: ['pikken', 'vleugelslag', 'kraaien'],
   kikker: ['tongzweep', 'waterstraal', 'bloemendans'],
   beer: ['klauw', 'berenknuffel', 'brullen'],
+  yogi: ['zweven', 'gedachtestoot', 'meditatie'],
 }
 const TREDE = [1, 0.75, 0.56]            // verzwakt: 0, 1 of 2 keer
 const GENEES = 0.35                      // bloemendans: 35% van je leven terug

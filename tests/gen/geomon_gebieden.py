@@ -4,7 +4,7 @@
 #   0 = onbekend (zee, buitenland, niets ingetekend), 1 = water, 2 = stad, 3 = bos of park, 4 = platteland.
 # De app zoekt zelf op in welk vakje je staat (geomongebied.js), dus je locatie gaat nergens naartoe.
 # Daarnaast een lijst met supermarkten, drogisterijen, tankstations, restaurants en winkelcentra (voor de automaten) en kerkhoven (1 dec 2026: daar zweven de geesten
-# van overleden geomon).
+# van overleden geomon) en (6 dec 2026) gebedshuizen en spirituele plekken (daar kom je Yogi vaker tegen).
 #
 # Hoe: elk vakje wordt eerst in 5 x 5 stukjes van 20 meter getekend. Water telt al bij 4 van de 25 stukjes (dan ben je
 # "bij het water"; een strand telt ook); verder wint bos/park, stad of platteland als het minstens 40% is (een park in de
@@ -259,6 +259,12 @@ WINKEL = {'supermarket': 'supermarkt', 'chemist': 'drogist', 'mall': 'winkelcent
 PLEK = {'fuel': 'tankstation', 'restaurant': 'restaurant', 'fast_food': 'restaurant'}
 def plek(tags): return WINKEL.get(tags.get('shop')) or PLEK.get(tags.get('amenity'))
 def is_kerkhof(tags): return tags.get('landuse') == 'cemetery' or tags.get('amenity') == 'grave_yard'
+# 6 dec 2026 (Marcel): gebedshuizen en spirituele plekken (kerk, kapel, moskee, synagoge, tempel, klooster, veldkapel):
+# daar kom je Yogi vaker tegen (geomon.js, kiesOntmoeting)
+GEBEDSGEBOUW = {'church', 'chapel', 'cathedral', 'mosque', 'synagogue', 'temple', 'shrine', 'monastery'}
+def is_gebedshuis(tags):
+    return (tags.get('amenity') in ('place_of_worship', 'monastery') or tags.get('historic') in ('wayside_shrine', 'wayside_chapel')
+            or tags.get('building') in GEBEDSGEBOUW)
 
 
 def maak(pbfs, uitmap, vak=BENELUX):
@@ -278,7 +284,7 @@ def maak(pbfs, uitmap, vak=BENELUX):
         gpen.polygon(pts, fill=1)
         gpen.line(pts + pts[:1], fill=1, width=RAND, joint='curve')       # de straal eromheen
     xy = lambda lon, lat: ((lon - west) / DLON * FIJN, (noord - lat) / DLAT * FIJN)
-    winkels = {'supermarkt': [], 'drogist': [], 'tankstation': [], 'restaurant': [], 'winkelcentrum': [], 'kerkhof': []}
+    winkels = {'supermarkt': [], 'drogist': [], 'tankstation': [], 'restaurant': [], 'winkelcentrum': [], 'kerkhof': [], 'gebedshuis': []}
     tel = {'vlakken': 0, 'lijnen': 0, 'gevaar': 0}
     wegen = Wegen()
     gebouwen = Gebouwen()
@@ -289,7 +295,7 @@ def maak(pbfs, uitmap, vak=BENELUX):
         print('lezen:', pbf, flush=True)
         fp = osmium.FileProcessor(pbf).with_locations()\
             .with_areas(osmium.filter.KeyFilter('landuse', 'natural', 'leisure', 'waterway', 'amenity', 'military', 'aeroway', 'power', 'building'))\
-            .with_filter(osmium.filter.KeyFilter('landuse', 'natural', 'leisure', 'waterway', 'shop', 'amenity', 'highway', 'railway', 'military', 'aeroway', 'power', 'building'))
+            .with_filter(osmium.filter.KeyFilter('landuse', 'natural', 'leisure', 'waterway', 'shop', 'amenity', 'highway', 'railway', 'military', 'aeroway', 'power', 'building', 'historic'))
         for o in fp:
             if o.is_area():
                 b = o.tags.get('building')
@@ -349,7 +355,7 @@ def maak(pbfs, uitmap, vak=BENELUX):
                 if ws:                                            # 4 dec 2026: wegen en paden voor de radar
                     ll = [(n.lat, n.lon) for n in o.nodes if n.location.valid()]
                     if len(ll) >= 2 and any(binnen(a, b) for a, b in ll): wegen.voeg(ws, ll)
-                w = plek(o.tags)
+                w = plek(o.tags) or ('gebedshuis' if is_gebedshuis(o.tags) else None)
                 if w and len(o.nodes) > 1:
                     ll = [(n.lat, n.lon) for n in o.nodes if n.location.valid()]
                     if ll:
@@ -358,7 +364,7 @@ def maak(pbfs, uitmap, vak=BENELUX):
             elif o.is_node():
                 if is_kerkhof(o.tags) and binnen(o.location.lat, o.location.lon):
                     winkels['kerkhof'].append([round(o.location.lat * 1e5), round(o.location.lon * 1e5), 0])
-                w = plek(o.tags)
+                w = plek(o.tags) or ('gebedshuis' if is_gebedshuis(o.tags) else None)
                 if w and binnen(o.location.lat, o.location.lon):
                     winkels[w].append([round(o.location.lat * 1e5), round(o.location.lon * 1e5)])
     print('getekend: %(vlakken)d vlakken, %(lijnen)d rivieren/kanalen, %(gevaar)d wegen/spoor/gevaarlijke plekken' % tel,

@@ -1,4 +1,4 @@
-// geomonwereld.js (v3, 4 dec 2026, Marcel) - de kaart van Geomon in tegels: alleen ophalen wat je nodig hebt.
+// geomonwereld.js (v5, 6 dec 2026, Marcel) - de kaart van Geomon in tegels: alleen ophalen wat je nodig hebt.
 //
 // In gewone woorden: de kaart van de Benelux is in stukken (tegels) van ongeveer 20 bij 20 km geknipt
 // (assets/geomon/kaart/, gemaakt door tests/gen/geomon_gebieden.py uit OpenStreetMap). Per tegel is er een kaartje met de
@@ -17,6 +17,7 @@
 //   w.gebied(lat, lon)            'water' | 'stad' | 'bos' | 'platteland' | 'onbekend' (onbekend zolang de tegel er niet is)
 //   w.winkelBij(lat, lon, binnen) de dichtstbijzijnde plek met een automaat: { soort, afstand, lat, lon, sleutel } of null
 //   w.kerkhofBij(lat, lon)        een kerkhof in de buurt: { sleutel, afstand } of null
+//   w.gebedshuisBij(lat, lon)     (v5, 6 dec 2026) een gebedshuis of spirituele plek in de buurt: { sleutel, afstand } of null
 //   w.veilig(lat, lon)            (3 dec 2026) mag hier een wilde automaat staan? false op of binnen 30 m van een drukke
 //                                 weg, spoor, groot water, industrie, kazerne of vliegveld (de lijst "onveilig" in de
 //                                 .json van de tegel), en ook als de tegel er nog niet is. Een oude tegel zonder die lijst: true.
@@ -34,7 +35,7 @@
 //   w.gebouwen(lat, lon, straal)     [{ lat, lon, b (breedte m), l (lengte m), hoek (graden, tegen de klok in vanaf oost) }]
 // Gegevens: © OpenStreetMap-bijdragers (ODbL).
 import { leesKaart, gebiedOp } from './geomongebied.js?v=3'
-import { leesWinkels, dichtbij, dichtbijKerkhof } from './geomonwinkels.js?v=5'
+import { leesWinkels, dichtbij, dichtbijKerkhof, dichtbijGebedshuis } from './geomonwinkels.js?v=6'
 
 export const MAP = './assets/geomon/kaart/'
 export const KAST = 'fibro-geomon-kaart'
@@ -289,6 +290,16 @@ export function maakWereld({
       }
       return beste
     },
+    // v5 (6 dec 2026): een gebedshuis of spirituele plek in de buurt (daar kom je Yogi vaker tegen): { sleutel, afstand } of null.
+    // Een oude kaart zonder gebedshuizen: altijd null.
+    gebedshuisBij(lat, lon, binnen) {
+      let beste = null
+      for (const [naam, t] of tegels) {
+        const k = t.winkels && dichtbijGebedshuis(t.winkels, lat, lon, binnen)
+        if (k && (!beste || k.afstand < beste.afstand)) beste = { sleutel: naam + ':' + k.index, afstand: k.afstand }
+      }
+      return beste
+    },
     kerkhofBij(lat, lon, binnen) {
       let beste = null
       for (const [naam, t] of tegels) {
@@ -341,7 +352,7 @@ export function maakWereld({
       const dLat = straal / 111000, dLon = straal / (111000 * Math.cos(lat * Math.PI / 180))
       for (const t of geladenTegels()) {
         for (const [soort, lijst] of Object.entries(t.winkels || {})) {
-          if (soort === 'kerkhof') continue
+          if (soort === 'kerkhof' || soort === 'gebedshuis') continue      // daar staat geen automaat
           for (const [a, b] of lijst) {
             if (Math.abs(a - lat) > dLat || Math.abs(b - lon) > dLon) continue
             const m = afstandM(lat, lon, a, b)

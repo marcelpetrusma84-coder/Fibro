@@ -38,6 +38,16 @@ export const WIDGET_LIJST = [
   { id: 'luckyspin', icoon: '\u{1F352}', titel: 'Lucky Spin', titelEn: 'Lucky Spin', w: 4, h: 4, bestand: './fruitautomaatwidget.js?v=4', teken: 'tekenFruitautomaatWidget', persoonlijk: true, ookBijGames: true,
     uitleg: ['Een kleine fruitautomaat op Home: tik op Draai of trek aan de hendel, en de rollen draaien meteen. Drie dezelfde wint, drie zevens 200×. Ben je 18+, dan speel je met je casino-tokens.',
       'A small fruit machine on Home: tap Spin or pull the lever, and the reels spin right away. Three of a kind wins, three sevens 200×. If you are 18+, you play with your casino tokens.'] },
+  // 8 dec 2026 (Marcel): drie oude widgets van Home weer beschikbaar (tijdwidgets.js). Persoonlijk: jouw klok, datum en batterij.
+  { id: 'klok', icoon: '\u{1F30D}', titel: 'Wereldklok', titelEn: 'World clock', w: 4, h: 2, bestand: './tijdwidgets.js?v=1', teken: 'tekenWereldklok', persoonlijk: true,
+    uitleg: ['Hoe laat is het in Tokio, New York of Kaapstad? Kies je eigen steden en zie in één keer hoe laat het daar is, en of het er al morgen is.',
+      'What time is it in Tokyo, New York or Cape Town? Choose your own cities and see at a glance what time it is there, and whether it is already tomorrow.'] },
+  { id: 'datum', icoon: '\u{1F4C5}', titel: 'Datum', titelEn: 'Date', w: 2, h: 1, bestand: './tijdwidgets.js?v=1', teken: 'tekenDatum', persoonlijk: true,
+    uitleg: ['De dag en datum van vandaag, groot en duidelijk op je Home. Na middernacht springt hij vanzelf naar de nieuwe dag.',
+      "Today's day and date, big and clear on your Home. After midnight it moves to the new day by itself."] },
+  { id: 'batterij', icoon: '\u{1F50B}', titel: 'Batterij', titelEn: 'Battery', w: 2, h: 1, bestand: './tijdwidgets.js?v=1', teken: 'tekenBatterij', persoonlijk: true,
+    uitleg: ['Hoe vol is je batterij? Groen, geel of rood in één oogopslag. Let op: een iPhone vertelt de batterij niet aan websites, daar zie je N/A.',
+      'How full is your battery? Green, yellow or red at a glance. Note: an iPhone does not tell websites its battery level, so there you will see N/A.'] },
 ]
 
 const ID =/^[a-z][a-z0-9_-]{1,30}$/

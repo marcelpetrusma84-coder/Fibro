@@ -93,5 +93,6 @@ const uuid = () => '11111111-0000-4000-8000-' + String(++n).padStart(12, '0')
 // Black Jack gebruikt het alleen tegen de computer (window.fibroCasino uit spel.html)
 const ui = readFileSync(new URL('../../eenentwintigen-ui.js', import.meta.url), 'utf8')
 assert.match(ui, /const casino = solo && window\.fibroCasino/)
-assert.match(readFileSync(new URL('../../spel.html', import.meta.url), 'utf8'), /window\.fibroCasino = CASINO_SPELLEN\.includes\(spelId\)/)
+// 8 dec 2026: in een demo op de startpagina (spel.html?demo=1, speldemo.js) nooit tokens
+assert.match(readFileSync(new URL('../../spel.html', import.meta.url), 'utf8'), /window\.fibroCasino = !demo && CASINO_SPELLEN\.includes\(spelId\)/)
 console.log('test-casino: alles goed')

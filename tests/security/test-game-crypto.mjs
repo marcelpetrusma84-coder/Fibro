@@ -9,8 +9,10 @@ const moduleUrl = source => `data:text/javascript;base64,${Buffer.from(source).t
 const cryptoUrl = moduleUrl(await readFile(new URL('../../crypto.js', import.meta.url), 'utf8'))
 const cryptoApi = await import(cryptoUrl)
 const gameSource = await readFile(new URL('../../spelchat-crypto.js', import.meta.url), 'utf8')
-assert.ok(gameSource.includes("'./crypto.js?v=182'"), 'Update test import adapter if the production import changes')
-const { maakSpelChatCrypto } = await import(moduleUrl(gameSource.replace("'./crypto.js?v=182'", JSON.stringify(cryptoUrl))))
+// 8 dec 2026: elk ?v=-nummer van crypto.js (het nummer gaat omhoog als crypto.js verandert)
+const cryptoImport = /'\.\/crypto\.js\?v=\d+'/
+assert.ok(cryptoImport.test(gameSource), 'Update test import adapter if the production import changes')
+const { maakSpelChatCrypto } = await import(moduleUrl(gameSource.replace(cryptoImport, JSON.stringify(cryptoUrl))))
 
 async function fixtureKey(scalar) {
   const d = Buffer.alloc(32)

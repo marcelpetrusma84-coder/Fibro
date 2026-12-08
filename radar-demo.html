@@ -1,0 +1,30 @@
+<!DOCTYPE html>
+<html lang="nl" data-taal style="background:#1a0a2e">
+<head>
+<meta charset="UTF-8">
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'unsafe-inline'; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob:; media-src 'self'; font-src 'self' data:; connect-src 'self' https://qmgatbphiplrfxrljtbe.supabase.co; worker-src 'self' blob:; child-src 'self'; frame-src 'self'; object-src 'none'; base-uri 'self'; form-action 'self'">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<meta name="robots" content="noindex">
+<!-- radar-demo.html (8 dec 2026, Marcel): de Geomon-radar als demo voor de startpagina (login.html), in een telefoontje.
+     Stil op één plek: jouw plek (in het adres, #lat=..&lon=..) of een vaste plek in Utrecht. Zie geomondemo.js. -->
+<script src="huisregel.js?v=2"></script>
+<script src="foutmelder.js?v=4"></script>
+<script src="taal.js?v=200"></script>
+<title data-t>Stekky — Geomon-radar</title>
+<link href="lettertypen/basis.css?v=1" rel="stylesheet">
+<style>
+  html, body { margin:0; height:100%; background:#1a0a2e; overflow:hidden; font-family:'DM Sans',system-ui,sans-serif; }
+  /* in de demo kun je de radar niet sluiten (het is geen venster) */
+  .gmr-demo .gmr-dicht { visibility:hidden; }
+  .gmr.gmr-demo { top:30px; }   /* ruimte voor de inkeping van het telefoontje op de startpagina */
+  .gmr-demo .gmr-bron + .gmr-bron { display:none; }   /* geen weer in de demo, dus ook geen bron voor het weer */
+</style>
+</head>
+<body>
+<script type="module">
+  import { startRadarDemo } from './geomondemo.js?v=1'
+  startRadarDemo({ T: window.T }).catch(e => console.error('[radar-demo]', e))
+  window.addEventListener('hashchange', () => location.reload())
+</script>
+</body>
+</html>

@@ -38,6 +38,10 @@ export const WIDGET_LIJST = [
   { id: 'luckyspin', icoon: '\u{1F352}', titel: 'Lucky Spin', titelEn: 'Lucky Spin', w: 4, h: 4, bestand: './fruitautomaatwidget.js?v=4', teken: 'tekenFruitautomaatWidget', persoonlijk: true, ookBijGames: true,
     uitleg: ['Een kleine fruitautomaat op Home: tik op Draai of trek aan de hendel, en de rollen draaien meteen. Drie dezelfde wint, drie zevens 200×. Ben je 18+, dan speel je met je casino-tokens.',
       'A small fruit machine on Home: tap Spin or pull the lever, and the reels spin right away. Three of a kind wins, three sevens 200×. If you are 18+, you play with your casino tokens.'] },
+  // 3 dec 2026 (Marcel): het weer van het KNMI (weerwidget.js, edge function weer-ophalen). Persoonlijk: je station zegt waar je woont.
+  { id: 'knmiweer', icoon: '\u26C5', titel: 'Weer', titelEn: 'Weather', w: 4, h: 2, bestand: './weerwidget.js?v=2', teken: 'tekenWeerWidget', persoonlijk: true,
+    uitleg: ['Het weer van nu op Home, gemeten door het KNMI bij het weerstation dat het dichtst bij je is: temperatuur, wind, regen en een tip zoals "Paraplu mee!". Elke 10 minuten nieuw. Je locatie blijft op je telefoon: we onthouden alleen het station.',
+      'The weather right now on Home, measured by the KNMI (Dutch weather service) at the weather station closest to you: temperature, wind, rain and a tip like "Take an umbrella!". New every 10 minutes. Your location stays on your phone: we only remember the station.'] },
   // 8 dec 2026 (Marcel): drie oude widgets van Home weer beschikbaar (tijdwidgets.js). Persoonlijk: jouw klok, datum en batterij.
   { id: 'klok', icoon: '\u{1F30D}', titel: 'Wereldklok', titelEn: 'World clock', w: 4, h: 2, bestand: './tijdwidgets.js?v=1', teken: 'tekenWereldklok', persoonlijk: true,
     uitleg: ['Hoe laat is het in Tokio, New York of Kaapstad? Kies je eigen steden en zie in één keer hoe laat het daar is, en of het er al morgen is.',

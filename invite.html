@@ -5,7 +5,7 @@
 <meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'unsafe-inline'; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob: https://qmgatbphiplrfxrljtbe.supabase.co; media-src 'self' data: blob:; font-src 'self' data:; connect-src 'self' https://qmgatbphiplrfxrljtbe.supabase.co wss://qmgatbphiplrfxrljtbe.supabase.co data: blob:; worker-src 'self' blob:; child-src 'self' blob:; frame-src 'self'; object-src 'none'; base-uri 'self'; form-action 'self'; manifest-src 'self'">
 <script src="huisregel.js?v=2"></script>
 <script src="foutmelder.js?v=4"></script>
-<script src="taal.js?v=200"></script>
+<script src="taal.js?v=201"></script>
 <script src="apk.js?v=3"></script>
 <script src="registratie.js?v=3"></script>
 <script>Object.assign(window.FIBRO_EN ||= {}, { 'Wie jou uitnodigde, heeft deze week al 5 nieuwe mensen op Stekky gebracht. Dat is het maximum. Probeer het over een paar dagen opnieuw.': 'The person who invited you has already brought 5 new people to Stekky this week. That is the maximum. Please try again in a few days.' }) // v255</script>
@@ -19,7 +19,8 @@
   'Deze uitnodiging is verlopen of al gebruikt. Vraag om een nieuwe uitnodigingslink.': 'This invitation has expired or was already used. Ask for a new invitation link.'
 })</script>
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
-<link rel="manifest" href="manifest.json?v=4">
+<link rel="manifest" href="manifest.json?v=5">
+<link rel="apple-touch-icon" href="apple-touch-icon.png?v=5">
 <meta name="mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <title data-t>Stekky — Uitnodiging</title>
@@ -57,7 +58,7 @@ hr { border:none; border-top:0.5px solid var(--border); margin:16px 0; }
 .field .hint { font-size:11px; color:var(--muted); margin-top:4px; }
 .input { width:100%; background:rgba(255,255,255,0.05); border:0.5px solid var(--border); border-radius:10px; padding:12px 14px; color:var(--text); font-family:'DM Sans',sans-serif; font-size:16px; outline:none; transition:border-color 0.2s,transform 0.2s; }
 .input:focus { border-color:var(--accent); }
-.input[readonly] { cursor:default; color:var(--accent); font-family:'DM Mono',monospace; }
+.input[readonly] { cursor:default; color:var(--accent); font-family:'DM Mono',monospace;overflow-wrap:anywhere; }
 .btn { width:100%; padding:14px; border-radius:12px; background:linear-gradient(135deg,var(--accent),var(--accent2)); color:#1a0a2e; border:none; cursor:pointer; font-family:'DM Sans',sans-serif; font-size:16px; font-weight:600; margin-top:8px; }
 .msg { font-size:14px; padding:10px 14px; border-radius:10px; margin-bottom:14px; display:none; }
 .msg.success { background:rgba(34,197,94,0.15); border:0.5px solid #22c55e; color:#22c55e; display:block; }
@@ -65,7 +66,7 @@ hr { border:none; border-top:0.5px solid var(--border); margin:16px 0; }
 .naam-knop { display:block; width:100%; margin-top:8px; padding:12px; min-height:44px; border-radius:12px; border:2px solid var(--accent); background:transparent; color:var(--accent); font-family:inherit; font-size:15px; font-weight:600; cursor:pointer; }
 .naam-knop:active { background:var(--accent); color:#1a0a2e; }
 .herstel-box { background:rgba(192,132,252,0.08); border:1.5px solid var(--accent); border-radius:12px; padding:16px; margin:12px 0; }
-.herstel-code { font-family:'DM Mono',monospace; font-size:20px; letter-spacing:2px; color:var(--accent); text-align:center; margin:8px 0; word-break:break-all; }
+.herstel-code { font-family:'DM Mono',monospace;overflow-wrap:anywhere; font-size:20px; letter-spacing:2px; color:var(--accent); text-align:center; margin:8px 0; word-break:break-all; }
 .laden { font-size:15px; color:var(--muted); }
 .e2e-badge { display:inline-flex; align-items:center; gap:5px; background:rgba(34,197,94,0.1); border:0.5px solid rgba(34,197,94,0.3); border-radius:20px; padding:4px 10px; font-size:11px; color:#22c55e; margin-bottom:12px; }
 /* v270: dezelfde stijl als de inlogpagina: paarse achtergrond, logo wit erboven, een wit vlak met duidelijke velden */
@@ -102,7 +103,7 @@ hr { border:none; border-top:0.5px solid var(--border); margin:16px 0; }
 /* v272: strak lijn-oogje */ .ww-oog { transition:color .15s, background .15s; } .ww-oog:hover, .ww-oog[aria-pressed="true"] { color:#8b3fd1; } .ww-oog:hover { background:#f3e8ff; } .ww-oog svg { display:block; pointer-events:none; }
 </style>
 <link rel="stylesheet" href="android-fix.css?v=1">
-<link rel="icon" href="icon.svg?v=4" type="image/svg+xml">
+<link rel="icon" href="icon.svg?v=5" type="image/svg+xml">
 <link rel="stylesheet" href="stijl.css?v=4">
 </head>
 <body>
@@ -229,7 +230,7 @@ hr { border:none; border-top:0.5px solid var(--border); margin:16px 0; }
 
 <script type="module">
 import { createClient } from './supabase-lib.js?v=1'
-import { genereerKeypair, slaPrivateKeyOp, versleutelPrivateKey, maakHerstelSleutel } from './crypto.js?v=182'
+import { genereerKeypair, slaPrivateKeyOp, versleutelPrivateKey, maakHerstelSleutel } from './crypto.js?v=183'
 import { passkeyStatus, maakDoos } from './passkey-kluis.js?v=3'
 import { maakNaamBouwer } from './naambouwer.js?v=4'
 import { openSpelMetTitel } from './titelscherm.js?v=75' // v252: titelscherm met muziek meteen bij je tik
@@ -534,7 +535,7 @@ async function toonMeldWelkom(userId, plek) {
   const vak = document.getElementById('meldWelkom')
   if (!vak) return
   let m
-  try { m = await import('./meldingen-aan.js?v=7') } catch (e) { return }
+  try { m = await import('./meldingen-aan.js?v=8') } catch (e) { return }
   const stand = await m.meldStand()
   if (stand !== 'uit' && stand !== 'geweigerd') return
   const tekst = document.getElementById('meldWelkomTekst'), knop = document.getElementById('meldWelkomKnop')

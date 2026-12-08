@@ -15,14 +15,14 @@
 <script src="huisregel.js?v=2"></script>
 <script src="foutmelder.js?v=4"></script>
 <script src="balk-vast.js?v=1"></script>
-<script src="taal.js?v=200"></script>
+<script src="taal.js?v=201"></script>
 <script src="appslot.js?v=3"></script>
 <script src="verbinding.js?v=3"></script>
 <script src="controller.js?v=2"></script>
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
 <title data-t>Stekky — Chat</title>
-<link rel="apple-touch-icon" href="apple-touch-icon.png?v=4">
-<link rel="manifest" href="manifest.json?v=4">
+<link rel="apple-touch-icon" href="apple-touch-icon.png?v=5">
+<link rel="manifest" href="manifest.json?v=5">
 <meta name="mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
@@ -276,7 +276,7 @@ button,.send-btn,.back-btn,.lock-btn,.modal-btn { min-height:44px; min-width:44p
 #spelMenuGrid.open { display:grid; }
 </style>
 <link rel="stylesheet" href="android-fix.css?v=1">
-<link rel="icon" href="icon.svg?v=4" type="image/svg+xml">
+<link rel="icon" href="icon.svg?v=5" type="image/svg+xml">
 <link rel="stylesheet" href="stijl.css?v=4">
 <link rel="stylesheet" href="chess-layout.css?v=3">
 <link rel="stylesheet" href="app-depth.css?v=2">
@@ -469,7 +469,7 @@ window.veiligeUrl = function(v){
   import { laadWallpaper } from './wallpaper.js?v=95'
   import { supabase } from './supabase.js?v=95'
   import './pushnamen.js?v=1' // v270: de eigen namen van je vrienden voor de pushmeldingen (window.FibroPushNamen)
-  import { initSync, syncMetVriend } from './sync.js?v=269'
+  import { initSync, syncMetVriend } from './sync.js?v=270'
   import { isOnline as vriendIsOnline, opOnline, stuurNaar, opBericht, opNieuwePagina } from './paren.js?v=2'
   import { volgOnline, isVriendOnline as stipOnline, bewaarServerStand } from './onlinestip.js?v=2' // v274: nauwkeuriger bolletje
   import { maakChatOnlineGolf, maakOnlineOvergang } from './chat-onlinegolf.js?v=2'
@@ -493,9 +493,9 @@ window.veiligeUrl = function(v){
   import { houOpen } from './lijntjes.js?v=1'
   import { toonGroepen } from './groepenlijst.js?v=3' // groepschat stap 1
   import { haalVriendFotos, zetAvatar, geldigeFoto } from './vriendfotos.js?v=2'
-  import { versleutel, ontsleutelBericht, haalPrivateKeyOp, sleutelVingerafdruk, isZelfdeSleutel, eigenPubliekeSleutel } from './crypto.js?v=182'
+  import { versleutel, ontsleutelBericht, haalPrivateKeyOp, sleutelVingerafdruk, isZelfdeSleutel, eigenPubliekeSleutel } from './crypto.js?v=183'
   import { werkKnopBij as werkSleutelKnopBij } from './sleutelcontrole.js?v=2' // v266: sleutel controleren (QR of 60 cijfers)
-  import { maakSpelChatCrypto } from './spelchat-crypto.js?v=3'
+  import { maakSpelChatCrypto } from './spelchat-crypto.js?v=4'
   import { initP2pFoto, stuurFotoP2P, isVriendOnline, sluitAlleP2pVerbindingen } from './p2pfoto.js?v=149'
   import { initBellen, belOp, weigerooproep, accepteerOproep, hangOp, toggleMic, zetMic, toggleCamera, schakelVideo, isVideoActiefLokaal, getMediaStatus, hervatGeluid, activeerMicrofoon, bouwFilterKnop, zetGesprekInfo } from './bellen.js?v=166'
   import { isBelregel, isGemist, belregelTekst } from './belregel.js?v=152'
@@ -511,7 +511,7 @@ window.veiligeUrl = function(v){
   import { startSpelBerichtInChat } from './spelbericht.js?v=2'
   import { STUDIO_SPELLEN, studioSpel, spelBestand as studioBestand, spelIcoon as studioIcoon } from './studio-spellen.js?v=58' // 25 nov 2026: spellen uit Stekky Studio
   import { kanMetVriend } from './samenspelen.js?v=54' // 26 nov 2026: uitdaging na een uitnodiging met een spel
-  import { kanSpelMeesturen } from './uitnodigen.js?v=54' // 26 nov 2026: welke spellen ook tegen de computer kunnen (spel.html)
+  import { kanSpelMeesturen } from './uitnodigen.js?v=55' // 26 nov 2026: welke spellen ook tegen de computer kunnen (spel.html)
   import { molKnop } from './mollenmeppen.js?v=4' // 26 nov 2026: Mollen meppen op het wachtscherm, tot je vriend er is
   import { isCasinoSpel, wachtspelKnoppen } from './wachtspellen.js?v=12' // 28 nov 2026: bij Black Jack en Poker een gokje terwijl je wacht
   import { gameAan, mijnDownloads } from './store.js?v=103' // 11 nov 2026: spellen uit de Store // 11 nov 2026: berichten van andere vrienden linksboven in het spel
@@ -4342,7 +4342,7 @@ async function startBlockIt() {
     // Wis private key uit localStorage
     localStorage.removeItem('fibro_privkey_' + huidigeUser.id)
     // Genereer nieuw keypair
-    const { genereerKeypair, slaPrivateKeyOp } = await laadModule('./crypto.js?v=182')
+    const { genereerKeypair, slaPrivateKeyOp } = await laadModule('./crypto.js?v=183')
     const keypair = await genereerKeypair()
     slaPrivateKeyOp(huidigeUser.id, keypair.privateKeyB64)
     // Sla public key op in Supabase

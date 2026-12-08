@@ -10,11 +10,11 @@
 // Op de iPhone werken meldingen alleen als Fibro op het beginscherm staat. In Safari zelf toont Home daarom de tip van
 // beginscherm.js ('Zet Fibro op je beginscherm'); de eerste keer vanaf het beginscherm komt deze kaart.
 // Eenmaal aan komen alle soorten binnen: berichten, buzz, bellen, spellen, nieuwe vrienden en het gastenboek.
-import { iphoneZonderApp, openBeginschermUitleg } from './beginscherm.js?v=3'
+import { iphoneZonderApp, openBeginschermUitleg } from './beginscherm.js?v=4'
 
 const T = window.T || ((s, v) => String(s).replace(/\{(\w+)\}/g, (m, k) => (v && k in v) ? v[k] : m))
 const SERVERSLEUTEL = 'BBTo5083-joPZ8FjJW0_lIMuyUWP3T6b6cul22b971RK033GrXdRzFyPUbSE8aoTADuQmdRtVOq1CI2n3v-RLyA'
-const WERKER = './service-worker.js?v=99' // dezelfde als op de andere pagina's
+const WERKER = './service-worker.js?v=100' // dezelfde als op de andere pagina's
 const WEG_SLEUTEL = 'fibro_meldkaart_weg'
 const WEG_DAGEN = 3
 
@@ -56,6 +56,29 @@ export async function zetMeldingenAan(supabase, userId) {
   } catch (e) { console.warn('[meldingen] aanzetten mislukt:', e); return 'mislukt' }
 }
 
+// Instellingen: herstel zo nodig het pushabonnement op de server en toon een echte
+// systeemmelding. Dit bewijst de weergave op dit toestel, niet de externe bezorging.
+export async function testMeldingenpaneel(supabase, userId) {
+  const stand = await zetMeldingenAan(supabase, userId)
+  if (stand !== 'aan') return stand
+  try {
+    const reg = await navigator.serviceWorker.ready
+    for (const oud of await reg.getNotifications({ tag: 'stekky-melding-test' })) oud.close()
+    const pad = bestand => new URL(bestand, reg.scope).href
+    await reg.showNotification(T('Stekky · testmelding'), {
+      body: T('Meldingen verschijnen op dit apparaat in het meldingenpaneel.'),
+      tag: 'stekky-melding-test',
+      icon: pad('icon-192.png?v=5'),
+      badge: pad('icon-badge.png?v=1'),
+      data: { url: pad('index.html') },
+    })
+    return 'getoond'
+  } catch (e) {
+    console.warn('[meldingen] testmelding mislukt:', e)
+    return 'mislukt'
+  }
+}
+
 // Waar zet je ze weer aan als ze geweigerd zijn?
 function instellingenTekst() {
   const ua = navigator.userAgent || ''
@@ -79,7 +102,13 @@ function knop(tekst, hoofd) {
 export async function toonMeldkaart(plek, supabase, userId) {
   if (!plek || document.getElementById('meldkaart')) return null
   const stand = await meldStand()
-  if (stand === 'aan' || stand === 'niet-mogelijk' || stand === 'iphone-zonder-app') return null
+  if (stand === 'aan') {
+    // De browser kan het abonnement nog kennen terwijl de serverrij na een herstel of
+    // serverstoring ontbreekt. Bij het openen van Home veilig opnieuw vastleggen.
+    zetMeldingenAan(supabase, userId).catch(() => {})
+    return null
+  }
+  if (stand === 'niet-mogelijk' || stand === 'iphone-zonder-app') return null
   try { if (Date.now() - Number(localStorage.getItem(WEG_SLEUTEL) || 0) < WEG_DAGEN * 86400000) return null } catch (e) {}
   const kaart = document.createElement('div')
   kaart.id = 'meldkaart'

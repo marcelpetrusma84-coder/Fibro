@@ -158,7 +158,7 @@ Grotere uitleg staat in [BLAUWDRUK-BEURTSPEL.md](BLAUWDRUK-BEURTSPEL.md), [BLAUW
 | Bouwsteen | Wat het doet |
 |---|---|
 | `sharednotes.js`, `sharednotes-data.js` + `sql/sharednotes.sql` | **SharedNotes**: samen lijsten maken met expliciet gekozen vrienden, nummering, pijltjes, optionele checkbox, doorstrepen, volledige tekst in een dialoog en verwijderen. Alleen de beheerder ontvangt verwijderhistorie met de verwijderaar, kan die verbergen en terugzetten; thema staat vast na aanmaak. Thema's Supermarkt, Scrumboard en Bouwmarkt. Registratie in `widgets.js`; privé op Home. Server controleert iedere actie, blokkeert ongeldige vrienden, voorkomt verloren wijzigingen met lijstversies en herhaalde acties met aanvraag-id's. Pollt iedere vijf seconden zolang de widget zichtbaar is. Preview `tests/fixtures/sharednotes-preview.html`, browsertest `proef399.py`, database-regressie `tests/tools/sharednotes-database.mjs` (echte PostgreSQL met PGlite). Activeren vereist eerst toestemming voor de SQL. |
-| `crypto.js` | Berichten versleutelen tussen twee mensen (ECDH + AES-GCM), herstelsleutel. |
+| `crypto.js` | Berichten versleutelen tussen twee mensen (ECDH + AES-GCM), herstelsleutel. Nieuwe herstelcodes hebben vier blokjes met elk vier goed te onderscheiden tekens (crypto.getRandomValues met rejection sampling); oude codes met drie blokjes blijven geldig. Geïnspireerd op Tijns readable_passwords en Crockfords leesbare groepering. |
 | `groepsleutel.js` | Versleutelen voor een hele groep (ook bestanden: `versleutelGroepsBytes`). |
 | `paren.js` | Een **afgeschermd kanaal per vriendenpaar**: alleen jullie twee (online, seintjes, typen). |
 | `sync.js`, `syncbeurt.js` | Je profiel rechtstreeks van telefoon naar telefoon (en met welke vriend als eerste). `lokaleVriendNaam` = de naam die jij je vriend gaf. |
@@ -199,11 +199,11 @@ Grotere uitleg staat in [BLAUWDRUK-BEURTSPEL.md](BLAUWDRUK-BEURTSPEL.md), [BLAUW
 | `huisregel.js`, `foutmelder.js` | Eerste script op elke pagina; fouten naar de server (Moderatie > Fouten). |
 | `offline.js`, `verbinding.js`, `sessie.js` | Geen internet, server even weg, uitgelogd of alleen een hapering. |
 | `service-worker.js`, `kastvullen.js` | Offline werken: elk bestand per `?v=` in de cache, en de cache vooraf vullen. |
-| `meldingen.js`, `meldingen-aan.js`, `pushmeldingen.js`, `pushnamen.js`, `ongelezen.js`, `chat-melding.js` | Buzz en meldingen op de pagina, meldingen aanzetten, pushkeuzes, namen in pushmeldingen, ongelezen tellers. |
+| `meldingen.js`, `meldingen-aan.js`, `pushmeldingen.js`, `pushnamen.js`, `ongelezen.js`, `chat-melding.js` | Buzz en meldingen op de pagina, meldingen aanzetten, pushkeuzes, namen in pushmeldingen, ongelezen tellers. `testMeldingenpaneel` herstelt het pushabonnement en toont op verzoek een lokale proefmelding; het is geen serverbezorgtest. |
 | `appslot.js`, `passkey-kluis.js` | App op slot (Face ID, pincode); de sleutel in een passkey-kluis. |
 | `herstel-herinnering.js` | **Herstel** (3 dec 2026): `maakNieuweHerstelcode(sb, uid)` (een nieuwe herstelcode met de sleutel op dit toestel, eerst `sleutelPastBij`, dan in `sleutel_kluis`), `codeVak(code, klaar)` (de code met Kopiëren en "Ik heb hem opgeschreven"), `openNieuweHerstelcode(sb, uid)` (☰ > Accountinstellingen) en het kaartje "Zet herstel aan" op Home (`toonHerstelKaart`). Browsertest: `proef389.py`. |
 | `balk-vast.js`, `menuschuif.js`, `swipe.js` | De balk onderin, schuiven over het menu, vegen tussen pagina's. |
-| `beginscherm.js`, `opslag.js`, `toestel.js` | Op het beginscherm zetten, opslag beschermen, soort toestel melden. |
+| `installatie.js`, `beginscherm.js`, `opslag.js`, `toestel.js` | De installatievraag vroeg opvangen; Stekky op mobiel of computer installeren en een icoon plaatsen, opslag beschermen, soort toestel melden. De browser of het besturingssysteem bepaalt of er echt een bureaubladicoon verschijnt. |
 | `terugmelden.js`, `rapport.js`, `blokkade.js`, `persoonblok.js` | Fout of idee melden, iemand rapporteren, geblokkeerd account, zelf iemand blokkeren. |
 
 ---

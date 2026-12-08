@@ -15,15 +15,16 @@
 <script src="huisregel.js?v=2"></script>
 <script src="foutmelder.js?v=4"></script>
 <script src="balk-vast.js?v=1"></script>
-<script src="taal.js?v=200"></script>
+<script src="taal.js?v=201"></script>
+<script src="installatie.js?v=1"></script>
 <script src="appslot.js?v=3"></script>
 <script src="apk.js?v=3"></script>
 <script src="verbinding.js?v=3"></script>
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
 <style>/* v130: zoomen mag weer; iPhone zoomt bij invoervakken kleiner dan 16px vanzelf in */@supports (-webkit-touch-callout: none){input,textarea,select{font-size:16px !important}}</style>
 <title>Stekky</title>
-<link rel="apple-touch-icon" href="apple-touch-icon.png?v=4">
-<link rel="manifest" href="manifest.json?v=4">
+<link rel="apple-touch-icon" href="apple-touch-icon.png?v=5">
+<link rel="manifest" href="manifest.json?v=5">
 <meta name="mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <link href="lettertypen/basis.css?v=1" rel="stylesheet">
@@ -163,7 +164,7 @@ async function laadFotoUitDB(id){try{const db=await openDB();return new Promise(
 async function wisFotoUitDB(id){try{const db=await openDB();return new Promise((resolve)=>{const tx=db.transaction('fotos','readwrite');tx.objectStore('fotos').delete(id);tx.oncomplete=()=>{try{if(window.werkOpslagBalkBij)window.werkOpslagBalkBij()}catch(e){};resolve()}})}catch{return null}}
 </script>
 <link rel="stylesheet" href="android-fix.css?v=1">
-<link rel="icon" href="icon.svg?v=4" type="image/svg+xml">
+<link rel="icon" href="icon.svg?v=5" type="image/svg+xml">
 <link rel="stylesheet" href="stijl.css?v=4">
 <link rel="stylesheet" href="app-depth.css?v=2">
 <link rel="stylesheet" href="icoonthema.css?v=2">
@@ -348,13 +349,14 @@ import { zetStandaardWidgets } from './standaardwidgets.js?v=2' // v267: nieuw a
 import { homeDefs, lijstWidget, tekenLijstWidget, magZien } from './widgets.js?v=60' // v55: SharedNotes heeft ook het Bouwmarkt-thema
 import * as GB from './gastenboekstijl.js?v=2'
 import { spelIcoonHtml } from './spelicoon.js?v=64' // 30 okt 2026: plaatjes uit de spellen
-import { initSync, lokaleVriendNaam } from './sync.js?v=269'
+import { initSync, lokaleVriendNaam } from './sync.js?v=270'
 import { maakProfielLikes, itemVan } from './profielreacties.js?v=2' // v258: likes op je eigen profiel
 import { supabase } from './supabase.js?v=95'
 import { eisSessie, startBewaking } from './sessie.js?v=95'
 import { bewaardeSessieZonderInternet } from './offline.js?v=146'
 import { startMeldingen } from './meldingen.js?v=188'
-import { haalPrivateKeyOp } from './crypto.js?v=182'
+import { testMeldingenpaneel } from './meldingen-aan.js?v=8'
+import { haalPrivateKeyOp } from './crypto.js?v=183'
 import { isBelregel, belregelTekst } from './belregel.js?v=152'
 import { spelKaartKort } from './spelafspraak.js?v=2' // 2 dec 2026
 import { titelNaam } from './titelscherm.js?v=75' // 2 dec 2026: naam van het spel op de speltijd-widget
@@ -364,7 +366,7 @@ import { koppelSpelIcoonFallback } from './spelicoon.js?v=64'
 koppelSpelIcoonFallback()
 import { openSpelMetTitel } from './titelscherm.js?v=75' // v252: titelscherm met muziek meteen bij je tik
 import { maakStartKaart } from './startkaart.js?v=1' // 26 nov 2026: de kaart 'Speel met een vriend' voor wie nog niet samen speelde
-import { PUSH_SOORTEN, pushAan, haalPushKeuzes, wisselPush, uitlegPush } from './pushmeldingen.js?v=8' // v266
+import { PUSH_SOORTEN, pushAan, haalPushKeuzes, wisselPush, uitlegPush } from './pushmeldingen.js?v=9' // v266
 pasBlokstijlToe()
 
 // ── Waarschuw als de private key op dit apparaat ontbreekt ──
@@ -2625,6 +2627,12 @@ window.openMenu = function() {
   // Berichten en bellen kun je niet uitzetten: dan werkt Fibro niet.
   g = groep(T('Pushmeldingen'), 'menuKopPush', T('Kies welke meldingen je krijgt'))
   {
+    item(g, T('\u{1F514} Test meldingenpaneel'), () => {
+      testMeldingenpaneel(supabase, window._uid).then(uit => {
+        if (uit === 'getoond') alert(T('De testmelding is naar dit apparaat gestuurd. Controleer het meldingenpaneel.'))
+        else if (uit !== 'iphone-zonder-app') alert(uitlegPush(uit) || T('De testmelding kon niet worden getoond. Controleer de meldingsinstellingen van je toestel en probeer het opnieuw.'))
+      }).catch(e => console.warn('[meldingen]', e))
+    })
     const vast = document.createElement('div')
     vast.textContent = T('\u{1F4AC} Berichten en \u{1F4DE} bellen: altijd aan')
     vast.style.cssText = 'padding:6px 12px 4px;font-size:13px;color:var(--text);opacity:0.65'
@@ -2685,7 +2693,7 @@ window.openMenu = function() {
   }
   g = groep(T('Accountinstellingen'), 'menuKopAccount', T('Herstelcode, gegevens downloaden, account verwijderen'))
   // 3 dec 2026: herstelcode kwijt? Maak een nieuwe met de sleutel op dit toestel (herstel-herinnering.js)
-  item(g, T('\u{1F510} Nieuwe herstelcode'), () => import('./herstel-herinnering.js?v=3').then(h => h.openNieuweHerstelcode(supabase, window._uid))
+  item(g, T('\u{1F510} Nieuwe herstelcode'), () => import('./herstel-herinnering.js?v=4').then(h => h.openNieuweHerstelcode(supabase, window._uid))
     .catch(() => alert(T('Dit lukte niet. Probeer het later opnieuw.')))).id = 'menuHerstelcode'
   item(g, T('\u{1F4E6} Mijn gegevens downloaden'), () => openAccount('gegevens'))
   item(g, T('\u{1F5D1}\uFE0F Account verwijderen'), () => openAccount('verwijderen')).style.color = '#fca5a5'
@@ -2693,6 +2701,8 @@ window.openMenu = function() {
   item(g, T('\u2139\uFE0F Over Stekky'), () => { window.location.href = 'over.html' })
   item(g, T('\u{1F4DC} Spelregels'), () => { window.location.href = 'spelregels.html' }) // v229
   item(g, T('\u{1F4F2} Stekky als app installeren'), openAppUitleg) // v178
+  item(g, T('Icon op desktop plaatsen'), () => import('./beginscherm.js?v=4')
+    .then(m => m.openBeginschermUitleg({ reden: 'desktop' })).catch(e => console.warn('[beginscherm]', e)))
   item(g, T('\u{1F4AC} Fout of idee melden'), () => window.openFibroTerugmelden()) // v222
   // v223: alleen voor moderators (is_moderator in je profiel). De pagina zelf controleert het nog eens bij de server.
   if (window._profiel && window._profiel.is_moderator === true) {
@@ -2834,7 +2844,7 @@ async function openBewaren() {
 // v178: uitleg om Fibro als app op het beginscherm te zetten. v248: met tekeningen, per toestel en iOS-versie
 // (beginscherm.js; ook gebruikt door Profiel > Meldingen aanzetten).
 function openAppUitleg() {
-  import('./beginscherm.js?v=3').then(m => m.openBeginschermUitleg()).catch(e => console.warn('[beginscherm]', e))
+  import('./beginscherm.js?v=4').then(m => m.openBeginschermUitleg()).catch(e => console.warn('[beginscherm]', e))
 }
 
 // v248: tip voor wie Fibro op de iPhone in Safari gebruikt (niet als app): dan krijg je geen meldingen.
@@ -2843,7 +2853,7 @@ async function toonBeginschermTip() {
   const plek = document.getElementById('beginschermTip')
   if (!plek) return
   let m
-  try { m = await import('./beginscherm.js?v=3') } catch (e) { return }
+  try { m = await import('./beginscherm.js?v=4') } catch (e) { return }
   if (!m.iphoneZonderApp()) return
   try { if (Date.now() - Number(localStorage.getItem('fibro_tip_beginscherm') || 0) < 7 * 86400000) return } catch (e) {}
   const kaart = document.createElement('div')
@@ -2869,11 +2879,11 @@ async function toonBeginschermTip() {
 }
 toonBeginschermTip()
 // v258: meldingen aanzetten met een tik (meldingen-aan.js): een kaart tot ze aan staan ('Nu niet' = 3 dagen niet)
-import('./meldingen-aan.js?v=7').then(m => m.toonMeldkaart(document.getElementById('beginschermTip'), supabase, window._uid))
+import('./meldingen-aan.js?v=8').then(m => m.toonMeldkaart(document.getElementById('beginschermTip'), supabase, window._uid))
   .catch(e => console.warn('[meldingen]', e))
 // v270: herstel nog niet aan (na een paar dagen)? Een vriendelijk kaartje (herstel-herinnering.js). Even later dan de
 // meldingenkaart, en niet als die er staat: nooit twee kaartjes tegelijk.
-setTimeout(() => import('./herstel-herinnering.js?v=3').then(m => m.toonHerstelKaart(document.getElementById('beginschermTip'), supabase, window._uid))
+setTimeout(() => import('./herstel-herinnering.js?v=4').then(m => m.toonHerstelKaart(document.getElementById('beginschermTip'), supabase, window._uid))
   .catch(e => console.warn('[herstel]', e)), 2500)
 
 // v142: de taal kiezen (Nederlands of Engels). Het menu-item heet in beide talen 'Taal / Language',
@@ -2931,7 +2941,7 @@ async function openAccount(wat) {
   const uid = window._uid
   if (!uid) return
   try {
-    const m = await import('./account.js?v=6')
+    const m = await import('./account.js?v=7')
     if (wat === 'verwijderen') m.openVerwijderen(uid)
     else m.openGegevens(uid)
   } catch (e) {
@@ -3211,7 +3221,7 @@ startMeldingen()
 // v172: ook de plaatjes en geluiden van de stickers.
 // v203 (sneller): al kort nadat Home klaar is (was: na 6 seconden), en na elke update meteen (FIBRO_VERSIE). Dan staan
 // de scripts van Chat en Vrienden al klaar als je daarheen gaat.
-const startKast = () => setTimeout(() => { import('./kastvullen.js?v=204').then(m => m.vulKast(FIBRO_VERSIE)).catch(() => {}) }, 1500)
+const startKast = () => setTimeout(() => { import('./kastvullen.js?v=205').then(m => m.vulKast(FIBRO_VERSIE)).catch(() => {}) }, 1500)
 if (document.readyState === 'complete') startKast(); else window.addEventListener('load', startKast, { once: true })
 </script>
 
@@ -3220,7 +3230,7 @@ if (document.readyState === 'complete') startKast(); else window.addEventListene
 // naar de achtergrond). Dan kwam 'TypeError: Script service-worker.js load failed' als mislukte belofte in de
 // foutmeldingen. Dat is geen fout in de app: de volgende keer dat je Home opent probeert hij het gewoon opnieuw.
 if ('serviceWorker' in navigator) {
-  navigator.serviceWorker.register('./service-worker.js?v=99').catch(() => {})
+  navigator.serviceWorker.register('./service-worker.js?v=100').catch(() => {})
 }
 </script>
 <script src="swipe.js?v=96"></script>
@@ -3230,7 +3240,7 @@ if ('serviceWorker' in navigator) {
 <script type="module" src="geluidregelaar.js?v=182"></script>
 <script type="module">import { startVriendverzoekLuisteraar } from "./vriendverzoek.js?v=95"; startVriendverzoekLuisteraar()</script>
 <script type="module">import { startSpelUitnodigingLuisteraar } from "./speluitnodiging.js?v=259"; startSpelUitnodigingLuisteraar()</script>
-<script type="module">import { deelUitnodiging, bereidVoor } from "./uitnodigen.js?v=54"; bereidVoor(); document.getElementById("uitnodigBtn").onclick = () => deelUitnodiging()</script>
+<script type="module">import { deelUitnodiging, bereidVoor } from "./uitnodigen.js?v=55"; bereidVoor(); document.getElementById("uitnodigBtn").onclick = () => deelUitnodiging()</script>
 <script type="module">import { startOngelezen } from "./ongelezen.js?v=172"; startOngelezen()</script>
 <script type="module">import { checkTimers } from "./timer-melding.js?v=188"; setTimeout(checkTimers,4000)</script>
 <script src="./fotoviewer.js?v=10"></script>

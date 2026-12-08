@@ -25,7 +25,7 @@ import { ICE_SERVERS, iceReady } from './ice-config.js?v=149'
 import { startParen, opOnline, opNieuwePagina, onlineVrienden, vrienden as parenVrienden, opBericht, stuurNaar, zetKenmerk, heeftKenmerk } from './paren.js?v=2'
 import * as SB from './syncbeurt.js?v=1'
 import * as Postbus from './postbus.js?v=1' // v251: kleine profielupdates ook als je niet tegelijk online bent
-import { versleutel, ontsleutelBericht, haalPrivateKeyOp, sleutelVingerafdruk, isZelfdeSleutel } from './crypto.js?v=182'
+import { versleutel, ontsleutelBericht, haalPrivateKeyOp, sleutelVingerafdruk, isZelfdeSleutel } from './crypto.js?v=183'
 import { eigenHandtekening, bewaarVriendHandtekening } from './profielbundel.js?v=2' // 17 nov 2026: profiel via vrienden, stap 3
 import * as Doorgeven from './doorgeven.js?v=11' // 17 nov 2026: stap 4, een profiel via een gezamenlijke vriend
 

@@ -15,11 +15,11 @@
 <script src="huisregel.js?v=2"></script>
 <script src="foutmelder.js?v=4"></script>
 <script src="balk-vast.js?v=1"></script>
-<script src="taal.js?v=200"></script>
+<script src="taal.js?v=201"></script>
 <script src="appslot.js?v=3"></script>
 <script src="verbinding.js?v=3"></script>
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
-<link rel="manifest" href="manifest.json?v=4">
+<link rel="manifest" href="manifest.json?v=5">
 <meta name="mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <title data-t>Stekky - Vrienden</title>
@@ -240,7 +240,7 @@ body { background:var(--bg); font-family:"DM Sans",sans-serif; color:var(--text)
 .expired-icon { font-size:40px; }
 </style>
 <link rel="stylesheet" href="android-fix.css?v=1">
-<link rel="icon" href="icon.svg?v=4" type="image/svg+xml">
+<link rel="icon" href="icon.svg?v=5" type="image/svg+xml">
 <link rel="stylesheet" href="stijl.css?v=4">
 <link rel="stylesheet" href="app-depth.css?v=2">
 <link rel="stylesheet" href="icoonthema.css?v=2">
@@ -347,7 +347,7 @@ body { background:var(--bg); font-family:"DM Sans",sans-serif; color:var(--text)
   import { startHeartbeat } from './heartbeat.js?v=118'
   import { wisVriendData } from './opruimen.js?v=95'
   import { blokkeerPersoon, kiesVriendActie, kiesGeblokkeerdActie, deblokkeerPersoon, verwijderGeblokkeerde, haalGeblokkeerden } from './persoonblok.js?v=3'
-  import { initSync } from './sync.js?v=269'
+  import { initSync } from './sync.js?v=270'
   import { bewaardeSessieZonderInternet } from './offline.js?v=146'
   import { haalVriendFotos, zetAvatar } from './vriendfotos.js?v=2'
   import { volgOnline, isVriendOnline, bewaarServerStand } from './onlinestip.js?v=2' // v274: nauwkeuriger bolletje
@@ -740,7 +740,7 @@ startMeldingen()
 </script>
 <script type="module">
   import { supabase } from './supabase.js?v=95'
-  import { haalPrivateKeyOp, eigenPubliekeSleutel, sleutelVingerafdruk } from './crypto.js?v=182'
+  import { haalPrivateKeyOp, eigenPubliekeSleutel, sleutelVingerafdruk } from './crypto.js?v=183'
   import { STORE_GAMES, bewaardeDownloads } from './store.js?v=103' // 17 nov 2026: gedownloade games meesturen
 
   // v250: zelf kiezen hoe lang de link geldig is (1 uur, 1 dag, 3 dagen of 7 dagen; standaard 3 dagen)

@@ -1,4 +1,4 @@
-import subprocess, sys, time, json, os, hashlib, base64
+import subprocess, sys, time, json, os, hashlib, base64, re
 from playwright.sync_api import sync_playwright
 # proef79: stap 2 van de versleuteling (v182), onzichtbaar voor de gebruiker.
 #  A. Vrienden > uitnodigen: de link heeft achter het hekje #s=<32 tekens> = het begin van de vingerafdruk van de
@@ -101,7 +101,7 @@ with sync_playwright() as pw:
     code = p.evaluate("() => document.getElementById('herstelCode').textContent.trim()")
     gok = p.evaluate("() => window.__gok")
     check('nieuw account onthoudt de vingerafdruk uit de link', p.evaluate(SLEUTEL, [NIEUW, MARCEL]) == VINGER[:32], p.evaluate(SLEUTEL, [NIEUW, MARCEL]))
-    check('invite.html: herstelcode zonder Math.random', gok == 0 and len(code) == 20 and code.startswith('FIBRO-'), (gok, code))
+    check('invite.html: herstelcode zonder Math.random', gok == 0 and re.fullmatch(r'FIBRO-(?:[ACDEFHJKMNPQRTVWXY3479]{4}-){3}[ACDEFHJKMNPQRTVWXY3479]{4}', code or '') is not None, (gok, code))
     c.close()
     c, p = ctx_voor(None)
     p.goto(B + 'login.html?logout=1&r=1#registreren'); p.wait_for_timeout(1000)  # andere zoekregel: echt opnieuw laden

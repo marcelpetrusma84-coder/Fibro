@@ -96,7 +96,8 @@ FOTO = {   # foto-widgets: de widget, de sleutel in FibroDB en welke van de vier
 }
 
 # Vijf verzonnen profielen. Namen, teksten en scores zijn bedacht; de widgets, skins en plaatjes komen uit de app.
-# 'foto': welke foto-widget het profiel krijgt als er foto's zijn, en na welke widget hij komt.
+# 'foto': welke foto-widget het profiel krijgt als er foto's zijn, en na welke widget hij komt. Zet een smalle widget (2 breed)
+# naast smalle widgets, anders blijft er een gat naast staan.
 PROFIELEN = [
     {
         'id': 'sanne', 'uid': 'aaaaaaaa-0000-4000-8000-00000000a001', 'naam': 'Sanne',
@@ -110,7 +111,7 @@ PROFIELEN = [
                     blok('spel_vieroprij', '🔴', 'Four in a Row', 2, 1),
                     blok('scorebord', '🏆', 'Scorebord', 4, 3), blok('sticker_f3-01', '🎨', 'Sticker', 1, 1, geenHeader=True),
                     blok('sticker_f6-01', '🎨', 'Sticker', 1, 1, geenHeader=True), blok('spel_dammen', '⚫', 'Draughts', 2, 1)],
-        'foto': ('2x2', 'mood'), 'fototitel': ('Buiten 🌲', 'Outdoors 🌲'),
+        'foto': ('2x2', 'radio'), 'fototitel': ('Buiten 🌲', 'Outdoors 🌲'),
         'home': [blok('datum', '📅', 'Datum', 2, 1), blok('batterij', '🔋', 'Batterij', 2, 1), blok('klok', '🌍', 'Wereldklok', 4, 2)],
         'opslag': {
             'fibro_geomon_{uid}': {'versie': 1, 'geomon': [mon('g1', 'kikker', 12, naam='Kwak'), mon('g2', 'haan', 7)],
@@ -187,9 +188,9 @@ PROFIELEN = [
                'aftel': {'bericht': 'Festival 🎪', 'datum': '2027-07-03', 'tijd': '12:00'}},
         'widgets': [blok('mood', '😊', 'Mood', 4, 1), blok('radio', '📻', 'Radio', 4, 3),
                     blok('sticker_f5-08', '🎨', 'Sticker', 1, 1, geenHeader=True), blok('sticker_f3-07', '🎨', 'Sticker', 1, 1, geenHeader=True),
-                    blok('spel_flappybird', '🦇', 'Flapper', 2, 1), blok('afteltimer', '⏳', 'Afteltimer', 4, 2),
-                    blok('quote', '✍️', 'Quote', 4, 2), blok('spel_swarm', '🪲', 'The Swarm', 2, 1),
-                    blok('spel_pong', '🏓', 'Neo Paddle', 2, 1), blok('scorebord', '🏆', 'Scorebord', 4, 3)],
+                    blok('spel_flappybird', '🦇', 'Flapper', 2, 1), blok('spel_swarm', '🪲', 'The Swarm', 2, 1),
+                    blok('afteltimer', '⏳', 'Afteltimer', 4, 2),
+                    blok('quote', '✍️', 'Quote', 4, 2), blok('scorebord', '🏆', 'Scorebord', 4, 3)],
         'foto': ('1x3', 'radio'), 'fototitel': ('Festivalzomer 🎶', 'Festival summer 🎶'),
         'opslag': {
             'radio_{uid}': {'zenders': [{'naam': 'Indie Mix', 'url': 'https://radio.invalid/indie.mp3', 'land': 'NL'},

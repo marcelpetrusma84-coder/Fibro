@@ -149,3 +149,4 @@ proef404 | 25 | Wereldklok, Datum en Batterij weer beschikbaar: Store, Home, ste
 proef405 | 60 | De startpagina: Geomon met de echte radar (vaste plek of jouw plek), de chat die scrolt en de video van samen spelen (proef405)
 proef406 | 15 | Geomon: Yogi, de psychische geomon: zweeft, mediteert, landt en spiekt (proef406)
 proef407 | 12 | Weer-widget (KNMI): dichtstbijzijnde station op het toestel, Bft, tip, Bron: KNMI, zonder sleutel, Engels (proef407)
+proef408 | 10 | Bouwstenen uit Geomon: overgang.js (knipperen, klaar op tijd) en plaatjevlakken.js (knop precies op de tekening) (proef408)

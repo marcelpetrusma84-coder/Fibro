@@ -7,7 +7,7 @@
   <script src="login-sessie.js?v=2"></script>
   <script src="huisregel.js?v=2"></script>
 <script src="foutmelder.js?v=4"></script>
-  <script src="taal.js?v=197"></script>
+  <script src="taal.js?v=198"></script>
   <script src="apk.js?v=3"></script>
   <script src="registratie.js?v=3"></script>
   <script>try { FibroApk.hervatUitnodiging() } catch (e) {} // in de app: een uitnodiging die wacht (apk.js)</script>
@@ -21,7 +21,8 @@
   'Deze uitnodiging is verlopen of al gebruikt. Vraag om een nieuwe uitnodigingslink.': 'This invitation has expired or was already used. Ask for a new invitation link.'
 })</script>
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title data-t>Stekky — Inloggen</title>
+  <title data-t>Stekky — Je eigen plekkie met widgets, vrienden &amp; games</title>
+  <meta name="description" content="Stekky: je eigen plekkie met widgets, vrienden en games. Richt je Home in, verzorg je Geomon en probeer elk spel meteen als demo." data-t-attr="content">
   <style>
     @import url('lettertypen/basis.css?v=1');
     :root { --bg:#8b3fd1; /* v270: hetzelfde paars als de knoppen (op verzoek van Marcel) */ --surface:#161618; --border:#2a2a2e; --accent:#c084fc; --accent-dim:#f0abfc; --text:#f3e8ff; --text-muted:#666660; --danger:#ff5c5c; --radius:12px; }
@@ -30,9 +31,10 @@
        was dan het scherm, bijv. Registreren op een telefoon). margin:auto 0 op .container houdt hem in het midden als hij past. */
     /* v271: kleurverloop van het nieuwe paars (boven) naar het donkere paars van de app (onder) */
     html { min-height:100%; background:#1a0a2e linear-gradient(180deg,#8b3fd1 0%,#6a2bab 40%,#1a0a2e 100%) no-repeat; }
-    body { background:transparent; color:var(--text); font-family:'DM Mono',monospace; min-height:100dvh; display:flex; align-items:flex-start; justify-content:center; padding:24px; overflow-x:hidden; }
+    body { background:transparent; color:var(--text); font-family:'DM Mono',monospace; min-height:100dvh; display:flex; align-items:flex-start; justify-content:center; padding:0; overflow-x:hidden; } /* 8 dec 2026: de startpagina loopt van rand tot rand (startpagina.css) */
     body::before { content:''; position:fixed; inset:0; background-image:url("data:image/svg+xml,%3Csvg viewBox='0 0 256 256' xmlns='http://www.w3.org/2000/svg'%3E%3Cfilter id='noise'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.9' numOctaves='4' stitchTiles='stitch'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23noise)' opacity='0.04'/%3E%3C/svg%3E"); pointer-events:none; z-index:0; }
     .container { width:100%; max-width:420px; margin:auto 0; position:relative; z-index:1; animation:fadeUp 0.4s ease both; }
+    .container.landing { max-width:none; }
     @keyframes fadeUp { from{opacity:0;transform:translateY(16px)} to{opacity:1;transform:translateY(0)} }
     .logo { text-align:center; margin-bottom:40px; }
     .logo h1 { font-family:'DM Serif Display',serif; font-size:48px; letter-spacing:-1px; color:#ffffff; }
@@ -115,6 +117,7 @@
 <meta name="apple-mobile-web-app-capable" content="yes">
 <link rel="stylesheet" href="android-fix.css?v=1">
 <link rel="icon" href="icon.svg?v=4" type="image/svg+xml">
+<link rel="stylesheet" href="startpagina.css?v=1">
 <link rel="stylesheet" href="stijl.css?v=4">
 </head>
 <body>
@@ -131,135 +134,237 @@
     <div class="login-sessie-balk" aria-hidden="true"></div>
   </div>
 </div>
-<div class="container" id="login-inhoud">
+<div class="container landing" id="login-inhoud">
   <script>if (document.documentElement.hasAttribute('data-login-sessie')) { var inhoud = document.getElementById('login-inhoud'); inhoud.inert = true; inhoud.setAttribute('aria-hidden', 'true') }</script>
-  <div class="logo">
-    <h1>Stek<span>k</span>y<sup class="beta-label" data-t>bèta</sup></h1> <!-- v270: bèta hier, in plaats van het blok tekst bij registreren -->
-    <p data-t>Je eigen plekkie</p>
-  </div>
+  <a class="l-overslaan" href="#inlogvak" data-t>Naar inloggen</a>
+  <!-- 8 dec 2026 (Marcel): de startpagina van stekky.online. Bovenin het logo, de links en (op één plek) de taalkeuze -->
+  <header class="l-kop">
+    <div class="l-binnen">
+      <a class="logo" href="#wat" aria-label="Stekky">
+        <h1>Stek<span>k</span>y<sup class="beta-label" data-t>bèta</sup></h1> <!-- v270: bèta hier, in plaats van het blok tekst bij registreren -->
+        <p data-t>Je eigen plekkie</p>
+      </a>
+      <nav class="l-links" aria-label="Startpagina" data-t-attr="aria-label">
+        <a href="#wat" data-t>Wat is Stekky?</a>
+        <a href="#showcase" data-t>Profiel Showcase</a>
+        <a href="#demos" data-t>Game demo's</a>
+      </nav>
+      <div class="taalkeuze" role="group" aria-label="Taal / Language">
+        <button type="button" data-kies-taal="nl" onclick="T.kies('nl')">Nederlands</button>
+        <button type="button" data-kies-taal="en" onclick="T.kies('en')">English</button>
+      </div>
+      <script>document.querySelectorAll('[data-kies-taal]').forEach(function (b) { var aan = b.getAttribute('data-kies-taal') === T.taal; b.setAttribute('aria-pressed', aan ? 'true' : 'false'); if (aan) b.classList.add('aan') })</script>
+      <a class="l-kopknop" href="#registreren" data-naar-registreren data-t>Nu registreren</a>
+    </div>
+  </header>
 
-  <div class="card licht-vlak">
-    <div class="taalkeuze" role="group" aria-label="Taal / Language">
-      <button type="button" data-kies-taal="nl" onclick="T.kies('nl')">Nederlands</button>
-      <button type="button" data-kies-taal="en" onclick="T.kies('en')">English</button>
-    </div>
-    <script>document.querySelectorAll('[data-kies-taal]').forEach(function (b) { var aan = b.getAttribute('data-kies-taal') === T.taal; b.setAttribute('aria-pressed', aan ? 'true' : 'false'); if (aan) b.classList.add('aan') })</script>
-    <div class="tabs">
-      <button class="tab active" onclick="switchTab('inloggen')" data-t>Inloggen</button>
-      <button class="tab" onclick="switchTab('registreren')" data-t>Registreren</button>
-      <button class="tab" onclick="switchTab('herstellen')" data-t>Herstel</button>
-    </div>
+  <main>
+  <section class="l-held" id="wat" aria-labelledby="watKop">
+    <div class="l-binnen">
+      <div class="l-heldtekst">
+        <p class="l-bovenkop" data-t>Wat is Stekky?</p>
+        <h2 id="watKop" data-t>Je eigen plekkie met widgets, vrienden &amp; games.</h2>
+        <p class="l-sub" data-t>Richt je eigen startscherm in met widgets, verzorg je Geomon, chat met vrienden en speel samen live met webcam en audio.</p>
+      </div>
+      <div class="l-vak" id="inlogvak">
+      <div class="card licht-vlak">
+        <div class="tabs">
+          <button class="tab active" onclick="switchTab('inloggen')" data-t>Inloggen</button>
+          <button class="tab" onclick="switchTab('registreren')" data-t>Registreren</button>
+          <button class="tab" onclick="switchTab('herstellen')" data-t>Herstel</button>
+        </div>
 
-    <!-- INLOGGEN -->
-    <div class="panel active" id="panel-inloggen">
-      <div class="message" id="login-msg"></div>
-      <div class="field">
-        <label data-t>Gebruikersnaam</label>
-        <input type="text" id="login-username" placeholder="bijv. ChonkyCapibara404" data-t-attr="placeholder" autocomplete="username" />
-      </div>
-      <div class="field">
-        <label data-t>Wachtwoord</label>
-        <input type="password" id="login-wachtwoord" placeholder="••••••••" autocomplete="current-password" />
-      </div>
-      <button class="btn btn-primary" onclick="inloggen()" id="login-btn" data-t>Inloggen</button>
-      <div style="text-align:center;margin-top:8px;">
-        <span class="e2e-badge" data-t>🔒 End-to-end versleuteld</span>
-      </div>
-      <!-- v265: wachtwoord vergeten: een moderator geeft een tijdelijk wachtwoord (geen echte e-mail) -->
-      <div style="text-align:center;margin-top:12px;">
-        <a href="#" id="vergeten-link" onclick="document.getElementById('vergeten-uitleg').style.display='block';this.style.display='none';return false" style="font-size:13px;color:var(--text-muted);" data-t>Wachtwoord vergeten?</a>
-        <div id="vergeten-uitleg" style="display:none;font-size:13px;color:var(--text-muted);line-height:1.5;">
-          <span data-t>Vraag de beheerder van Stekky om een tijdelijk wachtwoord. Daarmee log je in en kies je zelf een nieuw. Je berichten blijven gewoon.</span>
-          <a href="over.html" style="color:var(--accent);" data-t>Contact</a>
+        <!-- INLOGGEN -->
+        <div class="panel active" id="panel-inloggen">
+          <div class="message" id="login-msg"></div>
+          <div class="field">
+            <label data-t>Gebruikersnaam</label>
+            <input type="text" id="login-username" placeholder="bijv. ChonkyCapibara404" data-t-attr="placeholder" autocomplete="username" />
+          </div>
+          <div class="field">
+            <label data-t>Wachtwoord</label>
+            <input type="password" id="login-wachtwoord" placeholder="••••••••" autocomplete="current-password" />
+          </div>
+          <button class="btn btn-primary" onclick="inloggen()" id="login-btn" data-t>Inloggen</button>
+          <div style="text-align:center;margin-top:8px;">
+            <span class="e2e-badge" data-t>🔒 End-to-end versleuteld</span>
+          </div>
+          <!-- v265: wachtwoord vergeten: een moderator geeft een tijdelijk wachtwoord (geen echte e-mail) -->
+          <div style="text-align:center;margin-top:12px;">
+            <a href="#" id="vergeten-link" onclick="document.getElementById('vergeten-uitleg').style.display='block';this.style.display='none';return false" style="font-size:13px;color:var(--text-muted);" data-t>Wachtwoord vergeten?</a>
+            <div id="vergeten-uitleg" style="display:none;font-size:13px;color:var(--text-muted);line-height:1.5;">
+              <span data-t>Vraag de beheerder van Stekky om een tijdelijk wachtwoord. Daarmee log je in en kies je zelf een nieuw. Je berichten blijven gewoon.</span>
+              <a href="over.html" style="color:var(--accent);" data-t>Contact</a>
+            </div>
+          </div>
         </div>
-      </div>
-    </div>
 
-    <!-- v265: NIEUW WACHTWOORD (na inloggen met een tijdelijk wachtwoord) -->
-    <div class="panel" id="panel-nieuwwachtwoord">
-      <div class="message" id="nieuw-msg"></div>
-      <div style="font-size:14px;color:var(--text);margin-bottom:12px;" data-t>Je bent ingelogd met een tijdelijk wachtwoord. Kies nu zelf een nieuw wachtwoord.</div>
-      <div class="field">
-        <label data-t>Nieuw wachtwoord</label>
-        <input type="password" id="nieuw-wachtwoord" placeholder="••••••••" autocomplete="new-password" />
-      </div>
-      <div class="field">
-        <label data-t>Nog een keer</label>
-        <input type="password" id="nieuw-wachtwoord2" placeholder="••••••••" autocomplete="new-password" />
-      </div>
-      <button class="btn btn-primary" id="nieuw-btn" data-t>Opslaan</button>
-    </div>
+        <!-- v265: NIEUW WACHTWOORD (na inloggen met een tijdelijk wachtwoord) -->
+        <div class="panel" id="panel-nieuwwachtwoord">
+          <div class="message" id="nieuw-msg"></div>
+          <div style="font-size:14px;color:var(--text);margin-bottom:12px;" data-t>Je bent ingelogd met een tijdelijk wachtwoord. Kies nu zelf een nieuw wachtwoord.</div>
+          <div class="field">
+            <label data-t>Nieuw wachtwoord</label>
+            <input type="password" id="nieuw-wachtwoord" placeholder="••••••••" autocomplete="new-password" />
+          </div>
+          <div class="field">
+            <label data-t>Nog een keer</label>
+            <input type="password" id="nieuw-wachtwoord2" placeholder="••••••••" autocomplete="new-password" />
+          </div>
+          <button class="btn btn-primary" id="nieuw-btn" data-t>Opslaan</button>
+        </div>
 
-    <!-- REGISTREREN -->
-    <div class="panel" id="panel-registreren">
-      <div class="message" id="reg-msg"></div>
-      <!-- v249: ook op Android in Chrome (in plaats van de APK-download), met een eigen titel.
-           v248: op een iPhone in Safari eerst Fibro op het beginscherm zetten en daar het account maken: de app op het
-           beginscherm heeft eigen opslag, dus anders moet je daar opnieuw inloggen en je sleutel terugzetten (beginscherm.js) -->
-      <div id="reg-beginscherm" hidden style="margin-bottom:16px;padding:14px;border-radius:12px;border:1px solid rgba(192,132,252,0.5);background:rgba(192,132,252,0.1);">
-        <div id="reg-beginscherm-titel" style="font-size:15px;font-weight:700;margin-bottom:6px;" data-t>📲 Gebruik je een iPhone?</div>
-        <div style="font-size:13.5px;line-height:1.5;margin-bottom:12px;" data-t>Zet Stekky eerst op je beginscherm en maak daar je account aan. Dan krijg je meldingen, en hoef je later niet opnieuw in te loggen.</div>
-        <button type="button" class="btn btn-primary" id="reg-beginscherm-hoe" style="margin-bottom:6px;" data-t>Laat zien hoe</button>
-        <button type="button" id="reg-beginscherm-toch" style="display:block;width:100%;background:none;border:none;color:var(--text);opacity:0.75;font-size:13px;text-decoration:underline;cursor:pointer;padding:8px;font-family:inherit;" data-t>Toch hier verdergaan</button>
-      </div>
-      <div id="reg-form">
-        <!-- v270: je eigen naam (verplicht). Wordt je weergavenaam: alleen op je toestel en bij je vrienden, niet op de server -->
-        <div class="field">
-          <label for="reg-eigennaam" data-t>Je eigen naam</label>
-          <input type="text" id="reg-eigennaam" placeholder="bijv. Sanne de Vries" data-t-attr="placeholder" autocomplete="name" autocapitalize="words" enterkeyhint="next" maxlength="40" />
+        <!-- REGISTREREN -->
+        <div class="panel" id="panel-registreren">
+          <div class="message" id="reg-msg"></div>
+          <!-- v249: ook op Android in Chrome (in plaats van de APK-download), met een eigen titel.
+               v248: op een iPhone in Safari eerst Fibro op het beginscherm zetten en daar het account maken: de app op het
+               beginscherm heeft eigen opslag, dus anders moet je daar opnieuw inloggen en je sleutel terugzetten (beginscherm.js) -->
+          <div id="reg-beginscherm" hidden style="margin-bottom:16px;padding:14px;border-radius:12px;border:1px solid rgba(192,132,252,0.5);background:rgba(192,132,252,0.1);">
+            <div id="reg-beginscherm-titel" style="font-size:15px;font-weight:700;margin-bottom:6px;" data-t>📲 Gebruik je een iPhone?</div>
+            <div style="font-size:13.5px;line-height:1.5;margin-bottom:12px;" data-t>Zet Stekky eerst op je beginscherm en maak daar je account aan. Dan krijg je meldingen, en hoef je later niet opnieuw in te loggen.</div>
+            <button type="button" class="btn btn-primary" id="reg-beginscherm-hoe" style="margin-bottom:6px;" data-t>Laat zien hoe</button>
+            <button type="button" id="reg-beginscherm-toch" style="display:block;width:100%;background:none;border:none;color:var(--text);opacity:0.75;font-size:13px;text-decoration:underline;cursor:pointer;padding:8px;font-family:inherit;" data-t>Toch hier verdergaan</button>
+          </div>
+          <div id="reg-form">
+            <!-- v270: je eigen naam (verplicht). Wordt je weergavenaam: alleen op je toestel en bij je vrienden, niet op de server -->
+            <div class="field">
+              <label for="reg-eigennaam" data-t>Je eigen naam</label>
+              <input type="text" id="reg-eigennaam" placeholder="bijv. Sanne de Vries" data-t-attr="placeholder" autocomplete="name" autocapitalize="words" enterkeyhint="next" maxlength="40" />
+            </div>
+            <div class="field">
+              <label data-t>Gebruikersnaam</label>
+              <!-- v266: een duidelijke knop met tekst onder de naam, in plaats van de dobbelsteen ernaast -->
+              <input type="text" id="reg-username" placeholder="Je naam verschijnt hier" data-t-attr="placeholder" autocomplete="off" readonly style="cursor:default;" />
+              <button type="button" id="reg-andere-naam" class="naam-knop" onclick="nieuweNaam()" data-t>🔄 Gebruikersnaam-generator</button>
+              <button type="button" id="reg-naam-zelf" class="naam-knop naam-zelf" data-t>✏️ Zelf samenstellen</button>
+              <div style="font-size:11px;color:var(--text-muted);margin-top:4px;" data-t>⚠ Onthoud deze naam — je hebt hem nodig om in te loggen</div>
+            </div>
+            <div class="field">
+              <label data-t>Wachtwoord</label>
+              <input type="password" id="reg-wachtwoord" placeholder="Minimaal 8 tekens" data-t-attr="placeholder" autocomplete="new-password" />
+            </div>
+            <div class="field">
+              <label data-t>Geboortejaar</label>
+              <input type="number" id="reg-jaar" placeholder="bijv. 2005" data-t-attr="placeholder" min="1900" max="2010" inputmode="numeric" enterkeyhint="done" />
+              <div style="font-size:11px;color:var(--text-muted);margin-top:4px;" data-t>Stekky is vanaf 16 jaar.</div>
+            </div>
+            <div class="field" style="display:flex;align-items:flex-start;gap:10px;margin-top:4px;">
+              <input type="checkbox" id="reg-akkoord" style="width:18px;height:18px;margin-top:2px;flex-shrink:0;" />
+              <label for="reg-akkoord" style="text-transform:none;letter-spacing:0;font-size:12px;line-height:1.5;cursor:pointer;" data-t>
+                Ik ga akkoord met de <a href="spelregels.html" target="_blank" rel="noopener" style="color:var(--accent)">spelregels van Stekky</a>
+              </label>
+            </div>
+            <button class="btn btn-primary" onclick="registreren()" id="reg-btn" data-t>Account aanmaken</button>
+          </div>
         </div>
-        <div class="field">
-          <label data-t>Gebruikersnaam</label>
-          <!-- v266: een duidelijke knop met tekst onder de naam, in plaats van de dobbelsteen ernaast -->
-          <input type="text" id="reg-username" placeholder="Je naam verschijnt hier" data-t-attr="placeholder" autocomplete="off" readonly style="cursor:default;" />
-          <button type="button" id="reg-andere-naam" class="naam-knop" onclick="nieuweNaam()" data-t>🔄 Gebruikersnaam-generator</button>
-          <button type="button" id="reg-naam-zelf" class="naam-knop naam-zelf" data-t>✏️ Zelf samenstellen</button>
-          <div style="font-size:11px;color:var(--text-muted);margin-top:4px;" data-t>⚠ Onthoud deze naam — je hebt hem nodig om in te loggen</div>
-        </div>
-        <div class="field">
-          <label data-t>Wachtwoord</label>
-          <input type="password" id="reg-wachtwoord" placeholder="Minimaal 8 tekens" data-t-attr="placeholder" autocomplete="new-password" />
-        </div>
-        <div class="field">
-          <label data-t>Geboortejaar</label>
-          <input type="number" id="reg-jaar" placeholder="bijv. 2005" data-t-attr="placeholder" min="1900" max="2010" inputmode="numeric" enterkeyhint="done" />
-          <div style="font-size:11px;color:var(--text-muted);margin-top:4px;" data-t>Stekky is vanaf 16 jaar.</div>
-        </div>
-        <div class="field" style="display:flex;align-items:flex-start;gap:10px;margin-top:4px;">
-          <input type="checkbox" id="reg-akkoord" style="width:18px;height:18px;margin-top:2px;flex-shrink:0;" />
-          <label for="reg-akkoord" style="text-transform:none;letter-spacing:0;font-size:12px;line-height:1.5;cursor:pointer;" data-t>
-            Ik ga akkoord met de <a href="spelregels.html" target="_blank" rel="noopener" style="color:var(--accent)">spelregels van Stekky</a>
-          </label>
-        </div>
-        <button class="btn btn-primary" onclick="registreren()" id="reg-btn" data-t>Account aanmaken</button>
-      </div>
-    </div>
 
-    <!-- HERSTEL -->
-    <div class="panel" id="panel-herstellen">
-      <div class="message" id="herstel-msg"></div>
-      <div class="field">
-        <label data-t>Gebruikersnaam</label>
-        <input type="text" id="herstel-username" placeholder="jouwuniekename" data-t-attr="placeholder" />
-      </div>
-      <div class="field">
-        <label data-t>Wachtwoord</label>
-        <input type="password" id="herstel-wachtwoord" placeholder="je wachtwoord" data-t-attr="placeholder" autocomplete="current-password" />
-      </div>
-      <div class="field">
-        <label data-t>Herstelsleutel</label>
-        <div style="display:flex;align-items:center;gap:0;">
-          <span style="background:rgba(255,255,255,0.06);border:1px solid var(--border);border-right:none;border-radius:8px 0 0 8px;padding:10px 10px;font-size:14px;color:var(--text-muted);white-space:nowrap;">FIBRO-</span>
-          <input type="text" id="herstelsleutel-input" placeholder="XXXXXXXXXXXX" maxlength="14" autocapitalize="characters" autocorrect="off" spellcheck="false" style="border-radius:0 8px 8px 0;flex:1;letter-spacing:1px;" oninput="formatHerstel(this)" />
+        <!-- HERSTEL -->
+        <div class="panel" id="panel-herstellen">
+          <div class="message" id="herstel-msg"></div>
+          <div class="field">
+            <label data-t>Gebruikersnaam</label>
+            <input type="text" id="herstel-username" placeholder="jouwuniekename" data-t-attr="placeholder" />
+          </div>
+          <div class="field">
+            <label data-t>Wachtwoord</label>
+            <input type="password" id="herstel-wachtwoord" placeholder="je wachtwoord" data-t-attr="placeholder" autocomplete="current-password" />
+          </div>
+          <div class="field">
+            <label data-t>Herstelsleutel</label>
+            <div style="display:flex;align-items:center;gap:0;">
+              <span style="background:rgba(255,255,255,0.06);border:1px solid var(--border);border-right:none;border-radius:8px 0 0 8px;padding:10px 10px;font-size:14px;color:var(--text-muted);white-space:nowrap;">FIBRO-</span>
+              <input type="text" id="herstelsleutel-input" placeholder="XXXXXXXXXXXX" maxlength="14" autocapitalize="characters" autocorrect="off" spellcheck="false" style="border-radius:0 8px 8px 0;flex:1;letter-spacing:1px;" oninput="formatHerstel(this)" />
+            </div>
+          </div>
+          <button class="btn btn-primary" onclick="herstelMetSleutel()" data-t>Account herstellen</button>
+          <div style="text-align:center;font-size:12px;opacity:0.6;margin:12px 0 2px;" data-t>of</div>
+          <button class="btn btn-primary" onclick="herstelMetFaceId()" data-t>Herstel met Face ID</button>
         </div>
       </div>
-      <button class="btn btn-primary" onclick="herstelMetSleutel()" data-t>Account herstellen</button>
-      <div style="text-align:center;font-size:12px;opacity:0.6;margin:12px 0 2px;" data-t>of</div>
-      <button class="btn btn-primary" onclick="herstelMetFaceId()" data-t>Herstel met Face ID</button>
+      <div id="apkPlek"></div>
+      <script>try { if (FibroApk.toonDownload()) { var k = FibroApk.kaart(); if (k) document.getElementById('apkPlek').appendChild(k) } } catch (e) {} // Android in de browser: de app aanbieden</script>
+      </div>
+      <ul class="l-punten">
+        <li><span aria-hidden="true">🔒</span><span data-t>Je berichten zijn end-to-end versleuteld: alleen jij en je vriend kunnen ze lezen.</span></li>
+        <li><span aria-hidden="true">🚫</span><span data-t>Geen advertenties, geen trackers, geen analytics.</span></li>
+        <li><span aria-hidden="true">🙈</span><span data-t>Geen e-mailadres of telefoonnummer nodig. Je gebruikersnaam verzin je zelf.</span></li>
+        <li><span aria-hidden="true">💌</span><span data-t>Vrienden worden kan alleen met een uitnodiging. Niemand kan je opzoeken.</span></li>
+      </ul>
     </div>
-  </div>
-  <div id="apkPlek"></div>
-  <script>try { if (FibroApk.toonDownload()) { var k = FibroApk.kaart(); if (k) document.getElementById('apkPlek').appendChild(k) } } catch (e) {} // Android in de browser: de app aanbieden</script>
+  </section>
+
+  <section class="l-sectie" id="showcase" aria-labelledby="showKop">
+    <div class="l-binnen">
+      <div class="l-sectiekop">
+        <p class="l-bovenkop" data-t>Profiel Showcase</p>
+        <h2 id="showKop" data-t>Richt het in op jouw manier</h2>
+        <p data-t>Kies je kleuren, zet widgets en spellen op je Home, verzorg je Geomon en deel je mood met vrienden. Zo zien vijf Homes eruit.</p>
+      </div>
+      <div class="l-telefoons" id="telefoons">
+        <figure class="l-telefoon" data-profiel="sanne" data-achtergrond="assets/landing/achtergrond-sanne.webp?v=1" style="--accent:#6ee7b7;--vlak:#0f2a1f">
+          <div class="l-toestel"><div class="l-scherm" tabindex="0" data-t-attr="aria-label" aria-label="De Home van Sanne"><img data-src="assets/landing/profiel-sanne-{taal}.webp?v=5" alt="" width="780" height="4800" loading="lazy" decoding="async"></div><div class="l-menubalk" aria-hidden="true"></div></div>
+          <figcaption><b>Sanne</b><span data-t>Op geomonjacht, met een radio in natuurstijl</span></figcaption>
+        </figure>
+        <figure class="l-telefoon" data-profiel="daan" data-achtergrond="assets/landing/achtergrond-daan.webp?v=1" style="--accent:#22d3ee;--vlak:#070b24">
+          <div class="l-toestel"><div class="l-scherm" tabindex="0" data-t-attr="aria-label" aria-label="De Home van Daan"><img data-src="assets/landing/profiel-daan-{taal}.webp?v=5" alt="" width="780" height="4236" loading="lazy" decoding="async"></div><div class="l-menubalk" aria-hidden="true"></div></div>
+          <figcaption><b>Daan</b><span data-t>Arcadespellen en een scorebord vol records</span></figcaption>
+        </figure>
+        <figure class="l-telefoon" data-profiel="noor" data-achtergrond="assets/landing/achtergrond-noor.webp?v=1" style="--accent:#f9a8d4;--vlak:#2a0f24">
+          <div class="l-toestel"><div class="l-scherm" tabindex="0" data-t-attr="aria-label" aria-label="De Home van Noor"><img data-src="assets/landing/profiel-noor-{taal}.webp?v=5" alt="" width="780" height="4774" loading="lazy" decoding="async"></div><div class="l-menubalk" aria-hidden="true"></div></div>
+          <figcaption><b>Noor</b><span data-t>Kaartspellen, stickers en een snoepradio</span></figcaption>
+        </figure>
+        <figure class="l-telefoon" data-profiel="mila" data-achtergrond="assets/landing/achtergrond-mila.webp?v=1" style="--accent:#fdba74;--vlak:#2a1405">
+          <div class="l-toestel"><div class="l-scherm" tabindex="0" data-t-attr="aria-label" aria-label="De Home van Mila"><img data-src="assets/landing/profiel-mila-{taal}.webp?v=5" alt="" width="780" height="4350" loading="lazy" decoding="async"></div><div class="l-menubalk" aria-hidden="true"></div></div>
+          <figcaption><b>Mila</b><span data-t>Muziek, festivals en een graffitiradio</span></figcaption>
+        </figure>
+        <figure class="l-telefoon" data-profiel="sem" style="--accent:#7dd3fc;--vlak:#082f49">
+          <div class="l-toestel"><div class="l-scherm" tabindex="0" data-t-attr="aria-label" aria-label="De Home van Sem"><img data-src="assets/landing/profiel-sem-{taal}.webp?v=3" alt="" width="780" height="4800" loading="lazy" decoding="async"></div><div class="l-menubalk" aria-hidden="true"></div></div>
+          <figcaption><b>Sem</b><span data-t>Strand, Koningsjacht en een onderwaterradio</span></figcaption>
+        </figure>
+      </div>
+      <p class="l-noot" data-t>Verzonnen profielen, met echte widgets uit de app.</p>
+    </div>
+  </section>
+
+  <section class="l-sectie" id="demos" aria-labelledby="demoKop">
+    <div class="l-binnen">
+      <div class="l-sectiekop">
+        <p class="l-bovenkop" data-t>Game demo's</p>
+        <h2 id="demoKop" data-t>Probeer elk spel, zonder account</h2>
+        <p data-t>Elk spel dat je alleen of tegen de computer speelt, kun je hier meteen 2 minuten uitproberen.</p>
+      </div>
+      <div class="l-filter" role="group" data-t-attr="aria-label" aria-label="Soort spel">
+        <button type="button" data-soort="" aria-pressed="true" data-t>Alles</button>
+        <button type="button" data-soort="kaart" aria-pressed="false" data-t>Kaarten</button>
+        <button type="button" data-soort="bord" aria-pressed="false" data-t>Bord</button>
+        <button type="button" data-soort="arcade" aria-pressed="false" data-t>Arcade</button>
+      </div>
+      <ul class="l-demos" id="demoLijst" aria-busy="true"><li></li><li></li><li></li><li></li></ul>
+      <p class="l-samen"><span data-t>⚡ Samen spelen met vrienden, met webcam en chat? Dat doe je in de app.</span> <a href="#registreren" data-naar-registreren data-t>Maak een account</a></p>
+    </div>
+  </section>
+  </main>
+
+  <dialog class="l-einde" id="demoEinde" aria-labelledby="demoEindeKop">
+    <div class="licht-vlak">
+      <div class="l-eindeicoon" aria-hidden="true">⏱</div>
+      <h3 id="demoEindeKop" data-t>De demo is voorbij</h3>
+      <p id="demoEindeTekst"></p>
+      <button type="button" class="l-ja" data-naar-registreren data-t>Account aanmaken</button>
+      <button type="button" class="l-nee" data-t>Nog een spel proberen</button>
+    </div>
+  </dialog>
+
+  <footer class="l-voet">
+    <div class="l-binnen">
+      <span>stekky.online</span>
+      <span data-t>Bètaversie</span>
+      <a href="over.html" data-t>Over Stekky</a>
+      <a href="spelregels.html" data-t>Spelregels</a>
+      <span data-t>Gemaakt met passie</span>
+    </div>
+  </footer>
 </div>
 
 <script>
@@ -930,5 +1035,7 @@ if (kaart && (iphoneZonderApp() || androidInBrowser) && !weg) {
   }
 }
 </script>
+<!-- 8 dec 2026 (Marcel): de startpagina: telefoontjes die scrollen, game-demo's en "Nu registreren" (startpagina.js) -->
+<script type="module" src="startpagina.js?v=1"></script>
 </body>
 </html>

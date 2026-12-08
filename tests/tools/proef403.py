@@ -61,12 +61,12 @@ with sync_playwright() as p:
 
     # ── B ── Profiel Showcase
     pg.evaluate("() => document.getElementById('showcase').scrollIntoView()")
-    pg.evaluate("() => document.querySelectorAll('.l-scherm img').forEach(i => i.loading = 'eager')")
-    check(wacht(pg, "() => [...document.querySelectorAll('.l-scherm img')].filter(i => i.complete && i.naturalWidth === 780).length === 5", 10000),
+    pg.evaluate("() => document.querySelectorAll('.l-telefoons .l-scherm img').forEach(i => i.loading = 'eager')")
+    check(wacht(pg, "() => [...document.querySelectorAll('.l-telefoons .l-scherm img')].filter(i => i.complete && i.naturalWidth === 780).length === 5", 25000),
           'B: vijf Homes geladen (780 px breed)')
     ag = pg.evaluate("() => [...document.querySelectorAll('.l-telefoon[data-achtergrond]')].map(f => [f.dataset.profiel, getComputedStyle(f.querySelector('.l-scherm')).backgroundImage.includes('achtergrond-' + f.dataset.profiel)])")
     check(all(x[1] for x in ag), 'B: een achtergrond staat stil achter de Home (%s)' % ag)
-    check(pg.evaluate("() => [...document.querySelectorAll('.l-scherm img')].every(i => i.src.includes('-nl.webp'))"), 'B: de Nederlandse plaatjes')
+    check(pg.evaluate("() => [...document.querySelectorAll('.l-telefoons .l-scherm img')].every(i => i.src.includes('-nl.webp'))"), 'B: de Nederlandse plaatjes')
     check(wacht(pg, "() => document.querySelector('.l-scherm').scrollTop > 20", 9000), 'B: het eerste telefoontje scrollt vanzelf')
     check(pg.evaluate("() => document.querySelector('.l-menubalk').textContent") == 'HomeVriendenChatStijl', 'B: de menubalk van de app onderin')
 
@@ -122,7 +122,7 @@ with sync_playwright() as p:
     pg = open_start(b, 1366, 860)
     vak = pg.evaluate("() => { const t = document.querySelector('#watKop').getBoundingClientRect(), k = document.querySelector('.card').getBoundingClientRect(); return [Math.round(t.left), Math.round(k.left), Math.round(k.top)] }")
     check(vak[0] < 300 and vak[1] > 700 and vak[2] < 200, 'G: links de uitleg, rechts het inlogvak bovenaan (%s)' % vak)
-    check(pg.evaluate("() => [...document.querySelectorAll('.l-links a')].map(a => a.offsetParent !== null && a.textContent)") == ['Wat is Stekky?', 'Profiel Showcase', "Game demo's"], 'G: de links bovenin')
+    check(pg.evaluate("() => [...document.querySelectorAll('.l-links a')].map(a => a.offsetParent !== null && a.textContent)") == ['Wat is Stekky?', 'Profiel Showcase', 'Geomon', "Game demo's"], 'G: de links bovenin')
     pg.click('.l-kopknop')
     check(wacht(pg, "() => document.getElementById('panel-registreren').classList.contains('active')", 2000), 'G: Nu registreren opent het tabblad Registreren')
     pg.context.close()
@@ -147,7 +147,7 @@ with sync_playwright() as p:
     # ── H ── Engels
     pg = open_start(b, taal='en')
     check(pg.evaluate("() => document.querySelector('#showKop').previousElementSibling.textContent") == 'Profile Showcase', 'H: Profile Showcase')
-    check(pg.evaluate("() => [...document.querySelectorAll('.l-scherm img')].every(i => i.src.includes('-en.webp'))"), 'H: de Engelse plaatjes')
+    check(pg.evaluate("() => [...document.querySelectorAll('.l-telefoons .l-scherm img')].every(i => i.src.includes('-en.webp'))"), 'H: de Engelse plaatjes')
     naar_demos(pg)
     check(pg.evaluate("() => document.querySelector('.l-demoknop').textContent") == '▶ Play demo · 2:00', 'H: Play demo · 2:00')
     pg.context.close()

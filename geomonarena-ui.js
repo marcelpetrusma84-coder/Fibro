@@ -15,7 +15,7 @@
 import { webcamRuimte, opWebcamWissel, meldGeslagen } from './beurtspel-hulp.js?v=1'
 import * as G from './geomon.js?v=16'
 import * as V from './geomongevecht.js?v=10'
-import { geomonStijl } from './geomonwidget.js?v=38'
+import { geomonStijl } from './geomonwidget.js?v=39'
 import { maakLevensbalk } from './levensbalk.js?v=3'
 
 const T = window.T || ((s, v) => String(s).replace(/\{(\w+)\}/g, (m, k) => (v && k in v) ? v[k] : m))

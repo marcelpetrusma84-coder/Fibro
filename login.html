@@ -7,7 +7,7 @@
   <script src="login-sessie.js?v=2"></script>
   <script src="huisregel.js?v=2"></script>
 <script src="foutmelder.js?v=4"></script>
-  <script src="taal.js?v=198"></script>
+  <script src="taal.js?v=199"></script>
   <script src="apk.js?v=3"></script>
   <script src="registratie.js?v=3"></script>
   <script>try { FibroApk.hervatUitnodiging() } catch (e) {} // in de app: een uitnodiging die wacht (apk.js)</script>
@@ -117,7 +117,7 @@
 <meta name="apple-mobile-web-app-capable" content="yes">
 <link rel="stylesheet" href="android-fix.css?v=1">
 <link rel="icon" href="icon.svg?v=4" type="image/svg+xml">
-<link rel="stylesheet" href="startpagina.css?v=1">
+<link rel="stylesheet" href="startpagina.css?v=2">
 <link rel="stylesheet" href="stijl.css?v=4">
 </head>
 <body>
@@ -147,6 +147,7 @@
       <nav class="l-links" aria-label="Startpagina" data-t-attr="aria-label">
         <a href="#wat" data-t>Wat is Stekky?</a>
         <a href="#showcase" data-t>Profiel Showcase</a>
+        <a href="#geomon">Geomon</a>
         <a href="#demos" data-t>Game demo's</a>
       </nav>
       <div class="taalkeuze" role="group" aria-label="Taal / Language">
@@ -324,6 +325,62 @@
         </figure>
       </div>
       <p class="l-noot" data-t>Verzonnen profielen, met echte widgets uit de app.</p>
+    </div>
+  </section>
+
+  <!-- 8 dec 2026 (Marcel): Geomon met de echte radar (radar-demo.html, geomondemo.js), stil op één plek -->
+  <section class="l-sectie l-geomon" id="geomon" aria-labelledby="geomonKop">
+    <div class="l-binnen l-twee">
+      <div class="l-geomontekst">
+        <p class="l-bovenkop">Geomon</p>
+        <h2 id="geomonKop" data-t>Ga naar buiten en vind geomon</h2>
+        <p data-t>Geomon leven buiten, gewoon bij jou om de hoek. De radar laat zien waar iets ritselt, glinstert of groeit. Loop erheen, vang ze, verzorg ze op je Home en laat ze vechten met die van je vrienden.</p>
+        <ul class="l-punten">
+          <li><span aria-hidden="true">🐾</span><span data-t>Volg de signalen op de radar: hoe dichterbij, hoe warmer.</span></li>
+          <li><span aria-hidden="true">🧰</span><span data-t>Open kisten en pluk geneeskrachtige kruiden.</span></li>
+          <li><span aria-hidden="true">⚔️</span><span data-t>Vecht en ruil met de geomon van je vrienden.</span></li>
+        </ul>
+        <button type="button" class="l-plekknop" id="radarPlek" data-t>📍 Bekijk de radar bij jou in de buurt</button>
+        <p class="l-noot l-noot-links" id="radarNoot" data-t>Je ziet nu het centrum van Utrecht. Deel je je plek, dan tekent de radar jouw buurt. Je plek blijft op je toestel en wordt niet bewaard.</p>
+      </div>
+      <div class="l-radarplek">
+        <figure class="l-telefoon l-radartelefoon" style="--vlak:#1a0a2e">
+          <div class="l-toestel"><div class="l-scherm l-radarscherm"><iframe id="radarDemo" data-src="radar-demo.html" title="Geomon-radar" data-t-attr="title" loading="lazy"></iframe></div></div>
+        </figure>
+        <div class="l-vondst licht-vlak" id="radarVondst" aria-live="polite">
+          <img id="vondstBeeld" src="assets/geomon/kikker.webp?v=2" alt="" width="96" height="96">
+          <div><b id="vondstTitel" data-t>Wat vind jij op de radar?</b><span id="vondstTekst" data-t>Een geomon, een kist of kruiden: elke keer iets anders.</span></div>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- 8 dec 2026 (Marcel): samen chatten en spelen: de echte chat (tests/gen/landing_chat.py) en een nagespeeld potje
+       met de webcamrondjes (tests/gen/landing_samen.py) -->
+  <section class="l-sectie" id="samen" aria-labelledby="samenKop">
+    <div class="l-binnen">
+      <div class="l-sectiekop">
+        <p class="l-bovenkop" data-t>Samen</p>
+        <h2 id="samenKop" data-t>Chat en speel met je vrienden</h2>
+        <p data-t>Je berichten zijn versleuteld, alleen jullie kunnen ze lezen. Spreek een potje af en speel samen, met je webcam en geluid aan. Kaartspellen ook met de hele groep.</p>
+      </div>
+      <div class="l-samen-rij">
+        <figure class="l-telefoon l-chattelefoon" style="--accent:#c084fc;--vlak:#1a0a2e">
+          <div class="l-toestel"><div class="l-chatscherm">
+            <div class="l-scherm" tabindex="0" data-t-attr="aria-label" aria-label="Een gesprek tussen Sanne en Noor"><img data-src="assets/landing/chat-berichten-{taal}.webp?v=1" alt="" width="780" height="2280" loading="lazy" decoding="async"></div>
+            <img class="l-chatkop" data-src="assets/landing/chat-kop-{taal}.webp?v=1" alt="" width="780" height="168">
+            <img class="l-chatbalk" data-src="assets/landing/chat-balk-{taal}.webp?v=1" alt="" width="780" height="424">
+          </div></div>
+          <figcaption><b data-t>De chat</b><span data-t>Versleuteld, met stickers en speluitnodigingen</span></figcaption>
+        </figure>
+        <figure class="l-video">
+          <video id="samenVideo" muted loop playsinline preload="none" data-poster="assets/landing/samen-{taal}.webp?v=1" width="720" height="700" data-t-attr="aria-label" aria-label="Sanne en Noor spelen samen Four in a Row, met hun webcam aan">
+            <source data-src="assets/landing/samen-{taal}.webm?v=1" type="video/webm">
+            <source data-src="assets/landing/samen-{taal}.mp4?v=1" type="video/mp4">
+          </video>
+          <figcaption><b data-t>Samen spelen</b><span data-t>Een nagespeeld potje: in de app zie je elkaar echt via de webcam.</span></figcaption>
+        </figure>
+      </div>
     </div>
   </section>
 
@@ -1041,6 +1098,6 @@ if (kaart && (iphoneZonderApp() || androidInBrowser) && !weg) {
 }
 </script>
 <!-- 8 dec 2026 (Marcel): de startpagina: telefoontjes die scrollen, game-demo's en "Nu registreren" (startpagina.js) -->
-<script type="module" src="startpagina.js?v=1"></script>
+<script type="module" src="startpagina.js?v=2"></script>
 </body>
 </html>

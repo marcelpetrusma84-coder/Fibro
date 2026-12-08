@@ -146,3 +146,4 @@ proef401 | 10 | Geomon: de radar als spelwereld: tegels, daken met pannen, asfal
 proef402 | 20 | Geomon: de radar met karakter: dag en nacht, leven en het echte weer (proef402)
 proef403 | 40 | De startpagina van stekky.online: taalkeuze bovenin, Profiel Showcase, game-demo's met klokje en Account aanmaken (proef403)
 proef404 | 25 | Wereldklok, Datum en Batterij weer beschikbaar: Store, Home, steden beheren, oude indeling, Engels (proef404)
+proef405 | 60 | De startpagina: Geomon met de echte radar (vaste plek of jouw plek), de chat die scrolt en de video van samen spelen (proef405)

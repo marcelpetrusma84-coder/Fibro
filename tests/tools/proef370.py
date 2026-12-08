@@ -1,9 +1,9 @@
 # proef370 (1 dec 2026, Marcel): Geomon buiten - de radar, wilde geomon en vangen (geomonwidget.js, geomonradar.js,
 # geomongebied.js). De GPS is nagemaakt; de gebiedskaart is het kleine testkaartje (tests/fixtures/geomon-mini-gebieden.bin.gz).
-#  A. radar aan: de GPS gaat aan en de widget toont het gebied en hoeveel meter nog
-#  B. 120 m lopen door het weiland: een wilde Haan (platteland) verschijnt
+#  A. radar aan: de GPS gaat aan en de widget toont het gebied en de signalen (4 dec 2026: signalen, geomonsignalen.js)
+#  B. naar een signaal lopen in het weiland: binnen 40 m verschijnt een wilde Haan (platteland); zomaar 140 m lopen niet
 #  C. vangen lukt: digitaliseren, "Gevangen!", daarna twee geomon in de widget (◀ 1/2 ▶) en wisselen werkt
-#  D. bij het meertje: drie keer mis, dan loopt hij weg; stilstaan met een verspringende GPS geeft geen geomon
+#  D. naar het volgende signaal: drie keer mis, dan loopt hij weg; stilstaan met een verspringende GPS geeft geen geomon
 #  E. radar uit: de GPS gaat uit
 #  F. geen toestemming voor je locatie: radar gaat uit, met uitleg
 #  G. testmodus (?geomontest=1): knop 🚶 +100 m geeft een geomon
@@ -65,6 +65,25 @@ def loop(pg, lat, lon, meter, stap=25, sec=25, t0=[1_000_000]):
     return pg.evaluate("() => !!document.querySelector('.gmo')")
 
 
+def naar_signaal(pg, van, t0=[2_000_000]):
+    """Loop van `van` (lat, lon) naar het dichtstbijzijnde signaal, 1 m/s. Geeft (er verscheen iets, signaal)."""
+    for i in range(8):                                  # de eerste keer moet de kaart er nog zijn
+        t0[0] += 1000
+        pg.evaluate('a => __gps(...a)', [van[0], van[1], 8, t0[0]])
+        if wacht(pg, "() => (document.querySelector('.gmw-info')?.dataset.aantal | 0) > 0", 700): break
+    s = (pg.evaluate("() => document.querySelector('.gmw-info')?.dataset.signaal || ''") or '').split(',')
+    if len(s) < 4: return False, None
+    doel = (float(s[0]), float(s[1]))
+    m = ((doel[0] - van[0]) / M) ** 2 + ((doel[1] - van[1]) / M * 0.616) ** 2
+    n = max(1, int(m ** 0.5 / 10) + 1)
+    for i in range(1, n + 1):
+        t0[0] += 10_000
+        pg.evaluate('a => __gps(...a)', [van[0] + (doel[0] - van[0]) * i / n, van[1] + (doel[1] - van[1]) * i / n, 8, t0[0]])
+        if wacht(pg, "() => !!document.querySelector('.gmo')", 300): return True, s
+    return pg.evaluate("() => !!document.querySelector('.gmo')"), s
+
+
+GEBIED_NL = {'platteland': 'Op het platteland', 'bos': 'In het bos of park', 'stad': 'In de stad', 'water': 'Bij het water'}
 STAND = "() => JSON.parse(localStorage.getItem('%s') || 'null')" % SLEUTEL
 
 with sync_playwright() as p:
@@ -74,14 +93,23 @@ with sync_playwright() as p:
     # ── A ── radar aan
     pg = open_home(ctx, 'A')
     check(wacht(pg, "() => window.__gpsOpen && __gpsOpen() === 1 && !!document.querySelector('.gmw-info')", 15000), 'A: radar aan: de GPS staat aan')
-    check('nog 100 m' in pg.evaluate("() => document.querySelector('.gmw-info').textContent"), 'A: "nog 100 m"')
-    pg.wait_for_timeout(600)   # de gebiedskaart laden
+    check('De radar zoekt' in pg.evaluate("() => document.querySelector('.gmw-info').textContent"), 'A: "De radar zoekt..."')
+    pg.evaluate('() => { Math.random = () => 0.5 }')          # 0,5: een gewone geomon, 80 m naar het zuiden
+    pg.evaluate('a => __gps(...a)', [52.0010, 5.0050, 8, 900_000]); pg.wait_for_timeout(600)   # de gebiedskaart laden
+    pg.evaluate('a => __gps(...a)', [52.0010, 5.0050, 8, 901_000])
+    check(wacht(pg, "() => (document.querySelector('.gmw-info')?.dataset.aantal | 0) >= 2", 3000)
+          and 'signalen' in pg.evaluate("() => document.querySelector('.gmw-info').textContent"), 'A: de radar toont signalen (%s)' % pg.evaluate("() => document.querySelector('.gmw-info').textContent"))
+    check(pg.evaluate("() => !!document.querySelector('[data-knop=radarscherm]')"), 'A: met de knop 🗺️ voor het radarscherm')
 
-    # ── B ── door het weiland lopen
-    check(loop(pg, 52.0010, 5.0050, 140), 'B: na ruim 100 m lopen verschijnt een wilde geomon')
+    # ── B ── naar een signaal lopen (zomaar ergens heen lopen geeft niets)
+    pg.evaluate('() => { Math.random = () => 0.5 }')
+    check(not loop(pg, 52.0010, 5.0230, 140), 'B: zomaar 140 m de andere kant op lopen: geen geomon (de oude 100 m-regel is weg)')
+    gelukt, sig = naar_signaal(pg, (52.0010, 5.0050))
+    check(gelukt, 'B: bij het signaal verschijnt een wilde geomon (%s)' % (sig,))
     titel = pg.evaluate("() => document.querySelector('.gmo-titel')?.textContent || ''")
     plek = pg.evaluate("() => document.querySelector('.gmo-gebied')?.textContent || ''")
-    check('Een wilde Haan!' in titel and 'Op het platteland' in plek, 'B: een wilde Haan, op het platteland (%s / %s)' % (titel, plek))
+    check(sig and sig[2] == 'geomon' and 'Een wilde Haan!' in titel and GEBIED_NL.get(sig[3], '?') in plek and 'Op het platteland' in plek,
+          'B: een wilde Haan, op het platteland, net als het signaal (%s / %s)' % (titel, plek))
     check(pg.evaluate("() => document.querySelector('.gmo-veld').dataset.gebied") == 'platteland', 'B: met een weiland erachter')
 
     # ── C ── vangen lukt
@@ -95,14 +123,13 @@ with sync_playwright() as p:
     check(len(st['geomon']) == 2 and st['geomon'][1]['soort'] == 'haan' and st['actief'] == 'k1', 'C: twee geomon bewaard, de kikker blijft actief')
     check(wacht(pg, "() => document.querySelector('.gmw-pijlen span')?.textContent === '1/2'", 3000), 'C: ◀ 1/2 ▶ in de widget')
     pg.click('.gmw-pijlen button[data-pijl=verder]')
-    check(wacht(pg, "() => document.querySelector('.gmw-mon')?.src.includes('haan.webp')", 3000), 'C: ▶ toont de haan')
+    check(wacht(pg, "() => document.querySelector('.gmw-mon')?.src.includes('haan-voor.webp')", 3000), 'C: ▶ toont de haan')
     check(pg.evaluate("() => __gpsOpen()") == 1, 'C: nog steeds één GPS-kanaal (niet dubbel)')
 
-    # ── D ── bij het meertje: mis, mis, mis -> weg; stilstaan geeft niets
-    pg.evaluate('() => { Math.random = () => 0.99 }')
-    check(loop(pg, 52.0012, 5.0230, 140), 'D: bij het meertje weer een geomon')
-    check('Bij het water' in pg.evaluate("() => document.querySelector('.gmo-gebied').textContent")
-          and 'Kikker' in pg.evaluate("() => document.querySelector('.gmo-titel').textContent"), 'D: een wilde Kikker bij het water')
+    # ── D ── naar het volgende signaal: mis, mis, mis -> weg; stilstaan geeft niets
+    pg.evaluate('() => { Math.random = () => 0.99 }')         # 0,99: een signaal ~100 m naar het noorden, en vangen mist
+    gelukt, sig = naar_signaal(pg, (52.0010 - 45 * M, 5.0050))
+    check(gelukt, 'D: weer een geomon bij het volgende signaal')
     for i in range(3):
         wacht(pg, "() => !document.querySelector('.gmo-knop[data-knop=vang]')?.disabled", 3000)
         if not pg.evaluate("() => !!document.querySelector('.gmo-knop[data-knop=vang]')"): break
@@ -111,8 +138,9 @@ with sync_playwright() as p:
     check(wacht(pg, "() => document.querySelector('.gmo')?.dataset.uitslag === 'weg'", 3000), 'D: na drie keer mis loopt hij weg')
     pg.click('.gmo-knop[data-knop=klaar]')
     check(len(pg.evaluate(STAND)['geomon']) == 2, 'D: niets gevangen')
+    hier = (52.0030, 5.0050 + 300 * M / 0.616)          # een eind verderop: de oude signalen zijn daar weg, de nieuwe ~100 m verder
     for i in range(60):
-        pg.evaluate('a => __gps(...a)', [52.0012 + 140 * M + (9 if i % 2 else -9) * M, 5.0230, 15, 5_000_000 + i * 5000])
+        pg.evaluate('a => __gps(...a)', [hier[0] + (9 if i % 2 else -9) * M, hier[1], 15, 5_000_000 + i * 5000])
     check(not pg.evaluate("() => !!document.querySelector('.gmo')"), 'D: stilstaan met een verspringende GPS geeft geen geomon')
 
     # ── E ── radar uit

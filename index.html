@@ -11,11 +11,11 @@
 </script>
 <head>
 <meta charset="UTF-8">
-<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'unsafe-inline'; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob: https://qmgatbphiplrfxrljtbe.supabase.co; media-src 'self' data: blob: https:; font-src 'self' data:; connect-src 'self' https://qmgatbphiplrfxrljtbe.supabase.co wss://qmgatbphiplrfxrljtbe.supabase.co data: blob: https://framatube.org https://tilvids.com https://video.blender.org https://tube.tchncs.de https://diode.zone https://spectra.video https://makertube.net https://peertube.beeldengeluid.nl https://open.audio https://de1.api.radio-browser.info https://de2.api.radio-browser.info https://nl1.api.radio-browser.info https://at1.api.radio-browser.info; worker-src 'self' blob:; child-src 'self' blob:; frame-src 'self' https://framatube.org https://tilvids.com https://video.blender.org https://tube.tchncs.de https://diode.zone https://spectra.video https://makertube.net https://peertube.beeldengeluid.nl https://open.audio; object-src 'none'; base-uri 'self'; form-action 'self'; manifest-src 'self'">
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'unsafe-inline'; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob: https://qmgatbphiplrfxrljtbe.supabase.co; media-src 'self' data: blob: https:; font-src 'self' data:; connect-src 'self' https://qmgatbphiplrfxrljtbe.supabase.co wss://qmgatbphiplrfxrljtbe.supabase.co https://api.open-meteo.com data: blob: https://framatube.org https://tilvids.com https://video.blender.org https://tube.tchncs.de https://diode.zone https://spectra.video https://makertube.net https://peertube.beeldengeluid.nl https://open.audio https://de1.api.radio-browser.info https://de2.api.radio-browser.info https://nl1.api.radio-browser.info https://at1.api.radio-browser.info; worker-src 'self' blob:; child-src 'self' blob:; frame-src 'self' https://framatube.org https://tilvids.com https://video.blender.org https://tube.tchncs.de https://diode.zone https://spectra.video https://makertube.net https://peertube.beeldengeluid.nl https://open.audio; object-src 'none'; base-uri 'self'; form-action 'self'; manifest-src 'self'">
 <script src="huisregel.js?v=2"></script>
 <script src="foutmelder.js?v=4"></script>
 <script src="balk-vast.js?v=1"></script>
-<script src="taal.js?v=184"></script>
+<script src="taal.js?v=199"></script>
 <script src="appslot.js?v=3"></script>
 <script src="apk.js?v=3"></script>
 <script src="verbinding.js?v=3"></script>
@@ -345,9 +345,9 @@ import { startVolgorde, bewaarVolgorde } from './volgorde.js?v=95'
 import { startHeartbeat } from './heartbeat.js?v=118'
 import { meldToestel } from './toestel.js?v=1'
 import { zetStandaardWidgets } from './standaardwidgets.js?v=2' // v267: nieuw account = meteen widgets op Home
-import { homeDefs, lijstWidget, tekenLijstWidget, magZien } from './widgets.js?v=29' // 27 nov 2026: widgets uit één lijst (scorebord, casino, ...)
+import { homeDefs, lijstWidget, tekenLijstWidget, magZien } from './widgets.js?v=58' // v55: SharedNotes heeft ook het Bouwmarkt-thema
 import * as GB from './gastenboekstijl.js?v=2'
-import { spelIcoonHtml } from './spelicoon.js?v=37' // 30 okt 2026: plaatjes uit de spellen
+import { spelIcoonHtml } from './spelicoon.js?v=63' // 30 okt 2026: plaatjes uit de spellen
 import { initSync, lokaleVriendNaam } from './sync.js?v=269'
 import { maakProfielLikes, itemVan } from './profielreacties.js?v=2' // v258: likes op je eigen profiel
 import { supabase } from './supabase.js?v=95'
@@ -357,14 +357,14 @@ import { startMeldingen } from './meldingen.js?v=188'
 import { haalPrivateKeyOp } from './crypto.js?v=182'
 import { isBelregel, belregelTekst } from './belregel.js?v=152'
 import { spelKaartKort } from './spelafspraak.js?v=2' // 2 dec 2026
-import { titelNaam } from './titelscherm.js?v=47' // 2 dec 2026: naam van het spel op de speltijd-widget
-import { spelIcoonSrc } from './spelicoon.js?v=37' // 2 dec 2026: plaatje op de speltijd-widget
+import { titelNaam } from './titelscherm.js?v=74' // 2 dec 2026: naam van het spel op de speltijd-widget
+import { spelIcoonSrc } from './spelicoon.js?v=63' // 2 dec 2026: plaatje op de speltijd-widget
 import { maakSpelVersieLangDruk } from './spelversie-langdruk.js?v=1'
-import { koppelSpelIcoonFallback } from './spelicoon.js?v=37'
+import { koppelSpelIcoonFallback } from './spelicoon.js?v=63'
 koppelSpelIcoonFallback()
-import { openSpelMetTitel } from './titelscherm.js?v=47' // v252: titelscherm met muziek meteen bij je tik
+import { openSpelMetTitel } from './titelscherm.js?v=74' // v252: titelscherm met muziek meteen bij je tik
 import { maakStartKaart } from './startkaart.js?v=1' // 26 nov 2026: de kaart 'Speel met een vriend' voor wie nog niet samen speelde
-import { PUSH_SOORTEN, pushAan, haalPushKeuzes, wisselPush, uitlegPush } from './pushmeldingen.js?v=7' // v266
+import { PUSH_SOORTEN, pushAan, haalPushKeuzes, wisselPush, uitlegPush } from './pushmeldingen.js?v=8' // v266
 pasBlokstijlToe()
 
 // ── Waarschuw als de private key op dit apparaat ontbreekt ──
@@ -506,124 +506,13 @@ function tekenGrid(containerId, layout, renderFn) {
 // ════════════════════════════════
 // HOME WIDGET RENDERS
 // ════════════════════════════════
-// ════════════════════════════════
-// WERELDKLOK WIDGET
-// ════════════════════════════════
-const WERELDKLOK_STEDEN = [
-  { naam: 'Amsterdam', tz: 'Europe/Amsterdam' },
-  { naam: 'Londen', tz: 'Europe/London' },
-  { naam: 'New York', tz: 'America/New_York' },
-  { naam: 'Los Angeles', tz: 'America/Los_Angeles' },
-  { naam: 'Tokio', tz: 'Asia/Tokyo' },
-  { naam: 'Dubai', tz: 'Asia/Dubai' },
-  { naam: 'Sydney', tz: 'Australia/Sydney' },
-  { naam: 'Parijs', tz: 'Europe/Paris' },
-  { naam: 'Berlijn', tz: 'Europe/Berlin' },
-  { naam: 'Moskou', tz: 'Europe/Moscow' },
-  { naam: 'Bangkok', tz: 'Asia/Bangkok' },
-  { naam: 'Singapore', tz: 'Asia/Singapore' },
-  { naam: 'Hong Kong', tz: 'Asia/Hong_Kong' },
-  { naam: 'Mumbai', tz: 'Asia/Kolkata' },
-  { naam: 'São Paulo', tz: 'America/Sao_Paulo' },
-  { naam: 'Kaapstad', tz: 'Africa/Johannesburg' },
-  { naam: 'Mexico-Stad', tz: 'America/Mexico_City' },
-  { naam: 'Chicago', tz: 'America/Chicago' },
-  { naam: 'Seoul', tz: 'Asia/Seoul' },
-  { naam: 'Istanbul', tz: 'Europe/Istanbul' },
-]
-
-function laadWereldklokSteden() {
-  try {
-    const opgeslagen = JSON.parse(localStorage.getItem('wereldklok_steden'))
-    if (opgeslagen && opgeslagen.length) return opgeslagen
-  } catch(e) {}
-  return ['Amsterdam', 'New York', 'Tokio'] // standaard selectie
-}
-
-function slaWereldklokStedenOp(stedenNamen) {
-  localStorage.setItem('wereldklok_steden', JSON.stringify(stedenNamen))
-}
-
-function renderWereldklok(c) {
-  c.style.padding = '10px 12px'
-  c.style.display = 'block'
-  c.style.alignItems = 'stretch'
-  c.style.justifyContent = 'flex-start'
-
-  let gekozenSteden = laadWereldklokSteden()
-
-  function tijdInStad(tz) {
-    return new Date().toLocaleTimeString('nl-NL', { hour:'2-digit', minute:'2-digit', timeZone: tz, hour12: false })
-  }
-  function dagVerschil(tz) {
-    const nu = new Date()
-    const lokaalDag = nu.getDate()
-    const stadDag = parseInt(new Date(nu.toLocaleString('en-US', { timeZone: tz })).getDate())
-    if (stadDag > lokaalDag || (lokaalDag >= 28 && stadDag <= 3)) return '+1'
-    if (stadDag < lokaalDag || (stadDag >= 28 && lokaalDag <= 3)) return '-1'
-    return ''
-  }
-
-  function tekenLijst() {
-    const escH = s => String(s||'').replace(/&/g,'&amp;').replace(/</g,'&lt;')
-    const rijen = gekozenSteden.map(naam => {
-      const stad = WERELDKLOK_STEDEN.find(s => s.naam === naam)
-      if (!stad) return ''
-      const tijd = tijdInStad(stad.tz)
-      const verschil = dagVerschil(stad.tz)
-      return `<div style="display:flex;justify-content:space-between;align-items:center;padding:4px 0;">
-        <span style="font-size:13px;color:white;">${escH(T(stad.naam))}</span>
-        <span style="font-size:15px;font-weight:700;color:var(--accent);font-family:monospace;">${tijd}${verschil ? `<span style="font-size:10px;color:rgba(255,255,255,0.5);margin-left:3px;">${verschil}d</span>` : ''}</span>
-      </div>`
-    }).join('')
-
-    c.innerHTML = `
-      <div id="wk-lijst" style="display:flex;flex-direction:column;gap:2px;max-height:120px;overflow-y:auto;">${rijen || '<div style="font-size:12px;color:rgba(255,255,255,0.5);text-align:center;padding:10px;">' + T('Geen steden gekozen') + '</div>'}</div>
-      <button id="wk-beheer-btn" style="margin-top:8px;width:100%;background:rgba(192,132,252,0.1);border:0.5px dashed var(--accent);border-radius:8px;padding:5px;color:var(--accent);font-size:11px;cursor:pointer;">${T('⚙️ Steden beheren')}</button>
-    `
-    document.getElementById('wk-beheer-btn').addEventListener('click', toonBeheer)
-  }
-
-  function toonBeheer() {
-    const escH = s => String(s||'').replace(/&/g,'&amp;').replace(/</g,'&lt;')
-    c.innerHTML = `
-      <div style="font-size:11px;color:rgba(255,255,255,0.6);margin-bottom:6px;">${T('Kies je steden:')}</div>
-      <div id="wk-keuzelijst" style="display:flex;flex-direction:column;gap:2px;max-height:130px;overflow-y:auto;margin-bottom:8px;">
-        ${WERELDKLOK_STEDEN.map(stad => {
-          const actief = gekozenSteden.includes(stad.naam)
-          return `<label style="display:flex;align-items:center;gap:8px;padding:3px 4px;cursor:pointer;">
-            <input type="checkbox" data-stad="${escH(stad.naam)}" ${actief ? 'checked' : ''} style="accent-color:var(--accent);width:14px;height:14px;flex-shrink:0;">
-            <span style="font-size:12px;color:white;">${escH(T(stad.naam))}</span>
-          </label>`
-        }).join('')}
-      </div>
-      <button id="wk-klaar-btn" style="width:100%;background:var(--knop);border:none;border-radius:8px;padding:6px;color:#ffffff;font-weight:600;font-size:12px;cursor:pointer;">${T('✓ Klaar')}</button>
-    `
-    document.getElementById('wk-klaar-btn').addEventListener('click', () => {
-      const checkboxen = c.querySelectorAll('#wk-keuzelijst input[type="checkbox"]')
-      gekozenSteden = Array.from(checkboxen).filter(cb => cb.checked).map(cb => cb.dataset.stad)
-      slaWereldklokStedenOp(gekozenSteden)
-      tekenLijst()
-    })
-  }
-
-  tekenLijst()
-  const interval = setInterval(() => {
-    if (!document.body.contains(c)) { clearInterval(interval); return }
-    const lijst = document.getElementById('wk-lijst')
-    if (lijst) tekenLijst()
-  }, 30000) // elke 30 sec updaten (geen seconden nodig in wereldklok)
-}
+// 8 dec 2026: de Wereldklok, Datum en Batterij staan nu in tijdwidgets.js (ook in de Store en bij Profiel > Widgets)
 
 function renderHome(id, c) {
   const escH = s => String(s||'').replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;')
-  if (id === 'klok') {
-    renderWereldklok(c)
-  } else if (id === 'datum') {
-    const nu=new Date()
-    const dg=[T('Zondag'),T('Maandag'),T('Dinsdag'),T('Woensdag'),T('Donderdag'),T('Vrijdag'),T('Zaterdag')]
-    const mn=[T('jan'),T('feb'),T('mrt'),T('apr'),T('mei'),T('jun'),T('jul'),T('aug'),T('sep'),T('okt'),T('nov'),T('dec')]
-    c.innerHTML = `<div style="text-align:center"><div style="font-size:12px;color:rgba(255,255,255,0.8)">${dg[nu.getDay()]}</div><div style="font-size:24px;font-weight:700;color:var(--accent)">${nu.getDate()}</div><div style="font-size:12px;color:rgba(255,255,255,0.8)">${mn[nu.getMonth()]} ${nu.getFullYear()}</div></div>`
+  if (lijstWidget(id)) {
+    // 8 dec 2026: een widget uit widgets.js (Wereldklok, Datum, Batterij: tijdwidgets.js), ook in een oude indeling van Home
+    tekenLijstWidget(id, c, { supabase, uid: window._uid, T })
   } else if (id === 'online') {
     c.innerHTML = '<div id="wonl" style="font-size:28px;font-weight:700;text-align:center;color:#22c55e">…</div><div style="font-size:11px;text-align:center;color:rgba(255,255,255,0.8)">' + T('vrienden online') + '</div>'
     let ikOff=false;try{ikOff=localStorage.getItem('fibro_ik_offline')==='1'}catch(e){}
@@ -650,10 +539,6 @@ function renderHome(id, c) {
       const prev=verw?T('🚫 Bericht verwijderd'):(inh.startsWith('e2e:')||inh.startsWith('encrypt:'))?T('🔒 versleuteld'):inh.startsWith('spelinvite:')?T('🎮 Spel-uitnodiging'):spelKaartKort(inh)?spelKaartKort(inh):isBelregel(inh)?belregelTekst(inh,m.sender_id===window._uid):inh.substring(0,40) // v152: belregel
       e.innerHTML=`<span style="color:var(--accent);font-weight:600">${van}:</span> ${verw?'<i>'+escH(prev)+'</i>':escH(prev)}`
     })
-  } else if (id === 'batterij') {
-    c.innerHTML = '<div style="text-align:center"><div id="wbatt" style="font-size:26px;font-weight:700;color:var(--accent)">…%</div><div style="font-size:11px;color:rgba(255,255,255,0.8)">' + T('batterij') + '</div></div>'
-    if(navigator.getBattery){navigator.getBattery().then(b=>{const e=document.getElementById('wbatt');if(e){const p=Math.round(b.level*100);e.textContent=p+'%';e.style.color=p<20?'#f87171':p<50?'#fbbf24':'#22c55e'}})}
-    else{const e=document.getElementById('wbatt');if(e)e.textContent='N/A'}
   } else if (id === 'activiteit') {
     c.innerHTML = '<div style="text-align:center"><div id="wact" style="font-size:28px;font-weight:700;color:var(--accent)">…</div><div style="font-size:11px;color:rgba(255,255,255,0.8)">' + T('berichten vandaag') + '</div></div>'
     const vd=new Date();vd.setHours(0,0,0,0)
@@ -1718,7 +1603,7 @@ async function renderQuiz(c, uid) {
   let quiz = null
   try { quiz = JSON.parse(localStorage.getItem(key) || 'null') } catch (e) {}
   let Q
-  try { Q = await import('./quiz.js?v=17') } catch (e) { console.warn('[quiz]', e); return }
+  try { Q = await import('./quiz.js?v=18') } catch (e) { console.warn('[quiz]', e); return }
   Q.tekenQuizWidget(c, {
     quiz, eigen: true,
     achtergrond: () => laadUitDB('widgetbg_quiz_' + uid),
@@ -1867,7 +1752,7 @@ async function renderMuziekwidget(c, uid) {
   try { cfg = JSON.parse(localStorage.getItem(key) || 'null') } catch (e) {}
   zetWidgetAchtergrond(c, 'widgetbg_muziekwidget_' + uid) // de albumhoes (of een eigen foto via 🖼)
   let M
-  try { M = await import('./muziekwidget.js?v=3') } catch (e) { console.warn('[muziekwidget]', e); return }
+  try { M = await import('./muziekwidget.js?v=4') } catch (e) { console.warn('[muziekwidget]', e); return }
   M.tekenMuziekWidget(c, {
     cfg, eigen: true,
     bewaar: async nieuw => { await bewaarMetInfo(c, uid, 'muziekwidget', M, cfg, nieuw); renderMuziekwidget(c, uid) },
@@ -1883,7 +1768,7 @@ async function renderRadio(c, uid) {
   let cfg = null
   try { cfg = JSON.parse(localStorage.getItem(key) || 'null') } catch (e) {}
   let R
-  try { R = await import('./radio.js?v=6') } catch (e) { console.warn('[radio]', e); return }
+  try { R = await import('./radio.js?v=8') } catch (e) { console.warn('[radio]', e); return }
   R.tekenRadioWidget(c, {
     cfg, eigen: true,
     bewaar: nieuw => {
@@ -2798,7 +2683,10 @@ window.openMenu = function() {
     // hoort bij Instellingen (onderaan dat groepje)
     ;(m.querySelector('#menuKopInstellingen-lijst') || g).appendChild(b)
   }
-  g = groep(T('Accountinstellingen'), 'menuKopAccount', T('Gegevens downloaden, account verwijderen'))
+  g = groep(T('Accountinstellingen'), 'menuKopAccount', T('Herstelcode, gegevens downloaden, account verwijderen'))
+  // 3 dec 2026: herstelcode kwijt? Maak een nieuwe met de sleutel op dit toestel (herstel-herinnering.js)
+  item(g, T('\u{1F510} Nieuwe herstelcode'), () => import('./herstel-herinnering.js?v=3').then(h => h.openNieuweHerstelcode(supabase, window._uid))
+    .catch(() => alert(T('Dit lukte niet. Probeer het later opnieuw.')))).id = 'menuHerstelcode'
   item(g, T('\u{1F4E6} Mijn gegevens downloaden'), () => openAccount('gegevens'))
   item(g, T('\u{1F5D1}\uFE0F Account verwijderen'), () => openAccount('verwijderen')).style.color = '#fca5a5'
   g = groep(T('Mijn Stekky'), 'menuKopFibro', T('Over, spelregels, app installeren, fout melden'))
@@ -2981,11 +2869,11 @@ async function toonBeginschermTip() {
 }
 toonBeginschermTip()
 // v258: meldingen aanzetten met een tik (meldingen-aan.js): een kaart tot ze aan staan ('Nu niet' = 3 dagen niet)
-import('./meldingen-aan.js?v=6').then(m => m.toonMeldkaart(document.getElementById('beginschermTip'), supabase, window._uid))
+import('./meldingen-aan.js?v=7').then(m => m.toonMeldkaart(document.getElementById('beginschermTip'), supabase, window._uid))
   .catch(e => console.warn('[meldingen]', e))
 // v270: herstel nog niet aan (na een paar dagen)? Een vriendelijk kaartje (herstel-herinnering.js). Even later dan de
 // meldingenkaart, en niet als die er staat: nooit twee kaartjes tegelijk.
-setTimeout(() => import('./herstel-herinnering.js?v=2').then(m => m.toonHerstelKaart(document.getElementById('beginschermTip'), supabase, window._uid))
+setTimeout(() => import('./herstel-herinnering.js?v=3').then(m => m.toonHerstelKaart(document.getElementById('beginschermTip'), supabase, window._uid))
   .catch(e => console.warn('[herstel]', e)), 2500)
 
 // v142: de taal kiezen (Nederlands of Engels). Het menu-item heet in beide talen 'Taal / Language',
@@ -3332,7 +3220,7 @@ if (document.readyState === 'complete') startKast(); else window.addEventListene
 // naar de achtergrond). Dan kwam 'TypeError: Script service-worker.js load failed' als mislukte belofte in de
 // foutmeldingen. Dat is geen fout in de app: de volgende keer dat je Home opent probeert hij het gewoon opnieuw.
 if ('serviceWorker' in navigator) {
-  navigator.serviceWorker.register('./service-worker.js?v=98').catch(() => {})
+  navigator.serviceWorker.register('./service-worker.js?v=99').catch(() => {})
 }
 </script>
 <script src="swipe.js?v=96"></script>
@@ -3341,8 +3229,8 @@ if ('serviceWorker' in navigator) {
 <script type="module">import { beschermOpslag } from "./opslag.js?v=3"; beschermOpslag()</script>
 <script type="module" src="geluidregelaar.js?v=182"></script>
 <script type="module">import { startVriendverzoekLuisteraar } from "./vriendverzoek.js?v=95"; startVriendverzoekLuisteraar()</script>
-<script type="module">import { startSpelUitnodigingLuisteraar } from "./speluitnodiging.js?v=232"; startSpelUitnodigingLuisteraar()</script>
-<script type="module">import { deelUitnodiging, bereidVoor } from "./uitnodigen.js?v=26"; bereidVoor(); document.getElementById("uitnodigBtn").onclick = () => deelUitnodiging()</script>
+<script type="module">import { startSpelUitnodigingLuisteraar } from "./speluitnodiging.js?v=258"; startSpelUitnodigingLuisteraar()</script>
+<script type="module">import { deelUitnodiging, bereidVoor } from "./uitnodigen.js?v=53"; bereidVoor(); document.getElementById("uitnodigBtn").onclick = () => deelUitnodiging()</script>
 <script type="module">import { startOngelezen } from "./ongelezen.js?v=172"; startOngelezen()</script>
 <script type="module">import { checkTimers } from "./timer-melding.js?v=188"; setTimeout(checkTimers,4000)</script>
 <script src="./fotoviewer.js?v=10"></script>

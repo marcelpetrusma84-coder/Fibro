@@ -71,7 +71,7 @@ def open_pg(ctx, adres):
     pg.goto(BASIS + adres)
     return pg
 def link_uit(tekst):
-    m = re.search(r'https://\S+/invite\.html\?\S+', tekst or '')
+    m = re.search(r'https?://\S+/invite\.html\?\S+', tekst or '')
     return m.group(0) if m else ''
 
 try:
@@ -97,7 +97,7 @@ try:
         link = link_uit(tekst)
         q = parse_qs(urlparse(link).query)
         check('nodigt je uit voor Stekky' in tekst or 'uitgenodigd voor Stekky' in tekst, 'A: met een uitlegzin (%r)' % tekst[:80])
-        check(link.startswith('https://marcelpetrusma84-coder.github.io/Fibro/invite.html?token=') and 'spel' not in q, 'A: een link naar invite.html, zonder spel (%s)' % link[:90])
+        check(link.startswith(BASIS + 'invite.html?token=') and 'spel' not in q, 'A: een link naar invite.html op het adres van de app zelf, zonder spel (%s)' % link[:90])
         check('1 dag' in tekst, 'A: de zin zegt dat de link 1 dag geldig is')
         check(len(INVITES) == 1, 'C: één code naar Supabase (%d)' % len(INVITES))
         if INVITES and d:

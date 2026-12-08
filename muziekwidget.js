@@ -22,8 +22,14 @@
 //   normaliseer(cfg)    -> config of null
 //   speelUrl(cfg)       -> { src, hoogte } of null
 //   tekenMuziekWidget(el, { cfg, eigen, bewaar })
+//
+// v4 (3 dec 2026, Marcel): skins (muziekskins.js, via de bouwsteen skinmaker.js). De eigenaar kiest met 🎨 Skin een
+// muziekspeler (cassettedeck, platenspeler, ...). Het schermpje toont de titel, ▶ start de Funkwhale-speler (die komt
+// eronder), en spoeltjes of een plaat draaien zolang hij speelt. De skin is alleen een naam in de config ({ ..., skin }).
 
 import { haalJson, plaatjeOpServer, maakPlaatje } from './voorbeeldplaatje.js?v=1'
+import { SKINS, SKIN_NAMEN, skinPlaatje } from './muziekskins.js?v=1'
+import { maakSkinVlak, plek, skinKnop, stukVanPlaatje, maakSkinKiezer } from './skinmaker.js?v=2'
 
 Object.assign(window.FIBRO_EN ||= {}, {
   'Ophalen…': 'Fetching…',
@@ -39,6 +45,8 @@ Object.assign(window.FIBRO_EN ||= {}, {
   'Deze Funkwhale-server staat (nog) niet in de lijst: {server}': 'This Funkwhale server is not on the list (yet): {server}',
   'Dit is geen link naar een nummer of album.': 'This is not a link to a track or album.',
   'Alleen Funkwhale kan.': 'Only Funkwhale is supported.',
+  '🎨 Skin': '🎨 Skin', 'Kies een skin voor je muziekspeler': 'Choose a skin for your music player', 'Standaard': 'Standard',
+  'Gekozen': 'Selected', 'Cassette': 'Cassette', 'Platenspeler': 'Record player', '■ Stoppen': '■ Stop',
 })
 const T = window.T || ((s, v) => String(s).replace(/\{(\w+)\}/g, (m, k) => (v && k in v) ? v[k] : m))
 
@@ -89,7 +97,9 @@ export function normaliseer(cfg) {
   if (cfg.bron === 'funkwhale') {
     const server = typeof cfg.server === 'string' ? cfg.server.toLowerCase() : ''
     if (!FUNKWHALE.includes(server) || !FW_ID.test(String(cfg.id || ''))) return null
-    return { bron: 'funkwhale', server, soort: cfg.soort, id: String(cfg.id), titel }
+    const uit = { bron: 'funkwhale', server, soort: cfg.soort, id: String(cfg.id), titel }
+    if (SKIN_NAMEN.includes(cfg.skin)) uit.skin = cfg.skin          // v4: alleen bekende skins (komt ook van vrienden)
+    return uit
   }
   return null
 }
@@ -138,6 +148,25 @@ const GRIJSKNOP = KNOP + ';background:rgba(255,255,255,0.12);color:#fff'
 const VELD = 'width:100%;box-sizing:border-box;background:rgba(255,255,255,0.07);border:0.5px solid var(--border,rgba(255,255,255,0.18));border-radius:8px;padding:8px 10px;color:var(--text,#fff);font-size:13px;font-family:inherit;outline:none'
 const stop = f => e => { e.stopPropagation(); f() }
 
+// v4: wat bij een skin hoort (het plaatje en de knoppen zelf komen uit skinmaker.js)
+const SKIN_CSS = `.mw-skin{margin:0 auto;max-width:100%}
+.mw-sscherm{display:flex;flex-direction:column;justify-content:center;align-items:center;gap:1px;padding:0 3cqw;overflow:hidden;container-type:size;pointer-events:none;text-align:center}
+.mw-sscherm b{font-size:min(40cqh,8cqw);font-weight:800;line-height:1.15;max-width:100%;overflow:hidden;text-overflow:ellipsis;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;word-break:break-word}
+.mw-sscherm span{font-size:min(26cqh,5.5cqw);font-weight:600;opacity:.95}
+.mw-draai{border-radius:50%;pointer-events:none}
+.mw-speelt .mw-draai{animation:mw-rond 2.4s linear infinite}
+@keyframes mw-rond{to{transform:rotate(360deg)}}
+.mw-skin .sm-knop.mw-speel{border-radius:18%}
+.mw-speelt .mw-skin .sm-knop.mw-speel{background:rgba(0,0,0,.72);box-shadow:0 0 14px var(--mw-accent);color:#fff;font-size:5cqw}
+.mw-skin .sm-knop.mw-speel{font-size:0}
+.mw-skinoptie .mw-standaard{aspect-ratio:2/1;border-radius:9px;background:linear-gradient(160deg,#5b2a86,#2a1240 72%);display:grid;place-items:center;font-size:28px}
+@media(prefers-reduced-motion:reduce){.mw-speelt .mw-draai{animation:none}}`
+function skinStijlMw() {
+  if (document.getElementById('mw-skin-css')) return
+  const st = document.createElement('style'); st.id = 'mw-skin-css'; st.textContent = SKIN_CSS
+  document.head.append(st)
+}
+
 // ── De widget ──
 export function tekenMuziekWidget(c, { cfg = null, eigen = false, bewaar = null } = {}) {
   const v = normaliseer(cfg)
@@ -184,7 +213,7 @@ export function tekenMuziekWidget(c, { cfg = null, eigen = false, bewaar = null 
       if (r.fout) { melding.textContent = r.fout; return }
       // v2: zelf getypte titel gaat voor; anders die van Funkwhale
       ok.disabled = true; ok.textContent = T('Ophalen…')
-      try { await bewaar({ ...r, titel: tekst(titel.value, MAX_TITEL) || r.titel || '' }) }
+      try { await bewaar({ ...r, titel: tekst(titel.value, MAX_TITEL) || r.titel || '', ...(v?.skin ? { skin: v.skin } : {}) }) }   // v4: de skin blijft
       finally { if (ok.isConnected) { ok.disabled = false; ok.textContent = T('Opslaan ✓') } }
     })
     rij.appendChild(ok)
@@ -205,7 +234,9 @@ export function tekenMuziekWidget(c, { cfg = null, eigen = false, bewaar = null 
   }
 
   function toon() {
+    if (v.skin && SKINS[v.skin]) return toonSkin(SKINS[v.skin])
     kaart.textContent = ''
+    kaart.classList.remove('mw-speelt')
     kaart.style.justifyContent = 'center'
     kaart.style.alignItems = 'center'
     kaart.style.gap = '8px'
@@ -222,19 +253,87 @@ export function tekenMuziekWidget(c, { cfg = null, eigen = false, bewaar = null 
       const w = el('button', GRIJSKNOP, T('✏️ Wijzigen'))
       w.className = 'mw-wijzig'
       w.onclick = stop(invoer)
-      rij.appendChild(w)
+      rij.append(w, skinKnopje())
     }
     kaart.appendChild(rij)
     kaart.appendChild(el('div', 'font-size:11px;color:rgba(255,255,255,0.55);line-height:1.35;max-width:300px',
       T('Pas als je op luisteren tikt, maakt je toestel verbinding met {bron}.', { bron: bronNaam(v) })))
   }
 
-  // Pas hier wordt er iets van buiten geladen
-  function speler() {
-    const s = speelUrl(v)
-    if (!s) return
+  // v4: 🎨 Skin (alleen de eigenaar)
+  function skinKnopje() {
+    const k = el('button', GRIJSKNOP, T('🎨 Skin'))
+    k.className = 'mw-skinknop'
+    k.onclick = stop(kiesSkin)
+    return k
+  }
+  function kiesSkin() {
+    skinStijlMw()
     kaart.textContent = ''
-    kaart.style.justifyContent = 'flex-start'
+    kaart.classList.remove('mw-speelt')
+    kaart.style.justifyContent = 'flex-start'; kaart.style.alignItems = 'stretch'; kaart.style.gap = '8px'; kaart.style.overflowY = 'auto'
+    const balk = el('div', 'display:flex;align-items:center;gap:8px')
+    const terug = el('button', GRIJSKNOP, T('Annuleren'))
+    terug.onclick = stop(toon)
+    balk.append(el('div', 'flex:1;font-size:13px;font-weight:700;text-align:left', T('Kies een skin voor je muziekspeler')), terug)
+    const lijst = maakSkinKiezer({
+      skins: SKINS, plaatjeVan: skinPlaatje, gekozen: v.skin || '', T,
+      klasse: 'mw-skinkeus', optieKlasse: 'mw-skinoptie', standaardKlasse: 'mw-standaard',
+      opKies: naam => { const nieuw = { ...v }; if (naam) nieuw.skin = naam; else delete nieuw.skin; bewaar(nieuw) },
+    })
+    lijst.querySelector('.mw-standaard')?.append('🎧')
+    kaart.append(balk, lijst)
+  }
+
+  // v4: de muziekspeler met een skin: het plaatje, het schermpje met de titel, ▶ en de delen die draaien
+  function toonSkin(sk) {
+    skinStijlMw()
+    kaart.textContent = ''
+    kaart.classList.remove('mw-speelt')
+    kaart.style.justifyContent = 'flex-start'; kaart.style.alignItems = 'stretch'; kaart.style.gap = '6px'; kaart.style.overflowY = 'auto'
+    kaart.style.setProperty('--mw-accent', sk.accent)
+    const plaatje = skinPlaatje(v.skin)
+    const vlak = maakSkinVlak(sk, plaatje, { klasse: 'mw-skin' })
+    const scherm = plek(el('div'), sk.scherm)
+    scherm.className = 'mw-sscherm'
+    const titel = el('b', 'color:' + sk.tekst, v.titel || standaardTitel(v))
+    scherm.append(titel, el('span', 'color:' + sk.sub, T('van {bron}', { bron: bronNaam(v) })))
+    const draai = (sk.draai || []).map(r => { const d = stukVanPlaatje(plek(el('div'), r), r, plaatje); d.className = 'mw-draai'; return d })
+    let f = null
+    const speel = skinKnop(sk.speel, { klasse: 'mw-speel', label: T('▶ Luisteren'), doe: () => (f ? uit() : aan()) })
+    speel.setAttribute('aria-pressed', 'false')
+    vlak.append(...draai, scherm, speel)
+    kaart.appendChild(vlak)
+    const uitleg = el('div', 'font-size:11px;color:rgba(255,255,255,0.55);line-height:1.35;text-align:center',
+      T('Pas als je op luisteren tikt, maakt je toestel verbinding met {bron}.', { bron: bronNaam(v) }))
+    kaart.appendChild(uitleg)
+    if (eigen && bewaar) {
+      const rij = el('div', 'display:flex;gap:8px;flex-wrap:wrap;justify-content:center')
+      const w = el('button', GRIJSKNOP, T('✏️ Wijzigen'))
+      w.className = 'mw-wijzig'
+      w.onclick = stop(invoer)
+      rij.append(w, skinKnopje())
+      kaart.appendChild(rij)
+    }
+    function aan() {
+      f = maakSpeler(); if (!f) return
+      vlak.after(f)
+      kaart.classList.add('mw-speelt')
+      speel.textContent = '■'; speel.setAttribute('aria-pressed', 'true'); speel.setAttribute('aria-label', T('■ Stoppen'))
+      uitleg.hidden = true
+    }
+    function uit() {
+      f?.remove(); f = null                                     // speler weg = verbinding weg
+      kaart.classList.remove('mw-speelt')
+      speel.textContent = ''; speel.setAttribute('aria-pressed', 'false'); speel.setAttribute('aria-label', T('▶ Luisteren'))
+      uitleg.hidden = false
+    }
+  }
+
+  // De Funkwhale-speler (pas hier wordt er iets van buiten geladen)
+  function maakSpeler() {
+    const s = speelUrl(v)
+    if (!s) return null
     const f = document.createElement('iframe')
     f.className = 'mw-speler'
     f.title = v.titel || standaardTitel(v)
@@ -243,7 +342,16 @@ export function tekenMuziekWidget(c, { cfg = null, eigen = false, bewaar = null 
     f.setAttribute('referrerpolicy', 'no-referrer')
     f.style.cssText = 'flex-shrink:0;width:100%;height:' + s.hoogte + 'px;border:0;border-radius:10px;background:#1a0a2e'
     f.src = s.src
-    kaart.appendChild(f)
+    return f
+  }
+
+  // Pas hier wordt er iets van buiten geladen
+  function speler() {
+    const s = speelUrl(v)
+    if (!s) return
+    kaart.textContent = ''
+    kaart.style.justifyContent = 'flex-start'
+    kaart.appendChild(maakSpeler())
     const dicht = el('button', GRIJSKNOP + ';padding:6px 12px;font-size:12px', T('✕ Stoppen'))
     dicht.className = 'mw-stop'
     dicht.onclick = stop(toon) // speler weg = verbinding weg

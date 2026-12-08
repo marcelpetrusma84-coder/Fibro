@@ -116,7 +116,7 @@ try:
 
         # ── D ──
         pg.click(B + ' .rd-skinknop')
-        check(pg.locator(B + ' .rd-skinoptie').count() == 12, 'D: 12 keuzes (Standaard + 11 skins)')
+        check(pg.locator(B + ' .rd-skinoptie').count() >= 12, 'D: 12 keuzes of meer (Standaard + 11 skins, plus nieuwe uit Stekky Studio)')
         check(pg.get_attribute(B + ' .rd-skinoptie[data-skin=neon]', 'aria-pressed') == 'true', 'D: neon staat aan')
         pg.locator(B).screenshot(path='/tmp/skin-kiezen.png')
         pg.evaluate("s => document.querySelector(s).scrollIntoView({ block: 'center' })", B + ' .rd-skinoptie[data-skin=steampunk]')

@@ -66,4 +66,23 @@
 <node id="953" version="1" lat="52.0068000" lon="5.0110000"></node>
 <node id="954" version="1" lat="52.0068000" lon="5.0100000"></node>
 <way id="950" version="1"><nd ref="951"/><nd ref="952"/><nd ref="953"/><nd ref="954"/><nd ref="951"/><tag k="landuse" v="cemetery"/></way>
+<!-- 3 dec 2026: gevaar voor de wilde automaten: een drukke weg door de woonwijk (wel), een woonstraat (niet), spoor door het
+     bos (wel), spoor in een tunnel (niet) en een kazerne (wel) -->
+<node id="960" version="1" lat="52.0085000" lon="5.0080000"></node>
+<node id="961" version="1" lat="52.0195000" lon="5.0080000"></node>
+<node id="962" version="1" lat="52.0100000" lon="5.0005000"></node>
+<node id="963" version="1" lat="52.0100000" lon="5.0040000"></node>
+<node id="964" version="1" lat="52.0185000" lon="5.0130000"></node>
+<node id="965" version="1" lat="52.0185000" lon="5.0290000"></node>
+<node id="966" version="1" lat="52.0095000" lon="5.0130000"></node>
+<node id="967" version="1" lat="52.0095000" lon="5.0170000"></node>
+<node id="968" version="1" lat="52.0090000" lon="5.0260000"></node>
+<node id="969" version="1" lat="52.0090000" lon="5.0290000"></node>
+<node id="970" version="1" lat="52.0105000" lon="5.0290000"></node>
+<node id="971" version="1" lat="52.0105000" lon="5.0260000"></node>
+<way id="960" version="1"><nd ref="960"/><nd ref="961"/><tag k="highway" v="primary"/></way>
+<way id="961" version="1"><nd ref="962"/><nd ref="963"/><tag k="highway" v="residential"/></way>
+<way id="962" version="1"><nd ref="964"/><nd ref="965"/><tag k="railway" v="rail"/></way>
+<way id="963" version="1"><nd ref="966"/><nd ref="967"/><tag k="railway" v="rail"/><tag k="tunnel" v="yes"/></way>
+<way id="964" version="1"><nd ref="968"/><nd ref="969"/><nd ref="970"/><nd ref="971"/><nd ref="968"/><tag k="military" v="barracks"/></way>
 </osm>

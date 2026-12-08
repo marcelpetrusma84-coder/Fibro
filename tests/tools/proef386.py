@@ -1,60 +1,57 @@
-# proef386 (3 dec 2026, Marcel): twee bouwstenen uit Geomon, los gebruikt (overgang.js, plaatjevlakken.js).
-#  A. speelOvergang lang: knippert, roept klaar() pas na ~860 ms aan, en ruimt zichzelf op; kort: klaar na ~160 ms
-#  B. maakPlaatje + vlak: de tekening als achtergrond, zo groot als past op 360 x 640, en een knop precies op de plek
-#     die je in procenten opgeeft (en hij is te tikken)
-# Op de oude versie mislukt alles (de bestanden bestonden nog niet).
+# proef386 (3 dec 2026, Marcel): de gedeelde geluidmaker (geluidmaker.js) in de echte browser.
+#  A. kaartspellen, Dammen, Flappy Friends en Mollen meppen op één pagina: ze maken allemaal geluid (tonen en ruis)
+#  B. en ze delen één geluidskaart (AudioContext); vroeger maakte elk zijn eigen
+#  C. geen paginafouten (Geluid aan/uit in het ☰-spelmenu test proef291 al)
+# Op de oude versie mislukt B (vier geluidskaarten).
 # python3 -I proef386.py <map>
 import sys, os; sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 from proefhulp import *
 from playwright.sync_api import sync_playwright
 
-with sync_playwright() as p:
-    b = browser(p)
-    ctx = context(b, breed=360, hoog=640)
-    pg = nieuwe_pagina(ctx, 'A')
-    pg.goto(BASIS + 'over.html')
+# Tel geluidskaarten en tonen/ruis (zonder het echte geluid te veranderen)
+TELLER = """() => {
+  const Echt = window.AudioContext || window.webkitAudioContext
+  window.__kaarten = []; window.__tonen = 0; window.__ruis = 0
+  class Geteld extends Echt {
+    constructor(...a) { super(...a); window.__kaarten.push(this) }
+    createOscillator() { window.__tonen++; return super.createOscillator() }
+    createBufferSource() { window.__ruis++; return super.createBufferSource() }
+  }
+  window.AudioContext = Geteld; window.webkitAudioContext = Geteld
+}"""
 
-    # ── A ── de overgang
-    r = pg.evaluate("""async () => {
-      const O = await import('./overgang.js?v=1')
-      const t0 = performance.now(); let klaarNa = 0
-      const f = O.speelOvergang(() => { klaarNa = performance.now() - t0 })
-      const er = !!document.querySelector('.sk-overgang[data-overgang=lang]'), stijl = !!document.getElementById('sk-overgang-stijl')
-      const anim = getComputedStyle(f).animationName
-      await new Promise(r => setTimeout(r, 400)); const teVroeg = klaarNa
-      await new Promise(r => setTimeout(r, 900))
-      const weg = !document.querySelector('.sk-overgang')
-      const t1 = performance.now(); let kort = 0
-      O.speelOvergang(() => { kort = performance.now() - t1 }, { kort: true, klasse: 'mijn' })
-      const kortEr = !!document.querySelector('.sk-overgang.mijn[data-overgang=kort]')
-      await new Promise(r => setTimeout(r, 450))
-      return { er, stijl, anim, teVroeg, klaarNa: Math.round(klaarNa), weg, kortEr, kort: Math.round(kort), kortWeg: !document.querySelector('.sk-overgang') }
-    }""")
-    check(r['er'] and r['stijl'] and r['anim'] == 'sk-ov-flits', 'A: de lange overgang knippert (%s)' % r)
-    check(r['teVroeg'] == 0 and 800 <= r['klaarNa'] <= 1100, 'A: klaar() pas na ~860 ms (%s)' % r['klaarNa'])
-    check(r['weg'], 'A: daarna is hij weg')
-    check(r['kortEr'] and 120 <= r['kort'] <= 400 and r['kortWeg'], 'A: kort: één flits, klaar na ~160 ms, eigen klasse (%s)' % r)
-
-    # ── B ── een getekend plaatje met een knop erop
-    r = pg.evaluate("""async () => {
-      const P = await import('./plaatjevlakken.js?v=1')
-      const kast = P.maakPlaatje({ plaatje: './assets/geomon/automaat-zorg.webp?v=1', r: 1.9274 })
-      Object.assign(kast.style, { position: 'fixed', left: '10px', top: '10px', zIndex: 99999 })
-      const knop = P.vlak(document.createElement('button'), [27.5, 83.6, 45, 5.9]); knop.textContent = 'Sluiten'
-      window.__getikt = 0; knop.onclick = () => window.__getikt++
-      kast.append(knop); document.body.append(kast)
-      await new Promise(r => setTimeout(r, 50))
-      const k = kast.getBoundingClientRect(), b = knop.getBoundingClientRect()
-      const plaatje = await new Promise(ok => { const i = new Image(); i.onload = () => ok(i.naturalWidth); i.onerror = () => ok(0); i.src = getComputedStyle(kast).backgroundImage.slice(5, -2) })
-      return { breed: k.width, hoog: k.height, links: (b.left - k.left) / k.width * 100, boven: (b.top - k.top) / k.height * 100,
-               kb: b.width / k.width * 100, kh: b.height / k.height * 100, plaatje, x: b.left + b.width / 2, y: b.top + b.height / 2 }
-    }""")
-    check(r['plaatje'] > 100, 'B: de tekening is de achtergrond')
-    check(r['hoog'] <= 640 * 0.88 + 1 and r['breed'] <= 360 * 0.92 + 1 and abs(r['hoog'] / r['breed'] - 1.9274) < 0.02, 'B: zo groot als past, in de goede verhouding (%dx%d)' % (r['breed'], r['hoog']))
-    check(abs(r['links'] - 27.5) < 0.5 and abs(r['boven'] - 83.6) < 0.5 and abs(r['kb'] - 45) < 0.5 and abs(r['kh'] - 5.9) < 0.5, 'B: de knop staat precies op de plek (%s)' % r)
-    pg.mouse.click(r['x'], r['y'])
-    check(pg.evaluate("() => window.__getikt") == 1, 'B: tikken op die plek drukt de knop in')
-    ctx.close()
-    b.close()
-
+try:
+    with sync_playwright() as p:
+        b = browser(p)
+        ctx = context(b)
+        q = lege_spelpagina(ctx, 'geluid')
+        q.evaluate(TELLER)
+        vs = q.evaluate("""async () => {
+          const bron = async f => (await (await fetch('./' + f)).text())
+          const v = (tekst, naam) => (tekst.match(new RegExp(naam.replace('.', '\\\\.') + '\\\\?v=(\\\\d+)')) || [])[1]
+          const solo = await bron('solo.js'), dam = await bron('dammen-ui.js'), flap = await bron('flappy-ui.js'), chat = await bron('chat.html')
+          const kh = (await bron('pesten-ui.js')).match(/kaartspel-hulp\\.js\\?v=(\\d+)/)?.[1]
+          return { kaart: kh, dam: v(dam, 'dammen-geluid.js'), flap: v(flap, 'flappy-geluid.js'), mol: v(chat, 'mollenmeppen.js') }
+        }""")
+        check(all(vs.values()), 'A: de adressen van de vier geluidsbestanden gevonden (%s)' % vs)
+        uit = q.evaluate("""async (vs) => {
+          const kaart = await import('./kaartspel-hulp.js?v=' + vs.kaart)
+          const dam = await import('./dammen-geluid.js?v=' + vs.dam)
+          const flap = await import('./flappy-geluid.js?v=' + vs.flap)
+          const mol = await import('./mollenmeppen.js?v=' + vs.mol)
+          kaart.kaartGeluid.schud(); kaart.kaartGeluid.win()
+          dam.geluid.zet(1, 1); dam.geluid.winst()
+          const f = flap.maakGeluid(); f.flap(); f.punt()
+          const h = document.createElement('div'); document.body.append(h); mol.molKnop(h)
+          h.querySelector('button').click()                     // Mollen meppen zet het geluid open (iPhone)
+          await new Promise(r => setTimeout(r, 300))
+          h.querySelector('*')?._mol?.stop?.()
+          return { t: window.__tonen, r: window.__ruis, kaarten: window.__kaarten.length }
+        }""", vs)
+        check(uit['t'] >= 12 and uit['r'] >= 10, 'A: tonen (%d) en ruis (%d) van kaarten, Dammen en Flappy' % (uit['t'], uit['r']))
+        check(uit['kaarten'] == 1, 'B: één gedeelde geluidskaart (%d)' % uit['kaarten'])
+        ctx.close()
+        b.close()
+except Exception as e:
+    check(False, 'onverwachte fout: %s' % e)
 klaar()

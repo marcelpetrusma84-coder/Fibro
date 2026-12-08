@@ -49,7 +49,7 @@ with sync_playwright() as p:
     pg.click('.gmw-ei[data-soort=kikker]')
     check(wacht(pg, "() => !!document.querySelector('.gmw-mon') && document.querySelector('.gmw-mon').complete && document.querySelector('.gmw-mon').naturalWidth > 0", 6000),
           'A: na het ei staat de kikker er (plaatje geladen)')
-    check(pg.evaluate("() => document.querySelector('.gmw-mon').src.includes('kikker.webp')"), 'A: het is de kikker')
+    check(pg.evaluate("() => document.querySelector('.gmw-mon').src.includes('/geomon/kikker')"), 'A: het is de kikker')
     check(pg.evaluate("() => document.querySelector('.gmw').dataset.modus === 'verblijf' && !!document.querySelector('.gmw-tralies') && !document.querySelector('.gmw-knop')"),
           'A: hij woont in zijn verblijf (tralies, nog geen verzorgknoppen)')
     st = pg.evaluate(STAND)

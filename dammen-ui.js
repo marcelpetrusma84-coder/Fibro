@@ -16,7 +16,7 @@
 // v150: word je geslagen terwijl de webcamrondjes er staan, dan klinkt er ook een geluidje (geluid.geslagen).
 // Het protocol over het spelkanaal is hetzelfde gebleven (zet, vraag-stand, stand, opnieuw), dus een vriend met een
 // oudere Fibro kan gewoon meespelen. Nieuw is alleen 'einde: true' in een zet die de partij beëindigt.
-import { geluid, geluidAan, zetGeluid, ontgrendel } from './dammen-geluid.js?v=2'
+import { geluid, geluidAan, zetGeluid, ontgrendel } from './dammen-geluid.js?v=4'
 
 const T = window.T || ((s, v) => String(s).replace(/\{(\w+)\}/g, (m, k) => (v && k in v) ? v[k] : m)) // taal.js (v147)
 

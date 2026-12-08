@@ -43,8 +43,20 @@ assert.equal((await W.laadWinkels({ opnieuw: true, ophalen: async () => ({ ok: t
 assert.deepEqual(G.itemsVan('supermarkt'), ['appel', 'koekje', 'visje', 'groentebak'])
 assert.deepEqual(G.itemsVan('drogist'), ['pleister', 'opknapper', 'vitamine', 'verzorgborstel'])
 for (const [id, it] of Object.entries(G.ITEMS)) {
-  assert.ok(it.prijs > 0 && it.naam && it.naamEn && it.icoon, id)
+  assert.ok((it.prijs > 0 || it.zeldzaam || it.vlees || it.geplukt || it.soort === 'ei') && it.naam && it.naamEn && it.icoon, id)   // 4 dec 2026: uit een kist hoeft geen prijs; 5 dec: geplukte kruiden ook niet
   for (const k of Object.keys(it.doet)) assert.ok(['leven', 'buik', 'blij', 'schoon'].includes(k), id + ': ' + k)
+}
+
+// ---- 5 dec 2026: geneeskrachtige kruiden: geplukt, in geen automaat of kist, en ze vullen de levensbalk aan ----
+assert.equal(G.ITEMS.kruiden.doet.leven, 40)
+for (const a of Object.keys(G.AUTOMATEN)) assert.ok(!G.itemsVan(a).includes('kruiden'), 'niet in de automaat ' + a)
+{
+  let k = G.kiesEerste(G.legeStand(), 'haan', 1000)
+  k = { ...k, vrij: true, geomon: k.geomon.map(g => ({ ...g, leven: 30 })) }
+  k = G.stopInTas(k, 'kruiden').st
+  assert.equal(k.tas.kruiden, 1)
+  const r = G.gebruik(k, 'kruiden', 1000)
+  assert.ok(r.gelukt); assert.equal(r.st.geomon[0].leven, 70); assert.ok(!r.st.tas.kruiden)
 }
 
 // ---- kopen en gebruiken ----
@@ -123,5 +135,21 @@ assert.equal(W.wildeAutomaat(een.lat + 80 * M, een.lon, () => 'bos', 300).sleute
 // het gebied wordt op de plek van de automaat bekeken, niet waar jij staat
 assert.equal(W.wildeAutomaat(een.lat, een.lon, (la, lo) => (la === een.lat && lo === een.lon ? 'bos' : 'stad')).soort, 'begroeid')
 assert.equal(W.wildeAutomaat(52, 5, null), null); assert.equal(W.wildeAutomaat(NaN, 5, () => 'bos'), null)
+
+// 3 dec 2026: veilig. Een onveilige plek (drukke weg, spoor, water, industrie) wordt overgeslagen: een andere plek in het
+// vakje, of geen automaat. Zonder veiligOp alles zoals vroeger.
+const nooit = () => false, altijd = () => true
+assert.equal(W.wildeAutomaat(een.lat, een.lon, () => 'bos', W.WILD_BINNEN, altijd).sleutel, een.sleutel, 'veilig: dezelfde plek als vroeger')
+assert.equal(W.wildeAutomaat(een.lat, een.lon, () => 'bos', W.WILD_BINNEN, nooit), null, 'overal onveilig: geen automaat')
+const behalveEen = (la, lo) => !(la === een.lat && lo === een.lon)
+const ander = W.wildeAutomaat(een.lat, een.lon, () => 'bos', 2000, behalveEen)
+assert.ok(ander && ander.sleutel !== een.sleutel && ander.sleutel.startsWith(een.sleutel + ':'), 'de gewone plek onveilig: een andere plek in hetzelfde vakje (' + ander?.sleutel + ')')
+assert.equal(W.wildeAutomaat(ander.lat, ander.lon, () => 'bos', W.WILD_BINNEN, behalveEen).sleutel, ander.sleutel, 'en die andere plek ligt ook altijd vast')
+// de andere plek ligt in hetzelfde vakje van 1 km
+const [vi, vj] = een.sleutel.slice(5).split(',').map(Number)
+const p1 = W.wildePlek(vi, vj, 1)
+assert.ok(Math.floor(p1.lat / (W.WILD_CEL / 111320)) === vi, 'poging 1 ligt in hetzelfde vakje')
+// in het water is de gewone plek: dan (net als vroeger) geen automaat, ook al zou een andere plek wel kunnen
+assert.equal(W.wildeVanVakje(vi, vj, (la, lo) => (la === een.lat && lo === een.lon ? 'water' : 'bos'), altijd), null, 'gewone plek in het water: niets (niet meer automaten dan vroeger)')
 
 console.log('test-geomon-automaten: winkels, kopen, gebruiken en munten kloppen')

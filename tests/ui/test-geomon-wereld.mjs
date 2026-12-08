@@ -4,7 +4,7 @@
 //   - index.json hoogstens één keer per dag; een nieuwe code = de tegel opnieuw, de oude uit de kast
 //   - geen internet: de kast; zee/buitenland (niet in de index): niets ophalen
 //   - het testkaartje (tests/fixtures/geomon-mini-kaart): gebied, winkels, kerkhof zoals de oude losse bestanden
-//   - de echte tegels van de Benelux (assets/geomon/kaart): een tegel is klein
+//   - de echte tegels van de Benelux (assets/geomon/kaart): een tegel is klein; de wegen (4 dec 2026) ook, en Utrecht heeft straten
 import assert from 'node:assert/strict'
 import { readFileSync, readdirSync, existsSync, statSync } from 'node:fs'
 import { gunzipSync } from 'node:zlib'
@@ -58,6 +58,24 @@ const w1 = W.maakWereld({ ophalen: net.ophalen, kast, uitpakken, nu, opslag: ops
 assert.equal(w1.gebied(52.01, 5.01), 'onbekend', 'zolang de tegel er niet is')
 assert.equal(w1.klaar(52.01, 5.01), false)
 await w1.bij(52.01, 5.01)
+// 3 dec 2026: veilige plekken voor wilde automaten (de lijst "onveilig" in de tegel; zie tests/fixtures/geomon-mini.osm)
+assert.equal(w1.veilig(52.014, 5.008), false, 'op de drukke weg (primary) door de woonwijk: onveilig')
+assert.equal(w1.veilig(52.014, 5.0088), false, 'vlak naast de drukke weg (straal 30 m): onveilig')
+assert.equal(w1.veilig(52.012, 5.003), true, 'verder weg in de woonwijk: veilig')
+assert.equal(w1.veilig(52.010, 5.002), true, 'een gewone woonstraat telt niet')
+assert.equal(w1.veilig(52.0185, 5.02), false, 'spoor door het bos: onveilig')
+assert.equal(w1.veilig(52.0095, 5.015), true, 'spoor in een tunnel telt niet')
+assert.equal(w1.veilig(52.0097, 5.0275), false, 'kazerne: onveilig')
+assert.equal(w1.veilig(52.014, 5.0063), false, 'bij de rivier: onveilig')
+assert.equal(w1.veilig(52.0135, 5.027), true, 'midden in het bos: veilig')
+assert.equal(w1.veilig(40, 5), false, 'waar geen tegel is: niet veilig')
+{
+  const oud = JSON.parse(echteBestanden['16_10.json']); delete oud.onveilig
+  const wo = W.maakWereld({ ophalen: nepNet({ ...echteBestanden, '16_10.json': Buffer.from(JSON.stringify(oud)) }).ophalen, kast: null, uitpakken, nu, opslag: opslag(), zuinig: () => false })
+  await wo.bij(52.01, 5.01)
+  assert.equal(wo.veilig(52.014, 5.008), true, 'een oude tegel zonder lijst: zoals vroeger')
+}
+assert.deepEqual([...W.onveiligMasker([1, 2, 5, 1, 9, 50], 10)], [0, 1, 1, 0, 0, 1, 0, 0, 0, 1], 'het masker uit de lijst')
 assert.deepEqual(net.log, ['index.json', '16_10.bin.gz?v=' + INDEX.tegels['16_10'][0], '16_10.json?v=' + INDEX.tegels['16_10'][1]])
 assert.equal(w1.klaar(52.01, 5.01), true); assert.deepEqual(w1.geladen(), ['16_10'])
 // het testkaartje: dezelfde gebieden en plekken als vroeger
@@ -131,9 +149,21 @@ if (existsSync(new URL('index.json', ECHT))) {
   let groot = 0
   for (const n of namen) for (const e of ['.bin.gz', '.json']) if (existsSync(new URL(n + e, ECHT))) groot = Math.max(groot, statSync(new URL(n + e, ECHT)).size)
   assert.ok(groot < 200_000, 'de grootste tegel is klein genoeg (' + Math.round(groot / 1024) + ' kB)')
-  const w = W.maakWereld({ ophalen: nepNet(Object.fromEntries(readdirSync(ECHT).map(f => [f, readFileSync(new URL(f, ECHT))]))).ophalen, kast: nepKast(), uitpakken, nu, opslag: opslag(), zuinig: () => false })
+  const bestanden = Object.fromEntries(readdirSync(ECHT).filter(f => f.includes('.')).map(f => [f, readFileSync(new URL(f, ECHT))]))
+  const WEGEN = new URL('wegen/', ECHT)
+  if (existsSync(WEGEN)) for (const f of readdirSync(WEGEN)) bestanden[f] = readFileSync(new URL(f, WEGEN))   // 4 dec 2026: de wegtegels
+  const w = W.maakWereld({ ophalen: nepNet(bestanden).ophalen, kast: nepKast(), uitpakken, nu, opslag: opslag(), zuinig: () => false })
   await w.bij(52.37, 4.89); assert.equal(w.gebied(52.373, 4.893), 'stad', 'Amsterdam is stad')
   await w.bij(51.22, 4.40); assert.equal(w.gebied(51.219, 4.402), 'stad', 'Antwerpen is stad')
+  // 4 dec 2026: wegen. De grootste wegtegel is klein genoeg, en in het centrum van Utrecht liggen straten en paden.
+  if (existsSync(WEGEN)) {
+    let wgroot = 0
+    for (const f of readdirSync(WEGEN)) wgroot = Math.max(wgroot, statSync(new URL(f, WEGEN)).size)
+    assert.ok(wgroot < 400_000, 'de grootste wegtegel is klein genoeg (' + Math.round(wgroot / 1024) + ' kB)')
+    await w.bijWegen(52.0907, 5.1214, 150)
+    const l = w.wegen(52.0907, 5.1214, 150)
+    assert.ok(l.length > 20 && l.some(x => x.soort === W.WEG.STRAAT) && l.some(x => x.soort === W.WEG.PAD), 'Utrecht: straten en paden (' + l.length + ')')
+  }
 }
 
 console.log('test-geomon-wereld: tegels, kast, buren, index en zonder internet kloppen')

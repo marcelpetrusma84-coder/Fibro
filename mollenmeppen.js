@@ -8,6 +8,7 @@
 //
 //   const m = maakMollenMeppen()    m.el = het spel (zet het waar je wilt), m.stop(), m.record()
 //   molKnop(houder)                  een knop "🔨 Mollen meppen" in houder; een tik zet het spel op die plek
+import { audio as geluidskaart, ontgrendel } from './geluidmaker.js?v=2'
 export const RONDE_MS = 30000
 export const GROOTTE = 4
 const T = (s, v) => (typeof window !== 'undefined' && window.T ? window.T(s, v) : String(s).replace(/\{(\w+)\}/g, (m, k) => (v && k in v) ? v[k] : m))
@@ -37,11 +38,9 @@ export function bewaarRecord(n) {
 }
 
 // ── Geluid: gemaakt met Web Audio (geen bestanden). Vier soorten: boing, piep, plop en kwak, steeds iets anders. ──
-let audio = null
 function geluid(soort) {
   try {
-    audio ||= new (window.AudioContext || window.webkitAudioContext)()
-    if (audio.state === 'suspended') audio.resume()
+    const audio = geluidskaart(); if (!audio) return
     const nu = audio.currentTime, toon = 0.9 + Math.random() * 0.25
     const osc = audio.createOscillator(), vol = audio.createGain()
     osc.connect(vol); vol.connect(audio.destination)
@@ -55,9 +54,7 @@ function geluid(soort) {
   } catch (e) {}
 }
 // v2: het geluid alvast openzetten bij een tik op een knop (een iPhone wil dat bij een echte tik, niet bij het eerste aanraken)
-function geluidOpen() {
-  try { audio ||= new (window.AudioContext || window.webkitAudioContext)(); if (audio.state === 'suspended') audio.resume() } catch (e) {}
-}
+function geluidOpen() { ontgrendel() }   // 3 dec 2026: via geluidmaker.js (één geluidskaart voor de hele pagina)
 export const GELUIDEN = ['boing', 'piep', 'plop', 'kwak']
 
 const MOL = '<svg viewBox="0 0 60 60" aria-hidden="true"><ellipse cx="30" cy="34" rx="20" ry="22" fill="#8a5a33"/><ellipse cx="30" cy="40" rx="12" ry="11" fill="#b98258"/>'

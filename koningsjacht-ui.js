@@ -22,10 +22,13 @@ import { maakEindscene } from './koningsjacht-eindscene.js?v=8'
 // v4 (13 nov 2026, Marcel): kaarslicht. Twee kaarsen op tafel met flakkerende vlammen; de randen van de tafel zijn
 // donker en het warme licht flakkert mee. Aan/uit met 🕯️ (bewaard: fibro_koningsjacht_kaars, standaard aan).
 // v58 (25 nov 2026): ook kaarten in de aflegzone worden als hologram geprojecteerd.
+// v65 (3 dec 2026): de levensbalk en schildbalk komen nu uit levensbalk.js, dezelfde als bij Geomon. Nieuw: bijna
+// dood (minder dan een kwart) wordt de balk rood.
 import * as K from './koningsjacht.js?v=2'
-import { maakKaartTafel, kaartSvg, achterkantSvg, kaartNaam, KLEUR_TEKEN, zetStijl, REACTIES, KAART_INSTELLINGEN, kaartInstellingen, zetKaartInstelling } from './kaartspel-hulp.js?v=31'
-import { speel as geluid, muziekStaatAan, zetMuziek, startMuziek, stopMuziek, zetMuziekThema } from './koningsjacht-geluid.js?v=4'
+import { maakKaartTafel, kaartSvg, achterkantSvg, kaartNaam, KLEUR_TEKEN, zetStijl, REACTIES, KAART_INSTELLINGEN, kaartInstellingen, zetKaartInstelling } from './kaartspel-hulp.js?v=33'
+import { speel as geluid, muziekStaatAan, zetMuziek, startMuziek, stopMuziek, zetMuziekThema } from './koningsjacht-geluid.js?v=5'
 import { maakKoningsjachtScene } from './koningsjacht-scene.js?v=16'
+import { maakLevensbalk, maakSchildbalk } from './levensbalk.js?v=3'
 import { zetKaarsSlijtage } from './koningsjacht-kaarsen.js?v=1'
 import { verbindBierpul, herstelBierPartij } from './koningsjacht-bier.js?v=2'
 import { maakKoningsjachtScoreService } from './koningsjacht-scores.js?v=2'
@@ -93,18 +96,11 @@ const CSS = `
 .kj-wachters b{font:800 20px/1 Georgia,serif;text-shadow:0 2px 2px #000}
 .kj-wachters small{font:700 9px/1.2 system-ui;color:#c9b993;margin-top:3px}
 .kj-hud-balken{flex:1;min-width:0;display:flex;flex-direction:column;gap:3px}
-.kj-hud .kj-balk{position:relative;height:23px;border-radius:1px;background:#071b0b;border:1px solid #0a0e08;overflow:hidden;box-shadow:inset 0 1px 4px #000}
-.kj-hud .kj-vul,.kj-schade-spoor{position:absolute;left:0;top:0;bottom:0;width:0;transition:width .55s cubic-bezier(.3,.7,.3,1)}
-.kj-hud .kj-vul{background:linear-gradient(180deg,#9bd65b 0%,#63af32 20%,#338519 52%,#246312 54%,#4d981f 100%);box-shadow:inset 0 1px #d5f699aa,inset 0 -1px #102e08}
-.kj-schade-spoor{background:#c8b67d;transition:width 1.1s ease .25s}
-.kj-hud .kj-balk::after{content:"";position:absolute;inset:0;pointer-events:none;background:repeating-linear-gradient(90deg,transparent 0,transparent calc(var(--kj-segment,25%) - 1px),#071a10cc calc(var(--kj-segment,25%) - 1px),#071a10cc var(--kj-segment,25%));mask-image:linear-gradient(#000 0 38%,transparent 75%)}
-.kj-hud .kj-balk span{position:absolute;z-index:1;inset:0;display:grid;place-items:center;color:#fffef1;font:800 11px/1 system-ui;white-space:nowrap;text-shadow:0 1px 2px #000,1px 0 2px #000,-1px 0 2px #000}
-.kj-schildbalk{position:relative;height:12px;border:1px solid #071116;background:#06121b;overflow:hidden;box-shadow:inset 0 1px 3px #000}
-.kj-schildvul{position:absolute;inset:0 auto 0 0;width:0;background:linear-gradient(#91def4,#2ba2ca 40%,#127798 55%,#1f90b0);box-shadow:inset 0 1px #c9f5ff99;transition:width .55s ease}
-.kj-schildbalk span{position:absolute;inset:0;text-align:center;color:#f1fcff;font:800 9px/10px system-ui;text-shadow:0 1px 2px #000,1px 0 2px #000,-1px 0 2px #000}
+.kj-hud .lb{height:23px;border-radius:1px}
+.kj-hud .lb-schild{margin-top:0;border-radius:0}
+.kj-hud .lb-schild span{line-height:10px}
 .kj-regel{font-size:13px;font-weight:700;display:flex;gap:4px 10px;flex-wrap:wrap}
 @media(max-width:360px){.kj-vijand .kj-kaart{width:68px;height:95px}.kj-vijand .kj-kasteel{width:36px;height:50px}.kj-wachters{flex-basis:28px}.kj-naam{font-size:13px}}
-@media(prefers-reduced-motion:reduce){.kj-hud .kj-vul,.kj-schade-spoor,.kj-schildvul{transition:none}}
 .kj-immuun{display:flex;align-items:center;gap:7px;flex-wrap:wrap;font-size:12px;line-height:1.35}
 .kj-immuun-icoon{display:inline-grid;place-items:center;flex:none;width:38px;height:38px;border-radius:10px;border:2px solid #f6ead4;background:linear-gradient(145deg,#fffaf0,#e5ddd1 64%,#c6bdb1);box-shadow:inset 0 1px #fff,inset 0 -2px 2px #74634d55,0 2px 0 #514535,0 4px 8px #0009}
 .kj-immuun-icoon span{font:bold 31px/1 Georgia,serif;color:var(--kj-suit);-webkit-text-fill-color:var(--kj-suit);-webkit-text-stroke:.35px var(--kj-suit-dark);filter:drop-shadow(0 1px 0 #fff) drop-shadow(0 2px 1px #655a4b77)}
@@ -917,8 +913,11 @@ export function start({ spelKanaal = null, benIkSpeler1 = true, vriendNaam = '',
     paneel.innerHTML = '<div class="kj-kasteel" aria-hidden="true"><div>' + achterkantSvg(STIJL) + '</div><div>' + achterkantSvg(STIJL) + '</div><div>'
       + achterkantSvg(STIJL) + '</div><span></span></div><div class="kj-kaart"></div><div class="kj-stats"><div class="kj-naam"></div>'
       + '<div class="kj-hud"><div class="kj-wachters" role="img"><b>0</b><small>/12</small></div><div class="kj-hud-balken">'
-      + '<div class="kj-balk" role="progressbar"><div class="kj-schade-spoor"></div><div class="kj-vul"></div><span></span></div>'
-      + '<div class="kj-schildbalk" role="progressbar"><div class="kj-schildvul"></div><span></span></div></div></div><div class="kj-regel"></div><div class="kj-immuun"></div></div>'
+      + '</div></div><div class="kj-regel"></div><div class="kj-immuun"></div></div>'
+    // De balken komen uit levensbalk.js (dezelfde als bij Geomon); een streepje per 5 leven
+    paneel.kjLeven = maakLevensbalk({ klasse: 'kj-balk', stap: 5 })
+    paneel.kjSchild = maakSchildbalk({ klasse: 'kj-schildbalk' })
+    paneel.querySelector('.kj-hud-balken').append(paneel.kjLeven.el, paneel.kjSchild.el)
     ander.appendChild(paneel)
     if (nieuw) inRij(async () => {
       tafel.toon(beeld(staat, { mijnBeurt: false, status: T('De kaarten worden geschud...') }))
@@ -1011,24 +1010,16 @@ export function start({ spelKanaal = null, benIkSpeler1 = true, vriendNaam = '',
     const verslagenAantal = Math.max(0, Math.min(12, s.verslagen ?? staat?.verslagen ?? 0))
     p.querySelector('.kj-wachters b').textContent = verslagenAantal
     p.querySelector('.kj-wachters').setAttribute('aria-label', T('{n} van de 12 wachters verslagen', { n: verslagenAantal }))
-    const levensbalk = p.querySelector('.kj-balk'), schildbalk = p.querySelector('.kj-schildbalk')
+    const leven = p.kjLeven, schildbalk = p.kjSchild
     const schild = Math.max(0, s.schild || 0), aanval = v?.aanval || 0, bescherming = Math.min(schild, aanval)
-    for (const [balk, waarde, max, tekst] of [
-      [levensbalk, v?.over || 0, v?.leven || 1, T('Leven van de wachter')],
-      [schildbalk, bescherming, aanval || 1, T('Jouw schild: {n} van {aanval} schade afgevangen', { n: bescherming, aanval })]
-    ]) {
-      balk.setAttribute('aria-valuemin', '0'); balk.setAttribute('aria-valuemax', max)
-      balk.setAttribute('aria-valuenow', waarde); balk.setAttribute('aria-label', tekst); balk.title = tekst
+    schildbalk.zet(bescherming, aanval || 1, '🛡 ' + schild)
+    if (v) leven.zet(v.over, v.leven); else leven.wis()
+    for (const [balk, tekst] of [[leven.el, T('Leven van de wachter')], [schildbalk.el, T('Jouw schild: {n} van {aanval} schade afgevangen', { n: bescherming, aanval })]]) {
+      balk.setAttribute('aria-label', tekst); balk.title = tekst
     }
-    p.querySelector('.kj-schildvul').style.width = (aanval ? 100 * bescherming / aanval : 0) + '%'
-    p.querySelector('.kj-schildbalk span').textContent = '🛡 ' + schild
-    p.querySelector('.kj-schade-spoor').style.width = (v ? 100 * v.over / v.leven : 0) + '%'
-    levensbalk.style.setProperty('--kj-segment', (v ? 100 * 5 / v.leven : 25) + '%')
-    if (!v) { kaartEl.innerHTML = ''; for (const c of ['.kj-naam', '.kj-regel', '.kj-immuun', '.kj-balk span']) p.querySelector(c).textContent = ''; p.querySelector('.kj-vul').style.width = '0%'; return }
+    if (!v) { kaartEl.innerHTML = ''; for (const c of ['.kj-naam', '.kj-regel', '.kj-immuun']) p.querySelector(c).textContent = ''; return }
     if (kaart && (kaartEl.dataset.id !== v.id || kaartEl.dataset.stijl !== STIJL)) { kaartEl.innerHTML = kaartSvg(v.id, STIJL); kaartEl.dataset.id = v.id; kaartEl.dataset.stijl = STIJL }
     p.querySelector('.kj-naam').textContent = vijandNaam(v.id)
-    p.querySelector('.kj-vul').style.width = (100 * v.over / v.leven) + '%'
-    p.querySelector('.kj-balk span').textContent = '❤ ' + v.over + ' / ' + v.leven
     p.querySelector('.kj-regel').innerHTML = '<span>⚔️ ' + v.slag + (s.schild ? ' <s style="opacity:.6">' + v.aanval + '</s>' : '') + '</span>' + (s.schild ? '<span>🛡️ ' + s.schild + '</span>' : '')
     const im = p.querySelector('.kj-immuun')
     im.innerHTML = '<span>' + esc(T('Immuun voor')) + '</span><b class="kj-immuun-icoon" data-kleur="' + v.kleur + '" role="img" aria-label="' + esc(T(KLEURNAAM[v.kleur])) + '"><span aria-hidden="true">' + KLEUR_TEKEN[v.kleur] + '</span></b>'

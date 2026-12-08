@@ -5,6 +5,22 @@
 // rondjes (edelstenen, parels), dan is de gloed van de gekozen knop ook rond.
 // Een skin is alleen een naam in de opslag (radio_<uid>.skin); de plaatjes zitten in de app, dus bij vrienden wordt
 // er niets extra's verstuurd of opgehaald.
+// v3 (3 dec 2026): in de vorm van skinmaker.js. VAKKEN en KLEUREN zeggen wat elke radio-skin moet hebben;
+// tests/ui/test-skins.mjs kijkt dat na. Een nieuwe skin = een regel hieronder + radioskins/<naam>.webp.
+export const VAKKEN = {
+  speaker: 'vak', scherm: 'vak', schaal: 'vak',                 // de luidspreker (gloeit als hij speelt), het schermpje, de zenderschaal
+  vorige: 'knop', volgende: 'knop', p: { soort: 'knop', aantal: 4 },
+  play: { soort: 'knop', vierkant: true }, knop: { soort: 'knop', vierkant: true },   // ▶ en de draaiknop zijn rond
+}
+export const KLEUREN = ['tekst', 'sub', 'accent']
+// Voor Stekky Studio (🎨 Skin maken): wat elk vak is, in gewone woorden, en welke kleur waarvoor is
+export const WIDGET = { id: 'radio', naam: 'Radio', vorm: 'liggend, ongeveer 600 × 250 pixels' }
+export const VAK_UITLEG = {
+  speaker: 'De luidspreker (gloeit als de radio speelt)', scherm: 'Het schermpje (daar komt de naam van de zender)',
+  schaal: 'De zenderschaal (daar loopt een naaldje over)', vorige: 'De knop ‹ (vorige zender)', volgende: 'De knop › (volgende zender)',
+  p: 'Voorkeuzeknop', play: 'De knop ▶ (aan en uit)', knop: 'De draaiknop (draait echt mee)',
+}
+export const KLEUR_UITLEG = { tekst: 'Tekst op het schermpje', sub: 'Kleine tekst op het schermpje', accent: 'Gloed en naaldje' }
 export const SKINS = {
   hout: { naam: 'Retro hout', tekst: '#2b1d12', sub: '#5a4128', accent: '#ff4d3d', b: 608, h: 270,
     scherm: [47.86, 10.37, 37.17, 26.67], vorige: [35.53, 6.67, 8.88, 34.07], volgende: [88.32, 6.67, 8.88, 34.07], schaal: [35.53, 46.3, 61.84, 14.81], speaker: [1.97, 5.56, 30.59, 55.56],

@@ -1,69 +1,25 @@
 // flappy-geluid.js - geluidseffecten voor Flappy Friends.
 // Alles wordt gemaakt met Web Audio, dus er zijn geen geluidsbestanden nodig.
 
+// 3 dec 2026: de geluidskaart, de tonen en de ruis komen uit geluidmaker.js. Aan/uit blijft van Flappy zelf.
+import { toon as maakToon, ruis as maakRuis } from './geluidmaker.js?v=2'
+
 const OPSLAG = 'fibro_flappy_geluid'
 
 export function maakGeluid() {
-    let ctx = null
     let aan = true
     try { aan = localStorage.getItem(OPSLAG) !== 'uit' } catch (e) {}
 
-    function audio() {
-        if (!aan) return null
-            try {
-                if (!ctx) {
-                    const AC = window.AudioContext || window.webkitAudioContext
-                    if (!AC) return null
-                        ctx = new AC()
-                }
-                if (ctx.state === 'suspended') ctx.resume()
-                    return ctx
-            } catch (e) {
-                return null
-            }
-    }
-
     // Eén toon die van freq naar eind glijdt
     function toon({ freq, eind = freq, duur = 0.15, type = 'sine', volume = 0.2, vertraging = 0 }) {
-        const a = audio()
-        if (!a) return
-            const t = a.currentTime + vertraging
-            const osc = a.createOscillator()
-            const gain = a.createGain()
-            osc.type = type
-            osc.frequency.setValueAtTime(freq, t)
-            osc.frequency.exponentialRampToValueAtTime(Math.max(eind, 1), t + duur)
-            gain.gain.setValueAtTime(0.0001, t)
-            gain.gain.exponentialRampToValueAtTime(volume, t + 0.01)
-            gain.gain.exponentialRampToValueAtTime(0.0001, t + duur)
-            osc.connect(gain)
-            gain.connect(a.destination)
-            osc.start(t)
-            osc.stop(t + duur + 0.05)
+        if (!aan) return
+        maakToon(freq, duur, { naar: eind, type, luid: volume, wacht: vertraging, start: 0, aan: 0.01, uitloop: 0.05 })
     }
 
     // Ruis, voor vleugels, klappen en gerommel
     function ruis({ duur = 0.2, volume = 0.3, filter = 1000, filterEind = filter, soort = 'lowpass', vertraging = 0 }) {
-        const a = audio()
-        if (!a) return
-            const t = a.currentTime + vertraging
-            const lengte = Math.floor(a.sampleRate * duur)
-            const buffer = a.createBuffer(1, lengte, a.sampleRate)
-            const data = buffer.getChannelData(0)
-            for (let i = 0; i < lengte; i++) data[i] = Math.random() * 2 - 1
-                const bron = a.createBufferSource()
-                bron.buffer = buffer
-                const f = a.createBiquadFilter()
-                f.type = soort
-                f.frequency.setValueAtTime(filter, t)
-                f.frequency.exponentialRampToValueAtTime(Math.max(filterEind, 1), t + duur)
-                const gain = a.createGain()
-                gain.gain.setValueAtTime(volume, t)
-                gain.gain.exponentialRampToValueAtTime(0.0001, t + duur)
-                bron.connect(f)
-                f.connect(gain)
-                gain.connect(a.destination)
-                bron.start(t)
+        if (!aan) return
+        maakRuis(duur, { van: filter, naar: filterEind, luid: volume, q: 1, soort, afnemend: false, wacht: vertraging, start: 0 })
     }
 
     return {

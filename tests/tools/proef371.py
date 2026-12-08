@@ -90,7 +90,7 @@ with sync_playwright() as p:
     uit = vecht_tot_einde(pg, 'waterstraal')
     check(uit == 'gewonnen', 'C: gewonnen (%s)' % uit)
     t = pg.evaluate(TEKST)
-    check('is verslagen en loopt weg' in t and '+135 ervaring' in t and 'is nu level 13' in t, 'C: verslagen, +135 ervaring, level 13 (%s)' % t.replace('\n', ' / '))
+    check('is verslagen! Poef!' in t and '+135 ervaring' in t and 'is nu level 13' in t, 'C: verslagen, +135 ervaring, level 13 (%s)' % t.replace('\n', ' / '))
     st = pg.evaluate(ST)['geomon'][0]
     check(st['level'] == 13 and st['xp'] == 105 and st['leven'] < 100, 'C: bewaard: level 13, 105 xp, wat leven kwijt (%s)' % {k: st[k] for k in ('level', 'xp', 'leven')})
     pg.click('.gmg-knop[data-knop=klaar]')

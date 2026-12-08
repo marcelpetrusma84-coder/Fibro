@@ -42,7 +42,8 @@ function zetSessie() {
   try {
     const s = typeof navigator !== 'undefined' && navigator.audioSession
     if (!s) return
-    const wil = typeof document !== 'undefined' && document.querySelector('.kj') ? 'playback' : 'auto'
+    // 5 dec 2026: ook in andere spellen die dat vragen (data-geluid-afspelen, zoals Geomon); zie geluidmaker.js AFSPELEN
+    const wil = typeof document !== 'undefined' && document.querySelector('.kj, [data-geluid-afspelen]') ? 'playback' : 'auto'
     if (s.type !== wil) s.type = wil
   } catch (e) {}
 }

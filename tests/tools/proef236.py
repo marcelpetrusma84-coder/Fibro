@@ -105,7 +105,7 @@ try:
         link = m.evaluate("document.getElementById('invite-link').value")
         tekst = (d[0] or {}).get('text', '') if d else ''
         check('A2 deelt een zin met je naam, hoe lang, en de link', len(d) == 1 and tekst == 'Marcel nodigt je uit voor Stekky! Tik binnen 3 dagen op de link om vrienden te worden:\n' + link
-              and link.startswith('https://marcelpetrusma84-coder.github.io/Fibro/invite.html?token=fibro-') and '#s=' in link and 'url' not in d[0], d)
+              and link.startswith(B + 'invite.html?token=fibro-') and '#s=' in link and 'url' not in d[0], d)
         m.evaluate("sluitModal()")
         gemaakt = maak_link(m, spel='dammen', duur=3600)
         m.evaluate("window.__gedeeld = []"); m.click('#deel-link-btn'); m.wait_for_timeout(300)
@@ -130,7 +130,7 @@ try:
         maak_link(m, duur=604800); m.click('#deel-link-btn'); m.wait_for_timeout(300)
         d = m.evaluate("window.__gedeeld")
         knop = m.evaluate("document.getElementById('deel-link-btn').textContent")
-        check('A5 Engels', d and d[0]['text'].startswith('Marcel invites you to Stekky! Tap the link within 7 days to become friends:\nhttps://') and knop == '📤 Share', (knop, d))
+        check('A5 Engels', d and d[0]['text'].startswith('Marcel invites you to Stekky! Tap the link within 7 days to become friends:\n' + B + 'invite.html?token=') and knop == '📤 Share', (knop, d))
         cm.close()
         # zonder deelmenu (computer, sommige apps): de knop staat er ook, en kopieert de hele uitnodiging
         st = nieuw_st()

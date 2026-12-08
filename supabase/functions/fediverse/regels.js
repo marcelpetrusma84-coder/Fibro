@@ -16,6 +16,7 @@ export const WEBSITE = 'https://marcelpetrusma84-coder.github.io/Fibro/'
 
 // Waar de server na het inloggen naar terugstuurt: alleen de echte app en de testversies op Netlify.
 const TERUG = [
+  /^https:\/\/stekky\.online\/fediverse-terug\.html$/, // 3 dec 2026: het eigen domein
   /^https:\/\/marcelpetrusma84-coder\.github\.io\/Fibro\/fediverse-terug\.html$/,
   /^https:\/\/(deploy-preview-\d{1,5}--)?stately-llama-4b380e\.netlify\.app\/(Fibro\/)?fediverse-terug\.html$/,
 ]

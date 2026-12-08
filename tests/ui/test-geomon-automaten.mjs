@@ -43,8 +43,20 @@ assert.equal((await W.laadWinkels({ opnieuw: true, ophalen: async () => ({ ok: t
 assert.deepEqual(G.itemsVan('supermarkt'), ['appel', 'koekje', 'visje', 'groentebak'])
 assert.deepEqual(G.itemsVan('drogist'), ['pleister', 'opknapper', 'vitamine', 'verzorgborstel'])
 for (const [id, it] of Object.entries(G.ITEMS)) {
-  assert.ok(it.prijs > 0 && it.naam && it.naamEn && it.icoon, id)
+  assert.ok((it.prijs > 0 || it.zeldzaam || it.vlees || it.geplukt || it.soort === 'ei') && it.naam && it.naamEn && it.icoon, id)   // 4 dec 2026: uit een kist hoeft geen prijs; 5 dec: geplukte kruiden ook niet
   for (const k of Object.keys(it.doet)) assert.ok(['leven', 'buik', 'blij', 'schoon'].includes(k), id + ': ' + k)
+}
+
+// ---- 5 dec 2026: geneeskrachtige kruiden: geplukt, in geen automaat of kist, en ze vullen de levensbalk aan ----
+assert.equal(G.ITEMS.kruiden.doet.leven, 40)
+for (const a of Object.keys(G.AUTOMATEN)) assert.ok(!G.itemsVan(a).includes('kruiden'), 'niet in de automaat ' + a)
+{
+  let k = G.kiesEerste(G.legeStand(), 'haan', 1000)
+  k = { ...k, vrij: true, geomon: k.geomon.map(g => ({ ...g, leven: 30 })) }
+  k = G.stopInTas(k, 'kruiden').st
+  assert.equal(k.tas.kruiden, 1)
+  const r = G.gebruik(k, 'kruiden', 1000)
+  assert.ok(r.gelukt); assert.equal(r.st.geomon[0].leven, 70); assert.ok(!r.st.tas.kruiden)
 }
 
 // ---- kopen en gebruiken ----

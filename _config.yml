@@ -1,0 +1,3 @@
+# GitHub Pages (Jekyll): ook de map .well-known meenemen. Daarin staat assetlinks.json, zodat de Android-app
+# op https://stekky.online/.well-known/assetlinks.json kan zien dat de website bij de app hoort (geen adresbalk).
+include: [".well-known"]

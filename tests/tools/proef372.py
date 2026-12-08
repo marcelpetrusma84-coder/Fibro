@@ -4,6 +4,7 @@
 #  C. de eten-automaat (testknop 🛒): 4 soorten eten; Visje en Groentebak kopen, daarna is Koekje te duur
 #  D. de zorg-automaat (testknop 💊): Pleister, Opknapper, Vitamine-boost, Verzorgborstel
 #  E. met de radar naar de supermarkt lopen (nagemaakte GPS, testkaartje): de knop 🛒 Automaat verschijnt, en 100 m lopen = +1 munt
+#     (4 dec 2026: zonder geomon; die vind je nu bij de signalen)
 #  F. een gevecht winnen geeft munten
 #  G. geen eten in je tas: Voeren legt uit waar je eten haalt
 #  H. in het Engels (Food machine)
@@ -107,8 +108,9 @@ with sync_playwright() as p:
         t += 25_000
         pg.evaluate('a => __gps(...a)', [52.0140 + i * 25 * M, 5.0060, 8, t])
     check(wacht(pg, "() => document.querySelector('.gmw-automaat')?.dataset.winkel === 'supermarkt'", 3000), 'E: bij de supermarkt verschijnt 🛒 Automaat')
-    check(wacht(pg, "() => !!document.querySelector('.gmo .gmo-titel')", 3000) and pg.evaluate(ST)['munten'] == 4, 'E: 100 m gelopen: een geomon en +1 munt (%s)' % pg.evaluate(ST)['munten'])
-    pg.click('.gmo [data-knop=laat]')
+    # 4 dec 2026: geen geomon meer na 100 m (die vind je nu bij de signalen op de radar), wel nog +1 munt
+    check(wacht(pg, "() => JSON.parse(localStorage.getItem('%s')).munten === 4" % SLEUTEL, 3000) and not pg.evaluate("() => !!document.querySelector('.gmo')"),
+          'E: 100 m gelopen: +1 munt, en geen geomon zomaar (%s)' % pg.evaluate(ST)['munten'])
     pg.click('.gmw-automaat')
     check(wacht(pg, "() => !!document.querySelector('.gmo[data-winkel=supermarkt]')", 3000), 'E: de knop opent de eten-automaat')
     pg.click('.gma-sluit')

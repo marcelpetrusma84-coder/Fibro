@@ -1,4 +1,4 @@
-import { audio, toon, ruis } from './geluidmaker.js?v=1'
+import { audio, toon, ruis } from './geluidmaker.js?v=2'
 import { stapelProfiel, maakStapelFeedback } from './kaart-stapel-feedback.js?v=1'
 // kaartspel-hulp.js - BLAUWDRUK voor alle kaartspellen in Stekky (v1, 11 nov 2026). Zie BLAUWDRUK-KAARTSPEL.md.
 // v2: de tafel is een eigen laag (isolation), zodat het pauzescherm van het spelmenu (spelmenu.js) er in de chat altijd boven ligt.

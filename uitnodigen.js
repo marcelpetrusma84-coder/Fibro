@@ -12,10 +12,11 @@
 // melding dat hij niet werkt.
 import { supabase } from './supabase.js?v=95'
 import { haalPrivateKeyOp, eigenPubliekeSleutel, sleutelVingerafdruk } from './crypto.js?v=182'
-import { STUDIO_SPELLEN } from './studio-spellen.js?v=33'
+import { STUDIO_SPELLEN } from './studio-spellen.js?v=56'
 
-// Hetzelfde adres als in vrienden.html
-const UITNODIGING_ADRES = 'https://marcelpetrusma84-coder.github.io/Fibro/invite.html'
+// v29 (3 dec 2026): het adres waar de app zelf staat (nu github.io/Fibro/, straks stekky.online). Zo werken
+// uitnodigingen voor en na de verhuizing naar het eigen domein. Hetzelfde als in vrienden.html.
+const UITNODIGING_ADRES = new URL('./invite.html', import.meta.url).href
 const DUUR = 86400 // 1 dag
 // De spellen die invite.html kan laten zien (dezelfde namen als daar, in MEE_SPELLEN)
 const MEE_SPELLEN = new Set(['botkaaseiren', 'vieroprij', 'schaken', 'dammen', 'pong', 'pacman', 'breakout', 'swarm',

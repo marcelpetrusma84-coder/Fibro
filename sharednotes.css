@@ -1,0 +1,145 @@
+@import url('./lettertypen/caveat.css?v=1');
+.sn,.sn-dialog{box-sizing:border-box;font-family:'DM Sans',system-ui,sans-serif;font-size:14px;line-height:1.45}
+.sn *,.sn-dialog *{box-sizing:border-box}
+.sn{--sn-inkt:#2e352a;--sn-papier:#fff5cb;--sn-lijn:#c5b88b55;--sn-accent:#50663c;display:flex;flex-direction:column;gap:8px;width:100%;height:100%;min-height:300px;min-width:0;padding:11px;border-radius:15px;color:var(--sn-inkt);background:repeating-linear-gradient(5deg,#00000006 0 1px,transparent 1px 5px),linear-gradient(125deg,#d9bc8f,#f4e3bf 48%,#c5a67e);isolation:isolate}
+.sn-kop{display:flex;align-items:center;gap:5px;color:#39432c}
+.sn-merk{font-weight:850;font-size:17px;letter-spacing:-.6px;flex:1}
+.sn-rond,.sn-pijl,.sn-sluit{display:grid;place-items:center;flex:none;border:0;border-radius:8px;cursor:pointer;background:#ffffff8c;color:inherit;font:inherit;font-size:21px}
+.sn-rond{width:36px;height:36px}
+.sn-balk{display:flex;gap:6px;flex-wrap:wrap;align-items:center}
+.sn-select{appearance:auto;min-width:0;max-width:100%;min-height:38px;border:1px solid #6c684e4d;background:#fff9e8;border-radius:9px;padding:7px;color:#30382c;font:inherit;font-size:12px}
+.sn-lijstkeuze{flex:1 1 125px;font-weight:700}
+.sn-thema-label{font-size:11px;font-weight:650;padding:7px 3px;white-space:nowrap;opacity:.85}
+.sn-thema-uitleg{font-size:12px;margin:0;color:#666951}
+.sn-knop{display:inline-flex;align-items:center;justify-content:center;gap:6px;min-height:40px;padding:8px 13px;border:1px solid #6c684e40;border-radius:10px;background:#fffaf0;color:#30382c;font:inherit;font-weight:700;cursor:pointer}
+.sn-knop.sn-primair{background:#50663c;color:#fff;border-color:#50663c}
+.sn-deel{font-size:12px;min-height:38px;padding:6px 10px}
+.sn-papier{position:relative;display:flex;flex-direction:column;flex:1;min-height:140px;min-width:0;background:linear-gradient(100deg,#fff7d6,#fff0b7);padding:13px 6px 3px;box-shadow:0 10px 15px -9px #43331db3,0 1px 3px #43331d3b;transform:rotate(-.35deg);border-radius:1px 1px 14px 2px}
+.sn-papier::before{content:'';position:absolute;width:72px;height:22px;left:calc(50% - 36px);top:-9px;transform:rotate(-3deg);background:repeating-linear-gradient(90deg,#ffffff22 0 2px,transparent 2px 6px),#f6f1d08c;box-shadow:0 1px 2px #0000000d}
+.sn-papierkop{display:flex;align-items:center;gap:8px;padding:0 6px 7px;border-bottom:1px solid #897b5240}
+.sn-titel{margin:0;min-width:0;flex:1;font-family:'Caveat','DM Sans',sans-serif;font-size:27px;font-weight:700;line-height:1.12;overflow-wrap:anywhere}
+.sn-samen{display:flex;align-items:center;flex:none;padding-right:3px}
+.sn-avatar{display:inline-grid;place-items:center;background:#50663c;color:#fff;width:25px;height:25px;font:700 11px/1 system-ui,sans-serif;border:2px solid #fff7d6;border-radius:50%;margin-left:-5px}
+.sn-avatar:nth-child(2){background:#b56e47}.sn-avatar:nth-child(3){background:#6e739d}.sn-avatar:nth-child(4){background:#a15766}
+.sn-regels{overflow:auto;overscroll-behavior:contain;flex:1;min-height:80px;max-height:380px;scrollbar-width:thin}
+.sn-lijst{list-style:none;padding:0;margin:0;min-width:0}
+.sn-regel{display:grid;grid-template-columns:32px 24px 26px minmax(0,1fr) 32px;gap:2px;align-items:center;min-height:44px;min-width:0;border-bottom:1px solid var(--sn-lijn);position:relative}
+.sn-pijl{font-size:18px;width:32px;min-height:32px;line-height:1;background:transparent;color:#4f6147;touch-action:manipulation}
+.sn-pijl-op{justify-self:start}
+.sn-pijl-neer{justify-self:end}
+.sn-pijl:hover{background:#536a3b17}
+.sn-nummer{font-size:11px;color:#657458;font-variant-numeric:tabular-nums;align-self:center;border-left:1px solid #ce8c7460;padding-left:5px}
+.sn-checkbox-plek{display:flex;align-items:center;justify-content:center;min-height:32px}
+.sn input[type=checkbox],.sn-dialog input[type=checkbox]{appearance:auto;width:20px!important;height:20px!important;min-height:20px!important;accent-color:#50663c;flex:none;margin:0;cursor:pointer;padding:0!important}
+.sn-regeltekst{display:block;border:0;background:none;color:inherit;min-width:0;width:100%;padding:3px 2px;text-align:left;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;cursor:pointer;font:500 22px/1.45 'Caveat','DM Sans',sans-serif;touch-action:manipulation;user-select:none;-webkit-user-select:none}
+.sn-regeltekst.sn-ticker{text-overflow:clip;cursor:pointer}
+.sn-tekst-spoor{display:inline-flex;gap:2.5em;min-width:max-content;animation:sn-ticker-loop var(--sn-ticker-duur,12s) linear infinite;will-change:transform}
+.sn-tekst-deel{white-space:nowrap}
+@keyframes sn-ticker-loop{from{transform:translateX(0)}to{transform:translateX(var(--sn-ticker-afstand,-100%))}}
+.sn-klaar .sn-regeltekst{color:#647459;text-decoration:line-through;text-decoration-thickness:1px}
+.sn-vervallen .sn-regeltekst{color:#a46b59;text-decoration:line-through;text-decoration-thickness:2px}
+.sn-teller{font:600 10px/1.5 system-ui,sans-serif;letter-spacing:.04em;color:#6b7058;padding:6px;text-align:right}
+.sn-toevoegen{display:flex;align-items:center;gap:7px;min-width:0}
+.sn-invoer{font:inherit!important;font-size:14px!important;padding:10px!important;min-width:0;width:100%;min-height:43px!important;border-radius:10px!important;border:1px solid #77765250!important;background:#fffdf1!important;color:#30382c!important}
+.sn-toevoegen>.sn-invoer{flex:1}.sn-toevoegen>.sn-knop{font-size:23px;width:43px;padding:0}
+.sn-vaklabel{display:flex;align-items:center;gap:8px;font-size:13px;font-weight:600;min-height:38px;cursor:pointer}
+.sn-status{font:500 11px/1.4 system-ui,sans-serif;min-height:16px;color:#54603d;overflow-wrap:anywhere}
+.sn-fout{color:#842d23}.sn-opnieuw{margin-top:5px;font-size:12px;min-height:36px}
+.sn-leeg{padding:10px;font-size:13px;color:#736f50}.sn-eerste{padding:20px 6px;text-align:center;flex:1}.sn-eerste>p{font-size:12px;max-width:280px;margin:12px auto}.sn-notitie-icoon{font-size:44px}
+.sn button:focus-visible,.sn input:focus-visible,.sn select:focus-visible,.sn-dialog button:focus-visible,.sn-dialog textarea:focus-visible{outline:3px solid #8b3fd1;outline-offset:2px}
+.sn button:disabled,.sn-dialog button:disabled{opacity:.4;cursor:default}
+.sn[data-thema=scrumboard]{background:linear-gradient(135deg,#13213c,#273b5b);--sn-inkt:#283a56;--sn-lijn:#e0e6ef;--sn-accent:#8b3fd1;color:#e3eaf7}
+.sn[data-thema=scrumboard] .sn-kop{color:#f4f6fd}.sn[data-thema=scrumboard] .sn-rond{background:#ffffff12}
+.sn[data-thema=scrumboard] .sn-papier{background:none;box-shadow:none;padding:0;transform:none;color:#edf0fa;min-height:190px}
+.sn[data-thema=scrumboard] .sn-papier::before{display:none}
+.sn[data-thema=scrumboard] .sn-papierkop{border:0;padding:7px 2px 14px}
+.sn[data-thema=scrumboard] .sn-titel{font:750 19px/1.3 'DM Sans',system-ui,sans-serif}
+.sn[data-thema=scrumboard] .sn-regels{display:flex;gap:10px;overflow:auto;scroll-snap-type:x proximity;padding:1px 1px 10px}
+.sn-kolom{flex:1 0 240px;min-width:0;scroll-snap-align:start;background:#e8eef5;border-radius:12px;padding:9px;color:#2d3e56}
+.sn-kolom h4{margin:3px 4px 10px;font:750 11px/1.5 system-ui,sans-serif;letter-spacing:.07em;text-transform:uppercase;display:flex;align-items:center;gap:7px}
+.sn-kolom h4::before{content:'';width:7px;height:7px;background:#687d9c;border-radius:50%}.sn-kolom-klaar h4::before{background:#46936e}.sn-kolom-vervallen h4::before{background:#b98179}
+.sn[data-thema=scrumboard] .sn-regel{background:#fff;border:1px solid #cbd4df;box-shadow:0 2px 4px #07142912;border-radius:8px;margin-bottom:7px;grid-template-columns:24px 23px 23px minmax(0,1fr) 24px;gap:1px;padding:4px;min-height:56px}
+.sn[data-thema=scrumboard] .sn-pijl{width:24px;font-size:16px}
+.sn[data-thema=scrumboard] .sn-regeltekst{font:600 13px/1.5 'DM Sans',system-ui,sans-serif;padding:9px 3px}
+.sn[data-thema=scrumboard] .sn-nummer{padding-left:2px;border:0;color:#8796aa;font-size:10px}
+.sn[data-thema=scrumboard] .sn-teller,.sn[data-thema=scrumboard] .sn-status{color:#c7d4e5}
+.sn[data-thema=scrumboard] .sn-fout{color:#ffbcb0}
+.sn[data-thema=scrumboard] .sn-avatar{border-color:#243957;background:#8b3fd1}
+.sn[data-thema=scrumboard] .sn-primair{background:#8b3fd1;border-color:#8b3fd1}
+.sn-dialog{border:1px solid #ddd6c9;border-radius:18px;padding:0;width:min(520px,calc(100vw - 24px));max-height:calc(100dvh - 32px);overflow:auto;background:#fffaf0;color:#30382c;box-shadow:0 24px 80px #0007}
+.sn-dialog::backdrop{background:#1120328a;backdrop-filter:blur(5px)}
+.sn-dialog-kop{display:flex;align-items:center;gap:14px;padding:15px 18px;border-bottom:1px solid #dfdbce}.sn-dialog-kop h2{flex:1;font-size:19px;margin:0;overflow-wrap:anywhere}.sn-sluit{width:38px;height:38px;background:#e9e5d8}
+.sn-dialog-inhoud{padding:18px}.sn-dialog-inhoud>p{margin-top:0;font-size:14px}.sn-dialog-status{padding:0 18px 10px;margin:0;color:#8b3f32;font-size:13px;overflow-wrap:anywhere}
+.sn-volledig{display:block;width:100%;max-width:100%;resize:vertical;min-height:160px;padding:13px;border:1px solid #d2c8a9;border-radius:10px;background:#fffef7;color:#292e28;font:500 22px/1.5 'Caveat','DM Sans',sans-serif;white-space:pre-wrap;overflow-wrap:anywhere}
+.sn-acties{display:flex;flex-wrap:wrap;gap:8px;margin-top:16px}.sn-gevaar{color:#a94334;background:#fff1eb}.sn-verwijdervraag{margin-top:18px;padding-top:12px;border-top:1px solid #d2c8a9;display:flex;gap:8px;align-items:center;flex-wrap:wrap}
+.sn-vriend{display:flex;align-items:center;gap:12px;padding:10px 0;min-height:48px;cursor:pointer}.sn-vriend .sn-avatar{width:30px;height:30px;margin:0}.sn-label{display:block;font-weight:700}.sn-label>.sn-invoer{margin-top:7px}.sn-form{display:grid;gap:14px}
+.sn .sn-regel.sn-verwijderd{grid-template-columns:30px minmax(0,1fr);gap:0 6px;padding:7px 5px;background:repeating-linear-gradient(135deg,#9d503308 0 5px,transparent 5px 10px),#f6e5d5;border:1px dashed #aa7055;border-radius:7px;margin:5px 0;color:#74503d}
+.sn-verwijderd .sn-regeltekst{text-decoration:line-through;text-decoration-thickness:1px;line-height:1.35;grid-column:2}
+.sn-verwijderd-icoon{grid-row:1 / 3;align-self:center;text-align:center;font-size:23px}
+.sn-verwijderd-label{grid-column:2;font:650 11px/1.5 system-ui,sans-serif;color:#77503b;overflow-wrap:anywhere}
+.sn-verwijderde-tekst{white-space:pre-wrap;overflow-wrap:anywhere;font:500 24px/1.5 'Caveat',sans-serif}
+.sn-archief{align-self:flex-start;border:0;border-bottom:1px dashed currentColor;background:transparent;color:inherit;font:650 11px/1.4 system-ui,sans-serif;cursor:pointer;padding:9px 5px;margin:4px}
+.sn[data-thema=scrumboard] .sn-regel.sn-verwijderd{background:#f2e7df;color:#74503d}.sn-kolom-verwijderd{background:#e8ddd7}
+/* Verzoeken om een regel te verwijderen en het antwoord van de beheerder. */
+.sn-verzoeken{display:grid;gap:2px;margin:0 4px 9px;padding:8px 10px;border:1px solid #c49a53;border-radius:9px;background:#fff8e3;box-shadow:0 2px 5px #6d542414}
+.sn-verzoeken-titel{margin:2px 0 5px;font:750 11px/1.4 system-ui,sans-serif;letter-spacing:.04em;text-transform:uppercase;color:#7a5a24}
+.sn-verzoek{display:grid;gap:3px;padding:6px 0;border-top:1px solid #e4d3ad}
+.sn-verzoek:first-of-type{border-top:0}
+.sn-verzoek-tekst{margin:0;font:650 12px/1.4 system-ui,sans-serif}
+.sn-verzoek-regel{margin:0;font:500 19px/1.3 'Caveat','DM Sans',sans-serif;overflow-wrap:anywhere}
+.sn-verzoek-knoppen{display:flex;gap:7px;flex-wrap:wrap;margin-top:2px}
+.sn-verzoek .sn-knop{min-height:34px;padding:5px 11px;font-size:12px}
+.sn-mijn-verzoeken{background:#eef6ea;border-color:#9fb98d}
+.sn-mijn-verzoeken .sn-verzoek-tekst{font-size:13px}
+
+/* Drie visuele stijlkeuzes bij het aanmaken van een lijst. */
+.sn-thema-keuze{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:9px;margin:2px 0;padding:0;border:0;min-width:0}
+.sn-thema-keuze legend{grid-column:1/-1;padding:0 0 2px;font:700 12px/1.4 system-ui,sans-serif;color:#59614d}
+.sn-thema-optie{display:flex;flex-direction:column;min-width:0;overflow:hidden;border:1px solid #77765250;border-radius:12px;background:#fffdf6;cursor:pointer;transition:transform .16s ease,border-color .16s ease,box-shadow .16s ease}
+.sn-thema-optie:has(.sn-thema-radio:checked){border-color:#50663c;box-shadow:0 0 0 2px #50663c35,0 5px 15px #26251c20;transform:translateY(-2px)}
+.sn-thema-radio{position:absolute!important;width:1px!important;height:1px!important;min-height:1px!important;opacity:0;clip-path:inset(50%);overflow:hidden}
+.sn-thema-optie:focus-within{outline:3px solid #8b3fd1;outline-offset:2px}
+.sn-thema-miniatuur{display:block;position:relative;overflow:hidden;aspect-ratio:2.7/1;background:#ddd}
+.sn-thema-kunst{display:block;width:100%;height:100%;object-fit:cover}
+.sn-thema-tekst{display:grid;gap:3px;padding:8px 9px 10px;color:#30382c}
+.sn-thema-tekst strong{font-size:12px;line-height:1.2}
+.sn-thema-tekst small{font-size:10px;line-height:1.35;color:#667067}
+
+/* Bouwmarkt: een stevige werkbank in leisteen, blauwdruklijnen en veiligheidsgeel. */
+.sn[data-thema=bouwmarkt]{--sn-inkt:#26343a;--sn-lijn:#63798438;--sn-accent:#d58a26;color:#eaf1f1;background:repeating-linear-gradient(0deg,#ffffff06 0 1px,transparent 1px 5px),linear-gradient(145deg,#263b43,#40555a 58%,#25353a)}
+.sn[data-thema=bouwmarkt] .sn-kop{color:#f3f5e9}
+.sn[data-thema=bouwmarkt] .sn-rond{background:#e5edf01a;color:#fff;border:1px solid #e6eff13b}
+.sn[data-thema=bouwmarkt] .sn-papier{background:repeating-linear-gradient(0deg,transparent 0 23px,#6e87931a 23px 24px),linear-gradient(135deg,#e9ece5,#f7f5e9 52%,#dce4df);color:#25353b;border-radius:4px 4px 9px 4px;box-shadow:0 12px 22px #09151c73,0 1px 3px #fff9 inset;transform:none;padding-top:10px}
+.sn[data-thema=bouwmarkt] .sn-papier::before{width:100%;height:6px;left:0;top:0;transform:none;background:repeating-linear-gradient(135deg,#e8ad3d 0 10px,#1f3036 10px 20px);box-shadow:none}
+.sn[data-thema=bouwmarkt] .sn-papierkop{border-bottom:2px solid #51666b;padding:2px 5px 8px}
+.sn[data-thema=bouwmarkt] .sn-titel{font:800 18px/1.2 'DM Sans',system-ui,sans-serif;letter-spacing:-.3px}
+.sn-bouwmarkt-beeld{width:52px;height:36px;flex:none;border-radius:5px;border:1px solid #aeb9af;box-shadow:0 2px 5px #1423292b}
+.sn[data-thema=bouwmarkt] .sn-regel{border-bottom:1px solid #697b7838}
+.sn[data-thema=bouwmarkt] .sn-pijl{color:#3f555c}
+.sn[data-thema=bouwmarkt] .sn-pijl:hover{background:#d58a2622}
+.sn[data-thema=bouwmarkt] .sn-nummer{color:#25383d;background:#e8bc5c;border:0;border-radius:3px;padding:2px 4px;font-weight:800;text-align:center}
+.sn[data-thema=bouwmarkt] input[type=checkbox]{accent-color:#c9801f}
+.sn[data-thema=bouwmarkt] .sn-knop{background:#eef1e8;color:#29393d;border-color:#485f6240}
+.sn[data-thema=bouwmarkt] .sn-knop.sn-primair{background:#dc982e;color:#1d2b30;border-color:#bd7819;box-shadow:0 2px 0 #80541c}
+.sn[data-thema=bouwmarkt] .sn-invoer{border-color:#536b6e!important;background:#f8f6ec!important;color:#25353b!important}
+.sn[data-thema=bouwmarkt] .sn-teller{color:#41575e}
+.sn[data-thema=bouwmarkt] .sn-status{color:#e2ebeb}
+.sn[data-thema=bouwmarkt] .sn-fout{color:#ffd2c5}
+.sn[data-thema=bouwmarkt] .sn-archief{color:#34494e}
+.sn[data-thema=bouwmarkt] .sn-verzoeken{background:#fff5da;border-color:#d6a542;color:#3e4641}
+@media(max-width:560px){.sn-thema-keuze{grid-template-columns:1fr}.sn-thema-optie{display:grid;grid-template-columns:minmax(88px,30%) minmax(0,1fr);align-items:stretch}.sn-thema-miniatuur{aspect-ratio:auto;min-height:64px}.sn-thema-tekst{align-self:center}}
+.sn-spraak{margin:12px 0 0;padding:9px 11px;border-radius:9px;background:#f2ead6;font-weight:700;overflow-wrap:anywhere}
+.sn-spraakblok .sn-spraak{margin-top:0}
+.sn-gunstig{background:#dff0dc;color:#2f5c31}
+.sn-geweigerd{background:#f7deda;color:#8a3026}
+.sn[data-thema=scrumboard] .sn-verzoeken{background:#f4f7fc;border-color:#a9b8cc;color:#2d3e56}
+.sn[data-thema=scrumboard] .sn-verzoeken-titel{color:#4d6283}
+.sn[data-thema=scrumboard] .sn-verzoek{border-top-color:#d6e0ea}
+.sn[data-thema=scrumboard] .sn-gunstig{background:#d9edda;color:#2f5c31}
+.sn[data-thema=scrumboard] .sn-geweigerd{background:#f7deda;color:#8a3026}
+@media(max-width:420px){.sn{padding:11px;gap:9px}.sn-balk .sn-lijstkeuze{flex-basis:100%}.sn-select{flex:1}.sn-titel{font-size:28px}.sn-regeltekst{font-size:22px}.sn-dialog-inhoud{padding:14px}}
+/* De paarse titelbalk van de widget: dubbelklik of dubbeltik klapt SharedNotes open en dicht. */
+.widget-blok.sn-dicht{align-self:start}
+.widget-header.sn-kop-uitklap{cursor:pointer;user-select:none;-webkit-user-select:none;touch-action:manipulation}
+.widget-header.sn-kop-uitklap::after{content:'▾';font-size:12px;line-height:1;opacity:.75;margin-left:2px}
+.widget-blok.sn-dicht .widget-header.sn-kop-uitklap::after{content:'▸'}

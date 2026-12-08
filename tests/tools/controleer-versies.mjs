@@ -7,8 +7,9 @@
 import { execFileSync } from 'node:child_process'
 import { readFileSync, existsSync } from 'node:fs'
 import path from 'node:path'
+import { fileURLToPath } from 'node:url'
 
-const REPO = path.resolve(path.dirname(new URL(import.meta.url).pathname), '../..')
+const REPO = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '../..')
 const basis = process.argv[2] || 'origin/main', kop = process.argv[3] || 'HEAD'
 const git = (...a) => execFileSync('git', ['-C', REPO, ...a], { encoding: 'utf8', maxBuffer: 64 * 1024 * 1024 })
 const SLA_OVER = /^(tests|supabase|server|sql|docs|android|\.github)\//

@@ -25,8 +25,8 @@ import { maakEindscene } from './koningsjacht-eindscene.js?v=8'
 // v65 (3 dec 2026): de levensbalk en schildbalk komen nu uit levensbalk.js, dezelfde als bij Geomon. Nieuw: bijna
 // dood (minder dan een kwart) wordt de balk rood.
 import * as K from './koningsjacht.js?v=2'
-import { maakKaartTafel, kaartSvg, achterkantSvg, kaartNaam, KLEUR_TEKEN, zetStijl, REACTIES, KAART_INSTELLINGEN, kaartInstellingen, zetKaartInstelling } from './kaartspel-hulp.js?v=32'
-import { speel as geluid, muziekStaatAan, zetMuziek, startMuziek, stopMuziek, zetMuziekThema } from './koningsjacht-geluid.js?v=4'
+import { maakKaartTafel, kaartSvg, achterkantSvg, kaartNaam, KLEUR_TEKEN, zetStijl, REACTIES, KAART_INSTELLINGEN, kaartInstellingen, zetKaartInstelling } from './kaartspel-hulp.js?v=33'
+import { speel as geluid, muziekStaatAan, zetMuziek, startMuziek, stopMuziek, zetMuziekThema } from './koningsjacht-geluid.js?v=5'
 import { maakKoningsjachtScene } from './koningsjacht-scene.js?v=16'
 import { maakLevensbalk, maakSchildbalk } from './levensbalk.js?v=3'
 import { zetKaarsSlijtage } from './koningsjacht-kaarsen.js?v=1'

@@ -1,4 +1,4 @@
-// eenentwintigen-ui.js - Eenentwintigen, het derde kaartspel op de BLAUWDRUK voor kaartspellen (v1, 11 nov 2026).
+﻿// eenentwintigen-ui.js - Eenentwintigen, het derde kaartspel op de BLAUWDRUK voor kaartspellen (v1, 11 nov 2026).
 //
 // In gewone woorden: de regels staan in eenentwintigen.js, de tafel in kaartspel-hulp.js. Tik of veeg op de stapel
 // voor een kaart, tik op "Ik blijf" als je genoeg hebt. Aan het eind draait de ander zijn kaarten om (ze vliegen
@@ -6,13 +6,15 @@
 // 27 nov 2026 (Marcel): tegen de computer zet je tokens in (casino.js). spel.html zet window.fibroCasino klaar;
 // in de chat (tegen een vriend) bestaat het niet en speel je zonder inzet.
 import * as P from './eenentwintigen.js?v=1'
-import { maakKaartTafel, REACTIES } from './kaartspel-hulp.js?v=33'
+import { maakKaartTafel, REACTIES } from './kaartspel-hulp.js?v=38'
 import { meldGeslagen } from './beurtspel-hulp.js?v=1'
-import { verschil, uitbetaling } from './casino.js?v=7'
+import { verschil, uitbetaling } from './casino.js?v=8'
 import { maakGilded, gildedOpties } from './gilded-tafel.js?v=2'
 import { kiesSalonSpelers, salonPlaatje } from './salonspelers.js?v=1'   // 1 dec 2026 (Marcel): de Gilded Age-tafel, zoals Poker
 import { benIkVolwassen } from './leeftijd.js?v=1'
 import { maakBlackjackLounge } from './blackjack-lounge.js?v=1'
+import { kinderKaart, rekenHand } from './blackjack-kinderen.js?v=1'
+import { verliesBom, nieuweRondeGeluid, inzetVensterGeluid, inzetKeuzeGeluid, eenentwintigGeluid } from './blackjack-geluid.js?v=1'
 
 const T = (s, v) => (window.T || ((x, w) => String(x).replace(/\{(\w+)\}/g, (m, k) => (w && k in w) ? w[k] : m)))(s, v)
 const BEURT_SECONDEN = 30
@@ -20,6 +22,12 @@ const UITSLAG_PAUZE = 850
 const BLIJF_INDRUKTIJD = 280
 const wacht = ms => new Promise(k => setTimeout(k, ms))
 const esc = t => String(t).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]))
+const SESSIE_ZONDER_INZET = 'stekky-blackjack-zonder-inzet-sessie'
+const KINDER_INSTELLING = 'stekky-blackjack-kindermodus'
+function leesKindermodus() {
+  try { const v = JSON.parse(localStorage.getItem(KINDER_INSTELLING) || '{}'); return { aan: v.aan === true, stap: v.stap === true } }
+  catch { return { aan: false, stap: false } }
+}
 
 function scoreCijfer(totaal) {
   const cijfer = document.createElement(totaal >= P.DOEL ? 'strong' : 'span')
@@ -30,7 +38,7 @@ function scoreCijfer(totaal) {
     cijfer.classList.add('bj-score-perfect')
     const icoon = document.createElement('span')
     icoon.setAttribute('aria-hidden', 'true')
-    icoon.textContent = '✦'
+    icoon.textContent = '🃏'
     cijfer.append(icoon)
   }
   return cijfer
@@ -39,7 +47,7 @@ function scoreCijfer(totaal) {
 export function start({ spelKanaal, benIkSpeler1, vriendNaam }) {
   const inhoud = document.getElementById('spelInhoud')
   const titel = document.getElementById('spelTitelBar')
-  if (titel) titel.textContent = '♠️ ' + T('Gilded Age Black Jack')   // 1 dec 2026 (Marcel): de nieuwe naam
+  if (titel) titel.textContent = '🎴 ' + T('Gilded Age Black Jack')   // 1 dec 2026 (Marcel): de nieuwe naam
   const ik = benIkSpeler1 ? 1 : 2, hij = ik === 1 ? 2 : 1
   const solo = Boolean(spelKanaal && spelKanaal.isSolo)
   // 1 dec 2026 (Marcel): tegen de computer is de dealer een Salonspeler (salonspelers.js), met portret en naam
@@ -53,7 +61,11 @@ export function start({ spelKanaal, benIkSpeler1, vriendNaam }) {
   const score = { [ik]: 0, [hij]: 0 }
   let nettoTokens = 0
   let zonderInzetOnthouden = false
+  try { zonderInzetOnthouden = sessionStorage.getItem(SESSIE_ZONDER_INZET) === '1' } catch {}
+  const kinderen = leesKindermodus()
+  let viering = 0, bankZicht = 0, volgendeKaart = null, vorigeBeurt = ''
   const geteld = new Set()
+  const muntAnimatieGetoond = new Set()
   const casino = solo && window.fibroCasino && window.fibroCasino.spel === 'eenentwintigen' ? window.fibroCasino : null
   const lounge = casino?.blackjackLounge && benIkVolwassen() === true ? maakBlackjackLounge(T) : null
   const niveau = spelKanaal?.niveau || 'normaal'
@@ -64,7 +76,18 @@ export function start({ spelKanaal, benIkSpeler1, vriendNaam }) {
 
   const stuur = (event, payload) => { try { spelKanaal.send({ type: 'broadcast', event, payload }) } catch (e) {} }
   const nieuwer = (id, n) => id > spelId || (id === spelId && n > nr)
-  const inRij = fn => { rij = rij.then(async () => { bezig++; try { await fn() } finally { bezig-- } }).catch(e => console.error('[eenentwintigen]', e)); return rij }
+  const inRij = (fn, grensMs = solo ? (kinderen.aan && kinderen.stap ? 0 : 22000) : 12000) => { rij = rij.then(async () => {
+    bezig++
+    let grens
+    try {
+      if (grensMs) await Promise.race([Promise.resolve().then(fn), new Promise((_, fout) => { grens = setTimeout(() => fout(new Error('Animatie reageert niet')), grensMs) })])
+      else await fn()
+    } finally { clearTimeout(grens); bezig-- }
+  }).catch(e => {
+    console.error('[eenentwintigen]', e)
+    // De stand is al verwerkt. Laat een haperende animatie de beurtknoppen niet verbergen.
+    if (tafel.element.isConnected) { teken(); if (staat?.klaar) controleerEinde() }
+  }); return rij }
 
   const tafel = maakKaartTafel(inhoud, {
     solo, naamAnder: naam, plaatjeAnder: dealer ? salonPlaatje(dealer.id) : '',
@@ -79,12 +102,209 @@ export function start({ spelKanaal, benIkSpeler1, vriendNaam }) {
       }
     },
     onReactie: emoji => { if (!solo) stuur('kaartreactie', { emoji }) },
-    vulInstellingen: lounge?.vulInstellingen,
+    vulInstellingen: vulBlackjackInstellingen,
+    kaartWeergave: id => kinderen.aan ? kinderKaart(id) : null,
+    aflegWaaier: solo,
     ...gildedOpties('blackjack'),   // de achtergrond kiezen in 🎴: Gilded Age (standaard), groen casino of hout
   })
   maakGilded(tafel)
+  tafel.element.classList.add('bj-tafel')
+  if (solo) tafel.element.querySelector('.kt-afleg').classList.add('kt-open-waaier')
+  if (!document.getElementById('bj-bank-stijl')) {
+    const stijl = document.createElement('style')
+    stijl.id = 'bj-bank-stijl'
+    stijl.textContent = `.bj-tafel .kt-hand .kt-kaart.kt-niet{filter:none}
+.bj-tafel .kt-hand .kt-kaart>.kt-svg,.bj-tafel .kt-afleg .kt-svg{box-shadow:0 3px 12px #0005;border-radius:7%}
+.bj-bank{display:none;flex:none;flex-direction:column;align-items:center;justify-content:center;gap:1px;box-sizing:border-box;width:58px;height:58px;border:3px double #fff2b0;border-radius:50%;background:radial-gradient(circle at 34% 26%,#fff5b8,#e3ae51 49%,#8d5625 78%,#573416);color:#301b0c;font-size:10px;font-weight:900;letter-spacing:.04em;line-height:1;box-shadow:0 4px 11px #0009,inset 0 0 0 3px #8f592d,inset 0 0 0 5px #ffe4a0;text-shadow:0 1px #fff8;white-space:nowrap;pointer-events:none}
+.bj-bank::before{content:'🏛️';font-size:20px;line-height:1.1}
+.bj-tafel.bj-bank-ander .bj-bank.bj-bank-boven,.bj-tafel.bj-bank-ik .bj-bank.bj-bank-onder{display:inline-flex}
+.bj-bank-boven{position:relative;z-index:25}
+.bj-tafel .kt-onder{position:relative}
+.bj-bank-onder{position:absolute;bottom:calc(100% + 12px);left:clamp(12px,4vw,36px);z-index:25}
+.bj-result{position:absolute;bottom:2px;z-index:5;pointer-events:none;filter:drop-shadow(0 5px 5px #0009)}
+.bj-result[hidden]{display:none}
+.bj-result-coins{position:relative;display:block;width:52px;height:70px}
+.bj-result-coin{position:absolute;left:5px;width:42px;height:16px;border:2px solid #f9e6a4;border-radius:50%;background:linear-gradient(180deg,#fff4a8 0%,#e0ad3c 43%,#9c641f 75%,#f1cb65 100%);box-shadow:0 3px 0 #794711,0 5px 3px #0008,inset 0 2px 2px #fff9}
+.bj-result-coin::after{content:'★';position:absolute;left:15px;top:-2px;color:#8f591d;font-size:13px;text-shadow:0 1px #ffe6a2}
+.bj-result-count{position:absolute;right:0;bottom:-4px;padding:1px 5px;border-radius:9px;background:#33210de6;color:#ffeba5;font-size:11px;font-weight:900}
+.bj-result-bag{display:block;width:112px;height:82px;object-fit:contain;filter:drop-shadow(0 5px 5px #0009)}
+.bj-munt-vlucht{position:absolute;top:-32px;left:var(--bj-x);z-index:600;width:22px;height:22px;border:2px solid #fff0a5;border-radius:50%;background:radial-gradient(circle at 30% 25%,#fff5b4,#dfac3e 55%,#8d551d);box-shadow:0 2px 6px #0009,inset 0 0 0 2px #ad7728;pointer-events:none;animation:bjMuntVal var(--bj-duur) ease-in forwards}
+.bj-munt-vlucht::after{content:'★';display:block;color:#80501b;text-align:center;font-size:13px;line-height:20px}
+@keyframes bjMuntVal{0%{opacity:0;transform:translate(0,-30px) rotateY(0deg) rotateZ(0deg)}15%{opacity:1}85%{opacity:1}100%{opacity:0;transform:translate(var(--bj-drift),var(--bj-afstand)) rotateY(600deg) rotateZ(65deg)}}
+.bj-gebaar{position:absolute;bottom:-80px;z-index:450;display:block;width:175px;height:262px;pointer-events:none;filter:drop-shadow(0 5px 8px #0008)}
+.bj-gebaar img{display:block;width:100%;height:100%;object-fit:contain;object-position:center bottom}
+.bj-gebaar-kaart{animation:bjTikHand var(--bj-snel,.7s) ease-in-out both}
+.bj-gebaar-kaart img{transform:scaleX(-1)}
+.bj-gebaar-pas{animation:bjVeegHand var(--bj-snel,.8s) ease-in-out both}
+@keyframes bjTikHand{0%{opacity:0;transform:translateY(115px) rotate(var(--bj-hoek,0deg))}18%{opacity:1;transform:translateY(16px) rotate(var(--bj-hoek,0deg))}39%{transform:translateY(-3px) rotate(var(--bj-hoek,0deg))}52%{transform:translateY(11px) rotate(var(--bj-hoek,0deg))}68%{transform:translateY(-2px) rotate(var(--bj-hoek,0deg))}85%{opacity:1}100%{opacity:0;transform:translateY(115px) rotate(var(--bj-hoek,0deg))}}
+@keyframes bjVeegHand{0%{opacity:0;transform:translate(0,115px) rotate(var(--bj-hoek,0deg))}22%{opacity:1;transform:translate(0,15px) rotate(var(--bj-hoek,0deg))}65%{opacity:1;transform:translate(var(--bj-veeg,30px),10px) rotate(var(--bj-hoek,0deg))}100%{opacity:0;transform:translate(var(--bj-veeg,30px),115px) rotate(var(--bj-hoek,0deg))}}
+@media(hover:hover){.bj-tafel button:not(:disabled):hover,.bj-tafel .kt-stapel[role="button"]:hover{filter:brightness(1.22);box-shadow:0 0 0 2px #fff7,0 0 17px #f7d47c,0 5px 12px #0009;cursor:pointer}}
+.bj-tafel button:focus-visible,.bj-tafel .kt-stapel:focus-visible{outline:2px solid #fff4bf;outline-offset:3px}
+.bj-tafel .kt-knop.bj-blijf{background:linear-gradient(180deg,#fff3bf 0%,#f4c84a 38%,#d18a1f 100%);color:#2a1a07;border:1px solid #ffe9a3;border-bottom-color:#8a5312;border-bottom-width:4px;border-radius:12px;padding:10px 18px;font-weight:800;letter-spacing:.02em;text-shadow:0 1px 0 rgba(255,255,255,.45);box-shadow:0 4px 0 #8a5312,0 8px 14px rgba(0,0,0,.28),inset 0 1px 0 rgba(255,255,255,.75);transform:translateY(0);transition:transform .08s ease,box-shadow .08s ease,filter .15s ease;margin-bottom:4px}
+.bj-tafel .kt-knop.bj-blijf:hover:not(:disabled):not([data-ingedrukt="1"]){filter:brightness(1.04)}
+.bj-tafel .kt-knop.bj-blijf:active:not(:disabled),.bj-tafel .kt-knop.bj-blijf[data-ingedrukt="1"]{transform:translateY(3px);box-shadow:0 1px 0 #8a5312,0 3px 8px rgba(0,0,0,.28),inset 0 2px 6px rgba(0,0,0,.28);filter:brightness(.96);margin-bottom:1px}
+.bj-tafel .kt-knop.bj-blijf:disabled{opacity:1;cursor:default}
+@media(max-width:420px){.bj-bank{width:48px;height:48px;font-size:9px}.bj-bank::before{font-size:16px}.bj-gebaar{width:145px;height:218px;bottom:-70px}}
+.bj-kinder-teller{flex:none;align-self:center;display:flex;flex-direction:column;gap:6px;max-width:min(94vw,560px);padding:7px 9px;border:2px solid #375f84;border-radius:16px;background:#fff9e9;color:#20354b;box-shadow:0 5px 15px #0007;font:700 14px/1.35 system-ui,sans-serif;text-align:center}
+.bj-kinder-teller[hidden]{display:none}
+.bj-kinder-teller strong{color:#145c94}.bj-kinder-teller .bj-telrij{display:block;padding:5px 10px;border:1px solid #9db4c4;border-radius:9px;background:#fff;box-shadow:0 2px 4px #2137501c}
+.bj-kinder-teller button{margin:5px 0 0;padding:7px 14px;border:2px solid #225b91;border-radius:12px;background:#f8cc4f;color:#172e47;font:800 15px system-ui;cursor:pointer}
+.bj-kinder-optie,.bj-kinder-stap{display:flex;align-items:center;justify-content:space-between;gap:12px;padding:8px 0;color:#fff;text-align:left;cursor:pointer}
+.bj-kinder-stap{margin-left:18px}.bj-kinder-stap.bj-uit{opacity:.5;cursor:default}
+.bj-kinder-optie input,.bj-kinder-stap input{width:20px;height:20px;flex:none;accent-color:#f5c955}
+.bj-kinderkaart{border-radius:8%}
+.bj-beurtmelding{position:relative;z-index:2;flex:none;align-self:center;max-width:calc(100% - 24px);margin:5px 12px 7px;padding:5px 13px;border-radius:999px;font:800 13px/1.2 system-ui,sans-serif;letter-spacing:.02em;text-align:center;transition:background .25s,box-shadow .25s,color .25s}
+.bj-beurtmelding.bj-zichtbaar{animation:bjBeurtWeg 2.7s ease-out both}
+@keyframes bjBeurtWeg{0%,74%{opacity:1}100%{opacity:0}}
+@media(prefers-reduced-motion:reduce){.bj-beurtmelding.bj-zichtbaar{animation:none;opacity:1}}
+.bj-beurtmelding.bj-aan-zet{border:1px solid #fff3ae;background:linear-gradient(180deg,#fbd04d,#a36617);color:#28180b;box-shadow:0 0 0 2px #ffdc6040,0 0 18px #fbc145aa;text-shadow:0 1px #fff8}
+.bj-beurtmelding.bj-wachten{border:1px solid #c4d5e473;background:#142236d9;color:#d9e8f4;box-shadow:inset 0 2px 9px #000a,0 3px 8px #0007}
+.bj-tafel.bj-wacht .kt-hand{filter:brightness(.88)}
+.bj-dealer-beurt{align-self:flex-start;padding:2px 6px;border-radius:8px;font:800 11px/1.2 system-ui,sans-serif;color:#d8e6ed;background:#112030a8}
+.bj-dealer-beurt.bj-actief{color:#28180b;background:#ffdc6b;box-shadow:0 0 12px #ffd65ba0}
+@media(max-width:420px){.bj-kinder-teller{font-size:12px;padding:5px 8px}}`
+    document.head.appendChild(stijl)
+  }
+  const bankBoven = document.createElement('span')
+  bankBoven.className = 'bj-bank bj-bank-boven'
+  bankBoven.textContent = T('Bank')
+  tafel.element.querySelector('.kt-ander').appendChild(bankBoven)
+  const bankOnder = document.createElement('span')
+  bankOnder.className = 'bj-bank bj-bank-onder'
+  bankOnder.textContent = T('Bank')
+  tafel.element.querySelector('.kt-onder').appendChild(bankOnder)
+  const resultaat = document.createElement('span')
+  resultaat.className = 'bj-result'
+  resultaat.hidden = true
+  resultaat.setAttribute('role', 'img')
+  tafel.element.querySelector('.kt-hand').appendChild(resultaat)
+  const kinderTeller = document.createElement('div')
+  kinderTeller.className = 'bj-kinder-teller'
+  kinderTeller.hidden = true
+  kinderTeller.setAttribute('role', 'status')
+  tafel.element.querySelector('.kt-status').before(kinderTeller)
+  const beurtMelding = document.createElement('div')
+  beurtMelding.className = 'bj-beurtmelding'
+  beurtMelding.setAttribute('role', 'status')
+  tafel.element.querySelector('.kt-status').before(beurtMelding)
+  const dealerBeurt = document.createElement('span')
+  dealerBeurt.className = 'bj-dealer-beurt'
+  tafel.element.querySelector('.kt-anderinfo').append(dealerBeurt)
+  tafel.element.classList.toggle('bj-kindermodus', kinderen.aan)
 
-  // ── Wat de tafel laat zien ──
+  function vulBlackjackInstellingen(root) {
+    const rij = document.createElement('label')
+    rij.className = 'bj-kinder-optie'
+    rij.innerHTML = '<span><b>' + esc(T('Kids playing modus')) + '</b><small style="display:block">' + esc(T('Grote cijfers en telpunten helpen bij optellen.')) + '</small></span><input type="checkbox">'
+    const aan = rij.querySelector('input'); aan.checked = kinderen.aan
+    const stapRij = document.createElement('label')
+    stapRij.className = 'bj-kinder-stap'
+    stapRij.innerHTML = '<span>' + esc(T('Bank legt één kaart per klik neer')) + '</span><input type="checkbox">'
+    const stap = stapRij.querySelector('input'); stap.checked = kinderen.stap; stap.disabled = !kinderen.aan
+    stapRij.classList.toggle('bj-uit', !kinderen.aan)
+    const bewaar = () => { try { localStorage.setItem(KINDER_INSTELLING, JSON.stringify(kinderen)) } catch {} }
+    aan.onchange = () => {
+      kinderen.aan = aan.checked; stap.disabled = !kinderen.aan; stapRij.classList.toggle('bj-uit', !kinderen.aan)
+      tafel.element.classList.toggle('bj-kindermodus', kinderen.aan)
+      if (!kinderen.aan && volgendeKaart) { const klaar = volgendeKaart; volgendeKaart = null; klaar() }
+      bewaar(); tafel.verversKaarten(); toonKinderTeller()
+    }
+    stap.onchange = () => {
+      kinderen.stap = stap.checked; bewaar()
+      if (!kinderen.stap && volgendeKaart) { const klaar = volgendeKaart; volgendeKaart = null; klaar() }
+      toonKinderTeller()
+    }
+    root.append(rij, stapRij)
+    lounge?.vulInstellingen?.(root)
+  }
+
+  function toonKinderTeller() {
+    kinderTeller.hidden = !kinderen.aan || !staat
+    if (kinderTeller.hidden) return
+    const rij = (naam, hand) => {
+      const { waarden, totaal } = rekenHand(hand)
+      return '<span class="bj-telrij">' + esc(naam) + ': ' + waarden.join(' + ') + ' = <strong>' + totaal + '</strong></span>'
+    }
+    kinderTeller.innerHTML = rij(T('Jij'), staat.handen[ik]) + (bankZicht ? rij(T('Bank'), staat.handen[hij].slice(0, bankZicht)) : '')
+    if (volgendeKaart) {
+      const knop = document.createElement('button')
+      knop.type = 'button'
+      knop.textContent = bankZicht <= 0 ? T('Toon eerste kaart van de bank') : T('Volgende kaart')
+      knop.onclick = () => { const klaar = volgendeKaart; volgendeKaart = null; knop.remove(); klaar?.() }
+      knop.style.cssText = 'padding:8px 14px;border-radius:10px;border:none;background:#ffd166;color:#1a1a1a;font-weight:800;cursor:pointer;box-shadow:0 2px 8px #0008'
+      kinderTeller.appendChild(knop)
+    }
+  }
+
+  function toonGebaar(actie) {
+    tafel.element.querySelector('.bj-gebaar')?.remove()
+    const gebaar = document.createElement('span')
+    gebaar.className = 'bj-gebaar bj-gebaar-' + actie
+    const afbeelding = document.createElement('img')
+    afbeelding.src = actie === 'kaart' ? './kaarten/blackjack/hand-kaart.png?v=1' : './kaarten/blackjack/hand-pas.png?v=1'
+    afbeelding.alt = ''
+    gebaar.appendChild(afbeelding)
+    gebaar.setAttribute('aria-hidden', 'true')
+    const hand = tafel.element.querySelector('.kt-hand')
+    hand.appendChild(gebaar)
+    const kaarten = [...hand.querySelectorAll('.kt-kaart')].map(kaart => kaart.getBoundingClientRect())
+    const vak = hand.getBoundingClientRect()
+    const breedte = gebaar.getBoundingClientRect().width
+    const marge = 12
+    if (kaarten.length) {
+      const rand = actie === 'kaart' ? Math.min(...kaarten.map(kaart => kaart.left)) : Math.max(...kaarten.map(kaart => kaart.right))
+      // De vingertop blijft op het vilt naast de waaier; de arm mag buiten de tafel vallen.
+      gebaar.style.left = (actie === 'kaart' ? rand - vak.left - breedte * .65 - marge : rand - vak.left + marge - breedte * .06) + 'px'
+    } else gebaar.style.left = actie === 'kaart' ? '-60px' : 'calc(100% - 20px)'
+    gebaar.style.setProperty('--bj-hoek', (Math.random() * 6 - 3).toFixed(1) + 'deg')
+    gebaar.style.setProperty('--bj-snel', (actie === 'kaart' ? .62 + Math.random() * .1 : .72 + Math.random() * .13).toFixed(2) + 's')
+    gebaar.style.setProperty('--bj-veeg', Math.round(22 + Math.random() * 15) + 'px')
+    setTimeout(() => gebaar.remove(), 950)
+  }
+
+  function toonWinstMunten(inzet) {
+    if (!inzet || matchMedia('(prefers-reduced-motion: reduce)').matches) return
+    const aantal = Math.min(26, Math.max(3, Math.round(3 + 4 * Math.sqrt(inzet / 10))))
+    for (let i = 0; i < aantal; i++) setTimeout(() => {
+      if (!tafel.element.isConnected) return
+      const munt = document.createElement('span')
+      munt.className = 'bj-munt-vlucht'
+      munt.setAttribute('aria-hidden', 'true')
+      munt.style.setProperty('--bj-x', (10 + Math.random() * 80).toFixed(1) + '%')
+      munt.style.setProperty('--bj-drift', Math.round((Math.random() - .5) * 150) + 'px')
+      munt.style.setProperty('--bj-afstand', (tafel.element.clientHeight + 70) + 'px')
+      munt.style.setProperty('--bj-duur', (1.3 + Math.random() * .6).toFixed(2) + 's')
+      tafel.element.appendChild(munt)
+      setTimeout(() => munt.remove(), 2100)
+    }, i * 75)
+  }
+
+  function tekenResultaat() {
+    const saldo = score[ik] - score[hij]
+    resultaat.hidden = saldo === 0
+    if (!saldo) return
+    resultaat.setAttribute('aria-label', saldo > 0 ? T('Gewonnen: {n}', { n: saldo }) : T('Verloren: {n}', { n: -saldo }))
+    if (saldo > 0) {
+      const aantal = Math.min(saldo, 12)
+      resultaat.innerHTML = '<span class="bj-result-coins">' + Array.from({ length: aantal }, (_, i) => '<span class="bj-result-coin" style="bottom:' + (i * 4 + 8) + 'px"></span>').join('') + '<span class="bj-result-count">+' + saldo + '</span></span>'
+    } else {
+      resultaat.innerHTML = '<img class="bj-result-bag" src="./kaarten/blackjack/empty-pouch.png?v=1" alt="">'
+    }
+    const hand = resultaat.parentElement
+    const kaarten = [...hand.querySelectorAll('.kt-kaart')]
+    if (!kaarten.length) return
+    const vak = hand.getBoundingClientRect()
+    const links = Math.min(...kaarten.map(k => k.getBoundingClientRect().left)) - vak.left
+    const rechts = Math.max(...kaarten.map(k => k.getBoundingClientRect().right)) - vak.left
+    const breedte = resultaat.getBoundingClientRect().width || 78
+    const ruimteLinks = links, ruimteRechts = vak.width - rechts
+    const linksPlaatsen = ruimteLinks >= breedte + 12 && ruimteLinks > ruimteRechts && !tafel.element.classList.contains('bj-bank-ik')
+    const x = linksPlaatsen ? Math.max(4, links - breedte - 12) : Math.min(vak.width - breedte - 4, rechts + 12)
+    resultaat.style.left = Math.max(4, x) + 'px'
+    resultaat.style.right = 'auto'
+  }
+
+  // -- Wat de tafel laat zien --
   function statusTekst(s) {
     if (!s) return T('De kaarten worden geschud...')
     if (s.klaar) return ''
@@ -99,9 +319,34 @@ export function start({ spelKanaal, benIkSpeler1, vriendNaam }) {
   }
   function teken() {
     if (!staat) { tafel.status(statusTekst(null)); return }
+    const mijnBeurt = !staat.klaar && (P.magPakken(staat, ik) || P.magBlijven(staat, ik))
+    const beurtSleutel = spelId + ':' + staat.aanZet + ':' + staat.klaar + ':' + staat.gestopt[ik]
+    beurtMelding.hidden = staat.klaar
+    if (beurtSleutel !== vorigeBeurt) {
+      vorigeBeurt = beurtSleutel
+      beurtMelding.classList.remove('bj-zichtbaar')
+      void beurtMelding.offsetWidth
+      if (!staat.klaar) beurtMelding.classList.add('bj-zichtbaar')
+    }
+    beurtMelding.classList.toggle('bj-aan-zet', mijnBeurt)
+    beurtMelding.classList.toggle('bj-wachten', !mijnBeurt)
+    beurtMelding.textContent = mijnBeurt ? T('👉 Jij bent aan de beurt') : T('⏳ Wachten op {naam}', { naam })
+    dealerBeurt.hidden = staat.klaar
+    dealerBeurt.classList.toggle('bj-actief', !mijnBeurt)
+    dealerBeurt.textContent = mijnBeurt ? T('⏳ Wacht') : T('👉 Aan de beurt')
+    tafel.element.classList.toggle('bj-wacht', !mijnBeurt && !staat.klaar)
+    const bankIk = !solo && staat.begint !== ik
+    tafel.element.classList.toggle('bj-bank-ik', bankIk)
+    tafel.element.classList.toggle('bj-bank-ander', !bankIk)
     tafel.toon(beeld(staat))
-    tafel.knoppen(P.magBlijven(staat, ik) ? [{ naam: 'blijf', tekst: T('✋ Ik blijf'), nadruk: true, opKlik: blijf }] : [])
+    tekenResultaat()
+    const blijfBeschikbaar = P.magBlijven(staat, ik)
+    const blijfIngedrukt = !blijfBeschikbaar && Boolean(staat.gestopt[ik]) && !staat.klaar
+    tafel.knoppen((blijfBeschikbaar || blijfIngedrukt)
+      ? [{ naam: 'blijf', tekst: T('✋ Ik blijf'), nadruk: true, opKlik: blijf, uit: blijfIngedrukt, ingedrukt: blijfIngedrukt, klasse: 'bj-blijf' }]
+      : [])
     tekenInfo(staat)
+    toonKinderTeller()
     const klok = staat.klaar ? '' : spelId + ':' + staat.aanZet
     if (klok !== klokVoor) { klokVoor = klok; tafel.beurtKlok(staat.klaar ? null : (staat.aanZet === ik ? 'ik' : 'ander'), BEURT_SECONDEN) }
   }
@@ -119,8 +364,18 @@ export function start({ spelKanaal, benIkSpeler1, vriendNaam }) {
 
   // Einde: de ander draait zijn kaarten om, dan de uitslag
   async function omdraaien(s) {
+    bankZicht = 0
+    beurtMelding.hidden = true
     tafel.toon(beeld(s, { anderAantal: 0, mijnBeurt: false, status: '' }))
-    await tafel.anderSpeeltAnimatie(s.handen[hij], { leesbaar: solo })
+    toonKinderTeller()
+    await tafel.anderSpeeltAnimatie(s.handen[hij], {
+      leesbaar: solo,
+      voorKaart: solo && kinderen.aan ? async () => {
+        if (!kinderen.stap) return
+        await new Promise(resolve => { volgendeKaart = resolve; toonKinderTeller() })
+      } : undefined,
+      naKaart: solo && kinderen.aan ? i => { bankZicht = i + 1; toonKinderTeller() } : undefined,
+    })
     await wacht(solo ? UITSLAG_PAUZE : 400)
     if (s.lounge && s.winnaar === ik) await lounge.toonVoorwerp(tafel.element, s.lounge.gewonnen - 1)
   }
@@ -137,29 +392,34 @@ export function start({ spelKanaal, benIkSpeler1, vriendNaam }) {
         casino.uitslag(pot.runId, pot.uitslag).catch(() => {})
       }
     }
+    tekenResultaat()
     const a = P.totaal(staat.handen[ik]), b = P.totaal(staat.handen[hij])
     let tokens = ''
     if (pot.inzet && pot.uitslag) {
       const v = verschil(pot.inzet, pot.uitslag)
-      tokens = '  ·  ' + (v > 0 ? T('+{n} tokens', { n: v }) : v < 0 ? T('−{n} tokens', { n: -v }) : T('Inzet terug')) +
+      tokens = '  ·  ' + (v > 0 ? T('+{n} tokens', { n: v }) : v < 0 ? T('-{n} tokens', { n: -v }) : T('Inzet terug')) +
         '  ·  ' + T('Saldo: 🪙 {n}', { n: pot.saldo + uitbetaling(pot.inzet, pot.uitslag) + (staat.lounge?.bonus || 0) })
     }
     const regels = [T('Gewonnen: {n}', { n: score[ik] }), T('Verloren: {n}', { n: score[hij] })]
     if (casino) {
-      const n = nettoTokens > 0 ? '+' + nettoTokens : nettoTokens < 0 ? '−' + Math.abs(nettoTokens) : '0'
+      const n = nettoTokens > 0 ? '+' + nettoTokens : nettoTokens < 0 ? '-' + Math.abs(nettoTokens) : '0'
       regels.push(T('Netto deze sessie: {n} tokens', { n }))
     }
     if (staat.lounge?.bonus) regels.push(T('Middernachtbonus: +{n} tokens', { n: staat.lounge.bonus }))
     const sub = document.createDocumentFragment()
     const delen = { '{a}': scoreCijfer(a), '{b}': scoreCijfer(b), '{naam}': naam }
-    for (const deel of T('Jij {a} · {naam} {b}').split(/(\{a\}|\{b\}|\{naam\})/)) {
+    for (const deel of T('Jij {a} — {naam} {b}').split(/(\{a\}|\{b\}|\{naam\})/)) {
       sub.append(delen[deel] ?? deel)
     }
     sub.append(tokens)
-    tafel.einde({ gewonnen, regels, tikOpnieuw: true,
-      titel: gewonnen ? T('🎉 Jij wint!') : staat.winnaar ? T('😢 {naam} wint!', { naam }) : T('🤝 Gelijkspel!'),
+    tafel.einde({ gewonnen, gelijk: !staat.winnaar, regels, tikOpnieuw: true, geluid: a !== 21,
+      titel: gewonnen ? T('🎉 Jij wint!') : staat.winnaar ? T('😔 {naam} wint!', { naam }) : T('🤝 Gelijkspel!'),
       sub,
       opnieuw: nieuwSpelStarten })
+    if (gewonnen && pot.inzet && !muntAnimatieGetoond.has(spelId)) {
+      muntAnimatieGetoond.add(spelId)
+      toonWinstMunten(pot.inzet)
+    }
   }
   function naZet(oud, verwerkt) {
     if (staat !== verwerkt || !tafel.element.isConnected) return
@@ -171,42 +431,49 @@ export function start({ spelKanaal, benIkSpeler1, vriendNaam }) {
     const oud = staat
     staat = nieuw; nr++
     stuur('zet', { staat, nr, spelId })
+    // Bij "Ik blijf": knop blijft zichtbaar en ingedrukt; andere knoppen verdwijnen.
     if (!ingedrukteKnop) tafel.knoppen([])
+    else tafel.knoppen([{ naam: 'blijf', tekst: T('✋ Ik blijf'), nadruk: true, opKlik: () => {}, uit: true, ingedrukt: true, klasse: 'bj-blijf' }])
     inRij(async () => {
       if (ingedrukteKnop) {
         await drukBlijf(ingedrukteKnop)
-        tafel.knoppen([])
       }
       if (animatie) await animatie()
       naZet(oud, nieuw)
     })
   }
   async function drukBlijf(knop) {
+    if (!knop) return
     knop.setAttribute('aria-disabled', 'true')
-    knop.style.filter = 'brightness(.78)'
-    knop.style.boxShadow = 'inset 0 2px 6px #000b'
-    if (!matchMedia('(prefers-reduced-motion: reduce)').matches) knop.style.transform = 'translateY(3px) scale(.96)'
+    knop.dataset.ingedrukt = '1'
+    knop.setAttribute('aria-pressed', 'true')
+    knop.style.filter = ''
+    knop.style.boxShadow = ''
+    knop.style.transform = ''
     await wacht(BLIJF_INDRUKTIJD)
   }
 
-  // ── Jij pakt een kaart (tik of veeg op de stapel) ──
+  // -- Jij pakt een kaart (tik of veeg op de stapel) --
   async function toonPak(nieuw, manier) {
     const l = nieuw.laatste
     tafel.toon(beeld(nieuw, { afleg: [], mijnBeurt: false }))
-    await tafel.pakAnimatie(l.kaarten, { manier })
+    await tafel.pakAnimatie(l.kaarten, { manier, boog: 18 })
     tekenInfo({ ...nieuw, klaar: false })
-    if (l.soort === 'dood') { tafel.effect(T('{n}: te veel!', { n: l.totaal })); tafel.tril([40, 60, 40]); await wacht(900) }
-    else if (l.eenentwintig) { tafel.effect('21!'); await wacht(700) }
+    toonKinderTeller()
+    if (l.soort === 'dood') { tafel.effect(T('{n}: te veel!', { n: l.totaal }), { geluid: false }); verliesBom(); tafel.tril([40, 60, 40]); await wacht(900) }
+    else if (l.eenentwintig) { tafel.effect('21!', { geluid: false }); eenentwintigGeluid(viering++); await wacht(700) }
     if (nieuw.klaar) await omdraaien(nieuw)
   }
   function pakKaart({ manier }) {
     if (bezig || !P.magPakken(staat, ik)) return
+    toonGebaar('kaart')
     if (staat.lounge) { zetLounge('pak', manier); return }
     const nieuw = P.pak(staat, ik)
     if (nieuw) zet(nieuw, () => toonPak(nieuw, manier))
   }
   function blijf(ingedrukteKnop = null) {
     if (bezig || !P.magBlijven(staat, ik)) return
+    toonGebaar('pas')
     if (staat.lounge) { zetLounge('blijf', null, ingedrukteKnop); return }
     const n = P.stop(staat, ik)
     if (n) zet(n, async () => { if (n.klaar) await omdraaien(n) }, ingedrukteKnop)
@@ -220,10 +487,15 @@ export function start({ spelKanaal, benIkSpeler1, vriendNaam }) {
   }
   function zetLounge(actie, manier, knop = null) {
     const oud = staat
+    // Bij "Ik blijf": knop blijft zichtbaar en ingedrukt.
+    if (knop && actie === 'blijf') {
+      tafel.knoppen([{ naam: 'blijf', tekst: T('✋ Ik blijf'), nadruk: true, opKlik: () => {}, uit: true, ingedrukt: true, klasse: 'bj-blijf' }])
+    } else {
+      tafel.knoppen([])
+    }
     inRij(async () => {
       if (staat !== oud || !tafel.element.isConnected) return
       if (knop) await drukBlijf(knop)
-      tafel.knoppen([])
       let nieuw
       try { nieuw = await vraagLounge(actie, oud.lounge.versie, oud.lounge.ronde) }
       catch {
@@ -235,18 +507,24 @@ export function start({ spelKanaal, benIkSpeler1, vriendNaam }) {
       if (nieuw.laatste.soort === 'pak' || nieuw.laatste.soort === 'dood') await toonPak(nieuw, manier || 'tik')
       else if (nieuw.klaar) await omdraaien(nieuw)
       naZet(oud, nieuw)
-    })
+    }, 0) // Een serverantwoord kan langer duren dan een animatie.
   }
 
-  // ── Een stand van de ander ──
+  // -- Een stand van de ander --
   async function verwerk(oud, nieuw) {
     const l = nieuw.laatste || {}
     if (l.soort === 'deel' || !oud) {
+      // Reset pas als het nieuwe potje echt getoond wordt (niet al bij klikken op "Opnieuw spelen").
+      bankZicht = 0
+      volgendeKaart = null
       tafel.sluitEinde()
       tafel.info('')
       tafel.toon(beeld(nieuw, { mijnBeurt: false, afleg: [] }))
+      toonKinderTeller()
       await tafel.deelAnimatie({ mijnKaarten: nieuw.handen[ik], anderAantal: nieuw.handen[hij].length, open: null })
-      if (P.totaal(nieuw.handen[ik]) === 21) { tafel.effect('21!'); await wacht(600) }
+      if (kinderen.aan) tekenInfo(nieuw)
+      toonKinderTeller()
+      if (P.totaal(nieuw.handen[ik]) === 21) { tafel.effect('21!', { geluid: false }); eenentwintigGeluid(viering++); await wacht(600) }
       if (nieuw.klaar) await omdraaien(nieuw)
     } else if ((l.soort === 'pak' || l.soort === 'dood') && l.wie === hij) {
       tafel.toon(beeld(nieuw, { afleg: [], mijnBeurt: false }))
@@ -283,19 +561,27 @@ export function start({ spelKanaal, benIkSpeler1, vriendNaam }) {
 
   async function nieuwSpelStarten() {
     if (kiest) return
+    if (staat) nieuweRondeGeluid()
     kiest = true
     pot = { inzet: 0 }
     tafel.sluitEinde()
     let nieuw = null, loungeFout = false
     try {
-      if (casino && !zonderInzetOnthouden) {
+      if (casino && !kinderen.aan && !zonderInzetOnthouden) {
         try {
-          pot = await casino.kiesInzet(tafel.element, { T, onthoudZonderInzet: true })
-          zonderInzetOnthouden = pot.zonderInzetOnthouden === true
+          pot = await casino.kiesInzet(tafel.element, { T, onthoudZonderInzet: true,
+            onOpen: inzetVensterGeluid, onSelect: inzetKeuzeGeluid })
+          if (pot.zonderInzetOnthouden === true) {
+            zonderInzetOnthouden = true
+            try { sessionStorage.setItem(SESSIE_ZONDER_INZET, '1') } catch {}
+          } else if (pot.inzet) {
+            zonderInzetOnthouden = false
+            try { sessionStorage.removeItem(SESSIE_ZONDER_INZET) } catch {}
+          }
         } catch { pot = { inzet: 0 } }
       }
       if (!tafel.element.isConnected) return
-      const doel = lounge?.doel()
+      const doel = !kinderen.aan && lounge?.doel()
       if (doel) {
         if (uitdaging?.doel !== doel || staat?.lounge?.gewonnen === doel) {
           uitdaging = { sessie: crypto.randomUUID(), doel }
@@ -314,6 +600,7 @@ export function start({ spelKanaal, benIkSpeler1, vriendNaam }) {
     const begint = staat ? (staat.begint === 1 ? 2 : 1) : 1
     const id = Math.max(Date.now(), spelId + 1)
     nieuw ||= P.nieuwSpel({ begint })
+    bankZicht = 0
     spelId = id; nr = 0; staat = nieuw
     if (!nieuw.lounge) stuur('opnieuw', { staat, nr, spelId })
     inRij(async () => {
@@ -324,10 +611,14 @@ export function start({ spelKanaal, benIkSpeler1, vriendNaam }) {
 
   const timer = setInterval(() => {
     if (!tafel.element.isConnected) { clearInterval(timer); return }
-    if (!staat?.lounge && (!staat || (!staat.klaar && staat.aanZet !== ik))) stuur('vraag-stand', { spelId, nr })
+    // Ook na afloop vragen: zo komt een gemiste 'opnieuw' alsnog bij de ander aan.
+    if (!staat?.lounge && (!staat || staat.klaar || staat.aanZet !== ik)) stuur('vraag-stand', { spelId, nr })
   }, 3000)
 
   teken()
   if (ik === 1) nieuwSpelStarten()
   else stuur('vraag-stand', { spelId, nr })
 }
+
+
+

@@ -147,7 +147,7 @@ ${ficheCss('.cas-fiche')}
 }
 
 // Het inzetscherm. Zonder internet of account: meteen { inzet: 0 } (dan speel je zonder inzet).
-async function kiesInzet(dienst, host, { T = globalThis.T || (s => s), onthoudZonderInzet = false } = {}) {
+async function kiesInzet(dienst, host, { T = globalThis.T || (s => s), onthoudZonderInzet = false, onOpen, onSelect } = {}) {
   const tt = (s, w) => { try { return T(s, w) } catch { return s } }
   const ov = await dienst.overzicht()
   if (!ov || !host) return { inzet: 0 }
@@ -175,7 +175,7 @@ async function kiesInzet(dienst, host, { T = globalThis.T || (s => s), onthoudZo
       b.onclick = async () => {
         if (bezig) return
         bezig = true; melding.textContent = ''; teken()
-        try { const r = await dienst.zetIn(n); d.remove(); klaar(r) }
+        try { const r = await dienst.zetIn(n); onSelect?.(); d.remove(); klaar(r) }
         catch (e) {
           bezig = false
           if (e.reden === 'te-weinig') { melding.textContent = tt('Zoveel tokens heb je niet. Je kunt tot {min} staan.', { min: MINIMUM }); const o = await dienst.overzicht(); if (o) saldo = o.saldo }
@@ -197,11 +197,13 @@ async function kiesInzet(dienst, host, { T = globalThis.T || (s => s), onthoudZo
     }
     zonder.onclick = () => {
       if (bezig) return
+      onSelect?.()
       d.remove()
       klaar(onthoud?.checked ? { inzet: 0, zonderInzetOnthouden: true } : { inzet: 0 })
     }
     teken()
     host.append(d)
+    onOpen?.()
     if (!INZETTEN.some(n => magInzetten(saldo, n))) melding.textContent = tt('Je kunt niet lager dan {min}. Maandag krijg je {n} tokens erbij.', { min: MINIMUM, n: WEEKBEDRAG })
   })
 }

@@ -12,8 +12,8 @@
 <script type="module">import { startSpelBericht } from './spelbericht.js?v=2'; startSpelBericht().catch(() => {})</script>
 <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0">
 <title data-t>Stekky — Spel</title>
-<link rel="apple-touch-icon" href="apple-touch-icon.png?v=5">
-<link rel="manifest" href="manifest.json?v=5">
+<link rel="apple-touch-icon" href="apple-touch-icon.png?v=4">
+<link rel="manifest" href="manifest.json?v=4">
 <meta name="mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="theme-color" content="#c084fc">
@@ -59,7 +59,7 @@ body { background:#08040f; color:var(--text); font-family:'DM Sans',system-ui,sa
 .vriend-avatar { display:grid; width:38px; height:38px; place-items:center; overflow:hidden; border-radius:50%; background:rgba(255,255,255,0.1); font-size:20px; flex:none; }
 .vriend-avatar img { width:100%; height:100%; object-fit:cover; }
 </style>
-<link rel="icon" href="icon.svg?v=5" type="image/svg+xml">
+<link rel="icon" href="icon.svg?v=4" type="image/svg+xml">
 <link rel="stylesheet" href="stijl.css?v=4">
 </head>
 <body>
@@ -72,20 +72,20 @@ body { background:#08040f; color:var(--text); font-family:'DM Sans',system-ui,sa
 <script type="module">
   import { maakSpelMenu, isGepauzeerd } from './spelmenu.js?v=2' // 11 nov 2026: als eerste, voor de pauze- en geluidskranen
   import * as Bordgeluid from './bordgeluid.js?v=203'
-  import { SOLO_SPELLEN, NIVEAUS, maakSoloKanaal } from './solo.js?v=375'
+  import { SOLO_SPELLEN, NIVEAUS, maakSoloKanaal } from './solo.js?v=380'
   import { supabase } from './supabase.js?v=95'
-  import { startSpelUitnodigingLuisteraar } from './speluitnodiging.js?v=259'
-  import { maakSchaakTaal, schaakT } from './schaak-taal.js?v=15'
+  import { startSpelUitnodigingLuisteraar } from './speluitnodiging.js?v=256'
+  import { maakSchaakTaal, schaakT } from './schaak-taal.js?v=202'
   import { nieuweSpelSessie } from './spelsessie.js?v=1'
   import { markeerKlaar } from './startkaart.js?v=1'
-  import { kanMetVriend, kanMetGroep, groepAdres } from './samenspelen.js?v=54' // 26 nov 2026: vanaf Home ook met een vriend of een groep
-  import { toonTitelscherm, stopTitelMuziek, spelStart, menuMuziek } from './titelscherm.js?v=75' // v251: titelscherm met muziek
-  import { deelUitnodiging, bereidVoor, kanSpelMeesturen } from './uitnodigen.js?v=55' // 26 nov 2026: 📤 Delen (Marcel)
-  import { scoreSoort, scorebordInstelling } from './scorespellen.js?v=55' // 26 nov 2026: een scorebord bij elk spel (Marcel)
+  import { kanMetVriend, kanMetGroep, groepAdres } from './samenspelen.js?v=51' // 26 nov 2026: vanaf Home ook met een vriend of een groep
+  import { toonTitelscherm, stopTitelMuziek, spelStart, menuMuziek } from './titelscherm.js?v=71' // v251: titelscherm met muziek
+  import { deelUitnodiging, bereidVoor, kanSpelMeesturen } from './uitnodigen.js?v=51' // 26 nov 2026: 📤 Delen (Marcel)
+  import { scoreSoort, scorebordInstelling } from './scorespellen.js?v=52' // 26 nov 2026: een scorebord bij elk spel (Marcel)
   import { maakSpelScoreService } from './spelscores.js?v=1'
-  import { maakCasino, CASINO_SPELLEN } from './casino.js?v=7'
+  import { maakCasino, CASINO_SPELLEN } from './casino.js?v=8'
   import { benIkVolwassen } from './leeftijd.js?v=1' // 28 nov 2026: het casino is alleen voor 18+ // 27 nov 2026: tokens inzetten tegen de computer (Marcel)
-  import { maakNeonScorebord } from './neon-raiders-scoreboard.js?v=7'
+  import { maakNeonScorebord } from './neon-raiders-scoreboard.js?v=12'
 
   const esc = s => String(s).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;')
   const inhoud = document.getElementById('spelInhoud')
@@ -96,9 +96,6 @@ body { background:#08040f; color:var(--text); font-family:'DM Sans',system-ui,sa
   const vanUitnodiging = new URLSearchParams(location.search).get('terug') === 'uitnodiging'
   // v254: geopend in een venster op Home, een profiel of de uitnodiging (titelscherm.js): die pagina speelt de muziek
   const ingebed = new URLSearchParams(location.search).get('ingebed') === '1' && window.parent !== window
-  // 8 dec 2026 (Marcel): een demo op de startpagina (speldemo.js): alleen tegen de computer, zonder account. Geen
-  // casino-tokens, geen scorebord en geen knoppen om met een vriend of groep te spelen (daar heb je een account voor).
-  const demo = new URLSearchParams(location.search).get('demo') === '1'
   function terug() {
     if (ingebed) { window.parent.postMessage({ fibro: 'sluit-spel' }, location.origin); return }
     if (vanUitnodiging && history.length > 1) history.back()
@@ -160,7 +157,7 @@ body { background:#08040f; color:var(--text); font-family:'DM Sans',system-ui,sa
   // zonder punten melden aan het eind of je won (window.fibroSoloUitslag, alleen hier: in de chat bestaat het niet).
   const scoreSoortHier = scoreSoort(spelId)
   let scoreDienst = null, scorebord = null, inLevels = false, huidigNiveau = ''
-  try { if (scoreSoortHier && !demo) scoreDienst = maakSpelScoreService({ supabase, spel: spelId, soort: scoreSoortHier }) } catch (e) { scoreDienst = null }
+  try { if (scoreSoortHier) scoreDienst = maakSpelScoreService({ supabase, spel: spelId, soort: scoreSoortHier }) } catch (e) { scoreDienst = null }
   // opties.niveau: een spel met eigen spelvormen kiest die zelf (Twin Snakes: levels, classic, muurloos)
   window.fibroSoloUitslag = (uitslag, opties = {}) => {
     if (!scoreDienst || scoreSoortHier !== 'winst' || !gestart || !['winst', 'verlies', 'gelijk'].includes(uitslag)) return
@@ -169,7 +166,7 @@ body { background:#08040f; color:var(--text); font-family:'DM Sans',system-ui,sa
   }
   // 27 nov 2026 (Marcel): casinospellen (Black Jack) laten je tokens inzetten tegen de computer (casino.js)
   // 28 nov 2026 (Marcel): onder de 18 geen tokens en niets over tokens in het spel (leeftijd.js)
-  try { window.fibroCasino = !demo && CASINO_SPELLEN.includes(spelId) && benIkVolwassen() !== false ? maakCasino({ supabase, spel: spelId }) : null } catch (e) { window.fibroCasino = null }
+  try { window.fibroCasino = CASINO_SPELLEN.includes(spelId) && benIkVolwassen() !== false ? maakCasino({ supabase, spel: spelId }) : null } catch (e) { window.fibroCasino = null }
   // 26 nov 2026 (avond): spellen met punten zonder solo-object (Ghost Tag, Runner & Gunner) melden hun eindscore zo
   window.fibroSoloScore = n => {
     if (!scoreDienst || scoreSoortHier !== 'punten' || !gestart || inLevels) return
@@ -255,7 +252,6 @@ body { background:#08040f; color:var(--text); font-family:'DM Sans',system-ui,sa
   // 26 nov 2026 (Marcel): ook vanaf Home iemand uitnodigen. Tegen een vriend = uitnodiging + naar de chat (zoals schaken
   // al kon); met een groep = naar de groepschat, waar de wachtkamer meteen openstaat (samenspelen.js).
   function samenKnoppen() {
-    if (demo) return ''
     return (spelId !== 'schaken' && kanMetVriend(spelId) ? `<button class="niveau-btn vriend" id="vriendKnop" type="button">${esc(spelT('👤 Tegen een vriend'))}</button>` : '')
       + (kanMetGroep(spelId) ? `<button class="niveau-btn groep" id="groepKnop" type="button">${esc(spelT('👥 Met een groep'))}</button>` : '')
       // 26 nov 2026 (Marcel): 📤 Delen; pas zichtbaar als je een account hebt (alleen dan kun je uitnodigen)
@@ -293,7 +289,7 @@ body { background:#08040f; color:var(--text); font-family:'DM Sans',system-ui,sa
         <div class="niveau-naam">${esc(spelNaam())}</div>
         <div class="niveau-sub">${spelT('Tegen de computer. Kies een niveau:')}</div>
         ${niveaus.map(n => `<button class="niveau-btn${n === vorige ? ' gekozen' : ''}${n === 'ultra' ? ' ultra' : ''}" data-niveau="${n}">${NAMEN[n]}${n === 'ultra' ? '<span class="niveau-bron">Lichess + Stockfish 19</span>' : ''}</button>`).join('')}
-        ${spelId === 'schaken' && !demo ? `<button class="niveau-btn vriend" id="vriendKnop" type="button">${spelT('♟ Tegen een vriend')}</button>` : ''}
+        ${spelId === 'schaken' ? `<button class="niveau-btn vriend" id="vriendKnop" type="button">${spelT('♟ Tegen een vriend')}</button>` : ''}
         ${samenKnoppen()}
         ${spel.levels ? `<div class="niveau-sub" style="margin-top:10px">${spelT('Of speel alleen de levels:')}</div><button class="niveau-btn levels" id="levelsKnop" type="button">${spelT('🧱 Levels')}</button>` : ''}
       </div>`
@@ -436,18 +432,6 @@ body { background:#08040f; color:var(--text); font-family:'DM Sans',system-ui,sa
     requestAnimationFrame(tel)
   }
 
-  // 8 dec 2026 (Marcel): in de demo van Geomon Arena heb je nog geen geomon. Dan krijg je er drie om mee te oefenen,
-  // alleen zonder account (onder 'lokaal'): je echte geomon na het aanmelden staan apart, per account (geomon.js).
-  async function zorgDemoGeomon() {
-    if (accountId() !== 'lokaal') return
-    const G = await import('./geomon.js?v=17')
-    const st = G.laad(localStorage, '')
-    if (st.geomon.length) return
-    st.geomon = ['kikker', 'haan', 'beer'].map((soort, i) => ({ ...G.nieuweGeomon(soort, Date.now(), 'demo-' + soort), level: 5 + i * 2 }))
-    st.actief = st.geomon[0].id
-    G.bewaar(localStorage, '', st)
-  }
-
   async function start(niveau) {
     spelStart(spelId)
     huidigNiveau = spel.arcade || spel.zonderKanaal ? '' : String(niveau || '') // 26 nov 2026: voor het scorebord   // v253: bij spellen met een eigen menu speelt de muziek door
@@ -469,7 +453,6 @@ body { background:#08040f; color:var(--text); font-family:'DM Sans',system-ui,sa
         kanaal.on = (soort, filter, fn) => echtOn(soort, filter, bericht => { if (isGepauzeerd()) wachtrij.push(() => fn(bericht)); else fn(bericht) })
         window.addEventListener('fibro-spel-pauze', e => { if (!e.detail.aan) for (const doe of wachtrij.splice(0)) { try { doe() } catch (x) { console.error(x) } } })
       }
-      if (demo && spelId === 'geomonarena') await zorgDemoGeomon()
       gestart = true
       // Jij bent altijd speler 1 en begint de eerste ronde.
       m.start({ ...extra, Bordgeluid, spelKanaal: kanaal, benIkSpeler1: true, vriendNaam: spelT('Computer'), isActief: () => true, solo: spel.arcade ? solo : undefined })

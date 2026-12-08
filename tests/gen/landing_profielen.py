@@ -282,7 +282,11 @@ def maak(b, p, taal):
         titel = p.get('fototitel')
         if titel: extra_titel = {sleutel + 'titel_' + uid: titel[1] if taal == 'en' else titel[0]}
         profiel['avatar_data'] = als_data(fotos[0], 320, 88)
-    if p.get('_achtergrond'): db.append(('bg_wallpaper_' + uid, als_data(p['_achtergrond'], 1080)))
+    if p.get('_achtergrond'):
+        db.append(('bg_wallpaper_' + uid, als_data(p['_achtergrond'], 1080)))
+        # met een foto erachter: de blokken in de kleur van het thema, voor 75% dicht (Stijl > Blokken in de app,
+        # blokstijl.js), anders zijn de widgets op een drukke foto slecht te lezen
+        extra_titel['fibro_blokstijl'] = {'kleur': p['profiel']['achtergrond_kleur'], 'doorzicht': 75, 'hoek': 14, 'kantel': False}
 
     def supabase(route, u, body):
         if '/auth/v1/user' in u: return route.fulfill(status=200, json=s['user'])

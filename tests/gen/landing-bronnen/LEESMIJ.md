@@ -16,8 +16,9 @@ Hier staan de plaatjes die `tests/gen/landing_profielen.py` gebruikt voor de vij
 
 - **Foto's van personen:** alleen verzonnen mensen (Gemini). Nooit een foto van een echt persoon: die heeft dan
   geen toestemming gegeven om op onze site te staan.
-- **Achtergronden:** alleen van een site waar je de foto vrij mag gebruiken, ook voor een commerciële app, zoals
-  [Unsplash](https://unsplash.com/license) of [Pexels](https://www.pexels.com/license/). Zet de bron in `BRONNEN.md`.
+- **Achtergronden:** zelf gemaakt met Gemini (zo zijn ze nu gemaakt), of van een site waar je de foto vrij mag gebruiken,
+  ook voor een commerciële app, zoals [Unsplash](https://unsplash.com/license) of [Pexels](https://www.pexels.com/license/).
+  Zet de bron altijd in `BRONNEN.md`.
 
 ## Daarna
 

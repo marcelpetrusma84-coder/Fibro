@@ -85,7 +85,9 @@ for (const [id, bestand] of [['breakout', 'blockit-ui.js'], ['swarm', 'swarm-ui.
 assert.match(spel, /if \(titelGezien && !ingebed\) menuMuziek\(spelId\)/, 'na het titelscherm op Home speelt de muziek ook in het menu')
 
 // 10. v254: het spel opent in een venster op Home (iframe), zodat de muziek ook op de iPhone doorspeelt in de menu's
-assert.match(ts, /openSpelVenster\(adres \+ \(adres\.includes\('\?'\) \? '&' : '\?'\) \+ 'titel=1&ingebed=1'\)/)
+// v13 (8 dec 2026): het adres eerst in 'ingebed' (ook voor altijdVenster, de demo's op de startpagina)
+assert.match(ts, /const ingebed = adres \+ \(adres\.includes\('\?'\) \? '&' : '\?'\) \+ 'titel=1&ingebed=1'/)
+assert.match(ts, /if \(getikt\) openSpelVenster\(ingebed, opties\)/)
 assert.match(ts, /e\.source !== venster\.contentWindow \|\| e\.origin !== location\.origin/, 'alleen berichten van ons eigen spelvenster')
 assert.match(ts, /d\.adres\.startsWith\('chat\.html\?'\)/, 'alleen naar de chat doorsturen')
 assert.match(spel, /if \(ingebed\) \{ window\.parent\.postMessage\(\{ fibro: 'sluit-spel' \}, location\.origin\); return \}/, 'sluiten: het venster gaat dicht')

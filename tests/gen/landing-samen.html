@@ -1,0 +1,59 @@
+<!DOCTYPE html>
+<html lang="nl" data-taal style="background:#08040f">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<!-- landing-samen.html (8 dec 2026, Marcel): één telefoon voor de video "Samen spelen" op de startpagina
+     (tests/gen/landing_samen.py). Het echte spel (vieroprij-ui.js) via een spelkanaal tussen twee vensters
+     (BroadcastChannel), met de webcamrondjes zoals in de chat (stijl uit chat.html); in een rondje staat de foto van
+     de speler (Gemini, verzonnen persoon). Alleen voor het maken van de video, niet voor de app. -->
+<script src="../../taal.js?v=199"></script>
+<link href="../../lettertypen/basis.css?v=1" rel="stylesheet">
+<style>
+* { box-sizing:border-box; margin:0; padding:0; }
+:root { --bg:#1a0a2e; --card:rgba(255,255,255,0.06); --border:rgba(255,255,255,0.12); --accent:#c084fc; --text:#fff; }
+html, body { height:100%; }
+body { background:#08040f; color:#fff; font-family:'DM Sans',system-ui,sans-serif; overflow:hidden; }
+.spel-scherm { position:fixed; inset:0; display:flex; align-items:center; justify-content:center; flex-direction:column; }
+.spel-titel-bar { position:absolute; top:20px; left:50%; transform:translateX(-50%); font-size:14px; color:#fff; font-weight:600; opacity:.8; white-space:nowrap; }
+#spelInhoud { width:100%; height:100%; display:flex; align-items:center; justify-content:center; }
+/* uit chat.html: de webcamrondjes bovenin tijdens een spel */
+.spel-overlay.klein-video-modus #spelInhoud { padding-top:156px; box-sizing:border-box; }
+.spel-video-vak { display:block; position:absolute; z-index:6; top:44px; width:120px; height:120px; border:3px solid rgba(255,255,255,.28); border-radius:50%;
+  background:radial-gradient(circle at 40% 35%,#26324a,#0b1220); box-shadow:0 6px 16px #0008; }
+#spelVideoAnder { left:calc(50% - 132px); } #spelVideoEigen { left:calc(50% + 12px); }
+.spel-video-vak .beeld { width:100%; height:100%; border-radius:50%; overflow:hidden; }
+.spel-video-vak img { width:100%; height:100%; object-fit:cover; animation:adem 6s ease-in-out infinite alternate; }
+#spelVideoEigen img { animation-delay:-3s; }
+@keyframes adem { from { transform:scale(1.04) translate(0,0) } to { transform:scale(1.12) translate(-3%,2%) } }
+.video-etiket { position:absolute; left:50%; bottom:-21px; transform:translateX(-50%); max-width:110px; padding:2px 8px; border-radius:999px; background:rgba(0,0,0,.55);
+  font-size:10px; white-space:nowrap; }
+.spel-video-vak.beurt { border-color:#22c55e; box-shadow:0 0 0 3px rgba(34,197,94,.35), 0 6px 16px #0008; }
+</style>
+</head>
+<body>
+<div class="spel-scherm spel-overlay klein-video-modus" id="spelOverlay">
+  <div class="spel-titel-bar" id="spelTitelBar"></div>
+  <div class="spel-video-vak" id="spelVideoAnder"><div class="beeld"><img id="fotoAnder" alt=""></div><span class="video-etiket" id="naamAnder"></span></div>
+  <div class="spel-video-vak" id="spelVideoEigen"><div class="beeld"><img id="fotoEigen" alt=""></div><span class="video-etiket" id="naamEigen"></span></div>
+  <div id="spelInhoud"></div>
+</div>
+<script type="module">
+  const q = new URLSearchParams(location.search), ik = q.get('ik') === '2' ? 2 : 1
+  if (q.get('ik') !== '0') {   // ik=0: alleen de lege pagina waarin het script de twee telefoons zet
+    const SPELERS = { 1: ['Sanne', q.get('foto1')], 2: ['Noor', q.get('foto2')] }
+    const ander = ik === 1 ? 2 : 1
+    document.getElementById('fotoEigen').src = SPELERS[ik][1]; document.getElementById('naamEigen').textContent = T('Jij')
+    document.getElementById('fotoAnder').src = SPELERS[ander][1]; document.getElementById('naamAnder').textContent = SPELERS[ander][0]
+    const bc = new BroadcastChannel('landing-samen'), lui = {}
+    bc.onmessage = e => { if (e.data.van !== ik) for (const f of (lui[e.data.event] || [])) f({ payload: e.data.payload }) }
+    const kanaal = { on(_, f, fn) { (lui[f.event] = lui[f.event] || []).push(fn); return this },
+      send(m) { bc.postMessage({ van: ik, event: m.event, payload: m.payload }); return Promise.resolve('ok') }, subscribe() { return this } }
+    const Bordgeluid = await import('../../bordgeluid.js?v=203')
+    const spel = await import('../../vieroprij-ui.js?v=241')
+    spel.start({ Bordgeluid, spelKanaal: kanaal, benIkSpeler1: ik === 1, vriendNaam: SPELERS[ander][0], isActief: () => true })
+    window.__klaar = true
+  }
+</script>
+</body>
+</html>

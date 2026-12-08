@@ -64,7 +64,7 @@ import { BRON } from './geomongebied.js?v=3'
 import { maakWereld } from './geomonwereld.js?v=5'
 import { maakTeller, startRadar } from './geomonradar.js?v=1'
 import * as SG from './geomonsignalen.js?v=2'
-import { openRadarScherm } from './geomonradarscherm.js?v=11'
+import { openRadarScherm } from './geomonradarscherm.js?v=12'
 import { wildeAutomaat, WILD_BINNEN } from './geomonwinkels.js?v=6'
 import { mediteer } from './geomonmediteer.js?v=1'
 

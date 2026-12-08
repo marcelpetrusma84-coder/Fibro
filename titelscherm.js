@@ -1,3 +1,5 @@
+// v13 (8 dec 2026): openSpelMetTitel(id, adres, { altijdVenster, bijOpen, bijDicht }) en sluitSpel(), voor de demo's op
+// de startpagina (speldemo.js).
 // v12 (14 nov 2026): titelscenes v8 (Koningsjacht: Marcels perkamentrol als intro); een scene kiest de hoogte van de titel (st.titelY).
 // v8 (6 nov 2026, v271): opent er een spel tegen de computer, dan meldt dit bestand 'fibro-spel-open'; sluit het, dan
 // 'fibro-spel-dicht'. Je profielmuziek (profielmuziek.js) gaat zo uit tijdens het spel en daarna weer verder.
@@ -16,7 +18,7 @@
 //          Geeft true als je erdoor tikte, false als het scherm van buitenaf weg moest (sluitTitelscherm).
 import { SCENES } from './titelscenes.js?v=12'
 import { speelTitelMuziek as speelMuziek, stopTitelMuziek, muziekAan, zetMuziek } from './titelmuziek.js?v=12'
-import { studioSpel } from './studio-spellen.js?v=56' // 25 nov 2026: spellen uit Stekky Studio: titelscherm en muziek van een ander spel
+import { studioSpel } from './studio-spellen.js?v=57' // 25 nov 2026: spellen uit Stekky Studio: titelscherm en muziek van een ander spel
 // Een spel uit Stekky Studio leent het titelscherm en de muziek van het spel dat in de Studio gekozen is (titel)
 // 1 dec 2026: heeft het spel zelf een titelscherm (Poker: Marcels intro), dan dat; anders het geleende
 const leen = id => { if (Object.prototype.hasOwnProperty.call(SCENES, id)) return id; const s = studioSpel(id); return s ? s.titel : id }
@@ -41,18 +43,25 @@ export function titelNaam(spelId) {
 // de muziek door in het menu van het spel, ook op de iPhone (een nieuwe pagina mag daar pas na een tik geluid maken).
 // De muziek stopt als het spel echt begint (spel.html stuurt dan 'spel-begint') of als je het venster sluit.
 function meldSpel(open) { try { window.dispatchEvent(new CustomEvent(open ? 'fibro-spel-open' : 'fibro-spel-dicht')) } catch (e) {} }
-export function openSpelMetTitel(spelId, adres) {
+// v13 (8 dec 2026): opties voor de demo's op de startpagina (speldemo.js):
+//   altijdVenster  ook een spel zonder titelscherm opent in een venster (anders ga je naar spel.html)
+//   bijOpen(venster) het spelvenster (iframe) staat er; bijDicht() het is weer dicht (ook via ✕, ☰ of de terugknop)
+export function openSpelMetTitel(spelId, adres, opties = {}) {
     meldSpel(true) // v8: je profielmuziek gaat uit (het titelscherm heeft zijn eigen muziek, en daarna speel je)
-    if (!heeftTitelscherm(spelId)) { location.href = adres; return }
+    const ingebed = adres + (adres.includes('?') ? '&' : '?') + 'titel=1&ingebed=1'
+    if (!heeftTitelscherm(spelId)) { if (opties.altijdVenster) openSpelVenster(ingebed, opties); else location.href = adres; return }
     toonTitelscherm({ spelId, naam: titelNaam(spelId) }).then(getikt => {
-        if (getikt) openSpelVenster(adres + (adres.includes('?') ? '&' : '?') + 'titel=1&ingebed=1')
+        if (getikt) openSpelVenster(ingebed, opties)
         else meldSpel(false) // toch niet gespeeld: je muziek gaat weer verder
     })
 }
+// v13: het spelvenster van buitenaf sluiten (de demo is voorbij)
+export function sluitSpel() { sluitSpelVenster(false) }
 
-let venster = null, oudeOverflow = ''
-function openSpelVenster(adres) {
+let venster = null, oudeOverflow = '', bijDicht = null
+function openSpelVenster(adres, opties = {}) {
     sluitSpelVenster(true, true)
+    bijDicht = typeof opties.bijDicht === 'function' ? opties.bijDicht : null
     venster = document.createElement('iframe')
     venster.className = 'fibro-spelvenster'
     venster.title = 'Stekky'
@@ -65,11 +74,14 @@ function openSpelVenster(adres) {
     document.documentElement.style.overflow = 'hidden'
     try { history.pushState({ fibroSpel: true }, '') } catch (e) {}
     venster.addEventListener('load', () => { try { venster && venster.contentWindow.focus() } catch (e) {} })
+    if (typeof opties.bijOpen === 'function') { try { opties.bijOpen(venster) } catch (e) { console.warn('[titelscherm]', e) } }
 }
 function sluitSpelVenster(viaTerugknop, viaNieuwVenster) {
     if (!venster) return
     venster.remove()
     venster = null
+    const klaar = bijDicht; bijDicht = null
+    if (klaar) { try { klaar() } catch (e) { console.warn('[titelscherm]', e) } }
     document.documentElement.style.overflow = oudeOverflow
     stopTitelMuziek(0.3)
     if (!viaNieuwVenster) meldSpel(false) // v8: spel dicht: je profielmuziek gaat weer verder

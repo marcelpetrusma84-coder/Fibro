@@ -1,3 +1,5 @@
+// v199 (8 dec 2026): taal-en.js?v=199 (de startpagina: Geomon-radar, de chat en samen spelen).
+// v198 (8 dec 2026): taal-en.js?v=198 (de startpagina van stekky.online: Profiel Showcase en game-demo's).
 // SharedNotes: lijsten, thema’s en verwijderde regels.
 // v196 (5 dec 2026): taal-en.js?v=196 (SharedNotes: Bouwmarkt-thema).
 // v191 (4 dec 2026): taal-en.js?v=191 (Geomon: gemaakt met behulp van OpenStreetMap).
@@ -193,7 +195,7 @@
   if (html && html.hasAttribute('data-taal')) html.setAttribute('lang', 'en')
   try {
     var hier = (document.currentScript && document.currentScript.src) || location.href
-    document.write('<script src="' + new URL('taal-en.js?v=198', hier).href + '"><\/script>')
+    document.write('<script src="' + new URL('taal-en.js?v=200', hier).href + '"><\/script>')
   } catch (e) {}
 
   function vertaal(el) {

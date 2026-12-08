@@ -15,7 +15,7 @@
 <script src="huisregel.js?v=2"></script>
 <script src="foutmelder.js?v=4"></script>
 <script src="balk-vast.js?v=1"></script>
-<script src="taal.js?v=198"></script>
+<script src="taal.js?v=200"></script>
 <script src="appslot.js?v=3"></script>
 <script src="apk.js?v=3"></script>
 <script src="verbinding.js?v=3"></script>
@@ -345,9 +345,9 @@ import { startVolgorde, bewaarVolgorde } from './volgorde.js?v=95'
 import { startHeartbeat } from './heartbeat.js?v=118'
 import { meldToestel } from './toestel.js?v=1'
 import { zetStandaardWidgets } from './standaardwidgets.js?v=2' // v267: nieuw account = meteen widgets op Home
-import { homeDefs, lijstWidget, tekenLijstWidget, magZien } from './widgets.js?v=56' // v55: SharedNotes heeft ook het Bouwmarkt-thema
+import { homeDefs, lijstWidget, tekenLijstWidget, magZien } from './widgets.js?v=58' // v55: SharedNotes heeft ook het Bouwmarkt-thema
 import * as GB from './gastenboekstijl.js?v=2'
-import { spelIcoonHtml } from './spelicoon.js?v=62' // 30 okt 2026: plaatjes uit de spellen
+import { spelIcoonHtml } from './spelicoon.js?v=63' // 30 okt 2026: plaatjes uit de spellen
 import { initSync, lokaleVriendNaam } from './sync.js?v=269'
 import { maakProfielLikes, itemVan } from './profielreacties.js?v=2' // v258: likes op je eigen profiel
 import { supabase } from './supabase.js?v=95'
@@ -357,12 +357,12 @@ import { startMeldingen } from './meldingen.js?v=188'
 import { haalPrivateKeyOp } from './crypto.js?v=182'
 import { isBelregel, belregelTekst } from './belregel.js?v=152'
 import { spelKaartKort } from './spelafspraak.js?v=2' // 2 dec 2026
-import { titelNaam } from './titelscherm.js?v=72' // 2 dec 2026: naam van het spel op de speltijd-widget
-import { spelIcoonSrc } from './spelicoon.js?v=62' // 2 dec 2026: plaatje op de speltijd-widget
+import { titelNaam } from './titelscherm.js?v=74' // 2 dec 2026: naam van het spel op de speltijd-widget
+import { spelIcoonSrc } from './spelicoon.js?v=63' // 2 dec 2026: plaatje op de speltijd-widget
 import { maakSpelVersieLangDruk } from './spelversie-langdruk.js?v=1'
-import { koppelSpelIcoonFallback } from './spelicoon.js?v=62'
+import { koppelSpelIcoonFallback } from './spelicoon.js?v=63'
 koppelSpelIcoonFallback()
-import { openSpelMetTitel } from './titelscherm.js?v=72' // v252: titelscherm met muziek meteen bij je tik
+import { openSpelMetTitel } from './titelscherm.js?v=74' // v252: titelscherm met muziek meteen bij je tik
 import { maakStartKaart } from './startkaart.js?v=1' // 26 nov 2026: de kaart 'Speel met een vriend' voor wie nog niet samen speelde
 import { PUSH_SOORTEN, pushAan, haalPushKeuzes, wisselPush, uitlegPush } from './pushmeldingen.js?v=8' // v266
 pasBlokstijlToe()
@@ -506,124 +506,13 @@ function tekenGrid(containerId, layout, renderFn) {
 // ════════════════════════════════
 // HOME WIDGET RENDERS
 // ════════════════════════════════
-// ════════════════════════════════
-// WERELDKLOK WIDGET
-// ════════════════════════════════
-const WERELDKLOK_STEDEN = [
-  { naam: 'Amsterdam', tz: 'Europe/Amsterdam' },
-  { naam: 'Londen', tz: 'Europe/London' },
-  { naam: 'New York', tz: 'America/New_York' },
-  { naam: 'Los Angeles', tz: 'America/Los_Angeles' },
-  { naam: 'Tokio', tz: 'Asia/Tokyo' },
-  { naam: 'Dubai', tz: 'Asia/Dubai' },
-  { naam: 'Sydney', tz: 'Australia/Sydney' },
-  { naam: 'Parijs', tz: 'Europe/Paris' },
-  { naam: 'Berlijn', tz: 'Europe/Berlin' },
-  { naam: 'Moskou', tz: 'Europe/Moscow' },
-  { naam: 'Bangkok', tz: 'Asia/Bangkok' },
-  { naam: 'Singapore', tz: 'Asia/Singapore' },
-  { naam: 'Hong Kong', tz: 'Asia/Hong_Kong' },
-  { naam: 'Mumbai', tz: 'Asia/Kolkata' },
-  { naam: 'São Paulo', tz: 'America/Sao_Paulo' },
-  { naam: 'Kaapstad', tz: 'Africa/Johannesburg' },
-  { naam: 'Mexico-Stad', tz: 'America/Mexico_City' },
-  { naam: 'Chicago', tz: 'America/Chicago' },
-  { naam: 'Seoul', tz: 'Asia/Seoul' },
-  { naam: 'Istanbul', tz: 'Europe/Istanbul' },
-]
-
-function laadWereldklokSteden() {
-  try {
-    const opgeslagen = JSON.parse(localStorage.getItem('wereldklok_steden'))
-    if (opgeslagen && opgeslagen.length) return opgeslagen
-  } catch(e) {}
-  return ['Amsterdam', 'New York', 'Tokio'] // standaard selectie
-}
-
-function slaWereldklokStedenOp(stedenNamen) {
-  localStorage.setItem('wereldklok_steden', JSON.stringify(stedenNamen))
-}
-
-function renderWereldklok(c) {
-  c.style.padding = '10px 12px'
-  c.style.display = 'block'
-  c.style.alignItems = 'stretch'
-  c.style.justifyContent = 'flex-start'
-
-  let gekozenSteden = laadWereldklokSteden()
-
-  function tijdInStad(tz) {
-    return new Date().toLocaleTimeString('nl-NL', { hour:'2-digit', minute:'2-digit', timeZone: tz, hour12: false })
-  }
-  function dagVerschil(tz) {
-    const nu = new Date()
-    const lokaalDag = nu.getDate()
-    const stadDag = parseInt(new Date(nu.toLocaleString('en-US', { timeZone: tz })).getDate())
-    if (stadDag > lokaalDag || (lokaalDag >= 28 && stadDag <= 3)) return '+1'
-    if (stadDag < lokaalDag || (stadDag >= 28 && lokaalDag <= 3)) return '-1'
-    return ''
-  }
-
-  function tekenLijst() {
-    const escH = s => String(s||'').replace(/&/g,'&amp;').replace(/</g,'&lt;')
-    const rijen = gekozenSteden.map(naam => {
-      const stad = WERELDKLOK_STEDEN.find(s => s.naam === naam)
-      if (!stad) return ''
-      const tijd = tijdInStad(stad.tz)
-      const verschil = dagVerschil(stad.tz)
-      return `<div style="display:flex;justify-content:space-between;align-items:center;padding:4px 0;">
-        <span style="font-size:13px;color:white;">${escH(T(stad.naam))}</span>
-        <span style="font-size:15px;font-weight:700;color:var(--accent);font-family:monospace;">${tijd}${verschil ? `<span style="font-size:10px;color:rgba(255,255,255,0.5);margin-left:3px;">${verschil}d</span>` : ''}</span>
-      </div>`
-    }).join('')
-
-    c.innerHTML = `
-      <div id="wk-lijst" style="display:flex;flex-direction:column;gap:2px;max-height:120px;overflow-y:auto;">${rijen || '<div style="font-size:12px;color:rgba(255,255,255,0.5);text-align:center;padding:10px;">' + T('Geen steden gekozen') + '</div>'}</div>
-      <button id="wk-beheer-btn" style="margin-top:8px;width:100%;background:rgba(192,132,252,0.1);border:0.5px dashed var(--accent);border-radius:8px;padding:5px;color:var(--accent);font-size:11px;cursor:pointer;">${T('⚙️ Steden beheren')}</button>
-    `
-    document.getElementById('wk-beheer-btn').addEventListener('click', toonBeheer)
-  }
-
-  function toonBeheer() {
-    const escH = s => String(s||'').replace(/&/g,'&amp;').replace(/</g,'&lt;')
-    c.innerHTML = `
-      <div style="font-size:11px;color:rgba(255,255,255,0.6);margin-bottom:6px;">${T('Kies je steden:')}</div>
-      <div id="wk-keuzelijst" style="display:flex;flex-direction:column;gap:2px;max-height:130px;overflow-y:auto;margin-bottom:8px;">
-        ${WERELDKLOK_STEDEN.map(stad => {
-          const actief = gekozenSteden.includes(stad.naam)
-          return `<label style="display:flex;align-items:center;gap:8px;padding:3px 4px;cursor:pointer;">
-            <input type="checkbox" data-stad="${escH(stad.naam)}" ${actief ? 'checked' : ''} style="accent-color:var(--accent);width:14px;height:14px;flex-shrink:0;">
-            <span style="font-size:12px;color:white;">${escH(T(stad.naam))}</span>
-          </label>`
-        }).join('')}
-      </div>
-      <button id="wk-klaar-btn" style="width:100%;background:var(--knop);border:none;border-radius:8px;padding:6px;color:#ffffff;font-weight:600;font-size:12px;cursor:pointer;">${T('✓ Klaar')}</button>
-    `
-    document.getElementById('wk-klaar-btn').addEventListener('click', () => {
-      const checkboxen = c.querySelectorAll('#wk-keuzelijst input[type="checkbox"]')
-      gekozenSteden = Array.from(checkboxen).filter(cb => cb.checked).map(cb => cb.dataset.stad)
-      slaWereldklokStedenOp(gekozenSteden)
-      tekenLijst()
-    })
-  }
-
-  tekenLijst()
-  const interval = setInterval(() => {
-    if (!document.body.contains(c)) { clearInterval(interval); return }
-    const lijst = document.getElementById('wk-lijst')
-    if (lijst) tekenLijst()
-  }, 30000) // elke 30 sec updaten (geen seconden nodig in wereldklok)
-}
+// 8 dec 2026: de Wereldklok, Datum en Batterij staan nu in tijdwidgets.js (ook in de Store en bij Profiel > Widgets)
 
 function renderHome(id, c) {
   const escH = s => String(s||'').replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;')
-  if (id === 'klok') {
-    renderWereldklok(c)
-  } else if (id === 'datum') {
-    const nu=new Date()
-    const dg=[T('Zondag'),T('Maandag'),T('Dinsdag'),T('Woensdag'),T('Donderdag'),T('Vrijdag'),T('Zaterdag')]
-    const mn=[T('jan'),T('feb'),T('mrt'),T('apr'),T('mei'),T('jun'),T('jul'),T('aug'),T('sep'),T('okt'),T('nov'),T('dec')]
-    c.innerHTML = `<div style="text-align:center"><div style="font-size:12px;color:rgba(255,255,255,0.8)">${dg[nu.getDay()]}</div><div style="font-size:24px;font-weight:700;color:var(--accent)">${nu.getDate()}</div><div style="font-size:12px;color:rgba(255,255,255,0.8)">${mn[nu.getMonth()]} ${nu.getFullYear()}</div></div>`
+  if (lijstWidget(id)) {
+    // 8 dec 2026: een widget uit widgets.js (Wereldklok, Datum, Batterij: tijdwidgets.js), ook in een oude indeling van Home
+    tekenLijstWidget(id, c, { supabase, uid: window._uid, T })
   } else if (id === 'online') {
     c.innerHTML = '<div id="wonl" style="font-size:28px;font-weight:700;text-align:center;color:#22c55e">…</div><div style="font-size:11px;text-align:center;color:rgba(255,255,255,0.8)">' + T('vrienden online') + '</div>'
     let ikOff=false;try{ikOff=localStorage.getItem('fibro_ik_offline')==='1'}catch(e){}
@@ -650,10 +539,6 @@ function renderHome(id, c) {
       const prev=verw?T('🚫 Bericht verwijderd'):(inh.startsWith('e2e:')||inh.startsWith('encrypt:'))?T('🔒 versleuteld'):inh.startsWith('spelinvite:')?T('🎮 Spel-uitnodiging'):spelKaartKort(inh)?spelKaartKort(inh):isBelregel(inh)?belregelTekst(inh,m.sender_id===window._uid):inh.substring(0,40) // v152: belregel
       e.innerHTML=`<span style="color:var(--accent);font-weight:600">${van}:</span> ${verw?'<i>'+escH(prev)+'</i>':escH(prev)}`
     })
-  } else if (id === 'batterij') {
-    c.innerHTML = '<div style="text-align:center"><div id="wbatt" style="font-size:26px;font-weight:700;color:var(--accent)">…%</div><div style="font-size:11px;color:rgba(255,255,255,0.8)">' + T('batterij') + '</div></div>'
-    if(navigator.getBattery){navigator.getBattery().then(b=>{const e=document.getElementById('wbatt');if(e){const p=Math.round(b.level*100);e.textContent=p+'%';e.style.color=p<20?'#f87171':p<50?'#fbbf24':'#22c55e'}})}
-    else{const e=document.getElementById('wbatt');if(e)e.textContent='N/A'}
   } else if (id === 'activiteit') {
     c.innerHTML = '<div style="text-align:center"><div id="wact" style="font-size:28px;font-weight:700;color:var(--accent)">…</div><div style="font-size:11px;color:rgba(255,255,255,0.8)">' + T('berichten vandaag') + '</div></div>'
     const vd=new Date();vd.setHours(0,0,0,0)
@@ -3344,8 +3229,8 @@ if ('serviceWorker' in navigator) {
 <script type="module">import { beschermOpslag } from "./opslag.js?v=3"; beschermOpslag()</script>
 <script type="module" src="geluidregelaar.js?v=182"></script>
 <script type="module">import { startVriendverzoekLuisteraar } from "./vriendverzoek.js?v=95"; startVriendverzoekLuisteraar()</script>
-<script type="module">import { startSpelUitnodigingLuisteraar } from "./speluitnodiging.js?v=257"; startSpelUitnodigingLuisteraar()</script>
-<script type="module">import { deelUitnodiging, bereidVoor } from "./uitnodigen.js?v=52"; bereidVoor(); document.getElementById("uitnodigBtn").onclick = () => deelUitnodiging()</script>
+<script type="module">import { startSpelUitnodigingLuisteraar } from "./speluitnodiging.js?v=258"; startSpelUitnodigingLuisteraar()</script>
+<script type="module">import { deelUitnodiging, bereidVoor } from "./uitnodigen.js?v=53"; bereidVoor(); document.getElementById("uitnodigBtn").onclick = () => deelUitnodiging()</script>
 <script type="module">import { startOngelezen } from "./ongelezen.js?v=172"; startOngelezen()</script>
 <script type="module">import { checkTimers } from "./timer-melding.js?v=188"; setTimeout(checkTimers,4000)</script>
 <script src="./fotoviewer.js?v=10"></script>

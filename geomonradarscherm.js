@@ -1,3 +1,4 @@
+// v12 (8 dec 2026): openRadarScherm({ vastNoord: true }) = altijd noord boven, zonder het te bewaren (de demo op de startpagina).
 // geomonradarscherm.js (v7, 5 dec 2026, Marcel) - het radarscherm van Geomon: een kleine spelwereld rond jou.
 //
 // In gewone woorden: een rond scherm met jou in het midden (noord is boven). De wereld wordt getekend uit de kaarttegels
@@ -469,7 +470,7 @@ export function tekenWereld(ctx, n, pos, wereld) {
 }
 
 export function openRadarScherm({ tt = s => s, wereld, opSluit = () => {}, opVolgen = () => {}, gebiedTekst = g => g, bron = '',
-  nu = () => new Date(), weerOphalen = haalWeer } = {}) {
+  nu = () => new Date(), weerOphalen = haalWeer, vastNoord = null } = {}) {
   stijl()
   const el = (tag, k, t) => { const e = document.createElement(tag); if (k) e.className = k; if (t != null) e.textContent = t; return e }
   const laag = el('div', 'gmr'); laag.dataset.geluidAfspelen = '1'; laag.setAttribute('role', 'dialog'); laag.setAttribute('aria-label', tt('Geomon-radar'))
@@ -480,6 +481,7 @@ export function openRadarScherm({ tt = s => s, wereld, opSluit = () => {}, opVol
   // 🧭 de wereld draait mee (standaard), of noord boven
   let noordBoven = false
   try { noordBoven = localStorage.getItem('fibro_geomon_radar_noord') === '1' } catch (e) {}
+  if (typeof vastNoord === 'boolean') noordBoven = vastNoord      // v12: vast gekozen (de demo op de startpagina), niet bewaard
   const draaiKnop = el('button', 'gmr-draai', '\u{1F9ED}'); draaiKnop.type = 'button'; draaiKnop.dataset.knop = 'draai'
   kop.append(dicht, titel, draaiKnop, bereik)
   const status = el('div', 'gmr-status')
@@ -560,7 +562,7 @@ export function openRadarScherm({ tt = s => s, wereld, opSluit = () => {}, opVol
   if (!noordBoven) vraagKompas()
   draaiKnop.onclick = () => {
     noordBoven = !noordBoven
-    try { if (noordBoven) localStorage.setItem('fibro_geomon_radar_noord', '1'); else localStorage.removeItem('fibro_geomon_radar_noord') } catch (e) {}
+    if (typeof vastNoord !== 'boolean') try { if (noordBoven) localStorage.setItem('fibro_geomon_radar_noord', '1'); else localStorage.removeItem('fibro_geomon_radar_noord') } catch (e) {}
     if (!noordBoven) vraagKompas()
     zetDraai()
   }

@@ -1,4 +1,4 @@
-// geomonwinkels.js (v3, 1 dec 2026, Marcel) - staat er een supermarkt of drogist vlakbij? (voor de automaten van Geomon)
+// geomonwinkels.js (v6, 6 dec 2026, Marcel) - staat er een supermarkt of drogist vlakbij? (voor de automaten van Geomon)
 //
 // In gewone woorden: de app heeft een lijst met alle supermarkten en drogisterijen van Nederland
 // (assets/geomon/nl-winkels.json, gemaakt door tests/gen/geomon_gebieden.py uit OpenStreetMap). De telefoon haalt die
@@ -18,6 +18,8 @@
 //                                 30 m van een drukke weg, spoor, groot water, industrie, kazerne of vliegveld
 //                                 (veiligOp(lat, lon) geeft false, zie geomonwereld.js), dan probeert hij een andere plek in
 //                                 hetzelfde vakje (hoogstens WILD_POGINGEN). Lukt dat niet, dan staat er in dat vakje niets.
+//   v6 (6 dec 2026, Marcel): ook gebedshuizen en spirituele plekken (leesWinkels: 'gebedshuis'); daar kom je Yogi vaker
+//                                 tegen. dichtbijGebedshuis(winkels, lat, lon) binnen GEBEDSHUIS_BINNEN meter.
 // Gegevens: © OpenStreetMap-bijdragers (ODbL).
 import { afstand } from './geomonradar.js?v=1'
 
@@ -25,12 +27,24 @@ export const WINKELS_ADRES = './assets/geomon/nl-winkels.json?v=3'
 export const BINNEN = 40        // meter: dan staat de automaat voor je klaar
 export const SOORTEN = ['supermarkt', 'drogist', 'tankstation', 'restaurant', 'winkelcentrum']
 export const KERKHOF_BINNEN = 150   // meter (het midden van een kerkhof; een kerkhof is groot)
+export const GEBEDSHUIS_BINNEN = 120 // meter: in de buurt van een kerk, moskee, tempel of kapel (v6)
+export function dichtbijGebedshuis(winkels, lat, lon, binnen = GEBEDSHUIS_BINNEN) {
+  if (!winkels || !Number.isFinite(lat) || !Number.isFinite(lon)) return null
+  const dLat = binnen / 111000, dLon = binnen / (111000 * Math.cos(lat * Math.PI / 180))
+  let beste = null
+  ;(winkels.gebedshuis || []).forEach(([a, b], index) => {
+    if (Math.abs(a - lat) > dLat || Math.abs(b - lon) > dLon) return
+    const m = afstand({ lat, lon }, { lat: a, lon: b })
+    if (m <= binnen && (!beste || m < beste.afstand)) beste = { index, afstand: Math.round(m) }
+  })
+  return beste
+}
 
 export function leesWinkels(json) {
   const d = typeof json === 'string' ? JSON.parse(json) : json
   const schaal = Number(d?.schaal) || 1e5
   const uit = {}
-  for (const s of [...SOORTEN, 'kerkhof']) {
+  for (const s of [...SOORTEN, 'kerkhof', 'gebedshuis']) {
     uit[s] = (Array.isArray(d?.[s]) ? d[s] : [])
       .filter(p => Array.isArray(p) && Number.isFinite(p[0]) && Number.isFinite(p[1]))
       .map(p => s === 'kerkhof' ? [p[0] / schaal, p[1] / schaal, Math.max(0, Math.min(2000, Number(p[2]) || 0))] : [p[0] / schaal, p[1] / schaal])

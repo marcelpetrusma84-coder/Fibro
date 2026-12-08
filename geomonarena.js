@@ -4,13 +4,13 @@
 // vriend) en stuurt terug wat hij kiest ('actie'): een geomon (een willekeurige soort, op jouw level: makkelijk 2 lager,
 // moeilijk 2 hoger) en elke ronde een aanval (computerKeuze uit geomongevecht.js). Ruilen doet de computer niet.
 //   export function bot({ stuur, niveau, isDicht }) -> { ontvang(event, payload), stop() }
-import * as V from './geomongevecht.js?v=10'
-import { SOORTEN } from './geomon.js?v=16'
+import * as V from './geomongevecht.js?v=11'
+import { GEWONE } from './geomon.js?v=17'
 
 export const NIVEAU_LEVEL = { makkelijk: -2, normaal: 0, moeilijk: 2 }
 
 export function kiesComputerMon(mijnLevel, niveau, rnd = Math.random) {
-  const s = SOORTEN[Math.min(SOORTEN.length - 1, Math.floor(rnd() * SOORTEN.length))]
+  const s = GEWONE[Math.min(GEWONE.length - 1, Math.floor(rnd() * GEWONE.length))]   // 6 dec 2026: niet de zeldzame Yogi
   const level = Math.max(1, Math.min(V.MAX_LEVEL, (Math.floor(mijnLevel) || 1) + (NIVEAU_LEVEL[niveau] ?? 0)))
   return { id: 'computer', soort: s.id, naam: '', level, xp: 0, leven: 100, buik: 100, blij: 100, schoon: 100 }
 }

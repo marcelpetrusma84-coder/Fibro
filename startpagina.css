@@ -62,7 +62,7 @@ html { background:#1a0a2e linear-gradient(180deg,#8b3fd1 0,#6a2bab 520px,#46198a
 .l-sectiekop p:not(.l-bovenkop) { margin-top:10px; font-size:16px; line-height:1.55; color:rgba(255,255,255,.88); }
 
 /* ── Profiel Showcase: telefoontjes die zelf door een Home scrollen ───────────────────────────────────────────── */
-.l-telefoons { display:flex; gap:18px; overflow-x:auto; scroll-snap-type:x mandatory; padding:8px 20px 18px; margin:0 -20px;
+.l-telefoons { display:flex; gap:18px; overflow-x:auto; scroll-snap-type:x mandatory; padding:8px 20px 56px; margin:0 -20px -38px; /* ruimte voor de schaduw */
   scrollbar-width:none; overscroll-behavior-x:contain; }
 .l-telefoons::-webkit-scrollbar { display:none; }
 .l-telefoon { --accent:#c084fc; flex:0 0 auto; width:min(74vw,260px); scroll-snap-align:center; margin:0; }
@@ -70,10 +70,11 @@ html { background:#1a0a2e linear-gradient(180deg,#8b3fd1 0,#6a2bab 520px,#46198a
   box-shadow:inset 0 0 0 2px #3a3046,0 24px 50px rgba(10,2,22,.55); }
 .l-toestel::before { content:''; position:absolute; z-index:3; top:16px; left:50%; width:30%; height:20px; transform:translateX(-50%);
   background:#07050b; border-radius:999px; }
-.l-scherm { position:relative; aspect-ratio:390/780; border-radius:29px; overflow-y:auto; overflow-x:hidden; background:#1a0a2e;
+.l-scherm { position:relative; aspect-ratio:390/780; border-radius:29px; overflow-y:auto; overflow-x:hidden;
+  background:var(--vlak,#1a0a2e) center / cover no-repeat;   /* een achtergrond (data-achtergrond) blijft stil staan, de Home schuift eroverheen */
   scrollbar-width:none; overscroll-behavior:contain; -webkit-overflow-scrolling:touch; }
 .l-scherm::-webkit-scrollbar { display:none; }
-.l-scherm img { display:block; width:100%; height:auto; padding-top:26px; padding-bottom:70px; box-sizing:content-box; background:inherit; }
+.l-scherm img { display:block; width:100%; height:auto; padding-top:26px; padding-bottom:70px; box-sizing:content-box; }
 .l-menubalk { position:absolute; z-index:2; left:16px; right:16px; bottom:16px; display:flex; justify-content:space-around; align-items:center;
   padding:5px; border-radius:16px; background:rgba(20,10,32,.86); border:1px solid rgba(255,255,255,.14); backdrop-filter:blur(8px);
   -webkit-backdrop-filter:blur(8px); pointer-events:none; }
@@ -84,10 +85,14 @@ html { background:#1a0a2e linear-gradient(180deg,#8b3fd1 0,#6a2bab 520px,#46198a
 .l-telefoon figcaption b { display:block; font-size:16px; color:#fff; }
 .l-noot { margin-top:6px; font-size:13px; color:rgba(255,255,255,.7); text-align:center; }
 @media (min-width: 920px) {
-  .l-telefoons { justify-content:center; gap:40px; overflow:visible; margin:0; padding:8px 0 18px; }
-  .l-telefoon { width:270px; }
-  .l-telefoon:nth-child(2) { transform:translateY(-18px); }
+  .l-telefoons { justify-content:safe center; gap:22px; margin:0 -20px -38px; padding:28px 20px 56px; }
+  .l-telefoon { width:196px; }
+  .l-telefoon:nth-child(even) { transform:translateY(-18px); }
+  .l-toestel { border-radius:32px; padding:8px; }
+  .l-scherm { border-radius:25px; }
+  .l-telefoon figcaption { font-size:13px; }
 }
+@media (min-width: 1160px) { .l-telefoons { overflow:visible; } }   /* alle vijf passen: geen schuifbalk, dan ook niets afgesneden */
 
 /* ── Game-demo's ───────────────────────────────────────────────────────────────────────────────────────────────── */
 .l-filter { display:flex; flex-wrap:wrap; gap:8px; margin-bottom:18px; }

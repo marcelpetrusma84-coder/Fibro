@@ -1,7 +1,7 @@
-// startpagina.js (v1, 8 dec 2026, Marcel) - wat de startpagina van stekky.online (login.html) laat bewegen.
+// startpagina.js (v2, 8 dec 2026: vijf profielen, een achtergrond achter een Home; v1, 8 dec 2026, Marcel) - wat de startpagina van stekky.online (login.html) laat bewegen.
 //
 // In gewone woorden:
-//  - Profiel Showcase: drie telefoontjes scrollen langzaam door de Home van een verzonnen profiel (plaatjes van de echte
+//  - Profiel Showcase: vijf telefoontjes scrollen langzaam door de Home van een verzonnen profiel (plaatjes van de echte
 //    Home, gemaakt door tests/gen/landing_profielen.py). Raak je er een aan, dan scroll je zelf; even later gaat hij weer
 //    vanzelf. Wie minder beweging wil (prefers-reduced-motion), krijgt stilstaande telefoontjes om zelf te scrollen.
 //  - Game demo's: elk spel uit SOLO_SPELLEN (solo.js) als kaartje. Tik = het echte spel, 2 minuten (speldemo.js).
@@ -63,9 +63,12 @@ function laatScrollen(scherm) {
 }
 
 for (const img of document.querySelectorAll('.l-scherm img[data-src]')) {
+  const scherm = img.closest('.l-scherm'), achtergrond = img.closest('.l-telefoon')?.dataset.achtergrond
+  // v2: een achtergrond achter de Home (de Home zelf is daar doorzichtig, tests/gen/landing_profielen.py)
+  if (achtergrond && /^assets\/landing\/[a-z0-9-]+\.webp(\?v=\d+)?$/.test(achtergrond)) scherm.style.backgroundImage = 'url("' + achtergrond + '")'
   img.src = img.dataset.src.replace('{taal}', taal)
   img.removeAttribute('data-src')
-  if (!stil) laatScrollen(img.closest('.l-scherm'))
+  if (!stil) laatScrollen(scherm)
 }
 
 // ── Game demo's ─────────────────────────────────────────────────────────────────────────────────────────────────

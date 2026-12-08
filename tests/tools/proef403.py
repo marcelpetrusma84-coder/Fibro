@@ -1,6 +1,7 @@
 # proef403 (8 dec 2026, Marcel): de startpagina van stekky.online (login.html, startpagina.js, speldemo.js).
 #  A. telefoon (390 px): de taalkeuze staat één keer, bovenin (niet in het inlogvak); het inlogvak komt direct na de uitleg
-#  B. Profiel Showcase: drie telefoontjes met een plaatje van een Home dat laadt en vanzelf naar beneden scrollt
+#  B. Profiel Showcase: vijf telefoontjes met een plaatje van een Home dat laadt en vanzelf naar beneden scrollt; een
+#     achtergrond (data-achtergrond) staat stil achter de Home
 #  C. Game demo's: een kaartje voor elk spel uit SOLO_SPELLEN; de knopjes Kaarten / Bord / Arcade filteren
 #  D. een demo: titelscherm, het echte spel in een venster, klokje 2:00, alleen niveaus (geen vriend/groep/scores);
 #     na 2 minuten gaat het venster dicht en vraagt de pagina om een account; Account aanmaken = Registreren, met de cursor
@@ -26,7 +27,7 @@ def open_start(b, breed=390, hoog=844, taal='nl'):
     inloggen(ctx, None, taal=taal)
     pg = nieuwe_pagina(ctx, 'start-%d-%s' % (breed, taal))
     pg.goto(BASIS + 'login.html')
-    wacht(pg, "() => document.querySelectorAll('.l-menubalk span').length === 12", 8000)
+    wacht(pg, "() => document.querySelectorAll('.l-menubalk span').length === 20", 8000)
     return pg
 
 
@@ -60,8 +61,11 @@ with sync_playwright() as p:
 
     # ── B ── Profiel Showcase
     pg.evaluate("() => document.getElementById('showcase').scrollIntoView()")
-    check(wacht(pg, "() => [...document.querySelectorAll('.l-scherm img')].filter(i => i.complete && i.naturalWidth === 780).length === 3", 8000),
-          'B: drie Homes geladen (780 px breed)')
+    pg.evaluate("() => document.querySelectorAll('.l-scherm img').forEach(i => i.loading = 'eager')")
+    check(wacht(pg, "() => [...document.querySelectorAll('.l-scherm img')].filter(i => i.complete && i.naturalWidth === 780).length === 5", 10000),
+          'B: vijf Homes geladen (780 px breed)')
+    ag = pg.evaluate("() => [...document.querySelectorAll('.l-telefoon[data-achtergrond]')].map(f => [f.dataset.profiel, getComputedStyle(f.querySelector('.l-scherm')).backgroundImage.includes('achtergrond-' + f.dataset.profiel)])")
+    check(all(x[1] for x in ag), 'B: een achtergrond staat stil achter de Home (%s)' % ag)
     check(pg.evaluate("() => [...document.querySelectorAll('.l-scherm img')].every(i => i.src.includes('-nl.webp'))"), 'B: de Nederlandse plaatjes')
     check(wacht(pg, "() => document.querySelector('.l-scherm').scrollTop > 20", 9000), 'B: het eerste telefoontje scrollt vanzelf')
     check(pg.evaluate("() => document.querySelector('.l-menubalk').textContent") == 'HomeVriendenChatStijl', 'B: de menubalk van de app onderin')

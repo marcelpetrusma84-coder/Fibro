@@ -3,7 +3,7 @@
 //  2. de lijst met demo's: elk spel uit SOLO_SPELLEN, de belangrijkste eerst, met een soort (kaart, bord, arcade)
 //  3. spel.html?demo=1: geen tokens, geen scorebord, geen knoppen voor een vriend of groep; oefen-geomon in Geomon Arena
 //  4. login.html: de taalkeuze op één plek (niet meer in het inlogvak), het echte formulier (geen e-mailveld), het
-//     bèta-label, de drie telefoontjes met plaatjes in het Nederlands en het Engels, en elke nieuwe zin heeft Engels
+//     bèta-label, de vijf telefoontjes met plaatjes in het Nederlands en het Engels, en elke nieuwe zin heeft Engels
 import { readFileSync, existsSync } from 'node:fs'
 import assert from 'node:assert/strict'
 
@@ -59,9 +59,14 @@ for (const id of ['reg-eigennaam', 'reg-username', 'reg-wachtwoord', 'reg-jaar',
 assert.match(login, /class="beta-label" data-t>bèta</)
 assert.match(login, /<script type="module" src="startpagina\.js\?v=\d+"><\/script>/)
 assert.match(login, /<link rel="stylesheet" href="startpagina\.css\?v=\d+">/)
-for (const naam of ['sanne', 'daan', 'noor']) {
+for (const naam of ['sanne', 'daan', 'noor', 'mila', 'sem']) {
   assert.match(login, new RegExp('data-src="assets/landing/profiel-' + naam + '-\\{taal\\}\\.webp\\?v=\\d+"'))
   for (const taal of ['nl', 'en']) assert.ok(existsSync(new URL('../../assets/landing/profiel-' + naam + '-' + taal + '.webp', import.meta.url)), naam + ' ' + taal)
+}
+// v2: een achtergrond achter een Home: het bestand bestaat, en dan is de Home doorzichtig (tests/gen/landing_profielen.py)
+for (const m of login.matchAll(/data-achtergrond="(assets\/landing\/achtergrond-([a-z]+)\.webp)\?v=\d+"/g)) {
+  assert.ok(existsSync(new URL('../../' + m[1], import.meta.url)), 'achtergrond ' + m[2])
+  assert.match(login, new RegExp('data-profiel="' + m[2] + '"[^>]*data-achtergrond='), m[2] + ': achtergrond bij het goede telefoontje')
 }
 assert.ok(!/class="[^"]*\btab\b[^"]*"/.test(login.slice(0, login.indexOf('<div class="tabs">'))), 'geen andere .tab voor het inlogvak (switchTab telt de tabs)')
 assert.ok(!/class="[^"]*\baan\b/.test(login.replace(/b\.classList\.add\('aan'\)/, '')), 'class "aan" alleen voor de gekozen taal')

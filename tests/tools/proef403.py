@@ -127,6 +127,23 @@ with sync_playwright() as p:
     check(wacht(pg, "() => document.getElementById('panel-registreren').classList.contains('active')", 2000), 'G: Nu registreren opent het tabblad Registreren')
     pg.context.close()
 
+    # ── I ── je eigen achtergrond (van eerder inloggen op dit toestel): een vaste laag ter grootte van het scherm, niet
+    #        uitgerekt over de hele lange pagina (dat ging mis op de iPhone, 8 dec 2026)
+    ctx = context(b, has_touch=True)
+    nep_supabase(ctx, lambda r, u, body: None)
+    q = ctx.new_page(); q.goto(BASIS + 'manifest.json')
+    q.evaluate("""() => new Promise(k => { const r = indexedDB.open('FibroDB', 2)
+      r.onupgradeneeded = e => e.target.result.createObjectStore('fotos', { keyPath: 'id' })
+      r.onsuccess = e => { const tx = e.target.result.transaction('fotos', 'readwrite')
+        tx.objectStore('fotos').put({ id: 'bg_wallpaper_x', data: 'data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mP8z8DwHwAFBQIAX8jx0gAAAABJRU5ErkJggg==' })
+        tx.oncomplete = k } })""")
+    q.close()
+    pg = nieuwe_pagina(ctx, 'wallpaper'); pg.goto(BASIS + 'login.html')
+    check(wacht(pg, "() => !!document.getElementById('login-wallpaper')", 5000), 'I: je eigen achtergrond staat er')
+    r = pg.evaluate("() => { const l = document.getElementById('login-wallpaper'), c = getComputedStyle(l), b = l.getBoundingClientRect(); return [c.position, Math.round(b.height), innerHeight, getComputedStyle(document.body).backgroundImage] }")
+    check(r[0] == 'fixed' and r[1] == r[2] and r[3] == 'none', 'I: op een vaste laag zo hoog als het scherm, niet op de lange pagina (%s)' % r)
+    pg.context.close()
+
     # ── H ── Engels
     pg = open_start(b, taal='en')
     check(pg.evaluate("() => document.querySelector('#showKop').previousElementSibling.textContent") == 'Profile Showcase', 'H: Profile Showcase')

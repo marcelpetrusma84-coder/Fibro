@@ -1006,10 +1006,15 @@ window.herstelMetSleutel = async function() {
         r.onerror = () => res(null)
       })
       if (data) {
-        document.body.style.backgroundImage = 'url('+data+')'
-        document.body.style.backgroundAttachment = 'fixed'
-        document.body.style.backgroundSize = 'cover'
-        document.body.style.backgroundPosition = 'center'
+        // 8 dec 2026: op een eigen laag ter grootte van het scherm (zoals thema.js op Home). Als achtergrond van de body
+        // werd hij over de hele (nu lange) startpagina uitgerekt: op een iPhone werkt background-attachment:fixed niet.
+        if (!/^data:image\/[a-z0-9.+-]+;base64,[A-Za-z0-9+/=]+$/i.test(String(data))) return
+        const laag = document.createElement('div')
+        laag.id = 'login-wallpaper'
+        laag.setAttribute('aria-hidden', 'true')
+        laag.style.cssText = 'position:fixed;inset:0;z-index:-1;pointer-events:none;background-size:cover;background-position:center;background-repeat:no-repeat;'
+        laag.style.backgroundImage = 'url(' + data + ')'
+        document.body.prepend(laag)
         document.body.classList.add('heeft-wallpaper')
       }
     } catch(e) {}

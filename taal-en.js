@@ -3345,6 +3345,8 @@ window.FIBRO_EN = {
   "ZW": "SW",
   "Er glinstert iets...": "Something glitters...",
   "Het ruikt hier naar kruiden...": "It smells of herbs here...",
+  "Je krijgt {naam}!": "You get {naam}!",
+  "Je tas zat vol: de {naam} bleven liggen.": "Your bag was full: the {naam} stayed behind.",
   "Weerdata: Open-Meteo.com": "Weather data: Open-Meteo.com",
   "Je plukte geneeskrachtige kruiden! Geef ze aan je geomon om zijn levensbalk aan te vullen.": "You picked healing herbs! Give them to your geomon to refill its health bar.",
   "Hier groeien kruiden, maar je tas zit vol.": "Herbs grow here, but your bag is full.",

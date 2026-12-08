@@ -33,6 +33,8 @@
 // v15 (5 dec 2026, Marcel): geneeskrachtige kruiden (ITEMS.kruiden). Op de radar ligt soms een kruidensignaal in het bos,
 // een park of op het platteland (geomonsignalen.js). Loop erheen: de kruiden gaan in je tas. Geef ze aan je geomon: zijn
 // levensbalk gaat 40 omhoog. In geen automaat en geen kist te koop.
+// v16 (6 dec 2026, Marcel): Yogi, de psychische geomon (zeldzaam: true, gebied 'overal'). Zie kiesOntmoeting, zweeftIn,
+// GEWONE (je eerste geomon en een ei: alleen de gewone soorten). Versla je hem, dan krijg je geneeskrachtige kruiden.
 // v14 (5 dec 2026, Marcel): ook de kikker in vier houdingen (Marcels nieuwe kikker). Nu hebben alle drie hun eigen plaatjes.
 // v9 (4 dec 2026, Marcel): de kisten (geomonkist.js). Daarin zitten soms zeldzame spullen (zeldzaam: true, in geen enkele
 // automaat te koop) en heel soms een geomon-ei. Een ei broed je uit in je tas (broedUit): er komt een geomon uit.
@@ -51,8 +53,19 @@ export const SOORTEN = [
   { id: 'beer', naam: 'Beer', naamEn: 'Bear', gebied: 'bos', kleur: '#8e4b2b', plaatje: './assets/geomon/beer.webp?v=2',
     houdingen: { voor: './assets/geomon/beer-voor.webp?v=1', achter: './assets/geomon/beer-achter.webp?v=1',
       verdedig: './assets/geomon/beer-verdedig.webp?v=1', gewond: './assets/geomon/beer-gewond.webp?v=1' } },
+  // v16 (6 dec 2026, Marcel): Yogi, psychisch. Hij zweeft in kleermakerszit (voor en achter) met zijn ogen dicht; af en toe
+  // landt hij en spiekt hij met één oog (spiek). Zeldzaam, overal; vaker bij een gebedshuis of spirituele plek.
+  { id: 'yogi', naam: 'Yogi', naamEn: 'Yogi', gebied: 'overal', zeldzaam: true, kleur: '#7c3aed', plaatje: './assets/geomon/yogi.webp?v=1',
+    zweeft: true, zweeftIn: ['voor', 'achter'], mediteert: true,
+    houdingen: { voor: './assets/geomon/yogi-voor.webp?v=1', achter: './assets/geomon/yogi-achter.webp?v=1',
+      verdedig: './assets/geomon/yogi-verdedig.webp?v=1', gewond: './assets/geomon/yogi-gewond.webp?v=1',
+      spiek: './assets/geomon/yogi-spiek.webp?v=1' } },
 ]
 export const soort = id => SOORTEN.find(s => s.id === id) || null
+// v16: de gewone soorten (niet zeldzaam): daaruit kies je je eerste geomon, en daar komt een ei uit
+export const GEWONE = SOORTEN.filter(s => !s.zeldzaam)
+// Zweeft deze soort in deze houding? (de kip altijd; Yogi alleen voor en achter, niet als hij verdedigt of gewond is)
+export const zweeftIn = (s, houding = 'voor') => { const so = typeof s === 'string' ? soort(s) : s; return Boolean(so?.zweeft) && (!so.zweeftIn || so.zweeftIn.includes(houding)) }
 // v11: het plaatje van een soort in een houding ('voor', 'achter', 'verdedig', 'gewond'); geen eigen plaatje = het gewone
 export function plaatjeVan(s, houding = 'voor') {
   const so = typeof s === 'string' ? soort(s) : s
@@ -98,7 +111,7 @@ export const ITEMS = {
   wonderdrank: { soort: 'zorg', zeldzaam: true, icoon: '\u2697\uFE0F', naam: 'Wonderdrank', naamEn: 'Wonder potion', prijs: 0, doet: { leven: 100, buik: 20, blij: 20, schoon: 20 } },
   regenboogzeep: { soort: 'zorg', zeldzaam: true, icoon: '\u{1FAE7}', naam: 'Regenboogzeep', naamEn: 'Rainbow soap', prijs: 0, doet: { schoon: 100, blij: 30 } },
   // v15: geneeskrachtige kruiden, alleen te plukken bij een kruidensignaal op de radar (bos, park, platteland)
-  kruiden: { soort: 'zorg', geplukt: true, icoon: '\u{1F33F}', plaatje: './assets/geomon/kruiden.webp?v=1', naam: 'Geneeskrachtige kruiden', naamEn: 'Healing herbs', prijs: 0, doet: { leven: 40 } },
+  kruiden: { soort: 'zorg', geplukt: true, meervoud: true, icoon: '\u{1F33F}', plaatje: './assets/geomon/kruiden.webp?v=1', naam: 'Geneeskrachtige kruiden', naamEn: 'Healing herbs', prijs: 0, doet: { leven: 40 } },
   ei: { soort: 'ei', icoon: '\u{1F95A}', naam: 'Geomon-ei', naamEn: 'Geomon egg', prijs: 0, doet: {} },
   // v10: vlees, alleen door een wilde geomon te verslaan
   kippenpoot: { soort: 'eten', vlees: true, icoon: '\u{1F357}', plaatje: './assets/geomon/vlees-kippenpoot.webp?v=1', naam: 'Kippenpoot', naamEn: 'Chicken leg', prijs: 0, doet: { buik: 45, blij: 15, leven: 10 } },
@@ -263,10 +276,17 @@ export function kiesActief(st, id, nu = Date.now()) {
 
 // ---- Buiten (de radar, geomonradar.js) ----
 // Welke geomon kom je tegen in dit gebied? Geen geomon voor dit gebied (of 'onbekend'): dan kan het elke soort zijn.
-export function kiesOntmoeting(gebied, rnd = Math.random) {
-  const hier = SOORTEN.filter(s => s.gebied === gebied)
-  const lijst = hier.length ? hier : SOORTEN
-  return lijst[Math.min(lijst.length - 1, Math.floor(rnd() * lijst.length))]
+// v16: Yogi (zeldzaam) kan overal opduiken: gewoonlijk 4%, bij een gebedshuis of spirituele plek 40% (spiritueel).
+// Eén getal van de dobbelsteen: een eigen stukje ervan is voor Yogi, de rest kiest zoals vroeger.
+export const YOGI_KANS = 0.04, YOGI_KANS_SPIRITUEEL = 0.4
+export function kiesOntmoeting(gebied, rnd = Math.random, { spiritueel = false } = {}) {
+  const r = rnd()
+  const zeldzaam = SOORTEN.filter(s => s.zeldzaam)
+  const [van, tot] = spiritueel ? [0.4, 0.4 + YOGI_KANS_SPIRITUEEL] : [0.62, 0.62 + YOGI_KANS]
+  if (zeldzaam.length && r >= van && r < tot) return zeldzaam[Math.min(zeldzaam.length - 1, Math.floor((r - van) / (tot - van) * zeldzaam.length))]
+  const hier = GEWONE.filter(s => s.gebied === gebied)
+  const lijst = hier.length ? hier : GEWONE
+  return lijst[Math.min(lijst.length - 1, Math.floor(r * lijst.length))]
 }
 // Vangen zonder te vechten: 3 pogingen, elke keer 25% kans
 export const VANG_KANS = 0.25   // fase 3: zonder gevecht moeilijker; in een gevecht hangt het af van hoe verzwakt hij is
@@ -337,7 +357,7 @@ export function stopInTas(st, id, n = 1) {
 // Een ei uit je tas uitbroeden: er komt een willekeurige geomon (level 1) uit. Geeft { st, gelukt, soort }.
 export function broedUit(st, nu = Date.now(), rnd = Math.random) {
   if (!(st.tas?.ei > 0) || st.geomon.length >= 200) return { st, gelukt: false }
-  const s = SOORTEN[Math.min(SOORTEN.length - 1, Math.floor(rnd() * SOORTEN.length))]
+  const s = GEWONE[Math.min(GEWONE.length - 1, Math.floor(rnd() * GEWONE.length))]   // v16: geen zeldzame uit een ei
   const tas = { ...st.tas, ei: st.tas.ei - 1 }
   if (!tas.ei) delete tas.ei
   return { st: vang({ ...st, tas }, s.id, nu, rnd), gelukt: true, soort: s.id }

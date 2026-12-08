@@ -13,10 +13,11 @@
 // 'vraag-stand', 'opnieuw'. Tegen de computer is de computer speler 2 (geomonarena.js).
 // v3 (2 dec 2026): de levensbalk van Koningsjacht (levensbalk.js). v4: types (immuun, super effectief) in de tekst.
 import { webcamRuimte, opWebcamWissel, meldGeslagen } from './beurtspel-hulp.js?v=1'
-import * as G from './geomon.js?v=16'
-import * as V from './geomongevecht.js?v=10'
-import { geomonStijl } from './geomonwidget.js?v=39'
+import * as G from './geomon.js?v=17'
+import * as V from './geomongevecht.js?v=11'
+import { geomonStijl } from './geomonwidget.js?v=41'
 import { maakLevensbalk } from './levensbalk.js?v=3'
+import { mediteer } from './geomonmediteer.js?v=1'
 
 const T = window.T || ((s, v) => String(s).replace(/\{(\w+)\}/g, (m, k) => (v && k in v) ? v[k] : m))
 const isEn = () => { try { return localStorage.getItem('fibro_taal') === 'en' } catch (e) { return false } }
@@ -263,8 +264,9 @@ export function start({ Bordgeluid, spelKanaal, benIkSpeler1, vriendNaam }) {
     const gewond = vz.leven > 0 && vz.leven / vz.max < 0.25
     const imgZ = el('img', 'gmg-wild'); imgZ.src = G.plaatjeVan(soZ, gewond ? 'gewond' : 'voor'); imgZ.alt = ''
     const imgM = el('img', 'gmg-mijn'); imgM.src = G.plaatjeVan(soM, 'achter'); imgM.alt = ''
-    const ballonZ = el('div', 'gmg-ballon wild' + (soZ?.zweeft && !gewond ? ' zweeft' : '')), ballonM = el('div', 'gmg-ballon mijn' + (soM?.zweeft ? ' zweeft' : ''))
+    const ballonZ = el('div', 'gmg-ballon wild' + (G.zweeftIn(soZ, gewond ? 'gewond' : 'voor') ? ' zweeft' : '')), ballonM = el('div', 'gmg-ballon mijn' + (G.zweeftIn(soM, 'achter') ? ' zweeft' : ''))
     ballonZ.append(imgZ); ballonM.append(imgM)
+    if (!gewond) mediteer(imgZ, ballonZ, soZ)        // Yogi landt soms en spiekt (6 dec 2026)
     arena.append(ballonZ, ballonM)
     const tekst = el('div', 'gmg-tekst')
     const rij = el('div', 'gmg-aanvallen')

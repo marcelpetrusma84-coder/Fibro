@@ -22,3 +22,10 @@ entrypoint = "./functions/rss-ophalen/index.ts"
 enabled = true
 verify_jwt = false
 entrypoint = "./functions/fediverse/index.ts"
+
+# 3 dec 2026: de weer-widget (weerwidget.js), metingen van het KNMI. De functie controleert zelf of je ingelogd bent
+# (auth.getUser). Heeft het geheim KNMI_SLEUTEL nodig (gratis sleutel van developer.dataplatform.knmi.nl).
+[functions.weer-ophalen]
+enabled = true
+verify_jwt = false
+entrypoint = "./functions/weer-ophalen/index.ts"

@@ -25,19 +25,29 @@ export const WIDGET_LIJST = [
   { id: 'sharednotes', icoon: '📝', titel: 'SharedNotes', titelEn: 'SharedNotes', w: 4, h: 4, bestand: './sharednotes.js?v=5', teken: 'tekenSharedNotesWidget', persoonlijk: true,
     uitleg: ['Een genummerd lijstje voor jezelf of samen met vrienden. Zet regels omhoog of omlaag, vink af, streep door en kies Supermarkt, Scrumboard of Bouwmarkt. Alleen de gekozen deelnemers mogen je lijst lezen en bewerken.',
       'A numbered list for yourself or together with friends. Move items up or down, check them off, cross them out and choose Groceries, Scrum board or Hardware store. Only the participants you choose may read and edit your list.'] },
-  { id: 'scorebord', icoon: '\u{1F3C6}', titel: 'Scorebord', titelEn: 'Scoreboard', w: 4, h: 3, bestand: './scorebordwidget.js?v=52', teken: 'tekenScorebordWidget', persoonlijk: true,
+  { id: 'scorebord', icoon: '\u{1F3C6}', titel: 'Scorebord', titelEn: 'Scoreboard', w: 4, h: 3, bestand: './scorebordwidget.js?v=53', teken: 'tekenScorebordWidget', persoonlijk: true,
     uitleg: ['Al je spellen op een rij: jouw beste score naast die van je beste vriend. Wie staat er voor? Tik op een spel om meteen te spelen. Alleen je echte vrienden doen mee, en alleen jij ziet deze widget.',
       'All your games in a row: your best score next to your best friend\'s. Who is ahead? Tap a game to play right away. Only your real friends take part, and only you see this widget.'] },
   { id: 'casino', icoon: '\u{1F3B0}', titel: 'Casino', titelEn: 'Casino', w: 4, h: 3, bestand: './casinowidget.js?v=8', teken: 'tekenCasinoWidget', persoonlijk: true, alleenVolwassen: true,
     uitleg: ['Je casino-tokens op Home (18+): elke week krijg je er 500 bij en je kunt tot -100 staan. Zet ze in bij Black Jack, Poker, Video Poker, Hoger of lager en de Fruitautomaat, en kijk wie van je vrienden de rijkste is. Tokens zijn speelgeld: je kunt ze niet kopen of inwisselen.',
       'Your casino tokens on Home (18+): you get 500 more every week and you can go down to -100. Bet them at Black Jack, Poker, Video Poker, Higher or lower and the Fruit machine, and see which of your friends is the richest. Tokens are play money: you cannot buy or cash them in.'] },
-  { id: 'geomon', icoon: '\u{1F95A}', titel: 'Geomon', titelEn: 'Geomon', w: 4, h: 4, bestand: './geomonwidget.js?v=38', teken: 'tekenGeomonWidget', persoonlijk: true, ookBijGames: true,
+  { id: 'geomon', icoon: '\u{1F95A}', titel: 'Geomon', titelEn: 'Geomon', w: 4, h: 4, bestand: './geomonwidget.js?v=39', teken: 'tekenGeomonWidget', persoonlijk: true, ookBijGames: true,
     uitleg: ['Je eigen geomon woont op Home. Kies een ei en kijk wat eruit komt. In zijn verblijf rust hij; laat je hem vrij, dan voer je hem, borstel je hem en speel je met hem, net als een tamagotchi. Met de radar uit gebruikt de app je locatie niet. Geomon is gemaakt met behulp van OpenStreetMap (kaart © OpenStreetMap-bijdragers, ODbL).',
       'Your own geomon lives on Home. Pick an egg and see what hatches. In its home it rests; let it out and you feed it, brush it and play with it, just like a tamagotchi. With the radar off, the app does not use your location. Geomon is made with the help of OpenStreetMap (map © OpenStreetMap contributors, ODbL).'] },
   // 2 dec 2026 (Marcel): de Fruitautomaat als widget, meteen speelbaar op Home (fruitautomaatwidget.js, skin 'mini')
   { id: 'luckyspin', icoon: '\u{1F352}', titel: 'Lucky Spin', titelEn: 'Lucky Spin', w: 4, h: 4, bestand: './fruitautomaatwidget.js?v=4', teken: 'tekenFruitautomaatWidget', persoonlijk: true, ookBijGames: true,
     uitleg: ['Een kleine fruitautomaat op Home: tik op Draai of trek aan de hendel, en de rollen draaien meteen. Drie dezelfde wint, drie zevens 200×. Ben je 18+, dan speel je met je casino-tokens.',
       'A small fruit machine on Home: tap Spin or pull the lever, and the reels spin right away. Three of a kind wins, three sevens 200×. If you are 18+, you play with your casino tokens.'] },
+  // 8 dec 2026 (Marcel): drie oude widgets van Home weer beschikbaar (tijdwidgets.js). Persoonlijk: jouw klok, datum en batterij.
+  { id: 'klok', icoon: '\u{1F30D}', titel: 'Wereldklok', titelEn: 'World clock', w: 4, h: 2, bestand: './tijdwidgets.js?v=1', teken: 'tekenWereldklok', persoonlijk: true,
+    uitleg: ['Hoe laat is het in Tokio, New York of Kaapstad? Kies je eigen steden en zie in één keer hoe laat het daar is, en of het er al morgen is.',
+      'What time is it in Tokyo, New York or Cape Town? Choose your own cities and see at a glance what time it is there, and whether it is already tomorrow.'] },
+  { id: 'datum', icoon: '\u{1F4C5}', titel: 'Datum', titelEn: 'Date', w: 2, h: 1, bestand: './tijdwidgets.js?v=1', teken: 'tekenDatum', persoonlijk: true,
+    uitleg: ['De dag en datum van vandaag, groot en duidelijk op je Home. Na middernacht springt hij vanzelf naar de nieuwe dag.',
+      "Today's day and date, big and clear on your Home. After midnight it moves to the new day by itself."] },
+  { id: 'batterij', icoon: '\u{1F50B}', titel: 'Batterij', titelEn: 'Battery', w: 2, h: 1, bestand: './tijdwidgets.js?v=1', teken: 'tekenBatterij', persoonlijk: true,
+    uitleg: ['Hoe vol is je batterij? Groen, geel of rood in één oogopslag. Let op: een iPhone vertelt de batterij niet aan websites, daar zie je N/A.',
+      'How full is your battery? Green, yellow or red at a glance. Note: an iPhone does not tell websites its battery level, so there you will see N/A.'] },
 ]
 
 const ID =/^[a-z][a-z0-9_-]{1,30}$/

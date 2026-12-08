@@ -45,7 +45,7 @@ import { stapelProfiel, maakStapelFeedback } from './kaart-stapel-feedback.js?v=
 
 import { webcamRuimte } from './beurtspel-hulp.js?v=1'
 import { berekenLeesbareWaaier } from './kaartwaaier.js?v=1'
-import { zorgGilded } from './gilded-tafel.js?v=2'   // 1 dec 2026: de Gilded Age-tafel als achtergrond voor elk kaartspel
+import { zorgGilded } from './gilded-tafel.js?v=3'   // 1 dec 2026: de Gilded Age-tafel als achtergrond voor elk kaartspel
 import { STUDIO_KAARTSETS } from './studio-kaarten.js?v=3' // 25 nov 2026: eigen speelkaarten uit Stekky Studio (kaartmaker.js)
 
 const T = (s, v) => (window.T || ((x, w) => String(x).replace(/\{(\w+)\}/g, (m, k) => (w && k in w) ? w[k] : m)))(s, v)
@@ -139,12 +139,14 @@ const STIJL_SLEUTEL = 'fibro_kaartstijl'
 export const KAARTSTIJLEN = {
   stekky: { naam: 'Stekky' },
   perkament: { naam: 'Perkament', map: './kaarten/perkament/', v: 1 },
-  modern: { naam: 'Modern' }, // v9: voor alle kaartspellen (eerst alleen de Modern-scene in Koningsjacht)
-  vrolijk: { naam: 'Vrolijk' }, // v10: de standaard (zie VROLIJK)
 }
-// 25 nov 2026: de speelkaarten uit Stekky Studio. studio = 'plaatjes' (alleen azen, hofkaarten, achterkant en joker; 2 t/m 10
-// worden getekend in de kleuren van de set) of 'alles' (54 plaatjes, zoals Perkament)
+// 25 nov 2026: de speelkaarten uit Stekky Studio (o.a. Stekky Salon). Tussen "oldskool" (Perkament) en "comic" (Vrolijk).
 for (const s of STUDIO_KAARTSETS) KAARTSTIJLEN[s.id] = { naam: s.naam[0], map: './kaarten/' + s.id + '/', v: s.v, studio: s.soort, kleur: s.kleur, achtergrond: s.achtergrond, joker2: s.joker2 === true }
+if (KAARTSTIJLEN.salon) KAARTSTIJLEN.salon.naam = 'Oldskool (Salon)'
+Object.assign(KAARTSTIJLEN, {
+  vrolijk: { naam: 'Vrolijk' }, // v10: de standaard (zie VROLIJK)
+  modern: { naam: 'Modern' }, // v9: voor alle kaartspellen (eerst alleen de Modern-scene in Koningsjacht)
+})
 const STANDAARD_STIJL = 'vrolijk'
 // v9: de ondergrond van de tafel (behalve als een spel zelf een ondergrond kiest)
 const ONDERGROND_SLEUTEL = 'fibro_kaartondergrond'
@@ -478,6 +480,7 @@ export const kaartGeluid = {
   pop: () => toon(600, 0.12, { luid: 0.08, naar: 1200 }),
   win: () => [523, 659, 784, 1047, 1319].forEach((f, i) => toon(f, 0.3, { type: 'triangle', luid: 0.08, wacht: i * 0.1 })),
   verlies: () => [392, 330, 262].forEach((f, i) => toon(f, 0.35, { type: 'triangle', luid: 0.07, wacht: i * 0.16 })),
+  gelijk: () => [440, 440].forEach((f, i) => toon(f, 0.2, { type: 'sine', luid: 0.04, wacht: i * 0.2 })),
   roep: () => { toon(988, 0.12, { type: 'square', luid: 0.05 }); toon(1319, 0.2, { type: 'square', luid: 0.05, wacht: 0.1 }) },
 }
 export function tril(patroon = 12) { if (!kaartInstellingen().trillen) return; try { if (navigator.vibrate) navigator.vibrate(patroon) } catch (e) {} }
@@ -592,12 +595,14 @@ const STIJL = `
 .kt-stapel-delta[hidden]{display:none}
 .kt-teller-melding{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%)}
 .kt-afleg .kt-ak{position:absolute;inset:0;border-radius:calc(var(--pw)*.075);box-shadow:0 2px 6px #0008;transition:filter .3s}
+.kt-afleg.kt-open-waaier{flex:0 0 auto}
+.kt-afleg.kt-open-waaier .kt-ak{inset:auto;top:0;width:var(--pw);height:calc(var(--pw)*1.4)}
 .kt-afleg .kt-ak.kt-gloed{animation:ktGloed 1.1s ease-out}
 @keyframes ktGloed{0%{box-shadow:0 0 0 0 #fff0}25%{box-shadow:0 0 0 5px #fff,0 0 40px 10px #c084fc}100%{box-shadow:0 2px 6px #0008}}
 .kt-info{position:absolute;left:50%;bottom:2px;transform:translateX(-50%);display:flex;gap:8px;pointer-events:none;white-space:nowrap}
 .kt-status{flex:none;text-align:center;font-weight:700;font-size:15px;min-height:22px;padding:2px 10px;text-shadow:0 1px 3px #000}
 .kt-hand{flex:none;position:relative;width:100%}
-.kt-onder{flex:none;display:flex;align-items:center;justify-content:center;gap:8px;padding:4px 10px 6px;flex-wrap:wrap;min-height:50px}
+.kt-onder{flex:none;display:flex;align-items:center;justify-content:center;gap:8px;padding:4px 10px 10px;flex-wrap:wrap;min-height:50px;box-sizing:border-box}
 .kt-onder .kt-zetel{width:38px;height:38px;font-size:15px}
 .kt-knop{min-height:40px;padding:8px 13px;border-radius:12px;border:1px solid #ffffff33;background:#ffffff1c;color:#fff;font:inherit;font-weight:700;font-size:14px;cursor:pointer;touch-action:manipulation}
 .kt-knop.kt-nadruk{background:#8b3fd1;border-color:#c084fc;box-shadow:0 0 14px #8b3fd1aa}
@@ -689,7 +694,7 @@ export function maakKaartTafel(container, opties = {}) {
   }
   // v5: een spel met een vaste kaartstijl (o.stijl) tekent altijd die kaarten en achterkant, zonder knop 🎴
   let vast = KAARTSTIJLEN[o.stijl] ? o.stijl : null
-  const kaart = id => kaartSvg(id, vast || kaartStijl())
+  const kaart = id => o.kaartWeergave?.(id) || kaartSvg(id, vast || kaartStijl())
   const rug = () => vast ? achterkantSvg(vast) : achterkantSvg(o.achterkant)
   if (vast) laadVooruit(vast)
   container.innerHTML = ''
@@ -739,7 +744,7 @@ export function maakKaartTafel(container, opties = {}) {
   let tellerWaarde = null, tellerDoel = null, tellerFrame = 0
   let maat = { kw: 70, kh: 98, pw: 64 }
   let verborgen = new Set()                 // kaarten die nog onderweg zijn (animatie)
-  let anderVerborgen = 0, aflegVerborgen = 0
+  let anderVerborgen = 0, aflegVerborgen = 0, aflegStap = 0
   let gesleept = null                       // de kaart die je van de stapel veegt
   let loep = null                           // v7: de kaart onder je vinger (schuiven over de waaier)
   let laatsteTik = null                     // v7: voor de dubbeltik
@@ -793,7 +798,7 @@ export function maakKaartTafel(container, opties = {}) {
     maat = { kw, kh: Math.round(kw * 1.4), pw: Math.round(kw * 0.92) }
     el.style.setProperty('--kw', kw + 'px'); el.style.setProperty('--pw', maat.pw + 'px')
     handEl.style.height = Math.round(maat.kh * 1.42) + 'px'
-    el.style.paddingBottom = o.solo ? '6px' : '62px'   // ruimte voor de chatbalk van chat.html
+    el.style.paddingBottom = o.solo ? 'max(20px, env(safe-area-inset-bottom, 0px))' : '68px'   // ruimte onderin; op solo genoeg marge boven de tafelrand/donkergele lijn
     el.style.paddingTop = webcamRuimte() ? '0px' : '40px'   // zonder webcamrondjes: ruimte voor de titel en de sluitknop
   }
 
@@ -1165,6 +1170,17 @@ export function maakKaartTafel(container, opties = {}) {
   function toonStatusTip(t) { clearTimeout(tipTimer); statusEl.textContent = t; tipTimer = setTimeout(() => { statusEl.textContent = statusTekst }, 1400) }
 
   // ── Tekenen van alles behalve je hand ──
+  function openKaartPos(id, i) {
+    // Kleine, deterministische variatie per kaart: voelt als een menselijke hand,
+    // maar blijft stabiel (geen "springen" bij elke render).
+    let h = 17 + i * 97
+    for (const c of String(id || '')) h = (h * 33 + c.charCodeAt(0)) % 1009
+    const r = ((h % 11) - 5) * 0.55      // rotatie (graden), klein
+    const y = ((Math.floor(h / 11) % 9) - 4) * 0.75
+    const x = ((Math.floor(h / 99) % 7) - 3) * 0.9
+    return { x, y, r }
+  }
+
   function legRest() {
     const n = Math.max(0, stand.anderAantal - anderVerborgen)
     $('.kt-anderaantal').textContent = n === 1 ? T('1 kaart') : T('{n} kaarten', { n })
@@ -1229,11 +1245,28 @@ export function maakKaartTafel(container, opties = {}) {
     stapelEl.classList.toggle('kt-leeg', !stand.stapelAantal)
     stapelEl.classList.toggle('kt-wijs', inst.hulp && stand.mijnBeurt && !stand.speelbaar.size && stand.stapelAantal > 0)
     stapelEl.setAttribute('aria-label', T('Stapel: tik om een kaart te pakken'))
-    const zicht = stand.afleg.slice(0, Math.max(0, stand.afleg.length - aflegVerborgen)).slice(-4)
+    const zicht = stand.afleg.slice(0, Math.max(0, stand.afleg.length - aflegVerborgen)).slice(o.aflegWaaier ? -52 : -4)
+    if (o.aflegWaaier) {
+      const aantal = Math.max(1, stand.afleg.length)
+      const ruimte = Math.max(maat.pw, el.clientWidth - maat.pw - 76)
+      const pas = aantal > 1 ? (ruimte - maat.pw) / (aantal - 1) : 0
+      // Meer overlap (minder tussenruimte) zodat het voelt als naast-elkaar gelegd,
+      // maar nog altijd ruim genoeg dat hoek/waarde van elke kaart zichtbaar blijft.
+      aflegStap = aantal > 1 ? Math.max(0, Math.min(maat.pw * .48, pas)) : 0
+      if (aantal > 1 && pas > maat.pw * .32) aflegStap = Math.max(maat.pw * .32, aflegStap)
+      aflegEl.style.width = Math.ceil(maat.pw + aflegStap * (aantal - 1) + 10) + 'px'
+    }
     aflegEl.innerHTML = ''
     zicht.forEach((id, i) => {
       const d = document.createElement('div'); d.className = 'kt-ak'; d.dataset.id = id; d.innerHTML = kaart(id)
-      d.style.transform = 'rotate(' + draaiVan(id, stand.afleg.length - zicht.length + i) + 'deg)'
+      if (o.aflegWaaier) {
+        const pos = openKaartPos(id, i)
+        d.style.left = Math.round(i * aflegStap + pos.x) + 'px'
+        d.style.top = Math.round(pos.y) + 'px'
+        d.style.zIndex = i
+        d.style.transform = 'rotate(' + pos.r.toFixed(2) + 'deg)'
+      }
+      else d.style.transform = 'rotate(' + draaiVan(id, stand.afleg.length - zicht.length + i) + 'deg)'
       aflegEl.appendChild(d)
     })
     const top = zicht[zicht.length - 1]
@@ -1319,23 +1352,31 @@ export function maakKaartTafel(container, opties = {}) {
   }
 
   // De ander speelt kaarten: van zijn waaier, omdraaien, op de aflegstapel
-  async function anderSpeeltAnimatie(ids, { leesbaar = false, vanRects } = {}) {
+  async function anderSpeeltAnimatie(ids, { leesbaar = false, vanRects, voorKaart, naKaart } = {}) {
     laatsteZet = ids.slice()   // v7: tik op de aflegstapel = deze kaarten groot
     aflegVerborgen = ids.length; legRest()
     const van = anderRect(), doel = aflegRect()
-    const start = { left: van.left + van.width / 2 - doel.width * 0.4, top: van.top, width: doel.width * 0.8, height: doel.height * 0.8 }
+    const kaartDoel = (id, i) => {
+      if (!o.aflegWaaier) return doel
+      const pos = openKaartPos(id, i)
+      return { left: doel.left + i * aflegStap + pos.x, top: doel.top + pos.y, width: maat.pw, height: maat.pw * 1.4, draai: pos.r }
+    }
+    const start = { left: van.left + van.width / 2 - maat.pw * .4, top: van.top, width: maat.pw * .8, height: maat.pw * 1.12 }
     for (let i = 0; i < ids.length; i++) {
+      await voorKaart?.(i, ids[i])
       kaartGeluid.veeg()
-      await vlieg({ voor: kaart(ids[i]), achter: rug(), van: vanRects?.[i] || start, naar: doel, duur: leesbaar ? 680 : 480, omdraaien: true, boog: 30,
-        eindDraai: draaiVan(ids[i], stand.afleg.length - ids.length + i) })
+      const doelKaart = kaartDoel(ids[i], i)
+      await vlieg({ voor: kaart(ids[i]), achter: rug(), van: vanRects?.[i] || start, naar: doelKaart, duur: o.aflegWaaier ? 900 : leesbaar ? 680 : 480, omdraaien: true, boog: 30,
+        eindDraai: o.aflegWaaier ? (doelKaart.draai || 0) : draaiVan(ids[i], stand.afleg.length - ids.length + i) })
       aflegVerborgen--; legRest(); kaartGeluid.leg(0.5)
-      if (leesbaar) await wacht(320)
+      naKaart?.(i, ids[i])
+      if (leesbaar) await wacht(o.aflegWaaier ? 450 : 320)
     }
     aflegVerborgen = 0; legRest()
   }
 
   // Jij pakt kaarten. manier 'tik': springt op, draait om, boog naar je hand. 'veeg': vanaf je vinger, tollend.
-  async function pakAnimatie(ids, { manier = 'tik' } = {}) {
+  async function pakAnimatie(ids, { manier = 'tik', boog = null } = {}) {
     verborgen = new Set(ids); legHand()
     for (let i = 0; i < ids.length; i++) {
       const id = ids[i]
@@ -1350,7 +1391,7 @@ export function maakKaartTafel(container, opties = {}) {
       } else {
         const van = stapelRect()
         kaartGeluid.pak()
-        await vlieg({ voor: kaart(id), achter: rug(), van, naar, duur: ids.length > 2 ? 360 : 560, omdraaien: true, boog: ids.length > 2 ? 40 : 90, eindDraai: 0 })
+        await vlieg({ voor: kaart(id), achter: rug(), van, naar, duur: ids.length > 2 ? 360 : 560, omdraaien: true, boog: boog ?? (ids.length > 2 ? 40 : 90), eindDraai: 0 })
       }
       verborgen.delete(id); legHand(); haptiek(6)
     }
@@ -1516,8 +1557,10 @@ export function maakKaartTafel(container, opties = {}) {
   function knoppen(lijst) {
     knoppenEl.innerHTML = ''
     for (const k of lijst || []) {
-      const b = document.createElement('button'); b.type = 'button'; b.className = 'kt-knop' + (k.nadruk ? ' kt-nadruk' : '') + (k.schud ? ' kt-schud' : '')
+      const b = document.createElement('button'); b.type = 'button'
+      b.className = 'kt-knop' + (k.nadruk ? ' kt-nadruk' : '') + (k.schud ? ' kt-schud' : '') + (/^[a-z0-9 -]+$/.test(k.klasse || '') ? ' ' + k.klasse : '')
       b.textContent = k.tekst; b.disabled = Boolean(k.uit); if (k.naam) b.dataset.naam = k.naam
+      if (k.ingedrukt) { b.dataset.ingedrukt = '1'; b.setAttribute('aria-pressed', 'true') }
       b.onclick = () => { audio(); k.opKlik?.() }
       knoppenEl.appendChild(b)
     }
@@ -1538,7 +1581,7 @@ export function maakKaartTafel(container, opties = {}) {
     return new Promise(klaar => {
       const commando = el.classList.contains('kj-spaceship-interior')
       const d = document.createElement('div'); d.className = 'kt-keuze' + (commando ? ' kt-keuze-commando' : '') + (/^[a-z0-9-]+$/.test(opties.klasse || '') ? ' ' + opties.klasse : '')
-      d.innerHTML = '<div class="kt-keuzekaart">' + (commando ? '<div class="kt-command-tag">' + esc(T('Ruimteschip · commandodek')) + '</div>' : '')
+      d.innerHTML = '<div class="kt-keuzekaart">' + (commando ? '<div class="kt-command-tag">' + esc(T('Ruimteschip — commandodek')) + '</div>' : '')
         + '<div class="kt-keuze-vraag" style="font-weight:800;font-size:17px">' + esc(titel) + '</div><div class="kt-keuzerij"></div></div>'
       for (const k of keuzes) {
         const b = document.createElement('button'); b.type = 'button'; b.innerHTML = k.html; b.setAttribute('aria-label', k.label || '')
@@ -1551,20 +1594,42 @@ export function maakKaartTafel(container, opties = {}) {
     })
   }
 
-  function einde({ titel, sub, gewonnen, opnieuw, regels = [], tikOpnieuw = false }) {
+  function einde({ titel, sub, gewonnen, gelijk = false, opnieuw, regels = [], tikOpnieuw = false, geluid = true }) {
     // 26 nov 2026: scorebord (alleen tegen de computer, spel.html). Staat het eindscherm er al, dan is dit hetzelfde
     // potje nog een keer getekend: niet nog een keer tellen.
-    if (!el.querySelector('.kt-einde')) { try { window.fibroSoloUitslag?.(gewonnen ? 'winst' : 'verlies') } catch (e) {} }
+    const eersteKeer = !el.querySelector('.kt-einde')
+    if (eersteKeer) { try { window.fibroSoloUitslag?.(gelijk ? 'gelijk' : gewonnen ? 'winst' : 'verlies') } catch (e) {} }
     el.querySelector('.kt-einde')?.remove()
     beurtKlok(null)
-    if (gewonnen) { kaartGeluid.win(); haptiek([30, 50, 30, 50, 60]) } else kaartGeluid.verlies()
+    if (eersteKeer && geluid) {
+      if (gelijk) kaartGeluid.gelijk()
+      else if (gewonnen) { kaartGeluid.win(); haptiek([30, 50, 30, 50, 60]) }
+      else kaartGeluid.verlies()
+    }
     const d = document.createElement('div'); d.className = 'kt-einde'
     d.innerHTML = '<div class="kt-eindekaart"><div class="kt-eindetitel"></div><div class="kt-eindesub"></div><button type="button" class="kt-knop kt-nadruk kt-opnieuw"></button></div>'
     d.querySelector('.kt-eindetitel').textContent = titel
     const subregel = d.querySelector('.kt-eindesub')
     if (sub instanceof Node) subregel.append(sub)
     else subregel.textContent = sub || ''
-    const b = d.querySelector('.kt-opnieuw'); b.textContent = T('↻ Opnieuw spelen')
+    const b = d.querySelector('.kt-opnieuw'); b.textContent = T('🔄 Opnieuw spelen')
+    // Kleur van de opnieuw-knop: groen bij winst, rood bij verlies, blauw bij gelijkspel (2026-stijl).
+    const pal = gelijk
+      ? { bg: 'linear-gradient(180deg,#60a5fa 0%,#3b82f6 38%,#1d4ed8 100%)', border: '#93c5fd', edge: '#1e40af', glow: 'rgba(59,130,246,.45)' }
+      : gewonnen
+      ? { bg: 'linear-gradient(180deg,#4ade80 0%,#22c55e 38%,#15803d 100%)', border: '#86efac', edge: '#166534', glow: 'rgba(34,197,94,.45)' }
+      : { bg: 'linear-gradient(180deg,#f87171 0%,#ef4444 38%,#b91c1c 100%)', border: '#fca5a5', edge: '#7f1d1d', glow: 'rgba(239,68,68,.45)' }
+    b.style.background = pal.bg
+    b.style.border = '1px solid ' + pal.border
+    b.style.borderBottomWidth = '3px'
+    b.style.borderBottomColor = pal.edge
+    b.style.color = '#fff'
+    b.style.textShadow = '0 1px 2px rgba(0,0,0,.95), 0 2px 8px rgba(0,0,0,.75), 0 0 18px rgba(0,0,0,.55)'
+    b.style.boxShadow = '0 4px 0 ' + pal.edge + ', 0 10px 20px rgba(0,0,0,.35), 0 0 0 1px rgba(255,255,255,.08), inset 0 1px 0 rgba(255,255,255,.45), 0 6px 18px ' + pal.glow
+    b.style.borderRadius = '14px'
+    b.style.padding = '10px 18px'
+    b.style.fontWeight = '800'
+    b.style.letterSpacing = '.02em'
     if (regels.length) {
       d.classList.add('kt-einde-details')
       const lijst = document.createElement('ul'); lijst.className = 'kt-einderegels'
@@ -1617,7 +1682,7 @@ export function maakKaartTafel(container, opties = {}) {
 
   return {
     element: el, toon: toonStand, kaartRechthoek, selectie: () => selectie.slice(), wisSelectie() { selectie = []; legHand(); o.onSelectie([]) },
-    speelAnimatie, anderSpeeltAnimatie, pakAnimatie, anderPaktAnimatie, deelAnimatie, schudAnimatie,
+    speelAnimatie, anderSpeeltAnimatie, pakAnimatie, anderPaktAnimatie, deelAnimatie, schudAnimatie, verversKaarten: nieuweStijl,
     beurtKlok, effect, reactie, knoppen, anderKnop, info, kiesUit, einde, sluitEinde, zetKaartStijl: zetTafelKaartStijl, tegenstanders, vanZetel,
     laatsteZet(ids) { laatsteZet = Array.isArray(ids) ? ids.slice() : null }, instellingen: () => ({ ...inst }), openInstellingen: () => toonInstellingen(),
     status(t) { statusTekst = t; statusEl.textContent = t }, webcamRuimte, geluid: kaartGeluid, tril: haptiek,

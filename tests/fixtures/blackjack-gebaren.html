@@ -14,16 +14,16 @@
   </div>
   <script type="module">
     import * as regels from './eenentwintigen.js'
-    import { start } from './eenentwintigen-ui.js'
-    import { maakCasino } from './casino.js'
-    import { eenentwintigenBot, maakSoloKanaal } from './solo.js'
+    import { start } from './eenentwintigen-ui.js?v=37'
+    import { maakCasino } from './casino.js?v=8'
+    import { eenentwintigenBot, maakSoloKanaal } from './solo.js?v=376'
 
     const opties = new URLSearchParams(location.search)
     if (opties.has('solo')) {
       const id = 'aaaaaaaa-0000-4000-8000-000000000376'
       let gewonnen = 0, inzetvragen = 0
       window.inzetvragen = () => inzetvragen
-      window.fibroCasino = maakCasino({ spel: 'eenentwintigen', volwassen: () => true, storage: null, supabase: {
+      if (!opties.has('free')) window.fibroCasino = maakCasino({ spel: 'eenentwintigen', volwassen: () => true, storage: null, supabase: {
         auth: { getSession: async () => ({ data: { session: { user: { id } } } }) },
         async rpc(naam, opties) {
           if (naam === 'casino_overzicht') {
@@ -61,6 +61,10 @@
         send({ event, payload }) {
           if (event === 'zet') zetten.push(payload.staat.laatste)
           if (event === 'zet' || event === 'opnieuw') speelVriend(payload)
+          if (event === 'vraag-stand' && actief &&
+              (actief.spelId > payload.spelId || (actief.spelId === payload.spelId && actief.nr > payload.nr))) {
+            luisteraars.get('stand')({ payload: actief })
+          }
         },
       }
       start({ spelKanaal, benIkSpeler1: false, vriendNaam: 'Vriend' })
@@ -76,6 +80,19 @@
       luisteraars.get('opnieuw')({ payload: pakket })
       speelVriend(pakket)
       window.zetten = zetten
+      window.simuleerGemisteRonde = () => {
+        if (!actief?.staat.klaar) return false
+        // De vriend start opnieuw, maar het eerste broadcastbericht raakt kwijt.
+        actief = { staat: regels.nieuwSpel({ begint: 2 }), nr: 0, spelId: actief.spelId + 1 }
+        return true
+      }
+      if (opties.has('herstel')) {
+        const knop = document.createElement('button')
+        knop.textContent = 'Simuleer gemiste ronde'
+        knop.style.cssText = 'position:fixed;top:10px;right:10px;z-index:1000'
+        knop.onclick = () => window.simuleerGemisteRonde()
+        document.body.appendChild(knop)
+      }
     }
   </script>
 </body>

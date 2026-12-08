@@ -3473,4 +3473,13 @@ window.FIBRO_EN = {
   "Een nest met een geomon-ei!": "A nest with a geomon egg!",
   "{waar}. Broed het uit in je tas.": "{waar}. Hatch it in your bag.",
   "Stekky — Geomon-radar": "{app} — Geomon radar",
+  // Black Jack: telhulp, beurtstatus en stap-voor-stap delen (8 dec 2026; v203)
+  "Kids playing modus": "Kids playing mode",
+  "Grote cijfers en telpunten helpen bij optellen.": "Large numbers and counting dots help with addition.",
+  "Bank legt één kaart per klik neer": "Dealer places one card per click",
+  "Volgende kaart": "Next card",
+  "⚡ Jij bent aan de beurt": "⚡ Your turn",
+  "◐ Wachten op {naam}": "◐ Waiting for {naam}",
+  "◐ Wacht": "◐ Waiting",
+  "⚡ Aan de beurt": "⚡ Playing",
 }

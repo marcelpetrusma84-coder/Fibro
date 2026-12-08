@@ -93,7 +93,7 @@ async function laadDemos() {
   lijst.dataset.klaar = '1'
   try {
     const [demo, solo, titel, icoon] = await Promise.all([
-      import('./speldemo.js?v=1'), import('./solo.js?v=372'), import('./titelscherm.js?v=72'), import('./spelicoon.js?v=61')])
+      import('./speldemo.js?v=2'), import('./solo.js?v=373'), import('./titelscherm.js?v=73'), import('./spelicoon.js?v=62')])
     demoModule = demo
     const spellen = demo.demoSpellen(solo.SOLO_SPELLEN, { naamVan: titel.titelNaam, icoonVan: icoon.spelIcoonSrc })
     const tijd = demo.klokTekst(demo.DEMO_SECONDEN)
@@ -128,4 +128,72 @@ if (lijst) {
     const kijker = new IntersectionObserver(([e]) => { if (e.isIntersecting) { kijker.disconnect(); laadDemos() } }, { rootMargin: '600px 0px' })
     kijker.observe(lijst)
   } else laadDemos()
+}
+
+// ── Geomon: de echte radar (radar-demo.html, geomondemo.js) en wat je daar zou vinden ──────────────────────────────
+// De radar laadt pas als hij bijna in beeld is. "Bekijk de radar bij jou in de buurt" vraagt één keer je plek en geeft die
+// aan de radar in het adres (afgerond op ~1 m); hij wordt nergens bewaard. De radar meldt elk gekozen signaal
+// (postMessage 'radar-signaal'); het kaartje ernaast laat zien wat je daar zou vinden.
+const radar = document.getElementById('radarDemo')
+if (radar) {
+  const radarScherm = radar.parentElement
+  const schaal = () => radarScherm.style.setProperty('--schaal', String(radarScherm.clientWidth / 360))
+  schaal(); if ('ResizeObserver' in window) new ResizeObserver(schaal).observe(radarScherm)
+  const kijk = new IntersectionObserver(([e]) => { if (e.isIntersecting) { kijk.disconnect(); if (!radar.src) radar.src = radar.dataset.src } }, { rootMargin: '300px 0px' })
+  kijk.observe(radar)
+  const knop = document.getElementById('radarPlek'), noot = document.getElementById('radarNoot')
+  knop.addEventListener('click', () => {
+    if (!navigator.geolocation) { noot.textContent = T('Je toestel kan je plek niet delen. Je ziet het centrum van Utrecht.'); return }
+    knop.disabled = true
+    navigator.geolocation.getCurrentPosition(p => {
+      knop.disabled = false
+      const r = x => Math.round(x * 1e5) / 1e5
+      radar.src = radar.dataset.src + '#lat=' + r(p.coords.latitude) + '&lon=' + r(p.coords.longitude)
+      noot.textContent = T('De radar staat nu op jouw plek. Je plek blijft op je toestel en wordt niet bewaard.')
+    }, () => { knop.disabled = false; noot.textContent = T('Je plek is niet gedeeld. Je ziet het centrum van Utrecht.') },
+    { enableHighAccuracy: false, timeout: 15000, maximumAge: 600000 })
+  })
+  let geomonMod = null
+  const kaart = document.getElementById('radarVondst'), beeld = document.getElementById('vondstBeeld')
+  const titel = document.getElementById('vondstTitel'), tekst = document.getElementById('vondstTekst')
+  window.addEventListener('message', async e => {
+    if (e.origin !== location.origin || e.source !== radar.contentWindow) return
+    const d = e.data || {}
+    if (d.fibro !== 'radar-signaal') return
+    if (d.eigen === false && radar.src.includes('#lat=')) noot.textContent = T('Je plek ligt buiten de kaart (Geomon is er nu in Nederland, België en Luxemburg). Je ziet het centrum van Utrecht.')
+    try { geomonMod ||= await Promise.all([import('./geomon.js?v=16'), import('./geomonkist.js?v=12')]) } catch (x) { return }
+    const [G, K] = geomonMod
+    const waar = (Number.isFinite(d.afstand) ? d.afstand + ' m' : '') + (d.windstreek ? ' ' + T('richting') + ' ' + d.windstreek : '')
+    let b, t, x
+    if (d.soort === 'geomon') {
+      const s = G.soort(d.geomon) || G.SOORTEN[0], naam = taal === 'en' ? s.naamEn : s.naam
+      b = s.plaatje; t = T('Hier leeft misschien een {naam}', { naam }); x = T('Een geomon, {waar}. Loop erheen en vang hem!', { waar })
+    } else if (d.soort === 'kist') {
+      b = K.plaatje(K.kiesKist(d.gebied), false, true); t = T('Er glinstert een kist!'); x = T('{waar}. Open hem met slaan, gooien, schudden of trekken.', { waar })
+    } else if (d.soort === 'kruiden') {
+      b = './assets/geomon/kruiden.webp?v=1'; t = T('Geneeskrachtige kruiden'); x = T('{waar}. Goed voor de levensbalk van je geomon.', { waar })
+    } else if (d.soort === 'nest') {
+      b = './assets/geomon/marker-nest.webp?v=1'; t = T('Een nest met een geomon-ei!'); x = T('{waar}. Broed het uit in je tas.', { waar })
+    } else return
+    kaart.classList.add('wissel')
+    setTimeout(() => { beeld.src = b; titel.textContent = t; tekst.textContent = x; kaart.classList.remove('wissel') }, stil ? 0 : 250)
+  })
+}
+
+// ── Samen: de kop en de balk van de chat (stil), en de video van samen spelen ──────────────────────────────────────
+for (const img of document.querySelectorAll('.l-chatscherm > img[data-src]')) { img.src = img.dataset.src.replace('{taal}', taal); img.removeAttribute('data-src') }
+const video = document.getElementById('samenVideo')
+if (video) {
+  video.poster = video.dataset.poster.replace('{taal}', taal)
+  if (stil) video.controls = true            // minder beweging: niet vanzelf spelen, wel met een knop
+  const kijk = new IntersectionObserver(([e]) => {
+    if (e.isIntersecting) {
+      if (!video.currentSrc && video.querySelector('source[data-src]')) {   // WebM (VP9) eerst, anders MP4 (H.264)
+        for (const bron of video.querySelectorAll('source[data-src]')) { bron.src = bron.dataset.src.replace('{taal}', taal); bron.removeAttribute('data-src') }
+        video.load()
+      }
+      if (!stil) video.play().catch(e => { if (e && e.name === 'NotAllowedError') video.controls = true })   // geen vanzelf spelen toegestaan: dan met knoppen
+    } else if (!video.paused) video.pause()
+  }, { threshold: 0.3 })
+  kijk.observe(video)
 }

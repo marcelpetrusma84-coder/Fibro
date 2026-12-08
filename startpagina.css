@@ -139,3 +139,38 @@ html { background:#1a0a2e linear-gradient(180deg,#8b3fd1 0,#6a2bab 520px,#46198a
 .l-voet { border-top:1px solid rgba(255,255,255,.12); margin-top:24px; padding:24px 0 calc(28px + env(safe-area-inset-bottom,0px)); font-size:13px; color:rgba(255,255,255,.75); }
 .l-voet .l-binnen { display:flex; flex-wrap:wrap; justify-content:center; gap:6px 16px; text-align:center; }
 .l-voet a { text-decoration:none; } .l-voet a:hover { text-decoration:underline; }
+
+/* ── Geomon: de echte radar in een telefoontje (radar-demo.html) en wat je daar zou vinden ─────────────────────── */
+.l-twee { display:grid; gap:28px; align-items:center; }
+@media (min-width: 920px) { .l-twee { grid-template-columns:minmax(0,1fr) minmax(0,1fr); gap:56px; } }
+.l-geomontekst > p:not(.l-bovenkop):not(.l-noot) { margin-top:10px; font-size:16px; line-height:1.55; color:rgba(255,255,255,.88); max-width:560px; }
+.l-geomontekst h2 { font-family:'DM Serif Display',serif; font-weight:400; font-size:clamp(28px,6vw,40px); line-height:1.1; }
+.l-geomontekst .l-punten { margin-top:18px; }
+.l-plekknop { margin-top:18px; min-height:48px; padding:12px 18px; border:0; border-radius:12px; background:#fff; color:#6a2bab; font:700 15px 'DM Sans',system-ui,sans-serif; cursor:pointer; }
+.l-plekknop:hover { background:#f3e8ff; } .l-plekknop:disabled { opacity:.7; cursor:wait; }
+.l-noot.l-noot-links { text-align:left; max-width:520px; }
+.l-radarplek { position:relative; display:flex; justify-content:center; padding-bottom:70px; }
+.l-radartelefoon { width:min(78vw,300px); }
+.l-radarscherm { overflow:hidden; aspect-ratio:360/740; }
+.l-radarscherm { position:relative; }
+/* de radar is gemaakt voor een telefoon van 360 px breed: zo groot tekenen en dan verkleinen (startpagina.js zet --schaal) */
+.l-radarscherm iframe { position:absolute; left:0; top:0; width:360px; height:740px; border:0; background:#1a0a2e; transform-origin:0 0; transform:scale(var(--schaal,.8)); }
+.l-vondst { position:absolute; bottom:0; left:50%; transform:translateX(-50%); width:min(92vw,340px); display:flex; gap:12px; align-items:center;
+  padding:10px 14px 10px 10px; border-radius:18px; background:#fff; color:#2a1240; box-shadow:0 18px 40px rgba(0,0,0,.4); transition:opacity .3s; }
+.l-vondst.wissel { opacity:.15; }
+.l-vondst img { width:64px; height:64px; object-fit:contain; flex-shrink:0; filter:drop-shadow(0 4px 6px rgba(0,0,0,.25)); }
+.l-vondst b { display:block; font-size:15px; } .l-vondst span { display:block; font-size:13px; line-height:1.4; color:#5b4a6b; }
+
+/* ── Samen: de chat (scrolt, met de kop en de balk stil) en de video van samen spelen ─────────────────────────── */
+.l-samen-rij { display:flex; flex-wrap:wrap; gap:28px 48px; justify-content:center; align-items:flex-start; }
+.l-chattelefoon { width:min(74vw,280px); flex:0 0 auto; }
+.l-chatscherm { position:relative; border-radius:29px; overflow:hidden; aspect-ratio:390/780; background:#1a0a2e; }
+.l-chatscherm .l-scherm { position:absolute; inset:0; border-radius:0; aspect-ratio:auto; }
+.l-chatscherm .l-scherm img { padding-top:calc(24px + 21.5%); padding-bottom:calc(54.4% + 4px); }   /* ruimte voor de kop en de balk (168 en 424 van 780) */
+.l-chatkop, .l-chatbalk { position:absolute; left:0; width:100%; height:auto; pointer-events:none; z-index:2; }
+.l-chatkop { top:22px; } .l-chatscherm::before { content:''; position:absolute; inset:0 0 auto; height:24px; background:#1a0a2e; z-index:2; }
+.l-chatbalk { bottom:0; }
+.l-video { margin:0; flex:1 1 360px; max-width:560px; }
+.l-video video { display:block; width:100%; height:auto; border-radius:22px; background:#2a0f52; box-shadow:0 24px 50px rgba(10,2,22,.45); }
+.l-video figcaption, .l-chattelefoon figcaption { margin-top:14px; text-align:center; font-size:14px; line-height:1.4; color:rgba(255,255,255,.9); }
+.l-video figcaption b, .l-chattelefoon figcaption b { display:block; font-size:16px; color:#fff; }

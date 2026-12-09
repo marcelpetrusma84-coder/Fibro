@@ -70,7 +70,7 @@ import { speelOvergang } from './overgang.js?v=1'
 import { maakPlaatje, vlak } from './plaatjevlakken.js?v=1'
 import { maakTeller, startRadar } from './geomonradar.js?v=1'
 import * as SG from './geomonsignalen.js?v=3'
-import { openRadarScherm } from './geomonradarscherm.js?v=14'
+import { openRadarScherm } from './geomonradarscherm.js?v=15'
 import { wildeAutomaat, WILD_BINNEN, BINNEN } from './geomonwinkels.js?v=6'
 import { mediteer } from './geomonmediteer.js?v=1'
 

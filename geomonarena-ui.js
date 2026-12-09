@@ -34,7 +34,7 @@ const wacht = ms => new Promise(r => setTimeout(r, ms))
 export const ARENA_PLAATJE = new URL('./assets/geomon/arena.webp?v=1', import.meta.url).href
 export const ARENA_DEUNTJE = 'geomonarena'
 let muziekMod = null
-const laadMuziek = () => (muziekMod ||= import('./titelmuziek.js?v=12').then(m => {
+const laadMuziek = () => (muziekMod ||= import('./titelmuziek.js?v=13').then(m => {
   // het muziekbestand in een lus; de noten van het wilde-geomon-deuntje zijn de reserve zonder internet
   m.DEUNTJES[ARENA_DEUNTJE] ||= { bestand: './assets/geomon/arena-gevecht.mp3?v=1', bpm: 152, stemmen: m.DEUNTJES.geomon?.stemmen || [] }
   return m

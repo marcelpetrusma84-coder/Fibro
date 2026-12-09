@@ -39,7 +39,7 @@
 
 import { afstandTot, richtingTot, windstreek, warmte, hint, MAX, ZWAK_MAX } from './geomonsignalen.js?v=3'
 import { maakSfeer, haalWeer, WEER_BRON } from './geomonsfeer.js?v=2'
-import { DEUNTJES, loopje, speelTitelMuziek, stopTitelMuziek, speeltNu, muziekAan, zetMuziek } from './titelmuziek.js?v=12'
+import { DEUNTJES, loopje, speelTitelMuziek, stopTitelMuziek, speeltNu, muziekAan, zetMuziek } from './titelmuziek.js?v=13'
 
 // ---- muziek (v13) ----
 // Het deuntje 'geomonradar' voor titelmuziek.js: het muziekbestand in een lus; de noten zijn de reserve zonder internet.

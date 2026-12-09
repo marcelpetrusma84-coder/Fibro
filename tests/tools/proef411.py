@@ -13,7 +13,7 @@ from playwright.sync_api import sync_playwright
 A = 'aaaaaaaa-0000-4000-8000-000000000411'
 TOKEN = 'sb-qmgatbphiplrfxrljtbe-auth-token'
 STAND = {'versie': 1, 'geomon': [{'id': 'kA', 'soort': 'kikker', 'level': 5, 'leven': 70}], 'actief': 'kA', 'munten': 10, 'tas': {}}
-NU = "async () => (await import('./titelmuziek.js?v=12')).speeltNu()"
+NU = "async () => (await import('./titelmuziek.js?v=13')).speeltNu()"
 KLAAR = "() => !!document.querySelector('.gar [data-knop=opnieuw]') && (document.querySelector('.gar .gmg-tekst')?.textContent || '').includes('wint!')"
 START = """async () => { await import('./taal.js').catch(() => {})
     const { maakSoloKanaal } = await import('./solo.js'); const { bot } = await import('./geomonarena.js')
@@ -59,16 +59,16 @@ with sync_playwright() as p:
     check(begin_gevecht(q), 'B: het gevecht begint')
     veld = q.evaluate("() => { const v = document.querySelector('.gar .gmg-arena'); return [v.dataset.gebied, getComputedStyle(v).backgroundImage] }")
     check(veld[0] == 'arena' and 'arena.webp' in veld[1], 'B: het gevechtsveld toont de arena (%s)' % veld[0])
-    check(wacht(q, "async () => (await import('./titelmuziek.js?v=12')).speeltNu() === 'geomonarena'", 4000), 'B: de gevechtsmuziek speelt (%s)' % q.evaluate(NU))
+    check(wacht(q, "async () => (await import('./titelmuziek.js?v=13')).speeltNu() === 'geomonarena'", 4000), 'B: de gevechtsmuziek speelt (%s)' % q.evaluate(NU))
     q.wait_for_timeout(800)
     check(any('arena-gevecht.mp3' in u for u in geladen), 'B: het muziekbestand wordt geladen (%s)' % geladen)
 
     # ── C ──
     check(tot_einde(q), 'C: het gevecht is klaar')
-    check(wacht(q, "async () => (await import('./titelmuziek.js?v=12')).speeltNu() === null", 4000), 'C: na het gevecht stopt de muziek')
+    check(wacht(q, "async () => (await import('./titelmuziek.js?v=13')).speeltNu() === null", 4000), 'C: na het gevecht stopt de muziek')
 
     # ── D ──
-    q.evaluate("async () => (await import('./titelmuziek.js?v=12')).zetMuziek(false)")
+    q.evaluate("async () => (await import('./titelmuziek.js?v=13')).zetMuziek(false)")
     q.click('.gar [data-knop=opnieuw]')
     wacht(q, "() => !!document.querySelector('.gar [data-knop=vecht]')", 5000)
     check(begin_gevecht(q), 'D: een nieuw gevecht begint')

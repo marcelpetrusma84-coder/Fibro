@@ -659,7 +659,7 @@ export function tekenGeomonWidget(c, { uid = '', T = globalThis.T || vul, storag
 
   // ---- muziek en overgang (2 dec 2026) ----
   let muziekMod = null
-  const laadMuziek = () => (muziekMod ||= import('./titelmuziek.js?v=12').catch(() => null))
+  const laadMuziek = () => (muziekMod ||= import('./titelmuziek.js?v=13').catch(() => null))
   const muziek = aan => { laadMuziek().then(m => { try { if (aan) m?.speelTitelMuziek('geomon'); else if (m?.speeltNu() === 'geomon') m.stopTitelMuziek(0.6) } catch (e) {} }) }
   // De knipper-overgang is een bouwsteen (overgang.js); gmw-flits blijft als klasse voor de tests
   const overgang = (klaar, kort = false) => speelOvergang(klaar, { kort, klasse: 'gmw-flits' })

@@ -58,6 +58,7 @@ def open_home(ctx, wie):
 def gps(pg, lat, lon, t):
     pg.evaluate('a => __gps(...a)', [lat, lon, 8, t])
     if pg.evaluate("() => !!document.querySelector('.gmo [data-knop=laat]')"): pg.click('.gmo [data-knop=laat]')
+    if pg.evaluate("() => !!document.querySelector('.gmo[data-scherm=koffer]')"): pg.click('.gmo[data-scherm=koffer] [data-knop=ok]')   # 9 dec 2026: een zorgkoffer in de stad
 
 
 TEGELS = lambda g: [x for x in g if x != 'index.json']

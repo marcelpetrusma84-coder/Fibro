@@ -3486,4 +3486,10 @@ window.FIBRO_EN = {
   "Kopen": "Buy",
   "Zorgkoffer": "Care kit",
   "Er ligt iets roods bij een gebouw...": "Something red lies next to a building...",
+  "Er gebeurt iets...": "Something is happening...",
+  "Wat? {naam} verandert!": "What? {naam} is changing!",
+  "{oud} is geëvolueerd!": "{oud} has evolved!",
+  "{oud} is nu een {nieuw}!": "{oud} is now a {nieuw}!",
+  "Geweldig!": "Awesome!",
+  "Evolueert op level {n}": "Evolves at level {n}",
 }

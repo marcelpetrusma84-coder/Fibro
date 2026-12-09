@@ -28,6 +28,9 @@ VAKKEN = {'achter': (21, 103, 420, 564), 'voor': (443, 103, 843, 564), 'verdedig
 HARIG = {'beer'}
 # 6 dec 2026: een geomon met witte kleren (Yogi): de achtergrond van buitenaf inkleuren (snijVullen)
 VULLEN = {'yogi'}
+# 9 dec 2026: de schildpad en zijn evoluties staan op een grijze of beige achtergrond met een verloop (geen wit): de
+# achtergrond van buitenaf wegvullen met een meelopende kleur (snijKleur)
+KLEUR = {'schildpad', 'schildvuist', 'schildridder'}
 
 
 def zoekVakken(src):
@@ -159,6 +162,54 @@ def snij(src, boxes, map_, ontwit=False):
         Image.fromarray(rgba).save(os.path.join(map_, f'{naam}.png'))
 
 
+def snijKleur(src, boxes, map_, stap=3):
+    """9 dec 2026 (de schildpad): de achtergrond is niet wit maar grijs/beige met een verloop. Vanaf de rand vullen met
+    een meelopende kleur (elke buurpixel mag 'stap' verschillen): dat volgt het verloop en stopt bij de lijn van de geomon.
+    Ingesloten stukken achtergrond (tussen arm en lijf) zijn stukken met de kleur van de achtergrond. De schaduw op de
+    grond (grijzer en donkerder) gaat ook weg."""
+    for naam, b in boxes.items():
+        c = src[b[1] + 4:b[3] - 4, b[0] + 4:b[2] - 4].copy()
+        h, w = c.shape[:2]
+        zacht = cv2.GaussianBlur(c, (3, 3), 0)
+        m = np.zeros((h + 2, w + 2), np.uint8)
+        zaden = [(x, 0) for x in range(0, w, 8)] + [(x, h - 1) for x in range(0, w, 8)] + [(0, y) for y in range(0, h, 8)] + [(w - 1, y) for y in range(0, h, 8)]
+        for x, y in zaden:
+            if not m[y + 1, x + 1]:
+                cv2.floodFill(zacht, m, (x, y), (0, 0, 0), (stap,) * 3, (stap,) * 3, 4 | cv2.FLOODFILL_MASK_ONLY | (255 << 8))
+        bg = m[1:-1, 1:-1] > 0
+        kleur = np.median(c[bg], axis=0) if bg.any() else np.array([235, 235, 235])
+        ver = np.abs(c.astype(int) - kleur).max(2)
+        mn = c.min(2).astype(int); mx = c.max(2).astype(int)
+        # de schaduw op de grond: onderaan, grijs (weinig kleur), aan de achtergrond vast
+        yy = np.arange(h)[:, None] * np.ones((1, w))
+        schaduw = (yy > 0.72 * h) & ((mx - mn) < 26) & (mn > 95)
+        lab, _ = nd.label(schaduw | bg)
+        bg |= np.isin(lab, list(set(np.unique(lab[bg])) - {0})) & schaduw
+        fg = ~bg
+        fg = nd.binary_opening(fg, iterations=1)
+        # ingesloten achtergrond: een flink stuk met (bijna) de kleur van de achtergrond
+        gat = fg & (ver < 12) & ((mx - mn) < 20)
+        labg, ng = nd.label(gat)
+        if ng:
+            grootte = nd.sum(gat, labg, range(1, ng + 1))
+            fg &= ~nd.binary_dilation(np.isin(labg, [i + 1 for i, g in enumerate(grootte) if g >= 150]), iterations=1)
+        # onderin (tussen de pootjes, onder het schild): ook kleine lichte grijze stukjes zijn achtergrond in de schaduw
+        onder = fg & (yy > 0.68 * h) & (mn > 150) & ((mx - mn) < 18)
+        labo, no = nd.label(onder)
+        if no:
+            grootte = nd.sum(onder, labo, range(1, no + 1))
+            fg &= ~nd.binary_dilation(np.isin(labo, [i + 1 for i, g in enumerate(grootte) if g >= 8]), iterations=1)
+        lab3, n3 = nd.label(fg)
+        if n3 > 1:
+            grootte = nd.sum(fg, lab3, range(1, n3 + 1)); fg = lab3 == (int(np.argmax(grootte)) + 1)
+        a = (fg * 255).astype(np.uint8)
+        a = cv2.GaussianBlur(cv2.erode(a, np.ones((2, 2), np.uint8)), (3, 3), 0)
+        rgb = cv2.cvtColor(c, cv2.COLOR_BGR2RGB).astype(np.float32)
+        rgb, a = haalWitWeg(rgb, a, band=4, T=(190.0, 190.0), onderHetHoofd=False)
+        rgba = np.dstack([np.clip(rgb, 0, 255).astype(np.uint8), a])
+        Image.fromarray(rgba).save(os.path.join(map_, f'{naam}.png'))
+
+
 def snijVullen(src, boxes, map_):
     """6 dec 2026 (Yogi, met een witte broek): de achtergrond van buitenaf inkleuren (floodFill vanaf de rand, kleine
     stapjes), zodat wit dat bij de geomon hoort (een witte broek) blijft staan. Werkt met elke effen achtergrond (wit of
@@ -254,6 +305,7 @@ def maak(plaatje, id_, uit, werk='/tmp/geomon_houdingen'):
     os.makedirs(werk, exist_ok=True)
     src = cv2.imread(plaatje)
     if id_ in VULLEN: snijVullen(src, zoekVakken(src) or VAKKEN, werk)
+    elif id_ in KLEUR: snijKleur(src, zoekVakken(src) or VAKKEN, werk)
     else: snij(src, zoekVakken(src) or VAKKEN, werk, ontwit=id_ in HARIG)
     S, P = 360, 30
     vl = VLEUGELS.get(id_)

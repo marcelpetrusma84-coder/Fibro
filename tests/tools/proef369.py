@@ -1,5 +1,5 @@
 # proef369 (1 dec 2026, Marcel): de widget 🥚 Geomon op Home (geomonwidget.js, geomon.js).
-#  A. nog geen geomon: drie eieren; tik op het groene ei -> de kikker komt eruit, in zijn verblijf (tralies, geen knoppen)
+#  A. nog geen geomon: vier eieren (9 dec 2026: + de schildpad; en ze zien eruit als eieren); tik op het groene ei -> de kikker komt eruit, in zijn verblijf (tralies, geen knoppen)
 #  B. 🌿 Vrij: tamagotchi-modus met Voeren, Borstelen en Spelen; Voeren vult de buik tot 100%; de tralies zijn weg
 #  C. 📡 Radar aan, en na opnieuw openen staat alles er nog (vrij, radar aan)
 #  D. 20 uur niet gekeken terwijl hij vrij was: hij heeft honger (rode meter, 🍽️, trager)
@@ -44,8 +44,11 @@ with sync_playwright() as p:
 
     # ── A ── eieren en uitbroeden
     pg = open_home(ctx, 'A')
-    check(wacht(pg, "() => document.querySelectorAll('.gmw-ei').length === 3", 15000), 'A: de widget Geomon staat op Home met drie eieren')
+    check(wacht(pg, "() => document.querySelectorAll('.gmw-ei').length === 4", 15000), 'A: de widget Geomon staat op Home met vier eieren (9 dec 2026: + de schildpad)')
     check('Kies je eerste geomon' in pg.evaluate("() => document.querySelector('.gmw-kies')?.innerText || ''"), 'A: met de uitleg "Kies je eerste geomon"')
+    # 9 dec 2026: de eieren zien eruit als eieren (een stijl van het automatenlijstje maakte er grijze blokken van)
+    vorm = pg.evaluate("() => [...document.querySelectorAll('.gmw-ei')].map(e => { const c = getComputedStyle(e); return [parseFloat(c.width), c.backgroundImage !== 'none', c.borderRadius.includes('%')] })")
+    check(all(w < 70 and bg and rond for w, bg, rond in vorm), 'A: vier echte eieren (smal, gevlekt, rond: %s)' % vorm)
     pg.click('.gmw-ei[data-soort=kikker]')
     check(wacht(pg, "() => !!document.querySelector('.gmw-mon') && document.querySelector('.gmw-mon').complete && document.querySelector('.gmw-mon').naturalWidth > 0", 6000),
           'A: na het ei staat de kikker er (plaatje geladen)')

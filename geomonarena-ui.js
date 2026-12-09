@@ -17,9 +17,9 @@
 // gemaakt door tests/gen/geomon_arenamuziek.py; zonder internet de noten van het deuntje 'geomon'). Stopt na het gevecht
 // en als je het spel verlaat. Muziek uit via de titelmuziek-knop = stil.
 import { webcamRuimte, opWebcamWissel, meldGeslagen } from './beurtspel-hulp.js?v=1'
-import * as G from './geomon.js?v=18'
-import * as V from './geomongevecht.js?v=11'
-import { geomonStijl } from './geomonwidget.js?v=44'
+import * as G from './geomon.js?v=19'
+import * as V from './geomongevecht.js?v=12'
+import { geomonStijl } from './geomonwidget.js?v=45'
 import { maakLevensbalk } from './levensbalk.js?v=3'
 import { mediteer } from './geomonmediteer.js?v=1'
 
@@ -370,6 +370,7 @@ export function start({ Bordgeluid, spelKanaal, benIkSpeler1, vriendNaam }) {
     return true
   }
 
+  let evolutieTekst = ''
   function beloning(ikWon) {
     const s = staat, sleutel = s.spelId + ':' + s.ronde
     const mijnMon = s.mon[ik]
@@ -377,16 +378,17 @@ export function start({ Bordgeluid, spelKanaal, benIkSpeler1, vriendNaam }) {
     const xp = ikWon ? 10 + 5 * tegen : 5
     const munten = ikWon ? (solo ? 1 : 3) : 0
     if (!beloond.has(sleutel)) {
-      beloond.add(sleutel)
+      beloond.add(sleutel); evolutieTekst = ''
       if (st.geomon.some(g => g.id === mijnMon.id)) {
         const r = G.beloon(G.laad(opslag, uid), mijnMon.id, { xp, munten }); st = r.st; bewaar()
         if (r.omhoog) setTimeout(() => klank('speciaal'), 600)
+        if (r.evolutie) evolutieTekst = ' · ✨ ' + T('{oud} is nu een {nieuw}!', { oud: mijnMon.naam || soortNaam(r.evolutie.van), nieuw: soortNaam(r.evolutie.naar) })   // 9 dec 2026
       }
       klank(ikWon ? 'win' : 'straf')
       if (!ikWon) meldGeslagen('ik', 1, { geluid: false })
       if (solo) { try { window.fibroSoloUitslag?.(ikWon ? 'winst' : 'verlies') } catch (e) {} }
     }
-    return T('+{n} ervaring', { n: xp }) + (munten ? '  ·  ' + T('+{n} munten', { n: munten }) : '')
+    return T('+{n} ervaring', { n: xp }) + (munten ? '  ·  ' + T('+{n} munten', { n: munten }) : '') + evolutieTekst
   }
 
   function opnieuw() { const id = Math.max(Date.now(), staat.spelId + 1); nieuwSpel(id); stuur('opnieuw', { spelId: id }) }

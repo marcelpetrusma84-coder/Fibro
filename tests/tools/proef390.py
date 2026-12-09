@@ -165,7 +165,7 @@ with sync_playwright() as p:
     pg.click('.gmw-munt')
     wacht(pg, "() => !!document.querySelector('.gmt-item[data-item=ei]')", 3000)
     check(not pg.evaluate("() => document.querySelector('.gmt-item[data-item=ei]').disabled"), 'E: het ei kun je aantikken (ook als je geomon in zijn verblijf is)')
-    pg.evaluate('() => { Math.random = () => 0.99 }')
+    pg.evaluate('() => { Math.random = () => 0.6 }')      # 9 dec 2026: vier soorten in een ei (+ de schildpad); 0,6 = de beer
     pg.click('.gmt-item[data-item=ei]')
     check(wacht(pg, "() => document.querySelector('.gmo').dataset.uitgebroed === 'beer'", 3000), 'E: er komt een beer uit')
     st = pg.evaluate(ST)

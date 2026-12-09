@@ -287,7 +287,7 @@ export function start({ Bordgeluid, spelKanaal, benIkSpeler1, vriendNaam }) {
       return { b, lb }
     }
     const bz = balk(zijnKant, s.mon[ander]), bm = balk(mijnKant, s.mon[ik])
-    const arena = el('div', 'gmo-veld gmg-arena'); arena.dataset.gebied = 'arena'
+    const arena = el('div', 'gmo-veld gmg-arena gmv-diepte'); arena.dataset.gebied = 'arena'   // v7: diepte (geomonveld.js)
     // 4 dec 2026: jouw geomon van achteren, die van je vriend van voren (bijna op: gewond); een kip zweeft als een ballonnetje
     const soZ = G.soort(s.mon[ander].soort), soM = G.soort(s.mon[ik].soort), vz = gv[zijnKant]
     const gewond = vz.leven > 0 && vz.leven / vz.max < 0.25

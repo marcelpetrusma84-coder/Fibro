@@ -1,4 +1,7 @@
 // geomonwidget.js (v13, 4 dec 2026, Marcel) - de widget 🥚 Geomon op Home: je geomon woont hier.
+// v45 (10 dec 2026, Marcel): het gevechtsveld (geomonveld.js): Marcels achtergrond per omgeving en weer (ook bij de
+// ontmoeting en het kerkhof), diepte (gmv-diepte: de tegenstander achteraan en kleiner, jij groot vooraan, schaduwen op de
+// grond; de kist links achteraan) en liggend spelen (het veld links, de knoppen rechts).
 // v44 (9 dec 2026, Marcel): evolueren (speelEvoluties): haalt je geomon in een gevecht het level van zijn evolutie, dan zie
 // je hem na Klaar veranderen (de schildpad: Schildvuist op level 16, Schildridder op 32). Een wilde op een hoog level is al
 // de sterkere vorm (G.vormOpLevel).
@@ -76,6 +79,7 @@ import * as SG from './geomonsignalen.js?v=3'
 import { openRadarScherm } from './geomonradarscherm.js?v=15'
 import { wildeAutomaat, WILD_BINNEN, BINNEN } from './geomonwinkels.js?v=6'
 import { mediteer } from './geomonmediteer.js?v=1'
+import { kleedAan, VELD_CSS } from './geomonveld.js?v=1'
 
 const vul = (s, w) => String(s).replace(/\{(\w+)\}/g, (m, k) => (w && k in w ? w[k] : m))
 const STEM_ICOON = { blij: '\u{1F60A}', honger: '\u{1F37D}️', vies: '\u{1FAE7}', verdrietig: '\u{1F4A7}', gewoon: '' }
@@ -267,6 +271,41 @@ function zetStijl() {
 .gmg-doelpijl[data-op=kist]{right:4%;bottom:40%}
 @keyframes gmg-wip{50%{transform:translateY(-6px)}}
 .gmg-zweef.kist{right:12%;bottom:30%}
+/* 10 dec 2026 (Marcel): het gevechtsveld met diepte (geomonveld.js). De horizon ligt op 40% van boven. De tegenstander
+   staat achteraan op de grond (kleiner), jij vooraan (groot, van achteren); elk met een schaduw op de grond. */
+.gmg-arena.gmv-diepte .gmg-ballon.wild{z-index:1}
+.gmg-arena.gmv-diepte .gmg-ballon.mijn{z-index:3}
+.gmg-arena.gmv-diepte .gmg-ballon.mijn img{pointer-events:none}
+.gmg-arena.gmv-diepte .gmg-ballon::before{content:"";position:absolute;width:22%;height:5%;left:70%;bottom:35.5%;translate:-50% 0;border-radius:50%;
+  background:radial-gradient(closest-side,#000a,#0000);pointer-events:none}
+.gmg-arena.gmv-diepte .gmg-ballon.mijn::before{left:30%;bottom:-1%;width:40%;height:8%}
+.gmg-arena.gmv-diepte .gmg-ballon.wild:has(.weg,.poef,.vlees,.kist)::before,.gmg-arena.gmv-diepte .gmg-ballon.mijn:has(.op)::before{opacity:0}
+.gmg-arena.gmv-diepte .gmg-wild{top:auto;right:auto;left:70%;bottom:37%;height:30%;max-width:46%;object-fit:contain;object-position:50% 100%;translate:-50% 0}
+.gmg-arena.gmv-diepte .gmg-mijn{left:30%;bottom:-6%;height:58%;max-width:62%;object-fit:contain;object-position:50% 100%;translate:-50% 0}
+.gmg-arena.gmv-diepte.twee .gmg-wild{top:auto;right:auto;height:30%}
+.gmg-arena.gmv-diepte .gmg-wild.kist{top:auto;right:auto;left:66%;bottom:35%;width:46%;height:auto;max-height:42%}
+.gmg-arena.gmv-diepte .gmg-ballon .gmg-wild.vlees{top:auto;right:auto;left:70%;bottom:40%;height:16%}
+.gmg-arena.gmv-diepte .gmg-kistvak{z-index:2;right:auto;left:6%;bottom:34%;width:34%;height:38%}
+.gmg-arena.gmv-diepte .gmg-doelpijl[data-op=wild]{right:auto;left:66%;top:auto;bottom:69%}
+.gmg-arena.gmv-diepte .gmg-doelpijl[data-op=kist]{right:auto;left:20%;bottom:73%}
+.gmg-arena.gmv-diepte .gmg-zweef.wild{right:auto;left:62%;top:22%}
+.gmg-arena.gmv-diepte .gmg-zweef.kist{right:auto;left:18%;bottom:auto;top:20%}
+.gmg-arena.gmv-diepte .gmg-wolk{right:auto;left:53%;top:38%;width:30%}
+/* de ontmoeting: de wilde geomon staat op de grond van het plaatje */
+.gmo-veld.gmv-veld:not(.gmg-arena){padding-bottom:7%;box-sizing:border-box}
+.gmo-veld.gmv-veld:not(.gmg-arena) .gmo-mon{height:66%;position:relative;z-index:1}
+.gmo-veld.gmv-veld:not(.gmg-arena) .gmo-naast{bottom:9%;z-index:1}
+/* liggend: het veld links, de knoppen rechts */
+@media (orientation:landscape) and (max-height:600px){
+  .gmo[data-modus=gevecht] .gmg{display:grid;grid-template-columns:minmax(0,1.3fr) minmax(290px,1fr);grid-auto-rows:min-content;align-content:start;
+    max-width:none;column-gap:12px;row-gap:6px}
+  .gmo[data-modus=gevecht] .gmg>*{grid-column:2}
+  .gmo[data-modus=gevecht] .gmg>.gmg-arena{grid-column:1;grid-row:1/span 7;min-height:0;height:calc(100dvh - 24px);align-self:stretch}
+  .gmo[data-modus=gevecht] .gmg-knop{min-height:38px;font-size:13px;padding-top:4px;padding-bottom:4px}
+  .gmo[data-modus=gevecht] .gmg-tekst{min-height:0;font-size:13px}
+  .gmo[data-modus=gevecht] .gmg-balk{padding:4px 8px 5px}
+  .gmo[data-modus=gevecht] .gmg-aanvallen,.gmo[data-modus=gevecht] .gmg-onder{gap:5px}
+}
 /* 4 dec 2026: het gevecht vult het hele scherm */
 .gmo[data-modus=gevecht]{background:#1a0a2e;backdrop-filter:none}
 .gmo[data-modus=gevecht] .gmo-kaart{width:100vw;max-width:none;height:100vh;height:100dvh;box-sizing:border-box;display:flex;flex-direction:column;
@@ -398,7 +437,7 @@ function zetStijl() {
 @keyframes gmw-zweef{from{transform:translate(-50%,0);opacity:1}to{transform:translate(-50%,-60px);opacity:0}}
 @keyframes gmw-wiebel{0%,70%,100%{transform:rotate(0)}78%{transform:rotate(-8deg)}86%{transform:rotate(8deg)}94%{transform:rotate(-4deg)}}
 @keyframes gmw-kraak{0%{transform:rotate(0)}20%{transform:rotate(-14deg)}40%{transform:rotate(14deg)}60%{transform:rotate(-10deg) scale(1.08)}100%{transform:scale(1.4);opacity:0}}
-@media (prefers-reduced-motion:reduce){.gmw-mon,.gmw-ei,.gmw-sprong.hop,.gmo-mon,.gmo-veld.digi .gmo-mon{animation:none}}`
+@media (prefers-reduced-motion:reduce){.gmw-mon,.gmw-ei,.gmw-sprong.hop,.gmo-mon,.gmo-veld.digi .gmo-mon{animation:none}}` + VELD_CSS
   document.head.append(s)
 }
 
@@ -702,6 +741,7 @@ export function tekenGeomonWidget(c, { uid = '', T = globalThis.T || vul, storag
     const titel = el('div', 'gmo-titel'); titel.textContent = tt('Een wilde {naam}!', { naam })
     const plek = el('div', 'gmo-gebied'); plek.textContent = (GEBIED_ICOON[waar] || '') + ' ' + tt(GEBIED_TEKST[waar] || GEBIED_TEKST.onbekend) + ' · ' + tt('Level {n}', { n: wl })
     const veld = el('div', 'gmo-veld'); veld.dataset.gebied = GEBIED_ICOON[waar] ? waar : 'onbekend'
+    kleedAan(veld, GEBIED_ICOON[waar] ? waar : 'onbekend', { pos: laatstePos })   // 10 dec 2026: Marcels achtergrond en het weer
     const mon = el('img', 'gmo-mon wild'); mon.alt = naam; mon.src = s.wild || G.plaatjeVan(s, 'voor'); mon.draggable = false
     veld.append(mon, el('div', 'gmo-scan'))
     if (naast) {
@@ -793,6 +833,7 @@ export function tekenGeomonWidget(c, { uid = '', T = globalThis.T || vul, storag
     const titel = el('div', 'gmo-titel'); titel.textContent = '\u{1F9F0} ' + tt('Een {naam}!', { naam })
     const plek = el('div', 'gmo-gebied'); plek.textContent = (GEBIED_ICOON[waar] || '') + ' ' + tt(GEBIED_TEKST[waar] || GEBIED_TEKST.onbekend) + ' · ' + tt('Level {n}', { n: wl })
     const veld = el('div', 'gmo-veld'); veld.dataset.gebied = GEBIED_ICOON[waar] ? waar : 'onbekend'
+    kleedAan(veld, GEBIED_ICOON[waar] ? waar : 'onbekend', { pos: laatstePos })   // 10 dec 2026: Marcels achtergrond en het weer
     const img = el('img', 'gmo-mon kist'); img.alt = naam; img.src = K.plaatje(kist, false, true); img.draggable = false   // onderweg: van voren
     veld.append(img)
     const tekst = el('div', 'gmo-tekst')
@@ -906,7 +947,8 @@ export function tekenGeomonWidget(c, { uid = '', T = globalThis.T || vul, storag
       imgW.style.setProperty('--zak0', imgW.style.getPropertyValue('--zak') || '0%')
       imgW.style.setProperty('--zak', Math.round((K.KIST_BEURTEN - n) / K.KIST_BEURTEN * 30) + '%')
     }
-    const arena = el('div', 'gmo-veld gmg-arena'); arena.dataset.gebied = GEBIED_ICOON[waar] ? waar : 'onbekend'
+    const arena = el('div', 'gmo-veld gmg-arena gmv-diepte'); arena.dataset.gebied = GEBIED_ICOON[waar] ? waar : 'onbekend'
+    kleedAan(arena, GEBIED_ICOON[waar] ? waar : 'onbekend', { pos: laatstePos })   // 10 dec 2026: veld met diepte, weer en nacht
     const imgW = el('img', 'gmg-wild ' + (kist ? 'kist' : 'wild')); imgW.src = s.wild || G.plaatjeVan(s, 'voor'); imgW.alt = naamW; imgW.draggable = false
     const imgM = el('img', 'gmg-mijn'); imgM.draggable = false
     // 4 dec 2026: jouw geomon zie je van achteren, de tegenstander van voren; een kip zweeft als een ballonnetje
@@ -1689,6 +1731,7 @@ export function tekenGeomonWidget(c, { uid = '', T = globalThis.T || vul, storag
     try { datum = new Date(o.overleden).toLocaleDateString(isEn() ? 'en-GB' : 'nl-NL', { day: 'numeric', month: 'long', year: 'numeric' }) } catch (e) {}
     const sub = el('div', 'gmo-gebied'); sub.textContent = '\u{1FAA6} ' + tt('Level {n} · overleden op {datum}', { n: o.level, datum })
     const veld = el('div', 'gmo-veld'); veld.dataset.gebied = 'geest'
+    kleedAan(veld, 'kerkhof', { pos: laatstePos })
     const zweef = el('div', 'gmo-geest'), halo = el('div', 'gmo-halo'), img = el('img', 'gmo-geestmon')
     img.src = s.plaatje; img.alt = naam; img.draggable = false
     zweef.append(img, halo); veld.append(zweef)

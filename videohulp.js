@@ -12,6 +12,8 @@
 //   is weg. Die werd niet meer gebruikt en laadde mp4box van jsdelivr (Amerikaans).
 //   index.html laadt dit bestand nu pas als je een video kiest.
 
+// 10 december 2026: verborgen gegevens uit de bron (de GPS-plek, titel, toestel) gaan niet meer mee.
+
 // ── Omzetten naar H.264 in MP4 (4 oktober 2026)
 // iPhones filmen in HEVC (H.265). Dat speelt niet af op Linux en op veel
 // Android-toestellen. maakH264() zet de video om met de video-hardware van
@@ -116,6 +118,9 @@ export async function maakH264(file, opties) {
       tracks: 'all',
       video: t => (t.id === vtrack.id ? videoOpties : { discard: true }),
       audio: t => (geluid && t.id === geluid.id ? { codec: 'aac' } : { discard: true }),
+      // 10 dec 2026: niets meenemen van wat er verborgen in het bestand zit. Mediabunny kopieert anders alle gegevens van
+      // de bron, ook de GPS-plek die Android in een MP4 zet; je vrienden zouden die dan krijgen (test-video-plek.mjs).
+      tags: {},
       showWarnings: false
     })
   } catch (e) {

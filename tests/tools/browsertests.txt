@@ -152,3 +152,4 @@ proef407 | 12 | Weer-widget (KNMI): dichtstbijzijnde station op het toestel, Bft
 proef408 | 10 | Bouwstenen uit Geomon: overgang.js (knipperen, klaar op tijd) en plaatjevlakken.js (knop precies op de tekening) (proef408)
 proef409 | 15 | Geomon: avontuurlijke muziek op de radar: aan/uit bewaard, verder na een gevecht, stil in de demo, kop past op 360 px (proef409)
 proef410 | 20 | Geomon: meer automaten bij elkaar kiezen, kopen vanaf de radar, de zorgkoffer bij gebouwen in de stad, rode melding niet over de kaartknop (proef410)
+proef411 | 15 | Geomon Arena: Marcels arena als achtergrond en gevechtsmuziek tijdens het vechten (proef411)

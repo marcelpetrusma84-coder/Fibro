@@ -27,3 +27,7 @@ https://www.openstreetmap.org/copyright. De kaarttegels vallen daarom ook onder 
   Gemaakt door dezelfde Action. Kaartgegevens © OpenStreetMap-bijdragers (ODbL); Geomon is gemaakt met behulp van OpenStreetMap.
 - `radar-avontuur.mp3` (9 dec 2026): de avontuurlijke muziek op het radarscherm (69 s, naadloze lus). Helemaal met code
   gemaakt door `tests/gen/geomon_radarmuziek.py` (geen samples: vrij te gebruiken, ook commercieel). Zie `geomonradarscherm.js`.
+- `arena.webp` (9 dec 2026): Marcels Geomon Arena (stadion met publiek en een strijdveld), de achtergrond van de Geomon Arena.
+  Zie `geomonarena-ui.js`.
+- `arena-gevecht.mp3` (9 dec 2026): de gevechtsmuziek in de Geomon Arena (51 s, naadloze lus). Helemaal met code gemaakt
+  door `tests/gen/geomon_arenamuziek.py` (geen samples: vrij te gebruiken, ook commercieel). Zie `geomonarena-ui.js`.

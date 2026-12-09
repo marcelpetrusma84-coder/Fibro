@@ -1,4 +1,4 @@
-// geomonarena-ui.js (v5, 4 dec 2026, Marcel) - Geomon Arena: vechten en ruilen met een vriend (fase 5 van Geomon).
+// geomonarena-ui.js (v6, 9 dec 2026, Marcel) - Geomon Arena: vechten en ruilen met een vriend (fase 5 van Geomon).
 //
 // In gewone woorden:
 //   - Je kiest eerst wat jullie doen: ⚔️ Vechten of 🔄 Ruilen (ruilen alleen met een vriend), en dan een geomon uit je
@@ -12,6 +12,10 @@
 // Protocol over het spelkanaal: 'actie' (speler 2 -> 1: modus, kies, akkoord, aanval, opgeven, ruil-ok), 'stand' (1 -> 2),
 // 'vraag-stand', 'opnieuw'. Tegen de computer is de computer speler 2 (geomonarena.js).
 // v3 (2 dec 2026): de levensbalk van Koningsjacht (levensbalk.js). v4: types (immuun, super effectief) in de tekst.
+// v6 (9 dec 2026, Marcel): Marcels arena als achtergrond (assets/geomon/arena.webp: het hele spel donker, het
+// gevechtsveld helder) en gevechtsmuziek tijdens het vechten (assets/geomon/arena-gevecht.mp3, een naadloze lus van 51 s,
+// gemaakt door tests/gen/geomon_arenamuziek.py; zonder internet de noten van het deuntje 'geomon'). Stopt na het gevecht
+// en als je het spel verlaat. Muziek uit via de titelmuziek-knop = stil.
 import { webcamRuimte, opWebcamWissel, meldGeslagen } from './beurtspel-hulp.js?v=1'
 import * as G from './geomon.js?v=18'
 import * as V from './geomongevecht.js?v=11'
@@ -25,6 +29,16 @@ const soortNaam = id => { const s = G.soort(id); return s ? (isEn() ? s.naamEn :
 const monNaam = m => (m && (m.naam || soortNaam(m.soort))) || ''
 const aanvalNaam = id => { const a = V.AANVALLEN[id]; return a ? (isEn() ? a.naamEn : a.naam) : id }
 const wacht = ms => new Promise(r => setTimeout(r, ms))
+
+// ---- achtergrond en muziek (v6) ----
+export const ARENA_PLAATJE = new URL('./assets/geomon/arena.webp?v=1', import.meta.url).href
+export const ARENA_DEUNTJE = 'geomonarena'
+let muziekMod = null
+const laadMuziek = () => (muziekMod ||= import('./titelmuziek.js?v=12').then(m => {
+  // het muziekbestand in een lus; de noten van het wilde-geomon-deuntje zijn de reserve zonder internet
+  m.DEUNTJES[ARENA_DEUNTJE] ||= { bestand: './assets/geomon/arena-gevecht.mp3?v=1', bpm: 152, stemmen: m.DEUNTJES.geomon?.stemmen || [] }
+  return m
+}).catch(() => null))
 function mijnUid() {
   try { return JSON.parse(localStorage.getItem('sb-qmgatbphiplrfxrljtbe-auth-token') || 'null')?.user?.id || '' } catch (e) { return '' }
 }
@@ -60,6 +74,8 @@ function zetStijl() {
 .gar-knop{min-height:48px;border:0;border-radius:14px;background:#8b3fd1;color:#fff;font:inherit;font-size:15px;font-weight:900;cursor:pointer}
 .gar-knop.rustig{background:#ffffff1a}
 .gar-knop:disabled{opacity:.45}
+.gar-achter{background:linear-gradient(#08040fb3,#08040fe6),var(--gar-plaatje) center 30%/cover no-repeat #08040f}
+.gmg-arena[data-gebied=arena]{background:var(--gar-plaatje) center 62%/cover no-repeat #0b1a33;box-shadow:inset 0 0 0 2px #ffffff22}
 .gar-uitleg{position:fixed;inset:0;z-index:9600;display:flex;align-items:center;justify-content:center;background:#05010ccc}
 .gar-uitleg > div{width:min(380px,90vw);max-height:80vh;overflow:auto;padding:16px;border-radius:20px;background:#1a0a2e;border:2px solid #c084fc;line-height:1.5}`
   document.head.append(s)
@@ -82,6 +98,18 @@ export function start({ Bordgeluid, spelKanaal, benIkSpeler1, vriendNaam }) {
 
   const doos = document.createElement('div'); doos.className = 'gar'
   inhoud.replaceChildren(doos)
+  // v6: de arena als achtergrond van het hele spel (ook in een spelvenster op Home)
+  inhoud.style.setProperty('--gar-plaatje', `url("${ARENA_PLAATJE}")`)
+  inhoud.classList.add('gar-achter')
+  let muziekSpeelt = false
+  const muziek = aan => {
+    if (aan === muziekSpeelt) return
+    muziekSpeelt = aan
+    laadMuziek().then(m => { try {
+      if (aan && m?.muziekAan()) m.speelTitelMuziek(ARENA_DEUNTJE)
+      else if (!aan && m?.speeltNu() === ARENA_DEUNTJE) m.stopTitelMuziek(0.8)
+    } catch (e) {} })
+  }
   const stuur = (event, payload) => { try { spelKanaal.send({ type: 'broadcast', event, payload }) } catch (e) {} }
   let geluid = null
   const laadGeluid = () => (geluid ||= import('./kaartspel-hulp.js?v=33').catch(() => null))
@@ -174,6 +202,7 @@ export function start({ Bordgeluid, spelKanaal, benIkSpeler1, vriendNaam }) {
   const status = tekst => { const s = el('div', 'gar-status', tekst); s.setAttribute('role', 'status'); return s }
 
   function teken() {
+    muziek(staat.fase === 'vechten')
     doos.style.transform = webcamRuimte() ? 'scale(.94)' : ''
     if (bezigMetAnimatie) return
     const delen = [kop()]
@@ -258,7 +287,7 @@ export function start({ Bordgeluid, spelKanaal, benIkSpeler1, vriendNaam }) {
       return { b, lb }
     }
     const bz = balk(zijnKant, s.mon[ander]), bm = balk(mijnKant, s.mon[ik])
-    const arena = el('div', 'gmo-veld gmg-arena'); arena.dataset.gebied = 'onbekend'
+    const arena = el('div', 'gmo-veld gmg-arena'); arena.dataset.gebied = 'arena'
     // 4 dec 2026: jouw geomon van achteren, die van je vriend van voren (bijna op: gewond); een kip zweeft als een ballonnetje
     const soZ = G.soort(s.mon[ander].soort), soM = G.soort(s.mon[ik].soort), vz = gv[zijnKant]
     const gewond = vz.leven > 0 && vz.leven / vz.max < 0.25
@@ -379,7 +408,7 @@ export function start({ Bordgeluid, spelKanaal, benIkSpeler1, vriendNaam }) {
 
   const stopWebcam = opWebcamWissel(() => teken())
   const timer = setInterval(() => {
-    if (!doos.isConnected) { clearInterval(timer); stopWebcam(); return }
+    if (!doos.isConnected) { clearInterval(timer); stopWebcam(); muziek(false); inhoud.classList.remove('gar-achter'); return }
     if (ik === 2) stuur('vraag-stand', { spelId: staat.spelId, nr })
     else if (staat.fase === 'ruilen') verstuurStand()     // speler 1 wacht op het ok van speler 2
   }, 3000)

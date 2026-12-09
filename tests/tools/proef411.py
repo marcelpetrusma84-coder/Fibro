@@ -4,6 +4,7 @@
 #     (het muziekbestand arena-gevecht.mp3 wordt geladen)
 #  C. het gevecht is klaar: de muziek stopt
 #  D. muziek uit (de titelmuziek-knop): een nieuw gevecht blijft stil; geen paginafouten
+#  E. een wilde geomon (het deuntje 'geomon') speelt dezelfde gevechtsmuziek (arena-gevecht.mp3)
 # Op de oude versie mislukt A al (geen achtergrond, geen muziek).
 # python3 -I proef411.py <map>
 import sys, os; sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
@@ -74,6 +75,11 @@ with sync_playwright() as p:
     check(begin_gevecht(q), 'D: een nieuw gevecht begint')
     q.wait_for_timeout(1000)
     check(q.evaluate(NU) is None, 'D: muziek uit = stil gevecht')
+
+    # ── E ──
+    q.evaluate("async () => (await import('./titelmuziek.js?v=13')).zetMuziek(true)")
+    best = q.evaluate("async () => (await import('./titelmuziek.js?v=13')).DEUNTJES.geomon.bestand || ''")
+    check('arena-gevecht.mp3' in best, 'E: het wilde-geomon-deuntje gebruikt de gevechtsmuziek (%s)' % best)
     q.close()
     b.close()
 

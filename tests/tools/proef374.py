@@ -128,6 +128,7 @@ with sync_playwright() as p:
         t += 30_000
         pg.evaluate('a => __gps(...a)', [52.0036 + i * 30 * M, 5.0104, 8, t])
         if pg.evaluate("() => !!document.querySelector('.gmo [data-knop=laat]')"): pg.click('.gmo [data-knop=laat]')
+        if pg.evaluate("() => !!document.querySelector('.gmo[data-scherm=koffer]')"): pg.click('.gmo[data-scherm=koffer] [data-knop=ok]')   # 9 dec 2026: een zorgkoffer in de stad
         if pg.evaluate("() => document.querySelector('.gmo')?.dataset.scherm === 'geest'"): break
     check(wacht(pg, "() => document.querySelector('.gmo')?.dataset.scherm === 'geest'", 4000), 'F: bij het kerkhof verschijnt een geest')
     titel = pg.evaluate("() => document.querySelector('.gmo-titel')?.textContent || ''")
@@ -141,6 +142,7 @@ with sync_playwright() as p:
         t += 30_000
         pg.evaluate('a => __gps(...a)', [52.0036 + i * 30 * M, 5.0104, 8, t])
         if pg.evaluate("() => !!document.querySelector('.gmo [data-knop=laat]')"): pg.click('.gmo [data-knop=laat]')
+        if pg.evaluate("() => !!document.querySelector('.gmo[data-scherm=koffer]')"): pg.click('.gmo[data-scherm=koffer] [data-knop=ok]')   # 9 dec 2026: een zorgkoffer in de stad
     check(not pg.evaluate("() => document.querySelector('.gmo')?.dataset.scherm === 'geest'"), 'F: bij hetzelfde kerkhof niet nog eens')
     pg.context.close()
     b.close()

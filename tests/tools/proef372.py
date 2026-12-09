@@ -118,6 +118,7 @@ with sync_playwright() as p:
         t += 25_000
         pg.evaluate('a => __gps(...a)', [52.0140 + i * 25 * M, 5.0060, 8, t])
         if pg.evaluate("() => !!document.querySelector('.gmo [data-knop=laat]')"): pg.click('.gmo [data-knop=laat]')
+        if pg.evaluate("() => !!document.querySelector('.gmo[data-scherm=koffer]')"): pg.click('.gmo[data-scherm=koffer] [data-knop=ok]')   # 9 dec 2026: een zorgkoffer in de stad
     check(wacht(pg, "() => !document.querySelector('.gmw-automaat')", 3000), 'E: verder weg is de automaat weer weg')
     pg.context.close()
 

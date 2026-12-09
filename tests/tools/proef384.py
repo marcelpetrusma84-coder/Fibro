@@ -99,6 +99,7 @@ def loop(pg, van, tot, t, stap=20):
         t += 20_000
         pg.evaluate('a => __gps(...a)', [van[0] + (tot[0] - van[0]) * i / n, van[1] + (tot[1] - van[1]) * i / n, 8, t])
         if pg.evaluate("() => !!document.querySelector('.gmo [data-knop=laat]')"): pg.click('.gmo [data-knop=laat]')
+        if pg.evaluate("() => !!document.querySelector('.gmo[data-scherm=koffer]')"): pg.click('.gmo[data-scherm=koffer] [data-knop=ok]')   # 9 dec 2026: een zorgkoffer in de stad
     return t
 
 

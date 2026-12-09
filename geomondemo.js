@@ -8,9 +8,9 @@
 // eromheen hoort welk signaal dat is (postMessage { fibro: 'radar-signaal', soort, gebied, geomon, afstand, windstreek }),
 // zodat hij kan laten zien wat je daar zou kunnen vinden. Geen weer (dat komt van een andere site), wel dag en nacht.
 import { maakWereld } from './geomonwereld.js?v=5'
-import { openRadarScherm } from './geomonradarscherm.js?v=13'
-import * as SG from './geomonsignalen.js?v=2'
-import { SOORTEN } from './geomon.js?v=17'
+import { openRadarScherm } from './geomonradarscherm.js?v=14'
+import * as SG from './geomonsignalen.js?v=3'
+import { SOORTEN } from './geomon.js?v=18'
 import { BRON } from './geomongebied.js?v=3'
 
 export const STANDAARD = { lat: 52.089, lon: 5.1205 }            // het centrum van Utrecht: grachten, huizen en straten

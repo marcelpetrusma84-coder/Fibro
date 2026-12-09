@@ -5,6 +5,7 @@
 //   - binnen 40 m: raak (en weg uit de lijst); warmte loopt op als je dichterbij komt; richting en windstreek
 //   - geen kaart (nog niet geladen): geen signalen
 //   - (5 dec 2026) geneeskrachtige kruiden: alleen in het groen; in de stad dan een geomon
+//   - (9 dec 2026) zorgkoffers: alleen in de stad, net naast de muur van een gebouw
 import assert from 'node:assert/strict'
 const S = await import(new URL('../../geomonsignalen.js', import.meta.url))
 
@@ -60,6 +61,36 @@ assert.equal(S.hint({ soort: 'kruiden' }), 'Het ruikt hier naar kruiden...')
   const half = { klaar: () => true, gebied: (lat, lon) => (lon > 5.12 ? 'bos' : 'stad'), veilig: () => true }, inHalf = []
   for (let i = 0; i < 2000; i++) { const s = S.maakSignaal(HIER, half, r, 0, i); if (s?.soort === 'kruiden') inHalf.push(s) }
   assert.ok(inHalf.length > 150 && inHalf.every(s => s.lon > 5.12), 'kruiden alleen in het park: ' + inHalf.length)
+}
+
+// ---- 9 dec 2026: zorgkoffers, alleen in de stad en bij een gebouw ----
+assert.equal(tel('koffer'), 0, 'in het bos geen zorgkoffers')
+assert.equal(S.hint({ soort: 'koffer' }), 'Er ligt iets roods bij een gebouw...')
+{
+  // een stad met een rij huizen (20 x 10 m, schuin: hoek 30) om de 30 m in een raster
+  const huizen = []
+  for (let a = -6; a <= 6; a++) for (let b = -6; b <= 6; b++) huizen.push({ ...S.verplaats(S.verplaats(HIER, a * 30, 0), b * 30, 90), b: 20, l: 10, hoek: 30 })
+  const stad = { klaar: () => true, gebied: () => 'stad', veilig: () => true,
+    gebouwen: (lat, lon, straal) => huizen.filter(g => S.afstandTot({ lat, lon }, g) <= straal + 30) }
+  const koffers = []
+  for (let i = 0; i < 1500; i++) { const s = S.maakSignaal(HIER, stad, r, 0, i); if (s?.soort === 'koffer') koffers.push(s) }
+  assert.ok(koffers.length > 120 && koffers.length < 260, 'zorgkoffers in de stad: ' + koffers.length)
+  // binnen in een huis? (in het rechthoekje: x = oost, y = noord, b langs de hoek)
+  const binnen = (p, g) => {
+    const x = (p.lon - g.lon) * 111320 * Math.cos(g.lat * Math.PI / 180), y = (p.lat - g.lat) * 111320, h = g.hoek * Math.PI / 180
+    return Math.abs(x * Math.cos(h) + y * Math.sin(h)) < g.b / 2 - 0.3 && Math.abs(-x * Math.sin(h) + y * Math.cos(h)) < g.l / 2 - 0.3
+  }
+  for (const k of koffers) {
+    assert.ok(!huizen.some(g => binnen(k, g)), 'een koffer ligt niet in een huis')
+    const muur = Math.min(...huizen.map(g => S.afstandTot(k, g) - Math.min(g.b, g.l) / 2))
+    assert.ok(muur < 12, 'een koffer ligt bij een gebouw (' + muur.toFixed(1) + ' m)')
+  }
+  // in het groen: geen koffer, wel een signaal
+  const bos = { klaar: () => true, gebied: () => 'bos', veilig: () => true, gebouwen: () => [] }
+  for (let i = 0; i < 300; i++) assert.notEqual(S.maakSignaal(HIER, bos, r, 0, i)?.soort, 'koffer')
+  // geen gebouwen geladen: gewoon ergens in de stad
+  assert.equal(S.bijGebouw(HIER, { gebouwen: () => [] }), null)
+  assert.equal(S.bijGebouw(HIER, {}), null)
 }
 
 // ---- geen kaart: geen signalen ----

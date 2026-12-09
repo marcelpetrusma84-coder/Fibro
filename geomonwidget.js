@@ -1,4 +1,8 @@
 // geomonwidget.js (v13, 4 dec 2026, Marcel) - de widget 🥚 Geomon op Home: je geomon woont hier.
+// v43 (9 dec 2026, Marcel): staan er meer automaten bij elkaar (automatenHier), dan heet de knop "Automaten (n)" en kies je
+// er een uit een lijstje (kiesAutomaat). Kopen kan ook vanaf de radar (de automaat komt over de radar: .gmo.boven). Een
+// zorgkoffer in de stad (kofferGevonden): Marcels rode koffer, de geneesmiddelen gaan in je tas. De rode melding (honger)
+// laat de kaartknop 🗺️ vrij (.met-radar), de knop Automaten staat links boven het signalenbalkje (.met-automaat).
 //
 // In gewone woorden:
 //   - Nog geen geomon? Dan kies je één van drie eieren; daar komt je eerste geomon uit.
@@ -56,18 +60,18 @@
 //   - Testmodus (binnen "lopen"): open Home met ?geomontest=1 (uit: ?geomontest=0); dan staat er een knop 🚶 +100 m.
 // Hij beweegt met een eenvoudige animatie (ademen en wiebelen); met honger, vies of verdrietig beweegt hij trager.
 // Alles staat op dit toestel (geomon.js); persoonlijk, dus alleen op je eigen Home.
-import * as G from './geomon.js?v=17'
+import * as G from './geomon.js?v=18'
 import * as V from './geomongevecht.js?v=11'
-import * as K from './geomonkist.js?v=13'
+import * as K from './geomonkist.js?v=14'
 import { maakLevensbalk, maakSchildbalk } from './levensbalk.js?v=3'
 import { BRON } from './geomongebied.js?v=3'
 import { maakWereld } from './geomonwereld.js?v=5'
 import { speelOvergang } from './overgang.js?v=1'
 import { maakPlaatje, vlak } from './plaatjevlakken.js?v=1'
 import { maakTeller, startRadar } from './geomonradar.js?v=1'
-import * as SG from './geomonsignalen.js?v=2'
-import { openRadarScherm } from './geomonradarscherm.js?v=13'
-import { wildeAutomaat, WILD_BINNEN } from './geomonwinkels.js?v=6'
+import * as SG from './geomonsignalen.js?v=3'
+import { openRadarScherm } from './geomonradarscherm.js?v=14'
+import { wildeAutomaat, WILD_BINNEN, BINNEN } from './geomonwinkels.js?v=6'
 import { mediteer } from './geomonmediteer.js?v=1'
 
 const vul = (s, w) => String(s).replace(/\{(\w+)\}/g, (m, k) => (w && k in w ? w[k] : m))
@@ -310,7 +314,7 @@ function zetStijl() {
 .gmw-munt{min-height:38px;padding:0 9px;border:0;border-radius:14px;background:#ffffff14;color:#fde68a;font:inherit;font-weight:800;cursor:pointer;white-space:nowrap;font-variant-numeric:tabular-nums}
 .gmw-testrij{position:absolute;right:8px;top:8px;z-index:3;display:flex;flex-wrap:wrap;justify-content:flex-end;gap:4px;max-width:calc(100% - 118px)}
 .gmw-testrij .gmw-test{padding:4px 7px}
-.gmw-automaat{position:absolute;left:50%;bottom:10px;z-index:4;transform:translateX(-50%);padding:8px 14px;border:2px solid #fde68a;border-radius:14px;background:#8b3fd1;color:#fff;font:inherit;font-weight:900;cursor:pointer;white-space:nowrap;animation:gmw-gloei 1.4s ease-in-out infinite}
+.gmw-automaat{position:absolute;left:8px;bottom:34px;z-index:4;padding:8px 14px;border:2px solid #fde68a;border-radius:14px;background:#8b3fd1;color:#fff;font:inherit;font-weight:900;cursor:pointer;white-space:nowrap;animation:gmw-gloei 1.4s ease-in-out infinite}
 @keyframes gmw-gloei{0%,100%{box-shadow:0 0 6px #fde68a88}50%{box-shadow:0 0 18px #fde68a}}
 .gma-kast{color:#1a0a2e;font-family:inherit;filter:drop-shadow(0 10px 30px #000a)}
 .gma-kast.vast{animation:gma-vast .5s}
@@ -343,6 +347,16 @@ function zetStijl() {
 .gmt-aantal{font-weight:900;color:#fde68a}
 .gmt-leeg{margin:14px 0;line-height:1.5;opacity:.85}
 .gmw-gevaar{position:absolute;left:8px;right:8px;bottom:34px;z-index:5;padding:6px 9px;border-radius:12px;background:#b91c1cee;color:#fff;font-size:11px;font-weight:800;line-height:1.3}
+.gmw-veld.met-radar .gmw-gevaar{right:62px}
+.gmw-veld.met-automaat .gmw-gevaar{bottom:84px}
+.gmk-koffer{display:block;width:72%;max-width:240px;margin:10px auto 4px;filter:drop-shadow(0 8px 10px #0009);animation:gmk-glim 2.4s ease-in-out infinite}
+.gmo.boven{z-index:2147483100}
+.gmw-kies{display:flex;flex-direction:column;gap:8px;margin:12px 0 4px}
+.gmw-kies button{width:100%;display:flex;align-items:center;gap:10px;min-height:58px;padding:6px 12px;border:0;border-radius:14px;background:#ffffff14;color:#fff;font:inherit;text-align:left;cursor:pointer;box-shadow:inset 0 0 0 1.5px #c084fc55}
+.gmw-kies button:active{background:#8b3fd1}
+.gmw-kies img{width:30px;height:46px;object-fit:contain;flex:none}
+.gmw-kies b{display:block;font-size:15px}
+.gmw-kies small{display:block;font-size:12px;opacity:.75}
 .gmw-veld.leeg{min-height:150px}
 .gmw-graf{position:absolute;left:50%;bottom:10px;z-index:1;transform:translateX(-50%);font-size:60px;filter:grayscale(.2) drop-shadow(0 3px 3px #0008)}
 .gmw-leegtekst{text-align:center;font-size:12px;font-weight:700;line-height:1.45;white-space:pre-line;color:#e9d5ff}
@@ -393,6 +407,18 @@ export function tekenGeomonWidget(c, { uid = '', T = globalThis.T || vul, storag
   const teller = maakTeller()
   let testRond = 0        // testknop 🏧: welke automaat is de volgende
   let wildInBuurt = 0      // meter tot een automaat die zomaar ergens staat (0 = geen in de buurt)
+  let automatenHier = []   // 9 dec 2026: alle automaten waar je nu staat (de dichtstbijzijnde eerst); winkelHier = de eerste
+  // De automaten binnen bereik van p: bij winkels, tankstations, ... (binnen, standaard 40 m) en een wilde (wildBinnen).
+  // Van elke soort automaat alleen de dichtstbijzijnde (in een centrum staat bij elk restaurant dezelfde snackautomaat).
+  function automatenBij(p, binnen = BINNEN, wildBinnen = WILD_BINNEN) {
+    if (!wereld || !p || !wereld.klaar(p.lat, p.lon)) return []
+    const uit = []
+    const erbij = a => { const b = uit.find(x => x.automaat === a.automaat); if (!b) uit.push(a); else if (a.afstand < b.afstand) uit.splice(uit.indexOf(b), 1, a) }
+    for (const w of wereld.plekkenBij(p.lat, p.lon, binnen)) erbij({ ...w, automaat: G.automaatBij(w.soort, w.sleutel) })
+    const wa = wildeAutomaat(p.lat, p.lon, (a, b) => wereld.gebied(a, b), wildBinnen, (a, b) => wereld.veilig(a, b))
+    if (wa) erbij({ soort: 'wild', automaat: wa.soort, sleutel: wa.sleutel, afstand: wa.afstand, lat: wa.lat, lon: wa.lon })
+    return uit.sort((a, b) => a.afstand - b.afstand)
+  }
   // De signalen op de radar (geomonsignalen.js) en het radarscherm (geomonradarscherm.js)
   let signalen = SG.nieuweSignalen(), laatstePos = null, gevolgd = null, radarScherm = null, laatsteWarm = -1
   let looprichting = null, loopVan = null          // de richting waarin je loopt (als de telefoon geen kompas heeft)
@@ -424,8 +450,14 @@ export function tekenGeomonWidget(c, { uid = '', T = globalThis.T || vul, storag
       const wa = wildeAutomaat(laatstePos.lat, laatstePos.lon, (a, b) => wereld.gebied(a, b), 150, (a, b) => wereld.veilig(a, b))
       if (wa && Number.isFinite(wa.lat) && automaten.length < 4) automaten.push({ soort: 'wild', lat: wa.lat, lon: wa.lon, afstand: wa.afstand,
         sleutel: wa.sleutel, automaat: wa.soort, naam: UITERLIJK[wa.soort]?.naam, icoon: automaatIcoon(wa.soort) })
+      // 9 dec 2026: de automaten waar je nu bent staan er altijd bij, en bij een automaat die dichtbij genoeg is kun je kopen
+      for (const a of automatenHier) if (Number.isFinite(a.lat) && !automaten.some(b => b.sleutel === a.sleutel))
+        automaten.push({ ...a, naam: UITERLIJK[a.automaat]?.naam, icoon: automaatIcoon(a.automaat) })
+      for (const a of automaten) a.hier = automatenHier.some(h => h.sleutel === a.sleutel)
+        || SG.afstandTot(laatstePos, a) <= (a.soort === 'wild' ? WILD_BINNEN : BINNEN)
     }
-    radarScherm.werkBij({ pos: laatstePos, gebied, gebiedIcoon: GEBIED_ICOON[gebied], signalen: signalen.lijst, automaten, gevolgd, richting: looprichting ?? undefined })
+    radarScherm.werkBij({ pos: laatstePos, gebied, gebiedIcoon: GEBIED_ICOON[gebied], signalen: signalen.lijst, automaten, gevolgd,
+      automatenHier: automatenHier.length, richting: looprichting ?? undefined })
   }
   function openRadar() {
     if (radarScherm) return
@@ -434,6 +466,8 @@ export function tekenGeomonWidget(c, { uid = '', T = globalThis.T || vul, storag
       tt, wereld,
       opSluit: () => { radarScherm = null },
       opVolgen: id => { gevolgd = id; laatsteWarm = -1; if (id) { klank('tik'); trilNu(30) } werkRadarBij() },
+      // 9 dec 2026: kopen vanaf de radar (de automaat komt over de radar heen; daarna zie je de radar weer)
+      opAutomaat: a => { klank('tik'); if (a) openAutomaat(a.soort, a.automaat, { boven: true }); else kiesAutomaat({ boven: true }) },
       gebiedTekst: g => GEBIED_TEKST[g] || GEBIED_TEKST.onbekend,
       bron: tt('Geomon is gemaakt met behulp van OpenStreetMap') + ' · ' + tt(BRON) + ' (ODbL)',
     })
@@ -460,11 +494,41 @@ export function tekenGeomonWidget(c, { uid = '', T = globalThis.T || vul, storag
     } else if (x.soort === 'kruiden') {             // geneeskrachtige kruiden: in je tas (5 dec 2026)
       const r = G.stopInTas(st, 'kruiden'); st = r.st; bewaar(); klank(r.erbij ? 'speciaal' : 'nee'); trilNu(r.erbij ? [40, 40, 90] : 60)
       meld(r.erbij ? '\u{1F33F} ' + tt('Je plukte geneeskrachtige kruiden! Geef ze aan je geomon om zijn levensbalk aan te vullen.') : tt('Hier groeien kruiden, maar je tas zit vol.'))
-    } else ontmoeting(x.gebied, { geenKist: true, extraLevel: x.zwak ? 3 : 0 })
+    } else if (x.soort === 'koffer') kofferGevonden()   // een zorgkoffer bij een gebouw (9 dec 2026)
+    else ontmoeting(x.gebied, { geenKist: true, extraLevel: x.zwak ? 3 : 0 })
+  }
+  // Een zorgkoffer (9 dec 2026, Marcel): Marcels rode koffer, hij gaat vanzelf open, de geneesmiddelen gaan in je tas
+  function kofferGevonden() {
+    if (open && open.isConnected) return
+    const b = K.kofferBuit(), r = K.pakBuit(st, b)
+    st = r.st; bewaar()
+    const laag = el('div', 'gmo'); laag.dataset.geluidAfspelen = '1'; laag.dataset.scherm = 'koffer'
+    const kaart = el('div', 'gmo-kaart')
+    const titel = el('div', 'gmo-titel'); titel.textContent = '\u{1F9F0} ' + tt('Je vond een zorgkoffer!')
+    const sub = el('div', 'gmo-gebied'); sub.textContent = tt('Er zitten geneesmiddelen in voor je geomon.')
+    const img = el('img', 'gmk-koffer'); img.src = K.KOFFER.plaatje; img.alt = tt(K.KOFFER.naam); img.draggable = false
+    const buitEl = el('div', 'gmk-buit')
+    for (const [id, n] of Object.entries(r.gekregen)) {
+      const x = el('span', G.ITEMS[id].zeldzaam || G.ITEMS[id].koffer ? 'zeldzaam' : '')
+      x.textContent = G.ITEMS[id].icoon + ' ' + itemNaam(id) + (n > 1 ? ' ×' + n : '')
+      x.style.animationDelay = (0.4 + buitEl.children.length * 0.15) + 's'; x.dataset.item = id; buitEl.append(x)
+    }
+    const tekst = el('div', 'gmo-tekst')
+    tekst.textContent = !Object.keys(r.gekregen).length ? tt('Je tas zit vol: de koffer blijft liggen.')
+      : r.vol ? tt('Je tas zat vol: een deel bleef liggen.') : tt('Geef ze aan je geomon via de tas.')
+    const knoppen = el('div', 'gmo-knoppen een')
+    const ok = knopEl('gmo-knop', tt('In je tas'), 'ok')
+    const sluit = () => { laag.remove(); open = null; teken() }
+    ok.onclick = sluit
+    knoppen.append(ok)
+    kaart.append(titel, sub, img, buitEl, tekst, knoppen)
+    laag.append(kaart); laag.onclick = e => { if (e.target === laag) sluit() }
+    document.body.append(laag); open = laag
+    klank(Object.keys(r.gekregen).length ? 'speciaal' : 'nee'); trilNu([40, 40, 90])
   }
   const stopRadar = () => {
     if (stopGps) { stopGps(); stopGps = null }
-    winkelHier = null
+    winkelHier = null; automatenHier = []
     if (radarScherm) radarScherm.sluit()
     signalen = SG.nieuweSignalen(); gevolgd = null; laatstePos = null; looprichting = null; loopVan = null
   }
@@ -487,18 +551,17 @@ export function tekenGeomonWidget(c, { uid = '', T = globalThis.T || vul, storag
       // (begroeid in het bos, roestig in de stad). Iets ruimer als je er al bent: niet steeds aan/uit op de grens.
       // Wilde automaten alleen op een veilige plek: niet op of vlak bij een drukke weg, spoor, water of industrie (3 dec 2026)
       const gebiedVan = (a, b) => wereld.gebied(a, b), veiligOp = (a, b) => wereld.veilig(a, b), kaartHier = wereld.klaar(p.lat, p.lon)
-      let w = wereld.winkelBij(p.lat, p.lon, winkelHier && winkelHier.soort !== 'wild' ? 60 : undefined)
-      if (w) w = { ...w, automaat: G.automaatBij(w.soort, w.sleutel) }
-      else {
-        const wa = kaartHier ? wildeAutomaat(p.lat, p.lon, gebiedVan, winkelHier?.soort === 'wild' ? 70 : WILD_BINNEN, veiligOp) : null
-        if (wa) w = { soort: 'wild', automaat: wa.soort, sleutel: wa.sleutel, afstand: wa.afstand }
-      }
-      const vlakbij = !w && kaartHier ? wildeAutomaat(p.lat, p.lon, gebiedVan, 300, veiligOp) : null   // "warm": hij staat in de buurt
-      wildInBuurt = vlakbij ? Math.max(WILD_BINNEN, Math.round(vlakbij.afstand / 10) * 10) : 0
-      if ((w?.sleutel || null) !== (winkelHier?.sleutel || null)) {
-        winkelHier = w
-        if (w) trilNu([60, 40, 60])
-        teken()
+      // 9 dec 2026 (Marcel): ALLE automaten waar je nu bent (bij elkaar in een lijstje); van elke soort de dichtstbijzijnde
+      const lijst = automatenBij(p, automatenHier.length ? 60 : undefined, automatenHier.some(a => a.soort === 'wild') ? 70 : WILD_BINNEN)
+      const w = lijst[0] || null
+      const vlakbij = !lijst.some(a => a.soort === 'wild') && kaartHier ? wildeAutomaat(p.lat, p.lon, gebiedVan, 300, veiligOp) : null   // "warm": hij staat in de buurt
+      wildInBuurt = vlakbij && !w ? Math.max(WILD_BINNEN, Math.round(vlakbij.afstand / 10) * 10) : 0
+      const sleutels = l => l.map(a => a.sleutel).join('|')
+      if (sleutels(lijst) !== sleutels(automatenHier)) {
+        const meer = lijst.length > automatenHier.length
+        automatenHier = lijst; winkelHier = w
+        if (meer) trilNu([60, 40, 60])
+        teken(); werkRadarBij()
       }
       werkInfoBij()
     }
@@ -1383,11 +1446,43 @@ export function tekenGeomonWidget(c, { uid = '', T = globalThis.T || vul, storag
   const automaatIcoon = a => UITERLIJK[a]?.icoon || '\u{1F3E7}'
 
   // plek: supermarkt, drogist, tankstation, ... of 'wild'; automaat: zorg, eten, gewoon, snack, begroeid, roestig
-  function openAutomaat(plek, automaat = G.automaatBij(plek)) {
+  // Waar staat hij? (in het kiesmenu)
+  const PLEK_TEKST = { supermarkt: 'Bij de supermarkt', drogist: 'Bij de drogist', tankstation: 'Bij het tankstation',
+    restaurant: 'Bij een restaurant', winkelcentrum: 'Bij het winkelcentrum', wild: 'Zomaar ergens buiten' }
+  // 9 dec 2026 (Marcel): staan er meer automaten bij elkaar, dan kies je er een. Eén automaat: die gaat meteen open.
+  // boven: over het radarscherm heen (je kocht iets vanaf de radar; daarna zie je de radar weer).
+  function kiesAutomaat({ boven = false, lijst = automatenHier } = {}) {
+    if (open && open.isConnected) return
+    if (!lijst.length) return
+    if (lijst.length === 1) { openAutomaat(lijst[0].soort, lijst[0].automaat, { boven }); return }
+    const laag = el('div', 'gmo' + (boven ? ' boven' : '')); laag.dataset.geluidAfspelen = '1'; laag.dataset.scherm = 'automaten'
+    const kaart = el('div', 'gmo-kaart')
+    const titel = el('div', 'gmo-titel'); titel.textContent = '\u{1F3E7} ' + tt('Automaten')
+    const sub = el('div', 'gmo-gebied'); sub.textContent = tt('Hier staan {n} automaten. Welke kies je?', { n: lijst.length })
+    const rij = el('div', 'gmw-kies')
+    const sluit = () => { laag.remove(); open = null }
+    for (const a of lijst) {
+      const u = UITERLIJK[a.automaat]; if (!u) continue
+      const b = knopEl('', '', 'automaat'); b.dataset.automaat = a.automaat; b.dataset.winkel = a.soort
+      const im = el('img'); im.src = './assets/geomon/automaat-' + a.automaat + '.webp?v=' + (u.v || 1); im.alt = ''
+      const t = el('span'); const nm = el('b'); nm.textContent = u.icoon + ' ' + tt(u.naam)
+      const waar = el('small'); waar.textContent = tt(PLEK_TEKST[a.soort] || 'Automaat') + (Number.isFinite(a.afstand) ? ' · ' + Math.round(a.afstand) + ' m' : '')
+      t.append(nm, waar); b.append(im, t)
+      b.onclick = () => { sluit(); klank('tik'); openAutomaat(a.soort, a.automaat, { boven }) }
+      rij.append(b)
+    }
+    const knoppen = el('div', 'gmo-knoppen een')
+    const dicht = knopEl('gmo-knop rustig', tt('Sluiten'), 'sluit'); dicht.onclick = sluit
+    knoppen.append(dicht)
+    kaart.append(titel, sub, rij, knoppen)
+    laag.append(kaart); laag.onclick = e => { if (e.target === laag) sluit() }
+    document.body.append(laag); open = laag
+  }
+  function openAutomaat(plek, automaat = G.automaatBij(plek), { boven = false } = {}) {
     if (open && open.isConnected) return
     const u = UITERLIJK[automaat]; if (!u) return
     const A = G.AUTOMATEN[automaat]
-    const laag = el('div', 'gmo'); laag.dataset.geluidAfspelen = '1'; laag.dataset.scherm = 'automaat'; laag.dataset.winkel = plek; laag.dataset.automaat = automaat
+    const laag = el('div', 'gmo' + (boven ? ' boven' : '')); laag.dataset.geluidAfspelen = '1'; laag.dataset.scherm = 'automaat'; laag.dataset.winkel = plek; laag.dataset.automaat = automaat
     const kast = maakPlaatje({ plaatje: './assets/geomon/automaat-' + automaat + '.webp?v=' + (u.v || 1), r: u.r, klasse: 'gma-kast' })   // plaatjevlakken.js
     kast.dataset.automaat = automaat
     const kop = el('div', 'gma-kop'); kop.textContent = u.icoon + ' ' + tt(u.naam)
@@ -1447,7 +1542,9 @@ export function tekenGeomonWidget(c, { uid = '', T = globalThis.T || vul, storag
     infoEl = null
     if (st.radar) {
       infoEl = document.createElement('div'); infoEl.className = 'gmw-info'; veld.append(infoEl)
+      werkInfoBij()      // 9 dec 2026: meteen de signalen weer tonen (niet pas bij de volgende GPS-meting)
       // 🗺️ het radarscherm met de signalen (4 dec 2026)
+      veld.classList.add('met-radar')      // 9 dec 2026: de rode melding laat de kaartknop vrij
       const rk = knop('gmw-radarkaart', '\u{1F5FA}\uFE0F', openRadar); rk.dataset.knop = 'radarscherm'
       rk.title = tt('Radar openen'); rk.setAttribute('aria-label', tt('Radar openen')); veld.append(rk)
       if (testmodus) {
@@ -1474,10 +1571,11 @@ export function tekenGeomonWidget(c, { uid = '', T = globalThis.T || vul, storag
         veld.append(rij)
       }
       if (winkelHier) {
-        const { soort, automaat } = winkelHier
-        const a = knop('gmw-automaat', automaatIcoon(automaat) + ' ' + tt('Automaat'), () => openAutomaat(soort, automaat))
-        a.dataset.winkel = soort; a.dataset.automaat = automaat
-        veld.append(a)
+        // 9 dec 2026 (Marcel): staan er meer automaten bij elkaar, dan kies je er een uit een lijstje
+        const { soort, automaat } = winkelHier, n = automatenHier.length
+        const a = knop('gmw-automaat', (n > 1 ? '\u{1F3E7} ' + tt('Automaten ({n})', { n }) : automaatIcoon(automaat) + ' ' + tt('Automaat')), () => kiesAutomaat())
+        a.dataset.winkel = soort; a.dataset.automaat = automaat; a.dataset.aantal = String(n)
+        veld.append(a); veld.classList.add('met-automaat')
       }
     }
   }

@@ -7,7 +7,7 @@
 // je scherm uit, dan staat het klokje stil.
 //
 // Gebruik:
-//   import { demoSpellen, startDemo } from './speldemo.js?v=6'
+//   import { demoSpellen, startDemo } from './speldemo.js?v=7'
 //   const lijst = demoSpellen(SOLO_SPELLEN)         // [{ id, naam, soort, icoon, emoji }]
 //   startDemo('dammen', { T, opEinde: ({ id, naam }) => ... })
 //
@@ -82,7 +82,7 @@ let lopend = null   // de demo die nu loopt: { stop }
 // Start een demo. Geeft niets terug; opEinde({ id, naam }) als de tijd op is (niet als je zelf het venster sluit).
 export async function startDemo(id, { T = s => s, seconden = DEMO_SECONDEN, opEinde = null, doc = document } = {}) {
   if (lopend) lopend.stop()
-  const { openSpelMetTitel, sluitSpel, titelNaam } = await import('./titelscherm.js?v=77')
+  const { openSpelMetTitel, sluitSpel, titelNaam } = await import('./titelscherm.js?v=78')
   const naam = titelNaam(id)
   zetCss(doc)
   let klok = null, timer = 0, klaar = false

@@ -20,7 +20,7 @@ OPEN = r"""async (muziek) => {
   window.__radar.werkBij({ pos: { lat: la, lon: lo }, gebied: 'stad', signalen: [], automaten: [] })
   return true
 }"""
-NU = "async () => (await import('./titelmuziek.js?v=12')).speeltNu()"
+NU = "async () => (await import('./titelmuziek.js?v=13')).speeltNu()"
 
 with sync_playwright() as p:
     b = browser(p)
@@ -53,12 +53,12 @@ with sync_playwright() as p:
     # ── C ── weer aan, en verder na een gevecht
     pg.click(knop)
     check(pg.evaluate(NU) == 'geomonradar', 'C: weer aan: het radardeuntje speelt')
-    pg.evaluate("async () => (await import('./titelmuziek.js?v=12')).speelTitelMuziek('geomon')")
+    pg.evaluate("async () => (await import('./titelmuziek.js?v=13')).speelTitelMuziek('geomon')")
     check(pg.evaluate(NU) == 'geomon', 'C: tijdens een gevecht het gevechtsdeuntje')
     pg.wait_for_timeout(1800)
     check(pg.evaluate(NU) == 'geomon', 'C: de radar onderbreekt het gevecht niet')
-    pg.evaluate("async () => (await import('./titelmuziek.js?v=12')).stopTitelMuziek(0.2)")
-    check(wacht(pg, "async () => (await import('./titelmuziek.js?v=12')).speeltNu() === 'geomonradar'", 4000), 'C: na het gevecht gaat de radarmuziek verder')
+    pg.evaluate("async () => (await import('./titelmuziek.js?v=13')).stopTitelMuziek(0.2)")
+    check(wacht(pg, "async () => (await import('./titelmuziek.js?v=13')).speeltNu() === 'geomonradar'", 4000), 'C: na het gevecht gaat de radarmuziek verder')
 
     # ── D ── sluiten
     pg.evaluate("() => window.__radar.sluit()")

@@ -8,7 +8,7 @@
 //   5. 🎨 Skinbestand maken: naam.stekkyskin.json. Stuur dat naar Claude of Tijn: die zetten het met
 //      tests/tools/studio-skin-installeer.mjs in de app (in een pull request), daarna kun je de skin kiezen.
 // De logica (zonder scherm) staat in studio-skin.js; de skins zelf in <widget>skins.js (skinmaker.js).
-import { SKIN_WIDGETS, skinWidget } from './skinwidgets.js?v=66'
+import { SKIN_WIDGETS, skinWidget } from './skinwidgets.js?v=1'
 import { plekken, maakVierkant, maakSkin, maakSkinBestand, valideerSkinBestand, maakSkinPrompt, maakSlug, MAX_KANT, MAX_TITEL } from './studio-skin.js?v=1'
 import { maakSkinVlak, plek as zetPlek } from './skinmaker.js?v=2'
 

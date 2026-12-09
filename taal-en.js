@@ -3473,4 +3473,6 @@ window.FIBRO_EN = {
   "Een nest met een geomon-ei!": "A nest with a geomon egg!",
   "{waar}. Broed het uit in je tas.": "{waar}. Hatch it in your bag.",
   "Stekky — Geomon-radar": "{app} — Geomon radar",
+  "Muziek aan": "Music on",
+  "Muziek uit": "Music off",
 }

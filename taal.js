@@ -1,3 +1,4 @@
+// v203 (9 dec 2026): taal-en.js?v=203 (Geomon-radar: Muziek aan, Muziek uit).
 // v199 (8 dec 2026): taal-en.js?v=199 (de startpagina: Geomon-radar, de chat en samen spelen).
 // v198 (8 dec 2026): taal-en.js?v=198 (de startpagina van stekky.online: Profiel Showcase en game-demo's).
 // SharedNotes: lijsten, thema’s en verwijderde regels.
@@ -197,7 +198,7 @@
   if (html && html.hasAttribute('data-taal')) html.setAttribute('lang', 'en')
   try {
     var hier = (document.currentScript && document.currentScript.src) || location.href
-    document.write('<script src="' + new URL('taal-en.js?v=202', hier).href + '"><\/script>')
+    document.write('<script src="' + new URL('taal-en.js?v=203', hier).href + '"><\/script>')
   } catch (e) {}
 
   function vertaal(el) {

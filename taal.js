@@ -1,3 +1,4 @@
+// v206 (10 dec 2026): taal-en.js?v=206 (startpagina: wat er met je plek gebeurt).
 // v205 (9 dec 2026): taal-en.js?v=205 (Geomon: evolueren, de schildpad).
 // v204 (9 dec 2026): taal-en.js?v=204 (Geomon: zorgkoffer, automaten kiezen, kopen vanaf de radar).
 // v203 (9 dec 2026): taal-en.js?v=203 (Geomon-radar: Muziek aan, Muziek uit).
@@ -200,7 +201,7 @@
   if (html && html.hasAttribute('data-taal')) html.setAttribute('lang', 'en')
   try {
     var hier = (document.currentScript && document.currentScript.src) || location.href
-    document.write('<script src="' + new URL('taal-en.js?v=205', hier).href + '"><\/script>')
+    document.write('<script src="' + new URL('taal-en.js?v=206', hier).href + '"><\/script>')
   } catch (e) {}
 
   function vertaal(el) {

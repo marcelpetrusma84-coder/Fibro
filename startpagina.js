@@ -149,7 +149,7 @@ if (radar) {
       knop.disabled = false
       const r = x => Math.round(x * 1e5) / 1e5
       radar.src = radar.dataset.src + '#lat=' + r(p.coords.latitude) + '&lon=' + r(p.coords.longitude)
-      noot.textContent = T('De radar staat nu op jouw plek. Je plek blijft op je toestel en wordt niet bewaard.')
+      noot.textContent = T('De radar staat nu op jouw plek. Je precieze plek blijft op je toestel. Alleen de kaart van jouw buurt wordt opgehaald.')
     }, () => { knop.disabled = false; noot.textContent = T('Je plek is niet gedeeld. Je ziet het centrum van Utrecht.') },
     { enableHighAccuracy: false, timeout: 15000, maximumAge: 600000 })
   })

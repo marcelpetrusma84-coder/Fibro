@@ -117,7 +117,7 @@ Grotere uitleg staat in [BLAUWDRUK-BEURTSPEL.md](BLAUWDRUK-BEURTSPEL.md), [BLAUW
 | `plaatjevlakken.js` | **Een getekend plaatje dat werkt** (3 dec 2026, uit Geomon): `maakPlaatje({ plaatje, r })` maakt een element met je tekening als achtergrond (zo groot als past op het scherm), en `vlak(el, [links, boven, breed, hoog])` zet knoppen, schermpjes en vakjes precies op de tekening (in % van de tekening). Zo werken de zes automaten van Geomon; ook voor een getekende fruitautomaat, kast of bord. |
 | `fotoviewer.js` | Een foto groot bekijken, bladeren, vegen, likes. Niet voor stickers (`.sw-blok`) en geomon (`.gmw`). |
 | `camerafilters.js` | Filters voor de camera tijdens bellen. |
-| `videohulp.js` | Een video omzetten naar H.264 (MP4) op het toestel. |
+| `videohulp.js` | Een video omzetten naar H.264 (MP4) op het toestel. Verborgen gegevens uit de bron (zoals de GPS-plek) gaan niet mee. |
 
 ---
 

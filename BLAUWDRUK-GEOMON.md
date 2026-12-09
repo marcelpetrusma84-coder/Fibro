@@ -85,6 +85,10 @@
    hem zweven als een ballonnetje (`zweeftIn: ['voor', 'achter']`: alleen in die houdingen). Zeldzaam? `zeldzaam: true` en
    `gebied: 'overal'` (zoals Yogi: zie `kiesOntmoeting`); `mediteert: true` met een plaatje `spiek` laat hem landen en spieken. In het gevecht zie je je eigen geomon van achteren en de tegenstander van voren.
 2. `geomongevecht.js`: waarden in `BASIS`, aanvallen in `AANVALLEN`, het type in `TYPE_VAN` (en zo nodig `VLEES_VAN_TYPE`).
+   Kan hij evolueren? Zet `evolueert: { naar, level }` bij de eerste vorm en `van` bij de volgende (zoals de schildpad:
+   Schildvuist op level 16, Schildridder op 32). Een geëvolueerde vorm kom je niet als eerste geomon of uit een ei tegen;
+   een wilde op een hoog level is meteen de sterkere vorm (`vormOpLevel`). Na het gevecht zie je hem veranderen. Een
+   grijze of beige achtergrond met een verloop? Zet de id in `KLEUR` in `geomon_houdingen.py`.
 3. Engelse teksten in `taal-en.js`; tests in `tests/ui/test-geomon*.mjs`.
 
 **Een nieuwe kist**
@@ -140,6 +144,7 @@
 | Beurten voor een kist | `KIST_BEURTEN` | 8 |
 | Kist open te maken onder | `geomongevecht.js` `OPEN_GRENS` | 20% van de balk |
 | Overlijden na lege buik | `geomon.js` `STERF_NA_UREN` | 168 uur (een week) |
+| Evolueren (de schildpad) | `geomon.js` `SOORTEN[].evolueert` | Schildvuist op level 16, Schildridder op level 32 |
 | Meters Buik, Blij, Schoon / maximaal level / tas | `MAX` / `MAX_LEVEL` / `MAX_IN_TAS` | 100 / 50 / 99 |
 
 ## 7. Ideeën voor later (nog niet gebouwd)

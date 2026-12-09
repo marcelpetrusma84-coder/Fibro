@@ -133,7 +133,7 @@ assert.deepEqual(terug.tas, { ei: 1, honingpot: 2 })
 // een ei uitbroeden
 st = G.kiesEerste({ ...G.legeStand(), tas: { ei: 2 } }, 'haan', 1000)
 let u = G.broedUit(st, 2000, reeks(0.99, 0.5))
-assert.equal(u.gelukt, true); assert.equal(u.soort, 'beer'); assert.equal(u.st.tas.ei, 1); assert.equal(u.st.geomon.length, 2)
+assert.equal(u.gelukt, true); assert.equal(u.soort, 'schildpad'); assert.equal(u.st.tas.ei, 1); assert.equal(u.st.geomon.length, 2)
 assert.equal(u.st.geomon[1].level, 1); assert.equal(u.st.actief, st.actief, 'je actieve geomon blijft dezelfde')
 u = G.broedUit(u.st, 3000, reeks(0.1, 0.5))
 assert.equal(u.st.tas.ei, undefined); assert.equal(u.soort, 'haan')

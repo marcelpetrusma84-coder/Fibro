@@ -15,6 +15,7 @@
 //   eigen schade. Is de balk bijna leeg (OPEN_GRENS, het gele stuk), dan kun je hem openen ({ soort: 'openen' }). Is de balk
 //   helemaal leeg, dan is de kist kapot (kapot, klaar = 'kapot' bij een losse kist) en krijg je niks.
 //   Keuze: { soort: 'kist', actie: 'slaan' }. Een gewone aanval op een kist telt als Slaan.
+// v12 (9 dec 2026, Marcel): de schildpad, Schildvuist en Schildridder (water): BASIS, AANVALLEN_VAN, TYPE_VAN.
 // v8 (4 dec 2026, Marcel): vlees per type (vleesVan): versla je een wilde geomon, dan krijg je een stuk vlees: veld (haan)
 //   een kippenpoot, water (kikker) een zalmmoot, bos (beer) een biefstuk. De spullen staan in geomon.js (ITEMS).
 // v7 (4 dec 2026, Marcel): een kist NAAST een wilde geomon (gv.kist, met nieuwGevecht(mijn, wild, kist)). Je kiest zelf
@@ -52,6 +53,10 @@ export const BASIS = {
   kikker: { leven: 46, aanval: 10, verdediging: 10, snelheid: 12 },
   beer: { leven: 54, aanval: 13, verdediging: 12, snelheid: 8 },
   yogi: { leven: 44, aanval: 12, verdediging: 9, snelheid: 14 },     // v11: snel en slim, niet zo sterk
+  // v12 (9 dec 2026): de schildpad en zijn evoluties: taai (veel verdediging), traag; elke vorm wat sterker
+  schildpad: { leven: 50, aanval: 10, verdediging: 13, snelheid: 7 },
+  schildvuist: { leven: 54, aanval: 13, verdediging: 15, snelheid: 8 },
+  schildridder: { leven: 58, aanval: 14, verdediging: 18, snelheid: 7 },
 }
 const STANDAARD = { leven: 46, aanval: 11, verdediging: 10, snelheid: 10 }
 
@@ -70,6 +75,16 @@ export const AANVALLEN = {
   zweven: { naam: 'Laten zweven', naamEn: 'Levitate', kracht: 40, raak: 0.95 },
   gedachtestoot: { naam: 'Gedachtestoot', naamEn: 'Mind blast', kracht: 58, raak: 0.78, type: 'psyche' },
   meditatie: { naam: 'Meditatie', naamEn: 'Meditate', kracht: 0, raak: 1, effect: 'genezen' },
+  // v12 (9 dec 2026): de schildpad (kruipt in zijn schild om te genezen), de Schildvuist (bokst) en de Schildridder
+  kopstoot: { naam: 'Kopstoot', naamEn: 'Headbutt', kracht: 40, raak: 0.95 },
+  spetteren: { naam: 'Spetteren', naamEn: 'Splash', kracht: 52, raak: 0.8, type: 'water' },
+  intrekken: { naam: 'Intrekken', naamEn: 'Hide in shell', kracht: 0, raak: 1, effect: 'genezen' },
+  vuistslag: { naam: 'Vuistslag', naamEn: 'Punch', kracht: 46, raak: 0.9 },
+  golfslag: { naam: 'Golfslag', naamEn: 'Wave crash', kracht: 60, raak: 0.76, type: 'water' },
+  bozeblik: { naam: 'Boze blik', naamEn: 'Glare', kracht: 0, raak: 1, effect: 'aanval-omlaag' },
+  schildstoot: { naam: 'Schildstoot', naamEn: 'Shield bash', kracht: 50, raak: 0.9 },
+  vloedgolf: { naam: 'Vloedgolf', naamEn: 'Tidal wave', kracht: 66, raak: 0.72, type: 'water' },
+  strijdkreet: { naam: 'Strijdkreet', naamEn: 'Battle cry', kracht: 0, raak: 1, effect: 'verdediging-omlaag' },
 }
 // Types: wie wint van wie (de sterke aanval van een soort heeft het type van die soort)
 export const TYPES = {
@@ -78,7 +93,7 @@ export const TYPES = {
   bos: { naam: 'Bos', naamEn: 'Forest', icoon: '\u{1F332}', sterkTegen: 'psyche' },
   psyche: { naam: 'Psyche', naamEn: 'Psychic', icoon: '\u{1F52E}', sterkTegen: 'water' },   // v11: Yogi
 }
-export const TYPE_VAN = { haan: 'veld', kikker: 'water', beer: 'bos', yogi: 'psyche' }
+export const TYPE_VAN = { haan: 'veld', kikker: 'water', beer: 'bos', yogi: 'psyche', schildpad: 'water', schildvuist: 'water', schildridder: 'water' }
 export const SUPER = 1.2, NIET_ZO = 0.85
 // De acties tegen een kist (v9): [van, tot] schade. Trekken is altijd precies hetzelfde.
 export const KIST_ACTIES = {
@@ -112,6 +127,9 @@ export const AANVALLEN_VAN = {
   kikker: ['tongzweep', 'waterstraal', 'bloemendans'],
   beer: ['klauw', 'berenknuffel', 'brullen'],
   yogi: ['zweven', 'gedachtestoot', 'meditatie'],
+  schildpad: ['kopstoot', 'spetteren', 'intrekken'],
+  schildvuist: ['vuistslag', 'golfslag', 'bozeblik'],
+  schildridder: ['schildstoot', 'vloedgolf', 'strijdkreet'],
 }
 const TREDE = [1, 0.75, 0.56]            // verzwakt: 0, 1 of 2 keer
 const GENEES = 0.35                      // bloemendans: 35% van je leven terug

@@ -14,7 +14,7 @@ const A = await import(new URL('../../geomonarena.js', import.meta.url))
 
 const y = G.soort('yogi')
 assert.ok(y && y.zeldzaam && y.gebied === 'overal' && y.naamEn === 'Yogi')
-assert.ok(!G.GEWONE.some(s => s.id === 'yogi') && G.GEWONE.length === 3)
+assert.ok(!G.GEWONE.some(s => s.id === 'yogi') && G.GEWONE.length === 4)   // 9 dec 2026: + de schildpad (niet zijn evoluties)
 
 // ---- ontmoetingen ----
 const reeks = n => Array.from({ length: n }, (_, i) => (i + 0.5) / n)

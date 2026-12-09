@@ -25,3 +25,5 @@ https://www.openstreetmap.org/copyright. De kaarttegels vallen daarom ook onder 
 - `kaart/wegen/`: de wegen en paden per wegtegel van ~5 x 5 km (4 dec 2026), gemaakt door dezelfde Action. Zie `geomonwereld.js`.
 - `kaart/gebouwen/`: gebouwen als rechthoekjes per gebouwtegel van ~2 x 2 km (4 dec 2026), en parken als vlak in `kaart/wegen/`.
   Gemaakt door dezelfde Action. Kaartgegevens © OpenStreetMap-bijdragers (ODbL); Geomon is gemaakt met behulp van OpenStreetMap.
+- `radar-avontuur.mp3` (9 dec 2026): de avontuurlijke muziek op het radarscherm (69 s, naadloze lus). Helemaal met code
+  gemaakt door `tests/gen/geomon_radarmuziek.py` (geen samples: vrij te gebruiken, ook commercieel). Zie `geomonradarscherm.js`.

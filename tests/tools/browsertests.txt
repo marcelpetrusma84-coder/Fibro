@@ -150,3 +150,4 @@ proef405 | 60 | De startpagina: Geomon met de echte radar (vaste plek of jouw pl
 proef406 | 15 | Geomon: Yogi, de psychische geomon: zweeft, mediteert, landt en spiekt (proef406)
 proef407 | 12 | Weer-widget (KNMI): dichtstbijzijnde station op het toestel, Bft, tip, Bron: KNMI, zonder sleutel, Engels (proef407)
 proef408 | 10 | Bouwstenen uit Geomon: overgang.js (knipperen, klaar op tijd) en plaatjevlakken.js (knop precies op de tekening) (proef408)
+proef409 | 15 | Geomon: avontuurlijke muziek op de radar: aan/uit bewaard, verder na een gevecht, stil in de demo, kop past op 360 px (proef409)

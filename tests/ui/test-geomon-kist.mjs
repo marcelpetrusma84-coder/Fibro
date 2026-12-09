@@ -220,4 +220,25 @@ const r4 = zaad(9); n = 0
 for (let i = 0; i < 10000; i++) if (K.kistNaast(r4)) n++
 assert.ok(n > 850 && n < 1150, 'ongeveer 1 op 10: ' + n)
 
+// ---- 9 dec 2026: de zorgkoffer (in de stad, bij een gebouw): geneesmiddelen, geen munten, soms een geneespil ----
+{
+  const GM = await import(new URL('../../geomon.js', import.meta.url))
+  const r5 = zaad(11); let pil = 0, wonder = 0
+  for (let i = 0; i < 2000; i++) {
+    const b = K.kofferBuit(r5)
+    assert.equal(b.munten, 0); assert.equal(b.ei, false)
+    const n = Object.values(b.items).reduce((a, x) => a + x, 0)
+    assert.ok(n >= K.KOFFER.aantal && n <= K.KOFFER.aantal + 2, 'aantal: ' + n)
+    for (const id of Object.keys(b.items)) assert.equal(GM.ITEMS[id]?.soort, 'zorg', 'alleen geneesmiddelen: ' + id)
+    if (b.items.geneespil) pil++
+    if (b.items.wonderdrank) wonder++
+  }
+  assert.ok(pil > 550 && pil < 850, 'geneespil ongeveer 35%: ' + pil)
+  assert.ok(wonder > 50 && wonder < 160, 'wonderdrank zelden: ' + wonder)
+  assert.equal(GM.ITEMS.geneespil.doet.leven, 50)
+  for (const a of Object.keys(GM.AUTOMATEN)) assert.ok(!GM.itemsVan(a).includes('geneespil'), 'geneespil niet in de automaat ' + a)
+  const st = K.pakBuit(GM.legeStand(), { munten: 0, items: { pleister: 1, geneespil: 1 } }).st
+  assert.equal(st.tas.geneespil, 1); assert.equal(st.tas.pleister, 1)
+}
+
 console.log('test-geomon-kist: alles goed')

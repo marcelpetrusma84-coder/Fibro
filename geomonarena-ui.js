@@ -13,9 +13,9 @@
 // 'vraag-stand', 'opnieuw'. Tegen de computer is de computer speler 2 (geomonarena.js).
 // v3 (2 dec 2026): de levensbalk van Koningsjacht (levensbalk.js). v4: types (immuun, super effectief) in de tekst.
 import { webcamRuimte, opWebcamWissel, meldGeslagen } from './beurtspel-hulp.js?v=1'
-import * as G from './geomon.js?v=17'
+import * as G from './geomon.js?v=18'
 import * as V from './geomongevecht.js?v=11'
-import { geomonStijl } from './geomonwidget.js?v=42'
+import { geomonStijl } from './geomonwidget.js?v=43'
 import { maakLevensbalk } from './levensbalk.js?v=3'
 import { mediteer } from './geomonmediteer.js?v=1'
 

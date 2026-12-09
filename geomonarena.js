@@ -5,7 +5,7 @@
 // moeilijk 2 hoger) en elke ronde een aanval (computerKeuze uit geomongevecht.js). Ruilen doet de computer niet.
 //   export function bot({ stuur, niveau, isDicht }) -> { ontvang(event, payload), stop() }
 import * as V from './geomongevecht.js?v=11'
-import { GEWONE } from './geomon.js?v=17'
+import { GEWONE } from './geomon.js?v=18'
 
 export const NIVEAU_LEVEL = { makkelijk: -2, normaal: 0, moeilijk: 2 }
 

@@ -1,4 +1,4 @@
-// geomonsignalen.js (v2, 5 dec 2026, Marcel) - de signalen op de Geomon-radar: waar ligt iets, en wanneer ben je er.
+// geomonsignalen.js (v3, 9 dec 2026, Marcel) - de signalen op de Geomon-radar: waar ligt iets, en wanneer ben je er.
 //
 // In gewone woorden: met de radar aan liggen er steeds 2 tot 4 signalen om je heen, op 60 tot 100 meter (een zwak signaal,
 // iets zeldzaams, tot 200 meter). Je ziet de richting en hoe ver, en een vage hint ("Iets ritselt in het bos..."), maar
@@ -9,6 +9,8 @@
 //   - nest:   een nest met een geomon-ei (zeldzaam)
 //   - kruiden: geneeskrachtige kruiden (v2, 5 dec 2026), alleen in het bos, een park of op het platteland. Ze gaan in je
 //             tas; daarmee vul je de levensbalk van je geomon aan (geomon.js, ITEMS.kruiden).
+//   - koffer: een zorgkoffer met geneesmiddelen (v3, 9 dec 2026), alleen in de stad, bij een gebouw (wereld.gebouwen: het
+//             signaal ligt dan net naast de muur). Hij gaat vanzelf open; zie geomonkist.js kofferBuit.
 // Een signaal komt alleen op een veilige plek (wereld.veilig: niet op of vlak bij een drukke weg, spoor, groot water of
 // industrie) en nooit in het water. Loop je weg (verder dan WEG, 150 m) of blijft het te lang liggen, dan verdwijnt het
 // en komt er ergens anders een nieuw.
@@ -26,9 +28,12 @@ export const RAAK = 40                 // zo dichtbij: je bent er
 export const AANTAL = 3                // zoveel signalen probeert de radar er steeds te hebben (2 tot 4)
 export const MAX_AANTAL = 4
 export const LEVEN = 20 * 60e3         // na 20 minuten verdwijnt een signaal dat je liet liggen
-export const KANS = { kist: 0.14, nest: 0.03, kruiden: 0.12, zwak: 0.1 }
+export const KANS = { kist: 0.14, nest: 0.03, kruiden: 0.12, koffer: 0.12, zwak: 0.1 }
 export const KRUIDEN_GEBIED = ['bos', 'platteland']      // bos = ook een park
 const KRUIDEN_VANAF = 0.6                               // het stukje van de dobbelsteen voor kruiden (0,6 tot 0,72)
+export const KOFFER_GEBIED = ['stad']
+const KOFFER_VANAF = 0.72                               // en voor een zorgkoffer (0,72 tot 0,84)
+const NAAST_MUUR = 3                                    // meter: zo ver van de muur ligt de koffer
 const POGINGEN = 14
 
 export function afstandTot(a, b) {
@@ -64,11 +69,15 @@ function bijWater(wereld, p) {
 export function maakSignaal(pos, wereld, rnd = Math.random, nu = Date.now(), id = 1) {
   const r = rnd()
   let soort = r < KANS.nest ? 'nest' : r < KANS.nest + KANS.kist ? 'kist'
-    : r >= KRUIDEN_VANAF && r < KRUIDEN_VANAF + KANS.kruiden ? 'kruiden' : 'geomon'
+    : r >= KRUIDEN_VANAF && r < KRUIDEN_VANAF + KANS.kruiden ? 'kruiden'
+    : r >= KOFFER_VANAF && r < KOFFER_VANAF + KANS.koffer ? 'koffer' : 'geomon'
+  // een zorgkoffer alleen als je zelf in de stad bent (anders meteen een geomon, die kan dan ook een zwak signaal zijn)
+  if (soort === 'koffer' && !KOFFER_GEBIED.includes(wereld.klaar(pos.lat, pos.lon) ? wereld.gebied(pos.lat, pos.lon) : '')) soort = 'geomon'
   const zwak = soort === 'geomon' && rnd() < KANS.zwak
   for (let i = 0; i < POGINGEN; i++) {
     const m = zwak ? ZWAK_MIN + rnd() * (ZWAK_MAX - ZWAK_MIN) : MIN + rnd() * (MAX - MIN)
-    const p = verplaats(pos, m, rnd() * 360)
+    let p = verplaats(pos, m, rnd() * 360)
+    if (soort === 'koffer') p = bijGebouw(p, wereld) || p              // een zorgkoffer ligt bij een gebouw
     if (!wereld.klaar(p.lat, p.lon) || !wereld.veilig(p.lat, p.lon)) continue
     let gebied = wereld.gebied(p.lat, p.lon)
     if (gebied === 'onbekend' || gebied === 'water') continue          // nooit in het water (of op zee)
@@ -76,10 +85,33 @@ export function maakSignaal(pos, wereld, rnd = Math.random, nu = Date.now(), id 
       if (i < POGINGEN / 2) continue
       soort = 'geomon'                                                  // geen groen in de buurt (de stad): dan een geomon
     }
+    if (soort === 'koffer' && !KOFFER_GEBIED.includes(gebied)) {      // zorgkoffers liggen in de stad
+      if (i < POGINGEN / 2) continue
+      soort = 'geomon'
+    }
     if (soort === 'geomon' && bijWater(wereld, p)) gebied = 'water'      // op de kant: een waterdier
     return { id, soort, zwak, gebied, lat: p.lat, lon: p.lon, sinds: nu }
   }
   return null
+}
+
+// Het dichtstbijzijnde gebouw (binnen 40 m) en een plek net naast zijn muur, aan de kant van p. Geen gebouwen geladen: null.
+// Een gebouw is een rechthoekje { lat, lon, b (breedte m), l (lengte m), hoek } (geomonwereld.js).
+export function bijGebouw(p, wereld, binnen = 40) {
+  if (typeof wereld.gebouwen !== 'function') return null
+  let beste = null
+  for (const g of wereld.gebouwen(p.lat, p.lon, binnen) || []) {
+    if (!(g.b > 2 && g.l > 2)) continue
+    const m = afstandTot(p, g)
+    if (m <= binnen && (!beste || m < beste.m)) beste = { g, m }
+  }
+  if (!beste) return null
+  // hoe ver is de muur vanuit het midden in die richting? (b langs de hoek, l dwars erop; x = oost, y = noord)
+  const g = beste.g, kant = beste.m > 0.5 ? richtingTot(g, p) : 0, r = Math.PI / 180
+  const dx = Math.sin(kant * r), dy = Math.cos(kant * r), h = (g.hoek || 0) * r
+  const langs = Math.abs(dx * Math.cos(h) + dy * Math.sin(h)), dwars = Math.abs(-dx * Math.sin(h) + dy * Math.cos(h))
+  const muur = Math.min(langs > 1e-6 ? g.b / 2 / langs : Infinity, dwars > 1e-6 ? g.l / 2 / dwars : Infinity)
+  return { ...verplaats(g, muur + NAAST_MUUR, kant), gebouw: true }
 }
 
 // Na een nieuwe plek: oude signalen weg, nieuwe erbij, en ben je ergens? Verandert staat niet (geeft een nieuwe terug).
@@ -107,6 +139,7 @@ export function hint(s) {
   if (s.soort === 'kist') return 'Er glinstert iets...'
   if (s.soort === 'nest') return 'Een warm plekje... een nest?'
   if (s.soort === 'kruiden') return 'Het ruikt hier naar kruiden...'
+  if (s.soort === 'koffer') return 'Er ligt iets roods bij een gebouw...'
   if (s.zwak) return 'Een zwak signaal... iets zeldzaams?'
   return { bos: 'Iets ritselt in het bos...', water: 'Iets plonst bij het water...', stad: 'Iets scharrelt tussen de huizen...',
     platteland: 'Iets beweegt in het gras...' }[s.gebied] || 'Er beweegt iets...'

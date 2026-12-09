@@ -1,4 +1,4 @@
-// geomon.js (v12, 4 dec 2026, Marcel) - de regels van Geomon: welke geomon er zijn, en hoe je geomon zich voelt.
+// geomon.js (v17, 9 dec 2026, Marcel) - de regels van Geomon: welke geomon er zijn, en hoe je geomon zich voelt.
 //
 // In gewone woorden: je geomon heeft drie meters van 0 tot 100: Buik (eten), Blij en Schoon. Ze zakken langzaam met de
 // tijd. Woont je geomon in zijn verblijf, dan rust hij en zakken ze half zo snel. Laat je hem eruit (tamagotchi-modus),
@@ -35,6 +35,9 @@
 // levensbalk gaat 40 omhoog. In geen automaat en geen kist te koop.
 // v16 (6 dec 2026, Marcel): Yogi, de psychische geomon (zeldzaam: true, gebied 'overal'). Zie kiesOntmoeting, zweeftIn,
 // GEWONE (je eerste geomon en een ei: alleen de gewone soorten). Versla je hem, dan krijg je geneeskrachtige kruiden.
+// v17 (9 dec 2026, Marcel): de zorgkoffer. In de stad ligt soms een zorgkoffer bij een gebouw (geomonsignalen.js,
+// Marcels rode koffer). Erin zitten geneesmiddelen (geomonkist.js kofferBuit), soms de nieuwe geneespil (ITEMS.geneespil:
+// leven +50, alleen uit een koffer). Het tegenhanger van de kruiden in het groen.
 // v14 (5 dec 2026, Marcel): ook de kikker in vier houdingen (Marcels nieuwe kikker). Nu hebben alle drie hun eigen plaatjes.
 // v9 (4 dec 2026, Marcel): de kisten (geomonkist.js). Daarin zitten soms zeldzame spullen (zeldzaam: true, in geen enkele
 // automaat te koop) en heel soms een geomon-ei. Een ei broed je uit in je tas (broedUit): er komt een geomon uit.
@@ -112,6 +115,8 @@ export const ITEMS = {
   regenboogzeep: { soort: 'zorg', zeldzaam: true, icoon: '\u{1FAE7}', naam: 'Regenboogzeep', naamEn: 'Rainbow soap', prijs: 0, doet: { schoon: 100, blij: 30 } },
   // v15: geneeskrachtige kruiden, alleen te plukken bij een kruidensignaal op de radar (bos, park, platteland)
   kruiden: { soort: 'zorg', geplukt: true, meervoud: true, icoon: '\u{1F33F}', plaatje: './assets/geomon/kruiden.webp?v=1', naam: 'Geneeskrachtige kruiden', naamEn: 'Healing herbs', prijs: 0, doet: { leven: 40 } },
+  // v17 (9 dec 2026, Marcel): de geneespil, alleen uit een zorgkoffer (bij gebouwen in de stad, geomonkist.js kofferBuit)
+  geneespil: { soort: 'zorg', koffer: true, icoon: '\u{1F48A}', naam: 'Geneespil', naamEn: 'Healing pill', prijs: 0, doet: { leven: 50 } },
   ei: { soort: 'ei', icoon: '\u{1F95A}', naam: 'Geomon-ei', naamEn: 'Geomon egg', prijs: 0, doet: {} },
   // v10: vlees, alleen door een wilde geomon te verslaan
   kippenpoot: { soort: 'eten', vlees: true, icoon: '\u{1F357}', plaatje: './assets/geomon/vlees-kippenpoot.webp?v=1', naam: 'Kippenpoot', naamEn: 'Chicken leg', prijs: 0, doet: { buik: 45, blij: 15, leven: 10 } },

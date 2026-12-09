@@ -1,3 +1,6 @@
+// v14 (9 dec 2026, Marcel): een marker voor de zorgkoffer (rode speld, marker-koffer.webp) en kopen vanaf de radar: tik op
+// een automaat waar je voor staat (automaten[].hier) en dan op 🛒 Kopen; sta je bij een of meer automaten
+// (automatenHier: hoeveel), dan staat onder de radar een knop 🏧 Automaat(en). Beide roepen opAutomaat(automaat of null).
 // v13 (9 dec 2026, Marcel): avontuurlijke muziek op de radar (assets/geomon/radar-avontuur.mp3, een naadloze lus van 69 s,
 // zonder internet de noten als reserve). Knop 🔊/🔇 in de kop (bewaard op dit toestel: fibro_geomon_radar_muziek). Begint er
 // een gevecht (het gevechtsdeuntje), dan gaat de radarmuziek daarna vanzelf verder. Muziek uit via de titelmuziek-knop = stil,
@@ -34,7 +37,7 @@
 //   r.sluit()
 // Gegevens: © OpenStreetMap-bijdragers (ODbL).
 
-import { afstandTot, richtingTot, windstreek, warmte, hint, MAX, ZWAK_MAX } from './geomonsignalen.js?v=2'
+import { afstandTot, richtingTot, windstreek, warmte, hint, MAX, ZWAK_MAX } from './geomonsignalen.js?v=3'
 import { maakSfeer, haalWeer, WEER_BRON } from './geomonsfeer.js?v=2'
 import { DEUNTJES, loopje, speelTitelMuziek, stopTitelMuziek, speeltNu, muziekAan, zetMuziek } from './titelmuziek.js?v=12'
 
@@ -60,7 +63,7 @@ export const OSM_LINK = 'https://www.openstreetmap.org/copyright'
 export const BEREIK = 125                      // meter van het midden tot de rand van het scherm
 const PARK = 10
 const GROOT_GEBOUW = 2500                       // m2: groter = doorzichtig (het rechthoekje is dan vaak veel groter dan het gebouw)
-const MARKER = { geomon: 'geomon', kist: 'kist', nest: 'nest', automaat: 'automaat', kruiden: 'kruiden' }
+const MARKER = { geomon: 'geomon', kist: 'kist', nest: 'nest', automaat: 'automaat', kruiden: 'kruiden', koffer: 'koffer' }
 export const markerAdres = soort => './assets/geomon/marker-' + (MARKER[soort] || 'geomon') + '.webp?v=1'
 // Bij welke plek een automaat staat (de tekst onderin als je erop tikt)
 const PLEK_TEKST = { supermarkt: 'Bij de supermarkt', drogist: 'Bij de drogist', tankstation: 'Bij het tankstation',
@@ -138,6 +141,10 @@ function stijl() {
 .gmr-onder{display:flex;gap:12px;align-items:center}
 .gmr-volg{min-height:48px;padding:0 18px;border:0;border-radius:14px;background:#8b3fd1;color:#fff;font:inherit;font-weight:800;font-size:16px;cursor:pointer}
 .gmr-volg[aria-pressed=true]{background:#16a34a}
+.gmr-koop{width:100%;margin-top:4px}
+.gmr-automaat{margin:12px 0 0;min-height:48px;padding:0 20px;border:2px solid #fde68a;border-radius:14px;background:#8b3fd1;color:#fff;font:inherit;font-weight:900;font-size:16px;cursor:pointer;animation:gmr-gloei 1.4s ease-in-out infinite}
+.gmr-automaat[hidden]{display:none}
+@keyframes gmr-gloei{0%,100%{box-shadow:0 0 6px #fde68a88}50%{box-shadow:0 0 18px #fde68a}}
 .gmr-volg:disabled{opacity:.45}
 .gmr-warm{flex:1;font-size:12px;color:#d8c4f5}
 .gmr-warm-rij{display:flex;justify-content:space-between}
@@ -491,7 +498,7 @@ export function tekenWereld(ctx, n, pos, wereld) {
   return { naarX, naarY, mpp, aantalWegen: lijnen.length, aantalParken: parken.length, aantalGebouwen: gebouwen.length, echteGebouwen: echt, tegels: T, plekken }
 }
 
-export function openRadarScherm({ tt = s => s, wereld, opSluit = () => {}, opVolgen = () => {}, gebiedTekst = g => g, bron = '',
+export function openRadarScherm({ tt = s => s, wereld, opSluit = () => {}, opVolgen = () => {}, opAutomaat = null, gebiedTekst = g => g, bron = '',
   nu = () => new Date(), weerOphalen = haalWeer, vastNoord = null, muziek = true } = {}) {
   stijl()
   const el = (tag, k, t) => { const e = document.createElement(tag); if (k) e.className = k; if (t != null) e.textContent = t; return e }
@@ -539,7 +546,10 @@ export function openRadarScherm({ tt = s => s, wereld, opSluit = () => {}, opVol
   // Geomon is gemaakt met behulp van OpenStreetMap: altijd zichtbaar, met een link naar de licentie (ODbL)
   const bronEl = el('a', 'gmr-bron', bron); bronEl.href = OSM_LINK; bronEl.target = '_blank'; bronEl.rel = 'noopener'
   const weerBron = el('a', 'gmr-bron', tt(WEER_BRON)); weerBron.href = 'https://open-meteo.com/'; weerBron.target = '_blank'; weerBron.rel = 'noopener'
-  laag.append(kop, status, rond, legenda, paneel, bronEl, weerBron)
+  // v14 (9 dec 2026): sta je bij een of meer automaten, dan zie je hier de knop om iets te kopen (zoals op de widget)
+  const automaatKnop = el('button', 'gmr-automaat'); automaatKnop.type = 'button'; automaatKnop.dataset.knop = 'automaten'; automaatKnop.hidden = true
+  automaatKnop.onclick = () => opAutomaat?.(null)
+  laag.append(kop, status, rond, automaatKnop, legenda, paneel, bronEl, weerBron)
   document.body.append(laag)
 
   let toestand = {}, gekozen = null, wereldOp = null, n = 0
@@ -645,7 +655,11 @@ export function openRadarScherm({ tt = s => s, wereld, opSluit = () => {}, opVol
       r2.append(el('div', 'gmr-hint', tt(PLEK_TEKST[au.soort] || 'Automaat')), rEl)
       paneel.dataset.signaal = automaatId(au)
       paneel.dataset.automaat = au.automaat || ''
-      paneel.append(r1, r2, el('div', 'gmr-leeg', tt('Loop erheen om iets te kopen.')))
+      if (au.hier && opAutomaat) {                    // v14 (9 dec 2026): je staat ervoor: kopen vanaf de radar
+        const koop = el('button', 'gmr-volg gmr-koop', '\u{1F6D2} ' + tt('Kopen')); koop.type = 'button'; koop.dataset.knop = 'kopen'
+        koop.onclick = () => opAutomaat(au)
+        paneel.append(r1, r2, koop)
+      } else paneel.append(r1, r2, el('div', 'gmr-leeg', tt('Loop erheen om iets te kopen.')))
       return
     }
     delete paneel.dataset.automaat
@@ -737,6 +751,9 @@ export function openRadarScherm({ tt = s => s, wereld, opSluit = () => {}, opVol
       laag.dataset.wegen = String(proj.aantalWegen); laag.dataset.parken = String(proj.aantalParken)
       laag.dataset.gebouwen = proj.echteGebouwen ? String(proj.aantalGebouwen) : 'zelf'
     }
+    const nHier = opAutomaat ? Number(t.automatenHier) || 0 : 0
+    automaatKnop.hidden = !nHier
+    automaatKnop.textContent = nHier > 1 ? '\u{1F3E7} ' + tt('Automaten ({n})', { n: nHier }) : '\u{1F3E7} ' + tt('Automaat')
     tekenMarkers(proj)
     pijlEl = null
     tekenPaneel()

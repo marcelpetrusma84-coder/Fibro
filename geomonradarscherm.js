@@ -1,3 +1,5 @@
+// v15 (11 dec 2026, Marcel): regen en sneeuw vallen altijd van boven naar beneden over het scherm, ook als de wereld met
+// je meedraait (het weer staat op een eigen doek dat niet meedraait, zie geomonsfeer.js v3).
 // v14 (9 dec 2026, Marcel): een marker voor de zorgkoffer (rode speld, marker-koffer.webp) en kopen vanaf de radar: tik op
 // een automaat waar je voor staat (automaten[].hier) en dan op 🛒 Kopen; sta je bij een of meer automaten
 // (automatenHier: hoeveel), dan staat onder de radar een knop 🏧 Automaat(en). Beide roepen opAutomaat(automaat of null).
@@ -537,10 +539,12 @@ export function openRadarScherm({ tt = s => s, wereld, opSluit = () => {}, opUit
   const sfeerDoek = el('canvas', 'gmr-sfeer'); sfeerDoek.setAttribute('aria-hidden', 'true')
   let beweging = true
   try { beweging = !window.matchMedia('(prefers-reduced-motion: reduce)').matches } catch (e) {}
-  const sfeer = maakSfeer(sfeerDoek, { nu, beweging })
+  // v15: het weer (regen, sneeuw) op een eigen doek dat niet meedraait: neerslag valt altijd van boven naar beneden
+  const weerDoek = el('canvas', 'gmr-sfeer gmr-weer'); weerDoek.setAttribute('aria-hidden', 'true')
+  const sfeer = maakSfeer(sfeerDoek, { nu, beweging, weerDoek })
   let weerTijd = 0
   draaiLaag.append(doek, sfeerDoek, markers, noord)
-  rond.append(draaiLaag, zwaai, r50, r100, ik)
+  rond.append(draaiLaag, weerDoek, zwaai, r50, r100, ik)
   const legenda = el('div', 'gmr-legenda')
   for (const [kleur, naam, lijn] of [[KLEUR.bos, 'bos'], [KLEUR.water, 'water'], [KLEUR.stad, 'stad'], [WEGSTIJL[2][3], 'wegen', 1], ['#ef4444', 'gevaar', 1]]) {
     const s = el('span'); const i = el('i', lijn ? 'lijn' : ''); i.style.background = kleur; s.append(i, document.createTextNode(tt(naam))); legenda.append(s)
@@ -563,6 +567,7 @@ export function openRadarScherm({ tt = s => s, wereld, opSluit = () => {}, opUit
   function zetDraai() {
     const h = noordBoven ? 0 : hoek
     draaiLaag.style.transform = 'rotate(' + (-h).toFixed(1) + 'deg)'
+    sfeer.zet({ hoek: h })
     rond.style.setProperty('--tegen', h.toFixed(1) + 'deg')
     ik.classList.toggle('kijkt', !noordBoven)
     laag.dataset.draai = String(Math.round(((h % 360) + 360) % 360))

@@ -54,7 +54,7 @@ with sync_playwright() as p:
       const d = c.getContext('2d').getImageData(0, 0, c.width, c.height).data; let n = 0, som = 0
       for (let i = 3; i < d.length; i += 4) if (d[i]) { n++; som = (som * 31 + i) % 1000003 } return [n, som] }"""
     STAAT = "async () => (await import('./geomonweer.js?v=1')).weerStaat()"
-    zet = lambda w, n=0: pg.evaluate("async ([w, n]) => (await import('./geomonveld.js?v=3')).zetVeld(document.querySelector('.gmg-arena'), { gebied: 'platteland', weer: w, nacht: n })", [w, n])
+    zet = lambda w, n=0: pg.evaluate("async ([w, n]) => (await import('./geomonveld.js?v=' + (await (await fetch('./geomonwidget.js')).text()).match(/geomonveld\.js\?v=(\d+)/)[1])).zetVeld(document.querySelector('.gmg-arena'), { gebied: 'platteland', weer: w, nacht: n })", [w, n])
 
     # ── A ──
     pg.evaluate('() => { Math.random = window.__echt }'); zet('zon'); zet('regen'); pg.wait_for_timeout(600)   # weer echt toeval: druppels overal

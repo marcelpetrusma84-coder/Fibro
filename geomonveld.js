@@ -29,6 +29,8 @@ export const VELD_PLAATJES = new Set([
   'water-zon', 'water-bewolkt', 'water-regen', 'water-sneeuw', 'water-mist', 'water-onweer', 'water-nacht',
   // 10 dec 2026: Marcels stad (een plein met grachtenpanden), alle zeven
   'stad-zon', 'stad-bewolkt', 'stad-regen', 'stad-sneeuw', 'stad-mist', 'stad-onweer', 'stad-nacht',
+  // 10 dec 2026: Marcels bos (een open plek met een pad); sneeuw, onweer en nacht komen nog
+  'bos-zon', 'bos-bewolkt', 'bos-mist', 'bos-regen',
 ])
 export const VELD_VERSIE = 1
 export const veldAdres = naam => new URL('./assets/geomon/veld/' + naam + '.webp?v=' + VELD_VERSIE, import.meta.url).href

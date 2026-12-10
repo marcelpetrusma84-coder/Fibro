@@ -1,4 +1,4 @@
-// geomonsfeer.js (v2, 5 dec 2026, Marcel) - de sfeer op de Geomon-radar: leven, dag en nacht, en het weer.
+// geomonsfeer.js (v3, 11 dec 2026, Marcel) - de sfeer op de Geomon-radar: leven, dag en nacht, en het weer.
 //
 // In gewone woorden: een bewegende laag bovenop de getekende wereld (geomonradarscherm.js). Daarop:
 //   - leven: vogeltjes die overvliegen, eendjes op het water, vlinders in parken en tuinen, wolkenschaduwen die drijven
@@ -7,6 +7,9 @@
 //   - het weer zoals het buiten echt is (Open-Meteo, haalWeer): zon (glinsteringen op het water), bewolkt (meer en
 //     donkerdere wolken), mist, regen, sneeuw en onweer (regen met af en toe een flits)
 // De wereld zelf verandert niet: dit is alleen een laag erover. De laag draait mee met de wereld (hij zit in dezelfde laag).
+// v3 (11 dec 2026): het weer (regen, sneeuw, mist, onweer) kan op een eigen doek dat NIET meedraait (weerDoek): dan valt
+// de neerslag altijd van boven naar beneden over het scherm, waar je ook heen kijkt. De wind blaast hem een beetje
+// scheef, gedraaid met het scherm mee (s.zet({ hoek })).
 // Zonder beweging (prefers-reduced-motion) of als de radar dicht is: geen animatie, alleen het licht van het dagdeel.
 // Je plek gaat afgerond (op 0,1 graad, ~10 km) naar Open-Meteo; het weer wordt 30 minuten bewaard op dit toestel.
 // Weerdata: Open-Meteo.com (CC BY 4.0).
@@ -15,7 +18,7 @@
 //   dagdeel(hoogte) -> { naam: 'dag'|'schemer'|'nacht', nacht: 0..1, gloed: 0..1 }
 //   weerVan(wmoCode) -> 'zon' | 'bewolkt' | 'mist' | 'regen' | 'sneeuw' | 'onweer'
 //   haalWeer(lat, lon, { fetch, opslag, nu }) -> { weer, wolken, wind, richting } of null
-//   const s = maakSfeer(canvas, { nu, beweging })   s.zet({ n, plekken, weer, pos })   s.stop()
+//   const s = maakSfeer(canvas, { nu, beweging, weerDoek })   s.zet({ n, plekken, weer, pos, hoek })   s.stop()
 
 export const WEER_URL = 'https://api.open-meteo.com/v1/forecast'
 export const WEER_BRON = 'Weerdata: Open-Meteo.com'
@@ -92,8 +95,9 @@ function gloeiBol(kleur, r = 32) {                       // een zacht lichtje (Ã
   return c
 }
 
-export function maakSfeer(doek, { nu = () => new Date(), beweging = true } = {}) {
-  const ctx = doek.getContext('2d')
+export function maakSfeer(doek, { nu = () => new Date(), beweging = true, weerDoek = null } = {}) {
+  const ctx = doek.getContext('2d'), wctx = weerDoek ? weerDoek.getContext('2d') : ctx
+  let schermHoek = 0                                               // v3: hoe ver het scherm gedraaid is (graden, 0 = noord boven)
   let n = doek.width || 300, plekken = { water: [], groen: [], lampen: [], huizen: [] }, weer = null, pos = null
   let wolken = [], vogels = [], eenden = [], vlinders = [], deeltjes = [], flits = 0, raf = 0, vorige = 0, volgendeVogel = 0
   const lamp = typeof document !== 'undefined' ? gloeiBol('rgba(255,214,140,1)') : null
@@ -123,11 +127,12 @@ export function maakSfeer(doek, { nu = () => new Date(), beweging = true } = {})
   }
 
   function teken(t) {
-    const dt = Math.min(0.1, vorige ? (t - vorige) / 1000 : 0.016); vorige = t
+    const dt = Math.max(0, Math.min(0.1, vorige ? (t - vorige) / 1000 : 0.016)); vorige = t   // v3: nooit terug in de tijd
     const k = n / 600                                              // schaal: alles is gemaakt voor een doek van 600 px
     const s = stand(), w = weer?.weer || 'zon', wind = (weer?.wind || 8) / 3.6, wr = ((weer?.richting || 240) + 180) * Math.PI / 180
     const wx = Math.sin(wr), wy = -Math.cos(wr)                    // waar de wind heen waait (noord is boven)
     ctx.clearRect(0, 0, n, n)
+    if (wctx !== ctx) wctx.clearRect(0, 0, n, n)
     // 1. wolkenschaduwen (overdag), drijven met de wind mee
     const donker = w === 'bewolkt' || w === 'regen' || w === 'onweer' ? 0.2 : w === 'zon' ? 0.09 : 0.13
     for (const c of wolken) {
@@ -198,39 +203,41 @@ export function maakSfeer(doek, { nu = () => new Date(), beweging = true } = {})
       ctx.fillStyle = 'rgba(255,240,200,' + s.nacht + ')'
       for (const [x, y] of plekken.lampen) { ctx.beginPath(); ctx.arc(x, y, 1.1 * k, 0, 7); ctx.fill() }
     }
-    // 7. het weer: mist, regen, sneeuw, onweer
+    // 7. het weer: mist, regen, sneeuw, onweer. Op een eigen doek (weerDoek) draait het niet mee: de neerslag valt dan
+    // altijd van boven naar beneden; de wind maakt hem scheef zoals hij over het (gedraaide) scherm waait.
+    const swx = wctx === ctx ? wx : Math.sin(wr - schermHoek * Math.PI / 180)
     if (w === 'mist') {
       for (let i = 0; i < 4; i++) {
         const x = (n * (i * 0.33 + t / 90000 * (1 + i * 0.3))) % (n * 1.4) - n * 0.2, y = n * (0.15 + i * 0.23)
-        const g = ctx.createRadialGradient(x, y, 0, x, y, n * 0.45); g.addColorStop(0, 'rgba(235,240,245,.45)'); g.addColorStop(1, 'rgba(235,240,245,0)')
-        ctx.fillStyle = g; ctx.fillRect(x - n * 0.45, y - n * 0.45, n * 0.9, n * 0.9)
+        const g = wctx.createRadialGradient(x, y, 0, x, y, n * 0.45); g.addColorStop(0, 'rgba(235,240,245,.45)'); g.addColorStop(1, 'rgba(235,240,245,0)')
+        wctx.fillStyle = g; wctx.fillRect(x - n * 0.45, y - n * 0.45, n * 0.9, n * 0.9)
       }
-      ctx.fillStyle = 'rgba(235,240,245,.18)'; ctx.fillRect(0, 0, n, n)
+      wctx.fillStyle = 'rgba(235,240,245,.18)'; wctx.fillRect(0, 0, n, n)
     }
     if (w === 'regen' || w === 'onweer') {
-      ctx.fillStyle = 'rgba(30,45,75,.2)'; ctx.fillRect(0, 0, n, n)
-      ctx.strokeStyle = 'rgba(215,230,255,.85)'; ctx.lineWidth = 1.4 * k; ctx.lineCap = 'round'
-      const sx = wx * 0.35 + 0.15, sy = 1
-      ctx.beginPath()
+      wctx.fillStyle = 'rgba(30,45,75,.2)'; wctx.fillRect(0, 0, n, n)
+      wctx.strokeStyle = 'rgba(215,230,255,.85)'; wctx.lineWidth = 1.4 * k; wctx.lineCap = 'round'
+      const sx = swx * 0.35, sy = 1
+      wctx.beginPath()
       for (const d of deeltjes) {
         d.x += sx * 520 * d.v * k * dt; d.y += sy * 520 * d.v * k * dt
         if (d.y > n + 10 || d.x > n + 10 || d.x < -10) { d.y = -10; d.x = Math.random() * n }
-        ctx.moveTo(d.x, d.y); ctx.lineTo(d.x - sx * 16 * k, d.y - sy * 16 * k)
+        wctx.moveTo(d.x, d.y); wctx.lineTo(d.x - sx * 16 * k, d.y - sy * 16 * k)
       }
-      ctx.stroke()
+      wctx.stroke()
       if (w === 'onweer') {
         if (flits <= 0 && Math.random() < dt * 0.12) flits = 0.35
-        if (flits > 0) { ctx.fillStyle = 'rgba(255,255,255,' + Math.min(0.55, flits * 2) + ')'; ctx.fillRect(0, 0, n, n); flits -= dt }
+        if (flits > 0) { wctx.fillStyle = 'rgba(255,255,255,' + Math.min(0.55, flits * 2) + ')'; wctx.fillRect(0, 0, n, n); flits -= dt }
       }
     }
     if (w === 'sneeuw') {
-      ctx.fillStyle = 'rgba(240,246,255,.22)'; ctx.fillRect(0, 0, n, n)          // een laagje sneeuw over alles
-      ctx.fillStyle = 'rgba(255,255,255,.9)'
+      wctx.fillStyle = 'rgba(240,246,255,.22)'; wctx.fillRect(0, 0, n, n)          // een laagje sneeuw over alles
+      wctx.fillStyle = 'rgba(255,255,255,.9)'
       for (const d of deeltjes) {
-        d.y += 32 * d.v * k * dt; d.x += (Math.sin(t / 700 + d.z * 20) * 14 + wx * 10) * k * dt
+        d.y += 32 * d.v * k * dt; d.x += (Math.sin(t / 700 + d.z * 20) * 14 + swx * 10) * k * dt
         if (d.y > n + 4) { d.y = -4; d.x = Math.random() * n }
         if (d.x > n + 4) d.x = -4; if (d.x < -4) d.x = n + 4
-        ctx.beginPath(); ctx.arc(d.x, d.y, (1.6 + d.z * 2) * k, 0, 7); ctx.fill()
+        wctx.beginPath(); wctx.arc(d.x, d.y, (1.6 + d.z * 2) * k, 0, 7); wctx.fill()
       }
     }
     doek.dataset.beelden = String((Number(doek.dataset.beelden) || 0) + 1)
@@ -251,6 +258,8 @@ export function maakSfeer(doek, { nu = () => new Date(), beweging = true } = {})
     zet(nieuw = {}) {
       if (nieuw.n && nieuw.n !== n) { const f = nieuw.n / n; n = nieuw.n; for (const a of [...wolken, ...deeltjes, ...vogels]) { a.x *= f; a.y *= f; if (a.r) a.r *= f } }
       if (nieuw.n && doek.width !== n) { doek.width = doek.height = n }
+      if (nieuw.n && weerDoek && weerDoek.width !== n) { weerDoek.width = weerDoek.height = n }
+      if (Number.isFinite(nieuw.hoek)) schermHoek = nieuw.hoek
       if (nieuw.plekken) { plekken = { water: [], groen: [], lampen: [], huizen: [], ...nieuw.plekken }; eenden = []; vlinders = [] }
       if ('weer' in nieuw) weer = nieuw.weer
       if (nieuw.pos) pos = nieuw.pos

@@ -440,7 +440,7 @@ body { background:#08040f; color:var(--text); font-family:'DM Sans',system-ui,sa
   // alleen zonder account (onder 'lokaal'): je echte geomon na het aanmelden staan apart, per account (geomon.js).
   async function zorgDemoGeomon() {
     if (accountId() !== 'lokaal') return
-    const G = await import('./geomon.js?v=19')
+    const G = await import('./geomon.js?v=20')
     const st = G.laad(localStorage, '')
     if (st.geomon.length) return
     st.geomon = ['kikker', 'haan', 'beer'].map((soort, i) => ({ ...G.nieuweGeomon(soort, Date.now(), 'demo-' + soort), level: 5 + i * 2 }))

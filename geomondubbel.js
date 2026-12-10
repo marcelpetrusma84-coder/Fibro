@@ -16,6 +16,7 @@
 //   nieuwDubbel([mijn1, mijn2], [wild1, wild2 of kistVechter])     mijn = { soort, level, leven (procent), zwak }
 //   speelDubbel(gv, [keuze1, keuze2], rnd) -> { gv, gebeurd }
 //       keuze = { soort: 'aanval', id, doel } | { soort: 'verdedig' } | { soort: 'kist', actie, doel } | { soort: 'openen', doel }
+//             | { soort: 'wissel', vechter } (v2, 10 dec 2026: een ander uit je team erin; dat kost de beurt van die geomon)
 //       of voor de hele beurt: [{ soort: 'vang', doel }] of [{ soort: 'vlucht' }]   (doel = 0 of 1: welke tegenstander)
 //       gebeurd: zoals in 1 tegen 1, met wie ('mijn' of 'tegen'), i (wie van de twee) en doel (tegen wie)
 //   vervang(gv, i, vechter)   een uitgeputte geomon vervangen door een uit je team
@@ -76,6 +77,9 @@ export function speelDubbel(oud, keuzes = [], rnd = Math.random) {
       if (k.soort === 'verdedig') {
         v.lading = Math.min(MAX_LADING, (v.lading || 0) + 1); v.verdedigt = true
         gebeurd.push({ wie: 'mijn', i, verdedig: true, lading: v.lading })
+      } else if (k.soort === 'wissel' && k.vechter?.leven > 0) {   // v2: wisselen (vegen) kost de beurt van die geomon
+        gv.mijn[i] = fris(k.vechter)
+        gebeurd.push({ wie: 'mijn', i, wissel: true, soort: gv.mijn[i].soort })
       } else acties.push({ wie: 'mijn', i, k, snel: v.snelheid })
     }
   } else {                                           // 3. vangen: de hele beurt

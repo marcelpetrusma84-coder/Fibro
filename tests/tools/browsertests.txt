@@ -157,3 +157,4 @@ proef412 | 20 | Geomon: evolueren - Marcels schildpad wordt op level 16 een Schi
 proef413 | 15 | Geomon: gevechtsveld met diepte, achtergrond per omgeving en weer, rechtop en liggend (proef413)
 proef414 | 25 | Geomon: 2 tegen 2 - twee wilde of een wilde met een kist, kiezen tegen wie (proef414)
 proef415 | 25 | Geomon Arena: 1 tegen 1 of 2 tegen 2, tegen de computer (proef415)
+proef416 | 25 | Geomon: team van 6, de opslag en wisselen door te vegen (proef416)

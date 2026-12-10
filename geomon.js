@@ -1,4 +1,5 @@
-// geomon.js (v18, 9 dec 2026, Marcel) - de regels van Geomon: welke geomon er zijn, en hoe je geomon zich voelt.
+// geomon.js (v19, 10 dec 2026, Marcel) - de regels van Geomon: welke geomon er zijn, en hoe je geomon zich voelt.
+// v19 (10 dec 2026): je team van 6 (teamVan, inTeam, opslagVan, teamGeomon, wisselTeam): alleen je team leeft; de rest slaapt in de opslag.
 //
 // In gewone woorden: je geomon heeft drie meters van 0 tot 100: Buik (eten), Blij en Schoon. Ze zakken langzaam met de
 // tijd. Woont je geomon in zijn verblijf, dan rust hij en zakken ze half zo snel. Laat je hem eruit (tamagotchi-modus),
@@ -231,6 +232,7 @@ export function leesStand(tekst, nu = Date.now()) {
   st.actief = st.geomon.some(g => g.id === d.actief) ? d.actief : (d.actief === '' && overleden.length ? '' : (st.geomon[0]?.id || ''))
   st.vrij = d.vrij === true && Boolean(st.actief)
   st.radar = d.radar === true
+  if (Array.isArray(d.team)) st.team = teamVan({ ...st, team: d.team.filter(x => typeof x === 'string') })   // 10 dec 2026
   if (Array.isArray(d.ruilen)) st.ruilen = d.ruilen.filter(x => typeof x === 'string' && x.length < 40).slice(-30)
   if (typeof d.munten === 'number' && Number.isFinite(d.munten)) st.munten = Math.max(0, Math.min(MAX_MUNTEN, Math.floor(d.munten)))
   if (d.teller && typeof d.teller === 'object') for (const k of TELLERS) st.teller[k] = Math.max(0, Math.min(MAX_TELLER, Math.floor(getal(d.teller[k], 0))))
@@ -242,6 +244,32 @@ export function leesStand(tekst, nu = Date.now()) {
 }
 
 export const actieve = st => st.geomon.find(g => g.id === st.actief) || null
+
+// ---- Je team van 6 (10 dec 2026, Marcel) ----
+// Je hebt er hoogstens 6 bij je (je team): die wonen in je verblijf op Home, gaan mee naar buiten en vechten. Heb je er
+// meer, dan slapen de rest in de opslag (het zevende vakje in de widget): hun meters staan stil, ze krijgen geen honger
+// en gaan niet dood. st.team = de ids van je team. Is er plek in je team (minder dan 6), dan komt een nieuwe geomon er
+// vanzelf bij; zit je team vol, dan gaat hij naar de opslag. Je actieve geomon zit altijd in je team.
+export const TEAM_MAX = 6
+export function teamVan(st) {
+  const ids = new Set(st.geomon.map(g => g.id))
+  const t = []
+  for (const id of Array.isArray(st.team) ? st.team : []) if (ids.has(id) && !t.includes(id) && t.length < TEAM_MAX) t.push(id)
+  for (const g of st.geomon) if (t.length < TEAM_MAX && !t.includes(g.id)) t.push(g.id)
+  if (st.actief && ids.has(st.actief) && !t.includes(st.actief)) t[t.length - 1] = st.actief
+  return t
+}
+export const inTeam = (st, id) => teamVan(st).includes(id)
+export const opslagVan = st => { const t = teamVan(st); return st.geomon.filter(g => !t.includes(g.id)) }
+export const teamGeomon = st => teamVan(st).map(id => st.geomon.find(g => g.id === id)).filter(Boolean)
+// Wisselen: uit gaat naar de opslag, in komt in je team (op dezelfde plek). Was uit je actieve geomon, dan wordt in actief.
+export function wisselTeam(st, uitId, inId, nu = Date.now()) {
+  const b = bijwerken(st, nu), t = teamVan(b)
+  const plek = t.indexOf(uitId)
+  if (plek < 0 || t.includes(inId) || !b.geomon.some(g => g.id === inId)) return b
+  t[plek] = inId
+  return { ...b, team: t, actief: b.actief === uitId ? inId : b.actief, vrij: b.actief === uitId ? false : b.vrij }
+}
 
 // Laat de tijd verstrijken tot nu. Geeft een nieuwe geomon terug (de oude blijft zoals hij was).
 export function verval(g, nu = Date.now(), inVerblijf = false) {
@@ -271,7 +299,10 @@ export const urenTotOverlijden = (g, nu = Date.now()) =>
 
 // Werk de hele stand bij tot nu (alleen de actieve geomon kan vrij zijn; de rest woont in het verblijf).
 export function bijwerken(st, nu = Date.now()) {
-  const b = { ...st, geomon: st.geomon.map(g => verval(g, nu, !(st.vrij && g.id === st.actief))) }
+  const team = teamVan(st)
+  // 10 dec 2026: wie in de opslag slaapt, verandert niet (alleen de tijd loopt mee); je team leeft gewoon
+  const b = { ...st, team, geomon: st.geomon.map(g => (team.includes(g.id) ? verval(g, nu, !(st.vrij && g.id === st.actief))
+    : { ...g, bijgewerkt: Math.max(nu, getal(g.bijgewerkt, nu)) })) }
   const a = b.geomon.find(g => g.id === b.actief)
   if (a && Number.isFinite(a.leegSinds) && nu >= a.leegSinds + STERF_NA_UREN * 3600000) {
     const dood = { id: a.id, soort: a.soort, naam: a.naam || '', level: a.level || 1, overleden: a.leegSinds + STERF_NA_UREN * 3600000 }
@@ -309,7 +340,7 @@ export function kiesEerste(st, soortId, nu = Date.now()) {
 
 // Wie het actief is (in de widget); de oude gaat eerst terug naar het verblijf-ritme.
 export function kiesActief(st, id, nu = Date.now()) {
-  if (!st.geomon.some(g => g.id === id)) return st
+  if (!st.geomon.some(g => g.id === id) || !inTeam(st, id)) return st      // alleen iemand uit je team (10 dec 2026)
   return { ...bijwerken(st, nu), actief: id }
 }
 

@@ -103,3 +103,13 @@ console.log('geomondubbel: goed')
   assert.equal(ck.length, 2); assert.ok(ck.every(k => k.soort === 'aanval' && (k.doel === 0 || k.doel === 1)))
   console.log('geomondubbel arena: goed')
 }
+
+// ---- wisselen (vegen) kost de beurt van die geomon ----
+{
+  const gv = D.nieuwDubbel([{ soort: 'haan', level: 5 }, { soort: 'kikker', level: 5 }], [{ soort: 'beer', level: 5 }, { soort: 'haan', level: 5 }])
+  const nieuw = D.nieuwDubbel([{ soort: 'beer', level: 7 }], []).mijn[0]
+  const r = D.speelDubbel(gv, [{ soort: 'wissel', vechter: nieuw }, { soort: 'aanval', id: gv.mijn[1].aanvallen[0], doel: 0 }], () => 0.5)
+  assert.equal(r.gebeurd[0].wissel, true); assert.equal(r.gv.mijn[0].soort, 'beer')
+  assert.equal(r.gebeurd.filter(g => g.wie === 'mijn' && g.aanval).length, 1, 'de nieuwe valt deze beurt niet aan')
+  console.log('geomondubbel wissel: goed')
+}

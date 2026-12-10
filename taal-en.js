@@ -3515,4 +3515,14 @@ window.FIBRO_EN = {
   "Wat doet {mon}?": "What will {mon} do?",
   "allebei": "both",
   "Bij vechten kies je 1 tegen 1 of 2 tegen 2. Bij 2 tegen 2 kies je voor allebei je geomon een aanval of verdedigen, en tik je op wie je aanvalt.": "When fighting, choose 1 vs 1 or 2 vs 2. In 2 vs 2 you choose an attack or defend for both your geomon, and tap who you attack.",
+  // 10 dec 2026: Geomon team van 6 en de opslag
+  "Opslag: {n} geomon": "Storage: {n} geomon",
+  "Ze slapen. Tik om ze te bekijken.": "They're asleep. Tap to see them.",
+  "Opslag": "Storage",
+  "Deze geomon slapen: ze krijgen geen honger. Je team van 6 gaat mee naar buiten.": "These geomon are asleep: they don't get hungry. Your team of 6 comes along outside.",
+  "In je team": "Into your team",
+  "Wie gaat er naar de opslag?": "Who goes to storage?",
+  "{naam} komt in je team.": "{naam} joins your team.",
+  "Wissel: of veeg over je geomon": "Switch: or swipe across your geomon",
+  "Er is niemand meer in je team om mee te wisselen.": "There's nobody left in your team to switch with.",
 }

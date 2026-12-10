@@ -163,3 +163,4 @@ proef418 | 15 | Geomon: tik op je geomon - dierengeluid en het verzorg-wolkje; w
 proef419 | 15 | Geomon: één radarknop, vliegjes, wassen en een knorrende maag (proef419)
 proef420 | 15 | Geomon: een wilde geomon pas bij de pootafdruk (15 m), niet al op 40 m (proef420)
 proef421 | 20 | Geomon: bewegend weer in het gevecht - regen, mist, sneeuw, nacht, geluid (proef421)
+proef422 | 15 | Geomon-radar: regen en sneeuw vallen altijd van boven naar beneden over het scherm (proef422)

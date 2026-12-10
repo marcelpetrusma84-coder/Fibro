@@ -127,7 +127,7 @@ export function maakSfeer(doek, { nu = () => new Date(), beweging = true, weerDo
   }
 
   function teken(t) {
-    const dt = Math.min(0.1, vorige ? (t - vorige) / 1000 : 0.016); vorige = t
+    const dt = Math.max(0, Math.min(0.1, vorige ? (t - vorige) / 1000 : 0.016)); vorige = t   // v3: nooit terug in de tijd
     const k = n / 600                                              // schaal: alles is gemaakt voor een doek van 600 px
     const s = stand(), w = weer?.weer || 'zon', wind = (weer?.wind || 8) / 3.6, wr = ((weer?.richting || 240) + 180) * Math.PI / 180
     const wx = Math.sin(wr), wy = -Math.cos(wr)                    // waar de wind heen waait (noord is boven)

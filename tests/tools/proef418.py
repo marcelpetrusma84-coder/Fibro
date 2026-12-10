@@ -6,7 +6,7 @@
 #  B. ❤️ Liefde: je geomon komt vrij en wordt blijer; 💩 Opruimen: schoner; 🎾 Spelen: blijer; 🍗 Voeren: de tas met eten
 #  C. nog een keer tikken = het wolkje weer weg; tikken ernaast ook
 #  D. een wilde geomon (testknop ⚔️🧰): zijn geluid, wild; in het Engels "What do you want to do?"; het geluidsbestand bestaat
-#  E. geen paginafouten
+#  E. het statusbord: naam, level en hoe hij zich voelt, en vier balken met een naam (Blij, Buik, Schoon, Leven); geen paginafouten
 # Op de oude versie mislukt A al (geen wolkje, geen geluid).
 # python3 -I proef418.py <map>
 import sys, os; sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
@@ -84,6 +84,10 @@ with sync_playwright() as p:
     check(wacht(pg, "() => (globalThis.__geomonGeluid?.wild === true)", 3000), 'D: een wilde geomon maakt zijn geluid, wild (%s)' % pg.evaluate(GELUID))
     r = pg.evaluate("async () => { const r = await fetch('./assets/geomon/geluid/haan.mp3?v=1'); return [r.status, (await r.arrayBuffer()).byteLength] }")
     check(r[0] == 200 and r[1] > 2000, 'D: het geluidsbestand bestaat (%s)' % r)
+    # ── E ──
+    pg.evaluate("() => document.querySelector('.gmo [data-knop=laat]')?.click()")
+    k = pg.evaluate("() => [document.querySelector('.gmw-statusnaam')?.textContent, document.querySelector('.gmw-statuslv')?.textContent, [...document.querySelectorAll('.gmw-status .gmw-meternaam')].map(e => e.textContent).join(',')]")
+    check(k == ['Kikker', 'Lv 3', 'Blij,Buik,Schoon,Leven'], 'E: het statusbord (%s)' % k)
     pg.close()
     pg = open_home(b, taal='en')
     pg.click('.gmw-sprong')

@@ -1,4 +1,6 @@
 // geomonwidget.js (v13, 4 dec 2026, Marcel) - de widget 🥚 Geomon op Home: je geomon woont hier.
+// v51 (10 dec 2026, Marcel): het statusbord (gmw-status): naam, level en hoe hij zich voelt, en vier balken met een naam:
+// Blij (groen), Buik (rood), Schoon (blauw), Leven (geel).
 // v50 (10 dec 2026, Marcel): tik op je geomon = zijn dierengeluidje (geomongeluid.js) en het wolkje "Wat wil je doen?"
 // (verzorgMenu: ❤️ Liefde, 💩 Opruimen, 🍗 Voeren, 🎾 Spelen; in het verblijf laat hij je geomon eerst vrij). Een wilde
 // geomon maakt zijn geluid, lager (wild).
@@ -96,6 +98,7 @@ import { mediteer } from './geomonmediteer.js?v=1'
 import { kleedAan, VELD_CSS } from './geomonveld.js?v=1'
 
 const vul = (s, w) => String(s).replace(/\{(\w+)\}/g, (m, k) => (w && k in w ? w[k] : m))
+const STEM_WOORD = { blij: 'Blij', honger: 'Honger', vies: 'Vies', verdrietig: 'Verdrietig' }   // 10 dec 2026: het statusbord
 const STEM_ICOON = { blij: '\u{1F60A}', honger: '\u{1F37D}️', vies: '\u{1FAE7}', verdrietig: '\u{1F4A7}', gewoon: '' }
 const ACTIE_ICOON = { voeren: '\u{1F34E}', borstelen: '\u{1FAA5}', spelen: '⚽' }
 const GEBIED_ICOON = { water: '\u{1F30A}', stad: '\u{1F3D9}\uFE0F', bos: '\u{1F333}', platteland: '\u{1F33E}', onbekend: '\u{1F9ED}' }
@@ -124,6 +127,23 @@ function zetStijl() {
 .gmw-stem{position:absolute;right:10px;top:8px;z-index:3;font-size:22px;filter:drop-shadow(0 1px 2px #0006)}
 .gmw-zweef{position:absolute;z-index:4;left:50%;bottom:55%;font-size:24px;pointer-events:none;animation:gmw-zweef 1s ease-out forwards}
 .gmw-meters{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:5px}
+/* 10 dec 2026 (Marcel): het statusbord, met een naam bij elke balk */
+.gmw-meters.gmw-status{grid-template-columns:1fr;gap:3px;padding:0 8px 6px;border-radius:12px;background:linear-gradient(#2a1f45,#1c1430);box-shadow:inset 0 0 0 1px #ffffff26}
+.gmw-statuskop{display:flex;align-items:center;gap:8px;margin:0 -8px 2px;padding:3px 10px;border-radius:12px 12px 0 0;background:#00000040;font-weight:900;font-size:12px;letter-spacing:.3px}
+.gmw-statusnaam{flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.gmw-statuslv{text-transform:uppercase;opacity:.9}
+.gmw-statusstem{color:#fde047;text-transform:uppercase}
+.gmw-statusstem[data-stem=blij]{color:#86efac}
+.gmw-status .gmw-meter{gap:8px}
+.gmw-meternaam{width:58px;flex:none;text-align:right;font-weight:800;font-size:11.5px;text-shadow:0 1px 1px #000}
+.gmw-status .gmw-balk{height:9px;border-radius:6px;background:#0b0816;box-shadow:inset 0 0 0 1px #ffffff40}
+.gmw-status .gmw-vul{border-radius:6px}
+.gmw-status [data-meter=blij] .gmw-vul{background:linear-gradient(#4ade80,#16a34a)}
+.gmw-status [data-meter=buik] .gmw-vul{background:linear-gradient(#f87171,#dc2626)}
+.gmw-status [data-meter=schoon] .gmw-vul{background:linear-gradient(#60a5fa,#2563eb)}
+.gmw-status [data-meter=leven] .gmw-vul{background:linear-gradient(#fcd34d,#d97706)}
+.gmw-status .gmw-vul.laag{animation:gmw-laag 1.2s ease-in-out infinite}
+@keyframes gmw-laag{50%{filter:brightness(1.5)}}
 .gmw-meter{display:flex;align-items:center;gap:4px;min-width:0}
 .gmw-balk{flex:1;height:8px;border-radius:5px;background:#ffffff1f;overflow:hidden}
 .gmw-vul{height:100%;border-radius:5px;background:#c084fc;transition:width .4s}
@@ -2426,7 +2446,7 @@ export function tekenGeomonWidget(c, { uid = '', T = globalThis.T || vul, storag
     return true
   }
 
-  let meterEls = null, monEl = null, stemEl = null, veegKant = 0
+  let meterEls = null, monEl = null, stemEl = null, statusStemEl = null, veegKant = 0
   function werkMetersBij() {
     const g = G.actieve(st)
     if (!g || !meterEls) return
@@ -2438,6 +2458,7 @@ export function tekenGeomonWidget(c, { uid = '', T = globalThis.T || vul, storag
     const stem = G.stemming(g)
     monEl.className = 'gmw-mon ' + stem
     stemEl.textContent = STEM_ICOON[stem] || ''
+    if (statusStemEl) { statusStemEl.textContent = stem === 'gewoon' ? '' : tt(STEM_WOORD[stem] || ''); statusStemEl.dataset.stem = stem }
     doos.dataset.stemming = stem
   }
 
@@ -2646,11 +2667,18 @@ export function tekenGeomonWidget(c, { uid = '', T = globalThis.T || vul, storag
       const menu = verzorgMenu(veld, sprong); document.body.append(menu); menu.pas()
     }
 
-    const meters = document.createElement('div'); meters.className = 'gmw-meters'
+    // 10 dec 2026 (Marcel): het statusbord (zoals in een tamagotchi-spel): bovenaan de naam, het level en hoe hij zich
+    // voelt; daaronder vier balken met een naam: Blij (groen), Buik (rood), Schoon (blauw), Leven (geel).
+    const meters = document.createElement('div'); meters.className = 'gmw-meters gmw-status'
+    const kop = el('div', 'gmw-statuskop')
+    const kNaam = el('span', 'gmw-statusnaam'); kNaam.textContent = g.naam || soortNaam(s)
+    const kLv = el('span', 'gmw-statuslv'); kLv.textContent = tt('Lv') + ' ' + (g.level || 1)
+    statusStemEl = el('span', 'gmw-statusstem')
+    kop.append(kNaam, kLv, statusStemEl); meters.append(kop)
     meterEls = {}
-    for (const [k, icoon, naam] of [['leven', '\u2764\uFE0F', 'Leven'], ['buik', '\u{1F356}', 'Buik'], ['blij', '\u{1F49C}', 'Blij'], ['schoon', '✨', 'Schoon']]) {
+    for (const [k, naam] of [['blij', 'Blij'], ['buik', 'Buik'], ['schoon', 'Schoon'], ['leven', 'Leven']]) {
       const m = document.createElement('div'); m.className = 'gmw-meter'; m.dataset.meter = k
-      const i = document.createElement('span'); i.textContent = icoon; i.title = tt(naam)
+      const i = document.createElement('span'); i.className = 'gmw-meternaam'; i.textContent = tt(naam)
       const balk = document.createElement('div'); balk.className = 'gmw-balk'
       const v = document.createElement('div'); v.className = 'gmw-vul'
       balk.append(v); m.append(i, balk); meters.append(m)

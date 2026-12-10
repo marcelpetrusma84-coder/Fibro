@@ -3542,4 +3542,9 @@ window.FIBRO_EN = {
   // 10 dec 2026: Geomon verzorg-wolkje
   "Liefde": "Love",
   "Opruimen": "Clean up",
+  // 10 dec 2026: Geomon statusbord
+  "Honger": "Hungry",
+  "Vies": "Dirty",
+  "Verdrietig": "Sad",
+  "Lv": "Lv",
 }

@@ -1,117 +1,117 @@
-// v206 (10 dec 2026): taal-en.js?v=206 (startpagina: wat er met je plek gebeurt).
-// v205 (9 dec 2026): taal-en.js?v=205 (Geomon: evolueren, de schildpad).
-// v204 (9 dec 2026): taal-en.js?v=204 (Geomon: zorgkoffer, automaten kiezen, kopen vanaf de radar).
-// v203 (9 dec 2026): taal-en.js?v=203 (Geomon-radar: Muziek aan, Muziek uit).
-// v199 (8 dec 2026): taal-en.js?v=199 (de startpagina: Geomon-radar, de chat en samen spelen).
-// v198 (8 dec 2026): taal-en.js?v=198 (de startpagina van stekky.online: Profiel Showcase en game-demo's).
+// v206 (10 dec 2026): taal-en.js?v=207 (startpagina: wat er met je plek gebeurt).
+// v205 (9 dec 2026): taal-en.js?v=207 (Geomon: evolueren, de schildpad).
+// v204 (9 dec 2026): taal-en.js?v=207 (Geomon: zorgkoffer, automaten kiezen, kopen vanaf de radar).
+// v203 (9 dec 2026): taal-en.js?v=207 (Geomon-radar: Muziek aan, Muziek uit).
+// v199 (8 dec 2026): taal-en.js?v=207 (de startpagina: Geomon-radar, de chat en samen spelen).
+// v198 (8 dec 2026): taal-en.js?v=207 (de startpagina van stekky.online: Profiel Showcase en game-demo's).
 // SharedNotes: lijsten, thema’s en verwijderde regels.
-// v198 (7 dec 2026): taal-en.js?v=198 (rangbadges in groepschats).
-// v195 (5 dec 2026): taal-en.js?v=195 (installatie-optie, meldingenpaneel en herstel met verplicht wachtwoord).
-// v196 (5 dec 2026): taal-en.js?v=196 (SharedNotes: Bouwmarkt-thema).
-// v191 (4 dec 2026): taal-en.js?v=191 (Geomon: gemaakt met behulp van OpenStreetMap).
-// v190 (4 dec 2026): taal-en.js?v=190 (Geomon: radar met signalen).
-// v189 (4 dec 2026): taal-en.js?v=189 (Geomon: kisten openen met Slaan, Gooien, Schudden, Trekken).
-// v188 (4 dec 2026): taal-en.js?v=188 (Geomon: vlees als je een wilde geomon verslaat).
-// v187 (4 dec 2026): taal-en.js?v=187 (Geomon: kist naast een wilde geomon, kiezen wie je aanvalt).
-// v186 (4 dec 2026): taal-en.js?v=186 (Geomon: kisten en het geomon-ei).
-// v185 (3 dec 2026): taal-en.js?v=185 (nieuwe herstelcode in ☰ > Accountinstellingen).
-// v183 (2 dec 2026): taal-en.js?v=183 (Geomon: schild, types, rustige zetten, teller, scorebord).
-// v182 (2 dec 2026): taal-en.js?v=182 (Geomon: verdedigen en opladen).
+// v198 (7 dec 2026): taal-en.js?v=207 (rangbadges in groepschats).
+// v195 (5 dec 2026): taal-en.js?v=207 (installatie-optie, meldingenpaneel en herstel met verplicht wachtwoord).
+// v196 (5 dec 2026): taal-en.js?v=207 (SharedNotes: Bouwmarkt-thema).
+// v191 (4 dec 2026): taal-en.js?v=207 (Geomon: gemaakt met behulp van OpenStreetMap).
+// v190 (4 dec 2026): taal-en.js?v=207 (Geomon: radar met signalen).
+// v189 (4 dec 2026): taal-en.js?v=207 (Geomon: kisten openen met Slaan, Gooien, Schudden, Trekken).
+// v188 (4 dec 2026): taal-en.js?v=207 (Geomon: vlees als je een wilde geomon verslaat).
+// v187 (4 dec 2026): taal-en.js?v=207 (Geomon: kist naast een wilde geomon, kiezen wie je aanvalt).
+// v186 (4 dec 2026): taal-en.js?v=207 (Geomon: kisten en het geomon-ei).
+// v185 (3 dec 2026): taal-en.js?v=207 (nieuwe herstelcode in ☰ > Accountinstellingen).
+// v183 (2 dec 2026): taal-en.js?v=207 (Geomon: schild, types, rustige zetten, teller, scorebord).
+// v182 (2 dec 2026): taal-en.js?v=207 (Geomon: verdedigen en opladen).
 // v180 (2 dec 2026): Blackjack-lounge en speltijd-vertalingen samengevoegd.
-// v179 (2 dec 2026): taal-en.js?v=179 (speltijd-widget op Home, speltijdwidget.js).
-// v178 (2 dec 2026): taal-en.js?v=178 (gemiste spel-uitnodiging en speltijd afspreken, spelafspraak.js).
-// v170 (30 nov 2026): taal-en.js?v=170 (screenshotprivacyverzoek; geen technische blokkade).
-// v169 (30 nov 2026): taal-en.js?v=169 (chatvervaging met het oogicoon).
-// v166 (27 nov 2026): taal-en.js?v=166 (casino-widget: knop 🎰 Video Poker).
-// v165 (27 nov 2026): taal-en.js?v=165 (casino-widget: knop 🎲 Poker).
-// v164 (27 nov 2026): taal-en.js?v=164 (casino-tokens: het inzetscherm in Black Jack en de widget Casino).
-// v163 (26 nov 2026): taal-en.js?v=163 (Twin Snakes-spelvormen op het scorebord: Classic, Zonder muren).
-// v162 (26 nov 2026): taal-en.js?v=162 (Koningsjacht van Tijn: scorecategorieën en ruimteschip, samengevoegd met main).
-// v161 (26 nov 2026): taal-en.js?v=161 (de widget Scorebord op Home).
-// v160 (26 nov 2026): taal-en.js?v=160 (een scorebord bij elk spel: 🏆 Scores, keer gewonnen per niveau).
-// v159 (26 nov 2026): taal-en.js?v=159 (wachtkamer met een uitweg: tegen de computer of naar de chat, als je vriend er niet is).
-// v158 (26 nov 2026): taal-en.js?v=158 (uitnodigen: ➕ op Home en 📤 Delen in een spel; melding als de link niet bewaard kon worden).
-// v154 (26 nov 2026): taal-en.js?v=154 (Spel laden... als je vanaf Home met een spel de chat binnenkomt).
-// v153 (26 nov 2026): taal-en.js?v=153 (samen spelen vanaf Home: tegen een vriend of met een groep; Mollen meppen in de wachtkamer).
-// v150 (25 nov 2026): taal-en.js?v=150 (kant-en-klare widgets: feeds kiezen).
-// v149 (25 nov 2026): taal-en.js?v=149 (widget-layouts uit Stekky Studio).
-// v148 (24 nov 2026): taal-en.js?v=148 (Stekky Studio in het menu voor moderators).
+// v179 (2 dec 2026): taal-en.js?v=207 (speltijd-widget op Home, speltijdwidget.js).
+// v178 (2 dec 2026): taal-en.js?v=207 (gemiste spel-uitnodiging en speltijd afspreken, spelafspraak.js).
+// v170 (30 nov 2026): taal-en.js?v=207 (screenshotprivacyverzoek; geen technische blokkade).
+// v169 (30 nov 2026): taal-en.js?v=207 (chatvervaging met het oogicoon).
+// v166 (27 nov 2026): taal-en.js?v=207 (casino-widget: knop 🎰 Video Poker).
+// v165 (27 nov 2026): taal-en.js?v=207 (casino-widget: knop 🎲 Poker).
+// v164 (27 nov 2026): taal-en.js?v=207 (casino-tokens: het inzetscherm in Black Jack en de widget Casino).
+// v163 (26 nov 2026): taal-en.js?v=207 (Twin Snakes-spelvormen op het scorebord: Classic, Zonder muren).
+// v162 (26 nov 2026): taal-en.js?v=207 (Koningsjacht van Tijn: scorecategorieën en ruimteschip, samengevoegd met main).
+// v161 (26 nov 2026): taal-en.js?v=207 (de widget Scorebord op Home).
+// v160 (26 nov 2026): taal-en.js?v=207 (een scorebord bij elk spel: 🏆 Scores, keer gewonnen per niveau).
+// v159 (26 nov 2026): taal-en.js?v=207 (wachtkamer met een uitweg: tegen de computer of naar de chat, als je vriend er niet is).
+// v158 (26 nov 2026): taal-en.js?v=207 (uitnodigen: ➕ op Home en 📤 Delen in een spel; melding als de link niet bewaard kon worden).
+// v154 (26 nov 2026): taal-en.js?v=207 (Spel laden... als je vanaf Home met een spel de chat binnenkomt).
+// v153 (26 nov 2026): taal-en.js?v=207 (samen spelen vanaf Home: tegen een vriend of met een groep; Mollen meppen in de wachtkamer).
+// v150 (25 nov 2026): taal-en.js?v=207 (kant-en-klare widgets: feeds kiezen).
+// v149 (25 nov 2026): taal-en.js?v=207 (widget-layouts uit Stekky Studio).
+// v148 (24 nov 2026): taal-en.js?v=207 (Stekky Studio in het menu voor moderators).
 // v146: Engelse teksten voor Koningsjacht en Stekky Studio.
-// v144 (23 nov 2026): taal-en.js?v=144 (Eenentwintigen heet nu Black Jack).
+// v144 (23 nov 2026): taal-en.js?v=207 (Eenentwintigen heet nu Black Jack).
 // Koningsjacht: scorehistorie en eindscènes.
 // v145 (22 nov 2026): moderne onderwater-eindscènes voor Koningsjacht.
 // v144 (22 nov 2026): speltypekeuze in Koningsjacht met z'n tweeën.
 // v142 (20 nov 2026): Koningsjacht levensbalk en schildsterkte, samen met de zetuitleg van #230.
 // v141 (20 nov 2026): Koningsjacht levensbalk en schildsterkte.
 // v140 (20 nov 2026): weer-widget en Koningsjacht-zetuitleg samen.
-// v139 (19 nov 2026): taal-en.js?v=139 (weer-widget)
-// v138 (19 nov 2026): taal-en.js?v=138 (het spelertje op het vergrendelscherm)
-// v137 (19 nov 2026): taal-en.js?v=137 (vier radio-skins erbij)
-// v136 (19 nov 2026): taal-en.js?v=136 (skins voor de radio)
-// v135 (19 nov 2026): taal-en.js?v=135 (Mastodon-widget)
-// v134 (19 nov 2026): taal-en.js?v=134 (radio-pijltjes na de RSS-widget)
-// v133 (19 nov 2026): taal-en.js?v=133 (RSS-widget met plaatjes)
-// v132 (19 nov 2026): taal-en.js?v=132 (RSS-widget)
-// v131 (19 nov 2026): taal-en.js?v=131 (radio: pijltjes om te zappen)
-// v130 (18 nov 2026): taal-en.js?v=130 (radio)
-// v129 (18 nov 2026): taal-en.js?v=129 (titel en plaatje ophalen)
-// v128 (18 nov 2026): taal-en.js?v=128 (muziek-widget: Bandcamp en Funkwhale)
-// v127 (18 nov 2026): taal-en.js?v=127 (PeerTube-widget)
-// v126 (18 nov 2026): taal-en.js?v=126 (Koningsjacht: schaduwen op tafel, PR #207 van Tijn)
-// v125 (18 nov 2026): taal-en.js?v=125 (groepen in de chatlijst: paars en 3/8 leden)
-// v124 (18 nov 2026): taal-en.js?v=124 (pushmelding bij een vriendverzoek)
-// v123 (18 nov 2026): taal-en.js?v=123 (vriend worden vanuit een groep)
-// v122 (17 nov 2026): taal-en.js?v=122 (geblokkeerde personen in een groep)
-// v121b (17 nov 2026): taal-en.js?v=121 (Vrolijke kaarten)
+// v139 (19 nov 2026): taal-en.js?v=207 (weer-widget)
+// v138 (19 nov 2026): taal-en.js?v=207 (het spelertje op het vergrendelscherm)
+// v137 (19 nov 2026): taal-en.js?v=207 (vier radio-skins erbij)
+// v136 (19 nov 2026): taal-en.js?v=207 (skins voor de radio)
+// v135 (19 nov 2026): taal-en.js?v=207 (Mastodon-widget)
+// v134 (19 nov 2026): taal-en.js?v=207 (radio-pijltjes na de RSS-widget)
+// v133 (19 nov 2026): taal-en.js?v=207 (RSS-widget met plaatjes)
+// v132 (19 nov 2026): taal-en.js?v=207 (RSS-widget)
+// v131 (19 nov 2026): taal-en.js?v=207 (radio: pijltjes om te zappen)
+// v130 (18 nov 2026): taal-en.js?v=207 (radio)
+// v129 (18 nov 2026): taal-en.js?v=207 (titel en plaatje ophalen)
+// v128 (18 nov 2026): taal-en.js?v=207 (muziek-widget: Bandcamp en Funkwhale)
+// v127 (18 nov 2026): taal-en.js?v=207 (PeerTube-widget)
+// v126 (18 nov 2026): taal-en.js?v=207 (Koningsjacht: schaduwen op tafel, PR #207 van Tijn)
+// v125 (18 nov 2026): taal-en.js?v=207 (groepen in de chatlijst: paars en 3/8 leden)
+// v124 (18 nov 2026): taal-en.js?v=207 (pushmelding bij een vriendverzoek)
+// v123 (18 nov 2026): taal-en.js?v=207 (vriend worden vanuit een groep)
+// v122 (17 nov 2026): taal-en.js?v=207 (geblokkeerde personen in een groep)
+// v121b (17 nov 2026): taal-en.js?v=207 (Vrolijke kaarten)
 // taal.js - Fibro in het Nederlands of in het Engels (v7, 13 oktober 2026, v149)
-// v265 (4 november 2026): taal-en.js?v=72 (wachtwoord resetten)
-// v265b (4 november 2026): taal-en.js?v=72 (quiz)
-// v265c (5 november 2026): taal-en.js?v=67 (uitnodiging)
-// v266 (5 november 2026): taal-en.js?v=68 (knop 'Kies een andere naam' bij registreren)
-// v266b (5 november 2026): taal-en.js?v=69 (melding als een vriend online komt)
-// v266c (5 november 2026): taal-en.js?v=70 (kopje Pushmeldingen in het menu)
-// v268 (5 november 2026): taal-en.js?v=71 (menu met inklapbare kopjes)
-// v266e (5 november 2026): taal-en.js?v=72 (sleutels controleren)
-// v266 (5 november 2026): de app heet nu Stekky (APP hieronder; de Engelse woordenlijst taal-en.js?v=73)
-// v269 (5 november 2026): taal-en.js?v=74 (app-slot)
-// v270 (5 november 2026): taal-en.js?v=75 (je eigen naam bij het registreren)
-// v270b (5 november 2026): taal-en.js?v=76 (Je eigen plekkie, wachtwoord tonen)
-// v270c (6 november 2026): taal-en.js?v=77 (herstel korter, herinnering op Home)
-// v271 (6 november 2026): taal-en.js?v=79 (nummers uit je playlist verwijderen)
-// v273 (6 november 2026): taal-en.js?v=80 (bellen: geluid en microfoon, inloggen tijdens laden)
-// v275 (6 november 2026): taal-en.js?v=81 (spreekwolkje in het spel bij een berichtje)
-// groepschat (10 november 2026): taal-en.js?v=82 (teksten van groep.html)
-// groepschat (10 november 2026): taal-en.js?v=83 (groepen met onbekenden)
-// groepschat (10 november 2026): taal-en.js?v=84 (foto's, spraak en stickers in groepen)
-// groepschat (10 november 2026): taal-en.js?v=85 (antwoorden, reacties, weghalen, typen in groepen)
-// groepschat (10 november 2026): taal-en.js?v=86 (voice chat in groepen)
-// groepschat (10 november 2026): taal-en.js?v=87 (webcam chat in groepen)
-// groepschat (10 november 2026): taal-en.js?v=88 (profielfoto's en knoppen in de voice chat)
-// lijn-iconen (10 november 2026): taal-en.js?v=89 (chatbalk en keuzebalk bij Stijl)
-// groepschat (10 november 2026): taal-en.js?v=90 (poll en afspraak)
-// groepschat (10 november 2026): taal-en.js?v=91 (groepsmuziek)
-// groepschat (10 november 2026): taal-en.js?v=92 (whiteboard)
-// groepschat (10 november 2026): taal-en.js?v=93 (wit whiteboard)
-// groepschat (10 november 2026): taal-en.js?v=94 (piano)
-// Stekky Store (10 november 2026): taal-en.js?v=95
-// lettertype-pakketten (11 november 2026): taal-en.js?v=96
-// Pesten, het eerste kaartspel (11 november 2026): taal-en.js?v=97
-// Pesten alleen via de Store (11 november 2026): taal-en.js?v=99 (98 is voor het spelmenu)
-// spelmenu in elk spel (11 november 2026): taal-en.js?v=98
-// spelmenu + Pesten samen (11 november 2026): taal-en.js?v=100
-// Store voor iedereen (11 november 2026): taal-en.js?v=101
-// verwijderen uit de Store (11 november 2026): taal-en.js?v=102
-// Store-balken (11 november 2026): taal-en.js?v=103
-// Toepen en Eenentwintigen (11 november 2026): taal-en.js?v=104
-// kaartstijl Perkament (11 november 2026): taal-en.js?v=105
-// Sessielader (12 november 2026, #156): taal-en.js?v=106 (automatisch terug naar Home).
-// stickervel Sinterklaas (13 november 2026): taal-en.js?v=107
-// lettertypes Sinterklaas (13 november 2026): taal-en.js?v=108
-// chat: datum per dag (13 november 2026): taal-en.js?v=109
-// Koningsjacht (13 november 2026): taal-en.js?v=110
-// stickers aanzetten bij Stijl (13 november 2026): taal-en.js?v=111
-// Store-stickers als vel bij Stijl (13 november 2026): taal-en.js?v=112
-// Koningsjacht met z'n tweeën (13 november 2026): taal-en.js?v=113
+// v265 (4 november 2026): taal-en.js?v=207 (wachtwoord resetten)
+// v265b (4 november 2026): taal-en.js?v=207 (quiz)
+// v265c (5 november 2026): taal-en.js?v=207 (uitnodiging)
+// v266 (5 november 2026): taal-en.js?v=207 (knop 'Kies een andere naam' bij registreren)
+// v266b (5 november 2026): taal-en.js?v=207 (melding als een vriend online komt)
+// v266c (5 november 2026): taal-en.js?v=207 (kopje Pushmeldingen in het menu)
+// v268 (5 november 2026): taal-en.js?v=207 (menu met inklapbare kopjes)
+// v266e (5 november 2026): taal-en.js?v=207 (sleutels controleren)
+// v266 (5 november 2026): de app heet nu Stekky (APP hieronder; de Engelse woordenlijst taal-en.js?v=207)
+// v269 (5 november 2026): taal-en.js?v=207 (app-slot)
+// v270 (5 november 2026): taal-en.js?v=207 (je eigen naam bij het registreren)
+// v270b (5 november 2026): taal-en.js?v=207 (Je eigen plekkie, wachtwoord tonen)
+// v270c (6 november 2026): taal-en.js?v=207 (herstel korter, herinnering op Home)
+// v271 (6 november 2026): taal-en.js?v=207 (nummers uit je playlist verwijderen)
+// v273 (6 november 2026): taal-en.js?v=207 (bellen: geluid en microfoon, inloggen tijdens laden)
+// v275 (6 november 2026): taal-en.js?v=207 (spreekwolkje in het spel bij een berichtje)
+// groepschat (10 november 2026): taal-en.js?v=207 (teksten van groep.html)
+// groepschat (10 november 2026): taal-en.js?v=207 (groepen met onbekenden)
+// groepschat (10 november 2026): taal-en.js?v=207 (foto's, spraak en stickers in groepen)
+// groepschat (10 november 2026): taal-en.js?v=207 (antwoorden, reacties, weghalen, typen in groepen)
+// groepschat (10 november 2026): taal-en.js?v=207 (voice chat in groepen)
+// groepschat (10 november 2026): taal-en.js?v=207 (webcam chat in groepen)
+// groepschat (10 november 2026): taal-en.js?v=207 (profielfoto's en knoppen in de voice chat)
+// lijn-iconen (10 november 2026): taal-en.js?v=207 (chatbalk en keuzebalk bij Stijl)
+// groepschat (10 november 2026): taal-en.js?v=207 (poll en afspraak)
+// groepschat (10 november 2026): taal-en.js?v=207 (groepsmuziek)
+// groepschat (10 november 2026): taal-en.js?v=207 (whiteboard)
+// groepschat (10 november 2026): taal-en.js?v=207 (wit whiteboard)
+// groepschat (10 november 2026): taal-en.js?v=207 (piano)
+// Stekky Store (10 november 2026): taal-en.js?v=207
+// lettertype-pakketten (11 november 2026): taal-en.js?v=207
+// Pesten, het eerste kaartspel (11 november 2026): taal-en.js?v=207
+// Pesten alleen via de Store (11 november 2026): taal-en.js?v=207 (98 is voor het spelmenu)
+// spelmenu in elk spel (11 november 2026): taal-en.js?v=207
+// spelmenu + Pesten samen (11 november 2026): taal-en.js?v=207
+// Store voor iedereen (11 november 2026): taal-en.js?v=207
+// verwijderen uit de Store (11 november 2026): taal-en.js?v=207
+// Store-balken (11 november 2026): taal-en.js?v=207
+// Toepen en Eenentwintigen (11 november 2026): taal-en.js?v=207
+// kaartstijl Perkament (11 november 2026): taal-en.js?v=207
+// Sessielader (12 november 2026, #156): taal-en.js?v=207 (automatisch terug naar Home).
+// stickervel Sinterklaas (13 november 2026): taal-en.js?v=207
+// lettertypes Sinterklaas (13 november 2026): taal-en.js?v=207
+// chat: datum per dag (13 november 2026): taal-en.js?v=207
+// Koningsjacht (13 november 2026): taal-en.js?v=207
+// stickers aanzetten bij Stijl (13 november 2026): taal-en.js?v=207
+// Store-stickers als vel bij Stijl (13 november 2026): taal-en.js?v=207
+// Koningsjacht met z'n tweeën (13 november 2026): taal-en.js?v=207
 //
 // In gewone woorden: dit bestand weet welke taal je gekozen hebt en vertaalt de teksten.
 // De Nederlandse zin is zelf de sleutel: T('Opslaan') geeft in het Nederlands 'Opslaan' en in
@@ -136,7 +136,7 @@
 // Alleen pagina's met <html data-taal> krijgen lang="en" (die zijn al vertaald).
 // In het Nederlands doet dit bestand verder niets met de pagina: alles blijft precies zoals het was.
 // Een gewoon script (geen module), vroeg geladen: direct na huisregel.js.
-// De Engelse woordenlijst (taal-en.js?v=121) wordt alleen bij Engels geladen.
+// De Engelse woordenlijst (taal-en.js?v=207) wordt alleen bij Engels geladen.
 (function () {
   'use strict'
   if (window.T) return
@@ -201,7 +201,7 @@
   if (html && html.hasAttribute('data-taal')) html.setAttribute('lang', 'en')
   try {
     var hier = (document.currentScript && document.currentScript.src) || location.href
-    document.write('<script src="' + new URL('taal-en.js?v=206', hier).href + '"><\/script>')
+    document.write('<script src="' + new URL('taal-en.js?v=207', hier).href + '"><\/script>')
   } catch (e) {}
 
   function vertaal(el) {

@@ -2,7 +2,7 @@
 // groen vilt met gouden lijsten, art-deco-hoeken, een rode driehoek boven en ruiten opzij (getekend, dus scherp op elke
 // telefoon en elk scherm); bordeauxrode knoppen met een gouden rand, gouden rondjes en keuzevensters.
 //
-//   import { maakGilded, gildedOpties } from './gilded-tafel.js?v=2'
+//   import { maakGilded, gildedOpties } from './gilded-tafel.js?v=3'
 //   const tafel = maakKaartTafel(el, { ...andereOpties, ...gildedOpties('blackjack') })   // de achtergrond kiezen in 🎴:
 //                                       Gilded Age (standaard), groen casino of hout; bewaard per spel (fibro_kaartondergrond_<naam>)
 //   maakGilded(tafel)                   de stijl (pk-stijl: knoppen, rondjes, keuzevensters) en de versiering (bij Gilded Age)

@@ -15,7 +15,7 @@
 <script src="huisregel.js?v=2"></script>
 <script src="foutmelder.js?v=4"></script>
 <script src="balk-vast.js?v=1"></script>
-<script src="taal.js?v=212"></script>
+<script src="taal.js?v=213"></script>
 <script src="appslot.js?v=3"></script>
 <script src="verbinding.js?v=3"></script>
 <script src="controller.js?v=2"></script>
@@ -3101,10 +3101,10 @@ console.timeLog('[chat] berichten', 'opgehaald')
     dammen: './dammen-ui.js?v=154',
     pong: './pong-ui.js?v=243',
     vieroprij: './vieroprij-ui.js?v=241',
-    pesten: './pesten-ui.js?v=28',
-    toepen: './toepen-ui.js?v=26',
-    eenentwintigen: './eenentwintigen-ui.js?v=36',
-    koningsjacht: './koningsjacht-ui.js?v=67',
+    pesten: './pesten-ui.js?v=29',
+    toepen: './toepen-ui.js?v=27',
+    eenentwintigen: './eenentwintigen-ui.js?v=37',
+    koningsjacht: './koningsjacht-ui.js?v=68',
     schaken: './schaken-ui.js?v=278',
     schakendrie: './schaken-drie-ui.js?v=45',
     flappybird: './flappy-ui.js?v=149',
@@ -3920,7 +3920,7 @@ console.timeLog('[chat] berichten', 'opgehaald')
 
   // ─── Pesten (kaartspel, 11 nov 2026) ───
   async function startPesten() {
-    const m = await laadModule('./pesten-ui.js?v=28')
+    const m = await laadModule('./pesten-ui.js?v=29')
     m.start({ Bordgeluid, spelKanaal, benIkSpeler1, vriendNaam: spelVriendUsername() })
   }
   // ─── Toepen en Black Jack (kaartspellen uit de Store, 11 nov 2026): hetzelfde als Pesten ───

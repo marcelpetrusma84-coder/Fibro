@@ -2,7 +2,7 @@
 //   - 2 tot 4 signalen op 60-100 m (zwak: 120-200 m), alleen op veilige plekken en nooit in het water
 //   - bij het water: een waterdier op de kant; kist en nest komen voor, nest zelden
 //   - verder dan 150 m of ouder dan 20 minuten: weg, en er komt een nieuw
-//   - binnen 40 m: raak (en weg uit de lijst); warmte loopt op als je dichterbij komt; richting en windstreek
+//   - binnen 40 m: raak (en weg uit de lijst; een geomon pas binnen 15 m, 9 dec 2026); warmte loopt op als je dichterbij komt; richting en windstreek
 //   - geen kaart (nog niet geladen): geen signalen
 //   - (5 dec 2026) geneeskrachtige kruiden: alleen in het groen; in de stad dan een geomon
 //   - (9 dec 2026) zorgkoffers: alleen in de stad, net naast de muur van een gebouw
@@ -105,9 +105,16 @@ const bijna = S.verplaats(doel, 45, S.richtingTot(doel, HIER))
 assert.ok(S.warmte(doel, bijna) > koud, 'dichterbij = warmer')
 uit = S.bijwerken(st, bijna, wereld, r, 1000)
 assert.equal(uit.raak, null, '45 m: nog niet')
-const erop = S.verplaats(doel, 30, S.richtingTot(doel, HIER))
+// (9 dec 2026) een geomon pas op 15 m (bij de pootafdruk), de rest op 40 m
+const raakOp = S.raakAfstand(doel)
+assert.equal(raakOp, doel.soort === 'geomon' ? 15 : 40)
+if (doel.soort === 'geomon') {
+  uit = S.bijwerken(uit.staat, S.verplaats(doel, 30, S.richtingTot(doel, HIER)), wereld, r, 1500)
+  assert.equal(uit.raak, null, 'een geomon op 30 m: nog niet')
+}
+const erop = S.verplaats(doel, raakOp - 5, S.richtingTot(doel, HIER))
 uit = S.bijwerken(uit.staat, erop, wereld, r, 2000)
-assert.equal(uit.raak?.id, doel.id, '30 m: raak')
+assert.equal(uit.raak?.id, doel.id, (raakOp - 5) + ' m: raak')
 assert.ok(!uit.staat.lijst.some(s => s.id === doel.id), 'en hij is uit de lijst')
 assert.ok(uit.staat.lijst.length >= S.AANTAL - 1, 'er komen weer nieuwe bij')
 assert.equal(S.warmte({ ...doel }, doel), 1)
@@ -120,6 +127,20 @@ assert.ok(!uit.staat.lijst.some(s => oud.includes(s.id) && !s.zwak), '600 m verd
 uit = S.bijwerken(st, HIER, wereld, zaad(9), S.LEVEN + 1)
 assert.ok(!uit.staat.lijst.some(s => oud.includes(s.id)), 'na 20 minuten: weg')
 assert.ok(uit.staat.lijst.length >= 3, 'en weer nieuwe')
+
+// ---- 9 dec 2026: een geomon pas bij de pootafdruk (15 m), een kist al op 40 m ----
+{
+  const g = { id: 'g', soort: 'geomon', ...S.verplaats(HIER, 25, 0), sinds: 0 }, k = { id: 'k', soort: 'kist', ...S.verplaats(HIER, 25, 180), sinds: 0 }
+  const leeg2 = { klaar: () => false }
+  let u = S.bijwerken({ lijst: [g, k], teller: 2 }, HIER, leeg2, r, 10)
+  assert.equal(u.raak?.id, 'k', 'op 25 m: de kist wel, de geomon niet')
+  u = S.bijwerken({ lijst: [g], teller: 1 }, HIER, leeg2, r, 10)
+  assert.equal(u.raak, null, 'een geomon op 25 m: nog niet')
+  u = S.bijwerken({ lijst: [g], teller: 1 }, S.verplaats(HIER, 12, 0), leeg2, r, 10)
+  assert.equal(u.raak?.id, 'g', 'op 13 m van de pootafdruk: daar is hij')
+  assert.equal(S.warmte(g, S.verplaats(HIER, 25 - S.RAAK_GEOMON, 0)), 1, 'warmte 1 pas bij de pootafdruk')
+  assert.ok(S.warmte(g, HIER) < 1)
+}
 
 // ---- hints ----
 assert.equal(S.hint({ soort: 'kist' }), 'Er glinstert iets...')

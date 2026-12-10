@@ -161,3 +161,4 @@ proef416 | 25 | Geomon: team van 6, de opslag en wisselen door te vegen (proef41
 proef417 | 30 | Geomon: samen lopen met een vriend - dezelfde signalen en samen vechten (proef417)
 proef418 | 15 | Geomon: tik op je geomon - dierengeluid en het verzorg-wolkje; wilde geomon met geluid (proef418)
 proef419 | 15 | Geomon: één radarknop, vliegjes, wassen en een knorrende maag (proef419)
+proef420 | 15 | Geomon: een wilde geomon pas bij de pootafdruk (15 m), niet al op 40 m (proef420)

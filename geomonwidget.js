@@ -94,8 +94,8 @@ import { maakWereld } from './geomonwereld.js?v=5'
 import { speelOvergang } from './overgang.js?v=1'
 import { maakPlaatje, vlak } from './plaatjevlakken.js?v=1'
 import { maakTeller, startRadar } from './geomonradar.js?v=1'
-import * as SG from './geomonsignalen.js?v=3'
-import { openRadarScherm } from './geomonradarscherm.js?v=16'
+import * as SG from './geomonsignalen.js?v=4'
+import { openRadarScherm } from './geomonradarscherm.js?v=17'
 import { wildeAutomaat, WILD_BINNEN, BINNEN } from './geomonwinkels.js?v=6'
 import { mediteer } from './geomonmediteer.js?v=1'
 import { kleedAan, VELD_CSS } from './geomonveld.js?v=1'
@@ -766,7 +766,7 @@ export function tekenGeomonWidget(c, { uid = '', T = globalThis.T || vul, storag
       const maat = samen?.metgezel()
       if (maat && !samen.ikBaas(maat) && gastSignalen) {   // de gast: de signalen van de baas
         let raak = null
-        for (const s of gastSignalen) if (SG.afstandTot(laatstePos, s) <= SG.RAAK && (!raak || SG.afstandTot(laatstePos, s) < SG.afstandTot(laatstePos, raak))) raak = s
+        for (const s of gastSignalen) if (SG.afstandTot(laatstePos, s) <= SG.raakAfstand(s) && (!raak || SG.afstandTot(laatstePos, s) < SG.afstandTot(laatstePos, raak))) raak = s
         if (raak && !bezig) {
           gastSignalen = gastSignalen.filter(s => s !== raak)
           samen.stuur(maat, 'geomon-raak', { id: raak.id })

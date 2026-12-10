@@ -131,7 +131,7 @@
 | Wat | Waar | Nu |
 |---|---|---|
 | Afstand van een signaal | `geomonsignalen.js` `MIN`/`MAX`, zwak `ZWAK_*` | 60-100 m, zwak 120-200 m |
-| Je bent er | `RAAK` | 40 m |
+| Je bent er (kist, nest, kruiden, zorgkoffer) / bij een wilde geomon | `RAAK` / `RAAK_GEOMON` | 40 m / 15 m (je moet echt bij de pootafdruk staan) |
 | Aantal signalen | `AANTAL` / `MAX_AANTAL` | 3 / 4 |
 | Kans op kist / nest / kruiden / zorgkoffer / zwak signaal | `KANS` | 14% / 3% / 12% (alleen in het groen) / 12% (alleen in de stad, bij een gebouw) / 10% |
 | Wat in een zorgkoffer zit | `geomonkist.js` `KOFFER` | 2 geneesmiddelen, 35% een geneespil (leven +50), 5% een wonderdrank |

@@ -37,7 +37,7 @@
 //   r.sluit()
 // Gegevens: © OpenStreetMap-bijdragers (ODbL).
 
-import { afstandTot, richtingTot, windstreek, warmte, hint, MAX, ZWAK_MAX } from './geomonsignalen.js?v=3'
+import { afstandTot, richtingTot, windstreek, warmte, hint, MAX, ZWAK_MAX } from './geomonsignalen.js?v=4'
 import { maakSfeer, haalWeer, WEER_BRON } from './geomonsfeer.js?v=2'
 import { DEUNTJES, loopje, speelTitelMuziek, stopTitelMuziek, speeltNu, muziekAan, zetMuziek } from './titelmuziek.js?v=13'
 

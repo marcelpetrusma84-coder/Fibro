@@ -98,7 +98,7 @@ import * as SG from './geomonsignalen.js?v=4'
 import { openRadarScherm } from './geomonradarscherm.js?v=17'
 import { wildeAutomaat, WILD_BINNEN, BINNEN } from './geomonwinkels.js?v=6'
 import { mediteer } from './geomonmediteer.js?v=1'
-import { kleedAan, VELD_CSS } from './geomonveld.js?v=1'
+import { kleedAan, VELD_CSS } from './geomonveld.js?v=2'
 
 const vul = (s, w) => String(s).replace(/\{(\w+)\}/g, (m, k) => (w && k in w ? w[k] : m))
 const STEM_WOORD = { blij: 'Blij', honger: 'Honger', vies: 'Vies', verdrietig: 'Verdrietig' }   // 10 dec 2026: het statusbord

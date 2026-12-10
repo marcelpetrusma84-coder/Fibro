@@ -17,7 +17,7 @@ WIDGETS = [{'id': 'geomon', 'icon': '🥚', 'titel': 'Geomon', 'w': 4, 'h': 4, '
 SLEUTEL = 'fibro_geomon_' + UID
 GEEN_GPS = "Object.defineProperty(navigator, 'geolocation', { configurable: true, value: { watchPosition() { return 1 }, clearWatch() {}, getCurrentPosition() {} } })"
 # een plaatje voor elke omgeving (in de test: het arena-plaatje), zodat B iets te zien heeft
-PLAATJES = "import('./geomonveld.js?v=1').then(V => { for (const o of V.OMGEVINGEN) V.VELD_PLAATJES.add(o + '-zon') })"
+PLAATJES = "import('./geomonveld.js?v=2').then(V => { for (const o of V.OMGEVINGEN) V.VELD_PLAATJES.add(o + '-zon'); V.VELD_PLAATJES.delete('stad-nacht') })"   # zonder nachtplaatje: ook 's avonds het zonnige (B) en donkerder (C)
 ARENA_WEBP = open(os.path.join(sys.argv[1] if len(sys.argv) > 1 else '.', 'assets/geomon/arena.webp'), 'rb').read()
 
 
@@ -67,10 +67,10 @@ with sync_playwright() as p:
     check('veld/' in bg and '-zon.webp' in bg, 'B: het plaatje van de omgeving (%s)' % bg[:90])
 
     # ── C ──
-    pg.evaluate("async () => (await import('./geomonveld.js?v=1')).zetVeld(document.querySelector('.gmg-arena'), { gebied: 'stad', weer: 'regen', nacht: 0 })")
+    pg.evaluate("async () => (await import('./geomonveld.js?v=2')).zetVeld(document.querySelector('.gmg-arena'), { gebied: 'stad', weer: 'regen', nacht: 0 })")
     regen = pg.evaluate("() => { const w = document.querySelector('.gmg-arena .gmv-weer'); return [w.dataset.weer, getComputedStyle(w, '::before').animationName] }")
     check(regen == ['regen', 'gmv-regen'], 'C: regen valt over het veld (%s)' % regen)
-    pg.evaluate("async () => (await import('./geomonveld.js?v=1')).zetVeld(document.querySelector('.gmg-arena'), { gebied: 'stad', weer: 'zon', nacht: 1 })")
+    pg.evaluate("async () => (await import('./geomonveld.js?v=2')).zetVeld(document.querySelector('.gmg-arena'), { gebied: 'stad', weer: 'zon', nacht: 1 })")
     d = pg.evaluate("() => parseFloat(getComputedStyle(document.querySelector('.gmg-arena')).getPropertyValue('--gmv-donker'))")
     check(d > 0.5, "C: 's nachts zonder nachtplaatje: donkerder (%s)" % d)
 

@@ -33,3 +33,5 @@ https://www.openstreetmap.org/copyright. De kaarttegels vallen daarom ook onder 
   door `tests/gen/geomon_arenamuziek.py` (geen samples: vrij te gebruiken, ook commercieel). Zie `geomonarena-ui.js` (en het deuntje `geomon` in `titelmuziek.js`: ook bij een wilde geomon).
 - `geluid/*.mp3` (10 dec 2026): de dierengeluidjes (haan, kikker, beer, schildpad, yogi), met code gemaakt door
   `tests/gen/geomon_dierengeluiden.py` (vrij te gebruiken). Zie `geomongeluid.js`.
+- `geluid/vliegjes.mp3`, `maag.mp3`, `water.mp3` (10 dec 2026): gezoem (heel vies), een knorrende maag (heel erge honger)
+  en water met bubbels (schoonmaken). Ook uit `tests/gen/geomon_dierengeluiden.py`.

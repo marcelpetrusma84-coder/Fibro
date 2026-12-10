@@ -3547,4 +3547,7 @@ window.FIBRO_EN = {
   "Vies": "Dirty",
   "Verdrietig": "Sad",
   "Lv": "Lv",
+  // 10 dec 2026: Geomon één radarknop
+  "Radar": "Radar",
+  "Tik: de radar gaat aan en je ziet hem meteen": "Tap: the radar turns on and you see it right away",
 }

@@ -72,9 +72,10 @@ with sync_playwright() as p:
     check(pg.evaluate("() => !!document.querySelector('.gmw-zweef')"), 'B: er zweeft een appeltje omhoog')
 
     # ── C ── radar aan, en alles onthouden
-    pg.click('.gmw-radar')
-    check(wacht(pg, "() => document.querySelector('.gmw-radar')?.classList.contains('aan') && document.querySelector('.gmw-radar').textContent.includes('Radar aan')", 3000),
-          'C: de radar staat aan')
+    pg.click('.gmw-radar')   # 10 dec 2026: één knop: de radar gaat aan en het radarscherm gaat meteen open
+    check(wacht(pg, "() => document.querySelector('.gmw-radar')?.classList.contains('aan') && !!document.querySelector('.gmr')", 3000),
+          'C: de radar staat aan en het radarscherm is open')
+    pg.click('.gmr [data-knop=sluit]')
     pg.goto(BASIS + 'manifest.json')   # eerst weg: bij meteen sluiten raakt Chromium soms de laatste opslag kwijt
     pg.close()
     pg = open_home(ctx, 'C')
@@ -102,7 +103,7 @@ with sync_playwright() as p:
     check(wacht(pg, "() => document.querySelectorAll('.gmw-knop').length === 4", 15000), 'E: de haan staat vrij op Home')
     knoppen = pg.evaluate("() => [...document.querySelectorAll('.gmw-knop')].map(k => k.textContent)")
     check(any('Feed' in k for k in knoppen) and any('Brush' in k for k in knoppen) and any('Play' in k for k in knoppen) and any('Bag' in k for k in knoppen), 'E: Feed, Brush, Play, Bag (%s)' % knoppen)
-    check('Radar off' in pg.evaluate("() => document.querySelector('.gmw-radar').textContent"), 'E: Radar off')
+    check('Radar' in pg.evaluate("() => document.querySelector('.gmw-radar').textContent") and 'Tap' in pg.evaluate("() => document.querySelector('.gmw-radar').title"), 'E: Radar (Tap: ...)')
     pg.close()
     b.close()
 

@@ -112,7 +112,7 @@ function zetStijl() {
 .gmw-veld{position:relative;flex:1;min-height:110px;border-radius:14px;overflow:hidden;display:flex;align-items:flex-end;justify-content:center;
   background:radial-gradient(ellipse at 50% 115%,#4c8f3a 0 38%,transparent 39%),linear-gradient(#7cc7ef,#bfe6f7 70%)}
 .gmw-veld.hok{background:linear-gradient(#3b2414,#2a170c);box-shadow:inset 0 0 0 6px #6b4022,inset 0 -18px 0 6px #5a351c}
-.gmw-sprong{position:relative;z-index:1;height:88%;aspect-ratio:1;display:flex;align-items:flex-end;justify-content:center;cursor:pointer;-webkit-tap-highlight-color:transparent;transition:height .2s ease-out}
+.gmw-sprong{position:relative;z-index:1;height:88%;aspect-ratio:1;display:flex;align-items:flex-end;justify-content:center;cursor:pointer;-webkit-tap-highlight-color:transparent}
 .gmw-mon{width:100%;height:100%;object-fit:contain;transform-origin:50% 100%;animation:gmw-adem 2.2s ease-in-out infinite;pointer-events:none;user-select:none}
 .gmw-mon.blij{animation-duration:1.5s}
 .gmw-mon.honger,.gmw-mon.vies,.gmw-mon.verdrietig{animation-duration:3.6s;filter:saturate(.7)}
@@ -352,9 +352,9 @@ function zetStijl() {
 .gmo-veld.gmv-veld.twee:not(.gmg-arena) .gmo-mon{height:54%}
 @media (orientation:landscape) and (max-height:600px){.gmd-balk{padding:3px 7px 4px}.gmd-balk .gmg-kop{font-size:11px;margin-bottom:2px}}
 /* 10 dec 2026: het verzorg-wolkje als je op je geomon tikt (Marcels ontwerp) */
-.gmw-menu{position:absolute;left:50%;top:8px;translate:-50% 0;z-index:6;width:min(250px,88%);padding:9px 10px 10px;border-radius:18px;
+.gmw-menu{position:fixed;left:0;top:0;z-index:9500;width:min(250px,80vw);transform-origin:var(--punt,50%) 100%;padding:9px 10px 10px;border-radius:18px;
   background:#eef2ff;color:#1e1b4b;box-shadow:0 8px 22px #0007;animation:gmw-menuin .22s cubic-bezier(.3,1.5,.5,1)}
-.gmw-menu::after{content:"";position:absolute;left:50%;translate:-50% 0;bottom:-9px;border:10px solid transparent;border-bottom:0;border-top-color:#eef2ff}
+.gmw-menu::after{content:"";position:absolute;left:var(--punt,50%);translate:-50% 0;bottom:-9px;border:10px solid transparent;border-bottom:0;border-top-color:#eef2ff}
 
 .gmw-menuvraag{text-align:center;font-weight:900;font-size:14px;margin-bottom:6px}
 .gmw-menurij{display:grid;grid-template-columns:1fr 1fr;gap:4px 8px}
@@ -2572,23 +2572,29 @@ export function tekenGeomonWidget(c, { uid = '', T = globalThis.T || vul, storag
     }
     m.append(vraag, rij)
     m.onclick = e => e.stopPropagation()
-    // 10 dec 2026 (Marcel): het wolkje staat bóven je geomon, niet eroverheen: je geomon wordt even kleiner en staat
-    // onder het wolkje (met de punt van het wolkje naar hem toe)
+    // 10 dec 2026 (Marcel): het wolkje staat bóven je geomon (die blijft even groot) en mag boven de widget uitsteken.
+    // Het hangt daarom los op de pagina (position: fixed), met de punt naar het hoofd van je geomon.
     let klok = null
     const weg = e => { if (!m.contains(e.target) && !sprong.contains(e.target)) m.sluit() }
+    const opScroll = () => m.pas()                         // scrollt de pagina, dan schuift het wolkje mee
     m.sluit = () => {
-      clearTimeout(klok); document.removeEventListener('pointerdown', weg, true)
-      m.remove(); veld.classList.remove('met-menu'); sprong.style.height = ''
+      clearTimeout(klok); document.removeEventListener('pointerdown', weg, true); window.removeEventListener('scroll', opScroll, true)
+      m.remove()
     }
-    m.pas = () => {                                          // na het toevoegen, en nog eens als alles er staat
+    m.pas = () => {
       if (!m.isConnected) return
-      // offsetTop/offsetHeight: zonder de opkom-animatie (die maakt het wolkje eerst kleiner)
-      const ruimte = veld.clientHeight - (m.offsetTop + m.offsetHeight) - 14   // onder het wolkje, met lucht voor de punt
-      veld.classList.add('met-menu')
-      sprong.style.height = Math.max(44, Math.min(ruimte, veld.clientHeight * 0.88)) + 'px'
+      if (!sprong.isConnected) { m.sluit(); return }
+      const mon = sprong.querySelector('.gmw-mon') || sprong, r = mon.getBoundingClientRect()
+      // waar begint je geomon echt (het plaatje heeft lucht bovenaan): ongeveer 12% van boven
+      const kop = r.top + r.height * 0.12, midden = r.left + r.width / 2
+      const b = m.offsetWidth, h = m.offsetHeight, rand = 8
+      const links = Math.max(rand, Math.min(window.innerWidth - b - rand, midden - b / 2))
+      const boven = Math.max(rand, kop - h - 12)
+      m.style.left = links + 'px'; m.style.top = boven + 'px'
+      m.style.setProperty('--punt', Math.max(18, Math.min(b - 18, midden - links)) + 'px')
     }
-    setTimeout(m.pas, 60); setTimeout(m.pas, 300)
-    setTimeout(() => document.addEventListener('pointerdown', weg, true), 0)
+    setTimeout(() => { document.addEventListener('pointerdown', weg, true); window.addEventListener('scroll', opScroll, true) }, 0)
+    setTimeout(m.pas, 300)
     klok = setTimeout(() => m.sluit(), 8000)
     return m
   }
@@ -2635,9 +2641,9 @@ export function tekenGeomonWidget(c, { uid = '', T = globalThis.T || vul, storag
       e.stopPropagation()
       hop(sprong)
       dierGeluid(g.soort)
-      const open = veld.querySelector('.gmw-menu')
+      const open = document.querySelector('.gmw-menu')
       if (open) { open.sluit(); return }
-      const menu = verzorgMenu(veld, sprong); veld.append(menu); menu.pas()
+      const menu = verzorgMenu(veld, sprong); document.body.append(menu); menu.pas()
     }
 
     const meters = document.createElement('div'); meters.className = 'gmw-meters'

@@ -2,7 +2,7 @@
 # ❤️ Liefde, 💩 Opruimen, 🍗 Voeren en 🎾 Spelen (geomonwidget.js v50, geomongeluid.js); een wilde geomon maakt zijn
 # geluid (lager: wild).
 #  A. tik op je geomon (in zijn verblijf): het geluidje van de kikker en het wolkje met de vier knoppen, bóven je geomon
-#     (niet eroverheen: je geomon wordt even kleiner); dicht = weer groot
+#     (niet eroverheen; je geomon blijft even groot, het wolkje mag boven de widget uitsteken)
 #  B. ❤️ Liefde: je geomon komt vrij en wordt blijer; 💩 Opruimen: schoner; 🎾 Spelen: blijer; 🍗 Voeren: de tas met eten
 #  C. nog een keer tikken = het wolkje weer weg; tikken ernaast ook
 #  D. een wilde geomon (testknop ⚔️🧰): zijn geluid, wild; in het Engels "What do you want to do?"; het geluidsbestand bestaat
@@ -49,8 +49,7 @@ with sync_playwright() as p:
     check(pg.evaluate("() => [...document.querySelectorAll('.gmw-menuknop')].map(b => b.dataset.actie).join(',')") == 'liefde,opruimen,voeren,spelen', 'A: Liefde, Opruimen, Voeren, Spelen')
     pg.wait_for_timeout(400)
     r = pg.evaluate("() => { const m = document.querySelector('.gmw-menu').getBoundingClientRect(), g = document.querySelector('.gmw-mon').getBoundingClientRect(); return [m.bottom, g.top, g.height] }")
-    check(r[0] <= r[1] + 1 and r[2] > 40, 'A: het wolkje staat boven je geomon, niet eroverheen (%s)' % r)
-    groot = pg.evaluate("() => document.querySelector('.gmw-veld').getBoundingClientRect().height")
+    check(r[0] <= r[1] + r[2] * 0.15 and r[2] > 150, 'A: het wolkje staat boven je geomon, die even groot blijft (%s)' % r)
 
     # ── B ──
     voor = pg.evaluate(STAND)['geomon'][0]
@@ -75,8 +74,6 @@ with sync_playwright() as p:
     pg.click('.gmw-sprong'); wacht(pg, "() => !!document.querySelector('.gmw-menu')", 2000)
     pg.click('.gmw-sprong')
     check(wacht(pg, "() => !document.querySelector('.gmw-menu')", 2000), 'C: nog een keer tikken = weg')
-    pg.wait_for_timeout(300)
-    check(pg.evaluate("() => !document.querySelector('.gmw-sprong').style.height"), 'C: en je geomon is weer groot')
     pg.click('.gmw-sprong'); wacht(pg, "() => !!document.querySelector('.gmw-menu')", 2000)
     pg.click('.gmw-meters')
     check(wacht(pg, "() => !document.querySelector('.gmw-menu')", 2000), 'C: ernaast tikken = weg')

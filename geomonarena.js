@@ -6,8 +6,8 @@
 // v3 (10 dec 2026): ook 2 tegen 2: de computer kiest twee geomon en per ronde voor allebei een aanval (computerKeuzesDubbel).
 //   export function bot({ stuur, niveau, isDicht }) -> { ontvang(event, payload), stop() }
 import * as V from './geomongevecht.js?v=13'
-import * as D from './geomondubbel.js?v=3'
-import { GEWONE } from './geomon.js?v=20'
+import * as D from './geomondubbel.js?v=4'
+import { GEWONE } from './geomon.js?v=21'
 
 export const NIVEAU_LEVEL = { makkelijk: -2, normaal: 0, moeilijk: 2 }
 

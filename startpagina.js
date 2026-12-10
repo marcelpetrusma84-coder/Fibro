@@ -93,7 +93,7 @@ async function laadDemos() {
   lijst.dataset.klaar = '1'
   try {
     const [demo, solo, titel, icoon] = await Promise.all([
-      import('./speldemo.js?v=14'), import('./solo.js?v=385'), import('./titelscherm.js?v=85'), import('./spelicoon.js?v=74')])
+      import('./speldemo.js?v=15'), import('./solo.js?v=386'), import('./titelscherm.js?v=86'), import('./spelicoon.js?v=75')])
     demoModule = demo
     const spellen = demo.demoSpellen(solo.SOLO_SPELLEN, { naamVan: titel.titelNaam, icoonVan: icoon.spelIcoonSrc })
     const tijd = demo.klokTekst(demo.DEMO_SECONDEN)
@@ -161,7 +161,7 @@ if (radar) {
     const d = e.data || {}
     if (d.fibro !== 'radar-signaal') return
     if (d.eigen === false && radar.src.includes('#lat=')) noot.textContent = T('Je plek ligt buiten de kaart (Geomon is er nu in Nederland, België en Luxemburg). Je ziet het centrum van Utrecht.')
-    try { geomonMod ||= await Promise.all([import('./geomon.js?v=21'), import('./geomonkist.js?v=18')]) } catch (x) { return }
+    try { geomonMod ||= await Promise.all([import('./geomon.js?v=22'), import('./geomonkist.js?v=19')]) } catch (x) { return }
     const [G, K] = geomonMod
     const waar = (Number.isFinite(d.afstand) ? d.afstand + ' m' : '') + (d.windstreek ? ' ' + T('richting') + ' ' + d.windstreek : '')
     let b, t, x

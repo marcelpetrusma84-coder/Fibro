@@ -20,10 +20,10 @@
 // gemaakt door tests/gen/geomon_arenamuziek.py; zonder internet de noten van het deuntje 'geomon'). Stopt na het gevecht
 // en als je het spel verlaat. Muziek uit via de titelmuziek-knop = stil.
 import { webcamRuimte, opWebcamWissel, meldGeslagen } from './beurtspel-hulp.js?v=1'
-import * as G from './geomon.js?v=21'
+import * as G from './geomon.js?v=22'
 import * as V from './geomongevecht.js?v=13'
 import * as D from './geomondubbel.js?v=4'
-import { geomonStijl } from './geomonwidget.js?v=50'
+import { geomonStijl } from './geomonwidget.js?v=51'
 import { maakLevensbalk } from './levensbalk.js?v=3'
 import { mediteer } from './geomonmediteer.js?v=1'
 

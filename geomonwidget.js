@@ -1,4 +1,7 @@
 // geomonwidget.js (v13, 4 dec 2026, Marcel) - de widget 🥚 Geomon op Home: je geomon woont hier.
+// v50 (10 dec 2026, Marcel): tik op je geomon = zijn dierengeluidje (geomongeluid.js) en het wolkje "Wat wil je doen?"
+// (verzorgMenu: ❤️ Liefde, 💩 Opruimen, 🍗 Voeren, 🎾 Spelen; in het verblijf laat hij je geomon eerst vrij). Een wilde
+// geomon maakt zijn geluid, lager (wild).
 // v49 (10 dec 2026, Marcel): 👥 samen lopen met een vriend (geomonsamen.js): staat 👥 aan en is een vriend die ook Geomon speelt
 // bij je (± 25 m, zonder je plek te delen), dan zien jullie dezelfde signalen (die van de baas) en vechten jullie samen: ieder
 // zijn eigen geomon (dubbelGevecht met samen; de baas rekent uit, de gast stuurt zijn keuze). Wie vangt, krijgt hem.
@@ -76,10 +79,10 @@
 //   - Testmodus (binnen "lopen"): open Home met ?geomontest=1 (uit: ?geomontest=0); dan staat er een knop 🚶 +100 m.
 // Hij beweegt met een eenvoudige animatie (ademen en wiebelen); met honger, vies of verdrietig beweegt hij trager.
 // Alles staat op dit toestel (geomon.js); persoonlijk, dus alleen op je eigen Home.
-import * as G from './geomon.js?v=21'
+import * as G from './geomon.js?v=22'
 import * as V from './geomongevecht.js?v=13'
 import * as D from './geomondubbel.js?v=4'
-import * as K from './geomonkist.js?v=18'
+import * as K from './geomonkist.js?v=19'
 import { maakLevensbalk, maakSchildbalk } from './levensbalk.js?v=3'
 import { BRON } from './geomongebied.js?v=3'
 import { maakWereld } from './geomonwereld.js?v=5'
@@ -348,6 +351,17 @@ function zetStijl() {
 .gmo-veld.twee .gmo-mon{max-width:46%}
 .gmo-veld.gmv-veld.twee:not(.gmg-arena) .gmo-mon{height:54%}
 @media (orientation:landscape) and (max-height:600px){.gmd-balk{padding:3px 7px 4px}.gmd-balk .gmg-kop{font-size:11px;margin-bottom:2px}}
+/* 10 dec 2026: het verzorg-wolkje als je op je geomon tikt (Marcels ontwerp) */
+.gmw-menu{position:fixed;left:0;top:0;z-index:9500;width:min(250px,80vw);transform-origin:var(--punt,50%) 100%;padding:9px 10px 10px;border-radius:18px;
+  background:#eef2ff;color:#1e1b4b;box-shadow:0 8px 22px #0007;animation:gmw-menuin .22s cubic-bezier(.3,1.5,.5,1)}
+.gmw-menu::after{content:"";position:absolute;left:var(--punt,50%);translate:-50% 0;bottom:-9px;border:10px solid transparent;border-bottom:0;border-top-color:#eef2ff}
+
+.gmw-menuvraag{text-align:center;font-weight:900;font-size:14px;margin-bottom:6px}
+.gmw-menurij{display:grid;grid-template-columns:1fr 1fr;gap:4px 8px}
+.gmw-menuknop{display:flex;align-items:center;gap:7px;min-height:38px;padding:4px 6px;border:0;border-radius:12px;background:transparent;color:#1e1b4b;font:inherit;font-weight:800;font-size:14px;cursor:pointer}
+.gmw-menuknop:active,.gmw-menuknop:hover{background:#c7d2fe}
+.gmw-menuicoon{font-size:22px;line-height:1}
+@keyframes gmw-menuin{from{transform:scale(.6);opacity:0}}
 /* 10 dec 2026: samen lopen */
 .gmw-samenknop{position:absolute;right:8px;bottom:86px;z-index:3;width:40px;height:40px;border:0;border-radius:50%;background:#22153a;color:#fff;font-size:18px;cursor:pointer;opacity:.75;box-shadow:inset 0 0 0 1px #ffffff33}
 .gmw-samenknop.aan{opacity:1;background:#8b3fd1;box-shadow:0 0 0 2px #fde68a}
@@ -830,6 +844,7 @@ export function tekenGeomonWidget(c, { uid = '', T = globalThis.T || vul, storag
       const k1 = G.kiesOntmoeting(waar, Math.random, { spiritueel }); s2 = G.soort(G.vormOpLevel(k1.id, wl2)) || k1
     }
     trilNu([90, 50, 90])
+    dierGeluid(s.id, { wild: true }); if (s2) setTimeout(() => dierGeluid(s2.id, { wild: true }), 700)   // 10 dec 2026: het wilde geluid
     const naam = soortNaam(s)
     const laag = el('div', 'gmo'); laag.dataset.geluidAfspelen = '1'; laag.dataset.soort = s.id; laag.dataset.level = wl
     const kaartEl = el('div', 'gmo-kaart')
@@ -1627,6 +1642,7 @@ export function tekenGeomonWidget(c, { uid = '', T = globalThis.T || vul, storag
     const tegen = Math.random() < 0.25 ? [{ kist: K.kiesKist(waar), level: wl }, { s: kies(), level: wl }] : [{ s: kies(), level: wl }, { s: kies(), level: wl }]
     const id = 'gs' + Date.now().toString(36) + Math.floor(Math.random() * 1e4).toString(36), naam = vriendNaam(v)
     trilNu([90, 50, 90]); muziek(true)
+    for (const [i, t] of tegen.entries()) if (t.s) setTimeout(() => dierGeluid(t.s.id, { wild: true }), i * 700)
     const laag = el('div', 'gmo'); laag.dataset.geluidAfspelen = '1'; laag.dataset.samenUitnodiging = 'baas'
     const kaartEl = el('div', 'gmo-kaart')
     const titel = el('div', 'gmo-titel'); titel.textContent = '\u{1F465} ' + tt('Samen vechten met {naam}!', { naam })
@@ -1659,6 +1675,7 @@ export function tekenGeomonWidget(c, { uid = '', T = globalThis.T || vul, storag
     if ((open && open.isConnected) || !ik || ik.leven < V.MIN_LEVEN_OM_TE_VECHTEN) { samen.stuur(van, 'geomon-nietmee', { id: d.id }); return }
     const naam = vriendNaam(van), waar = GEBIED_ICOON[d.waar] ? d.waar : 'onbekend'
     trilNu([90, 50, 90]); klank('speciaal')
+    for (const [i, t] of tegen.entries()) if (t.s) setTimeout(() => dierGeluid(t.s.id, { wild: true }), i * 700)
     const laag = el('div', 'gmo'); laag.dataset.geluidAfspelen = '1'; laag.dataset.samenUitnodiging = 'gast'
     const kaartEl = el('div', 'gmo-kaart')
     const titel = el('div', 'gmo-titel'); titel.textContent = '\u{1F465} ' + tt('{naam} wil samen vechten!', { naam })
@@ -2530,6 +2547,58 @@ export function tekenGeomonWidget(c, { uid = '', T = globalThis.T || vul, storag
     document.body.append(laag); open = laag
   }
 
+  // Het wolkje met de verzorging (Marcels ontwerp): ❤️ Liefde, 💩 Opruimen, 🍗 Voeren, 🎾 Spelen. Zit je geomon in zijn
+  // verblijf, dan laat je hem eerst vrij (verzorgen kan alleen als hij vrij is).
+  const dierGeluid = (soort, opties) => { import('./geomongeluid.js?v=1').then(m => m.speelDier(soort, opties)).catch(() => {}) }
+  function verzorgMenu(veld, sprong) {
+    const m = el('div', 'gmw-menu'); m.setAttribute('role', 'menu')
+    const vraag = el('div', 'gmw-menuvraag'); vraag.textContent = tt('Wat wil je doen?')
+    const rij = el('div', 'gmw-menurij')
+    for (const [actie, icoon, naam] of [['liefde', '\u2764\uFE0F', 'Liefde'], ['opruimen', '\u{1F4A9}', 'Opruimen'], ['voeren', '\u{1F357}', 'Voeren'], ['spelen', '\u{1F3BE}', 'Spelen']]) {
+      const b = knop('gmw-menuknop', '', () => {
+        m.sluit()
+        if (!st.vrij) { st = G.zetVrij(st, true, nu()); bewaar(); teken() }
+        if (actie === 'voeren') { openTas(true); return }
+        st = G.verzorg(st, actie === 'opruimen' ? 'borstelen' : actie, nu()); bewaar()
+        const v = doos.querySelector('.gmw-veld'), sp = doos.querySelector('.gmw-sprong')
+        if (sp) hop(sp)
+        if (v) zweef(v, actie === 'liefde' ? '\u2764\uFE0F' : ZWEEF[actie === 'opruimen' ? 'borstelen' : actie])
+        klank(actie === 'liefde' ? 'pop' : 'tik'); werkMetersBij()
+      })
+      b.dataset.actie = actie; b.setAttribute('role', 'menuitem')
+      const ic = el('span', 'gmw-menuicoon'); ic.textContent = icoon
+      const t = el('span'); t.textContent = tt(naam)
+      b.append(ic, t); rij.append(b)
+    }
+    m.append(vraag, rij)
+    m.onclick = e => e.stopPropagation()
+    // 10 dec 2026 (Marcel): het wolkje staat bóven je geomon (die blijft even groot) en mag boven de widget uitsteken.
+    // Het hangt daarom los op de pagina (position: fixed), met de punt naar het hoofd van je geomon.
+    let klok = null
+    const weg = e => { if (!m.contains(e.target) && !sprong.contains(e.target)) m.sluit() }
+    const opScroll = () => m.pas()                         // scrollt de pagina, dan schuift het wolkje mee
+    m.sluit = () => {
+      clearTimeout(klok); document.removeEventListener('pointerdown', weg, true); window.removeEventListener('scroll', opScroll, true)
+      m.remove()
+    }
+    m.pas = () => {
+      if (!m.isConnected) return
+      if (!sprong.isConnected) { m.sluit(); return }
+      const mon = sprong.querySelector('.gmw-mon') || sprong, r = mon.getBoundingClientRect()
+      // waar begint je geomon echt (het plaatje heeft lucht bovenaan): ongeveer 12% van boven
+      const kop = r.top + r.height * 0.12, midden = r.left + r.width / 2
+      const b = m.offsetWidth, h = m.offsetHeight, rand = 8
+      const links = Math.max(rand, Math.min(window.innerWidth - b - rand, midden - b / 2))
+      const boven = Math.max(rand, kop - h - 12)
+      m.style.left = links + 'px'; m.style.top = boven + 'px'
+      m.style.setProperty('--punt', Math.max(18, Math.min(b - 18, midden - links)) + 'px')
+    }
+    setTimeout(() => { document.addEventListener('pointerdown', weg, true); window.addEventListener('scroll', opScroll, true) }, 0)
+    setTimeout(m.pas, 300)
+    klok = setTimeout(() => m.sluit(), 8000)
+    return m
+  }
+
   function teken(net = false) {
     laadGeluidAlvast()
     const g = G.actieve(st)
@@ -2567,10 +2636,14 @@ export function tekenGeomonWidget(c, { uid = '', T = globalThis.T || vul, storag
     }
     radarDelen(veld)
     bladeren(veld, G.teamVan(st).indexOf(g.id))
+    // 10 dec 2026 (Marcel): tik op je geomon = zijn geluidje, en een wolkje "Wat wil je doen?" met de verzorging
     sprong.onclick = e => {
       e.stopPropagation()
       hop(sprong)
-      if (st.vrij) zweef(veld, ZWEEF.aai)
+      dierGeluid(g.soort)
+      const open = document.querySelector('.gmw-menu')
+      if (open) { open.sluit(); return }
+      const menu = verzorgMenu(veld, sprong); document.body.append(menu); menu.pas()
     }
 
     const meters = document.createElement('div'); meters.className = 'gmw-meters'

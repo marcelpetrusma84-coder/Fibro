@@ -103,6 +103,7 @@ function stijl() {
 .gmr-rond{position:relative;width:min(92vw,440px,calc(100dvh - 330px));min-width:240px;aspect-ratio:1;border-radius:50%;
   box-shadow:0 0 0 5px #b88a3d,0 0 0 8px #3b2a12,0 10px 40px #000a;overflow:hidden;background:#2b2240;flex:none;touch-action:manipulation}
 .gmr-rond canvas{position:absolute;inset:0;width:100%;height:100%;display:block}
+.gmr-weer{pointer-events:none}
 .gmr-zwaai{position:absolute;inset:0;border-radius:50%;pointer-events:none;
   background:conic-gradient(from 0deg,#7dd3fc00 0deg,#7dd3fc00 300deg,#7dd3fc33 352deg,#e0f2fe66 360deg);animation:gmr-draai 4s linear infinite}
 @keyframes gmr-draai{to{transform:rotate(360deg)}}

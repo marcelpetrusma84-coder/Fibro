@@ -11,3 +11,4 @@ Een nieuw plaatje? Zet het hier (webp, ongeveer 1600 x 900) en zet de naam in `V
 zonnige plaatje van die omgeving en tekent het weer eroverheen. Zie `geomonveld.js`.
 - `platteland-*.webp` (10 dec 2026): Marcels platteland uit Gemini, alle zeven weertypes (zon, bewolkt, regen, sneeuw, mist,
   onweer, nacht).
+- `water-*.webp` (10 dec 2026): Marcels water uit Gemini (een strandje met een steiger aan een meer), alle zeven weertypes.

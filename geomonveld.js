@@ -25,6 +25,8 @@ export const WEERTYPES = ['zon', 'bewolkt', 'mist', 'regen', 'sneeuw', 'onweer',
 export const VELD_PLAATJES = new Set([
   // 10 dec 2026: Marcels platteland (Gemini), alle zeven
   'platteland-zon', 'platteland-bewolkt', 'platteland-regen', 'platteland-sneeuw', 'platteland-mist', 'platteland-onweer', 'platteland-nacht',
+  // 10 dec 2026: Marcels water (een strandje met een steiger aan een meer), alle zeven
+  'water-zon', 'water-bewolkt', 'water-regen', 'water-sneeuw', 'water-mist', 'water-onweer', 'water-nacht',
 ])
 export const VELD_VERSIE = 1
 export const veldAdres = naam => new URL('./assets/geomon/veld/' + naam + '.webp?v=' + VELD_VERSIE, import.meta.url).href

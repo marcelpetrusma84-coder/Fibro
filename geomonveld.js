@@ -30,10 +30,11 @@ export const VELD_PLAATJES = new Set([
   'water-zon', 'water-bewolkt', 'water-regen', 'water-sneeuw', 'water-mist', 'water-onweer', 'water-nacht',
   // 10 dec 2026: Marcels stad (een plein met grachtenpanden), alle zeven
   'stad-zon', 'stad-bewolkt', 'stad-regen', 'stad-sneeuw', 'stad-mist', 'stad-onweer', 'stad-nacht',
-  // 10 dec 2026: Marcels bos (een open plek met een pad); sneeuw, onweer en nacht komen nog
-  'bos-zon', 'bos-bewolkt', 'bos-mist', 'bos-regen',
+  // 10 dec 2026: Marcels bos (een open plek met een pad); 's avonds verbeterd: bewolkt, regen, mist en nieuw sneeuw,
+  // onweer en nacht, en een nieuwe zon.
+  'bos-zon', 'bos-bewolkt', 'bos-mist', 'bos-regen', 'bos-sneeuw', 'bos-onweer', 'bos-nacht',
 ])
-export const VELD_VERSIE = 1
+export const VELD_VERSIE = 2
 export const veldAdres = naam => new URL('./assets/geomon/veld/' + naam + '.webp?v=' + VELD_VERSIE, import.meta.url).href
 
 const DONKER = { bewolkt: 0.12, regen: 0.25, onweer: 0.4, sneeuw: 0.05, mist: 0, zon: 0 }

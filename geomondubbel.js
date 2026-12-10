@@ -178,3 +178,63 @@ export function ervaringDubbel(gv) {
   }
   return Math.ceil(xp / 2)
 }
+
+// ---- 2 tegen 2 in de Geomon Arena (twee spelers, of tegen de computer) ----
+// gv = nieuwDubbel(speler1[2], speler2[2]): 'mijn' = speler 1, 'tegen' = speler 2. Allebei kiezen ze voor elk van hun twee
+// geomon een aanval (met een doel: 0 of 1 van de ander) of verdedigen; of ze geven op ([{ soort: 'opgeven' }]).
+// Verdedigen gaat eerst, daarna de snelste eerst (bij gelijk het toeval). Een uitgeputte geomon doet niet meer mee; in de
+// Arena komt er niemand in zijn plaats. gv.klaar = 'gewonnen' (speler 1 wint) of 'verloren' (speler 2 wint).
+const andere = kant => (kant === 'mijn' ? 'tegen' : 'mijn')
+const actieveVan = (gv, kant) => gv[kant].map((v, i) => (actief(v) ? i : -1)).filter(i => i >= 0)
+
+export function speelRondeDubbel(oud, keuzes1 = [], keuzes2 = [], rnd = Math.random) {
+  if (oud.klaar) return { gv: oud, gebeurd: [] }
+  const gv = kopie(oud); gv.beurt++
+  const gebeurd = []
+  const op1 = keuzes1[0]?.soort === 'opgeven', op2 = keuzes2[0]?.soort === 'opgeven'
+  if (op1 || op2) {
+    gv.klaar = op1 ? 'verloren' : 'gewonnen'
+    gebeurd.push({ wie: op1 ? 'mijn' : 'tegen', i: 0, opgeven: true })
+    return { gv, gebeurd }
+  }
+  const acties = []
+  for (const [kant, keuzes] of [['mijn', keuzes1], ['tegen', keuzes2]]) {
+    for (const i of actieveVan(gv, kant)) {
+      const v = gv[kant][i], k = keuzes[i] || { soort: 'aanval' }
+      if (k.soort === 'verdedig') {
+        v.lading = Math.min(MAX_LADING, (v.lading || 0) + 1); v.verdedigt = true
+        gebeurd.push({ wie: kant, i, verdedig: true, lading: v.lading })
+      } else acties.push({ kant, i, k, snel: v.snelheid, lot: rnd() })
+    }
+  }
+  acties.sort((a, b) => b.snel - a.snel || a.lot - b.lot)
+  for (const a of acties) {
+    if (gv.klaar) break
+    const v = gv[a.kant][a.i]
+    if (!actief(v)) continue
+    const tk = andere(a.kant), lijst = actieveVan(gv, tk)
+    if (!lijst.length) break
+    const d = lijst.includes(a.k.doel) ? a.k.doel : lijst[0]
+    const t = gv[tk][d]
+    const id = v.aanvallen.includes(a.k.id) ? a.k.id : v.aanvallen[0]
+    const g = doeAanval('mijn', { mijn: v, wild: t }, id, rnd)
+    gebeurd.push({ ...g, wie: a.kant, i: a.i, doel: d })
+    if (t.leven <= 0) { t.leven = 0; gebeurd.push({ wie: tk, i: d, uitgeput: true }) }
+    if (!actieveVan(gv, 'tegen').length) gv.klaar = 'gewonnen'
+    else if (!actieveVan(gv, 'mijn').length) gv.klaar = 'verloren'
+  }
+  for (const v of [...gv.mijn, ...gv.tegen]) if (v) v.verdedigt = false
+  return { gv, gebeurd }
+}
+
+// De computer in de Arena: per geomon meestal een aanval op een willekeurige tegenstander, soms verdedigen
+export function computerKeuzesDubbel(gv, kant = 'tegen', rnd = Math.random) {
+  const tk = andere(kant), lijst = actieveVan(gv, tk)
+  return gv[kant].map(v => {
+    if (!actief(v) || !lijst.length) return null
+    const d = lijst[Math.floor(rnd() * lijst.length) % lijst.length]
+    const blik = { wild: v, mijn: gv[tk][d] }
+    if (computerVerdedigt(blik, 'wild', rnd)) return { soort: 'verdedig' }
+    return { soort: 'aanval', id: computerKeuze(blik, 'wild', rnd), doel: d }
+  })
+}

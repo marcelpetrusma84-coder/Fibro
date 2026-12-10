@@ -85,3 +85,21 @@ assert.equal(terug.klaar, null, 'een nieuwe geomon erin: het gevecht gaat door')
 assert.equal(D.mijnActief(terug).length, 1)
 assert.equal(D.vervang(terug, 0, terug.mijn[0]), terug, 'wie nog vecht vervang je niet')
 console.log('geomondubbel: goed')
+
+// ---- de Arena: twee spelers ----
+{
+  let a = D.nieuwDubbel([{ soort: 'beer', level: 10 }, { soort: 'haan', level: 10 }], [{ soort: 'kikker', level: 10 }, { soort: 'haan', level: 10 }])
+  let r = D.speelRondeDubbel(a, [{ soort: 'aanval', id: 'klauw', doel: 1 }, { soort: 'verdedig' }], [{ soort: 'aanval', id: a.tegen[0].aanvallen[0], doel: 0 }, { soort: 'aanval', id: a.tegen[1].aanvallen[0], doel: 1 }], () => 0.5)
+  assert.ok(r.gebeurd[0].verdedig && r.gebeurd[0].wie === 'mijn' && r.gebeurd[0].i === 1, 'verdedigen eerst')
+  assert.ok(r.gebeurd.some(g => g.wie === 'mijn' && g.aanval === 'klauw' && g.doel === 1), 'speler 1 valt nummer 2 aan')
+  assert.ok(r.gebeurd.some(g => g.wie === 'tegen' && g.i === 0 && g.doel === 0), 'speler 2 valt nummer 1 aan')
+  assert.equal(r.gv.klaar, null)
+  r = D.speelRondeDubbel(a, [{ soort: 'opgeven' }], [])
+  assert.equal(r.gv.klaar, 'verloren', 'speler 1 geeft op: speler 2 wint')
+  a = D.nieuwDubbel([{ soort: 'beer', level: 40 }, { soort: 'beer', level: 40 }], [{ soort: 'haan', level: 1 }, { soort: 'haan', level: 1 }])
+  for (let n = 0; n < 10 && !a.klaar; n++) a = D.speelRondeDubbel(a, [{ soort: 'aanval', id: 'klauw', doel: 0 }, { soort: 'aanval', id: 'klauw', doel: 1 }], D.computerKeuzesDubbel(a, 'tegen', () => 0.5), () => 0.5).gv
+  assert.equal(a.klaar, 'gewonnen')
+  const ck = D.computerKeuzesDubbel(D.nieuwDubbel([{ soort: 'beer', level: 5 }, { soort: 'haan', level: 5 }], [{ soort: 'kikker', level: 5 }, { soort: 'haan', level: 5 }]), 'tegen', () => 0.3)
+  assert.equal(ck.length, 2); assert.ok(ck.every(k => k.soort === 'aanval' && (k.doel === 0 || k.doel === 1)))
+  console.log('geomondubbel arena: goed')
+}

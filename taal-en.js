@@ -3502,4 +3502,17 @@ window.FIBRO_EN = {
   "Jouw geomon zijn uitgeput. Laat ze uitrusten in hun verblijf.": "Your geomon are exhausted. Let them rest in their home.",
   "tas vol": "bag full",
   "Vangen": "Catch",
+  // 10 dec 2026: Geomon Arena 2 tegen 2
+  "1 tegen 1 of 2 tegen 2?": "1 vs 1 or 2 vs 2?",
+  "1 tegen 1": "1 vs 1",
+  "2 tegen 2": "2 vs 2",
+  "Daarvoor heb je twee geomon nodig": "You need two geomon for that",
+  "Je hebt maar één geomon. Speel 1 tegen 1.": "You only have one geomon. Play 1 vs 1.",
+  "Wachten tot {naam} twee geomon kiest...": "Waiting for {naam} to choose two geomon...",
+  "Kies twee geomon ({n}/2)": "Choose two geomon ({n}/2)",
+  "Vechten!": "Fight!",
+  "Ronde {n}": "Round {n}",
+  "Wat doet {mon}?": "What will {mon} do?",
+  "allebei": "both",
+  "Bij vechten kies je 1 tegen 1 of 2 tegen 2. Bij 2 tegen 2 kies je voor allebei je geomon een aanval of verdedigen, en tik je op wie je aanvalt.": "When fighting, choose 1 vs 1 or 2 vs 2. In 2 vs 2 you choose an attack or defend for both your geomon, and tap who you attack.",
 }

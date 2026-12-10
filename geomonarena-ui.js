@@ -12,6 +12,9 @@
 // Protocol over het spelkanaal: 'actie' (speler 2 -> 1: modus, kies, akkoord, aanval, opgeven, ruil-ok), 'stand' (1 -> 2),
 // 'vraag-stand', 'opnieuw'. Tegen de computer is de computer speler 2 (geomonarena.js).
 // v3 (2 dec 2026): de levensbalk van Koningsjacht (levensbalk.js). v4: types (immuun, super effectief) in de tekst.
+// v7 (10 dec 2026, Marcel): kies bij Vechten 1 tegen 1 of 2 tegen 2 (geomondubbel.js, speelRondeDubbel). Bij 2 tegen 2 kiest
+// ieder twee geomon; elke ronde kies je voor allebei een aanval of verdedigen, en tik je op wie je aanvalt.
+// Actie 'grootte' (1 of 2), 'kies' met mons: [a, b], 'aanval2' met keuzes: [k1, k2].
 // v6 (9 dec 2026, Marcel): Marcels arena als achtergrond (assets/geomon/arena.webp: het hele spel donker, het
 // gevechtsveld helder) en gevechtsmuziek tijdens het vechten (assets/geomon/arena-gevecht.mp3, een naadloze lus van 51 s,
 // gemaakt door tests/gen/geomon_arenamuziek.py; zonder internet de noten van het deuntje 'geomon'). Stopt na het gevecht
@@ -19,6 +22,7 @@
 import { webcamRuimte, opWebcamWissel, meldGeslagen } from './beurtspel-hulp.js?v=1'
 import * as G from './geomon.js?v=19'
 import * as V from './geomongevecht.js?v=13'
+import * as D from './geomondubbel.js?v=1'
 import { geomonStijl } from './geomonwidget.js?v=46'
 import { maakLevensbalk } from './levensbalk.js?v=3'
 import { mediteer } from './geomonmediteer.js?v=1'
@@ -44,8 +48,8 @@ function mijnUid() {
 }
 
 export function legeArena(spelId = 0) {
-  return { fase: 'kiezen', modus: null, mon: { 1: null, 2: null }, akkoord: { 1: false, 2: false }, gekozen: { 1: false, 2: false },
-    gv: null, ronde: 0, log: null, uitslag: null, ruilId: '', spelId }
+  return { fase: 'kiezen', modus: null, grootte: 0, mon: { 1: null, 2: null }, mons: { 1: null, 2: null }, akkoord: { 1: false, 2: false },
+    gekozen: { 1: false, 2: false }, gv: null, dubbel: false, ronde: 0, log: null, uitslag: null, ruilId: '', spelId }
 }
 
 function zetStijl() {
@@ -123,8 +127,27 @@ export function start({ Bordgeluid, spelKanaal, benIkSpeler1, vriendNaam }) {
   function verwerk(wie, a) {   // alleen bij speler 1
     if (!a || typeof a !== 'object') return
     const s = staat
+    const lv = m => ({ ...m, level: Math.max(1, Math.min(V.MAX_LEVEL, Math.floor(m.level) || 1)) })
     if (a.soort === 'modus' && s.fase === 'kiezen' && !s.modus && (a.modus === 'vecht' || (a.modus === 'ruil' && !solo))) s.modus = a.modus
-    else if (a.soort === 'kies' && s.fase === 'kiezen' && s.modus && a.mon && G.soort(a.mon.soort)) {
+    else if (a.soort === 'grootte' && s.fase === 'kiezen' && s.modus === 'vecht' && (a.grootte === 1 || a.grootte === 2) && !s.mon[1] && !s.mon[2]) s.grootte = a.grootte
+    else if (a.soort === 'kies' && s.fase === 'kiezen' && s.modus === 'vecht' && s.grootte === 2 && Array.isArray(a.mons) && a.mons.length === 2 && a.mons.every(m => m && G.soort(m.soort))) {
+      s.mons[wie] = a.mons.map(lv); s.mon[wie] = s.mons[wie][0]
+      if (s.mons[1] && s.mons[2]) {                  // v7: 2 tegen 2
+        s.fase = 'vechten'; s.dubbel = true
+        s.gv = D.nieuwDubbel(s.mons[1].map(m => ({ soort: m.soort, level: m.level })), s.mons[2].map(m => ({ soort: m.soort, level: m.level })))
+        s.ronde = 1; s.gekozen = { 1: false, 2: false }; keuzes = {}
+      }
+    } else if (a.soort === 'aanval2' && s.fase === 'vechten' && s.dubbel && a.ronde === s.ronde && !s.gekozen[wie] && Array.isArray(a.keuzes)) {
+      keuzes[wie] = a.keuzes.slice(0, 2)
+      s.gekozen[wie] = true
+      if (keuzes[1] && keuzes[2]) {
+        const r = D.speelRondeDubbel(s.gv, keuzes[1], keuzes[2])
+        s.gv = r.gv; s.log = { ronde: s.ronde, gebeurd: r.gebeurd }
+        keuzes = {}; s.gekozen = { 1: false, 2: false }
+        if (s.gv.klaar) { s.fase = 'klaar'; s.uitslag = s.gv.klaar === 'gewonnen' ? 'winst1' : 'winst2' }
+        else s.ronde++
+      }
+    } else if (a.soort === 'kies' && s.fase === 'kiezen' && s.modus && (s.modus === 'ruil' || s.grootte !== 2) && a.mon && G.soort(a.mon.soort)) {
       s.mon[wie] = { ...a.mon, level: Math.max(1, Math.min(V.MAX_LEVEL, Math.floor(a.mon.level) || 1)) }
       s.akkoord = { 1: false, 2: false }
       if (s.modus === 'vecht' && s.mon[1] && s.mon[2]) {
@@ -139,7 +162,10 @@ export function start({ Bordgeluid, spelKanaal, benIkSpeler1, vriendNaam }) {
       const r = G.ruil(st, s.mon[1].id, s.mon[2], s.ruilId)
       if (r.gelukt) { st = r.st; bewaar() }
       s.fase = 'klaar'; s.uitslag = 'geruild'
-    } else if ((a.soort === 'aanval' || a.soort === 'opgeven') && s.fase === 'vechten' && a.ronde === s.ronde && !s.gekozen[wie]) {
+    } else if (a.soort === 'opgeven' && s.fase === 'vechten' && s.dubbel && a.ronde === s.ronde) {
+      s.gv = { ...s.gv, klaar: wie === 1 ? 'verloren' : 'gewonnen' }; s.log = { ronde: s.ronde, gebeurd: [{ wie: wie === 1 ? 'mijn' : 'tegen', i: 0, opgeven: true }] }
+      s.fase = 'klaar'; s.uitslag = wie === 1 ? 'winst2' : 'winst1'
+    } else if ((a.soort === 'aanval' || a.soort === 'opgeven') && s.fase === 'vechten' && !s.dubbel && a.ronde === s.ronde && !s.gekozen[wie]) {
       keuzes[wie] = a.soort === 'opgeven' ? { soort: 'opgeven' } : { soort: 'aanval', id: a.id }
       s.gekozen[wie] = true
       if (keuzes[1] && keuzes[2]) {
@@ -182,7 +208,7 @@ export function start({ Bordgeluid, spelKanaal, benIkSpeler1, vriendNaam }) {
     const id = (msg.payload && msg.payload.spelId) || staat.spelId + 1
     if (id > staat.spelId) nieuwSpel(id)
   })
-  function nieuwSpel(id) { staat = legeArena(id); nr = 0; keuzes = {}; getoondeRonde = 0; st = G.laad(opslag, uid); teken() }
+  function nieuwSpel(id) { staat = legeArena(id); nr = 0; keuzes = {}; keuzeTwee = []; keuzeRonde = []; getoondeRonde = 0; st = G.laad(opslag, uid); teken() }
 
   // ── tekenen ──
   function kop() {
@@ -194,6 +220,7 @@ export function start({ Bordgeluid, spelKanaal, benIkSpeler1, vriendNaam }) {
     const laag = el('div', 'gar-uitleg'); const d = el('div')
     for (const r of [T('Kies samen: vechten of ruilen. Daarna kiest ieder een geomon uit zijn verzameling.'),
       T('Vechten: elke ronde kiezen jullie allebei een aanval. De snelste geomon valt eerst aan. Wie het leven van de ander op 0 krijgt, wint. Het is oefenen: je geomon raakt echt geen leven kwijt. Winnen geeft ervaring en munten.'),
+      T('Bij vechten kies je 1 tegen 1 of 2 tegen 2. Bij 2 tegen 2 kies je voor allebei je geomon een aanval of verdedigen, en tik je op wie je aanvalt.'),
       T('Ruilen: jullie zien wat de ander aanbiedt. Zijn jullie allebei akkoord, dan wisselen de geomon van eigenaar.')]) d.append(el('p', '', r))
     d.append(knop('gar-knop', T('Sluiten'), () => laag.remove()))
     laag.append(d); laag.onclick = e => { if (e.target === laag) laag.remove() }
@@ -219,11 +246,34 @@ export function start({ Bordgeluid, spelKanaal, benIkSpeler1, vriendNaam }) {
       if (solo) r.title = T('Ruilen kan alleen met een vriend')
       g.append(r)
       delen.push(g)
+    } else if (s.fase === 'kiezen' && s.modus === 'vecht' && !s.grootte) {
+      delen.push(status(T('1 tegen 1 of 2 tegen 2?')))
+      const g = el('div', 'gar-groot')
+      g.append(knop('', '⚔️ ' + T('1 tegen 1'), () => doe({ soort: 'grootte', grootte: 1 }), 'een'))
+      const t = knop('', '⚔️⚔️ ' + T('2 tegen 2'), () => doe({ soort: 'grootte', grootte: 2 }), 'twee'); t.disabled = st.geomon.length < 2
+      if (t.disabled) t.title = T('Daarvoor heb je twee geomon nodig')
+      g.append(t)
+      delen.push(g)
+    } else if (s.fase === 'kiezen' && s.modus === 'vecht' && s.grootte === 2) {
+      if (st.geomon.length < 2) {
+        delen.push(status(T('Je hebt maar één geomon. Speel 1 tegen 1.')))
+        delen.push(knop('gar-knop', '⚔️ ' + T('1 tegen 1'), () => doe({ soort: 'grootte', grootte: 1 }), 'een'))
+      } else {
+        delen.push(status(s.mons[ik] ? T('Wachten tot {naam} twee geomon kiest...', { naam: naamAnder }) : T('Kies twee geomon ({n}/2)', { n: keuzeTwee.length })))
+        if (!s.mons[ik]) {
+          delen.push(monLijst(true))
+          const k = knop('gar-knop', '✔ ' + T('Vechten!'), () => doe({ soort: 'kies', mons: keuzeTwee.map(id => G.deelbaar(G.bijwerken(st).geomon.find(x => x.id === id))) }), 'klaar2')
+          k.disabled = keuzeTwee.length !== 2
+          delen.push(k)
+        }
+      }
     } else if (s.fase === 'kiezen' && s.modus === 'vecht') {
       delen.push(status(s.mon[ik] ? T('Wachten tot {naam} een geomon kiest...', { naam: naamAnder }) : T('Met welke geomon vecht je?')))
       delen.push(monLijst())
     } else if ((s.fase === 'kiezen' || s.fase === 'ruilen') && s.modus === 'ruil') {
       delen.push(ruilScherm())
+    } else if (s.dubbel && (s.fase === 'vechten' || (s.fase === 'klaar' && s.gv))) {
+      delen.push(...gevechtScherm2())
     } else if (s.fase === 'vechten' || (s.fase === 'klaar' && s.gv && s.uitslag !== 'geruild')) {
       delen.push(...gevechtScherm())
     } else if (s.fase === 'klaar' && s.uitslag === 'geruild') {
@@ -232,10 +282,17 @@ export function start({ Bordgeluid, spelKanaal, benIkSpeler1, vriendNaam }) {
     doos.replaceChildren(...delen)
   }
 
-  function monLijst() {
+  let keuzeTwee = []
+  function monLijst(twee = false) {
     const l = el('div', 'gar-lijst')
     for (const g of st.geomon) {
-      const b = el('button', 'gar-mon' + (staat.mon[ik]?.id === g.id ? ' gekozen' : '')); b.type = 'button'; b.dataset.mon = g.id
+      const b = el('button', 'gar-mon' + ((twee ? keuzeTwee.includes(g.id) : staat.mon[ik]?.id === g.id) ? ' gekozen' : '')); b.type = 'button'; b.dataset.mon = g.id
+      if (twee) {
+        const img = el('img'); img.src = G.soort(g.soort).plaatje; img.alt = ''
+        b.append(img, el('span', '', monNaam(g)), el('span', 'gar-klein', 'Lv ' + g.level))
+        b.onclick = () => { keuzeTwee = keuzeTwee.includes(g.id) ? keuzeTwee.filter(x => x !== g.id) : [...keuzeTwee, g.id].slice(-2); klank('tik'); teken() }
+        l.append(b); continue
+      }
       const img = el('img'); img.src = G.soort(g.soort).plaatje; img.alt = ''
       b.append(img, el('span', '', monNaam(g)), el('span', 'gar-klein', 'Lv ' + g.level))
       b.onclick = () => doe({ soort: 'kies', mon: G.deelbaar(G.bijwerken(st).geomon.find(x => x.id === g.id)) })
@@ -370,6 +427,152 @@ export function start({ Bordgeluid, spelKanaal, benIkSpeler1, vriendNaam }) {
     return true
   }
 
+  // ── v7: 2 tegen 2 ──
+  // Jouw twee vooraan (van achteren), die van de ander achteraan. Per ronde kies je voor allebei wat ze doen; tik op een
+  // tegenstander om te kiezen wie je aanvalt. Speler 2 ziet het gespiegeld (zijn eigen twee vooraan).
+  let keuzeRonde = [], kiesAan = 0, arenaDoel = 0, schermDelen2 = null
+  function gevechtScherm2() {
+    const s = staat, gv = s.gv
+    const mijnKant = ik === 1 ? 'mijn' : 'tegen', zijnKant = ik === 1 ? 'tegen' : 'mijn'
+    const mijnMons = s.mons[ik], zijnMons = s.mons[ander]
+    const balk = (kant, m, i) => {
+      const b = el('div', 'gmg-balk gmd-balk'); b.dataset.kant = kant; b.dataset.i = i
+      const v = gv[kant][i]
+      const lb = maakLevensbalk({ label: T('Leven van {naam}', { naam: monNaam(m) }), vulKlasse: 'gmg-hpvul', tekstKlasse: 'gmg-getal' })
+      lb.zet(v.leven, v.max)
+      b.append(el('div', 'gmg-kop', monNaam(m) + ' · Lv ' + v.level), lb.el, el('div', 'gmg-lading', v.lading ? '⚡'.repeat(v.lading) : ''))
+      if (!D.actief(v)) b.classList.add('klaar')
+      return { b, lb }
+    }
+    const bt = zijnMons.map((m, i) => balk(zijnKant, m, i)), bmn = mijnMons.map((m, i) => balk(mijnKant, m, i))
+    const rijT = el('div', 'gmd-rij'), rijM = el('div', 'gmd-rij'); rijT.append(...bt.map(x => x.b)); rijM.append(...bmn.map(x => x.b))
+    const arena = el('div', 'gmo-veld gmg-arena gmv-diepte gmd-veld'); arena.dataset.gebied = 'arena'
+    const actiefZ = gv[zijnKant].map((v, i) => (D.actief(v) ? i : -1)).filter(i => i >= 0)
+    if (!actiefZ.includes(arenaDoel)) arenaDoel = actiefZ[0] ?? 0
+    const kiezen = s.fase === 'vechten' && !s.gekozen[ik]
+    const tImg = zijnMons.map((m, i) => {
+      const k = el('button', 'gmd-tegen'); k.type = 'button'; k.dataset.i = i
+      const im = el('img', 'gmd-plaatje wild'); im.src = G.plaatjeVan(G.soort(m.soort), 'voor'); im.alt = monNaam(m); im.draggable = false
+      k.append(im)
+      if (!D.actief(gv[zijnKant][i])) { k.classList.add('klaar'); im.classList.add('weg') }
+      k.disabled = !kiezen || !D.actief(gv[zijnKant][i])
+      if (i === arenaDoel && actiefZ.length > 1 && kiezen) k.classList.add('doelwit')
+      k.onclick = () => { arenaDoel = i; klank('tik'); teken() }
+      arena.append(k); return { k, im }
+    })
+    const mImg = mijnMons.map((m, i) => {
+      const b = el('div', 'gmd-mijn'); b.dataset.i = i
+      const im = el('img', 'gmd-plaatje'); im.src = G.plaatjeVan(G.soort(m.soort), 'achter'); im.alt = ''; im.draggable = false
+      b.append(im); if (!D.actief(gv[mijnKant][i])) b.classList.add('op')
+      if (kiezen && i === kiesAan) b.classList.add('aan')
+      arena.append(b); return { b, im }
+    })
+    if (kiezen && actiefZ.length > 1) { const p = el('div', 'gmg-doelpijl gmd-pijl', '\u{1F3AF}'); p.dataset.op = arenaDoel; arena.append(p) }
+    const tekst = el('div', 'gmg-tekst'), rij = el('div', 'gmg-aanvallen vier'), onder = el('div', 'gmg-onder')
+    if (s.fase === 'vechten') {
+      const actiefM = gv[mijnKant].map((v, i) => (D.actief(v) ? i : -1)).filter(i => i >= 0)
+      if (!actiefM.includes(kiesAan)) kiesAan = actiefM[0] ?? 0
+      if (kiezen) {
+        bmn[kiesAan]?.b.classList.add('aan')
+        const v = gv[mijnKant][kiesAan], doelV = gv[zijnKant][arenaDoel]
+        const kies = k => {
+          klank('tik'); keuzeRonde[kiesAan] = k
+          const volgende = actiefM.find(i => i > kiesAan)
+          if (volgende !== undefined) { kiesAan = volgende; teken(); return }
+          const ks = [0, 1].map(i => keuzeRonde[i] || null); keuzeRonde = []; kiesAan = 0
+          doe({ soort: 'aanval2', keuzes: ks, ronde: s.ronde })
+        }
+        for (const id of v.aanvallen) {
+          const a = V.AANVALLEN[id], ty = V.TYPES[a.type]
+          const b = el('button', 'gmg-knop', aanvalNaam(id)); b.type = 'button'; b.dataset.aanval = id
+          if (ty) { b.dataset.icoon = ty.icoon; const f = V.typeFactor(a.type, doelV?.soort); if (f !== 1) b.dataset.effect = f === 0 ? 'immuun' : f > 1 ? 'super' : 'zwak' }
+          b.onclick = () => kies({ soort: 'aanval', id, doel: arenaDoel })
+          rij.append(b)
+        }
+        rij.append(knop('gmg-knop schild', '\u{1F6E1}️ ' + T('Verdedigen'), () => kies({ soort: 'verdedig' }), 'verdedig'))
+        const terug = knop('gmg-knop rustig', '↩ ' + T('Terug'), () => { const vorige = actiefM.filter(i => i < kiesAan).pop(); if (vorige === undefined) return; keuzeRonde[vorige] = null; kiesAan = vorige; teken() }, 'terug')
+        terug.disabled = !actiefM.some(i => i < kiesAan)
+        onder.append(terug, knop('gmg-knop rustig', '\u{1F3F3}️ ' + T('Opgeven'), () => doe({ soort: 'opgeven', ronde: s.ronde }), 'opgeven'))
+        onder.style.gridTemplateColumns = '1fr 1fr'
+        tekst.textContent = (s.gekozen[ander] ? T('{naam} heeft gekozen. Wat doe jij?', { naam: naamAnder }) + '\n' : T('Ronde {n}', { n: s.ronde }) + ' · ')
+          + T('Wat doet {mon}?', { mon: monNaam(mijnMons[kiesAan]) })
+          + (actiefZ.length > 1 ? '\n\u{1F3AF} ' + T('Je valt {naam} aan.', { naam: monNaam(zijnMons[arenaDoel]) }) + ' ' + T('Tik op een tegenstander om te kiezen.') : '')
+      } else tekst.textContent = T('Wachten op {naam}...', { naam: naamAnder })
+    } else {
+      const ikWon = (s.uitslag === 'winst1') === (ik === 1)
+      tekst.textContent = ikWon ? '\u{1F389} ' + T('Jij wint!') : '\u{1F622} ' + T('{naam} wint!', { naam: naamAnder })
+      const bel = beloning2(ikWon)
+      if (bel) tekst.textContent += '\n' + bel
+      onder.append(knop('gmg-knop', '↻ ' + T('Opnieuw spelen'), opnieuw, 'opnieuw'))
+      onder.style.gridTemplateColumns = '1fr'
+    }
+    schermDelen2 = { bt, bmn, tImg, mImg, tekst, arena, mijnKant, zijnKant }
+    return [rijT, arena, rijM, tekst, rij, onder]
+  }
+
+  async function speelLogAf2(vorigeGv) {
+    const s = staat
+    if (!s.log || s.log.ronde <= getoondeRonde) return false
+    getoondeRonde = s.log.ronde
+    if (!vorigeGv) return false
+    bezigMetAnimatie = true
+    const echt = s.gv, echtFase = s.fase, echtGekozen = s.gekozen
+    s.gv = vorigeGv; s.fase = 'vechten'; s.gekozen = { 1: true, 2: true }
+    bezigMetAnimatie = false; oudTeken(); bezigMetAnimatie = true
+    const d = schermDelen2
+    const getoond = { mijn: vorigeGv.mijn.map(v => v.leven), tegen: vorigeGv.tegen.map(v => v.leven) }
+    const elVan = (kant, i) => (kant === d.mijnKant ? d.mImg[i]?.im : d.tImg[i]?.im)
+    const balkVan = (kant, i) => (kant === d.mijnKant ? d.bmn[i] : d.bt[i])
+    const naamVan = (kant, i) => monNaam(kant === d.mijnKant ? s.mons[ik][i] : s.mons[ander][i])
+    const anim = (e, k) => { if (!e) return; e.classList.remove(k); void e.offsetWidth; e.classList.add(k) }
+    for (const g of s.log.gebeurd) {
+      const ander2 = g.wie === 'mijn' ? 'tegen' : 'mijn'
+      if (g.opgeven) { d.tekst.textContent = T('{naam} geeft op.', { naam: g.wie === d.mijnKant ? T('Jij') : naamAnder }); await wacht(700); continue }
+      if (g.verdedig) { d.tekst.textContent = T('{naam} verdedigt en laadt op!', { naam: naamVan(g.wie, g.i) }); elVan(g.wie, g.i)?.classList.add('verdedigt'); klank('tik'); await wacht(600); continue }
+      if (g.uitgeput) { const e = elVan(g.wie, g.i); (g.wie === d.mijnKant ? d.mImg[g.i]?.b : e)?.classList.add(g.wie === d.mijnKant ? 'op' : 'weg'); d.tekst.textContent = T('{naam} is uitgeput!', { naam: naamVan(g.wie, g.i) }); klank('straf'); await wacht(700); continue }
+      if (!g.aanval) continue
+      d.tekst.textContent = T('{naam} gebruikt {aanval}!', { naam: naamVan(g.wie, g.i), aanval: aanvalNaam(g.aanval) }) + (V.AANVALLEN[g.aanval]?.kracht ? ' → ' + naamVan(ander2, g.doel) : '')
+      anim(elVan(g.wie, g.i), g.wie === d.mijnKant ? 'val-mijn' : 'val-wild')
+      await wacht(450)
+      if (!g.raak) { d.tekst.textContent += '\n' + T('Mis!'); klank('nee') }
+      else if (g.effectief === 'immuun') { d.tekst.textContent += '\n' + T('Immuun! Het doet niets.'); klank('nee') }
+      else if (g.schade) {
+        if (g.effectief) d.tekst.textContent += '\n' + T(g.effectief === 'super' ? 'Super effectief!' : 'Niet zo effectief...')
+        getoond[ander2][g.doel] -= g.schade; anim(elVan(ander2, g.doel), 'geraakt')
+        balkVan(ander2, g.doel)?.lb.zet(getoond[ander2][g.doel], echt[ander2][g.doel].max); klank('leg', 1); tril(30)
+      } else if (g.genezen) {
+        getoond[g.wie][g.i] += g.genezen; balkVan(g.wie, g.i)?.lb.zet(getoond[g.wie][g.i], echt[g.wie][g.i].max); klank('pop')
+      } else if (g.effect === 'aanval-omlaag' || g.effect === 'verdediging-omlaag') {
+        const dn = naamVan(ander2, g.doel)
+        d.tekst.textContent = g.effect === 'aanval-omlaag' ? T('De aanval van {naam} gaat omlaag!', { naam: dn }) : T('De verdediging van {naam} gaat omlaag!', { naam: dn })
+        klank('straf')
+      }
+      await wacht(650)
+    }
+    s.gv = echt; s.fase = echtFase; s.gekozen = echtGekozen; bezigMetAnimatie = false
+    return true
+  }
+
+  function beloning2(ikWon) {
+    const s = staat, sleutel = s.spelId + ':' + s.ronde
+    const tegen = Math.round((s.mons[ander] || []).reduce((t, m) => t + (m.level || 1), 0) / 2) || 1
+    const xp = ikWon ? 10 + 5 * tegen : 5, munten = ikWon ? (solo ? 1 : 3) : 0
+    if (!beloond.has(sleutel)) {
+      beloond.add(sleutel); evolutieTekst = ''
+      let eerst = true
+      for (const m of s.mons[ik] || []) {
+        if (!st.geomon.some(g => g.id === m.id)) continue
+        const r = G.beloon(G.laad(opslag, uid), m.id, { xp, munten: eerst ? munten : 0 }); st = r.st; bewaar(); eerst = false
+        if (r.omhoog) setTimeout(() => klank('speciaal'), 600)
+        if (r.evolutie) evolutieTekst += ' · ✨ ' + T('{oud} is nu een {nieuw}!', { oud: m.naam || soortNaam(r.evolutie.van), nieuw: soortNaam(r.evolutie.naar) })
+      }
+      klank(ikWon ? 'win' : 'straf')
+      if (!ikWon) meldGeslagen('ik', 1, { geluid: false })
+      if (solo) { try { window.fibroSoloUitslag?.(ikWon ? 'winst' : 'verlies') } catch (e) {} }
+    }
+    return T('+{n} ervaring', { n: xp }) + ' (' + T('allebei') + ')' + (munten ? '  ·  ' + T('+{n} munten', { n: munten }) : '') + evolutieTekst
+  }
+
   let evolutieTekst = ''
   function beloning(ikWon) {
     const s = staat, sleutel = s.spelId + ':' + s.ronde
@@ -400,7 +603,7 @@ export function start({ Bordgeluid, spelKanaal, benIkSpeler1, vriendNaam }) {
     const s = staat
     if (s.log && s.log.ronde > getoondeRonde && vorigeGv && !bezigMetAnimatie) {
       const v = vorigeGv; vorigeGv = s.gv ? JSON.parse(JSON.stringify(s.gv)) : null
-      speelLogAf(v).then(() => { oudTeken(); if (staat.fase === 'vechten') tril([40, 30, 40]) })
+      ;(s.dubbel ? speelLogAf2(v) : speelLogAf(v)).then(() => { oudTeken(); if (staat.fase === 'vechten') tril([40, 30, 40]) })
       return
     }
     if (s.log && s.log.ronde > getoondeRonde && !vorigeGv) getoondeRonde = s.log.ronde

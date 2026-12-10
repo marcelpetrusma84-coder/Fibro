@@ -31,6 +31,7 @@ def tot_einde(q, max_rondes=40):
 
 def begin_gevecht(q):
     q.click('.gar [data-knop=vecht]')
+    wacht(q, "() => !!document.querySelector('.gar [data-knop=een]')", 4000); q.click('.gar [data-knop=een]')   # 10 dec 2026: 1 tegen 1
     wacht(q, "() => !!document.querySelector('.gar-mon')", 4000)
     q.click('.gar-mon[data-mon=kA]')
     return wacht(q, "() => document.querySelectorAll('.gar .gmg-knop[data-aanval]').length === 3", 6000)

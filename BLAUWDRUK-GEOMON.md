@@ -1,6 +1,6 @@
 # Blauwdruk: Geomon
 
-*Gemaakt op 4 december 2026. Geomon is het GPS-spel in Stekky: je verzorgt een geomon, loopt naar buiten, volgt signalen op de radar en vindt wilde geomon, kisten, nesten en geneeskrachtige kruiden. Deze blauwdruk laat zien hoe de onderdelen in elkaar passen. Wat elk bestand precies kan, staat in [BOUWSTENEN.md](BOUWSTENEN.md) (hoofdstuk 3) en in het begin van elk bestand.*
+*Gemaakt op 4 december 2026. Geomon is het GPS-spel in Stekky: je verzorgt een geomon, loopt naar buiten, volgt signalen op de radar en vindt wilde geomon, kisten, nesten, geneeskrachtige kruiden en (in de stad) zorgkoffers. Deze blauwdruk laat zien hoe de onderdelen in elkaar passen. Wat elk bestand precies kan, staat in [BOUWSTENEN.md](BOUWSTENEN.md) (hoofdstuk 3) en in het begin van elk bestand.*
 
 ## 1. Het spel in één rondje (de gameplay loop)
 
@@ -15,9 +15,9 @@
 
 - **Verzorgen:** Buik, Blij en Schoon zakken met de tijd. Een week een lege buik = je geomon overlijdt (geest op het kerkhof).
 - **Lopen:** elke meter telt voor munten. De radar laat 2 tot 4 signalen zien op 60 tot 100 m (zwak of zeldzaam tot 200 m).
-- **Ontmoeting:** een wilde geomon (soms met een kist ernaast), een kist alleen, of een nest met een ei.
+- **Ontmoeting:** een wilde geomon (soms met een kist ernaast), een kist alleen, of een nest met een ei. In het groen geneeskrachtige kruiden, in de stad een zorgkoffer bij een gebouw (geneesmiddelen).
 - **Belonen:** winnen geeft ervaring en vlees (welk vlees hangt af van het type), vangen geeft een nieuwe geomon, een kist geeft buit, een ei broedt uit.
-- **Uitgeven:** munten bij de automaten (bij supermarkt, drogist, tankstation, of een wilde automaat), voor eten en zorgspullen.
+- **Uitgeven:** munten bij de automaten (bij supermarkt, drogist, tankstation, of een wilde automaat), voor eten en zorgspullen. Staan er meer bij elkaar, dan kies je er een uit een lijstje; kopen kan ook vanaf de radar als je ervoor staat.
 - **Samen:** Geomon Arena: vechten en ruilen met een vriend, of oefenen tegen de computer.
 
 ## 2. De onderdelen (wie praat met wie)
@@ -85,6 +85,10 @@
    hem zweven als een ballonnetje (`zweeftIn: ['voor', 'achter']`: alleen in die houdingen). Zeldzaam? `zeldzaam: true` en
    `gebied: 'overal'` (zoals Yogi: zie `kiesOntmoeting`); `mediteert: true` met een plaatje `spiek` laat hem landen en spieken. In het gevecht zie je je eigen geomon van achteren en de tegenstander van voren.
 2. `geomongevecht.js`: waarden in `BASIS`, aanvallen in `AANVALLEN`, het type in `TYPE_VAN` (en zo nodig `VLEES_VAN_TYPE`).
+   Kan hij evolueren? Zet `evolueert: { naar, level }` bij de eerste vorm en `van` bij de volgende (zoals de schildpad:
+   Schildvuist op level 16, Schildridder op 32). Een geëvolueerde vorm kom je niet als eerste geomon of uit een ei tegen;
+   een wilde op een hoog level is meteen de sterkere vorm (`vormOpLevel`). Na het gevecht zie je hem veranderen. Een
+   grijze of beige achtergrond met een verloop? Zet de id in `KLEUR` in `geomon_houdingen.py`.
 3. Engelse teksten in `taal-en.js`; tests in `tests/ui/test-geomon*.mjs`.
 
 **Een nieuwe kist**
@@ -127,9 +131,10 @@
 | Wat | Waar | Nu |
 |---|---|---|
 | Afstand van een signaal | `geomonsignalen.js` `MIN`/`MAX`, zwak `ZWAK_*` | 60-100 m, zwak 120-200 m |
-| Je bent er | `RAAK` | 40 m |
+| Je bent er (kist, nest, kruiden, zorgkoffer) / bij een wilde geomon | `RAAK` / `RAAK_GEOMON` | 40 m / 15 m (je moet echt bij de pootafdruk staan) |
 | Aantal signalen | `AANTAL` / `MAX_AANTAL` | 3 / 4 |
-| Kans op kist / nest / kruiden / zwak signaal | `KANS` | 14% / 3% / 12% (alleen in het groen) / 10% |
+| Kans op kist / nest / kruiden / zorgkoffer / zwak signaal | `KANS` | 14% / 3% / 12% (alleen in het groen) / 12% (alleen in de stad, bij een gebouw) / 10% |
+| Wat in een zorgkoffer zit | `geomonkist.js` `KOFFER` | 2 geneesmiddelen, 35% een geneespil (leven +50), 5% een wonderdrank |
 | Wat kruiden doen | `geomon.js` `ITEMS.kruiden.doet` | leven +40 |
 | Bereik van de radar | `geomonradarscherm.js` `BEREIK` | 125 m |
 | Het weer opnieuw ophalen / plek afgerond op | `geomonsfeer.js` `WEER_BEWAAR` / `rond` | 30 minuten / 0,1 graad (~10 km) |
@@ -139,6 +144,7 @@
 | Beurten voor een kist | `KIST_BEURTEN` | 8 |
 | Kist open te maken onder | `geomongevecht.js` `OPEN_GRENS` | 20% van de balk |
 | Overlijden na lege buik | `geomon.js` `STERF_NA_UREN` | 168 uur (een week) |
+| Evolueren (de schildpad) | `geomon.js` `SOORTEN[].evolueert` | Schildvuist op level 16, Schildridder op level 32 |
 | Meters Buik, Blij, Schoon / maximaal level / tas | `MAX` / `MAX_LEVEL` / `MAX_IN_TAS` | 100 / 50 / 99 |
 
 ## 7. Ideeën voor later (nog niet gebouwd)

@@ -93,7 +93,7 @@ async function laadDemos() {
   lijst.dataset.klaar = '1'
   try {
     const [demo, solo, titel, icoon] = await Promise.all([
-      import('./speldemo.js?v=4'), import('./solo.js?v=375'), import('./titelscherm.js?v=75'), import('./spelicoon.js?v=64')])
+      import('./speldemo.js?v=18'), import('./solo.js?v=389'), import('./titelscherm.js?v=89'), import('./spelicoon.js?v=78')])
     demoModule = demo
     const spellen = demo.demoSpellen(solo.SOLO_SPELLEN, { naamVan: titel.titelNaam, icoonVan: icoon.spelIcoonSrc })
     const tijd = demo.klokTekst(demo.DEMO_SECONDEN)
@@ -149,7 +149,7 @@ if (radar) {
       knop.disabled = false
       const r = x => Math.round(x * 1e5) / 1e5
       radar.src = radar.dataset.src + '#lat=' + r(p.coords.latitude) + '&lon=' + r(p.coords.longitude)
-      noot.textContent = T('De radar staat nu op jouw plek. Je plek blijft op je toestel en wordt niet bewaard.')
+      noot.textContent = T('De radar staat nu op jouw plek. Je precieze plek blijft op je toestel. Alleen de kaart van jouw buurt wordt opgehaald.')
     }, () => { knop.disabled = false; noot.textContent = T('Je plek is niet gedeeld. Je ziet het centrum van Utrecht.') },
     { enableHighAccuracy: false, timeout: 15000, maximumAge: 600000 })
   })
@@ -161,7 +161,7 @@ if (radar) {
     const d = e.data || {}
     if (d.fibro !== 'radar-signaal') return
     if (d.eigen === false && radar.src.includes('#lat=')) noot.textContent = T('Je plek ligt buiten de kaart (Geomon is er nu in Nederland, België en Luxemburg). Je ziet het centrum van Utrecht.')
-    try { geomonMod ||= await Promise.all([import('./geomon.js?v=17'), import('./geomonkist.js?v=13')]) } catch (x) { return }
+    try { geomonMod ||= await Promise.all([import('./geomon.js?v=22'), import('./geomonkist.js?v=19')]) } catch (x) { return }
     const [G, K] = geomonMod
     const waar = (Number.isFinite(d.afstand) ? d.afstand + ' m' : '') + (d.windstreek ? ' ' + T('richting') + ' ' + d.windstreek : '')
     let b, t, x

@@ -69,10 +69,10 @@ TEKST = "() => document.querySelector('.gmg-tekst')?.textContent || ''"
 with sync_playwright() as p:
     b = browser(p)
 
-    # ── A ── vier meters en het level
+    # ── A ── vier meters en het level   (10 dec 2026: het statusbord: Blij, Buik, Schoon, Leven)
     pg = open_home(b, 'A', stand())
     meters = pg.evaluate("() => [...document.querySelectorAll('.gmw-meter')].map(m => m.dataset.meter)")
-    check(meters == ['leven', 'buik', 'blij', 'schoon'], 'A: vier meters, ❤️ Leven erbij (%s)' % meters)
+    check(meters == ['blij', 'buik', 'schoon', 'leven'], 'A: vier meters, ❤️ Leven erbij (%s)' % meters)
     check(pg.evaluate("() => document.querySelector('.gmw-lv')?.textContent") == 'Lv 12', 'A: Lv 12')
 
     # ── B ── een wilde geomon, vechten

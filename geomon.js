@@ -1,4 +1,5 @@
-// geomon.js (v12, 4 dec 2026, Marcel) - de regels van Geomon: welke geomon er zijn, en hoe je geomon zich voelt.
+// geomon.js (v19, 10 dec 2026, Marcel) - de regels van Geomon: welke geomon er zijn, en hoe je geomon zich voelt.
+// v19 (10 dec 2026): je team van 6 (teamVan, inTeam, opslagVan, teamGeomon, wisselTeam): alleen je team leeft; de rest slaapt in de opslag.
 //
 // In gewone woorden: je geomon heeft drie meters van 0 tot 100: Buik (eten), Blij en Schoon. Ze zakken langzaam met de
 // tijd. Woont je geomon in zijn verblijf, dan rust hij en zakken ze half zo snel. Laat je hem eruit (tamagotchi-modus),
@@ -35,6 +36,13 @@
 // levensbalk gaat 40 omhoog. In geen automaat en geen kist te koop.
 // v16 (6 dec 2026, Marcel): Yogi, de psychische geomon (zeldzaam: true, gebied 'overal'). Zie kiesOntmoeting, zweeftIn,
 // GEWONE (je eerste geomon en een ei: alleen de gewone soorten). Versla je hem, dan krijg je geneeskrachtige kruiden.
+// v17 (9 dec 2026, Marcel): de zorgkoffer. In de stad ligt soms een zorgkoffer bij een gebouw (geomonsignalen.js,
+// Marcels rode koffer). Erin zitten geneesmiddelen (geomonkist.js kofferBuit), soms de nieuwe geneespil (ITEMS.geneespil:
+// leven +50, alleen uit een koffer). Het tegenhanger van de kruiden in het groen.
+// v18 (9 dec 2026, Marcel): evolueren. Een soort met evolueert: { naar, level } wordt op dat level een andere soort
+// (verdienXp geeft dan evolutie: { van, naar }). De eerste: Marcels schildpad (water) wordt op level 16 een Schildvuist en
+// op level 32 een Schildridder. Een geëvolueerde soort (van: ...) kom je niet als eerste geomon of uit een ei tegen;
+// een wilde schildpad op een hoog level is meteen de sterkere vorm (vormOpLevel).
 // v14 (5 dec 2026, Marcel): ook de kikker in vier houdingen (Marcels nieuwe kikker). Nu hebben alle drie hun eigen plaatjes.
 // v9 (4 dec 2026, Marcel): de kisten (geomonkist.js). Daarin zitten soms zeldzame spullen (zeldzaam: true, in geen enkele
 // automaat te koop) en heel soms een geomon-ei. Een ei broed je uit in je tas (broedUit): er komt een geomon uit.
@@ -53,6 +61,19 @@ export const SOORTEN = [
   { id: 'beer', naam: 'Beer', naamEn: 'Bear', gebied: 'bos', kleur: '#8e4b2b', plaatje: './assets/geomon/beer.webp?v=2',
     houdingen: { voor: './assets/geomon/beer-voor.webp?v=1', achter: './assets/geomon/beer-achter.webp?v=1',
       verdedig: './assets/geomon/beer-verdedig.webp?v=1', gewond: './assets/geomon/beer-gewond.webp?v=1' } },
+  // v18 (9 dec 2026, Marcel): de schildpad, met twee evoluties (Marcels drie tekeningen in vier houdingen)
+  { id: 'schildpad', naam: 'Schildpad', naamEn: 'Turtle', gebied: 'water', kleur: '#2f8f83', plaatje: './assets/geomon/schildpad.webp?v=1',
+    evolueert: { naar: 'schildvuist', level: 16 },
+    houdingen: { voor: './assets/geomon/schildpad-voor.webp?v=1', achter: './assets/geomon/schildpad-achter.webp?v=1',
+      verdedig: './assets/geomon/schildpad-verdedig.webp?v=1', gewond: './assets/geomon/schildpad-gewond.webp?v=1' } },
+  { id: 'schildvuist', naam: 'Schildvuist', naamEn: 'Shellfist', gebied: 'water', kleur: '#2f8f83', plaatje: './assets/geomon/schildvuist.webp?v=1',
+    van: 'schildpad', evolueert: { naar: 'schildridder', level: 32 },
+    houdingen: { voor: './assets/geomon/schildvuist-voor.webp?v=1', achter: './assets/geomon/schildvuist-achter.webp?v=1',
+      verdedig: './assets/geomon/schildvuist-verdedig.webp?v=1', gewond: './assets/geomon/schildvuist-gewond.webp?v=1' } },
+  { id: 'schildridder', naam: 'Schildridder', naamEn: 'Shell Knight', gebied: 'water', kleur: '#2f8f83', plaatje: './assets/geomon/schildridder.webp?v=1',
+    van: 'schildvuist',
+    houdingen: { voor: './assets/geomon/schildridder-voor.webp?v=1', achter: './assets/geomon/schildridder-achter.webp?v=1',
+      verdedig: './assets/geomon/schildridder-verdedig.webp?v=1', gewond: './assets/geomon/schildridder-gewond.webp?v=1' } },
   // v16 (6 dec 2026, Marcel): Yogi, psychisch. Hij zweeft in kleermakerszit (voor en achter) met zijn ogen dicht; af en toe
   // landt hij en spiekt hij met één oog (spiek). Zeldzaam, overal; vaker bij een gebedshuis of spirituele plek.
   { id: 'yogi', naam: 'Yogi', naamEn: 'Yogi', gebied: 'overal', zeldzaam: true, kleur: '#7c3aed', plaatje: './assets/geomon/yogi.webp?v=1',
@@ -62,8 +83,25 @@ export const SOORTEN = [
       spiek: './assets/geomon/yogi-spiek.webp?v=1' } },
 ]
 export const soort = id => SOORTEN.find(s => s.id === id) || null
-// v16: de gewone soorten (niet zeldzaam): daaruit kies je je eerste geomon, en daar komt een ei uit
-export const GEWONE = SOORTEN.filter(s => !s.zeldzaam)
+// v16: de gewone soorten (niet zeldzaam): daaruit kies je je eerste geomon, en daar komt een ei uit.
+// v18: alleen de eerste vorm (niet een geëvolueerde: die heeft van).
+export const GEWONE = SOORTEN.filter(s => !s.zeldzaam && !s.van)
+// v18: evolueren. De soort die een geomon van deze soort op dit level is (de schildpad op level 16: een Schildvuist).
+export function vormOpLevel(id, level = 1) {
+  let s = soort(id)
+  for (let i = 0; s?.evolueert && level >= s.evolueert.level && soort(s.evolueert.naar) && i < 5; i++) s = soort(s.evolueert.naar)
+  return s?.id || id
+}
+// De hele familie (eerste vorm eerst): ['schildpad', 'schildvuist', 'schildridder']; zonder evolutie alleen zichzelf
+export function familie(id) {
+  let s = soort(id)
+  for (let i = 0; s?.van && i < 5; i++) s = soort(s.van)
+  const uit = []
+  for (let i = 0; s && i < 5; i++) { uit.push(s.id); s = s.evolueert ? soort(s.evolueert.naar) : null }
+  return uit
+}
+// De volgende evolutie van deze soort: { naar, level } of null
+export const volgendeEvolutie = id => { const e = soort(id)?.evolueert; return e && soort(e.naar) ? e : null }
 // Zweeft deze soort in deze houding? (de kip altijd; Yogi alleen voor en achter, niet als hij verdedigt of gewond is)
 export const zweeftIn = (s, houding = 'voor') => { const so = typeof s === 'string' ? soort(s) : s; return Boolean(so?.zweeft) && (!so.zweeftIn || so.zweeftIn.includes(houding)) }
 // v11: het plaatje van een soort in een houding ('voor', 'achter', 'verdedig', 'gewond'); geen eigen plaatje = het gewone
@@ -84,6 +122,7 @@ const MAX_UREN = 24 * 14   // langer weg dan twee weken telt niet extra
 
 // Wat een verzorging doet (gratis). Voeren gaat met eten uit je tas (ITEMS).
 export const ACTIES = {
+  liefde: { blij: 15 },          // 10 dec 2026: ❤️ Liefde (aaien) uit het menu als je op je geomon tikt
   borstelen: { schoon: 35, blij: 5 },
   spelen: { blij: 25, buik: -5, schoon: -5 },
 }
@@ -112,6 +151,8 @@ export const ITEMS = {
   regenboogzeep: { soort: 'zorg', zeldzaam: true, icoon: '\u{1FAE7}', naam: 'Regenboogzeep', naamEn: 'Rainbow soap', prijs: 0, doet: { schoon: 100, blij: 30 } },
   // v15: geneeskrachtige kruiden, alleen te plukken bij een kruidensignaal op de radar (bos, park, platteland)
   kruiden: { soort: 'zorg', geplukt: true, meervoud: true, icoon: '\u{1F33F}', plaatje: './assets/geomon/kruiden.webp?v=1', naam: 'Geneeskrachtige kruiden', naamEn: 'Healing herbs', prijs: 0, doet: { leven: 40 } },
+  // v17 (9 dec 2026, Marcel): de geneespil, alleen uit een zorgkoffer (bij gebouwen in de stad, geomonkist.js kofferBuit)
+  geneespil: { soort: 'zorg', koffer: true, icoon: '\u{1F48A}', naam: 'Geneespil', naamEn: 'Healing pill', prijs: 0, doet: { leven: 50 } },
   ei: { soort: 'ei', icoon: '\u{1F95A}', naam: 'Geomon-ei', naamEn: 'Geomon egg', prijs: 0, doet: {} },
   // v10: vlees, alleen door een wilde geomon te verslaan
   kippenpoot: { soort: 'eten', vlees: true, icoon: '\u{1F357}', plaatje: './assets/geomon/vlees-kippenpoot.webp?v=1', naam: 'Kippenpoot', naamEn: 'Chicken leg', prijs: 0, doet: { buik: 45, blij: 15, leven: 10 } },
@@ -177,7 +218,7 @@ export function leesStand(tekst, nu = Date.now()) {
     if (!g || typeof g !== 'object' || !soort(g.soort) || typeof g.id !== 'string' || !g.id || g.id.length > 60) continue
     if (st.geomon.some(x => x.id === g.id)) continue
     const bij = Math.min(getal(g.bijgewerkt, nu), nu)
-    st.geomon.push({ id: g.id, soort: g.soort, naam: typeof g.naam === 'string' ? g.naam.trim().slice(0, 20) : '',
+    st.geomon.push({ id: g.id, soort: vormOpLevel(g.soort, Math.floor(getal(g.level, 1))), naam: typeof g.naam === 'string' ? g.naam.trim().slice(0, 20) : '',
       buik: perk(g.buik), blij: perk(g.blij), schoon: perk(g.schoon), leven: perk(g.leven),
       level: Math.max(1, Math.min(MAX_LEVEL, Math.floor(getal(g.level, 1)))), xp: Math.max(0, Math.floor(getal(g.xp, 0))),
       sinds: Math.min(getal(g.sinds, bij), bij), bijgewerkt: bij,
@@ -192,6 +233,8 @@ export function leesStand(tekst, nu = Date.now()) {
   st.actief = st.geomon.some(g => g.id === d.actief) ? d.actief : (d.actief === '' && overleden.length ? '' : (st.geomon[0]?.id || ''))
   st.vrij = d.vrij === true && Boolean(st.actief)
   st.radar = d.radar === true
+  if (d.samen === true) st.samen = true          // 10 dec 2026: samen lopen met vrienden (staat uit, tenzij je het aanzet)
+  if (Array.isArray(d.team)) st.team = teamVan({ ...st, team: d.team.filter(x => typeof x === 'string') })   // 10 dec 2026
   if (Array.isArray(d.ruilen)) st.ruilen = d.ruilen.filter(x => typeof x === 'string' && x.length < 40).slice(-30)
   if (typeof d.munten === 'number' && Number.isFinite(d.munten)) st.munten = Math.max(0, Math.min(MAX_MUNTEN, Math.floor(d.munten)))
   if (d.teller && typeof d.teller === 'object') for (const k of TELLERS) st.teller[k] = Math.max(0, Math.min(MAX_TELLER, Math.floor(getal(d.teller[k], 0))))
@@ -203,6 +246,32 @@ export function leesStand(tekst, nu = Date.now()) {
 }
 
 export const actieve = st => st.geomon.find(g => g.id === st.actief) || null
+
+// ---- Je team van 6 (10 dec 2026, Marcel) ----
+// Je hebt er hoogstens 6 bij je (je team): die wonen in je verblijf op Home, gaan mee naar buiten en vechten. Heb je er
+// meer, dan slapen de rest in de opslag (het zevende vakje in de widget): hun meters staan stil, ze krijgen geen honger
+// en gaan niet dood. st.team = de ids van je team. Is er plek in je team (minder dan 6), dan komt een nieuwe geomon er
+// vanzelf bij; zit je team vol, dan gaat hij naar de opslag. Je actieve geomon zit altijd in je team.
+export const TEAM_MAX = 6
+export function teamVan(st) {
+  const ids = new Set(st.geomon.map(g => g.id))
+  const t = []
+  for (const id of Array.isArray(st.team) ? st.team : []) if (ids.has(id) && !t.includes(id) && t.length < TEAM_MAX) t.push(id)
+  for (const g of st.geomon) if (t.length < TEAM_MAX && !t.includes(g.id)) t.push(g.id)
+  if (st.actief && ids.has(st.actief) && !t.includes(st.actief)) t[t.length - 1] = st.actief
+  return t
+}
+export const inTeam = (st, id) => teamVan(st).includes(id)
+export const opslagVan = st => { const t = teamVan(st); return st.geomon.filter(g => !t.includes(g.id)) }
+export const teamGeomon = st => teamVan(st).map(id => st.geomon.find(g => g.id === id)).filter(Boolean)
+// Wisselen: uit gaat naar de opslag, in komt in je team (op dezelfde plek). Was uit je actieve geomon, dan wordt in actief.
+export function wisselTeam(st, uitId, inId, nu = Date.now()) {
+  const b = bijwerken(st, nu), t = teamVan(b)
+  const plek = t.indexOf(uitId)
+  if (plek < 0 || t.includes(inId) || !b.geomon.some(g => g.id === inId)) return b
+  t[plek] = inId
+  return { ...b, team: t, actief: b.actief === uitId ? inId : b.actief, vrij: b.actief === uitId ? false : b.vrij }
+}
 
 // Laat de tijd verstrijken tot nu. Geeft een nieuwe geomon terug (de oude blijft zoals hij was).
 export function verval(g, nu = Date.now(), inVerblijf = false) {
@@ -232,7 +301,10 @@ export const urenTotOverlijden = (g, nu = Date.now()) =>
 
 // Werk de hele stand bij tot nu (alleen de actieve geomon kan vrij zijn; de rest woont in het verblijf).
 export function bijwerken(st, nu = Date.now()) {
-  const b = { ...st, geomon: st.geomon.map(g => verval(g, nu, !(st.vrij && g.id === st.actief))) }
+  const team = teamVan(st)
+  // 10 dec 2026: wie in de opslag slaapt, verandert niet (alleen de tijd loopt mee); je team leeft gewoon
+  const b = { ...st, team, geomon: st.geomon.map(g => (team.includes(g.id) ? verval(g, nu, !(st.vrij && g.id === st.actief))
+    : { ...g, bijgewerkt: Math.max(nu, getal(g.bijgewerkt, nu)) })) }
   const a = b.geomon.find(g => g.id === b.actief)
   if (a && Number.isFinite(a.leegSinds) && nu >= a.leegSinds + STERF_NA_UREN * 3600000) {
     const dood = { id: a.id, soort: a.soort, naam: a.naam || '', level: a.level || 1, overleden: a.leegSinds + STERF_NA_UREN * 3600000 }
@@ -270,7 +342,7 @@ export function kiesEerste(st, soortId, nu = Date.now()) {
 
 // Wie het actief is (in de widget); de oude gaat eerst terug naar het verblijf-ritme.
 export function kiesActief(st, id, nu = Date.now()) {
-  if (!st.geomon.some(g => g.id === id)) return st
+  if (!st.geomon.some(g => g.id === id) || !inTeam(st, id)) return st      // alleen iemand uit je team (10 dec 2026)
   return { ...bijwerken(st, nu), actief: id }
 }
 
@@ -293,33 +365,38 @@ export const VANG_KANS = 0.25   // fase 3: zonder gevecht moeilijker; in een gev
 export const VANG_POGINGEN = 3
 export const lukt = (rnd = Math.random, kans = VANG_KANS) => rnd() < kans
 export function vang(st, soortId, nu = Date.now(), rnd = Math.random, { level = 1, leven = 100 } = {}) {
-  const g = { ...nieuweGeomon(soortId, nu, soortId + '-' + nu.toString(36) + Math.floor(rnd() * 1296).toString(36)),
-    level: Math.max(1, Math.min(MAX_LEVEL, Math.floor(level) || 1)), leven: perk(leven) }
+  const lv = Math.max(1, Math.min(MAX_LEVEL, Math.floor(level) || 1))
+  const g = { ...nieuweGeomon(vormOpLevel(soortId, lv), nu, soortId + '-' + nu.toString(36) + Math.floor(rnd() * 1296).toString(36)),
+    level: lv, leven: perk(leven) }
   if (st.geomon.length >= 200) return st
   const b = zagOverlijden(bijwerken(st, nu))
   return { ...b, geomon: [...b.geomon, g], actief: b.actief || g.id }
 }
 
 // Ervaring erbij; geeft { g, omhoog } (hoeveel levels erbij). Op het hoogste level blijft de ervaring staan.
+// v18: haalt hij het level van zijn evolutie, dan wordt hij de volgende vorm: evolutie = { van, naar } (anders null).
 export function verdienXp(g, xp) {
   const n = { ...g, xp: getal(g.xp, 0) + Math.max(0, Math.floor(xp)) }
   let omhoog = 0
   while (n.level < MAX_LEVEL && n.xp >= xpNodig(n.level)) { n.xp -= xpNodig(n.level); n.level++; omhoog++ }
   if (n.level >= MAX_LEVEL) n.xp = Math.min(n.xp, xpNodig(MAX_LEVEL))
-  return { g: n, omhoog }
+  const naar = vormOpLevel(n.soort, n.level)
+  const evolutie = naar !== n.soort ? { van: n.soort, naar } : null
+  if (evolutie) n.soort = naar
+  return { g: n, omhoog, evolutie }
 }
 
 // Na een gevecht: het leven dat over is (procent), de ervaring, en bij verliezen wat minder blij.
 export function naGevecht(st, id, { leven, xp = 0, verloren = false }, nu = Date.now()) {
   const b = bijwerken(st, nu)
-  let omhoog = 0
+  let omhoog = 0, evolutie = null
   const geomon = b.geomon.map(g => {
     if (g.id !== id) return g
     const r = verdienXp({ ...g, leven: perk(leven), blij: perk(g.blij - (verloren ? 15 : 0)) }, xp)
-    omhoog = r.omhoog
+    omhoog = r.omhoog; evolutie = r.evolutie
     return r.g
   })
-  return { st: { ...b, geomon }, omhoog }
+  return { st: { ...b, geomon }, omhoog, evolutie }
 }
 
 // De teller: 'gevangen' of 'verslagen' één omhoog
@@ -400,13 +477,14 @@ export function ruil(st, mijnId, ontvangen, ruilId, nu = Date.now(), rnd = Math.
 // Na een oefengevecht in de Arena: ervaring en munten, het leven blijft zoals het was
 export function beloon(st, id, { xp = 0, munten = 0 } = {}, nu = Date.now()) {
   const g = st.geomon.find(x => x.id === id)
-  if (!g) return { st, omhoog: 0 }
+  if (!g) return { st, omhoog: 0, evolutie: null }
   const r = naGevecht(st, id, { leven: bijwerken(st, nu).geomon.find(x => x.id === id).leven, xp }, nu)
-  return { st: verdien(r.st, munten), omhoog: r.omhoog }
+  return { st: verdien(r.st, munten), omhoog: r.omhoog, evolutie: r.evolutie }
 }
 
 export const zetVrij = (st, vrij, nu = Date.now()) => ({ ...bijwerken(st, nu), vrij: Boolean(vrij) && Boolean(st.actief) })
 export const zetRadar = (st, aan) => ({ ...st, radar: Boolean(aan) })
+export const zetSamen = (st, aan) => { const n = { ...st }; if (aan) n.samen = true; else delete n.samen; return n }
 
 // Hoe voelt hij zich? Het laagste probleem eerst.
 export function stemming(g) {

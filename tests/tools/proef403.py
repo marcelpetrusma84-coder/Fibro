@@ -10,6 +10,7 @@
 #  F. Geomon Arena als demo: drie oefen-geomon, dus je kunt meteen vechten
 #  G. computer (1366 px): links Wat is Stekky, rechts het inlogvak, bovenin de links en "Nu registreren"
 #  H. in het Engels: Profile Showcase, Play demo, de Engelse plaatjes; geen paginafouten
+# 9 dec 2026: A controleert ook dat het bèta-label op één regel staat (stond eerst B-E-T-A onder elkaar).
 # Op de oude versie mislukt B al (geen telefoontjes, geen demo's).
 # python3 -I proef403.py <map>
 import sys, os; sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
@@ -57,6 +58,8 @@ with sync_playwright() as p:
     y = pg.evaluate("() => ['#watKop', '.card', '.l-punten'].map(s => Math.round(document.querySelector(s).getBoundingClientRect().top))")
     check(y[0] < y[1] < y[2], 'A: eerst de uitleg, dan het inlogvak, dan de punten (%s)' % y)
     check(pg.evaluate("() => document.querySelector('.beta-label').textContent.trim().toUpperCase()") == 'BÈTA', 'A: het label zegt BÈTA')
+    hoog = pg.evaluate("() => Math.round(document.querySelector('.beta-label').getBoundingClientRect().height)")
+    check(hoog < 24, 'A: het bèta-label staat op één regel, niet B-E-T-A onder elkaar (%s px hoog)' % hoog)
     check(not pg.evaluate("() => !!document.querySelector('input[type=email]')"), 'A: geen e-mailveld (Stekky vraagt geen e-mailadres)')
 
     # ── B ── Profiel Showcase

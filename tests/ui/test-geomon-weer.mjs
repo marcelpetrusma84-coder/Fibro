@@ -1,0 +1,18 @@
+// test-geomon-weer.mjs (10 dec 2026, Marcel): het bewegende weer op het gevechtsveld (geomonweer.js): wat is er te zien?
+import assert from 'node:assert/strict'
+const { weerPlan } = await import(new URL('../../geomonweer.js', import.meta.url))
+let p = weerPlan({ gebied: 'stad', weer: 'regen', nacht: 0 })
+assert.ok(p.regen > 0); assert.equal(p.geluid, 'regen'); assert.equal(p.onweer, false)
+p = weerPlan({ gebied: 'stad', weer: 'onweer', nacht: 0 })
+assert.ok(p.regen > 1, 'onweer: hardere regen'); assert.equal(p.onweer, true)
+p = weerPlan({ gebied: 'bos', weer: 'mist', nacht: 0 })
+assert.equal(p.mist, true); assert.equal(p.geluid, 'wind'); assert.equal(p.sterren, false)
+p = weerPlan({ gebied: 'water', weer: 'sneeuw', nacht: 1 })
+assert.equal(p.sneeuw, true); assert.equal(p.vliegjes, false, 'geen vuurvliegjes in de sneeuw')
+p = weerPlan({ gebied: 'bos', weer: 'zon', nacht: 1 })
+assert.equal(p.sterren, true); assert.equal(p.vliegjes, true); assert.equal(p.geluid, null)
+p = weerPlan({ gebied: 'stad', weer: 'zon', nacht: 1 })
+assert.equal(p.vliegjes, false, 'geen vuurvliegjes in de stad')
+p = weerPlan({ gebied: 'bos', weer: 'zon', nacht: 0 })
+assert.ok(!p.sterren && !p.vliegjes && !p.regen && !p.mist && !p.sneeuw && !p.geluid, 'een zonnige dag: niets')
+console.log('geomonweer: goed')

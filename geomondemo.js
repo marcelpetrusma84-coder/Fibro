@@ -8,9 +8,9 @@
 // eromheen hoort welk signaal dat is (postMessage { fibro: 'radar-signaal', soort, gebied, geomon, afstand, windstreek }),
 // zodat hij kan laten zien wat je daar zou kunnen vinden. Geen weer (dat komt van een andere site), wel dag en nacht.
 import { maakWereld } from './geomonwereld.js?v=5'
-import { openRadarScherm } from './geomonradarscherm.js?v=12'
-import * as SG from './geomonsignalen.js?v=2'
-import { SOORTEN } from './geomon.js?v=17'
+import { openRadarScherm } from './geomonradarscherm.js?v=17'
+import * as SG from './geomonsignalen.js?v=4'
+import { SOORTEN } from './geomon.js?v=22'
 import { BRON } from './geomongebied.js?v=3'
 
 export const STANDAARD = { lat: 52.089, lon: 5.1205 }            // het centrum van Utrecht: grachten, huizen en straten
@@ -41,7 +41,7 @@ export async function startRadarDemo({ T = s => s, adres = location.hash, ouder 
   if (!pos) { pos = { ...STANDAARD }; await wereld.bij(pos.lat, pos.lon).catch(() => {}) }
   const gebied = wereld.gebied(pos.lat, pos.lon)
   const radar = openRadarScherm({
-    tt, wereld, vastNoord: true, weerOphalen: () => null,
+    tt, wereld, vastNoord: true, weerOphalen: () => null, muziek: false,     // 9 dec 2026: geen muziek in de demo op de startpagina
     gebiedTekst: g => GEBIED_TEKST[g] || GEBIED_TEKST.onbekend,
     bron: tt('Geomon is gemaakt met behulp van OpenStreetMap') + ' · ' + tt(BRON) + ' (ODbL)',
   })

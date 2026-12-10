@@ -100,6 +100,9 @@ with sync_playwright() as p:
     check(pg.evaluate(TEL) == '1/3' and pg.evaluate(ST)['actief'] == 'k1', 'A: een klein schuifje doet niets')
     check(not pg.evaluate("() => !!document.getElementById('fibro-fotoviewer') && getComputedStyle(document.getElementById('fibro-fotoviewer')).display !== 'none'"),
           'A: tikken op je geomon opent hem niet als grote foto')
+    # 10 dec 2026: een klein schuifje is een tik: dat opent het verzorg-wolkje; ernaast tikken = weer dicht
+    if pg.evaluate("() => !!document.querySelector('.gmw-menu')"):
+        pg.click('.gmw-meters'); wacht(pg, "() => !document.querySelector('.gmw-menu')", 2000)
     veeg(pg, 120)
     check(wacht(pg, "() => document.querySelector('.gmw-pijlen span')?.textContent === '3/3'", 2000), 'A: van de eerste naar rechts = de laatste (3/3)')
     pg.context.close()

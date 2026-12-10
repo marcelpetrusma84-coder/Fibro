@@ -1,4 +1,4 @@
-// geomonkist.js (v3, 4 dec 2026, Marcel) - de lootboxen (kisten) van Geomon: welke kist, hoe sterk, en wat erin zit.
+// geomonkist.js (v4, 9 dec 2026, Marcel) - de lootboxen (kisten) van Geomon: welke kist, hoe sterk, en wat erin zit.
 //
 // In gewone woorden:
 //   - Buiten kom je soms (ongeveer 1 op de 25 ontmoetingen, KIST_KANS) geen wilde geomon tegen maar een kist.
@@ -15,12 +15,12 @@
 //     in geen enkele automaat zit, en heel soms een geomon-ei. Het ei broed je uit in je tas (geomon.js, broedUit).
 // Geen DOM, zodat het in Node te testen is (tests/ui/test-geomon-kist.mjs). rnd = een functie die 0 tot 1 geeft.
 
-import { ITEMS, MAX_IN_TAS, verdien } from './geomon.js?v=17'
+import { ITEMS, MAX_IN_TAS, verdien } from './geomon.js?v=22'
 
 export const KIST_KANS = 1 / 25          // Marcel: "zelden"
 export const KIST_NAAST_KANS = 1 / 10    // zoveel wilde geomon hebben een kist naast zich in het gevecht (4 dec 2026)
 export const KIST_BEURTEN = 8            // zoveel beurten heb je om hem open te krijgen
-export { KIST_ACTIES, OPEN_GRENS, openGrens, kanOpenen, kistSchade } from './geomongevecht.js?v=11'
+export { KIST_ACTIES, OPEN_GRENS, openGrens, kanOpenen, kistSchade } from './geomongevecht.js?v=13'
 export const ZORG_KANS = 0.2             // overal kan ook een zorgkist liggen
 
 // leven/verdediging: hoe stevig (1 = gewoon); munten [van, tot]; items: waar hij uit kiest, en hoeveel;
@@ -77,6 +77,23 @@ export function buit(id, level = 1, rnd = Math.random) {
   if (ZELDZAAM.length && rnd() < k.zeldzaam) erbij(kies(ZELDZAAM, rnd))
   if (rnd() < k.ei) erbij('ei')
   return { munten, items, ei: Boolean(items.ei) }
+}
+
+// ---- de zorgkoffer (v4, 9 dec 2026, Marcel) ----
+// In de stad ligt soms een zorgkoffer bij een gebouw (een signaal op de radar, geomonsignalen.js). Loop erheen: hij gaat
+// vanzelf open (geen gevecht, net als de kruiden in het groen). Erin: geneesmiddelen (KOFFER.items, KOFFER.aantal stuks)
+// en soms een geneespil (alleen uit een koffer) of heel soms een wonderdrank. Geen munten.
+export const KOFFER = {
+  naam: 'Zorgkoffer', naamEn: 'Care kit', plaatje: './assets/geomon/koffer.webp?v=1',
+  items: ['pleister', 'pleister', 'opknapper', 'vitamine'], aantal: 2, pil: 0.35, wonder: 0.05,
+}
+export function kofferBuit(rnd = Math.random) {
+  const items = {}
+  const erbij = it => { items[it] = (items[it] || 0) + 1 }
+  for (let i = 0; i < KOFFER.aantal; i++) erbij(kies(KOFFER.items, rnd))
+  if (rnd() < KOFFER.pil) erbij('geneespil')
+  if (rnd() < KOFFER.wonder) erbij('wonderdrank')
+  return { munten: 0, items, ei: false }
 }
 
 // De buit in je stand: munten erbij, spullen in je tas (vol = blijft liggen). Geeft { st, gekregen, vol }.

@@ -22,7 +22,10 @@ import { haalWeer, zonHoogte, dagdeel } from './geomonsfeer.js?v=2'
 export const OMGEVINGEN = ['platteland', 'water', 'stad', 'bos', 'onbekend', 'kerkhof']
 export const WEERTYPES = ['zon', 'bewolkt', 'mist', 'regen', 'sneeuw', 'onweer', 'nacht']
 // Welke plaatjes er al zijn, als 'omgeving-weer'. Nieuw plaatje van Marcel? Zet het in assets/geomon/veld/ en de naam hier.
-export const VELD_PLAATJES = new Set([])
+export const VELD_PLAATJES = new Set([
+  // 10 dec 2026: Marcels platteland (Gemini), alle zeven
+  'platteland-zon', 'platteland-bewolkt', 'platteland-regen', 'platteland-sneeuw', 'platteland-mist', 'platteland-onweer', 'platteland-nacht',
+])
 export const VELD_VERSIE = 1
 export const veldAdres = naam => new URL('./assets/geomon/veld/' + naam + '.webp?v=' + VELD_VERSIE, import.meta.url).href
 

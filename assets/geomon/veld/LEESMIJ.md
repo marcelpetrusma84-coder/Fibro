@@ -9,3 +9,5 @@ Naam: `<omgeving>-<weer>.webp`, bijvoorbeeld `stad-regen.webp`.
 Een nieuw plaatje? Zet het hier (webp, ongeveer 1600 x 900) en zet de naam in `VELD_PLAATJES` in `geomonveld.js`
 (en daar `VELD_VERSIE` een hoger als je een bestaand plaatje vervangt). Ontbreekt een plaatje, dan neemt het spel het
 zonnige plaatje van die omgeving en tekent het weer eroverheen. Zie `geomonveld.js`.
+- `platteland-*.webp` (10 dec 2026): Marcels platteland uit Gemini, alle zeven weertypes (zon, bewolkt, regen, sneeuw, mist,
+  onweer, nacht).

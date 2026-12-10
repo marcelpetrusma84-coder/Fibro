@@ -2323,7 +2323,7 @@ window.FIBRO_EN = {
   "{namen} typen…": "{namen} are typing…",
   "↩ Antwoorden": "↩ Reply",
   "🗑 Weghalen": "🗑 Remove",
-  // voice chat in groepen (10 november 2026, taal-en.js?v=207)
+  // voice chat in groepen (10 november 2026, taal-en.js?v=86)
   "Nog niemand in de voice chat": "Nobody in the voice chat yet",
   "{naam} zit in de voice chat": "{naam} is in the voice chat",
   "{namen} zitten in de voice chat": "{namen} are in the voice chat",
@@ -2341,7 +2341,7 @@ window.FIBRO_EN = {
   "Hand": "Hand",
   "Ophangen": "Hang up",
   "tot 8": "up to 8",
-  // webcam chat in groepen (10 november 2026, taal-en.js?v=207)
+  // webcam chat in groepen (10 november 2026, taal-en.js?v=87)
   "Nieuwe webcam chat": "New webcam chat",
   "Camera": "Camera",
   "Camera uit": "Camera off",
@@ -2352,15 +2352,15 @@ window.FIBRO_EN = {
   "De webcam chat is vol (4 personen).": "The webcam chat is full (4 people).",
   "Je camera doet het niet. Je doet mee met alleen geluid.": "Your camera isn't working. You're joining with sound only.",
   "tot 4": "up to 4",
-  // knoppen in de voice chat (10 november 2026, taal-en.js?v=207)
+  // knoppen in de voice chat (10 november 2026, taal-en.js?v=88)
   "Knoppen tonen of verbergen": "Show or hide the buttons",
-  // lijn-iconen bij Stijl (10 november 2026, taal-en.js?v=207)
+  // lijn-iconen bij Stijl (10 november 2026, taal-en.js?v=89)
   "Achtergrond": "Background",
   "Animatie": "Animation",
   "Lettertype": "Font",
   "Kleur": "Colour",
   "Widgets": "Widgets",
-  // poll en afspraak in groepen (10 november 2026, taal-en.js?v=207)
+  // poll en afspraak in groepen (10 november 2026, taal-en.js?v=90)
   "+ Keuze toevoegen": "+ Add option",
   "1 stem": "1 vote",
   "Afspraak": "Event",
@@ -2387,7 +2387,7 @@ window.FIBRO_EN = {
   "Het einde ligt voor het begin": "The end is before the start",
   "Ja": "Yes",
   "Nee": "No",
-  // groepsmuziek (10 november 2026, taal-en.js?v=207)
+  // groepsmuziek (10 november 2026, taal-en.js?v=91)
   "Afspelen lukte niet.": "Playback failed.",
   "Dit nummer is er niet meer.": "This song is no longer available.",
   "Groepsmuziek": "Group music",
@@ -2404,7 +2404,7 @@ window.FIBRO_EN = {
   "ophalen {p}%": "fetching {p}%",
   "{naam} heeft de groep nu niet open. Probeer het later.": "{naam} doesn't have the group open right now. Try again later.",
   "{n} nummer(s) gedeeld in deze groep": "{n} song(s) shared in this group",
-  // whiteboard in groepen (10 november 2026, taal-en.js?v=207)
+  // whiteboard in groepen (10 november 2026, taal-en.js?v=92)
   "Alles wissen": "Clear all",
   "Dik": "Thick",
   "Dikte": "Thickness",
@@ -2418,7 +2418,7 @@ window.FIBRO_EN = {
   "Whiteboard": "Whiteboard",
   "Dat lukte niet.": "That didn't work.",
   "Gum": "Eraser",
-  // piano in groepen (10 november 2026, taal-en.js?v=207)
+  // piano in groepen (10 november 2026, taal-en.js?v=94)
   "Bewaren in de groep": "Save in the group",
   "Deuntje": "Tune",
   "Deuntje op de piano": "Tune on the piano",
@@ -2438,7 +2438,7 @@ window.FIBRO_EN = {
   "Weggooien": "Discard",
   "■ Stoppen": "■ Stop",
   "▶ Afspelen": "▶ Play",
-  // Stekky Store (10 november 2026, taal-en.js?v=207)
+  // Stekky Store (10 november 2026, taal-en.js?v=95)
   "Store": "Store",
   "De Stekky Store is nu alleen voor moderators.": "The Stekky Store is only for moderators right now.",
   "Log in om de Stekky Store te gebruiken.": "Log in to use the Stekky Store.",
@@ -2461,7 +2461,7 @@ window.FIBRO_EN = {
   "lettertype|Sierlijk": "Elegant",
   "lettertype|Kinderhand": "Kid's handwriting",
   "lettertype|Oude typemachine": "Old typewriter",
-  // Lettertype-pakketten in de Stekky Store (11 november 2026, taal-en.js?v=207)
+  // Lettertype-pakketten in de Stekky Store (11 november 2026, taal-en.js?v=96)
   "Gedownload! Kies ze bij Stijl → Lettertype.": "Downloaded! Pick them under Style → Font.",
   "{n} lettertypes": "{n} fonts",
   "pakket|Retro": "Retro",

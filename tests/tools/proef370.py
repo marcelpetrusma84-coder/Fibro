@@ -143,8 +143,10 @@ with sync_playwright() as p:
         pg.evaluate('a => __gps(...a)', [hier[0] + (9 if i % 2 else -9) * M, hier[1], 15, 5_000_000 + i * 5000])
     check(not pg.evaluate("() => !!document.querySelector('.gmo')"), 'D: stilstaan met een verspringende GPS geeft geen geomon')
 
-    # ── E ── radar uit
+    # ── E ── radar uit (10 dec 2026: in het radarscherm, ⏻)
     pg.click('.gmw-radar')
+    wacht(pg, "() => !!document.querySelector('.gmr [data-knop=uit]')", 3000)
+    pg.click('.gmr [data-knop=uit]')
     check(wacht(pg, "() => __gpsOpen() === 0 && !document.querySelector('.gmw-info')", 3000), 'E: radar uit: de GPS staat uit')
     check(pg.evaluate(STAND)['radar'] is False, 'E: bewaard')
     pg.close()
@@ -154,8 +156,8 @@ with sync_playwright() as p:
     pg.evaluate("() => localStorage.setItem('test_gps_weiger', '1')")
     wacht(pg, "() => !!document.querySelector('.gmw-radar')", 15000)
     pg.click('.gmw-radar')
-    check(wacht(pg, "() => !!document.querySelector('.gmw-melding') && !document.querySelector('.gmw-radar').classList.contains('aan')", 4000),
-          'F: geen toestemming: radar weer uit')
+    check(wacht(pg, "() => !!document.querySelector('.gmw-melding') && !document.querySelector('.gmw-radar').classList.contains('aan') && !document.querySelector('.gmr')", 4000),
+          'F: geen toestemming: radar weer uit (en het radarscherm dicht)')
     check('locatie' in pg.evaluate("() => document.querySelector('.gmw-melding').textContent"), 'F: met uitleg over je locatie')
     pg.evaluate("() => localStorage.removeItem('test_gps_weiger')")
     pg.close()

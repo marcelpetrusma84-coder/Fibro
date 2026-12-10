@@ -3542,4 +3542,12 @@ window.FIBRO_EN = {
   // 10 dec 2026: Geomon verzorg-wolkje
   "Liefde": "Love",
   "Opruimen": "Clean up",
+  // 10 dec 2026: Geomon statusbord
+  "Honger": "Hungry",
+  "Vies": "Dirty",
+  "Verdrietig": "Sad",
+  "Lv": "Lv",
+  // 10 dec 2026: Geomon één radarknop
+  "Radar": "Radar",
+  "Tik: de radar gaat aan en je ziet hem meteen": "Tap: the radar turns on and you see it right away",
 }

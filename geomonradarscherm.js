@@ -498,7 +498,7 @@ export function tekenWereld(ctx, n, pos, wereld) {
   return { naarX, naarY, mpp, aantalWegen: lijnen.length, aantalParken: parken.length, aantalGebouwen: gebouwen.length, echteGebouwen: echt, tegels: T, plekken }
 }
 
-export function openRadarScherm({ tt = s => s, wereld, opSluit = () => {}, opVolgen = () => {}, opAutomaat = null, gebiedTekst = g => g, bron = '',
+export function openRadarScherm({ tt = s => s, wereld, opSluit = () => {}, opUit = null, opVolgen = () => {}, opAutomaat = null, gebiedTekst = g => g, bron = '',
   nu = () => new Date(), weerOphalen = haalWeer, vastNoord = null, muziek = true } = {}) {
   stijl()
   const el = (tag, k, t) => { const e = document.createElement(tag); if (k) e.className = k; if (t != null) e.textContent = t; return e }
@@ -520,8 +520,11 @@ export function openRadarScherm({ tt = s => s, wereld, opSluit = () => {}, opVol
     muziekKnop.setAttribute('aria-pressed', aan ? 'true' : 'false')
     muziekKnop.setAttribute('aria-label', tt(aan ? 'Muziek uit' : 'Muziek aan'))
   }
-  if (muziek) kop.append(dicht, titel, muziekKnop, draaiKnop, bereik)
-  else kop.append(dicht, titel, draaiKnop, bereik)
+  // v17 (10 dec 2026): ⏻ de radar uit (dan gebruikt de app je locatie niet meer); alleen als de widget dat aanbiedt
+  const uitKnop = el('button', 'gmr-muziek gmr-uit', '⏻'); uitKnop.type = 'button'; uitKnop.dataset.knop = 'uit'
+  uitKnop.title = tt('Radar uit'); uitKnop.setAttribute('aria-label', tt('Radar uit'))
+  if (muziek) kop.append(dicht, titel, ...(opUit ? [uitKnop] : []), muziekKnop, draaiKnop, bereik)
+  else kop.append(dicht, titel, ...(opUit ? [uitKnop] : []), draaiKnop, bereik)
   const status = el('div', 'gmr-status')
   const rond = el('div', 'gmr-rond')
   // De wereld (kaart, markers en de N) draait samen; de zwaai, jij en de ringlabels niet
@@ -632,6 +635,7 @@ export function openRadarScherm({ tt = s => s, wereld, opSluit = () => {}, opVol
 
   const sluit = () => { kompasUit(); sfeer.stop(); clearInterval(muziekKlok); if (muziek) muziekStop(); laag.remove(); opSluit() }
   dicht.onclick = sluit
+  uitKnop.onclick = () => { sluit(); opUit?.() }
 
   function maat() {
     const b = rond.getBoundingClientRect().width || 300

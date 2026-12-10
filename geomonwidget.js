@@ -1,4 +1,9 @@
 // geomonwidget.js (v13, 4 dec 2026, Marcel) - de widget 🥚 Geomon op Home: je geomon woont hier.
+// v53 (10 dec 2026, Marcel): de knoppen Voeren/Borstelen/Spelen/Tas onder de widget zijn weg: alles via het wolkje (met 🎒 Tas erbij).
+// v52 (10 dec 2026, Marcel): één radarknop (tik = aan en meteen het radarscherm; ⏻ daar = uit), vliegjes om een heel vieze
+// geomon (met gezoem), wassen met water en bubbels bij schoonmaken, een knorrende maag bij heel erge honger (geomongeluid.js v2).
+// v51 (10 dec 2026, Marcel): het statusbord (gmw-status): naam, level en hoe hij zich voelt, en vier balken met een naam:
+// Blij (groen), Buik (rood), Schoon (blauw), Leven (geel).
 // v50 (10 dec 2026, Marcel): tik op je geomon = zijn dierengeluidje (geomongeluid.js) en het wolkje "Wat wil je doen?"
 // (verzorgMenu: ❤️ Liefde, 💩 Opruimen, 🍗 Voeren, 🎾 Spelen; in het verblijf laat hij je geomon eerst vrij). Een wilde
 // geomon maakt zijn geluid, lager (wild).
@@ -90,12 +95,13 @@ import { speelOvergang } from './overgang.js?v=1'
 import { maakPlaatje, vlak } from './plaatjevlakken.js?v=1'
 import { maakTeller, startRadar } from './geomonradar.js?v=1'
 import * as SG from './geomonsignalen.js?v=3'
-import { openRadarScherm } from './geomonradarscherm.js?v=15'
+import { openRadarScherm } from './geomonradarscherm.js?v=16'
 import { wildeAutomaat, WILD_BINNEN, BINNEN } from './geomonwinkels.js?v=6'
 import { mediteer } from './geomonmediteer.js?v=1'
 import { kleedAan, VELD_CSS } from './geomonveld.js?v=1'
 
 const vul = (s, w) => String(s).replace(/\{(\w+)\}/g, (m, k) => (w && k in w ? w[k] : m))
+const STEM_WOORD = { blij: 'Blij', honger: 'Honger', vies: 'Vies', verdrietig: 'Verdrietig' }   // 10 dec 2026: het statusbord
 const STEM_ICOON = { blij: '\u{1F60A}', honger: '\u{1F37D}️', vies: '\u{1FAE7}', verdrietig: '\u{1F4A7}', gewoon: '' }
 const ACTIE_ICOON = { voeren: '\u{1F34E}', borstelen: '\u{1FAA5}', spelen: '⚽' }
 const GEBIED_ICOON = { water: '\u{1F30A}', stad: '\u{1F3D9}\uFE0F', bos: '\u{1F333}', platteland: '\u{1F33E}', onbekend: '\u{1F9ED}' }
@@ -124,6 +130,23 @@ function zetStijl() {
 .gmw-stem{position:absolute;right:10px;top:8px;z-index:3;font-size:22px;filter:drop-shadow(0 1px 2px #0006)}
 .gmw-zweef{position:absolute;z-index:4;left:50%;bottom:55%;font-size:24px;pointer-events:none;animation:gmw-zweef 1s ease-out forwards}
 .gmw-meters{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:5px}
+/* 10 dec 2026 (Marcel): het statusbord, met een naam bij elke balk */
+.gmw-meters.gmw-status{grid-template-columns:1fr;gap:3px;padding:0 8px 6px;border-radius:12px;background:linear-gradient(#2a1f45,#1c1430);box-shadow:inset 0 0 0 1px #ffffff26}
+.gmw-statuskop{display:flex;align-items:center;gap:8px;margin:0 -8px 2px;padding:3px 10px;border-radius:12px 12px 0 0;background:#00000040;font-weight:900;font-size:12px;letter-spacing:.3px}
+.gmw-statusnaam{flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.gmw-statuslv{text-transform:uppercase;opacity:.9}
+.gmw-statusstem{color:#fde047;text-transform:uppercase}
+.gmw-statusstem[data-stem=blij]{color:#86efac}
+.gmw-status .gmw-meter{gap:8px}
+.gmw-meternaam{width:58px;flex:none;text-align:right;font-weight:800;font-size:11.5px;text-shadow:0 1px 1px #000}
+.gmw-status .gmw-balk{height:9px;border-radius:6px;background:#0b0816;box-shadow:inset 0 0 0 1px #ffffff40}
+.gmw-status .gmw-vul{border-radius:6px}
+.gmw-status [data-meter=blij] .gmw-vul{background:linear-gradient(#4ade80,#16a34a)}
+.gmw-status [data-meter=buik] .gmw-vul{background:linear-gradient(#f87171,#dc2626)}
+.gmw-status [data-meter=schoon] .gmw-vul{background:linear-gradient(#60a5fa,#2563eb)}
+.gmw-status [data-meter=leven] .gmw-vul{background:linear-gradient(#fcd34d,#d97706)}
+.gmw-status .gmw-vul.laag{animation:gmw-laag 1.2s ease-in-out infinite}
+@keyframes gmw-laag{50%{filter:brightness(1.5)}}
 .gmw-meter{display:flex;align-items:center;gap:4px;min-width:0}
 .gmw-balk{flex:1;height:8px;border-radius:5px;background:#ffffff1f;overflow:hidden}
 .gmw-vul{height:100%;border-radius:5px;background:#c084fc;transition:width .4s}
@@ -358,12 +381,27 @@ function zetStijl() {
 
 .gmw-menuvraag{text-align:center;font-weight:900;font-size:14px;margin-bottom:6px}
 .gmw-menurij{display:grid;grid-template-columns:1fr 1fr;gap:4px 8px}
+.gmw-menuknop[data-actie=tas]{grid-column:1/-1;justify-content:center}
 .gmw-menuknop{display:flex;align-items:center;gap:7px;min-height:38px;padding:4px 6px;border:0;border-radius:12px;background:transparent;color:#1e1b4b;font:inherit;font-weight:800;font-size:14px;cursor:pointer}
 .gmw-menuknop:active,.gmw-menuknop:hover{background:#c7d2fe}
 .gmw-menuicoon{font-size:22px;line-height:1}
 @keyframes gmw-menuin{from{transform:scale(.6);opacity:0}}
+/* 10 dec 2026: vliegjes (heel vies) en wassen (schoonmaken) */
+.gmw-vliegjes{position:absolute;left:50%;bottom:40%;width:0;height:0;z-index:3;pointer-events:none}
+.gmw-vlieg{position:absolute;font-size:19px;animation:gmw-vlieg calc(1.6s + var(--i) * .45s) linear infinite;animation-delay:calc(var(--i) * -.6s);filter:drop-shadow(0 1px 1px #0008)}
+@keyframes gmw-vlieg{0%{transform:rotate(0deg) translateX(64px) rotate(0deg) scale(1)}25%{transform:rotate(90deg) translateX(40px) translateY(-14px) rotate(-90deg) scale(.8)}
+  50%{transform:rotate(180deg) translateX(70px) rotate(-180deg) scale(1.1)}75%{transform:rotate(270deg) translateX(46px) translateY(10px) rotate(-270deg) scale(.85)}
+  100%{transform:rotate(360deg) translateX(64px) rotate(-360deg) scale(1)}}
+.gmw-was{position:absolute;inset:0;z-index:4;pointer-events:none;overflow:hidden;border-radius:inherit}
+.gmw-was::before{content:"";position:absolute;left:0;right:0;top:-60%;height:60%;
+  background:repeating-linear-gradient(100deg,#7dd3fc00 0 10px,#7dd3fccc 10px 13px,#7dd3fc00 13px 26px);animation:gmw-plens 1s ease-in forwards}
+.gmw-bel{position:absolute;left:var(--x);bottom:-30px;width:var(--s);height:var(--s);border-radius:50%;
+  background:radial-gradient(circle at 30% 30%,#fff 0 18%,#bfe8ffaa 30%,#7dd3fc33 70%);box-shadow:inset 0 0 0 1.5px #e0f2fecc;animation:gmw-bel 1.6s ease-out var(--d) forwards}
+@keyframes gmw-plens{to{top:120%}}
+@keyframes gmw-bel{0%{transform:translateY(0) scale(.6);opacity:0}15%{opacity:1}100%{transform:translateY(-230px) translateX(14px) scale(1.15);opacity:0}}
+@media (prefers-reduced-motion:reduce){.gmw-vlieg{animation-duration:6s}.gmw-bel,.gmw-was::before{animation-duration:.01s}}
 /* 10 dec 2026: samen lopen */
-.gmw-samenknop{position:absolute;right:8px;bottom:86px;z-index:3;width:40px;height:40px;border:0;border-radius:50%;background:#22153a;color:#fff;font-size:18px;cursor:pointer;opacity:.75;box-shadow:inset 0 0 0 1px #ffffff33}
+.gmw-samenknop{position:absolute;right:8px;bottom:36px;z-index:3;width:40px;height:40px;border:0;border-radius:50%;background:#22153a;color:#fff;font-size:18px;cursor:pointer;opacity:.75;box-shadow:inset 0 0 0 1px #ffffff33}
 .gmw-samenknop.aan{opacity:1;background:#8b3fd1;box-shadow:0 0 0 2px #fde68a}
 .gmw-samenbij{position:absolute;left:50%;top:8px;translate:-50% 0;z-index:3;padding:3px 10px;border-radius:12px;background:#16a34ae6;color:#fff;font-size:11px;font-weight:800;white-space:nowrap}
 /* 10 dec 2026: het zevende vakje, de opslag */
@@ -608,6 +646,7 @@ export function tekenGeomonWidget(c, { uid = '', T = globalThis.T || vul, storag
     radarScherm = openRadarScherm({
       tt, wereld,
       opSluit: () => { radarScherm = null },
+      opUit: () => { st = G.zetRadar(st, false); bewaar(); teken() },     // 10 dec 2026: ⏻ de radar uit
       opVolgen: id => { gevolgd = id; laatsteWarm = -1; if (id) { klank('tik'); trilNu(30) } werkRadarBij() },
       // 9 dec 2026: kopen vanaf de radar (de automaat komt over de radar heen; daarna zie je de radar weer)
       opAutomaat: a => { klank('tik'); if (a) openAutomaat(a.soort, a.automaat, { boven: true }); else kiesAutomaat({ boven: true }) },
@@ -746,7 +785,7 @@ export function tekenGeomonWidget(c, { uid = '', T = globalThis.T || vul, storag
       if (r.raak && !bezig) signaalRaak(r.raak)
     }, fout => {
       if (fout !== 'geweigerd' && fout !== 'geen-gps') return     // even geen signaal: gewoon doorgaan
-      stopRadar(); st = G.zetRadar(st, false); bewaar(); teken()
+      stopRadar(); st = G.zetRadar(st, false); bewaar(); radarScherm?.sluit(); teken()   // 10 dec 2026: ook het radarscherm dicht
       meld(fout === 'geweigerd' ? tt('Stekky mag je locatie niet gebruiken. Zet het aan in de instellingen van je telefoon of browser.')
         : tt('Deze telefoon kan geen locatie geven.'))
     })
@@ -2306,8 +2345,7 @@ export function tekenGeomonWidget(c, { uid = '', T = globalThis.T || vul, storag
       werkInfoBij()      // 9 dec 2026: meteen de signalen weer tonen (niet pas bij de volgende GPS-meting)
       // 🗺️ het radarscherm met de signalen (4 dec 2026)
       veld.classList.add('met-radar')      // 9 dec 2026: de rode melding laat de kaartknop vrij
-      const rk = knop('gmw-radarkaart', '\u{1F5FA}\uFE0F', openRadar); rk.dataset.knop = 'radarscherm'
-      rk.title = tt('Radar openen'); rk.setAttribute('aria-label', tt('Radar openen')); veld.append(rk)
+      // 10 dec 2026: geen aparte 🗺️-knop meer: de 📡 Radar-knop opent het radarscherm
       // 👥 samen lopen (10 dec 2026): aan/uit, en wie er bij je is
       const sk = knop('gmw-samenknop' + (st.samen ? ' aan' : ''), '\u{1F465}', () => {
         st = G.zetSamen(st, !st.samen); bewaar(); zorgSamen(); teken()
@@ -2355,11 +2393,15 @@ export function tekenGeomonWidget(c, { uid = '', T = globalThis.T || vul, storag
       }
     }
   }
+  // 10 dec 2026 (Marcel): één knop voor de radar. Tik = de radar staat aan (de telefoon vraagt meteen om je locatie) en
+  // je gaat meteen naar het radarscherm. Uitzetten doe je in het radarscherm (⏻).
   function maakRadarKnop() {
-    const radar = knop('gmw-radar' + (st.radar ? ' aan' : ''), '\u{1F4E1} ' + (st.radar ? tt('Radar aan') : tt('Radar uit')), () => {
-      st = G.zetRadar(st, !st.radar); bewaar(); teken()
+    const radar = knop('gmw-radar' + (st.radar ? ' aan' : ''), '\u{1F4E1} ' + tt('Radar'), () => {
+      if (!st.radar) { st = G.zetRadar(st, true); bewaar(); teken() }     // teken() start de GPS: de vraag om je locatie komt nu
+      openRadar()
     })
-    radar.title = st.radar ? tt('Loop naar de signalen op de radar. Kaart: {bron}', { bron: tt(BRON) }) : tt('Uit: de app gebruikt je locatie niet')
+    radar.dataset.knop = 'radarscherm'
+    radar.title = st.radar ? tt('Loop naar de signalen op de radar. Kaart: {bron}', { bron: tt(BRON) }) : tt('Tik: de radar gaat aan en je ziet hem meteen')
     return radar
   }
 
@@ -2426,7 +2468,7 @@ export function tekenGeomonWidget(c, { uid = '', T = globalThis.T || vul, storag
     return true
   }
 
-  let meterEls = null, monEl = null, stemEl = null, veegKant = 0
+  let meterEls = null, monEl = null, stemEl = null, statusStemEl = null, veegKant = 0
   function werkMetersBij() {
     const g = G.actieve(st)
     if (!g || !meterEls) return
@@ -2438,6 +2480,8 @@ export function tekenGeomonWidget(c, { uid = '', T = globalThis.T || vul, storag
     const stem = G.stemming(g)
     monEl.className = 'gmw-mon ' + stem
     stemEl.textContent = STEM_ICOON[stem] || ''
+    zetVliegjes(doos.querySelector('.gmw-veld:not(.gmw-opslag)'), g)
+    if (statusStemEl) { statusStemEl.textContent = stem === 'gewoon' ? '' : tt(STEM_WOORD[stem] || ''); statusStemEl.dataset.stem = stem }
     doos.dataset.stemming = stem
   }
 
@@ -2549,20 +2593,56 @@ export function tekenGeomonWidget(c, { uid = '', T = globalThis.T || vul, storag
 
   // Het wolkje met de verzorging (Marcels ontwerp): ❤️ Liefde, 💩 Opruimen, 🍗 Voeren, 🎾 Spelen. Zit je geomon in zijn
   // verblijf, dan laat je hem eerst vrij (verzorgen kan alleen als hij vrij is).
-  const dierGeluid = (soort, opties) => { import('./geomongeluid.js?v=1').then(m => m.speelDier(soort, opties)).catch(() => {}) }
+  const dierGeluid = (soort, opties) => { import('./geomongeluid.js?v=2').then(m => m.speelDier(soort, opties)).catch(() => {}) }
+  const effectGeluid = (naam, opties) => { import('./geomongeluid.js?v=2').then(m => m.speelEffect(naam, opties)).catch(() => {}) }
+  // 10 dec 2026 (Marcel): heel vies = vliegjes om hem heen (en je hoort ze); heel erge honger = zijn maag knort;
+  // schoonmaken = water en bubbels over hem heen
+  const HEEL_VIES = 20, HEEL_HONGER = 15
+  function zetVliegjes(veld, g) {
+    const vies = (g?.schoon ?? 100) < HEEL_VIES
+    let zw = veld?.querySelector(':scope > .gmw-vliegjes')
+    if (!veld || vies === Boolean(zw)) return
+    if (!vies) { zw.remove(); return }
+    zw = el('div', 'gmw-vliegjes'); zw.setAttribute('aria-hidden', 'true')
+    for (let i = 0; i < 4; i++) { const v = el('span', 'gmw-vlieg'); v.textContent = '\u{1FAB0}'; v.style.setProperty('--i', i); zw.append(v) }
+    veld.append(zw)
+  }
+  function wasAnimatie(veld) {
+    if (!veld) return
+    veld.querySelector('.gmw-was')?.remove()
+    const w = el('div', 'gmw-was'); w.setAttribute('aria-hidden', 'true')
+    for (let i = 0; i < 12; i++) {
+      const b = el('span', 'gmw-bel')
+      b.style.setProperty('--x', (8 + Math.random() * 84).toFixed(0) + '%'); b.style.setProperty('--d', (Math.random() * 0.7).toFixed(2) + 's')
+      b.style.setProperty('--s', (10 + Math.random() * 16).toFixed(0) + 'px'); w.append(b)
+    }
+    veld.append(w); effectGeluid('water'); setTimeout(() => w.remove(), 2200)
+  }
+  // af en toe (elke 25 s, alleen als de widget te zien is): de vliegjes zoemen of de maag knort
+  const geluidKlok = setInterval(() => {
+    if (!doos.isConnected) { clearInterval(geluidKlok); return }
+    if (document.visibilityState === 'hidden' || (open && open.isConnected) || doos.dataset.modus === 'opslag') return
+    const r = doos.getBoundingClientRect(); if (r.bottom < 0 || r.top > innerHeight) return
+    const g = G.actieve(st); if (!g) return
+    if (g.schoon < HEEL_VIES) effectGeluid('vliegjes', { luid: 0.35 })
+    else if (g.buik < HEEL_HONGER) effectGeluid('maag')
+  }, 25000)
   function verzorgMenu(veld, sprong) {
     const m = el('div', 'gmw-menu'); m.setAttribute('role', 'menu')
     const vraag = el('div', 'gmw-menuvraag'); vraag.textContent = tt('Wat wil je doen?')
     const rij = el('div', 'gmw-menurij')
-    for (const [actie, icoon, naam] of [['liefde', '\u2764\uFE0F', 'Liefde'], ['opruimen', '\u{1F4A9}', 'Opruimen'], ['voeren', '\u{1F357}', 'Voeren'], ['spelen', '\u{1F3BE}', 'Spelen']]) {
+    for (const [actie, icoon, naam] of [['liefde', '\u2764\uFE0F', 'Liefde'], ['opruimen', '\u{1F4A9}', 'Opruimen'], ['voeren', '\u{1F357}', 'Voeren'],
+      ['spelen', '\u{1F3BE}', 'Spelen'], ['tas', '\u{1F392}', 'Tas']]) {
       const b = knop('gmw-menuknop', '', () => {
         m.sluit()
+        if (actie === 'tas') { openTas(false); return }         // je tas: kijken wat erin zit (je geomon blijft waar hij is)
         if (!st.vrij) { st = G.zetVrij(st, true, nu()); bewaar(); teken() }
         if (actie === 'voeren') { openTas(true); return }
         st = G.verzorg(st, actie === 'opruimen' ? 'borstelen' : actie, nu()); bewaar()
         const v = doos.querySelector('.gmw-veld'), sp = doos.querySelector('.gmw-sprong')
         if (sp) hop(sp)
         if (v) zweef(v, actie === 'liefde' ? '\u2764\uFE0F' : ZWEEF[actie === 'opruimen' ? 'borstelen' : actie])
+        if (actie === 'opruimen') wasAnimatie(v)
         klank(actie === 'liefde' ? 'pop' : 'tik'); werkMetersBij()
       })
       b.dataset.actie = actie; b.setAttribute('role', 'menuitem')
@@ -2641,37 +2721,34 @@ export function tekenGeomonWidget(c, { uid = '', T = globalThis.T || vul, storag
       e.stopPropagation()
       hop(sprong)
       dierGeluid(g.soort)
+      if (g.buik < HEEL_HONGER) setTimeout(() => effectGeluid('maag'), 700)
+      else if (g.schoon < HEEL_VIES) setTimeout(() => effectGeluid('vliegjes', { luid: 0.4 }), 600)
       const open = document.querySelector('.gmw-menu')
       if (open) { open.sluit(); return }
       const menu = verzorgMenu(veld, sprong); document.body.append(menu); menu.pas()
     }
 
-    const meters = document.createElement('div'); meters.className = 'gmw-meters'
+    // 10 dec 2026 (Marcel): het statusbord (zoals in een tamagotchi-spel): bovenaan de naam, het level en hoe hij zich
+    // voelt; daaronder vier balken met een naam: Blij (groen), Buik (rood), Schoon (blauw), Leven (geel).
+    const meters = document.createElement('div'); meters.className = 'gmw-meters gmw-status'
+    const kop = el('div', 'gmw-statuskop')
+    const kNaam = el('span', 'gmw-statusnaam'); kNaam.textContent = g.naam || soortNaam(s)
+    const kLv = el('span', 'gmw-statuslv'); kLv.textContent = tt('Lv') + ' ' + (g.level || 1)
+    statusStemEl = el('span', 'gmw-statusstem')
+    kop.append(kNaam, kLv, statusStemEl); meters.append(kop)
     meterEls = {}
-    for (const [k, icoon, naam] of [['leven', '\u2764\uFE0F', 'Leven'], ['buik', '\u{1F356}', 'Buik'], ['blij', '\u{1F49C}', 'Blij'], ['schoon', '✨', 'Schoon']]) {
+    for (const [k, naam] of [['blij', 'Blij'], ['buik', 'Buik'], ['schoon', 'Schoon'], ['leven', 'Leven']]) {
       const m = document.createElement('div'); m.className = 'gmw-meter'; m.dataset.meter = k
-      const i = document.createElement('span'); i.textContent = icoon; i.title = tt(naam)
+      const i = document.createElement('span'); i.className = 'gmw-meternaam'; i.textContent = tt(naam)
       const balk = document.createElement('div'); balk.className = 'gmw-balk'
       const v = document.createElement('div'); v.className = 'gmw-vul'
       balk.append(v); m.append(i, balk); meters.append(m)
       meterEls[k] = v
     }
 
+    // 10 dec 2026 (Marcel): geen knoppen Voeren/Borstelen/Spelen/Tas meer onder de widget: alles zit in het wolkje als je
+    // op je geomon tikt
     const delen = [veld, meters]
-    if (st.vrij) {
-      const acties = document.createElement('div'); acties.className = 'gmw-acties vier'
-      for (const [actie, naam] of [['voeren', 'Voeren'], ['borstelen', 'Borstelen'], ['spelen', 'Spelen'], ['tas', 'Tas']]) {
-        const b = knop('gmw-knop', (ACTIE_ICOON[actie] || '\u{1F392}') + ' ' + tt(naam), () => {
-          if (actie === 'voeren') return openTas(true)        // voeren = eten uit je tas (fase 4)
-          if (actie === 'tas') return openTas(false)
-          st = G.verzorg(st, actie, nu()); bewaar()
-          hop(sprong); zweef(veld, ZWEEF[actie]); werkMetersBij()
-        })
-        b.dataset.actie = actie
-        acties.append(b)
-      }
-      delen.push(acties)
-    }
 
     const onder = document.createElement('div'); onder.className = 'gmw-onder'
     const wissel = document.createElement('div'); wissel.className = 'gmw-wissel'

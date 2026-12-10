@@ -31,7 +31,7 @@ export const VELD_PLAATJES = new Set([
   // 10 dec 2026: Marcels stad (een plein met grachtenpanden), alle zeven
   'stad-zon', 'stad-bewolkt', 'stad-regen', 'stad-sneeuw', 'stad-mist', 'stad-onweer', 'stad-nacht',
   // 10 dec 2026: Marcels bos (een open plek met een pad); 's avonds verbeterd: bewolkt, regen, mist en nieuw sneeuw,
-  // onweer en nacht (een bredere open plek met meer lucht). De zon is nog het eerste plaatje.
+  // onweer en nacht, en een nieuwe zon.
   'bos-zon', 'bos-bewolkt', 'bos-mist', 'bos-regen', 'bos-sneeuw', 'bos-onweer', 'bos-nacht',
 ])
 export const VELD_VERSIE = 2

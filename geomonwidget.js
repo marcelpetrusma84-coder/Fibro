@@ -98,7 +98,7 @@ import * as SG from './geomonsignalen.js?v=4'
 import { openRadarScherm } from './geomonradarscherm.js?v=17'
 import { wildeAutomaat, WILD_BINNEN, BINNEN } from './geomonwinkels.js?v=6'
 import { mediteer } from './geomonmediteer.js?v=1'
-import { kleedAan, VELD_CSS } from './geomonveld.js?v=1'
+import { kleedAan, zetProefWeer, WEERTYPES, VELD_CSS } from './geomonveld.js?v=2'
 
 const vul = (s, w) => String(s).replace(/\{(\w+)\}/g, (m, k) => (w && k in w ? w[k] : m))
 const STEM_WOORD = { blij: 'Blij', honger: 'Honger', vies: 'Vies', verdrietig: 'Verdrietig' }   // 10 dec 2026: het statusbord
@@ -586,7 +586,7 @@ export function tekenGeomonWidget(c, { uid = '', T = globalThis.T || vul, storag
   const geestGezien = new Set()
   let wereld = null
   const teller = maakTeller()
-  let testRond = 0        // testknop 🏧: welke automaat is de volgende
+  let testRond = 0, testWeer = -1        // testknop 🏧: welke automaat is de volgende
   let wildInBuurt = 0      // meter tot een automaat die zomaar ergens staat (0 = geen in de buurt)
   let automatenHier = []   // 9 dec 2026: alle automaten waar je nu staat (de dichtstbijzijnde eerst); winkelHier = de eerste
   // De automaten binnen bereik van p: bij winkels, tankstations, ... (binnen, standaard 40 m) en een wilde (wildBinnen).
@@ -2381,6 +2381,10 @@ export function tekenGeomonWidget(c, { uid = '', T = globalThis.T || vul, storag
         td.dataset.testDubbel = '1'; rij.append(td)
         const tdk = knop('gmw-test', '\u{1F465}\u{1F9F0}', () => ontmoeting(gebied !== 'onbekend' ? gebied : 'stad', { dubbel: true, naast: K.kiesKist(gebied) }))
         tdk.dataset.testDubbelKist = '1'; rij.append(tdk)
+        // 🌦️: kies het weer in het gevecht (om de beurt; "echt" = het weer van nu), 10 dec 2026
+        const weerNaam = () => '\u{1F326}\uFE0F ' + (testWeer < 0 ? 'echt' : WEERTYPES[testWeer])
+        const tw = knop('gmw-test', weerNaam(), () => { testWeer = testWeer + 1 >= WEERTYPES.length ? -1 : testWeer + 1; zetProefWeer(WEERTYPES[testWeer] || null); tw.textContent = weerNaam() })
+        tw.dataset.testWeer = '1'; rij.append(tw)
         if (st.overleden?.length) { const t = knop('gmw-test', '\u{1F47B}', () => geest(G.geestVan(st))); t.dataset.testGeest = '1'; rij.append(t) }
         veld.append(rij)
       }

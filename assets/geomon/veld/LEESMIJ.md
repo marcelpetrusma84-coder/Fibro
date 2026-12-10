@@ -12,4 +12,5 @@ zonnige plaatje van die omgeving en tekent het weer eroverheen. Zie `geomonveld.
 - `platteland-*.webp` (10 dec 2026): Marcels platteland uit Gemini, alle zeven weertypes (zon, bewolkt, regen, sneeuw, mist,
   onweer, nacht).
 - `water-*.webp` (10 dec 2026): Marcels water uit Gemini (een strandje met een steiger aan een meer), alle zeven weertypes.
-- `stad-*.webp` (10 dec 2026): Marcels stad uit Gemini (een plein met grachtenpanden): zon, bewolkt, regen, sneeuw.
+- `stad-*.webp` (10 dec 2026): Marcels stad uit Gemini (een plein met grachtenpanden), alle zeven weertypes. De mist is een ander plein.
+- `bos-*.webp` (10 dec 2026): Marcels bos uit Gemini (een open plek met een pad): zon, bewolkt, mist, regen.

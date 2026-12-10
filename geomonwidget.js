@@ -72,7 +72,7 @@
 import * as G from './geomon.js?v=19'
 import * as V from './geomongevecht.js?v=13'
 import * as D from './geomondubbel.js?v=1'
-import * as K from './geomonkist.js?v=15'
+import * as K from './geomonkist.js?v=16'
 import { maakLevensbalk, maakSchildbalk } from './levensbalk.js?v=3'
 import { BRON } from './geomongebied.js?v=3'
 import { maakWereld } from './geomonwereld.js?v=5'

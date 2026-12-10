@@ -161,7 +161,7 @@ if (radar) {
     const d = e.data || {}
     if (d.fibro !== 'radar-signaal') return
     if (d.eigen === false && radar.src.includes('#lat=')) noot.textContent = T('Je plek ligt buiten de kaart (Geomon is er nu in Nederland, België en Luxemburg). Je ziet het centrum van Utrecht.')
-    try { geomonMod ||= await Promise.all([import('./geomon.js?v=19'), import('./geomonkist.js?v=15')]) } catch (x) { return }
+    try { geomonMod ||= await Promise.all([import('./geomon.js?v=19'), import('./geomonkist.js?v=16')]) } catch (x) { return }
     const [G, K] = geomonMod
     const waar = (Number.isFinite(d.afstand) ? d.afstand + ' m' : '') + (d.windstreek ? ' ' + T('richting') + ' ' + d.windstreek : '')
     let b, t, x

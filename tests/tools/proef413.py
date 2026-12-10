@@ -68,8 +68,8 @@ with sync_playwright() as p:
 
     # ── C ──
     pg.evaluate("async () => (await import('./geomonveld.js?v=2')).zetVeld(document.querySelector('.gmg-arena'), { gebied: 'stad', weer: 'regen', nacht: 0 })")
-    regen = pg.evaluate("() => { const w = document.querySelector('.gmg-arena .gmv-weer'); return [w.dataset.weer, getComputedStyle(w, '::before').animationName] }")
-    check(regen == ['regen', 'gmv-regen'], 'C: regen valt over het veld (%s)' % regen)
+    regen = pg.evaluate("() => { const w = document.querySelector('.gmg-arena .gmv-weer'); return [w.dataset.weer, !!document.querySelector('.gmg-arena > canvas.gmv-voor')] }")
+    check(regen == ['regen', True], 'C: regen valt over het veld (%s)' % regen)
     pg.evaluate("async () => (await import('./geomonveld.js?v=2')).zetVeld(document.querySelector('.gmg-arena'), { gebied: 'stad', weer: 'zon', nacht: 1 })")
     d = pg.evaluate("() => parseFloat(getComputedStyle(document.querySelector('.gmg-arena')).getPropertyValue('--gmv-donker'))")
     check(d > 0.5, "C: 's nachts zonder nachtplaatje: donkerder (%s)" % d)

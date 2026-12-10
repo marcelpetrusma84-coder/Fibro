@@ -18,6 +18,7 @@
 //   VELD_CSS                         de stijl (één keer in de pagina)
 
 import { haalWeer, zonHoogte, dagdeel } from './geomonsfeer.js?v=2'
+import { zetWeer, WEER_CSS } from './geomonweer.js?v=1'
 
 export const OMGEVINGEN = ['platteland', 'water', 'stad', 'bos', 'onbekend', 'kerkhof']
 export const WEERTYPES = ['zon', 'bewolkt', 'mist', 'regen', 'sneeuw', 'onweer', 'nacht']
@@ -65,6 +66,7 @@ export function zetVeld(veld, { gebied, weer = 'zon', nacht = 0, plaatjes = VELD
   let laag = veld.querySelector(':scope > .gmv-weer')
   if (!laag) { laag = document.createElement('div'); laag.className = 'gmv-weer'; laag.setAttribute('aria-hidden', 'true'); veld.prepend(laag) }
   laag.dataset.weer = k.weer
+  zetWeer(veld, { gebied: OMGEVINGEN.includes(gebied) ? gebied : 'onbekend', weer: k.weer, nacht })   // het bewegende weer (geomonweer.js)
   return k
 }
 
@@ -78,7 +80,15 @@ export async function veldWeer({ pos = null, nu = new Date(), haal = haalWeer } 
   return { weer, nacht }
 }
 
+// Voor het testen: een vast weer voor alle velden ('mist', 'nacht', 'regen', ...; null = het echte weer)
+let proef = null
+export const zetProefWeer = w => { proef = WEERTYPES.includes(w) ? w : null }
+
 export function kleedAan(veld, gebied, { pos = null, nu = () => new Date(), haal = haalWeer } = {}) {
+  if (proef) {
+    const w = proef === 'nacht' ? { weer: 'zon', nacht: 1 } : { weer: proef, nacht: 0 }
+    zetVeld(veld, { gebied, ...w }); return Promise.resolve(w)
+  }
   const lat = pos?.lat ?? 52.1, lon = pos?.lon ?? 5.3
   zetVeld(veld, { gebied, weer: laatste.weer, nacht: dagdeel(zonHoogte(nu(), lat, lon)).nacht })
   return veldWeer({ pos, nu: nu(), haal }).then(w => { if (veld.isConnected !== false) zetVeld(veld, { gebied, ...w }); return w }).catch(() => null)
@@ -87,20 +97,7 @@ export function kleedAan(veld, gebied, { pos = null, nu = () => new Date(), haal
 export const VELD_CSS = `
 .gmo-veld.gmv-veld:not([data-veld=""]){background:var(--gmv-plaatje) center 40%/cover no-repeat #203040}
 .gmv-weer{position:absolute;inset:0;z-index:0;pointer-events:none;overflow:hidden}
-.gmv-weer::before,.gmv-weer::after{content:"";position:absolute;inset:-20% 0 0;opacity:0}
 .gmv-veld .gmv-weer{background:linear-gradient(rgba(8,10,28,var(--gmv-donker,0)),rgba(8,10,28,var(--gmv-donker,0))),
   linear-gradient(transparent 55%,rgba(255,255,255,calc(var(--gmv-sneeuwlaag,0)*.55)) 62%,rgba(240,246,255,calc(var(--gmv-sneeuwlaag,0)*.75))),
   linear-gradient(rgba(226,232,240,calc(var(--gmv-mist,0)*.75)),rgba(226,232,240,calc(var(--gmv-mist,0)*.25)) 75%,rgba(226,232,240,calc(var(--gmv-mist,0)*.45)))}
-.gmv-weer[data-weer=regen]::before,.gmv-weer[data-weer=onweer]::before{opacity:.55;
-  background:repeating-linear-gradient(105deg,transparent 0 9px,rgba(200,220,255,.55) 9px 10px,transparent 10px 23px);
-  background-size:60px 80px;animation:gmv-regen .45s linear infinite}
-.gmv-weer[data-weer=onweer]::before{opacity:.7;animation-duration:.32s}
-.gmv-weer[data-weer=sneeuw]::before{opacity:.9;
-  background:radial-gradient(circle,#fff 0 1.6px,transparent 2.2px) 0 0/34px 34px,radial-gradient(circle,#fffc 0 1.2px,transparent 1.8px) 17px 11px/26px 26px;
-  animation:gmv-sneeuw 5s linear infinite}
-.gmv-weer[data-weer=onweer]::after{inset:0;background:#e0e7ff;animation:gmv-flits 7s steps(1) infinite}
-@keyframes gmv-regen{to{transform:translate(-14px,80px)}}
-@keyframes gmv-sneeuw{to{transform:translate(12px,68px)}}
-@keyframes gmv-flits{0%,93%,95.5%,100%{opacity:0}93.5%{opacity:.75}94.8%{opacity:.45}}
-@media (prefers-reduced-motion:reduce){.gmv-weer::before,.gmv-weer::after{animation:none!important}.gmv-weer[data-weer=onweer]::after{opacity:0}}
-`
+` + WEER_CSS

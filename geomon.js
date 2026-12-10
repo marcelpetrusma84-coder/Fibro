@@ -232,6 +232,7 @@ export function leesStand(tekst, nu = Date.now()) {
   st.actief = st.geomon.some(g => g.id === d.actief) ? d.actief : (d.actief === '' && overleden.length ? '' : (st.geomon[0]?.id || ''))
   st.vrij = d.vrij === true && Boolean(st.actief)
   st.radar = d.radar === true
+  if (d.samen === true) st.samen = true          // 10 dec 2026: samen lopen met vrienden (staat uit, tenzij je het aanzet)
   if (Array.isArray(d.team)) st.team = teamVan({ ...st, team: d.team.filter(x => typeof x === 'string') })   // 10 dec 2026
   if (Array.isArray(d.ruilen)) st.ruilen = d.ruilen.filter(x => typeof x === 'string' && x.length < 40).slice(-30)
   if (typeof d.munten === 'number' && Number.isFinite(d.munten)) st.munten = Math.max(0, Math.min(MAX_MUNTEN, Math.floor(d.munten)))
@@ -482,6 +483,7 @@ export function beloon(st, id, { xp = 0, munten = 0 } = {}, nu = Date.now()) {
 
 export const zetVrij = (st, vrij, nu = Date.now()) => ({ ...bijwerken(st, nu), vrij: Boolean(vrij) && Boolean(st.actief) })
 export const zetRadar = (st, aan) => ({ ...st, radar: Boolean(aan) })
+export const zetSamen = (st, aan) => { const n = { ...st }; if (aan) n.samen = true; else delete n.samen; return n }
 
 // Hoe voelt hij zich? Het laagste probleem eerst.
 export function stemming(g) {

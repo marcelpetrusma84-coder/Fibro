@@ -158,3 +158,4 @@ proef413 | 15 | Geomon: gevechtsveld met diepte, achtergrond per omgeving en wee
 proef414 | 25 | Geomon: 2 tegen 2 - twee wilde of een wilde met een kist, kiezen tegen wie (proef414)
 proef415 | 25 | Geomon Arena: 1 tegen 1 of 2 tegen 2, tegen de computer (proef415)
 proef416 | 25 | Geomon: team van 6, de opslag en wisselen door te vegen (proef416)
+proef417 | 30 | Geomon: samen lopen met een vriend - dezelfde signalen en samen vechten (proef417)

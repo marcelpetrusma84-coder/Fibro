@@ -1,4 +1,4 @@
-// geomondubbel.js (v1, 10 dec 2026, Marcel) - de regels van een gevecht 2 tegen 2 (beurt om beurt).
+// geomondubbel.js (v3, 10 dec 2026, Marcel) - de regels van een gevecht 2 tegen 2 (beurt om beurt).
 //
 // In gewone woorden:
 //   - Heb je meer dan één geomon die kan vechten, dan vecht je soms met twee tegelijk tegen twee wilde geomon, of tegen
@@ -19,6 +19,7 @@
 //             | { soort: 'wissel', vechter } (v2, 10 dec 2026: een ander uit je team erin; dat kost de beurt van die geomon)
 //       of voor de hele beurt: [{ soort: 'vang', doel }] of [{ soort: 'vlucht' }]   (doel = 0 of 1: welke tegenstander)
 //       gebeurd: zoals in 1 tegen 1, met wie ('mijn' of 'tegen'), i (wie van de twee) en doel (tegen wie)
+//   speelDubbel(gv, keuzes, rnd, { samen: true })   v3: samen met een vriend (vangen per geomon; t.vanger = wie ving)
 //   vervang(gv, i, vechter)   een uitgeputte geomon vervangen door een uit je team
 //   actief(v), tegenActief(gv), mijnActief(gv), ervaringDubbel(gv), dubbelNu(aantalFit, rnd)
 
@@ -53,11 +54,15 @@ function kiesDoel(gv, doel, liefst = null) {
   return lijst[0] ?? -1
 }
 
-export function speelDubbel(oud, keuzes = [], rnd = Math.random) {
+export function speelDubbel(oud, keuzes = [], rnd = Math.random, { samen = false } = {}) {
   if (oud.klaar) return { gv: oud, gebeurd: [] }
   const gv = kopie(oud); gv.beurt++
   const gebeurd = []
-  const heel = keuzes[0] && ['vang', 'vlucht'].includes(keuzes[0].soort) ? keuzes[0] : null
+  // v3 (samen met een vriend): ieder bestuurt zijn eigen geomon; vangen is dan de actie van die ene geomon, en vluchten
+  // door een van de twee = jullie vluchten allebei
+  const vluchter = keuzes.findIndex(k => k?.soort === 'vlucht')
+  if (samen && vluchter >= 0) { gv.klaar = 'gevlucht'; gebeurd.push({ wie: 'mijn', i: vluchter, vlucht: true }); return { gv, gebeurd } }
+  const heel = !samen && keuzes[0] && ['vang', 'vlucht'].includes(keuzes[0].soort) ? keuzes[0] : null
   if (heel?.soort === 'vlucht') { gv.klaar = 'gevlucht'; gebeurd.push({ wie: 'mijn', i: 0, vlucht: true }); return { gv, gebeurd } }
 
   // 1. de wilde geomon verdedigen soms (eerst); ben jij opgeladen (⚡), dan vaker
@@ -77,6 +82,13 @@ export function speelDubbel(oud, keuzes = [], rnd = Math.random) {
       if (k.soort === 'verdedig') {
         v.lading = Math.min(MAX_LADING, (v.lading || 0) + 1); v.verdedigt = true
         gebeurd.push({ wie: 'mijn', i, verdedig: true, lading: v.lading })
+      } else if (samen && k.soort === 'vang') {                  // v3: samen: vangen is de actie van deze geomon
+        const d = kiesDoel(gv, k.doel, 'wild'), t = gv.tegen[d]
+        if (t && !t.kist && actief(t)) {
+          const kans = vangKans({ wild: t }), gelukt = rnd() < kans
+          gebeurd.push({ wie: 'mijn', i, vang: true, doel: d, gelukt, kans })
+          if (gelukt) { t.klaar = 'gevangen'; t.verdedigt = false; t.vanger = i }
+        }
       } else if (k.soort === 'wissel' && k.vechter?.leven > 0) {   // v2: wisselen (vegen) kost de beurt van die geomon
         gv.mijn[i] = fris(k.vechter)
         gebeurd.push({ wie: 'mijn', i, wissel: true, soort: gv.mijn[i].soort })

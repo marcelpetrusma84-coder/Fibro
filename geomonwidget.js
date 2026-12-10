@@ -1,4 +1,7 @@
 // geomonwidget.js (v13, 4 dec 2026, Marcel) - de widget 🥚 Geomon op Home: je geomon woont hier.
+// v49 (10 dec 2026, Marcel): 👥 samen lopen met een vriend (geomonsamen.js): staat 👥 aan en is een vriend die ook Geomon speelt
+// bij je (± 25 m, zonder je plek te delen), dan zien jullie dezelfde signalen (die van de baas) en vechten jullie samen: ieder
+// zijn eigen geomon (dubbelGevecht met samen; de baas rekent uit, de gast stuurt zijn keuze). Wie vangt, krijgt hem.
 // v48 (10 dec 2026, Marcel): je team van 6 (geomon.js teamVan): alleen die bladeren, vechten en verzorg je. Het zevende vakje
 // 📦 is de opslag (tekenOpslagPagina, openOpslag): de rest slaapt, met ⇄ wissel je er een met je team. In een gevecht wissel
 // je ook door over je geomon te vegen (veegInGevecht; kost je beurt, ook bij 2 tegen 2).
@@ -345,6 +348,10 @@ function zetStijl() {
 .gmo-veld.twee .gmo-mon{max-width:46%}
 .gmo-veld.gmv-veld.twee:not(.gmg-arena) .gmo-mon{height:54%}
 @media (orientation:landscape) and (max-height:600px){.gmd-balk{padding:3px 7px 4px}.gmd-balk .gmg-kop{font-size:11px;margin-bottom:2px}}
+/* 10 dec 2026: samen lopen */
+.gmw-samenknop{position:absolute;right:8px;bottom:86px;z-index:3;width:40px;height:40px;border:0;border-radius:50%;background:#22153a;color:#fff;font-size:18px;cursor:pointer;opacity:.75;box-shadow:inset 0 0 0 1px #ffffff33}
+.gmw-samenknop.aan{opacity:1;background:#8b3fd1;box-shadow:0 0 0 2px #fde68a}
+.gmw-samenbij{position:absolute;left:50%;top:8px;translate:-50% 0;z-index:3;padding:3px 10px;border-radius:12px;background:#16a34ae6;color:#fff;font-size:11px;font-weight:800;white-space:nowrap}
 /* 10 dec 2026: het zevende vakje, de opslag */
 .gmw-opslagknop{position:relative;z-index:1;flex:1;align-self:stretch;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:4px;
   border:0;background:none;color:#fde68a;font:inherit;cursor:pointer;padding:8px 8px 26px}
@@ -617,6 +624,7 @@ export function tekenGeomonWidget(c, { uid = '', T = globalThis.T || vul, storag
       const r = G.stopInTas(st, 'kruiden'); st = r.st; bewaar(); klank(r.erbij ? 'speciaal' : 'nee'); trilNu(r.erbij ? [40, 40, 90] : 60)
       meld(r.erbij ? '\u{1F33F} ' + tt('Je plukte geneeskrachtige kruiden! Geef ze aan je geomon om zijn levensbalk aan te vullen.') : tt('Hier groeien kruiden, maar je tas zit vol.'))
     } else if (x.soort === 'koffer') kofferGevonden()   // een zorgkoffer bij een gebouw (9 dec 2026)
+    else if (samen?.metgezel() && samen.ikBaas(samen.metgezel())) samenOntmoeting(x)   // 👥 samen met je vriend
     else ontmoeting(x.gebied, { geenKist: true, extraLevel: x.zwak ? 3 : 0 })
   }
   // Een zorgkoffer (9 dec 2026, Marcel): Marcels rode koffer, hij gaat vanzelf open, de geneesmiddelen gaan in je tas
@@ -660,6 +668,7 @@ export function tekenGeomonWidget(c, { uid = '', T = globalThis.T || vul, storag
     veld.append(m); setTimeout(() => m.remove(), 7000)
   }
   function zorgRadar() {
+    zorgSamen()
     if (!st.radar || !doos.isConnected) { stopRadar(); return }
     if (stopGps) return
     wereld ||= maakWereld()     // de kaart in tegels: alleen wat je nodig hebt (geomonwereld.js)
@@ -700,8 +709,23 @@ export function tekenGeomonWidget(c, { uid = '', T = globalThis.T || vul, storag
       if (n > 0) { st = G.verdien(st, n * G.MUNTEN.lopen); bewaar(); werkMuntBij() }
       // de signalen: oude weg, nieuwe erbij, en ben je ergens? (niet tijdens een gevecht of automaat)
       const bezig = open && open.isConnected
+      samen?.positie(laatstePos)                         // 👥 samen lopen (10 dec 2026)
+      const maat = samen?.metgezel()
+      if (maat && !samen.ikBaas(maat) && gastSignalen) {   // de gast: de signalen van de baas
+        let raak = null
+        for (const s of gastSignalen) if (SG.afstandTot(laatstePos, s) <= SG.RAAK && (!raak || SG.afstandTot(laatstePos, s) < SG.afstandTot(laatstePos, raak))) raak = s
+        if (raak && !bezig) {
+          gastSignalen = gastSignalen.filter(s => s !== raak)
+          samen.stuur(maat, 'geomon-raak', { id: raak.id })
+          if (raak.soort !== 'geomon') signaalRaak(raak)
+        }
+        signalen = { lijst: gastSignalen.slice(), teller: signalen.teller }
+        volgPiep(); werkInfoBij(); werkRadarBij()
+        return
+      }
       const r = SG.bijwerken(signalen, laatstePos, wereld)
       if (!(bezig && r.raak)) signalen = r.staat
+      deelSignalen()
       if (gevolgd && !signalen.lijst.some(x => x.id === gevolgd) && r.raak?.id !== gevolgd) gevolgd = null
       volgPiep()
       werkInfoBij(); werkRadarBij()
@@ -1534,23 +1558,157 @@ export function tekenGeomonWidget(c, { uid = '', T = globalThis.T || vul, storag
     }
   }
 
+  // ---- 👥 Samen lopen met een vriend (10 dec 2026, Marcel; geomonsamen.js) ----
+  // Staat 👥 aan (en je radar), dan merkt Stekky het als een vriend die ook Geomon speelt bij je is (± 25 m), zonder dat
+  // je plek ergens heen gaat. Dan zien jullie dezelfde signalen (die van de "baas", het kleinste id) en vechten jullie
+  // samen: ieder met zijn eigen geomon, tegen twee wilde of een wilde met een kist.
+  let samen = null, samenLaden = null, gastSignalen = null, laatsteSig = ''
+  const SAMEN_WACHT = 40000, UITNODIGING_WACHT = 25000
+  const vriendNaam = id => { try { return JSON.parse(localStorage.getItem('vriend_cache_' + id) || 'null')?.naam || tt('je vriend') } catch (e) { return tt('je vriend') } }
+  const samenVerbinding = async () => {
+    if (globalThis.__geomonSamenVerbinding) return globalThis.__geomonSamenVerbinding        // voor de browsertests
+    const P = await import('./paren.js?v=2'); await P.startParen(uid)
+    return { stuurNaar: P.stuurNaar, opBericht: P.opBericht, onlineVrienden: P.onlineVrienden }
+  }
+  const geldigSignaal = x => x && Number.isFinite(x.lat) && Number.isFinite(x.lon) && ['geomon', 'kist', 'nest', 'kruiden', 'koffer'].includes(x.soort)
+  function zorgSamen() {
+    if (!(st.radar && st.samen && uid && doos.isConnected)) { if (samen) { samen.stop(); samen = null } gastSignalen = null; return }
+    if (samen || samenLaden) return
+    samenLaden = Promise.all([import('./geomonsamen.js?v=1'), samenVerbinding()]).then(([M, verbinding]) => {
+      samenLaden = null
+      if (!(st.radar && st.samen) || samen) return
+      samen = M.maakSamen({ ikId: uid, verbinding, opWijziging: () => { laatsteSig = ''; if (!samen?.metgezel()) gastSignalen = null; else deelSignalen(); teken() } })
+      samen.op('geomon-sig', (d, van) => {             // de gast: de signalen van de baas
+        if (!samen || van !== samen.metgezel() || samen.ikBaas(van) || !Array.isArray(d?.lijst)) return
+        gastSignalen = d.lijst.filter(geldigSignaal).slice(0, 6)
+        signalen = { lijst: gastSignalen.slice(), teller: signalen.teller }
+        werkInfoBij(); werkRadarBij()
+      })
+      samen.op('geomon-raak', (d, van) => {            // de baas: de gast is bij een signaal
+        if (!samen || !samen.ikBaas(van)) return
+        const x = signalen.lijst.find(s => s.id === d?.id)
+        if (!x) return
+        signalen = { ...signalen, lijst: signalen.lijst.filter(s => s !== x) }
+        deelSignalen(true); werkInfoBij(); werkRadarBij()
+        if (x.soort === 'geomon') samenOntmoeting(x)
+      })
+      samen.op('geomon-uitnodiging', (d, van) => gastUitnodiging(d, van))
+      if (laatstePos) samen.positie(laatstePos)
+    }).catch(() => { samenLaden = null })
+  }
+  function deelSignalen(altijd = false) {
+    const v = samen?.metgezel()
+    if (!v || !samen.ikBaas(v)) return
+    const t = JSON.stringify(signalen.lijst.map(s => [s.id, s.lat, s.lon]))
+    if (!altijd && t === laatsteSig) return
+    laatsteSig = t
+    samen.stuur(v, 'geomon-sig', { lijst: signalen.lijst.map(s => ({ id: s.id, soort: s.soort, zwak: s.zwak, gebied: s.gebied, lat: s.lat, lon: s.lon, sinds: s.sinds })) })
+  }
+  const monVoorVriend = g => ({ soort: g.soort, level: g.level || 1, leven: Math.round(g.leven), naam: g.naam || '' })
+  const tegenVoorBericht = tegen => tegen.map(t => (t.kist ? { kist: t.kist, level: t.level } : { soort: t.s.id, level: t.level }))
+  const tegenUitBericht = l => (Array.isArray(l) && l.length === 2 ? l.map(t => (t?.kist && K.KISTEN[t.kist] ? { kist: t.kist, level: Math.max(1, Math.min(50, t.level | 0)) }
+    : G.soort(t?.soort) ? { s: G.soort(t.soort), level: Math.max(1, Math.min(50, t.level | 0)) } : null)) : null)
+  const veldMetTegen = (tegen, waar) => {
+    const veld = el('div', 'gmo-veld twee'); veld.dataset.gebied = GEBIED_ICOON[waar] ? waar : 'onbekend'
+    kleedAan(veld, GEBIED_ICOON[waar] ? waar : 'onbekend', { pos: laatstePos })
+    for (const t of tegen) {
+      const m = el('img', 'gmo-mon ' + (t.kist ? 'kist' : 'wild')); m.draggable = false
+      m.src = t.kist ? K.plaatje(t.kist, false, true) : t.s.wild || G.plaatjeVan(t.s, 'voor'); m.alt = t.kist ? kistNaam(t.kist) : soortNaam(t.s)
+      veld.append(m)
+    }
+    return veld
+  }
+  // De baas: een wilde geomon samen bevechten. Hij nodigt zijn vriend uit; zegt die ja, dan begint het gevecht.
+  function samenOntmoeting(x) {
+    const v = samen?.metgezel(), ik = G.actieve(st)
+    if (!v || !ik || ik.leven < V.MIN_LEVEN_OM_TE_VECHTEN || (open && open.isConnected)) { ontmoeting(x.gebied, { geenKist: true, extraLevel: x.zwak ? 3 : 0 }); return }
+    const waar = x.gebied, wl = Math.min(50, V.wildLevel(ik.level || 1) + (x.zwak ? 3 : 0))
+    const kies = () => { const k = G.kiesOntmoeting(waar); return G.soort(G.vormOpLevel(k.id, wl)) || k }
+    const tegen = Math.random() < 0.25 ? [{ kist: K.kiesKist(waar), level: wl }, { s: kies(), level: wl }] : [{ s: kies(), level: wl }, { s: kies(), level: wl }]
+    const id = 'gs' + Date.now().toString(36) + Math.floor(Math.random() * 1e4).toString(36), naam = vriendNaam(v)
+    trilNu([90, 50, 90]); muziek(true)
+    const laag = el('div', 'gmo'); laag.dataset.geluidAfspelen = '1'; laag.dataset.samenUitnodiging = 'baas'
+    const kaartEl = el('div', 'gmo-kaart')
+    const titel = el('div', 'gmo-titel'); titel.textContent = '\u{1F465} ' + tt('Samen vechten met {naam}!', { naam })
+    const tekst = el('div', 'gmo-tekst'); tekst.textContent = tt('Wachten tot {naam} meedoet...', { naam })
+    const knoppen = el('div', 'gmo-knoppen een')
+    const alleen = knopEl('gmo-knop rustig', '⚔️ ' + tt('Alleen vechten'), 'alleen')
+    knoppen.append(alleen)
+    kaartEl.append(titel, veldMetTegen(tegen, waar), tekst, knoppen)
+    laag.append(kaartEl); document.body.append(laag); open = laag
+    const weg = []
+    const sluit = () => { weg.forEach(a => a?.()); laag.remove(); open = null; muziek(false); teken() }
+    const zelf = () => { weg.forEach(a => a?.()); clearTimeout(timer); samen?.stuur(v, 'geomon-afgezegd', { id }); laag.remove(); open = null; ontmoeting(waar, { geenKist: true, extraLevel: x.zwak ? 3 : 0 }) }
+    alleen.onclick = zelf
+    const timer = setTimeout(() => { if (laag.isConnected && laag.dataset.samenUitnodiging) zelf() }, UITNODIGING_WACHT)
+    samen.stuur(v, 'geomon-uitnodiging', { id, tegen: tegenVoorBericht(tegen), waar, mon: monVoorVriend(ik) })
+    weg.push(samen.op('geomon-nietmee', d => { if (d?.id === id) zelf() }))
+    weg.push(samen.op('geomon-doemee', (d, van) => {
+      if (d?.id !== id || van !== v || !G.soort(d.mon?.soort)) return
+      clearTimeout(timer); delete laag.dataset.samenUitnodiging; weg.forEach(a => a?.())
+      overgang(() => dubbelGevecht({ tegen, waar, kaartEl, laag, sluit,
+        samen: { rol: 'baas', vriend: v, naam, id, vriendMon: { ...d.mon, level: Math.max(1, Math.min(50, d.mon.level | 0)), leven: Math.max(1, Math.min(100, d.mon.leven | 0)) },
+          stuur: (soort, data) => samen?.stuur(v, soort, data), op: (soort, fn) => samen?.op(soort, fn) } }), true)
+    }))
+  }
+  // De gast: je vriend wil samen vechten
+  function gastUitnodiging(d, van) {
+    if (!samen || van !== samen.metgezel()) return
+    const tegen = tegenUitBericht(d?.tegen), ik = G.actieve(st)
+    if (!tegen || tegen.includes(null) || !G.soort(d.mon?.soort)) return
+    if ((open && open.isConnected) || !ik || ik.leven < V.MIN_LEVEN_OM_TE_VECHTEN) { samen.stuur(van, 'geomon-nietmee', { id: d.id }); return }
+    const naam = vriendNaam(van), waar = GEBIED_ICOON[d.waar] ? d.waar : 'onbekend'
+    trilNu([90, 50, 90]); klank('speciaal')
+    const laag = el('div', 'gmo'); laag.dataset.geluidAfspelen = '1'; laag.dataset.samenUitnodiging = 'gast'
+    const kaartEl = el('div', 'gmo-kaart')
+    const titel = el('div', 'gmo-titel'); titel.textContent = '\u{1F465} ' + tt('{naam} wil samen vechten!', { naam })
+    const tekst = el('div', 'gmo-tekst'); tekst.textContent = tt('Jij vecht met {mon}, {naam} met zijn eigen geomon.', { mon: ik.naam || soortNaam(G.soort(ik.soort)), naam })
+    const knoppen = el('div', 'gmo-knoppen')
+    const ja = knopEl('gmo-knop', '⚔️ ' + tt('Doe mee'), 'doemee'), nee = knopEl('gmo-knop rustig', tt('Nee'), 'nee')
+    knoppen.append(ja, nee)
+    kaartEl.append(titel, veldMetTegen(tegen, waar), tekst, knoppen)
+    laag.append(kaartEl); document.body.append(laag); open = laag
+    const weg = []
+    const sluit = () => { weg.forEach(a => a?.()); laag.remove(); open = null; muziek(false); teken() }
+    nee.onclick = () => { samen?.stuur(van, 'geomon-nietmee', { id: d.id }); sluit() }
+    weg.push(samen.op('geomon-afgezegd', x => { if (x?.id === d.id && laag.dataset.samenUitnodiging) { tekst.textContent = tt('{naam} vecht toch alleen.', { naam }); setTimeout(sluit, 1200) } }))
+    ja.onclick = () => {
+      ja.disabled = nee.disabled = true; muziek(true)
+      tekst.textContent = tt('Wachten op {naam}...', { naam })
+      samen?.stuur(van, 'geomon-doemee', { id: d.id, mon: monVoorVriend(G.actieve(st)) })
+    }
+    weg.push(samen.op('geomon-start', (x, v2) => {
+      if (x?.id !== d.id || v2 !== van || !x.gv?.mijn || !x.gv?.tegen) return
+      delete laag.dataset.samenUitnodiging; weg.forEach(a => a?.())
+      overgang(() => dubbelGevecht({ tegen, waar, kaartEl, laag, sluit,
+        samen: { rol: 'gast', vriend: van, naam, id: d.id, gv: x.gv, vriendMon: d.mon, stuur: (soort, data) => samen?.stuur(van, soort, data), op: (soort, fn) => samen?.op(soort, fn) } }), true)
+    }))
+  }
+
   // ---- 2 tegen 2 (10 dec 2026, Marcel; geomondubbel.js) ----
   // Jouw twee geomon vooraan (groot, van achteren), de twee tegenstanders achteraan (een wilde en nog een wilde, of een
   // kist). Elke beurt kies je voor elk van je twee wat hij doet; tik op een tegenstander om te kiezen tegen wie.
   // Vangen en vluchten kosten de hele beurt. Is een van jouw twee uitgeput, dan stuur je een ander uit je team erin.
-  function dubbelGevecht({ tegen, waar, kaartEl, laag, sluit }) {
+  // samen (10 dec 2026): samen met een vriend. samen = { rol: 'baas'|'gast', vriend, naam, vriendMon, gv (gast), id }
+  // Plek 0 = de baas, plek 1 = de gast. Ieder kiest alleen voor zijn eigen geomon; de baas rekent uit (speelDubbel met
+  // samen: true) en stuurt elke ronde wat er gebeurde ('geomon-ronde'); de gast stuurt zijn keuze ('geomon-keuze').
+  function dubbelGevecht({ tegen, waar, kaartEl, laag, sluit, samen: sm = null }) {
     const zwakVan = g => ['honger', 'vies', 'verdrietig'].includes(G.stemming(g))
     const fit = g => g.leven >= V.MIN_LEVEN_OM_TE_VECHTEN
     const eerste = G.actieve(st)
     const team = [eerste, ...G.teamGeomon(st).filter(g => g.id !== eerste.id && fit(g))].filter(Boolean)   // alleen je team van 6
-    let ids = team.slice(0, 2).map(g => g.id)               // wie van jou vechten er nu (plek 0 en 1)
+    const mijnPlek = sm ? (sm.rol === 'baas' ? 0 : 1) : null
+    let ids = sm ? (mijnPlek === 0 ? [eerste.id, 'vriend'] : ['vriend', eerste.id]) : team.slice(0, 2).map(g => g.id)   // wie vechten er nu (plek 0 en 1)
     const deel = new Map(), uitgeput = new Set()
-    const gMet = id => st.geomon.find(g => g.id === id)
-    let gv = D.nieuwDubbel(ids.map(id => { const g = gMet(id); return { soort: g.soort, level: g.level, leven: g.leven, zwak: zwakVan(g) } }),
+    const vriendG = sm ? { id: 'vriend', buik: 100, blij: 100, schoon: 100, leven: 100, ...sm.vriendMon } : null
+    const gMet = id => (id === 'vriend' ? vriendG : st.geomon.find(g => g.id === id))
+    let gv = sm?.gv || D.nieuwDubbel(ids.map(id => { const g = gMet(id); return { soort: g.soort, level: g.level, leven: g.leven, zwak: zwakVan(g) } }),
       tegen.map(t => (t.kist ? K.kistVechter(t.kist, t.level) : { soort: t.s.id, level: t.level })))
     const naamT = i => (tegen[i].kist ? kistNaam(tegen[i].kist) : soortNaam(tegen[i].s))
-    const naamM = i => { const g = gMet(ids[i]); return g ? g.naam || soortNaam(G.soort(g.soort)) : '' }
-    laag.dataset.modus = 'gevecht'; laag.dataset.dubbel = '1'
+    const naamM = i => { const g = gMet(ids[i]); return g ? (g.naam || soortNaam(G.soort(g.soort))) + (ids[i] === 'vriend' ? ' (' + sm.naam + ')' : '') : '' }
+    laag.dataset.modus = 'gevecht'; laag.dataset.dubbel = '1'; if (sm) laag.dataset.samen = sm.rol
+    const weg = []                                         // samen: luisteraars die weg moeten als het gevecht klaar is
+    if (sm && mijnPlek === 0) sm.stuur('geomon-start', { id: sm.id, gv })
     const doos2 = el('div', 'gmg gmd')
     // de balken: de tegenstanders boven het veld, jouw twee eronder
     const balkVan = (wie, i) => {
@@ -1639,6 +1797,14 @@ export function tekenGeomonWidget(c, { uid = '', T = globalThis.T || vul, storag
     }
     // de knoppen voor de geomon die nu kiest
     function vraag() {
+      if (sm) {                                            // samen: alleen jouw eigen geomon
+        aan = mijnPlek
+        if (!D.actief(gv.mijn[aan]) || keuzes[aan]) {
+          zetBalken(); zetDoel(); aanv.replaceChildren(); onder.replaceChildren()
+          tekst.textContent = D.actief(gv.mijn[aan]) ? tt('Wachten op {naam}...', { naam: sm.naam }) : tt('{naam} is uitgeput. {vriend} vecht verder.', { naam: naamM(aan), vriend: sm.naam })
+          return
+        }
+      }
       zetBalken(); zetDoel()
       const v = gv.mijn[aan], t = gv.tegen[doel]
       const opKist = Boolean(t?.kist)
@@ -1663,16 +1829,18 @@ export function tekenGeomonWidget(c, { uid = '', T = globalThis.T || vul, storag
       const wildDoel = D.tegenActief(gv).find(i => i === doel && !gv.tegen[i].kist) ?? D.tegenActief(gv).find(i => !gv.tegen[i].kist)
       vangB.textContent = '\u{1F3AF} ' + (wildDoel === undefined ? tt('Vangen') : tt('Vangen ({n}%)', { n: Math.round(V.vangKans({ wild: gv.tegen[wildDoel] }) * 100) }))
       vangB.disabled = wildDoel === undefined
-      vangB.onclick = () => beurt([{ soort: 'vang', doel: wildDoel }])
-      const vluchtB = knopEl('gmg-knop rustig', '\u{1F3C3} ' + tt('Vluchten'), 'vlucht'); vluchtB.onclick = () => beurt([{ soort: 'vlucht' }])
+      vangB.onclick = () => (sm ? kies({ soort: 'vang', doel: wildDoel }) : beurt([{ soort: 'vang', doel: wildDoel }]))
+      const vluchtB = knopEl('gmg-knop rustig', '\u{1F3C3} ' + tt('Vluchten'), 'vlucht'); vluchtB.onclick = () => (sm ? kies({ soort: 'vlucht' }) : beurt([{ soort: 'vlucht' }]))
       const terugB = knopEl('gmg-knop rustig', '↩ ' + tt('Terug'), 'terug')
       terugB.disabled = !keuzes.some(Boolean)
       terugB.onclick = () => { const vorige = D.mijnActief(gv).filter(i => i < aan).pop(); if (vorige === undefined) return; keuzes[vorige] = null; aan = vorige; vraag() }
+      if (sm) terugB.hidden = true
       onder.replaceChildren(vangB, terugB, vluchtB)
       aanv.hidden = onder.hidden = false; lijst.hidden = true
     }
     function kies(k) {
       klank('tik')
+      if (sm) { samenKies(k); return }
       keuzes[aan] = k
       const volgende = D.mijnActief(gv).find(i => i > aan)
       if (volgende !== undefined) { aan = volgende; vraag(); return }
@@ -1685,7 +1853,8 @@ export function tekenGeomonWidget(c, { uid = '', T = globalThis.T || vul, storag
       bezig = true; zetKnoppen(false); zetBalken()
       wissels = {}
       k.forEach((x, i) => { if (x?.soort === 'wissel') { deel.set(ids[i], gv.mijn[i]); wissels[i] = x.g } })
-      const r = D.speelDubbel(gv, k)
+      const r = D.speelDubbel(gv, k, Math.random, { samen: Boolean(sm) })
+      if (sm) { sm.stuur('geomon-ronde', { id: sm.id, ronde: gv.beurt, gebeurd: r.gebeurd, gv: r.gv }); await speelAf(r); return }
       for (const g of r.gebeurd) await toon(g, r.gv)
       gv = r.gv
       getoond.tegen = gv.tegen.map(v => v.leven); getoond.mijn = gv.mijn.map(v => v.leven)
@@ -1702,7 +1871,48 @@ export function tekenGeomonWidget(c, { uid = '', T = globalThis.T || vul, storag
       aan = D.mijnActief(gv)[0] ?? 0
       vraag()
     }
-    const kandidaten = () => G.teamGeomon(st).filter(g => !ids.includes(g.id) && !uitgeput.has(g.id) && fit(g))
+    const kandidaten = () => (sm ? [] : G.teamGeomon(st).filter(g => !ids.includes(g.id) && !uitgeput.has(g.id) && fit(g)))
+    // samen: wat er in een ronde gebeurde laten zien (bij de baas en bij de gast hetzelfde)
+    async function speelAf(r) {
+      bezig = true; zetKnoppen(false); zetBalken()
+      for (const g of r.gebeurd) await toon(g, r.gv)
+      gv = r.gv
+      getoond.tegen = gv.tegen.map(v => v.leven); getoond.mijn = gv.mijn.map(v => v.leven)
+      mImg.forEach(m => m.im.classList.remove('verdedigt')); tImg.forEach(t => t.im.classList.remove('verdedigt'))
+      bezig = false; keuzes = []
+      if (gv.klaar) { await einde(); return }
+      vraag(); samenVerder()
+    }
+    // samen: jouw keuze. De gast stuurt hem naar de baas; de baas wacht tot ze er allebei zijn (of 40 s, dan kiest de
+    // computer voor zijn vriend: de verbinding kan weg zijn)
+    let wachtTimer = null
+    function samenKies(k) {
+      keuzes[mijnPlek] = k
+      if (mijnPlek === 1) sm.stuur('geomon-keuze', { id: sm.id, ronde: gv.beurt, k })
+      vraag(); samenVerder()
+    }
+    function samenVerder() {
+      if (mijnPlek !== 0 || bezig || gv.klaar) return
+      const nodig = [0, 1].filter(i => D.actief(gv.mijn[i]))
+      clearTimeout(wachtTimer)
+      if (nodig.every(i => keuzes[i])) { beurt([0, 1].map(i => keuzes[i] || null)); return }
+      if (keuzes[0] || !D.actief(gv.mijn[0])) wachtTimer = setTimeout(() => {
+        if (bezig || gv.klaar || keuzes[1] || !laag.isConnected) return
+        const ck = D.computerKeuzesDubbel({ ...gv, mijn: gv.tegen, tegen: gv.mijn }, 'tegen')[1]   // de computer kiest voor de stille vriend
+        keuzes[1] = ck?.soort === 'aanval' ? { soort: 'aanval', id: ck.id, doel: D.tegenActief(gv)[0] ?? 0 } : { soort: 'verdedig' }
+        samenVerder()
+      }, SAMEN_WACHT)
+    }
+    if (sm) {
+      weg.push(sm.op('geomon-keuze', (d, van) => {
+        if (mijnPlek !== 0 || van !== sm.vriend || d?.id !== sm.id || d.ronde !== gv.beurt) return
+        keuzes[1] = d.k; samenVerder()
+      }))
+      weg.push(sm.op('geomon-ronde', (d, van) => {
+        if (mijnPlek !== 1 || van !== sm.vriend || d?.id !== sm.id || !d.gv) return
+        speelAf({ gebeurd: d.gebeurd || [], gv: d.gv })
+      }))
+    }
     function kiesInval(i, kand) {
       return new Promise(klaar => {
         tekst.textContent = tt('{naam} is uitgeput! Wie stuur je erin?', { naam: naamM(i) })
@@ -1809,7 +2019,8 @@ export function tekenGeomonWidget(c, { uid = '', T = globalThis.T || vul, storag
     async function einde() {
       muziek(false)
       aanv.hidden = onder.hidden = true; lijst.hidden = true
-      gv.mijn.forEach((v, i) => deel.set(ids[i], v))
+      clearTimeout(wachtTimer); weg.forEach(a => { try { a?.() } catch (e) {} })
+      gv.mijn.forEach((v, i) => { if (ids[i] !== 'vriend') deel.set(ids[i], v) })
       const klaar = gv.klaar
       const xp = D.ervaringDubbel(gv)
       const omhoog = [], evoluties = []
@@ -1825,6 +2036,7 @@ export function tekenGeomonWidget(c, { uid = '', T = globalThis.T || vul, storag
       gv.tegen.forEach((t, i) => {
         if (t.kist) return
         const s = tegen[i].s
+        if (t.klaar === 'gevangen' && sm && t.vanger !== mijnPlek) { regels.push(tt('{vriend} ving {naam}!', { vriend: sm.naam, naam: naamT(i) })); return }
         if (t.klaar === 'gevangen') { st = G.tel(G.vang(st, s.id, nu(), Math.random, { level: t.level, leven: V.levenProcent(t) }), 'gevangen'); munten += G.MUNTEN.vangen; bewaarScore('gevangen', true); regels.push(tt('Gevangen! {naam} woont nu in je verblijf.', { naam: naamT(i) })) }
         if (t.klaar === 'verslagen') {
           st = G.tel(st, 'verslagen'); munten += G.MUNTEN.winnen(t.level); bewaarScore('verslagen', true)
@@ -1855,7 +2067,7 @@ export function tekenGeomonWidget(c, { uid = '', T = globalThis.T || vul, storag
     ;[0, 1].forEach(zetMijnPlaatje)
     aan = D.mijnActief(gv)[0] ?? 0
     // 10 dec 2026: veeg over je geomon om hem te wisselen met een ander uit je team (dat kost zijn beurt)
-    veegInGevecht(arena, d => {
+    if (!sm) veegInGevecht(arena, d => {
       if (bezig || gv.klaar) return
       const k = kandidaten()
       if (!k.length) { tekst.textContent = tt('Er is niemand meer in je team om mee te wisselen.'); return }
@@ -2079,6 +2291,16 @@ export function tekenGeomonWidget(c, { uid = '', T = globalThis.T || vul, storag
       veld.classList.add('met-radar')      // 9 dec 2026: de rode melding laat de kaartknop vrij
       const rk = knop('gmw-radarkaart', '\u{1F5FA}\uFE0F', openRadar); rk.dataset.knop = 'radarscherm'
       rk.title = tt('Radar openen'); rk.setAttribute('aria-label', tt('Radar openen')); veld.append(rk)
+      // 👥 samen lopen (10 dec 2026): aan/uit, en wie er bij je is
+      const sk = knop('gmw-samenknop' + (st.samen ? ' aan' : ''), '\u{1F465}', () => {
+        st = G.zetSamen(st, !st.samen); bewaar(); zorgSamen(); teken()
+        meld(st.samen ? '\u{1F465} ' + tt('Samen lopen staat aan. Is een vriend die ook Geomon speelt bij je (± 25 m), dan lopen en vechten jullie samen. Je plek zelf ziet niemand.')
+          : tt('Samen lopen staat uit.'))
+      })
+      sk.dataset.knop = 'samen'; sk.setAttribute('aria-pressed', String(Boolean(st.samen)))
+      sk.title = tt('Samen lopen met vrienden'); sk.setAttribute('aria-label', tt('Samen lopen met vrienden')); veld.append(sk)
+      const maat = samen?.metgezel()
+      if (maat) { const bij = el('div', 'gmw-samenbij'); bij.textContent = '\u{1F465} ' + tt('{naam} is bij je', { naam: vriendNaam(maat) }); bij.dataset.vriend = maat; veld.append(bij) }
       if (testmodus) {
         const rij = document.createElement('div'); rij.className = 'gmw-testrij'
         rij.append(knop('gmw-test', '\u{1F6B6} +100 m', () => {

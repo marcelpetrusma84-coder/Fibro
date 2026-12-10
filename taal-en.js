@@ -3525,4 +3525,18 @@ window.FIBRO_EN = {
   "{naam} komt in je team.": "{naam} joins your team.",
   "Wissel: of veeg over je geomon": "Switch: or swipe across your geomon",
   "Er is niemand meer in je team om mee te wisselen.": "There's nobody left in your team to switch with.",
+  // 10 dec 2026: Geomon samen lopen
+  "Samen vechten met {naam}!": "Fighting together with {naam}!",
+  "Wachten tot {naam} meedoet...": "Waiting for {naam} to join...",
+  "Alleen vechten": "Fight alone",
+  "{naam} wil samen vechten!": "{naam} wants to fight together!",
+  "Jij vecht met {mon}, {naam} met zijn eigen geomon.": "You fight with {mon}, {naam} with their own geomon.",
+  "Doe mee": "Join",
+  "{naam} vecht toch alleen.": "{naam} is fighting alone after all.",
+  "{naam} is uitgeput. {vriend} vecht verder.": "{naam} is exhausted. {vriend} fights on.",
+  "{vriend} ving {naam}!": "{vriend} caught {naam}!",
+  "Samen lopen staat aan. Is een vriend die ook Geomon speelt bij je (± 25 m), dan lopen en vechten jullie samen. Je plek zelf ziet niemand.": "Walking together is on. When a friend who also plays Geomon is with you (± 25 m), you walk and fight together. Nobody sees your actual location.",
+  "Samen lopen staat uit.": "Walking together is off.",
+  "Samen lopen met vrienden": "Walk together with friends",
+  "{naam} is bij je": "{naam} is with you",
 }

@@ -113,3 +113,14 @@ console.log('geomondubbel: goed')
   assert.equal(r.gebeurd.filter(g => g.wie === 'mijn' && g.aanval).length, 1, 'de nieuwe valt deze beurt niet aan')
   console.log('geomondubbel wissel: goed')
 }
+
+// ---- samen met een vriend: ieder zijn eigen geomon ----
+{
+  const gv = D.nieuwDubbel([{ soort: 'haan', level: 5 }, { soort: 'kikker', level: 5 }], [{ soort: 'beer', level: 5 }, { soort: 'haan', level: 5 }])
+  let r = D.speelDubbel(gv, [{ soort: 'aanval', id: gv.mijn[0].aanvallen[0], doel: 0 }, { soort: 'vang', doel: 1 }], () => 0.01, { samen: true })
+  assert.ok(r.gebeurd.some(g => g.vang && g.i === 1 && g.gelukt)); assert.equal(r.gv.tegen[1].vanger, 1, 'je vriend ving hem')
+  assert.ok(r.gebeurd.some(g => g.wie === 'mijn' && g.i === 0 && g.aanval), 'en jij viel gewoon aan')
+  r = D.speelDubbel(gv, [{ soort: 'aanval', id: gv.mijn[0].aanvallen[0], doel: 0 }, { soort: 'vlucht' }], () => 0.5, { samen: true })
+  assert.equal(r.gv.klaar, 'gevlucht', 'een van jullie vlucht: allebei weg')
+  console.log('geomondubbel samen: goed')
+}

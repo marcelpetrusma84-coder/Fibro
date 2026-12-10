@@ -31,3 +31,5 @@ https://www.openstreetmap.org/copyright. De kaarttegels vallen daarom ook onder 
   Zie `geomonarena-ui.js` (en het deuntje `geomon` in `titelmuziek.js`: ook bij een wilde geomon).
 - `arena-gevecht.mp3` (9 dec 2026): de gevechtsmuziek in de Geomon Arena (51 s, naadloze lus). Helemaal met code gemaakt
   door `tests/gen/geomon_arenamuziek.py` (geen samples: vrij te gebruiken, ook commercieel). Zie `geomonarena-ui.js` (en het deuntje `geomon` in `titelmuziek.js`: ook bij een wilde geomon).
+- `geluid/*.mp3` (10 dec 2026): de dierengeluidjes (haan, kikker, beer, schildpad, yogi), met code gemaakt door
+  `tests/gen/geomon_dierengeluiden.py` (vrij te gebruiken). Zie `geomongeluid.js`.

@@ -3539,4 +3539,7 @@ window.FIBRO_EN = {
   "Samen lopen staat uit.": "Walking together is off.",
   "Samen lopen met vrienden": "Walk together with friends",
   "{naam} is bij je": "{naam} is with you",
+  // 10 dec 2026: Geomon verzorg-wolkje
+  "Liefde": "Love",
+  "Opruimen": "Clean up",
 }

@@ -122,6 +122,7 @@ const MAX_UREN = 24 * 14   // langer weg dan twee weken telt niet extra
 
 // Wat een verzorging doet (gratis). Voeren gaat met eten uit je tas (ITEMS).
 export const ACTIES = {
+  liefde: { blij: 15 },          // 10 dec 2026: ❤️ Liefde (aaien) uit het menu als je op je geomon tikt
   borstelen: { schoon: 35, blij: 5 },
   spelen: { blij: 25, buik: -5, schoon: -5 },
 }

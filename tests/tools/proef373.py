@@ -83,6 +83,7 @@ with sync_playwright() as p:
     q1.click('.gar [data-knop=opnieuw]')
     check(all(wacht(q, "() => !!document.querySelector('.gar [data-knop=vecht]')", 6000) for q in (q1, q2)), 'C: ↻ Opnieuw: weer het keuzescherm')
     q1.click('.gar [data-knop=vecht]')
+    wacht(q1, "() => !!document.querySelector('.gar [data-knop=een]')", 5000); q1.click('.gar [data-knop=een]')   # 10 dec 2026: 1 tegen 1
     wacht(q1, "() => !!document.querySelector('.gar-mon')", 5000); wacht(q2, "() => !!document.querySelector('.gar-mon')", 5000)
     q1.click('.gar-mon[data-mon=kA]')
     q2.click('.gar-mon')
@@ -109,6 +110,7 @@ with sync_playwright() as p:
         ;(await import('./geomonarena-ui.js')).start({ spelKanaal: kanaal, benIkSpeler1: true, vriendNaam: '' }) }""")
     check(wacht(q, "() => document.querySelector('.gar [data-knop=ruil]')?.disabled === true", 6000), 'D: tegen de computer kan Ruilen niet')
     q.click('.gar [data-knop=vecht]')
+    wacht(q, "() => !!document.querySelector('.gar [data-knop=een]')", 4000); q.click('.gar [data-knop=een]')   # 10 dec 2026: 1 tegen 1
     wacht(q, "() => !!document.querySelector('.gar-mon')", 4000)
     q.click('.gar-mon[data-mon=kA]')
     check(wacht(q, "() => document.querySelectorAll('.gar .gmg-knop[data-aanval]').length === 3", 6000), 'D: de computer kiest een geomon en het gevecht begint')

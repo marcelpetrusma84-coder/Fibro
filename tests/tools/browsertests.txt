@@ -154,3 +154,8 @@ proef409 | 15 | Geomon: avontuurlijke muziek op de radar: aan/uit bewaard, verde
 proef410 | 20 | Geomon: meer automaten bij elkaar kiezen, kopen vanaf de radar, de zorgkoffer bij gebouwen in de stad, rode melding niet over de kaartknop (proef410)
 proef411 | 15 | Geomon Arena: Marcels arena als achtergrond en gevechtsmuziek tijdens het vechten (proef411)
 proef412 | 20 | Geomon: evolueren - Marcels schildpad wordt op level 16 een Schildvuist (en op 32 een Schildridder) (proef412)
+proef413 | 15 | Geomon: gevechtsveld met diepte, achtergrond per omgeving en weer, rechtop en liggend (proef413)
+proef414 | 25 | Geomon: 2 tegen 2 - twee wilde of een wilde met een kist, kiezen tegen wie (proef414)
+proef415 | 25 | Geomon Arena: 1 tegen 1 of 2 tegen 2, tegen de computer (proef415)
+proef416 | 25 | Geomon: team van 6, de opslag en wisselen door te vegen (proef416)
+proef417 | 30 | Geomon: samen lopen met een vriend - dezelfde signalen en samen vechten (proef417)

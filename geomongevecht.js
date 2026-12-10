@@ -1,4 +1,4 @@
-// geomongevecht.js (v11, 6 dec 2026, Marcel) - de regels van een gevecht tussen twee geomon (beurt om beurt).
+// geomongevecht.js (v13, 10 dec 2026, Marcel) - de regels van een gevecht tussen twee geomon (beurt om beurt).
 //
 // In gewone woorden:
 //   - Genezen kan maar 2 keer per gevecht.
@@ -183,7 +183,8 @@ export function schade(aanvaller, verdediger, kracht, rnd = Math.random, type = 
 }
 
 // Eén aanval uitvoeren. Geeft wat er gebeurde (voor het scherm) en verandert de vechters.
-function doeAanval(wie, gv, id, rnd, doel = null) {
+// v13 (10 dec 2026): ook voor 2 tegen 2 (geomondubbel.js): doeAanval(wie, { mijn, wild }, id, rnd).
+export function doeAanval(wie, gv, id, rnd, doel = null) {
   const ik = gv[wie], ander = doel === 'kist' ? gv.kist : gv[wie === 'mijn' ? 'wild' : 'mijn']
   const a = AANVALLEN[id]
   const g = { wie, aanval: id, raak: true }

@@ -1,11 +1,13 @@
-// geomonarena.js (v2, 1 dec 2026, Marcel) - de COMPUTERSPELER van Geomon Arena (tegen de computer, spel.html).
+// geomonarena.js (v3, 10 dec 2026, Marcel) - de COMPUTERSPELER van Geomon Arena (tegen de computer, spel.html).
 //
 // In gewone woorden: tegen de computer is de computer speler 2. Hij hoort de stand van het spel ('stand', zoals een
 // vriend) en stuurt terug wat hij kiest ('actie'): een geomon (een willekeurige soort, op jouw level: makkelijk 2 lager,
 // moeilijk 2 hoger) en elke ronde een aanval (computerKeuze uit geomongevecht.js). Ruilen doet de computer niet.
+// v3 (10 dec 2026): ook 2 tegen 2: de computer kiest twee geomon en per ronde voor allebei een aanval (computerKeuzesDubbel).
 //   export function bot({ stuur, niveau, isDicht }) -> { ontvang(event, payload), stop() }
-import * as V from './geomongevecht.js?v=12'
-import { GEWONE } from './geomon.js?v=19'
+import * as V from './geomongevecht.js?v=13'
+import * as D from './geomondubbel.js?v=4'
+import { GEWONE } from './geomon.js?v=21'
 
 export const NIVEAU_LEVEL = { makkelijk: -2, normaal: 0, moeilijk: 2 }
 
@@ -24,8 +26,12 @@ export function bot({ stuur, niveau, isDicht }) {
       clearTimeout(timer)
       timer = setTimeout(() => {
         if (isDicht()) return
-        if (s.fase === 'kiezen' && s.modus === 'vecht' && s.mon && s.mon[1] && !s.mon[2]) {
+        if (s.fase === 'kiezen' && s.modus === 'vecht' && s.grootte === 2 && s.mons && s.mons[1] && !s.mons[2]) {
+          stuur('actie', { soort: 'kies', mons: s.mons[1].map((m, i) => ({ ...kiesComputerMon(m.level, niveau), id: 'computer' + (i + 1) })), spelId })
+        } else if (s.fase === 'kiezen' && s.modus === 'vecht' && s.grootte !== 2 && s.mon && s.mon[1] && !s.mon[2]) {
           stuur('actie', { soort: 'kies', mon: kiesComputerMon(s.mon[1].level, niveau), spelId })
+        } else if (s.fase === 'vechten' && s.dubbel && s.gv && !(s.gekozen && s.gekozen[2])) {
+          stuur('actie', { soort: 'aanval2', keuzes: D.computerKeuzesDubbel(s.gv, 'tegen'), ronde: s.ronde, spelId })
         } else if (s.fase === 'vechten' && s.gv && !(s.gekozen && s.gekozen[2])) {
           stuur('actie', { soort: 'aanval', id: V.computerKeuze(s.gv, 'wild'), ronde: s.ronde, spelId })
         }

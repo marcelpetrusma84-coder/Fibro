@@ -5,7 +5,7 @@
 <meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'unsafe-inline'; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob: https://qmgatbphiplrfxrljtbe.supabase.co; media-src 'self' data: blob:; font-src 'self' data:; connect-src 'self' https://lichess.org/api/cloud-eval https://qmgatbphiplrfxrljtbe.supabase.co wss://qmgatbphiplrfxrljtbe.supabase.co data: blob:; worker-src 'self' blob:; child-src 'self' blob:; frame-src 'self'; object-src 'none'; base-uri 'self'; form-action 'self'; manifest-src 'self'">
 <script src="huisregel.js?v=2"></script>
 <script src="foutmelder.js?v=4"></script>
-<script src="taal.js?v=206"></script>
+<script src="taal.js?v=210"></script>
 <script src="appslot.js?v=3"></script>
 <script src="controller.js?v=2"></script>
 <!-- v275: een spreekwolkje bovenin het spel als je een berichtje krijgt -->
@@ -72,16 +72,16 @@ body { background:#08040f; color:var(--text); font-family:'DM Sans',system-ui,sa
 <script type="module">
   import { maakSpelMenu, isGepauzeerd } from './spelmenu.js?v=2' // 11 nov 2026: als eerste, voor de pauze- en geluidskranen
   import * as Bordgeluid from './bordgeluid.js?v=203'
-  import { SOLO_SPELLEN, NIVEAUS, maakSoloKanaal } from './solo.js?v=380'
+  import { SOLO_SPELLEN, NIVEAUS, maakSoloKanaal } from './solo.js?v=385'
   import { supabase } from './supabase.js?v=95'
-  import { startSpelUitnodigingLuisteraar } from './speluitnodiging.js?v=264'
+  import { startSpelUitnodigingLuisteraar } from './speluitnodiging.js?v=269'
   import { maakSchaakTaal, schaakT } from './schaak-taal.js?v=15'
   import { nieuweSpelSessie } from './spelsessie.js?v=1'
   import { markeerKlaar } from './startkaart.js?v=1'
-  import { kanMetVriend, kanMetGroep, groepAdres } from './samenspelen.js?v=59' // 26 nov 2026: vanaf Home ook met een vriend of een groep
-  import { toonTitelscherm, stopTitelMuziek, spelStart, menuMuziek } from './titelscherm.js?v=80' // v251: titelscherm met muziek
-  import { deelUitnodiging, bereidVoor, kanSpelMeesturen } from './uitnodigen.js?v=60' // 26 nov 2026: 📤 Delen (Marcel)
-  import { scoreSoort, scorebordInstelling } from './scorespellen.js?v=60' // 26 nov 2026: een scorebord bij elk spel (Marcel)
+  import { kanMetVriend, kanMetGroep, groepAdres } from './samenspelen.js?v=64' // 26 nov 2026: vanaf Home ook met een vriend of een groep
+  import { toonTitelscherm, stopTitelMuziek, spelStart, menuMuziek } from './titelscherm.js?v=85' // v251: titelscherm met muziek
+  import { deelUitnodiging, bereidVoor, kanSpelMeesturen } from './uitnodigen.js?v=65' // 26 nov 2026: 📤 Delen (Marcel)
+  import { scoreSoort, scorebordInstelling } from './scorespellen.js?v=65' // 26 nov 2026: een scorebord bij elk spel (Marcel)
   import { maakSpelScoreService } from './spelscores.js?v=1'
   import { maakCasino, CASINO_SPELLEN } from './casino.js?v=7'
   import { benIkVolwassen } from './leeftijd.js?v=1' // 28 nov 2026: het casino is alleen voor 18+ // 27 nov 2026: tokens inzetten tegen de computer (Marcel)
@@ -440,7 +440,7 @@ body { background:#08040f; color:var(--text); font-family:'DM Sans',system-ui,sa
   // alleen zonder account (onder 'lokaal'): je echte geomon na het aanmelden staan apart, per account (geomon.js).
   async function zorgDemoGeomon() {
     if (accountId() !== 'lokaal') return
-    const G = await import('./geomon.js?v=19')
+    const G = await import('./geomon.js?v=21')
     const st = G.laad(localStorage, '')
     if (st.geomon.length) return
     st.geomon = ['kikker', 'haan', 'beer'].map((soort, i) => ({ ...G.nieuweGeomon(soort, Date.now(), 'demo-' + soort), level: 5 + i * 2 }))

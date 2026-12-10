@@ -7,7 +7,7 @@
 // je scherm uit, dan staat het klokje stil.
 //
 // Gebruik:
-//   import { demoSpellen, startDemo } from './speldemo.js?v=10'
+//   import { demoSpellen, startDemo } from './speldemo.js?v=7'
 //   const lijst = demoSpellen(SOLO_SPELLEN)         // [{ id, naam, soort, icoon, emoji }]
 //   startDemo('dammen', { T, opEinde: ({ id, naam }) => ... })
 //

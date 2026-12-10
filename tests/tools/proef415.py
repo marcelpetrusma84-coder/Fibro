@@ -15,8 +15,8 @@ def mon(id, soort, level): return {'id': id, 'soort': soort, 'level': level, 'xp
 EEN = {'versie': 1, 'geomon': [mon('kA', 'kikker', 5)], 'actief': 'kA', 'munten': 10, 'tas': {}}
 DRIE = {'versie': 1, 'geomon': [mon('kA', 'beer', 12), mon('kB', 'haan', 12), mon('kC', 'kikker', 4)], 'actief': 'kA', 'munten': 10, 'tas': {}}
 START = """async () => { await import('./taal.js').catch(() => {})
-    const { maakSoloKanaal } = await import('./solo.js'); const { bot } = await import('./geomonarena.js?v=49')
-    ;(await import('./geomonarena-ui.js?v=49')).start({ spelKanaal: maakSoloKanaal(bot, 'makkelijk'), benIkSpeler1: true, vriendNaam: '' }) }"""
+    const { maakSoloKanaal } = await import('./solo.js'); const { bot } = await import('./geomonarena.js?v=50')
+    ;(await import('./geomonarena-ui.js?v=50')).start({ spelKanaal: maakSoloKanaal(bot, 'makkelijk'), benIkSpeler1: true, vriendNaam: '' }) }"""
 ST = "() => JSON.parse(localStorage.getItem('fibro_geomon_%s'))" % A
 
 

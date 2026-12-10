@@ -70,7 +70,7 @@
 // Hij beweegt met een eenvoudige animatie (ademen en wiebelen); met honger, vies of verdrietig beweegt hij trager.
 // Alles staat op dit toestel (geomon.js); persoonlijk, dus alleen op je eigen Home.
 import * as G from './geomon.js?v=19'
-import * as V from './geomongevecht.js?v=12'
+import * as V from './geomongevecht.js?v=13'
 import * as D from './geomondubbel.js?v=1'
 import * as K from './geomonkist.js?v=15'
 import { maakLevensbalk, maakSchildbalk } from './levensbalk.js?v=3'

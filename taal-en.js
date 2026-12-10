@@ -3492,4 +3492,14 @@ window.FIBRO_EN = {
   "{oud} is nu een {nieuw}!": "{oud} is now a {nieuw}!",
   "Geweldig!": "Awesome!",
   "Evolueert op level {n}": "Evolves at level {n}",
+  // 10 dec 2026: Geomon 2 tegen 2
+  "Twee wilde geomon: {a} en {b}!": "Two wild geomon: {a} and {b}!",
+  "2 tegen 2: je vecht met twee van je geomon tegelijk.": "2 vs 2: you fight with two of your geomon at once.",
+  "Tik op een tegenstander om te kiezen.": "Tap an opponent to choose.",
+  "{naam} is uitgeput!": "{naam} is exhausted!",
+  "Verder met één": "Go on with one",
+  "Gewonnen! Allebei de tegenstanders zijn klaar.": "You won! Both opponents are done.",
+  "Jouw geomon zijn uitgeput. Laat ze uitrusten in hun verblijf.": "Your geomon are exhausted. Let them rest in their home.",
+  "tas vol": "bag full",
+  "Vangen": "Catch",
 }

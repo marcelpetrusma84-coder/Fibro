@@ -155,3 +155,4 @@ proef410 | 20 | Geomon: meer automaten bij elkaar kiezen, kopen vanaf de radar, 
 proef411 | 15 | Geomon Arena: Marcels arena als achtergrond en gevechtsmuziek tijdens het vechten (proef411)
 proef412 | 20 | Geomon: evolueren - Marcels schildpad wordt op level 16 een Schildvuist (en op 32 een Schildridder) (proef412)
 proef413 | 15 | Geomon: gevechtsveld met diepte, achtergrond per omgeving en weer, rechtop en liggend (proef413)
+proef414 | 25 | Geomon: 2 tegen 2 - twee wilde of een wilde met een kist, kiezen tegen wie (proef414)

@@ -20,7 +20,7 @@ import { legStoreVakkenVast, zetStoreVelActief } from './stickervakken.js?v=8'  
 import { zetStandaardWidgets } from './standaardwidgets.js?v=2'   // 17 nov 2026: games meteen op Home
 import { storeDefs } from './widgets.js?v=67'   // 27 nov 2026: widgets uit één lijst (Scorebord, Casino, ...)
 import { STUDIO_LAYOUTS } from './studio-layouts.js?v=3'
-import { STUDIO_SPELLEN, spelIcoon as studioIcoon } from './studio-spellen.js?v=65' // 25 nov 2026: spellen uit Stekky Studio (spelmaker.js) // 25 nov 2026: widget-layouts uit Stekky Studio (layouts.js)
+import { STUDIO_SPELLEN, spelIcoon as studioIcoon } from './studio-spellen.js?v=66' // 25 nov 2026: spellen uit Stekky Studio (spelmaker.js) // 25 nov 2026: widget-layouts uit Stekky Studio (layouts.js)
 
 export const STORE_SOORTEN = [
   // 11 nov 2026: volgorde van de paarse balk in store.html; achtergronden erbij

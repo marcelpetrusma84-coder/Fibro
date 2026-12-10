@@ -1,8 +1,8 @@
-// geomonsignalen.js (v3, 9 dec 2026, Marcel) - de signalen op de Geomon-radar: waar ligt iets, en wanneer ben je er.
+// geomonsignalen.js (v4, 9 dec 2026, Marcel) - de signalen op de Geomon-radar: waar ligt iets, en wanneer ben je er.
 //
 // In gewone woorden: met de radar aan liggen er steeds 2 tot 4 signalen om je heen, op 60 tot 100 meter (een zwak signaal,
 // iets zeldzaams, tot 200 meter). Je ziet de richting en hoe ver, en een vage hint ("Iets ritselt in het bos..."), maar
-// niet precies wat het is. Loop erheen: binnen RAAK (40 m) ben je er en begint de ontmoeting. Dit vervangt de oude regel
+// niet precies wat het is. Loop erheen: binnen RAAK (40 m; een geomon pas binnen RAAK_GEOMON, 15 m) ben je er en begint de ontmoeting. Dit vervangt de oude regel
 // "elke 100 meter een geomon" (Marcel, 4 dec 2026).
 //   - geomon: een wilde geomon uit het gebied waar het signaal ligt (bij het water: een waterdier, op de kant)
 //   - kist:   een losse kist (geomonkist.js)
@@ -24,7 +24,10 @@
 export const MIN = 60, MAX = 100, ZWAK_MIN = 120, ZWAK_MAX = 200
 export const WEG = 150                 // verder weg: het signaal verdwijnt
 export const ZWAK_WEG = 260
-export const RAAK = 40                 // zo dichtbij: je bent er
+export const RAAK = 40                 // zo dichtbij: je bent er (bij een kist, nest, kruiden, zorgkoffer)
+// v4 (9 dec 2026, Marcel): een wilde geomon kom je pas tegen als je echt bij de pootafdruk staat, niet al op 40 m
+export const RAAK_GEOMON = 15
+export const raakAfstand = s => (s?.soort === 'geomon' ? RAAK_GEOMON : RAAK)
 export const AANTAL = 3                // zoveel signalen probeert de radar er steeds te hebben (2 tot 4)
 export const MAX_AANTAL = 4
 export const LEVEN = 20 * 60e3         // na 20 minuten verdwijnt een signaal dat je liet liggen
@@ -54,7 +57,8 @@ export function verplaats(p, meter, graden) {
 // 0 = koud (ver weg), 1 = warm (je bent er bijna)
 export function warmte(s, pos) {
   const ver = s.zwak ? ZWAK_MAX : MAX + 20
-  return Math.max(0, Math.min(1, 1 - (afstandTot(pos, s) - RAAK) / (ver - RAAK)))
+  const raak = raakAfstand(s)
+  return Math.max(0, Math.min(1, 1 - (afstandTot(pos, s) - raak) / (ver - raak)))
 }
 
 export const nieuweSignalen = () => ({ lijst: [], teller: 0 })
@@ -118,9 +122,9 @@ export function bijGebouw(p, wereld, binnen = 40) {
 export function bijwerken(staat, pos, wereld, rnd = Math.random, nu = Date.now()) {
   if (!pos || !Number.isFinite(pos.lat) || !Number.isFinite(pos.lon)) return { staat, raak: null, nieuw: [] }
   let lijst = staat.lijst.filter(s => nu - s.sinds < LEVEN && afstandTot(pos, s) <= (s.zwak ? ZWAK_WEG : WEG))
-  // ben je ergens? (het dichtstbijzijnde binnen RAAK)
+  // ben je ergens? (het dichtstbijzijnde binnen RAAK; bij een geomon RAAK_GEOMON)
   let raak = null
-  for (const s of lijst) if (afstandTot(pos, s) <= RAAK && (!raak || afstandTot(pos, s) < afstandTot(pos, raak))) raak = s
+  for (const s of lijst) if (afstandTot(pos, s) <= raakAfstand(s) && (!raak || afstandTot(pos, s) < afstandTot(pos, raak))) raak = s
   if (raak) lijst = lijst.filter(s => s !== raak)
   // aanvullen tot AANTAL (soms een extra, tot MAX_AANTAL)
   let teller = staat.teller

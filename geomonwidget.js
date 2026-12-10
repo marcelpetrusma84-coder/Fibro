@@ -766,7 +766,7 @@ export function tekenGeomonWidget(c, { uid = '', T = globalThis.T || vul, storag
       const maat = samen?.metgezel()
       if (maat && !samen.ikBaas(maat) && gastSignalen) {   // de gast: de signalen van de baas
         let raak = null
-        for (const s of gastSignalen) if (SG.afstandTot(laatstePos, s) <= SG.RAAK && (!raak || SG.afstandTot(laatstePos, s) < SG.afstandTot(laatstePos, raak))) raak = s
+        for (const s of gastSignalen) if (SG.afstandTot(laatstePos, s) <= SG.raakAfstand(s) && (!raak || SG.afstandTot(laatstePos, s) < SG.afstandTot(laatstePos, raak))) raak = s
         if (raak && !bezig) {
           gastSignalen = gastSignalen.filter(s => s !== raak)
           samen.stuur(maat, 'geomon-raak', { id: raak.id })

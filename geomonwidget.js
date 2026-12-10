@@ -1,4 +1,5 @@
 // geomonwidget.js (v13, 4 dec 2026, Marcel) - de widget 🥚 Geomon op Home: je geomon woont hier.
+// v53 (10 dec 2026, Marcel): de knoppen Voeren/Borstelen/Spelen/Tas onder de widget zijn weg: alles via het wolkje (met 🎒 Tas erbij).
 // v52 (10 dec 2026, Marcel): één radarknop (tik = aan en meteen het radarscherm; ⏻ daar = uit), vliegjes om een heel vieze
 // geomon (met gezoem), wassen met water en bubbels bij schoonmaken, een knorrende maag bij heel erge honger (geomongeluid.js v2).
 // v51 (10 dec 2026, Marcel): het statusbord (gmw-status): naam, level en hoe hij zich voelt, en vier balken met een naam:
@@ -380,6 +381,7 @@ function zetStijl() {
 
 .gmw-menuvraag{text-align:center;font-weight:900;font-size:14px;margin-bottom:6px}
 .gmw-menurij{display:grid;grid-template-columns:1fr 1fr;gap:4px 8px}
+.gmw-menuknop[data-actie=tas]{grid-column:1/-1;justify-content:center}
 .gmw-menuknop{display:flex;align-items:center;gap:7px;min-height:38px;padding:4px 6px;border:0;border-radius:12px;background:transparent;color:#1e1b4b;font:inherit;font-weight:800;font-size:14px;cursor:pointer}
 .gmw-menuknop:active,.gmw-menuknop:hover{background:#c7d2fe}
 .gmw-menuicoon{font-size:22px;line-height:1}
@@ -2629,9 +2631,11 @@ export function tekenGeomonWidget(c, { uid = '', T = globalThis.T || vul, storag
     const m = el('div', 'gmw-menu'); m.setAttribute('role', 'menu')
     const vraag = el('div', 'gmw-menuvraag'); vraag.textContent = tt('Wat wil je doen?')
     const rij = el('div', 'gmw-menurij')
-    for (const [actie, icoon, naam] of [['liefde', '\u2764\uFE0F', 'Liefde'], ['opruimen', '\u{1F4A9}', 'Opruimen'], ['voeren', '\u{1F357}', 'Voeren'], ['spelen', '\u{1F3BE}', 'Spelen']]) {
+    for (const [actie, icoon, naam] of [['liefde', '\u2764\uFE0F', 'Liefde'], ['opruimen', '\u{1F4A9}', 'Opruimen'], ['voeren', '\u{1F357}', 'Voeren'],
+      ['spelen', '\u{1F3BE}', 'Spelen'], ['tas', '\u{1F392}', 'Tas']]) {
       const b = knop('gmw-menuknop', '', () => {
         m.sluit()
+        if (actie === 'tas') { openTas(false); return }         // je tas: kijken wat erin zit (je geomon blijft waar hij is)
         if (!st.vrij) { st = G.zetVrij(st, true, nu()); bewaar(); teken() }
         if (actie === 'voeren') { openTas(true); return }
         st = G.verzorg(st, actie === 'opruimen' ? 'borstelen' : actie, nu()); bewaar()
@@ -2742,22 +2746,9 @@ export function tekenGeomonWidget(c, { uid = '', T = globalThis.T || vul, storag
       meterEls[k] = v
     }
 
+    // 10 dec 2026 (Marcel): geen knoppen Voeren/Borstelen/Spelen/Tas meer onder de widget: alles zit in het wolkje als je
+    // op je geomon tikt
     const delen = [veld, meters]
-    if (st.vrij) {
-      const acties = document.createElement('div'); acties.className = 'gmw-acties vier'
-      for (const [actie, naam] of [['voeren', 'Voeren'], ['borstelen', 'Borstelen'], ['spelen', 'Spelen'], ['tas', 'Tas']]) {
-        const b = knop('gmw-knop', (ACTIE_ICOON[actie] || '\u{1F392}') + ' ' + tt(naam), () => {
-          if (actie === 'voeren') return openTas(true)        // voeren = eten uit je tas (fase 4)
-          if (actie === 'tas') return openTas(false)
-          st = G.verzorg(st, actie, nu()); bewaar()
-          hop(sprong); zweef(veld, ZWEEF[actie]); werkMetersBij()
-          if (actie === 'borstelen') wasAnimatie(veld)
-        })
-        b.dataset.actie = actie
-        acties.append(b)
-      }
-      delen.push(acties)
-    }
 
     const onder = document.createElement('div'); onder.className = 'gmw-onder'
     const wissel = document.createElement('div'); wissel.className = 'gmw-wissel'

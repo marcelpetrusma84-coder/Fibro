@@ -43,10 +43,10 @@ with sync_playwright() as p:
 
     # ── A ──
     pg.click('.gmw-sprong')
-    check(wacht(pg, "() => document.querySelectorAll('.gmw-menu .gmw-menuknop').length === 4", 3000), 'A: het wolkje met vier knoppen')
+    check(wacht(pg, "() => document.querySelectorAll('.gmw-menu .gmw-menuknop').length === 5", 3000), 'A: het wolkje met vijf knoppen')
     check(pg.evaluate("() => document.querySelector('.gmw-menuvraag').textContent") == 'Wat wil je doen?', 'A: "Wat wil je doen?"')
     check(wacht(pg, GELUID.replace("=> ", "=> (") + ") === 'kikker'", 3000), 'A: het geluidje van de kikker (%s)' % pg.evaluate(GELUID))
-    check(pg.evaluate("() => [...document.querySelectorAll('.gmw-menuknop')].map(b => b.dataset.actie).join(',')") == 'liefde,opruimen,voeren,spelen', 'A: Liefde, Opruimen, Voeren, Spelen')
+    check(pg.evaluate("() => [...document.querySelectorAll('.gmw-menuknop')].map(b => b.dataset.actie).join(',')") == 'liefde,opruimen,voeren,spelen,tas', 'A: Liefde, Opruimen, Voeren, Spelen, Tas')
     pg.wait_for_timeout(400)
     r = pg.evaluate("() => { const m = document.querySelector('.gmw-menu').getBoundingClientRect(), g = document.querySelector('.gmw-mon').getBoundingClientRect(); return [m.bottom, g.top, g.height] }")
     check(r[0] <= r[1] + r[2] * 0.15 and r[2] > 150, 'A: het wolkje staat boven je geomon, die even groot blijft (%s)' % r)

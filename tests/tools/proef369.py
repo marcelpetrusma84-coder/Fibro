@@ -36,6 +36,13 @@ def open_home(ctx, wie):
 STAND = "() => JSON.parse(localStorage.getItem('%s') || 'null')" % SLEUTEL
 BREEDTE = "m => { const v = document.querySelector('.gmw-meter[data-meter=' + m + '] .gmw-vul'); return v ? v.style.width : '' }"
 
+
+def wolkje(pg, actie):
+    """10 dec 2026: de verzorging zit in het wolkje als je op je geomon tikt (geen knoppen meer onder de widget)"""
+    if not pg.evaluate("() => !!document.querySelector('.gmw-menu')"): pg.click('.gmw-sprong', force=True)
+    wacht(pg, "() => !!document.querySelector('.gmw-menu')", 3000)
+    pg.click('.gmw-menuknop[data-actie=%s]' % actie)
+
 with sync_playwright() as p:
     b = browser(p)
     ctx = context(b, has_touch=True, permissions=['geolocation'], geolocation={'latitude': 52.0, 'longitude': 5.0, 'accuracy': 10})   # 1 dec 2026: de radar zet echt de GPS aan
@@ -60,10 +67,10 @@ with sync_playwright() as p:
 
     # ── B ── vrij laten en voeren
     pg.click('.gmw-wissel button[data-modus=vrij]')
-    check(wacht(pg, "() => document.querySelectorAll('.gmw-knop').length === 4 && !document.querySelector('.gmw-tralies')", 4000),
-          'B: vrij: Voeren, Borstelen, Spelen en Tas, geen tralies meer')
+    check(wacht(pg, "() => !document.querySelector('.gmw-knop') && !document.querySelector('.gmw-tralies')", 4000),
+          'B: vrij: geen tralies meer (en geen knoppen: die zitten in het wolkje)')
     voor = pg.evaluate(BREEDTE, 'buik')
-    pg.click('.gmw-knop[data-actie=voeren]')   # 1 dec 2026 (fase 4): voeren = eten uit je tas
+    wolkje(pg, 'voeren')   # 1 dec 2026 (fase 4): voeren = eten uit je tas
     wacht(pg, "() => !!document.querySelector('.gmt-item[data-item=appel]')", 3000)
     pg.click('.gmt-item[data-item=appel]')
     pg.wait_for_timeout(300)
@@ -100,9 +107,10 @@ with sync_playwright() as p:
     inloggen(ctx2, S, taal='en', extra={'fibro_widgets_profiel_' + UID: WIDGETS,
              SLEUTEL: {'versie': 1, 'geomon': [{'id': 'h1', 'soort': 'haan', 'buik': 50, 'blij': 50, 'schoon': 50}], 'actief': 'h1', 'vrij': True, 'radar': False}})
     pg = open_home(ctx2, 'E')
-    check(wacht(pg, "() => document.querySelectorAll('.gmw-knop').length === 4", 15000), 'E: de haan staat vrij op Home')
-    knoppen = pg.evaluate("() => [...document.querySelectorAll('.gmw-knop')].map(k => k.textContent)")
-    check(any('Feed' in k for k in knoppen) and any('Brush' in k for k in knoppen) and any('Play' in k for k in knoppen) and any('Bag' in k for k in knoppen), 'E: Feed, Brush, Play, Bag (%s)' % knoppen)
+    check(wacht(pg, "() => document.querySelector('.gmw')?.dataset.modus === 'vrij'", 15000), 'E: de haan staat vrij op Home')
+    pg.evaluate("() => document.querySelector('.gmw-sprong').click()"); wacht(pg, "() => !!document.querySelector('.gmw-menu')", 3000)   # de haan zweeft
+    knoppen = pg.evaluate("() => [...document.querySelectorAll('.gmw-menuknop')].map(k => k.textContent)")
+    check(any('Feed' in k for k in knoppen) and any('Clean up' in k for k in knoppen) and any('Play' in k for k in knoppen) and any('Bag' in k for k in knoppen), 'E: Feed, Clean up, Play, Bag (%s)' % knoppen)
     check('Radar' in pg.evaluate("() => document.querySelector('.gmw-radar').textContent") and 'Tap' in pg.evaluate("() => document.querySelector('.gmw-radar').title"), 'E: Radar (Tap: ...)')
     pg.close()
     b.close()

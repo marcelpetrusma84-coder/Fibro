@@ -59,18 +59,26 @@ ST = "() => JSON.parse(localStorage.getItem('%s'))" % SLEUTEL
 MUNT = "() => document.querySelector('.gmw-munt')?.textContent || ''"
 BUIK = "() => document.querySelector('.gmw-meter[data-meter=buik] .gmw-vul')?.style.width"
 
+
+def wolkje(pg, actie):
+    """10 dec 2026: de verzorging zit in het wolkje als je op je geomon tikt (geen knoppen meer onder de widget)"""
+    if not pg.evaluate("() => !!document.querySelector('.gmw-menu')"): pg.click('.gmw-sprong', force=True)
+    wacht(pg, "() => !!document.querySelector('.gmw-menu')", 3000)
+    pg.click('.gmw-menuknop[data-actie=%s]' % actie)
+
 with sync_playwright() as p:
     b = browser(p)
 
     # ── A ── munten en de knoppen
     pg = open_home(b, 'A', stand())
     check(pg.evaluate(MUNT) == '🪙 10', 'A: je begint met 🪙 10 (%s)' % pg.evaluate(MUNT))
-    acties = pg.evaluate("() => [...document.querySelectorAll('.gmw-knop[data-actie]')].map(k => k.dataset.actie)")
-    check(acties == ['voeren', 'borstelen', 'spelen', 'tas'], 'A: Voeren, Borstelen, Spelen en Tas (%s)' % acties)
+    pg.click('.gmw-sprong', force=True); wacht(pg, "() => !!document.querySelector('.gmw-menu')", 3000)
+    acties = pg.evaluate("() => [...document.querySelectorAll('.gmw-menuknop[data-actie]')].map(k => k.dataset.actie)")
+    check(acties == ['liefde', 'opruimen', 'voeren', 'spelen', 'tas'], 'A: in het wolkje: Liefde, Opruimen, Voeren, Spelen en Tas (%s)' % acties)
 
     # ── B ── voeren uit je tas
     voor = pg.evaluate(BUIK)
-    pg.click('.gmw-knop[data-actie=voeren]')
+    wolkje(pg, 'voeren')
     check(wacht(pg, "() => document.querySelector('.gmo[data-scherm=tas] .gmt-item[data-item=appel]')?.textContent.includes('×3')", 3000), 'B: Voeren laat je eten zien: Appel ×3')
     pg.click('.gmt-item[data-item=appel]')
     check(wacht(pg, "() => !document.querySelector('.gmo')", 3000), 'B: het tasje gaat dicht')
@@ -142,10 +150,10 @@ with sync_playwright() as p:
 
     # ── G ── geen eten
     pg = open_home(b, 'G', stand(tas={'pleister': 1}))
-    pg.click('.gmw-knop[data-actie=voeren]')
+    wolkje(pg, 'voeren')
     check(wacht(pg, "() => (document.querySelector('.gmo[data-scherm=tas] .gmt-leeg')?.textContent || '').includes('supermarkt')", 3000), 'G: geen eten: uitleg dat je naar een supermarkt moet')
     pg.click('.gmo [data-knop=sluit]')
-    pg.click('.gmw-knop[data-actie=tas]')
+    wolkje(pg, 'tas')
     check(wacht(pg, "() => !!document.querySelector('.gmt-item[data-item=pleister]')", 3000), 'G: 🎒 Tas toont de pleister')
     pg.context.close()
 

@@ -1,3 +1,4 @@
+// proef (wordt niet gemerged)
 // Bescherm de linker bovenhoek (waarde + soort) tegen hoger liggende kaarten.
 export function berekenLeesbareWaaier({ breedte, kw, kh, aantal, selectie = [], loep = -1 }) {
   if (![breedte, kw, kh].every(n => Number.isFinite(n) && n > 0) || !Number.isInteger(aantal) || aantal < 1) return null

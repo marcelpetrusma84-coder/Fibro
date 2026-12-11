@@ -49,7 +49,8 @@ for (const p of paginas.filter(p => !p.startsWith('spellen/'))) {
 // 3
 const sw = lees('service-worker.js')
 assert.match(sw, /searchParams\.has\('v'\)[^\n]*\.\(js\|css\)/, 'de service worker kent scripts en stijlen met ?v=')
-const metV = sw.slice(sw.indexOf("searchParams.has('v')"), sw.indexOf("searchParams.has('v')") + 500)
+const vBlok = sw.search(/searchParams\.has\('v'\)[^\n]*\.\(js\|css\)/)   // het blok voor scripts (niet de mediakast)
+const metV = sw.slice(vBlok, vBlok + 500)
 assert.ok(metV.indexOf('cache.match(req)') >= 0 && metV.indexOf('cache.match(req)') < metV.indexOf('haalMetHerkansing(req)'),
   'scripts met ?v= komen eerst uit de kast, pas daarna van internet')
 assert.match(sw, /lettertypen\\\/\[a-z0-9-\]\+\\\.woff2/, 'de service worker houdt de lettertypen in de kast')

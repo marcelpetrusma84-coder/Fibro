@@ -36,3 +36,9 @@ https://www.openstreetmap.org/copyright. De kaarttegels vallen daarom ook onder 
   `tests/gen/geomon_dierengeluiden.py` (vrij te gebruiken). Zie `geomongeluid.js`.
 - `geluid/vliegjes.mp3`, `maag.mp3`, `water.mp3` (10 dec 2026): gezoem (heel vies), een knorrende maag (heel erge honger)
   en water met bubbels (schoonmaken). Ook uit `tests/gen/geomon_dierengeluiden.py`.
+
+## Bewaard op de telefoon (11 dec 2026)
+De portier (service-worker.js, IS_GEOMON) bewaart elk plaatje en geluid uit deze map (ook veld/, geluid/, wereld/) in de
+mediakast, maar alleen met een `?v=` in het adres. **Vervang je een bestaand plaatje of geluid, verhoog dan zijn `?v=`** (of
+`VELD_VERSIE` in geomonveld.js, `GELUID_VERSIE` in geomongeluid.js); anders houden telefoons de oude. De kaart (kaart/) wordt
+niet bewaard.

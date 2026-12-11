@@ -10,7 +10,7 @@ import { schaakUltraBot } from './schaak-ultra.js?v=4'
 import { computerStap as pestenComputerStap, doeStap as pestenDoeStap, geldigeStand as pestenGeldig } from './pesten.js?v=2'
 import * as Toepen from './toepen.js?v=1'                   // 11 nov 2026: tweede en derde kaartspel
 import * as Eenentwintigen from './eenentwintigen.js?v=1'
-import { STUDIO_SPELLEN, spelBestand as studioBestand, luieBot } from './studio-spellen.js?v=77' // 25 nov 2026: spellen uit Stekky Studio
+import { STUDIO_SPELLEN, spelBestand as studioBestand, luieBot } from './studio-spellen.js?v=79' // 25 nov 2026: spellen uit Stekky Studio
 
 export const NIVEAUS = ['makkelijk', 'normaal', 'moeilijk']
 
@@ -525,11 +525,11 @@ export function stilBot() {
 export const SOLO_SPELLEN = {
   botkaaseiren: { naam: 'Tic-Tac-Toe',   icon: '⭕', bestand: './bke-ui.js?v=240',      bot: bkeBot },
   vieroprij:    { naam: 'Four in a Row', icon: '🔴', bestand: './vieroprij-ui.js?v=241', bot: vorBot },
-  pesten:       { naam: 'Pesten',        icon: '🃏', bestand: './pesten-ui.js?v=29',     bot: pestenBot, store: true },   // 11 nov 2026: het eerste kaartspel; alleen via de Store (niet meesturen met een uitnodiging)
-  toepen:       { naam: 'Toepen',        icon: '✊', bestand: './toepen-ui.js?v=27',     bot: toepenBot, store: true },          // 11 nov 2026: kaartspel uit de Store
+  pesten:       { naam: 'Pesten',        icon: '🃏', bestand: './pesten-ui.js?v=30',     bot: pestenBot, store: true },   // 11 nov 2026: het eerste kaartspel; alleen via de Store (niet meesturen met een uitnodiging)
+  toepen:       { naam: 'Toepen',        icon: '✊', bestand: './toepen-ui.js?v=28',     bot: toepenBot, store: true },          // 11 nov 2026: kaartspel uit de Store
   eenentwintigen: { naam: 'Gilded Age Black Jack', icon: '♠️', bestand: './eenentwintigen-ui.js?v=40', bot: eenentwintigenBot, store: true },   // 11 nov 2026: kaartspel uit de Store
   // 13 nov 2026: Koningsjacht, alleen tegen het kasteel (geen computerspeler en geen spelkanaal), uit de Store; met een vriend in de chat
-  koningsjacht: { naam: 'Koningsjacht', icon: '👑', bestand: './koningsjacht-ui.js?v=69', zonderKanaal: true, store: true },
+  koningsjacht: { naam: 'Koningsjacht', icon: '👑', bestand: './koningsjacht-ui.js?v=70', zonderKanaal: true, store: true },
   schaken:      { naam: 'Chess',         icon: '♟️', bestand: './schaken-ui.js?v=279',  niveaus:[...NIVEAUS, 'ultra'], bot: opties => opties.niveau === 'ultra' ? schaakUltraBot(opties) : schaakBot(opties), motor: './schaak.js?v=95', motorNaam: 'Schaak' },
   dammen:       { naam: 'Draughts',      icon: '⚫', bestand: './dammen-ui.js?v=154',   niveaus:[...NIVEAUS, 'expert'], bot: damBot,    motor: './dammen.js?v=95', motorNaam: 'Dammen' },
   // 30 okt 2026: Neo Paddle v2 (blokjes en power-ups) en levels voor alleen (spel.html toont een knop 🧱 Levels).

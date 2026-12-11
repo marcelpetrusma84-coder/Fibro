@@ -1,4 +1,4 @@
-// geomonarena-ui.js (v6, 9 dec 2026, Marcel) - Geomon Arena: vechten en ruilen met een vriend (fase 5 van Geomon).
+// geomonarena-ui.js (v8, 11 dec 2026, Marcel) - Geomon Arena: vechten en ruilen met een vriend (fase 5 van Geomon).
 //
 // In gewone woorden:
 //   - Je kiest eerst wat jullie doen: ⚔️ Vechten of 🔄 Ruilen (ruilen alleen met een vriend), en dan een geomon uit je
@@ -15,6 +15,9 @@
 // v7 (10 dec 2026, Marcel): kies bij Vechten 1 tegen 1 of 2 tegen 2 (geomondubbel.js, speelRondeDubbel). Bij 2 tegen 2 kiest
 // ieder twee geomon; elke ronde kies je voor allebei een aanval of verdedigen, en tik je op wie je aanvalt.
 // Actie 'grootte' (1 of 2), 'kies' met mons: [a, b], 'aanval2' met keuzes: [k1, k2].
+// v8 (11 dec 2026, Marcel): kies het veld (Marcels plaatjes, ARENA_VELDEN): klassiek, neon, stadion, ruïne, canyon of
+// stadspark. Bij Vechten staat onder de keuzes een rij velden; allebei mogen jullie hem veranderen tot het gevecht begint
+// (actie 'veld', de laatste keuze telt). Het veld is de achtergrond van het hele spel en van het gevecht.
 // v6 (9 dec 2026, Marcel): Marcels arena als achtergrond (assets/geomon/arena.webp: het hele spel donker, het
 // gevechtsveld helder) en gevechtsmuziek tijdens het vechten (assets/geomon/arena-gevecht.mp3, een naadloze lus van 51 s,
 // gemaakt door tests/gen/geomon_arenamuziek.py; zonder internet de noten van het deuntje 'geomon'). Stopt na het gevecht
@@ -36,6 +39,16 @@ const wacht = ms => new Promise(r => setTimeout(r, ms))
 
 // ---- achtergrond en muziek (v6) ----
 export const ARENA_PLAATJE = new URL('./assets/geomon/arena.webp?v=1', import.meta.url).href
+// v8: de velden om uit te kiezen (Marcels plaatjes uit Gemini); 'klassiek' is de eerste arena
+export const ARENA_VELDEN = [
+  { id: 'klassiek', naam: 'Klassiek', plaatje: ARENA_PLAATJE },
+  { id: 'neon', naam: 'Neon', plaatje: new URL('./assets/geomon/arena-neon.webp?v=1', import.meta.url).href },
+  { id: 'stadion', naam: 'Stadion', plaatje: new URL('./assets/geomon/arena-stadion.webp?v=1', import.meta.url).href },
+  { id: 'ruine', naam: 'Ruïne', plaatje: new URL('./assets/geomon/arena-ruine.webp?v=1', import.meta.url).href },
+  { id: 'canyon', naam: 'Canyon', plaatje: new URL('./assets/geomon/arena-canyon.webp?v=1', import.meta.url).href },
+  { id: 'park', naam: 'Stadspark', plaatje: new URL('./assets/geomon/arena-park.webp?v=1', import.meta.url).href },
+]
+export const arenaVeld = id => ARENA_VELDEN.find(v => v.id === id) || ARENA_VELDEN[0]
 export const ARENA_DEUNTJE = 'geomonarena'
 let muziekMod = null
 const laadMuziek = () => (muziekMod ||= import('./titelmuziek.js?v=13').then(m => {
@@ -48,7 +61,7 @@ function mijnUid() {
 }
 
 export function legeArena(spelId = 0) {
-  return { fase: 'kiezen', modus: null, grootte: 0, mon: { 1: null, 2: null }, mons: { 1: null, 2: null }, akkoord: { 1: false, 2: false },
+  return { fase: 'kiezen', modus: null, grootte: 0, veld: 'klassiek', mon: { 1: null, 2: null }, mons: { 1: null, 2: null }, akkoord: { 1: false, 2: false },
     gekozen: { 1: false, 2: false }, gv: null, dubbel: false, ronde: 0, log: null, uitslag: null, ruilId: '', spelId }
 }
 
@@ -78,6 +91,12 @@ function zetStijl() {
 .gar-knop{min-height:48px;border:0;border-radius:14px;background:#8b3fd1;color:#fff;font:inherit;font-size:15px;font-weight:900;cursor:pointer}
 .gar-knop.rustig{background:#ffffff1a}
 .gar-knop:disabled{opacity:.45}
+.gar-velden{display:flex;flex-direction:column;gap:6px}
+.gar-velden>b{font-size:13px;color:#e9d5ff}
+.gar-veldrij{display:flex;gap:8px;overflow-x:auto;padding:2px 2px 6px;scroll-snap-type:x mandatory}
+.gar-veld{flex:0 0 112px;display:flex;flex-direction:column;align-items:center;gap:4px;padding:0;border:0;background:none;color:#fff;font:inherit;font-size:12px;font-weight:800;cursor:pointer;scroll-snap-align:start}
+.gar-veld i{display:block;width:112px;height:63px;border-radius:12px;background:center/cover no-repeat #0b1a33;box-shadow:inset 0 0 0 2px #ffffff22}
+.gar-veld.gekozen i{box-shadow:0 0 0 3px #fde68a}
 .gar-achter{background:linear-gradient(#08040fb3,#08040fe6),var(--gar-plaatje) center 30%/cover no-repeat #08040f}
 .gmg-arena[data-gebied=arena]{background:var(--gar-plaatje) center 62%/cover no-repeat #0b1a33;box-shadow:inset 0 0 0 2px #ffffff22}
 .gar-uitleg{position:fixed;inset:0;z-index:9600;display:flex;align-items:center;justify-content:center;background:#05010ccc}
@@ -128,7 +147,8 @@ export function start({ Bordgeluid, spelKanaal, benIkSpeler1, vriendNaam }) {
     if (!a || typeof a !== 'object') return
     const s = staat
     const lv = m => ({ ...m, level: Math.max(1, Math.min(V.MAX_LEVEL, Math.floor(m.level) || 1)) })
-    if (a.soort === 'modus' && s.fase === 'kiezen' && !s.modus && (a.modus === 'vecht' || (a.modus === 'ruil' && !solo))) s.modus = a.modus
+    if (a.soort === 'veld' && s.fase === 'kiezen' && ARENA_VELDEN.some(v => v.id === a.veld)) s.veld = a.veld   // v8
+    else if (a.soort === 'modus' && s.fase === 'kiezen' && !s.modus && (a.modus === 'vecht' || (a.modus === 'ruil' && !solo))) s.modus = a.modus
     else if (a.soort === 'grootte' && s.fase === 'kiezen' && s.modus === 'vecht' && (a.grootte === 1 || a.grootte === 2) && !s.mon[1] && !s.mon[2]) s.grootte = a.grootte
     else if (a.soort === 'kies' && s.fase === 'kiezen' && s.modus === 'vecht' && s.grootte === 2 && Array.isArray(a.mons) && a.mons.length === 2 && a.mons.every(m => m && G.soort(m.soort))) {
       s.mons[wie] = a.mons.map(lv); s.mon[wie] = s.mons[wie][0]
@@ -230,6 +250,8 @@ export function start({ Bordgeluid, spelKanaal, benIkSpeler1, vriendNaam }) {
 
   function teken() {
     muziek(staat.fase === 'vechten')
+    inhoud.style.setProperty('--gar-plaatje', `url("${arenaVeld(staat.veld).plaatje}")`)   // v8: het gekozen veld
+    inhoud.dataset.veld = arenaVeld(staat.veld).id
     doos.style.transform = webcamRuimte() ? 'scale(.94)' : ''
     if (bezigMetAnimatie) return
     const delen = [kop()]
@@ -270,7 +292,9 @@ export function start({ Bordgeluid, spelKanaal, benIkSpeler1, vriendNaam }) {
     } else if (s.fase === 'kiezen' && s.modus === 'vecht') {
       delen.push(status(s.mon[ik] ? T('Wachten tot {naam} een geomon kiest...', { naam: naamAnder }) : T('Met welke geomon vecht je?')))
       delen.push(monLijst())
-    } else if ((s.fase === 'kiezen' || s.fase === 'ruilen') && s.modus === 'ruil') {
+    }
+    if (s.fase === 'kiezen' && s.modus === 'vecht' && 'veld' in s) delen.push(veldKeuze())   // v8
+    if ((s.fase === 'kiezen' || s.fase === 'ruilen') && s.modus === 'ruil') {
       delen.push(ruilScherm())
     } else if (s.dubbel && (s.fase === 'vechten' || (s.fase === 'klaar' && s.gv))) {
       delen.push(...gevechtScherm2())
@@ -280,6 +304,20 @@ export function start({ Bordgeluid, spelKanaal, benIkSpeler1, vriendNaam }) {
       delen.push(...klaarRuil())
     }
     doos.replaceChildren(...delen)
+  }
+
+  // v8: een rij velden; tik = dit veld (allebei mogen kiezen tot het gevecht begint)
+  function veldKeuze() {
+    const d = el('div', 'gar-velden'), rij = el('div', 'gar-veldrij')
+    d.append(el('b', '', T('Kies een veld')), rij)
+    for (const v of ARENA_VELDEN) {
+      const b = el('button', 'gar-veld' + (staat.veld === v.id ? ' gekozen' : '')); b.type = 'button'; b.dataset.veld = v.id
+      const i = el('i'); i.style.backgroundImage = `url("${v.plaatje}")`
+      b.append(i, el('span', '', T(v.naam)))
+      b.onclick = () => { if (staat.veld !== v.id) { klank('tik'); doe({ soort: 'veld', veld: v.id }) } }
+      rij.append(b)
+    }
+    return d
   }
 
   let keuzeTwee = []

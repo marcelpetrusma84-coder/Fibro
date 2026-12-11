@@ -44,7 +44,7 @@ import { stapelProfiel, maakStapelFeedback } from './kaart-stapel-feedback.js?v=
 // Jokers: J1 en J2. Voorbeelden: 'h10', 'sA', 'kB', 'J2'.
 
 import { webcamRuimte } from './beurtspel-hulp.js?v=1'
-import { berekenLeesbareWaaier } from './kaartwaaier.js?v=1'
+import { berekenLeesbareWaaier } from './kaartwaaier.js?v=2'
 import { zorgGilded } from './gilded-tafel.js?v=3'   // 1 dec 2026: de Gilded Age-tafel als achtergrond voor elk kaartspel
 import { STUDIO_KAARTSETS } from './studio-kaarten.js?v=3' // 25 nov 2026: eigen speelkaarten uit Stekky Studio (kaartmaker.js)
 

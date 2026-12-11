@@ -28,7 +28,7 @@ import { webcamRuimte, opWebcamWissel, meldGeslagen } from './beurtspel-hulp.js?
 import * as G from './geomon.js?v=22'
 import * as V from './geomongevecht.js?v=13'
 import * as D from './geomondubbel.js?v=4'
-import { geomonStijl, dubbelSprong, dubbelAnim } from './geomonwidget.js?v=57'
+import { geomonStijl, dubbelSprong, dubbelAnim } from './geomonwidget.js?v=58'
 import { maakLevensbalk } from './levensbalk.js?v=3'
 import { mediteer } from './geomonmediteer.js?v=1'
 

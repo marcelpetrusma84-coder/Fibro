@@ -98,6 +98,12 @@ def main():
             f.write('### Browsertests: %d goed, %d wankel, %d mis\n\n' % (len(goed), len(wankel), len(mis)))
             for t in mis: f.write('- ❌ ' + t + '\n')
             for t in wankel: f.write('- ⚠️ ' + t + ' (pas de tweede keer goed)\n')
+            if mis:   # 11 dec 2026: uitleg wat je dan doet (Tijns PR's werden telkens rood)
+                f.write('\n**Wat nu?** Klik hierboven op het groepje en open de proef: de regels met FOUT zeggen wat er anders is.\n'
+                        '- Is het een fout? Repareer de code.\n'
+                        '- Heb je het **bewust** veranderd (een andere volgorde, naam of kleur)? Pas dan de test aan '
+                        '(`tests/tools/proefNNN.py`) in dezelfde pull request, en schrijf in de PR waarom.\n'
+                        '- Zelf proberen: `python3 -I tests/tools/browsertests.py --alleen proefNNN`\n')
     return 1 if mis else 0
 
 

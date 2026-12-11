@@ -65,6 +65,7 @@ if (studioFout.length) {
 if (fout.length) {
   console.log('FOUT: deze bestanden zijn veranderd, maar hun ?v=-nummer niet. Telefoons blijven dan de oude kopie gebruiken.')
   for (const f of fout) console.log('  - ' + f + '   (hoog het nummer op overal waar ' + path.posix.basename(f) + '?v= staat)')
+  console.log('Repareren gaat vanzelf met: node tests/tools/verhoog-versies.mjs   (of alles in één keer: node tests/tools/klaar.mjs)')
   process.exit(1)
 }
 console.log('ok: elk veranderd script met ?v= heeft een nieuw nummer (' + veranderd.length + ' bestanden bekeken)')

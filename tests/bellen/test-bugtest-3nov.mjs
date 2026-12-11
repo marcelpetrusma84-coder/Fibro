@@ -46,7 +46,7 @@ const lees = f => readFileSync(new URL('../../' + f, import.meta.url), 'utf8')
   const versies = {}
   for (const f of bestanden) for (const m of lees(f).replace(/^\s*\/\/.*$/gm, '').matchAll(/["'(]\.?\/?([\w-]+\.(?:js|css))\?v=(\d+)/g)) (versies[m[1]] ||= new Set()).add(m[2])
   const dubbel = Object.entries(versies).filter(([, s]) => s.size > 1).map(([n, s]) => n + ': ' + [...s].join(', '))
-  assert.deepEqual(dubbel, [], 'zelfde bestand met verschillende ?v=')
+  assert.deepEqual(dubbel, [], 'zelfde bestand met verschillende ?v= (repareer met: node tests/tools/verhoog-versies.mjs, of node tests/tools/klaar.mjs)')
   assert.match(lees('schaken-drie-ui.js'), /import\('\.\/ice-config\.js\?v=149'\)/)
   assert.match(lees('schaak-worker.js'), /solo-bord\.js\?v=4/)
   assert.match(lees('solo.js'), /solo-bord\.js\?v=4/)

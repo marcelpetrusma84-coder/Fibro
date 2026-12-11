@@ -12,9 +12,21 @@ try:
             ctx = context(b, breed=breedte, hoog=hoogte, has_touch=mobiel, is_mobile=mobiel)
             pg = nieuwe_pagina(ctx, 'Black Jack mobiel' if mobiel else 'Black Jack pc')
             CONSOLE = []
+            handbestanden = []
             pg.on('console', lambda m: CONSOLE.append(m.type + ': ' + m.text[:200]) if m.type in ('error', 'warning') else None)
+            pg.on('response', lambda r: handbestanden.append((r.url, r.status)) if '/kaarten/blackjack/hand-' in r.url else None)
             pg.goto(BASIS + 'tests/fixtures/blackjack-gebaren.html')
             pg.wait_for_selector('button[data-naam="blijf"]')
+            pg.locator('.kt-instelknop').click()
+            kaartsets = pg.locator('.bj-deck-keuze button')
+            check(kaartsets.all_text_contents() == ['Gilded', 'Perkament', 'Cartoon'], 'instellingen tonen alle drie kaartsets')
+            for naam, sleutel in [('Gilded', 'salon'), ('Perkament', 'perkament'), ('Cartoon', 'vrolijk')]:
+                pg.get_by_role('button', name=naam).click()
+                check(pg.locator('.bj-deck-keuze button[aria-pressed="true"]').inner_text() == naam,
+                      naam + ' wordt direct de gekozen kaartset')
+                check(pg.evaluate("sleutel => localStorage.getItem('stekky-blackjack-kaartenset') === sleutel", sleutel),
+                      naam + ' blijft bewaard op dit toestel')
+            pg.get_by_role('button', name='Sluiten').click()
             hand = pg.locator('.kt-hand').bounding_box()
             y = hand['y'] + hand['height'] * .57
             links = hand['x'] + hand['width'] * .47
@@ -60,6 +72,8 @@ try:
             tik(rechts, y)
             if mobiel: tik(rechts, y)
             check(wacht(pg, "() => zetten.length === 2 && zetten[1].soort === 'stop'"), 'handactie rechts geeft de beurt door')
+            check(all(any(f'/kaarten/blackjack/hand-{bestand}.png' in url and status == 200 for url, status in handbestanden)
+                      for bestand in ('kaart', 'pas')), 'beide handillustraties laden zonder kapotte afbeeldingsiconen')
             # 11 dec 2026 (Tijns #366): de ingedrukte Ik blijf-knop blijft staan tot het potje klaar is. Daarom eerst
             # tikken terwijl de vriend aan de beurt is (anders tik je op het eindscherm en begint er een nieuw potje).
             tik(links, y); tik(links, y)

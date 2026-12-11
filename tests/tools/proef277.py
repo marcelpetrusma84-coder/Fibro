@@ -6,7 +6,7 @@
 #  C. Marcel stuurt 'Hoi Bram 👋': op de server staat alleen 'g1:...' (niet leesbaar); bij Marcel staat het bericht
 #  D. Bram opent de groep: hij leest 'Hoi Bram 👋' met de naam Marcel erboven
 #  E. een sticker uit de stickerkeuze komt als plaatje binnen; 🎮 zegt dat samen spelen later komt (📷 en 🎤: proef279)
-#  F. Leden: Marcel is beheerder en kan Lotte toevoegen (groep_lid_toevoegen)
+#  F. Instellingen openen de rangkeuze voor een bestaande groep; Marcel kan Lotte toevoegen
 #  G. Engels; geen paginafouten
 # python3 -I proef277.py <map>
 import sys, os, time, json, socket, subprocess, tempfile, urllib.parse, uuid
@@ -142,8 +142,12 @@ try:
         check(m.get_attribute('#nieuweGroep', 'href') == 'groep.html', 'A: knop + Groep')
         # F
         m.goto(BASIS + 'groep.html?id=' + gid); m.wait_for_selector('.b-rij')
-        m.click('#ledenKnop'); m.wait_for_selector('#toevoegenLijst .klein-knop')
+        m.click('#instellingenKnop'); m.wait_for_selector('#rangInstelling:not([hidden])')
         check('beheerder' in m.inner_text('#ledenLijst'), 'F: Marcel is beheerder')
+        check(m.locator('#rangInstelling input[type=range]').count() == 2,
+              'F: Instellingen opent de rangschuiven voor deze bestaande groep')
+        m.click('#paneelDicht')
+        m.click('#ledenKnop'); m.wait_for_selector('#toevoegenLijst .klein-knop')
         if os.environ.get('SHOT'): m.screenshot(path=os.environ['SHOT'] + '/leden.png')
         m.click('#toevoegenLijst .klein-knop'); m.wait_for_timeout(600)
         check(any(x[1] == 'groep_lid_toevoegen' and x[2] == {'p_groep': gid, 'p_lid': LOTTE} for x in DB['rpc']), 'F: Lotte toegevoegd')

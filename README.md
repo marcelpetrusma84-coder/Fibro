@@ -1,108 +1,66 @@
-# Fibro
+# Stekky
 
-**Fibro** is an invite-only, privacy-first social platform where profiles are personal spaces, timelines are optional, and users control how they express themselves.
+**Stekky** is a calm, privacy-first social app where your Home is your own personal space: you fill it with widgets
+and games, chat with friends and play together. No algorithmic feed, no engagement pressure.
 
-Instead of algorithmic feeds and engagement pressure, Fibro focuses on calm interaction, customization, and small trusted networks.
+Try it: **[stekky.online](https://stekky.online/login.html)** (open beta, Dutch and English).
 
----
-
-## What is Fibro?
-
-Fibro is inspired by early social networks where a profile felt like a personal website rather than a performance stage.
-
-Each user has their own customizable space:
-- A profile you can design freely
-- Optional timelines (chronological, non-algorithmic)
-- Media, mood, and personal widgets
-- A Guestbook for short personal messages
-
-Fibro is not designed for virality or public discovery.  
-It is designed for **meaningful, private connections**.
+> This repository is still called **Fibro**, the original name of the project. Internal names (`fibro_` keys,
+> FibroDB) keep that name on purpose.
 
 ---
 
-## Core Principles
+## Why Stekky?
 
-- **Profile-first** — the profile is the center, not a global feed  
-- **Optional timelines** — never forced, never algorithmic  
-- **Invite-only by design** — trust-based networks  
-- **Privacy-first** — users own their content  
-- **Customization as expression** — few limits, many possibilities  
+Stekky is inspired by early social networks, when a profile felt like a personal website rather than a performance
+stage. Today most apps revolve around feeds chosen by an algorithm, likes and endless scrolling.
 
----
-
-## Key Features
-
-### Profiles
-- Fully customizable, block-based layouts
-- Themes for colors, fonts, backgrounds, and mood
-- Optional templates for less creative users
-
-### Blocks
-Possible profile blocks include:
-- Timeline (optional)
-- Photo galleries
-- Music and video players
-- Mood or status widgets
-- Friends list
-- QR profile link
-- Guestbook
-
-### Guestbook
-A profile-centered space where visitors can leave short personal messages.
-- Chronological
-- Calm and non-algorithmic
-- Separate from chat and timelines
-
-### Interaction
-- Likes on posts
-- Private reactions
-- 1-on-1 chat
-- Voice and video calls (planned)
-- Games
-
-### Safety
-- External links are copyable but not clickable
-- Invite-only access
-- No public discovery feeds
+Stekky aims for the opposite:
+- **Home-first**: your own space is the center, not a global feed
+- **Small, trusted networks**: you only become friends through an invitation, nobody can look you up
+- **Privacy-first**: chats are end-to-end encrypted and your content is yours
+- **Customization as expression**: few limits, many possibilities
 
 ---
 
-## Platforms
+## What is in it now?
 
-Planned:
-- Android
-- iOS
-- Ubuntu Touch
+- **Your Home**: arrange widgets (weather, clock, music player, mood and more) and choose your own style and skins
+- **Chat**: end-to-end encrypted, with stickers and game invitations
+- **Play together**: card games, board games and arcade games, against the computer, with a friend or in a group
+  chat, with webcam and audio while you play
+- **Geomon**: an outdoor walking game where you meet, catch and care for geomon, with a game-world radar, chests and
+  battles
+- **Stekky Store**: install the widgets, games and skins you want
+- **Casino games** (poker, blackjack, video poker, fruit machine) use play money only: tokens can never be bought or
+  cashed out
+- **Demos**: every single-player game can be tried for 2 minutes without an account on
+  [stekky.online](https://stekky.online/login.html)
 
-Future:
-- Windows
-- Linux
+Stekky runs in the browser as an installable web app (PWA). An Android app (APK) is built from the same code.
 
 ---
 
-## Project Status
+## Project status
 
-Fibro is in the **concept and early development phase**.
+Stekky is in **open beta**. Registration is open; things can still change or break.
 
-Current focus:
-- Defining architecture
-- Designing the block system
-- Building a flexible theme engine
-- Privacy-first foundations
+Stekky is made by Marcel, who is not a programmer: it is built with the help of AI coding assistants (Claude and
+Codex), with automated Node and browser tests on every pull request. Honest feedback, also on the code, is very
+welcome.
 
 ---
 
 ## Contributing
 
-Fibro is open-source and welcomes contributors.
+Stekky is open source and welcomes contributors. The plan is to fill the Store together with the community.
 
-You can help with:
-- Architecture and system design
-- UI/UX and interaction design
-- Block and theme systems
-- Privacy-first storage ideas
-- Documentation
+You can help by:
+- Testing the beta and reporting bugs
+- Ideas for widgets, games and skins for the Store
+- UI/UX and accessibility
+- Reviewing privacy and security
+- Translations and documentation
 
 See [`CONTRIBUTING.md`](CONTRIBUTING.md) for details. Security issues: see [`SECURITY.md`](SECURITY.md).
 

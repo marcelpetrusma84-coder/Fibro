@@ -1,4 +1,4 @@
-// geomonwereld.js (v5, 6 dec 2026, Marcel) - de kaart van Geomon in tegels: alleen ophalen wat je nodig hebt.
+// geomonwereld.js (v6, 11 dec 2026, Marcel) - de kaart van Geomon in tegels: alleen ophalen wat je nodig hebt.
 //
 // In gewone woorden: de kaart van de Benelux is in stukken (tegels) van ongeveer 20 bij 20 km geknipt
 // (assets/geomon/kaart/, gemaakt door tests/gen/geomon_gebieden.py uit OpenStreetMap). Per tegel is er een kaartje met de
@@ -33,6 +33,8 @@
 //   (kaart/gebouwen/..., met de code als vierde in index.json).
 //   w.bijGebouwen(lat, lon, straal)  zorg dat de gebouwen hier geladen worden (Promise)
 //   w.gebouwen(lat, lon, straal)     [{ lat, lon, b (breedte m), l (lengte m), hoek (graden, tegen de klok in vanaf oost) }]
+//   v6 (11 dec 2026): w.inPark(lat, lon)  sta je binnen een park (een parkvlak uit de wegtegels)? Alleen als de wegtegel
+//                                 hier al geladen is (w.bijWegen); anders false. Voor het gevechtsveld 'park' (geomonveld.js).
 // Gegevens: © OpenStreetMap-bijdragers (ODbL).
 import { leesKaart, gebiedOp } from './geomongebied.js?v=3'
 import { leesWinkels, dichtbij, dichtbijKerkhof, dichtbijGebedshuis } from './geomonwinkels.js?v=6'
@@ -105,6 +107,17 @@ export function leesWegen(bytes) {
     lijnen.push({ soort, punten, vak: [mnA, mnO, mxA, mxO] })
   }
   return lijnen
+}
+
+// v6: ligt dit punt binnen een vlak? (punten: [lat, lon, lat, lon, ...])
+export function binnenVlak(punten, lat, lon) {
+  let binnen = false
+  const n = punten.length / 2
+  for (let i = 0, j = n - 1; i < n; j = i++) {
+    const ai = punten[2 * i], oi = punten[2 * i + 1], aj = punten[2 * j], oj = punten[2 * j + 1]
+    if ((ai > lat) !== (aj > lat) && lon < (oj - oi) * (lat - ai) / (aj - ai) + oi) binnen = !binnen
+  }
+  return binnen
 }
 
 // ---- gebouwen (v3) ----
@@ -326,6 +339,17 @@ export function maakWereld({
         }
       }
       return uit
+    },
+    inPark(lat, lon) {
+      if (!index || !Number.isFinite(lat) || !Number.isFinite(lon)) return false
+      for (const { naam } of wegtegelsBij(index, lat, lon, 1)) {
+        for (const l of wegtegels.get(naam) || []) {
+          if (l.soort !== WEG.PARK) continue
+          const [a0, o0, a1, o1] = l.vak
+          if (lat >= a0 && lat <= a1 && lon >= o0 && lon <= o1 && binnenVlak(l.punten, lat, lon)) return true
+        }
+      }
+      return false
     },
     async bijGebouwen(lat, lon, straal = 200) {
       if (!Number.isFinite(lat) || !Number.isFinite(lon)) return

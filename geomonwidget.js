@@ -1,4 +1,8 @@
 // geomonwidget.js (v13, 4 dec 2026, Marcel) - de widget 🥚 Geomon op Home: je geomon woont hier.
+// v59 (11 dec 2026, Marcel): ⚔️ Oefenen via de radar (oefenGevecht): in een park of de stad twee van je eigen geomon tegen
+// elkaar, zonder ervaring en zonder schade; wel blijer, hongeriger en viezer (G.naOefenen).
+// v58 (11 dec 2026, Marcel): sta je in een park (bos, stad of platteland, binnen een parkvlak uit de kaart), dan vecht je op
+// Marcels stadspark (veldGebied, geomonveld.js 'park'). Daarvoor halen we de wegtegel hier ook op zonder radarscherm.
 // v54 (11 dec 2026, Marcel): 2 tegen 2 - elke geomon springt bij een aanval naar zijn doelwit toe (dubbelSprong; eerst
 // won het ademen het van de aanval, dus bewoog niemand), en wie verslagen of uitgeput is, verdwijnt en komt niet terug
 // in beeld (.gmd-mijn.op vervaagt, .uit = meteen weg; ook in de Arena).
@@ -87,21 +91,21 @@
 //   - Testmodus (binnen "lopen"): open Home met ?geomontest=1 (uit: ?geomontest=0); dan staat er een knop 🚶 +100 m.
 // Hij beweegt met een eenvoudige animatie (ademen en wiebelen); met honger, vies of verdrietig beweegt hij trager.
 // Alles staat op dit toestel (geomon.js); persoonlijk, dus alleen op je eigen Home.
-import * as G from './geomon.js?v=22'
+import * as G from './geomon.js?v=23'
 import * as V from './geomongevecht.js?v=13'
 import * as D from './geomondubbel.js?v=4'
-import * as K from './geomonkist.js?v=19'
+import * as K from './geomonkist.js?v=20'
 import { maakLevensbalk, maakSchildbalk } from './levensbalk.js?v=3'
 import { BRON } from './geomongebied.js?v=3'
-import { maakWereld } from './geomonwereld.js?v=5'
+import { maakWereld } from './geomonwereld.js?v=6'
 import { speelOvergang } from './overgang.js?v=1'
 import { maakPlaatje, vlak } from './plaatjevlakken.js?v=1'
 import { maakTeller, startRadar } from './geomonradar.js?v=1'
 import * as SG from './geomonsignalen.js?v=4'
-import { openRadarScherm } from './geomonradarscherm.js?v=18'
+import { openRadarScherm } from './geomonradarscherm.js?v=19'
 import { wildeAutomaat, WILD_BINNEN, BINNEN } from './geomonwinkels.js?v=6'
 import { mediteer } from './geomonmediteer.js?v=1'
-import { kleedAan, zetProefWeer, WEERTYPES, VELD_CSS } from './geomonveld.js?v=4'
+import { kleedAan, zetProefWeer, WEERTYPES, VELD_CSS } from './geomonveld.js?v=5'
 
 const vul = (s, w) => String(s).replace(/\{(\w+)\}/g, (m, k) => (w && k in w ? w[k] : m))
 const STEM_WOORD = { blij: 'Blij', honger: 'Honger', vies: 'Vies', verdrietig: 'Verdrietig' }   // 10 dec 2026: het statusbord
@@ -544,6 +548,8 @@ function zetStijl() {
 .gmw-veld.met-automaat .gmw-gevaar{bottom:84px}
 .gmk-koffer{display:block;width:72%;max-width:240px;margin:10px auto 4px;filter:drop-shadow(0 8px 10px #0009);animation:gmk-glim 2.4s ease-in-out infinite}
 .gmo.boven{z-index:2147483100}
+.gmo-oefenkies{margin:6px 0}
+.gmo-oefenmoe{display:block;color:#fca5a5;font-size:12px;text-align:center}
 .gme-veld{position:relative;width:220px;height:220px;margin:12px auto 6px}
 .gme-mon{position:absolute;inset:0;width:100%;height:100%;object-fit:contain}
 .gme-straal{position:absolute;inset:-20px;border-radius:50%;background:radial-gradient(circle,#fff8 0,#c084fc55 40%,transparent 70%);opacity:0;transition:opacity .4s}
@@ -615,7 +621,8 @@ export function tekenGeomonWidget(c, { uid = '', T = globalThis.T || vul, storag
   const geestGezien = new Set()
   let wereld = null
   const teller = maakTeller()
-  let testRond = 0, testWeer = -1        // testknop 🏧: welke automaat is de volgende
+  let testRond = 0, testWeer = -1, testPark = false   // v58: testknop 🌳 = altijd in het park
+  // testknop 🏧: welke automaat is de volgende
   let wildInBuurt = 0      // meter tot een automaat die zomaar ergens staat (0 = geen in de buurt)
   let automatenHier = []   // 9 dec 2026: alle automaten waar je nu staat (de dichtstbijzijnde eerst); winkelHier = de eerste
   // De automaten binnen bereik van p: bij winkels, tankstations, ... (binnen, standaard 40 m) en een wilde (wildBinnen).
@@ -631,6 +638,14 @@ export function tekenGeomonWidget(c, { uid = '', T = globalThis.T || vul, storag
   }
   // De signalen op de radar (geomonsignalen.js) en het radarscherm (geomonradarscherm.js)
   let signalen = SG.nieuweSignalen(), laatstePos = null, gevolgd = null, radarScherm = null, laatsteWarm = -1
+  // v58: het gevechtsveld bij dit gebied; in een park (een parkvlak uit de kaart) Marcels stadspark. Water blijft water.
+  const veldGebied = waar => {
+    if (waar === 'park') return 'park'                   // v59: het oefengevecht geeft 'park' al door
+    const g = GEBIED_ICOON[waar] ? waar : 'onbekend'
+    if (testPark && g !== 'water') return 'park'
+    if (!['bos', 'stad', 'platteland'].includes(g) || !laatstePos) return g
+    try { return wereld?.inPark?.(laatstePos.lat, laatstePos.lon) ? 'park' : g } catch (e) { return g }
+  }
   let looprichting = null, loopVan = null          // de richting waarin je loopt (als de telefoon geen kompas heeft)
   const dichtsteSignaal = () => {
     if (!laatstePos) return null
@@ -667,7 +682,7 @@ export function tekenGeomonWidget(c, { uid = '', T = globalThis.T || vul, storag
         || SG.afstandTot(laatstePos, a) <= (a.soort === 'wild' ? WILD_BINNEN : BINNEN)
     }
     radarScherm.werkBij({ pos: laatstePos, gebied, gebiedIcoon: GEBIED_ICOON[gebied], signalen: signalen.lijst, automaten, gevolgd,
-      automatenHier: automatenHier.length, richting: looprichting ?? undefined })
+      automatenHier: automatenHier.length, richting: looprichting ?? undefined, oefenen: magOefenenHier() })
   }
   function openRadar() {
     if (radarScherm) return
@@ -679,6 +694,7 @@ export function tekenGeomonWidget(c, { uid = '', T = globalThis.T || vul, storag
       opVolgen: id => { gevolgd = id; laatsteWarm = -1; if (id) { klank('tik'); trilNu(30) } werkRadarBij() },
       // 9 dec 2026: kopen vanaf de radar (de automaat komt over de radar heen; daarna zie je de radar weer)
       opAutomaat: a => { klank('tik'); if (a) openAutomaat(a.soort, a.automaat, { boven: true }); else kiesAutomaat({ boven: true }) },
+      opOefen: () => { klank('tik'); oefenGevecht() },          // v59: ⚔️ Oefenen in een park of de stad
       gebiedTekst: g => GEBIED_TEKST[g] || GEBIED_TEKST.onbekend,
       bron: tt('Geomon is gemaakt met behulp van OpenStreetMap') + ' · ' + tt(BRON) + ' (ODbL)',
     })
@@ -787,6 +803,7 @@ export function tekenGeomonWidget(c, { uid = '', T = globalThis.T || vul, storag
       if (!loopVan) loopVan = laatstePos
       else if (SG.afstandTot(loopVan, laatstePos) >= 8) { looprichting = SG.richtingTot(loopVan, laatstePos); loopVan = laatstePos }
       if (radarScherm) Promise.all([wereld.bijWegen(p.lat, p.lon, 160), wereld.bijGebouwen(p.lat, p.lon, 160)]).then(werkRadarBij)
+      else wereld.bijWegen?.(p.lat, p.lon, 40)?.catch?.(() => {})   // v58: de parken hier (voor het gevechtsveld 'park'); één keer per wegtegel
       const n = teller.punt(p)                            // lopen geeft nog steeds munten
       if (n > 0) { st = G.verdien(st, n * G.MUNTEN.lopen); bewaar(); werkMuntBij() }
       // de signalen: oude weg, nieuwe erbij, en ben je ergens? (niet tijdens een gevecht of automaat)
@@ -919,7 +936,7 @@ export function tekenGeomonWidget(c, { uid = '', T = globalThis.T || vul, storag
     const titel = el('div', 'gmo-titel'); titel.textContent = s2 ? tt('Twee wilde geomon: {a} en {b}!', { a: naam, b: soortNaam(s2) }) : tt('Een wilde {naam}!', { naam })
     const plek = el('div', 'gmo-gebied'); plek.textContent = (GEBIED_ICOON[waar] || '') + ' ' + tt(GEBIED_TEKST[waar] || GEBIED_TEKST.onbekend) + ' · ' + tt('Level {n}', { n: wl })
     const veld = el('div', 'gmo-veld'); veld.dataset.gebied = GEBIED_ICOON[waar] ? waar : 'onbekend'
-    kleedAan(veld, GEBIED_ICOON[waar] ? waar : 'onbekend', { pos: laatstePos })   // 10 dec 2026: Marcels achtergrond en het weer
+    kleedAan(veld, veldGebied(waar), { pos: laatstePos })   // 10 dec 2026: Marcels achtergrond en het weer
     const mon = el('img', 'gmo-mon wild'); mon.alt = naam; mon.src = s.wild || G.plaatjeVan(s, 'voor'); mon.draggable = false
     veld.append(mon, el('div', 'gmo-scan'))
     if (dubbel) laag.dataset.dubbel = '1'
@@ -1000,6 +1017,69 @@ export function tekenGeomonWidget(c, { uid = '', T = globalThis.T || vul, storag
     overgang(() => laag.classList.remove('wacht'))
   }
 
+  // ---- ⚔️ Oefenen (v59, 11 dec 2026, Marcel) ----
+  // In een park of in de stad kun je via de radar twee van je eigen geomon tegen elkaar laten vechten. Jij speelt met de
+  // eerste, de computer met de tweede. Geen ervaring en geen schade (allebei met een volle balk); ze worden er wel blijer
+  // van, en hongeriger en viezer (G.naOefenen). Met te veel honger wil een geomon niet (G.kanOefenen).
+  const oefenGebied = () => veldGebied(gebied)
+  const magOefenenHier = () => G.magOefenen(st, oefenGebied())
+  function oefenGevecht() {
+    if (open && open.isConnected) return
+    st = G.bijwerken(st, nu())
+    const waar = oefenGebied()
+    if (!G.OEFEN_GEBIEDEN.includes(waar)) return
+    const laag = el('div', 'gmo boven'); laag.dataset.geluidAfspelen = '1'; laag.dataset.modus = 'oefen-kies'
+    const kaartEl = el('div', 'gmo-kaart')
+    const titel = el('div', 'gmo-titel'); titel.textContent = '\u2694\uFE0F ' + tt('Oefengevecht')
+    const plek = el('div', 'gmo-gebied'); plek.textContent = (waar === 'park' ? '\u{1F333} ' + tt('In het park') : GEBIED_ICOON.stad + ' ' + tt(GEBIED_TEKST.stad))
+    const veld = el('div', 'gmo-veld'); veld.dataset.gebied = waar === 'park' ? 'bos' : 'stad'
+    kleedAan(veld, waar, { pos: laatstePos })
+    const tekst = el('div', 'gmo-tekst')
+    tekst.textContent = tt('Laat twee van je eigen geomon tegen elkaar vechten. Ze krijgen er geen ervaring van, maar worden er wel blij van. En ook hongerig en vies.')
+    const vraag = el('div', 'gmo-tekst'); vraag.dataset.vraag = '1'
+    const keuzes = el('div', 'gmg-kies gmo-oefenkies')
+    const bron = el('a', 'gmo-bron'); bron.textContent = tt('Kaart: {bron}', { bron: tt(BRON) }) + ' (ODbL)'
+    bron.href = 'https://www.openstreetmap.org/copyright'; bron.target = '_blank'; bron.rel = 'noopener'
+    const sluit = () => { laag.remove(); open = null; muziek(false); teken(); werkRadarBij() }
+    const terug = knopEl('gmo-knop rustig', tt('Terug'), 'terug'); terug.onclick = sluit
+    let eerste = null
+    const plaatjeIn = (g, h) => { const im = el('img', 'gmo-mon'); im.src = G.plaatjeVan(G.soort(g.soort), h); im.alt = g.naam || soortNaam(G.soort(g.soort)); im.draggable = false; return im }
+    function toon() {
+      const kan = G.teamGeomon(st).filter(g => G.kanOefenen(st, g) && g.id !== eerste?.id)
+      vraag.textContent = eerste ? tt('Tegen wie vecht {naam}?', { naam: eerste.naam || soortNaam(G.soort(eerste.soort)) }) : tt('Wie vecht er? (Met hem speel jij.)')
+      veld.querySelectorAll('.gmo-mon').forEach(x => x.remove())
+      if (eerste) { const m = plaatjeIn(eerste, 'achter'); m.classList.add('oefen-ik'); veld.append(m) }
+      keuzes.replaceChildren(...kan.map(g => {
+        const b = knopEl('gmg-kandidaat', '', 'oefen-kies'); b.dataset.id = g.id
+        const pl = el('img'); pl.src = G.soort(g.soort).plaatje; pl.alt = ''; pl.draggable = false
+        const nm = el('b'); nm.textContent = (g.naam || soortNaam(G.soort(g.soort))) + ' · Lv ' + (g.level || 1)
+        const st2 = el('span'); st2.textContent = '\u{1F356} ' + Math.round(g.buik ?? 100) + '%'
+        b.append(pl, nm, st2)
+        b.onclick = () => {
+          klank('tik')
+          if (!eerste) { eerste = g; toon(); return }
+          const tegen = g, s = G.soort(tegen.soort)
+          dierGeluid(tegen.soort)
+          overgang(() => gevecht({ s, wl: tegen.level || 1, waar, kaartEl, laag, sluit, oefen: tegen, ikG: eerste }), true)
+        }
+        return b
+      }))
+      const moe = G.teamGeomon(st).filter(g => !G.kanOefenen(st, g) && g.id !== eerste?.id)
+      if (moe.length) {
+        const m = el('small', 'gmo-oefenmoe')
+        m.textContent = tt('Te veel honger om te oefenen: {namen}', { namen: moe.map(g => g.naam || soortNaam(G.soort(g.soort))).join(', ') })
+        keuzes.append(m)
+      }
+    }
+    toon()
+    kaartEl.append(titel, plek, veld, tekst, vraag, keuzes, terug, bron)
+    laag.append(kaartEl)
+    laag.onclick = e => e.stopPropagation()
+    document.body.append(laag)
+    open = laag
+    muziek(true)
+  }
+
   // ---- een kist! (geomonkist.js, 4 dec 2026) ----
   // In de testmodus komt er onderweg alleen een kist als localStorage fibro_geomon_kist = 'altijd' (anders nooit), zodat
   // de browsertests met een vast toeval niet ineens een kist krijgen. Echt lopen: zelden (K.isKist).
@@ -1029,7 +1109,7 @@ export function tekenGeomonWidget(c, { uid = '', T = globalThis.T || vul, storag
     const titel = el('div', 'gmo-titel'); titel.textContent = '\u{1F9F0} ' + tt('Een {naam}!', { naam })
     const plek = el('div', 'gmo-gebied'); plek.textContent = (GEBIED_ICOON[waar] || '') + ' ' + tt(GEBIED_TEKST[waar] || GEBIED_TEKST.onbekend) + ' · ' + tt('Level {n}', { n: wl })
     const veld = el('div', 'gmo-veld'); veld.dataset.gebied = GEBIED_ICOON[waar] ? waar : 'onbekend'
-    kleedAan(veld, GEBIED_ICOON[waar] ? waar : 'onbekend', { pos: laatstePos })   // 10 dec 2026: Marcels achtergrond en het weer
+    kleedAan(veld, veldGebied(waar), { pos: laatstePos })   // 10 dec 2026: Marcels achtergrond en het weer
     const img = el('img', 'gmo-mon kist'); img.alt = naam; img.src = K.plaatje(kist, false, true); img.draggable = false   // onderweg: van voren
     veld.append(img)
     const tekst = el('div', 'gmo-tekst')
@@ -1101,15 +1181,16 @@ export function tekenGeomonWidget(c, { uid = '', T = globalThis.T || vul, storag
     }, 2600)
   }
 
-  function gevecht({ s, wl, waar, kaartEl, laag, sluit, kist = null, naast = null }) {
+  // v59 (11 dec 2026): oefen = je eigen geomon als tegenstander (oefenGevecht); ikG = met wie jij vecht
+  function gevecht({ s, wl, waar, kaartEl, laag, sluit, kist = null, naast = null, oefen = null, ikG = null }) {
     const zwakVan = g => ['honger', 'vies', 'verdrietig'].includes(G.stemming(g))
-    let ik = G.actieve(st), ms = G.soort(ik.soort), zwak = zwakVan(ik), naamM = ik.naam || soortNaam(ms)
-    const mijnStart = { soort: ik.soort, level: ik.level, leven: ik.leven, zwak }
+    let ik = ikG || G.actieve(st), ms = G.soort(ik.soort), zwak = zwakVan(ik), naamM = ik.naam || soortNaam(ms)
+    const mijnStart = { soort: ik.soort, level: ik.level, leven: oefen ? 100 : ik.leven, zwak }   // oefenen: allebei vol
     let gv = kist ? V.kistGevecht(mijnStart, K.kistVechter(kist, wl)) : V.nieuwGevecht(mijnStart, { soort: s.id, level: wl }, naast ? K.kistVechter(naast, wl) : null)
     let doelwit = 'wild', kistBuit = null              // wie val je aan (naast): 'wild' of 'kist'
     const deel = new Map(), uitgeput = new Set()       // wie deed mee (id -> vechter) en wie is op
-    const naamW = kist ? kistNaam(kist) : soortNaam(s)
-    laag.dataset.modus = 'gevecht'
+    const naamW = kist ? kistNaam(kist) : oefen ? (oefen.naam || soortNaam(s)) : soortNaam(s)
+    laag.dataset.modus = oefen ? 'oefen' : 'gevecht'
     const doos2 = el('div', 'gmg')
     const balk = (wie, naam, level) => {
       const b = el('div', 'gmg-balk ' + wie); b.dataset.wie = wie
@@ -1144,8 +1225,8 @@ export function tekenGeomonWidget(c, { uid = '', T = globalThis.T || vul, storag
       imgW.style.setProperty('--zak', Math.round((K.KIST_BEURTEN - n) / K.KIST_BEURTEN * 30) + '%')
     }
     const arena = el('div', 'gmo-veld gmg-arena gmv-diepte'); arena.dataset.gebied = GEBIED_ICOON[waar] ? waar : 'onbekend'
-    kleedAan(arena, GEBIED_ICOON[waar] ? waar : 'onbekend', { pos: laatstePos })   // 10 dec 2026: veld met diepte, weer en nacht
-    const imgW = el('img', 'gmg-wild ' + (kist ? 'kist' : 'wild')); imgW.src = s.wild || G.plaatjeVan(s, 'voor'); imgW.alt = naamW; imgW.draggable = false
+    kleedAan(arena, veldGebied(waar), { pos: laatstePos })   // 10 dec 2026: veld met diepte, weer en nacht
+    const imgW = el('img', 'gmg-wild ' + (kist ? 'kist' : 'wild')); imgW.src = oefen ? G.plaatjeVan(s, 'voor') : s.wild || G.plaatjeVan(s, 'voor'); imgW.alt = naamW; imgW.draggable = false
     const imgM = el('img', 'gmg-mijn'); imgM.draggable = false
     // 4 dec 2026: jouw geomon zie je van achteren, de tegenstander van voren; een kip zweeft als een ballonnetje
     const ballonW = el('div', 'gmg-ballon wild' + (!kist && G.zweeftIn(s, 'voor') ? ' zweeft' : '')), ballonM = el('div', 'gmg-ballon mijn')
@@ -1209,6 +1290,7 @@ export function tekenGeomonWidget(c, { uid = '', T = globalThis.T || vul, storag
     const wisselB = knopEl('gmg-knop rustig', '\u{1F504} ' + tt('Wissel'), 'wissel'); wisselB.onclick = () => kiesLijst(false)
     const vluchtB = knopEl('gmg-knop rustig', '\u{1F3C3} ' + tt('Vluchten'), 'vlucht'); vluchtB.onclick = () => speel({ soort: 'vlucht' })
     if (kist) { vluchtB.textContent = '\u{1F6B6} ' + tt('Laat liggen'); onder.append(wisselB, vluchtB) }
+    else if (oefen) { vluchtB.textContent = '\u{1F3F3}\uFE0F ' + tt('Stoppen'); onder.append(vluchtB) }   // oefenen: niet vangen of wisselen
     else onder.append(vangB, wisselB, vluchtB)
     const lijst = el('div', 'gmg-kies'); lijst.hidden = true
     doos2.append(bw.b, arena, bm.b, tekst, aanv, onder, lijst)
@@ -1257,7 +1339,7 @@ export function tekenGeomonWidget(c, { uid = '', T = globalThis.T || vul, storag
     }
 
     // Wie kan er nog in? Niet de huidige, niet wie al op is, en wie nog niet meedeed moet genoeg leven hebben.
-    const kandidaten = () => G.teamGeomon(st).filter(g => g.id !== ik.id && !uitgeput.has(g.id)
+    const kandidaten = () => oefen ? [] : G.teamGeomon(st).filter(g => g.id !== ik.id && !uitgeput.has(g.id)
       && (deel.has(g.id) ? deel.get(g.id).leven > 0 : g.leven >= V.MIN_LEVEN_OM_TE_VECHTEN))
     const vechterVan = g => deel.get(g.id) || V.vechter(g.soort, g.level, g.leven, zwakVan(g))
     const zetMijn = g => {                               // toon deze geomon als jouw vechter
@@ -1412,7 +1494,7 @@ export function tekenGeomonWidget(c, { uid = '', T = globalThis.T || vul, storag
           else { tekst.textContent = tt('{naam} maakt de kist open...', { naam: naamM }); klank('pop'); await w(350) }
           continue
         }
-        if (g.vlucht) { tekst.textContent = kist ? tt('Je laat de kist liggen.') : tt('Je vlucht weg.'); await w(500); continue }
+        if (g.vlucht) { tekst.textContent = kist ? tt('Je laat de kist liggen.') : oefen ? tt('Jullie stoppen met oefenen.') : tt('Je vlucht weg.'); await w(500); continue }
         if (g.kist) {
           gv = { ...gv, wild: { ...gv.wild, over: g.over } }; zetOver(); laag.dataset.over = g.over
           if (g.over > 0) {
@@ -1544,6 +1626,7 @@ export function tekenGeomonWidget(c, { uid = '', T = globalThis.T || vul, storag
       deel.set(ik.id, gv.mijn)
       const xp = V.ervaring({ ...gv, klaar }) + (klaar === 'verloren' ? 0 : V.kistErvaring(gv))   // + een geopende kist ernaast
       if (kist) { await kistEinde(klaar, xp); return }
+      if (oefen) { oefenEinde(klaar); return }
       if (klaar === 'gevangen' && !gv.wildKlaar) {        // (met een kist ernaast was het digitaliseren al gebeurd)
         arena.classList.add('digi'); tekst.textContent = tt('Digitaliseren...')
         setTimeout(() => { imgW.src = s.plaatje; imgW.classList.remove('wild') }, 700)
@@ -1592,6 +1675,21 @@ export function tekenGeomonWidget(c, { uid = '', T = globalThis.T || vul, storag
       }
       if (evoluties.length) tekst.textContent += '\n✨ ' + tt('Er gebeurt iets...')      // 9 dec 2026: na Klaar de evolutie
       const klaarB = knopEl('gmg-knop', '✔ ' + tt('Klaar'), 'klaar'); klaarB.onclick = () => { sluit(); speelEvoluties(evoluties) }
+      aanv.replaceWith(klaarB); onder.remove(); lijst.remove()
+    }
+
+    // v59: het einde van een oefengevecht: geen ervaring, geen munten, geen schade; wel blijer, hongeriger en viezer
+    function oefenEinde(klaar) {
+      st = G.naOefenen(st, [ik.id, oefen.id], nu()); bewaar()
+      laag.dataset.uitslag = 'oefen-' + klaar
+      const regels = []
+      if (klaar === 'gewonnen') { regels.push(tt('{a} wint het oefengevecht van {b}!', { a: naamM, b: naamW })); imgW.classList.add('op'); epic('win') }
+      else if (klaar === 'verloren') { regels.push(tt('{a} wint het oefengevecht van {b}!', { a: naamW, b: naamM })); imgM.classList.add('op'); epic('win') }
+      else regels.push(tt('Jullie stoppen met oefenen.'))
+      regels.push(tt('Geen ervaring: het was maar oefenen.'))
+      regels.push('\u{1F60A} ' + tt('Blijer') + '  ·  \u{1F356} ' + tt('Hongeriger') + '  ·  \u{1F6C1} ' + tt('Viezer'))
+      tekst.textContent = regels.join('\n')
+      const klaarB = knopEl('gmg-knop', '✔ ' + tt('Klaar'), 'klaar'); klaarB.onclick = sluit
       aanv.replaceWith(klaarB); onder.remove(); lijst.remove()
     }
 
@@ -1693,7 +1791,7 @@ export function tekenGeomonWidget(c, { uid = '', T = globalThis.T || vul, storag
     : G.soort(t?.soort) ? { s: G.soort(t.soort), level: Math.max(1, Math.min(50, t.level | 0)) } : null)) : null)
   const veldMetTegen = (tegen, waar) => {
     const veld = el('div', 'gmo-veld twee'); veld.dataset.gebied = GEBIED_ICOON[waar] ? waar : 'onbekend'
-    kleedAan(veld, GEBIED_ICOON[waar] ? waar : 'onbekend', { pos: laatstePos })
+    kleedAan(veld, veldGebied(waar), { pos: laatstePos })
     for (const t of tegen) {
       const m = el('img', 'gmo-mon ' + (t.kist ? 'kist' : 'wild')); m.draggable = false
       m.src = t.kist ? K.plaatje(t.kist, false, true) : t.s.wild || G.plaatjeVan(t.s, 'voor'); m.alt = t.kist ? kistNaam(t.kist) : soortNaam(t.s)
@@ -1808,7 +1906,7 @@ export function tekenGeomonWidget(c, { uid = '', T = globalThis.T || vul, storag
     const rijT = el('div', 'gmd-rij'), rijM = el('div', 'gmd-rij'); rijT.append(...bt.map(x => x.b)); rijM.append(...bmn.map(x => x.b))
     tegen.forEach((t, i) => { if (t.kist) { const z = el('div', 'gmk-zone'); z.style.width = Math.round(V.OPEN_GRENS * 100) + '%'; bt[i].lb.el.classList.add('gmk-zonebalk'); bt[i].lb.el.append(z) } })
     const arena = el('div', 'gmo-veld gmg-arena gmv-diepte gmd-veld'); arena.dataset.gebied = GEBIED_ICOON[waar] ? waar : 'onbekend'
-    kleedAan(arena, GEBIED_ICOON[waar] ? waar : 'onbekend', { pos: laatstePos })
+    kleedAan(arena, veldGebied(waar), { pos: laatstePos })
     // de tegenstanders: een knop met het plaatje (tik = kies tegen wie)
     const tImg = tegen.map((t, i) => {
       const k = el('button', 'gmd-tegen'); k.type = 'button'; k.dataset.i = i; k.dataset.doel = i
@@ -2414,6 +2512,9 @@ export function tekenGeomonWidget(c, { uid = '', T = globalThis.T || vul, storag
         const weerNaam = () => '\u{1F326}\uFE0F ' + (testWeer < 0 ? 'echt' : WEERTYPES[testWeer])
         const tw = knop('gmw-test', weerNaam(), () => { testWeer = testWeer + 1 >= WEERTYPES.length ? -1 : testWeer + 1; zetProefWeer(WEERTYPES[testWeer] || null); tw.textContent = weerNaam() })
         tw.dataset.testWeer = '1'; rij.append(tw)
+        // 🌳: vecht in het park (v58, 11 dec 2026), nog een keer tikken = weer gewoon
+        const tp = knop('gmw-test', '\u{1F333} ' + (testPark ? 'park' : 'gewoon'), () => { testPark = !testPark; tp.textContent = '\u{1F333} ' + (testPark ? 'park' : 'gewoon'); tp.dataset.testPark = testPark ? 'aan' : 'uit' })
+        tp.dataset.testPark = testPark ? 'aan' : 'uit'; rij.append(tp)
         if (st.overleden?.length) { const t = knop('gmw-test', '\u{1F47B}', () => geest(G.geestVan(st))); t.dataset.testGeest = '1'; rij.append(t) }
         veld.append(rij)
       }

@@ -1,4 +1,6 @@
 // geomonveld.js (v1, 10 dec 2026, Marcel) - het gevechtsveld van Geomon: een echte achtergrond per omgeving en weer.
+// v5 (11 dec 2026, Marcel): nieuwe omgeving 'park' (een stadspark met een vijver en een muziektent), alle zeven weertypes.
+//   Sta je in een park (een parkvlak uit de kaart, geomonwereld.js inPark), dan vecht je in het park (zie geomonwidget.js).
 //
 // In gewone woorden: elk gevecht speelt zich af op een plaatje van de plek waar je bent (platteland, water, stad, bos,
 // onbekend, kerkhof), bij het weer van dat moment (hetzelfde echte weer als op de radar, geomonsfeer.js) en 's nachts in
@@ -20,7 +22,7 @@
 import { haalWeer, zonHoogte, dagdeel } from './geomonsfeer.js?v=3'
 import { zetWeer, WEER_CSS } from './geomonweer.js?v=1'
 
-export const OMGEVINGEN = ['platteland', 'water', 'stad', 'bos', 'onbekend', 'kerkhof']
+export const OMGEVINGEN = ['platteland', 'water', 'stad', 'bos', 'park', 'onbekend', 'kerkhof']
 export const WEERTYPES = ['zon', 'bewolkt', 'mist', 'regen', 'sneeuw', 'onweer', 'nacht']
 // Welke plaatjes er al zijn, als 'omgeving-weer'. Nieuw plaatje van Marcel? Zet het in assets/geomon/veld/ en de naam hier.
 export const VELD_PLAATJES = new Set([
@@ -33,6 +35,9 @@ export const VELD_PLAATJES = new Set([
   // 10 dec 2026: Marcels bos (een open plek met een pad); 's avonds verbeterd: bewolkt, regen, mist en nieuw sneeuw,
   // onweer en nacht, en een nieuwe zon.
   'bos-zon', 'bos-bewolkt', 'bos-mist', 'bos-regen', 'bos-sneeuw', 'bos-onweer', 'bos-nacht',
+  // 11 dec 2026: Marcels stadspark (een plein met vier cirkels, een vijver met bruggetje en een muziektent), alle zeven.
+  // De mist is een ander park.
+  'park-zon', 'park-bewolkt', 'park-mist', 'park-regen', 'park-sneeuw', 'park-onweer', 'park-nacht',
 ])
 export const VELD_VERSIE = 2
 export const veldAdres = naam => new URL('./assets/geomon/veld/' + naam + '.webp?v=' + VELD_VERSIE, import.meta.url).href

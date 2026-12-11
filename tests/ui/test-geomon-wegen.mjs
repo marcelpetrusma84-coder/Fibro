@@ -4,6 +4,7 @@
 //   - welke wegtegels bij een rondje horen; alleen die worden opgehaald, één keer
 //   - wegen(lat, lon, straal) geeft alleen wat in de buurt ligt; plekkenBij geeft alle automaatplekken in de buurt
 //   - v3: het park is een vlak; gebouwen als rechthoekjes (geen schuurtjes), alleen de gebouwtegel in de buurt
+//   - v6 (11 dec 2026): inPark: binnen het Proefpark wel, ernaast niet; zonder geladen wegtegel niet
 import assert from 'node:assert/strict'
 import { readFileSync, readdirSync } from 'node:fs'
 import { gunzipSync } from 'node:zlib'
@@ -57,6 +58,13 @@ const hier = w.wegen(52.093, 5.127, 150)
 assert.ok(hier.some(l => l.soort === W.WEG.STRAAT), 'de straat ligt hier')
 assert.ok(!hier.some(l => l.soort === W.WEG.PAD), 'het voetpad bij het bos (1,5 km) niet')
 assert.ok(hier.some(l => l.soort === W.WEG.PARK), 'het park ligt hier ook')
+// ---- v6: sta je in een park? (het gevechtsveld 'park') ----
+assert.equal(W.binnenVlak(park.punten, 52.094, 5.127), true)
+assert.equal(W.binnenVlak(park.punten, 52.093, 5.127), false)
+assert.equal(w.inPark(52.094, 5.127), true, 'midden in het Proefpark')
+assert.equal(w.inPark(52.093, 5.127), false, 'op de straat ernaast')
+assert.equal(w.inPark(52.094, 5.124), false, 'net naast het park')
+assert.equal(W.maakWereld({ ophalen, kast: null, uitpakken, opslag: null }).inPark(52.094, 5.127), false, 'nog niets geladen: geen park')
 const voor = log.length
 await w.bijWegen(52.093, 5.127, 150)
 assert.equal(log.length, voor, 'een tweede keer: niets opnieuw ophalen')

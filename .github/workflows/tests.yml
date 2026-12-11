@@ -3,7 +3,7 @@
 #  - Tests (Node): alle tests in tests/ (node tests/alle-tests.mjs), plus bij een pull request de controle of elk
 #    veranderd script ook een nieuw ?v=-nummer kreeg (tests/tools/controleer-versies.mjs).
 #  - Browsertests: echte Stekky's in Chrome met nep-camera en nep-server (de lijst: tests/tools/browsertests.txt),
-#    in 8 groepjes tegelijk (tests/tools/browsertests.py), met daarna één controle "Browsertests" die alleen groen is
+#    in 16 groepjes tegelijk (tests/tools/browsertests.py), met daarna één controle "Browsertests" die alleen groen is
 #    als alle groepjes groen zijn (die ene naam kun je op GitHub als verplicht instellen, voor automatisch mergen).
 name: Tests
 
@@ -44,16 +44,16 @@ jobs:
 
   browser:
     # 27 nov 2026 (Marcel: "snellere controles"): de browsertests staan in tests/tools/browsertests.txt en draaien in
-    # groepjes tegelijk (tests/tools/browsertests.py). 11 dec 2026 (Marcel: "mergen sneller"): 8 groepjes in plaats van
-    # 4 (was 10 tot 14 minuten, nu ongeveer de helft), en Chrome wordt bewaard in plaats van elke keer gedownload. Een proef die mislukt,
+    # groepjes tegelijk (tests/tools/browsertests.py). 11 dec 2026 (Marcel: "mergen sneller"): 16 groepjes in plaats van
+    # 4 (was 10 tot 14 minuten, nu ongeveer 4); de seconden in browsertests.txt zijn echt gemeten, en Chrome wordt bewaard in plaats van elke keer gedownload. Een proef die mislukt,
     # draait nog één keer; lukt hij dan wel, dan staat hij als "wankel" in de samenvatting (de controle blijft groen).
-    name: Browsertests (groepje ${{ matrix.groep }} van 8)
+    name: Browsertests (groepje ${{ matrix.groep }} van 16)
     runs-on: ubuntu-24.04
     timeout-minutes: 25
     strategy:
       fail-fast: false
       matrix:
-        groep: [1, 2, 3, 4, 5, 6, 7, 8]
+        groep: [1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16]
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-python@v5
@@ -78,10 +78,10 @@ jobs:
           # Ubuntu; het bleef 20 minuten hangen), dan alleen Chrome zelf; de GitHub-computer heeft de meeste pakketten al.
           timeout 240 python -m playwright install --with-deps chromium || python -m playwright install chromium
       - name: Browsertests (groepje ${{ matrix.groep }})
-        run: python -I tests/tools/browsertests.py --groep ${{ matrix.groep }} --van 8
+        run: python -I tests/tools/browsertests.py --groep ${{ matrix.groep }} --van 16
 
   browser-klaar:
-    # 11 dec 2026: één controle met een vaste naam, groen alleen als alle 8 groepjes groen zijn. Deze naam (en
+    # 11 dec 2026: één controle met een vaste naam, groen alleen als alle 16 groepjes groen zijn. Deze naam (en
     # "Tests (Node)") kun je op GitHub als verplicht instellen; dan kan "automatisch mergen" veilig wachten op groen.
     name: Browsertests
     if: always()

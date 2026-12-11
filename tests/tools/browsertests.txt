@@ -168,3 +168,4 @@ proef423 | 20 | Snelheid: Home, startpagina en Koningsjacht openen snel en niet 
 proef424 | 15 | Geomon Arena: kies een veld (proef424)
 proef425 | 15 | Geomon 2 tegen 2: aanvallen bewegen, verslagen geomon komt niet terug in beeld (proef425)
 proef426 | 10 | Geomon-plaatjes en -geluiden in de mediakast van de portier (proef426)
+proef427 | 30 | De startpagina: knoppen bovenaan op de telefoon, Nederlandse spelnamen, speelgeld, Privacy en Contact (proef427)

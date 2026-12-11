@@ -7,11 +7,11 @@ const clamp = (n, min, max) => Math.max(min, Math.min(max, n))
 const bedienbaar = 'button, input, select, textarea, label, a, summary, dialog, video, canvas, [contenteditable], [role="button"], [role="dialog"], [role="slider"], .kt-kaart, .kt-stapel, .kt-afleg, .kt-onder, .kt-info, .kj-vijand'
 const steenkorrel = new URL('./assets/koningsjacht/stone-grain.svg', import.meta.url).href
 const ACHTERGRONDEN = {
-  standaard: 'wood-table.png',
-  modern: 'modern-epoxy-table.png',
-  middeleeuws: 'medieval-scene.png',
-  oudRuimteschip: 'spaceship-interior.png',
-  futuristischRuimteschip: 'spaceship-interior-futuristic-panorama.png?v=1'
+  standaard: 'wood-table.webp',
+  modern: 'modern-epoxy-table.webp',
+  middeleeuws: 'medieval-scene.webp',
+  oudRuimteschip: 'spaceship-interior.webp',
+  futuristischRuimteschip: 'spaceship-interior-futuristic-panorama.webp'
 }
 const MULTIPLAYER_ACHTERGRONDEN = {
   samen: 'medieval-multiplayer-samen.jpg',
@@ -344,9 +344,9 @@ export function maakKoningsjachtScene(tafelElement, instellingen = {}) {
         return
       }
       const niveau = typeof inhoud === 'number' && Number.isFinite(inhoud) ? Math.round(clamp(inhoud, 0, 100)) : 100
-      const bestand = gekozenScene === 'modern' ? 'beer-glass-empty.png' : gekozenScene === 'middeleeuws'
-        ? (niveau >= 95 ? 'beer-medieval.png' : 'beer-medieval-empty.png')
-        : (niveau >= 95 ? 'beer-modern-full.png' : 'beer-modern.png')
+      const bestand = gekozenScene === 'modern' ? 'beer-glass-empty.webp' : gekozenScene === 'middeleeuws'
+        ? (niveau >= 95 ? 'beer-medieval.webp' : 'beer-medieval-empty.webp')
+        : (niveau >= 95 ? 'beer-modern-full.webp' : 'beer-modern.webp')
       const bierUrl = new URL('./assets/koningsjacht/' + bestand, import.meta.url).href
       if (pul.afbeelding.src !== bierUrl) pul.afbeelding.src = bierUrl
       pul.glasbeeld.style.transform = oorRechts === false ? 'scaleX(-1)' : 'none'

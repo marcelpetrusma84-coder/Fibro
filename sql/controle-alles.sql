@@ -38,7 +38,8 @@ with kolom(tabel, naam) as (
   (26, 'neon-raiders-scores.sql',     exists (select 1 from kolom where tabel = 'neon_raiders_scores' and naam = 'level')),
   (27, 'registratie-schakelaar.sql',  to_regclass('public.registratie_instelling') is not null),
   (28, 'minimumleeftijd.sql',         exists (select 1 from trig where naam = 'fibro_leeftijd_controle')),
-  (29, 'uitnodigingen-grens.sql',     to_regprocedure('public.uitnodiging_vol(text)') is not null)
+  (29, 'uitnodigingen-grens.sql',     to_regprocedure('public.uitnodiging_vol(text)') is not null),
+  (30, 'rechten-ronde3.sql',          to_regclass('public.vriendverzoeken_groep_id_idx') is not null)
 )
 select case when gedaan then '✅ gedaan' else '❌ nog doen' end as stand, bestand
   from lijst

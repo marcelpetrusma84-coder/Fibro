@@ -2,7 +2,8 @@
 <html lang="nl" data-taal style="background:#1a0a2e;">
 <script>
   const f = localStorage.getItem('fibro_lettertype')
-  if (f) {
+  // 11 dec 2026: alleen een echte lettertypenaam (letters, cijfers, spaties, komma's, aanhalingstekens), nooit HTML
+  if (f && /^[\w\s,'"-]{1,160}$/.test(f)) {
     document.write("<style>*{font-family:" + f + " !important}</style>")
     var fn = f.split(",")[0].replace(/[\x27\x22]/g, "").trim()
     var fsl = fn.toLowerCase().replace(/ /g, "-") // v118: lettertype uit de eigen repo
@@ -31,7 +32,7 @@
 <script>
   try {
     const f = localStorage.getItem('fibro_font')
-    if (f) document.write('<style>*{font-family:' + f + ' !important}</style>')
+    if (f && /^[\w\s,'"-]{1,160}$/.test(f)) document.write('<style>*{font-family:' + f + ' !important}</style>')
   } catch(e) {}
 </script>
 <link href="lettertypen/basis.css?v=1" rel="stylesheet">
@@ -3104,9 +3105,9 @@ console.timeLog('[chat] berichten', 'opgehaald')
     pesten: './pesten-ui.js?v=28',
     toepen: './toepen-ui.js?v=26',
     eenentwintigen: './eenentwintigen-ui.js?v=36',
-    koningsjacht: './koningsjacht-ui.js?v=67',
-    schaken: './schaken-ui.js?v=278',
-    schakendrie: './schaken-drie-ui.js?v=45',
+    koningsjacht: './koningsjacht-ui.js?v=68',
+    schaken: './schaken-ui.js?v=279',
+    schakendrie: './schaken-drie-ui.js?v=46',
     flappybird: './flappy-ui.js?v=149',
     breakout: './blockit-ui.js?v=151',
     spaceinvaders: './invaders-ui.js?v=147',
@@ -4100,7 +4101,7 @@ console.timeLog('[chat] berichten', 'opgehaald')
 
   // ─── Schaken ───
   async function startSchaken() {
-    const m = await laadModule('./schaken-ui.js?v=278')
+    const m = await laadModule('./schaken-ui.js?v=279')
     m.start({ Schaak, Bordgeluid, spelKanaal, benIkSpeler1, vriendNaam: fibroChessTest?.active ? schaakT('Testspeler · Zwart') : spelVriendUsername(), testMode:Boolean(fibroChessTest?.active), onInviteThird:fibroChessTest?.active ? joinFibroTestAsThirdPlayer : nodigDerdeSchaakSpelerUit })
     spelCameraLayout?.destroy()
     // v270: tegen een vriend staan de webcams als twee rondjes naast elkaar boven het bord, net als bij dammen.
@@ -4110,7 +4111,7 @@ console.timeLog('[chat] berichten', 'opgehaald')
   }
 
   async function startSchakenDrie(players) {
-    const m = await laadModule('./schaken-drie-ui.js?v=45')
+    const m = await laadModule('./schaken-drie-ui.js?v=46')
     const testMode = Boolean(fibroChessTest?.active)
     const controller = m.start({ Bordgeluid, gameChannel:testMode ? null : spelKanaal, players, userId:testMode ? 'fibro-test-you' : huidigeUser.id, localPreview:testMode, testMode, testStream:fibroChessTest?.stream || null, onTestCameraChange:stream => { if (fibroChessTest?.active) fibroChessTest.stream = stream }, onReturnToTwoPlayer:testMode ? returnToFibroTwoPlayerTest : null })
     spelSchaakDrieController = controller

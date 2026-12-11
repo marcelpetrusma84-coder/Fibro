@@ -161,7 +161,7 @@ export function maakSchaakWallpaper(options = {}) {
     photo = doc.createElement('div'); photo.className = 'sch-wallpaper-photo'
     // Assign the photo only while enabled; a saved OFF does not fetch it.
     photo.style.cssText = 'position:absolute;inset:-9%;background-size:cover;background-position:center 58%;background-repeat:no-repeat;filter:brightness(.84) saturate(.97);transform-origin:50% 55%;backface-visibility:hidden;will-change:transform;'
-    const imageUrl = new URL('./assets/chess/walnut-table-room-3d.png', import.meta.url).href
+    const imageUrl = new URL('./assets/chess/walnut-table-room-3d.webp', import.meta.url).href
     photo.style.backgroundImage = `url("${imageUrl}")`
     glare = doc.createElement('div'); glare.className = 'sch-wallpaper-glare'
     glare.style.cssText = 'position:absolute;inset:-15%;background:radial-gradient(ellipse at 34% 12%,rgba(255,235,197,.21),transparent 58%);mix-blend-mode:screen;opacity:.44;will-change:transform;'

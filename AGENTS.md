@@ -16,8 +16,13 @@
 - Tests: `node tests/alle-tests.mjs`. Versiecontrole: `node tests/tools/controleer-versies.mjs origin/main HEAD`
   (elk veranderd script een hoger `?v=`). Browsertests: `tests/tools/proef*.py`, een nieuwe begint met
   `tests/tools/proefhulp.py` (zie BOUWSTENEN.md) en krijgt een regel in
-  `tests/tools/browsertests.txt`, dan draait hij op GitHub mee (in 4 groepjes tegelijk, `tests/tools/browsertests.py`).
+  `tests/tools/browsertests.txt`, dan draait hij op GitHub mee (in 16 groepjes tegelijk, `tests/tools/browsertests.py`).
 - Een nieuwe functie of reparatie krijgt bij voorkeur een browsertest die op de oude versie misgaat.
+- **Voor elke pull request (en na elke nieuwe commit erin): `node tests/tools/klaar.mjs`.** Dat haalt main op en zegt of
+  je bijgewerkt bent, repareert de `?v=`-nummers vanzelf (ook als hetzelfde bestand op twee plekken een ander nummer
+  heeft), draait alle Node-tests en noemt de browsertests die over jouw bestanden gaan. Pas als het "KLAAR" zegt: PR.
+- **Iets bewust veranderd waar een test op let** (een volgorde, naam, kleur, knop)? Pas die test aan in **dezelfde**
+  pull request en schrijf in de PR waarom. Een test uitzetten of weghalen mag niet zonder Marcel.
 
 ## Vaste keuzes (zonder te vragen)
 Marcel stuurt meestal alleen een idee. Dit geldt dan altijd, tenzij hij iets anders zegt. Twijfel je over iets anders

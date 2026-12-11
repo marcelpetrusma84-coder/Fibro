@@ -19,6 +19,16 @@
 // v200: alleen het open slotje bij een vriend, met uitleg (slotuitleg.js).
 // 30 okt 2026: Neo Paddle v2 en de levels van Neo Paddle.
 window.FIBRO_EN = {
+  // SharedNotes: lokale weergave-instellingen en deelstatus.
+  "Handgeschreven": "Handwritten",
+  "Lettergrootte": "Font size",
+  "Klein": "Small",
+  "Groot": "Large",
+  "Los en handgeschreven, zoals nu.": "Loose handwriting, as it is now.",
+  "Rustig en recht, zoals de rest van Stekky.": "Clean and straight, like the rest of Stekky.",
+  "Dit geldt alleen voor jouw SharedNotes op dit toestel.": "This applies only to your SharedNotes on this device.",
+  "Gedeeld met anderen": "Shared with others",
+  "Alleen voor jou": "Only for you",
 // v198: optionele militaire rangbadges per lid in een groepschat.
   "Rangbadges tonen": "Show rank badges",
   "Zichtbaar voor": "Visible to",

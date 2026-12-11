@@ -67,7 +67,7 @@
 .sn[data-thema=scrumboard] .sn-avatar{border-color:#243957;background:#8b3fd1}
 .sn[data-thema=scrumboard] .sn-primair{background:#8b3fd1;border-color:#8b3fd1}
 .sn-dialog{border:1px solid #ddd6c9;border-radius:18px;padding:0;width:min(520px,calc(100vw - 24px));max-height:calc(100dvh - 32px);overflow:auto;background:#fffaf0;color:#30382c;box-shadow:0 24px 80px #0007}
-.sn-dialog::backdrop{background:#1120328a;backdrop-filter:blur(5px)}
+.sn-dialog::backdrop{background:rgba(12,7,23,.42);backdrop-filter:blur(14px);-webkit-backdrop-filter:blur(14px)}
 .sn-dialog-kop{display:flex;align-items:center;gap:14px;padding:15px 18px;border-bottom:1px solid #dfdbce}.sn-dialog-kop h2{flex:1;font-size:19px;margin:0;overflow-wrap:anywhere}.sn-sluit{width:38px;height:38px;background:#e9e5d8}
 .sn-dialog-inhoud{padding:18px}.sn-dialog-inhoud>p{margin-top:0;font-size:14px}.sn-dialog-status{padding:0 18px 10px;margin:0;color:#8b3f32;font-size:13px;overflow-wrap:anywhere}
 .sn-volledig{display:block;width:100%;max-width:100%;resize:vertical;min-height:160px;padding:13px;border:1px solid #d2c8a9;border-radius:10px;background:#fffef7;color:#292e28;font:500 22px/1.5 'Caveat','DM Sans',sans-serif;white-space:pre-wrap;overflow-wrap:anywhere}
@@ -143,3 +143,40 @@
 .widget-header.sn-kop-uitklap{cursor:pointer;user-select:none;-webkit-user-select:none;touch-action:manipulation}
 .widget-header.sn-kop-uitklap::after{content:'▾';font-size:12px;line-height:1;opacity:.75;margin-left:2px}
 .widget-blok.sn-dicht .widget-header.sn-kop-uitklap::after{content:'▸'}
+
+/* Delen-status naast de titel: gedeeld of alleen voor jou. */
+.sn-merk-wrap{display:flex;align-items:center;gap:6px;flex:1;min-width:0}
+.sn-delen-status{font-size:16px;line-height:1;flex:none;filter:drop-shadow(0 1px 1px #0002);cursor:default}
+.sn-rond-instel{font-size:18px}
+
+/* Instellingen: lettertype en grootte, in dezelfde Stekky-stijl. */
+.sn-instel-keuze{margin-top:4px}
+.sn-instel-optie .sn-instel-voorbeeld{display:grid;place-items:center;min-height:52px;padding:10px;background:linear-gradient(180deg,#fffdf6,#efe7d2);color:#30382c;font-size:24px;border-bottom:1px solid #d8d1bc}
+.sn-voorbeeld-hand{font:500 30px/1 'Caveat','DM Sans',sans-serif}
+.sn-voorbeeld-standaard{font:600 20px/1 'DM Sans',system-ui,sans-serif}
+.sn-voorbeeld-grootte-klein{font-size:18px}
+.sn-voorbeeld-grootte-normaal{font-size:26px}
+.sn-voorbeeld-grootte-groot{font-size:34px}
+.sn-instellingen .sn-thema-tekst small{font-size:11px}
+
+/* Lettertype/grootte toepassen op de notities. */
+.sn[data-sn-font="standaard"] .sn-regeltekst,
+.sn[data-sn-font="standaard"] .sn-titel,
+.sn[data-sn-font="standaard"] .sn-volledig,
+.sn[data-sn-font="standaard"] .sn-verzoek-regel,
+.sn[data-sn-font="standaard"] .sn-verwijderde-tekst{font-family:'DM Sans',system-ui,sans-serif;font-weight:600;letter-spacing:-.01em}
+.sn[data-sn-font="standaard"] .sn-titel{font-size:20px;font-weight:800}
+.sn[data-sn-font="standaard"] .sn-regeltekst{font-size:16px;line-height:1.45}
+.sn[data-sn-font="standaard"] .sn-volledig{font-size:16px;line-height:1.6}
+.sn[data-sn-grootte="klein"] .sn-regeltekst{font-size:18px}
+.sn[data-sn-grootte="klein"][data-sn-font="standaard"] .sn-regeltekst{font-size:14px}
+.sn[data-sn-grootte="groot"] .sn-regeltekst{font-size:28px}
+.sn[data-sn-grootte="groot"][data-sn-font="standaard"] .sn-regeltekst{font-size:19px}
+.sn[data-sn-grootte="klein"] .sn-titel{font-size:22px}
+.sn[data-sn-grootte="groot"] .sn-titel{font-size:32px}
+.sn[data-sn-grootte="klein"][data-sn-font="standaard"] .sn-titel{font-size:17px}
+.sn[data-sn-grootte="groot"][data-sn-font="standaard"] .sn-titel{font-size:24px}
+.sn[data-sn-grootte="klein"] .sn-volledig{font-size:18px}
+.sn[data-sn-grootte="groot"] .sn-volledig{font-size:28px}
+.sn[data-sn-grootte="klein"][data-sn-font="standaard"] .sn-volledig{font-size:14px}
+.sn[data-sn-grootte="groot"][data-sn-font="standaard"] .sn-volledig{font-size:19px}

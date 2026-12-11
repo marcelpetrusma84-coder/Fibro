@@ -11,7 +11,7 @@ function node(tag, klasse, tekst) {
 function stijl() {
   if (!document.getElementById('sharednotes-css')) {
     const link = node('link'); link.id = 'sharednotes-css'; link.rel = 'stylesheet'
-    link.href = new URL('./sharednotes.css?v=5', import.meta.url).href
+    link.href = new URL('./sharednotes.css?v=6', import.meta.url).href
     document.head.append(link)
   }
 }
@@ -20,6 +20,38 @@ const SN_GEEN_BEHEERDER = 'Sorry, you are not the master of this note.'
 const SN_TOEGESTAAN = 'Permission granted'
 const SN_GEWEIGERD = 'Permission denied'
 let snSpraak = null
+
+const SN_TEKST = 'sn_tekst_'
+const SN_FONT = { standaard: 'standaard', handschrift: 'handschrift' }
+const SN_GROOTTE = { klein: 'klein', normaal: 'normaal', groot: 'groot' }
+const SN_GEZIEN = 'sn_gezien_'
+let snHuidigeUid = 'anon'
+function snLeesInstelling(naam, waarden, standaard) {
+  try {
+    const waarde = localStorage.getItem(SN_TEKST + naam)
+    return waarden[waarde] ? waarde : standaard
+  } catch { return standaard }
+}
+function snBewaarInstelling(naam, waarde) {
+  try { localStorage.setItem(SN_TEKST + naam, waarde) } catch {}
+}
+function snLeesTekstInstellingen() {
+  return {
+    font: snLeesInstelling('font', SN_FONT, 'handschrift'),
+    grootte: snLeesInstelling('grootte', SN_GROOTTE, 'normaal'),
+  }
+}
+function pasSnTekstToe(root, instellingen = snLeesTekstInstellingen()) {
+  root.dataset.snFont = instellingen.font
+  root.dataset.snGrootte = instellingen.grootte
+}
+function snLeesGezien() {
+  try { return JSON.parse(localStorage.getItem(SN_GEZIEN + snHuidigeUid) || '{}') || {} } catch { return {} }
+}
+function snBewaarGezien(map) {
+  try { localStorage.setItem(SN_GEZIEN + snHuidigeUid, JSON.stringify(map)) } catch {}
+}
+
 function kiesEngelseStem(stemmen = []) {
   const engels = stemmen.filter(stem => /^en\b/i.test(stem.lang || ''))
   if (!engels.length) return null
@@ -57,6 +89,7 @@ function spreek(tekst) {
 }
 
 export function tekenSharedNotesWidget(c, { supabase, uid, T = globalThis.T, client } = {}) {
+  snHuidigeUid = uid || globalThis._uid || 'anon'
   stijl()
   const t = (tekst, waarden = {}) => {
     const vertaald = typeof T === 'function' ? T(tekst, waarden) : tekst
@@ -85,10 +118,34 @@ export function tekenSharedNotesWidget(c, { supabase, uid, T = globalThis.T, cli
     kop.tabIndex = 0
     kop.addEventListener('click', e => {
       // Enter of spatie op het toetsenbord klapt meteen; er is geen dubbelklik nodig.
-      if (e.detail === 0) { e.preventDefault(); zetWidgetDicht(!blok.classList.contains('sn-dicht')); return }
+      const openMetActiviteit = () => {
+        const gezien = snLeesGezien()
+        let doel = '', oudste = Infinity
+        for (const l of lijsten) {
+          if (!snIsGedeeld(l)) continue
+          const bijgewerkt = snBijgewerkt(l)
+          if (bijgewerkt > (gezien[l.id] || 0) && bijgewerkt < oudste) { oudste = bijgewerkt; doel = l.id }
+        }
+        if (doel) {
+          gekozen = doel
+          const h = lijst()
+          if (h) { gezien[h.id] = Math.max(gezien[h.id] || 0, snBijgewerkt(h)); snBewaarGezien(gezien) }
+          teken()
+        }
+      }
+      if (e.detail === 0) {
+        e.preventDefault()
+        const gingOpen = blok.classList.contains('sn-dicht')
+        zetWidgetDicht(!blok.classList.contains('sn-dicht'))
+        if (gingOpen) openMetActiviteit()
+        return
+      }
       const nu = performance.now()
       if (laatsteTik && nu - laatsteTik < 360) {
-        laatsteTik = 0; zetWidgetDicht(!blok.classList.contains('sn-dicht'))
+        laatsteTik = 0
+        const gingOpen = blok.classList.contains('sn-dicht')
+        zetWidgetDicht(!blok.classList.contains('sn-dicht'))
+        if (gingOpen) openMetActiviteit()
       } else laatsteTik = nu
     })
     kop.addEventListener('keydown', e => {
@@ -183,15 +240,40 @@ export function tekenSharedNotesWidget(c, { supabase, uid, T = globalThis.T, cli
     if (api.heeftOnzekereWijziging()) return t('Opslaan is niet bevestigd. Probeer dezelfde wijziging opnieuw.')
     return t('Dat lukte niet. Controleer je verbinding en probeer opnieuw.')
   }
+  function snBijgewerkt(l) {
+    const t = Date.parse(l?.bijgewerkt || '') || 0
+    return t
+  }
+  function snIsGedeeld(l) {
+    return (l?.deelnemers?.length || 0) > 1
+  }
   async function laad(stil = false) {
     const nr = ++laadNr
     try {
       const data = await api.laad()
       if (gestopt || nr !== laadNr || bezig) return
-      const veranderd = JSON.stringify(data) !== JSON.stringify(lijsten)
-      lijsten = data || []; eerstGeladen = true
+      const nieuw = data || []
+      const gezien = snLeesGezien()
+      // Als iemand anders iets toevoegde aan een gedeelde lijst: open de lijst
+      // die het eerst nieuwe activiteit kreeg (oudste ongeziene wijziging).
+      let openDoorActiviteit = ''
+      if (stil && eerstGeladen) {
+        let oudste = Infinity
+        for (const l of nieuw) {
+          if (!snIsGedeeld(l)) continue
+          const bijgewerkt = snBijgewerkt(l)
+          const laatst = gezien[l.id] || 0
+          if (bijgewerkt > laatst && bijgewerkt < oudste) { oudste = bijgewerkt; openDoorActiviteit = l.id }
+        }
+      }
+      const veranderd = JSON.stringify(nieuw) !== JSON.stringify(lijsten)
+      lijsten = nieuw; eerstGeladen = true
       if (!lijst()) gekozen = lijsten[0]?.id || ''
-      if (!stil || veranderd) teken()
+      if (openDoorActiviteit) gekozen = openDoorActiviteit
+      // markeer huidige keuze als gezien wanneer gebruiker deze lijst bekijkt
+      const huidig = lijst()
+      if (huidig) { gezien[huidig.id] = Math.max(gezien[huidig.id] || 0, snBijgewerkt(huidig)); snBewaarGezien(gezien) }
+      if (openDoorActiviteit || !stil || veranderd) teken()
     } catch (e) {
       if (gestopt || nr !== laadNr) return
       if (!stil) { melding = foutTekst(e); fout = true; teken() }
@@ -441,6 +523,42 @@ export function tekenSharedNotesWidget(c, { supabase, uid, T = globalThis.T, cli
     rij.append(omhoog, n, vak, tekst, omlaag)
     return rij
   }
+  function openInstellingen() {
+    const { inhoud } = venster(t('Instellingen'))
+    const inst = snLeesTekstInstellingen()
+    const form = node('div', 'sn-form sn-instellingen')
+
+    const fontGroep = node('fieldset', 'sn-thema-keuze sn-instel-keuze')
+    fontGroep.append(node('legend', '', t('Lettertype')))
+    for (const [waarde, naam] of [['standaard', t('Standaard')], ['handschrift', t('Handgeschreven')]]) {
+      const label = node('label', 'sn-thema-optie sn-instel-optie')
+      const radio = node('input', 'sn-thema-radio')
+      radio.type = 'radio'; radio.name = 'sn-font'; radio.value = waarde; radio.checked = inst.font === waarde
+      radio.onchange = () => { inst.font = waarde; snBewaarInstelling('font', waarde); pasSnTekstToe(root, inst) }
+      const voorbeeld = node('span', 'sn-instel-voorbeeld ' + (waarde === 'handschrift' ? 'sn-voorbeeld-hand' : 'sn-voorbeeld-standaard'), 'Aa Bb 123')
+      const tekst = node('span', 'sn-thema-tekst')
+      tekst.append(node('strong', '', naam), node('small', '', waarde === 'handschrift' ? t('Los en handgeschreven, zoals nu.') : t('Rustig en recht, zoals de rest van Stekky.')))
+      label.append(radio, voorbeeld, tekst); fontGroep.append(label)
+    }
+
+    const grootteGroep = node('fieldset', 'sn-thema-keuze sn-instel-keuze')
+    grootteGroep.append(node('legend', '', t('Lettergrootte')))
+    for (const [waarde, naam, voorbeeld] of [['klein', t('Klein'), 'Aa'], ['normaal', t('Normaal'), 'Aa'], ['groot', t('Groot'), 'Aa']]) {
+      const label = node('label', 'sn-thema-optie sn-instel-optie')
+      const radio = node('input', 'sn-thema-radio')
+      radio.type = 'radio'; radio.name = 'sn-grootte'; radio.value = waarde; radio.checked = inst.grootte === waarde
+      radio.onchange = () => { inst.grootte = waarde; snBewaarInstelling('grootte', waarde); pasSnTekstToe(root, inst) }
+      const v = node('span', 'sn-instel-voorbeeld sn-voorbeeld-grootte-' + waarde, voorbeeld)
+      const tekst = node('span', 'sn-thema-tekst')
+      tekst.append(node('strong', '', naam))
+      label.append(radio, v, tekst); grootteGroep.append(label)
+    }
+
+    const hint = node('p', 'sn-thema-uitleg', t('Dit geldt alleen voor jouw SharedNotes op dit toestel.'))
+    form.append(fontGroep, grootteGroep, hint)
+    inhoud.append(form)
+  }
+
   function teken() {
     if (gestopt) return
     const focus = root.contains(document.activeElement) ? document.activeElement?.dataset.snFocus : null
@@ -448,16 +566,28 @@ export function tekenSharedNotesWidget(c, { supabase, uid, T = globalThis.T, cli
     root.replaceChildren()
     const huidig = lijst()
     root.dataset.thema = huidig?.thema || 'supermarkt'
+    pasSnTekstToe(root)
     const kop = node('header', 'sn-kop')
-    kop.append(node('span', 'sn-merk', 'SharedNotes'))
+    const gedeeld = Boolean(huidig && (huidig.deelnemers?.length || 0) > 1)
+    const deelStatus = node('span', 'sn-delen-status', gedeeld ? '👥' : '🔒')
+    deelStatus.title = gedeeld ? t('Gedeeld met anderen') : t('Alleen voor jou')
+    deelStatus.setAttribute('aria-label', deelStatus.title)
+    const merk = node('div', 'sn-merk-wrap')
+    merk.append(node('span', 'sn-merk', 'SharedNotes'), deelStatus)
+    kop.append(merk)
     const nieuwe = knop('+', nieuweLijst, 'sn-rond'); nieuwe.setAttribute('aria-label', t('Nieuwe lijst'))
     const herlaad = knop('↻', () => laad(), 'sn-rond'); herlaad.setAttribute('aria-label', t('Vernieuwen'))
-    kop.append(herlaad, nieuwe); root.append(kop)
+    const instellingen = knop('⚙', openInstellingen, 'sn-rond sn-rond-instel'); instellingen.setAttribute('aria-label', t('Instellingen'))
+    kop.append(herlaad, instellingen, nieuwe); root.append(kop)
     if (huidig) {
       const balk = node('div', 'sn-balk')
       const kies = node('select', 'sn-select sn-lijstkeuze'); kies.setAttribute('aria-label', t('Lijstnaam'))
       for (const l of lijsten) { const optie = node('option', '', l.titel); optie.value = l.id; kies.append(optie) }
-      kies.value = gekozen; kies.onchange = () => { gekozen = kies.value; toonVerborgen = false; teken() }
+      kies.value = gekozen; kies.onchange = () => {
+        gekozen = kies.value; toonVerborgen = false
+        const h = lijst(); if (h) { const g = snLeesGezien(); g[h.id] = Math.max(g[h.id] || 0, snBijgewerkt(h)); snBewaarGezien(g) }
+        teken()
+      }
       const thema = node('span', 'sn-thema-label', themaNaam(huidig.thema))
       const deel = knop('♧ ' + t(huidig.eigenaar === uid ? 'Delen' : 'Deelnemers'), delen, 'sn-knop sn-deel')
       const beheerder = huidig.deelnemers.find(p => p.id === huidig.eigenaar)

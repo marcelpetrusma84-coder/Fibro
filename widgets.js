@@ -22,7 +22,7 @@
 import { benIkVolwassen } from './leeftijd.js?v=1'
 
 export const WIDGET_LIJST = [
-  { id: 'sharednotes', icoon: '📝', titel: 'SharedNotes', titelEn: 'SharedNotes', w: 4, h: 4, bestand: './sharednotes.js?v=5', teken: 'tekenSharedNotesWidget', persoonlijk: true,
+  { id: 'sharednotes', icoon: '📝', titel: 'SharedNotes', titelEn: 'SharedNotes', w: 4, h: 4, bestand: './sharednotes.js?v=6', teken: 'tekenSharedNotesWidget', persoonlijk: true,
     uitleg: ['Een genummerd lijstje voor jezelf of samen met vrienden. Zet regels omhoog of omlaag, vink af, streep door en kies Supermarkt, Scrumboard of Bouwmarkt. Alleen de gekozen deelnemers mogen je lijst lezen en bewerken.',
       'A numbered list for yourself or together with friends. Move items up or down, check them off, cross them out and choose Groceries, Scrum board or Hardware store. Only the participants you choose may read and edit your list.'] },
   { id: 'scorebord', icoon: '\u{1F3C6}', titel: 'Scorebord', titelEn: 'Scoreboard', w: 4, h: 3, bestand: './scorebordwidget.js?v=74', teken: 'tekenScorebordWidget', persoonlijk: true,

@@ -44,13 +44,13 @@ try:
                 let ingedruktSinds = null
                 window.knopDrukDuur = 0
                 new MutationObserver((_, observer) => {
-                    if (knop.isConnected && getComputedStyle(knop).filter === 'brightness(0.78)' && knop.style.transform) {
+                    if (knop.isConnected && ((getComputedStyle(knop).filter === 'brightness(0.78)' && knop.style.transform) || knop.dataset.ingedrukt === '1')) {   // 11 dec 2026: of data-ingedrukt (Tijns #366)
                         ingedruktSinds ??= performance.now()
                     } else if (!knop.isConnected && ingedruktSinds !== null) {
                         window.knopDrukDuur = performance.now() - ingedruktSinds
                         observer.disconnect()
                     }
-                }).observe(knop.parentElement, { subtree: true, childList: true, attributes: true, attributeFilter: ['style'] })
+                }).observe(knop.parentElement, { subtree: true, childList: true, attributes: true, attributeFilter: ['style', 'data-ingedrukt'] })
             }""")
             tik(rechts, y)
             if mobiel: tik(rechts, y)

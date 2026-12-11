@@ -3,7 +3,8 @@
 #  - Tests (Node): alle tests in tests/ (node tests/alle-tests.mjs), plus bij een pull request de controle of elk
 #    veranderd script ook een nieuw ?v=-nummer kreeg (tests/tools/controleer-versies.mjs).
 #  - Browsertests: echte Stekky's in Chrome met nep-camera en nep-server (de lijst: tests/tools/browsertests.txt),
-#    in 4 groepjes tegelijk (tests/tools/browsertests.py).
+#    in 8 groepjes tegelijk (tests/tools/browsertests.py), met daarna één controle "Browsertests" die alleen groen is
+#    als alle groepjes groen zijn (die ene naam kun je op GitHub als verplicht instellen, voor automatisch mergen).
 name: Tests
 
 on:
@@ -43,25 +44,54 @@ jobs:
 
   browser:
     # 27 nov 2026 (Marcel: "snellere controles"): de browsertests staan in tests/tools/browsertests.txt en draaien in
-    # 4 groepjes tegelijk (tests/tools/browsertests.py): ongeveer 8 minuten in plaats van 25. Een proef die mislukt,
+    # groepjes tegelijk (tests/tools/browsertests.py). 11 dec 2026 (Marcel: "mergen sneller"): 8 groepjes in plaats van
+    # 4 (was 10 tot 14 minuten, nu ongeveer de helft), en Chrome wordt bewaard in plaats van elke keer gedownload. Een proef die mislukt,
     # draait nog één keer; lukt hij dan wel, dan staat hij als "wankel" in de samenvatting (de controle blijft groen).
-    name: Browsertests (groepje ${{ matrix.groep }} van 4)
+    name: Browsertests (groepje ${{ matrix.groep }} van 8)
     runs-on: ubuntu-24.04
     timeout-minutes: 25
     strategy:
       fail-fast: false
       matrix:
-        groep: [1, 2, 3, 4]
+        groep: [1, 2, 3, 4, 5, 6, 7, 8]
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-python@v5
         with:
           python-version: '3.12'
-      - name: Playwright en Chrome
+      - name: Playwright
+        id: playwright
         run: |
           pip install playwright==1.*
+          echo "versie=$(python -c 'import importlib.metadata as m; print(m.version("playwright"))')" >> "$GITHUB_OUTPUT"
+      # 11 dec 2026: Chrome bewaren (per Playwright-versie), dan hoeft niet elk groepje hem elke keer te downloaden.
+      - name: Chrome uit de bewaarplek
+        id: chrome
+        uses: actions/cache@v4
+        with:
+          path: ~/.cache/ms-playwright
+          key: chrome-${{ runner.os }}-playwright-${{ steps.playwright.outputs.versie }}
+      - name: Chrome installeren
+        if: steps.chrome.outputs.cache-hit != 'true'
+        run: |
           # 11 nov 2026: lukt het installeren van de extra Ubuntu-pakketten niet binnen 4 minuten (storing bij
           # Ubuntu; het bleef 20 minuten hangen), dan alleen Chrome zelf; de GitHub-computer heeft de meeste pakketten al.
           timeout 240 python -m playwright install --with-deps chromium || python -m playwright install chromium
       - name: Browsertests (groepje ${{ matrix.groep }})
-        run: python -I tests/tools/browsertests.py --groep ${{ matrix.groep }} --van 4
+        run: python -I tests/tools/browsertests.py --groep ${{ matrix.groep }} --van 8
+
+  browser-klaar:
+    # 11 dec 2026: één controle met een vaste naam, groen alleen als alle 8 groepjes groen zijn. Deze naam (en
+    # "Tests (Node)") kun je op GitHub als verplicht instellen; dan kan "automatisch mergen" veilig wachten op groen.
+    name: Browsertests
+    if: always()
+    needs: browser
+    runs-on: ubuntu-24.04
+    steps:
+      - name: Zijn alle groepjes groen?
+        run: |
+          if [ "${{ needs.browser.result }}" != "success" ]; then
+            echo "::error::Niet alle browsertests zijn goed (uitslag: ${{ needs.browser.result }})"
+            exit 1
+          fi
+          echo "Alle groepjes zijn groen."

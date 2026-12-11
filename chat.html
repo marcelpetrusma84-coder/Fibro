@@ -2,7 +2,8 @@
 <html lang="nl" data-taal style="background:#1a0a2e;">
 <script>
   const f = localStorage.getItem('fibro_lettertype')
-  if (f) {
+  // 11 dec 2026: alleen een echte lettertypenaam (letters, cijfers, spaties, komma's, aanhalingstekens), nooit HTML
+  if (f && /^[\w\s,'"-]{1,160}$/.test(f)) {
     document.write("<style>*{font-family:" + f + " !important}</style>")
     var fn = f.split(",")[0].replace(/[\x27\x22]/g, "").trim()
     var fsl = fn.toLowerCase().replace(/ /g, "-") // v118: lettertype uit de eigen repo
@@ -15,7 +16,7 @@
 <script src="huisregel.js?v=2"></script>
 <script src="foutmelder.js?v=4"></script>
 <script src="balk-vast.js?v=1"></script>
-<script src="taal.js?v=213"></script>
+<script src="taal.js?v=214"></script>
 <script src="appslot.js?v=3"></script>
 <script src="verbinding.js?v=3"></script>
 <script src="controller.js?v=2"></script>
@@ -31,7 +32,7 @@
 <script>
   try {
     const f = localStorage.getItem('fibro_font')
-    if (f) document.write('<style>*{font-family:' + f + ' !important}</style>')
+    if (f && /^[\w\s,'"-]{1,160}$/.test(f)) document.write('<style>*{font-family:' + f + ' !important}</style>')
   } catch(e) {}
 </script>
 <link href="lettertypen/basis.css?v=1" rel="stylesheet">
@@ -460,7 +461,7 @@ window.veiligeUrl = function(v){
 
 <script src="beltoon.js?v=11"></script>
 <script type="module">
-  import { koppelSpelIcoonFallback } from './spelicoon.js?v=79'
+  import { koppelSpelIcoonFallback } from './spelicoon.js?v=82'
   koppelSpelIcoonFallback()
 </script>
 <script type="module">
@@ -509,12 +510,12 @@ window.veiligeUrl = function(v){
   import * as Schaak from './schaak.js?v=95'
   import { maakSpelMenu } from './spelmenu.js?v=2' // 11 nov 2026: hamburgermenu rechtsboven in elk spel (pauze, geluid, microfoon, camera, menu, verlaten)
   import { startSpelBerichtInChat } from './spelbericht.js?v=2'
-  import { STUDIO_SPELLEN, studioSpel, spelBestand as studioBestand, spelIcoon as studioIcoon } from './studio-spellen.js?v=73' // 25 nov 2026: spellen uit Stekky Studio
-  import { kanMetVriend } from './samenspelen.js?v=69' // 26 nov 2026: uitdaging na een uitnodiging met een spel
-  import { kanSpelMeesturen } from './uitnodigen.js?v=70' // 26 nov 2026: welke spellen ook tegen de computer kunnen (spel.html)
+  import { STUDIO_SPELLEN, studioSpel, spelBestand as studioBestand, spelIcoon as studioIcoon } from './studio-spellen.js?v=76' // 25 nov 2026: spellen uit Stekky Studio
+  import { kanMetVriend } from './samenspelen.js?v=72' // 26 nov 2026: uitdaging na een uitnodiging met een spel
+  import { kanSpelMeesturen } from './uitnodigen.js?v=73' // 26 nov 2026: welke spellen ook tegen de computer kunnen (spel.html)
   import { molKnop } from './mollenmeppen.js?v=4' // 26 nov 2026: Mollen meppen op het wachtscherm, tot je vriend er is
   import { isCasinoSpel, wachtspelKnoppen } from './wachtspellen.js?v=13' // 28 nov 2026: bij Black Jack en Poker een gokje terwijl je wacht
-  import { gameAan, mijnDownloads } from './store.js?v=118' // 11 nov 2026: spellen uit de Store // 11 nov 2026: berichten van andere vrienden linksboven in het spel
+  import { gameAan, mijnDownloads } from './store.js?v=121' // 11 nov 2026: spellen uit de Store // 11 nov 2026: berichten van andere vrienden linksboven in het spel
   import * as Bordgeluid from './bordgeluid.js?v=203'
   import { initReacties, startLangIndrukken, tekenReacties } from './reacties.js?v=181'
   import { geefAntwoordOp, wisAntwoordOp } from './reply.js?v=144'
@@ -540,7 +541,7 @@ window.veiligeUrl = function(v){
   // wacht het spel er even op.
   let titelModule = null
   const laadTitelscherm = () => titelModule ? Promise.resolve(titelModule)
-    : laadModule('./titelscherm.js?v=90').then(m => (titelModule = m))
+    : laadModule('./titelscherm.js?v=93').then(m => (titelModule = m))
   const laadRustig = f => ('requestIdleCallback' in window ? requestIdleCallback(f, { timeout: 4000 }) : setTimeout(f, 2500))
   laadRustig(() => laadTitelscherm().catch(() => {}))
   pasBlokstijlToe()
@@ -3105,8 +3106,8 @@ console.timeLog('[chat] berichten', 'opgehaald')
     toepen: './toepen-ui.js?v=27',
     eenentwintigen: './eenentwintigen-ui.js?v=37',
     koningsjacht: './koningsjacht-ui.js?v=68',
-    schaken: './schaken-ui.js?v=278',
-    schakendrie: './schaken-drie-ui.js?v=45',
+    schaken: './schaken-ui.js?v=279',
+    schakendrie: './schaken-drie-ui.js?v=46',
     flappybird: './flappy-ui.js?v=149',
     breakout: './blockit-ui.js?v=151',
     spaceinvaders: './invaders-ui.js?v=147',
@@ -4100,7 +4101,7 @@ console.timeLog('[chat] berichten', 'opgehaald')
 
   // ─── Schaken ───
   async function startSchaken() {
-    const m = await laadModule('./schaken-ui.js?v=278')
+    const m = await laadModule('./schaken-ui.js?v=279')
     m.start({ Schaak, Bordgeluid, spelKanaal, benIkSpeler1, vriendNaam: fibroChessTest?.active ? schaakT('Testspeler · Zwart') : spelVriendUsername(), testMode:Boolean(fibroChessTest?.active), onInviteThird:fibroChessTest?.active ? joinFibroTestAsThirdPlayer : nodigDerdeSchaakSpelerUit })
     spelCameraLayout?.destroy()
     // v270: tegen een vriend staan de webcams als twee rondjes naast elkaar boven het bord, net als bij dammen.
@@ -4110,7 +4111,7 @@ console.timeLog('[chat] berichten', 'opgehaald')
   }
 
   async function startSchakenDrie(players) {
-    const m = await laadModule('./schaken-drie-ui.js?v=45')
+    const m = await laadModule('./schaken-drie-ui.js?v=46')
     const testMode = Boolean(fibroChessTest?.active)
     const controller = m.start({ Bordgeluid, gameChannel:testMode ? null : spelKanaal, players, userId:testMode ? 'fibro-test-you' : huidigeUser.id, localPreview:testMode, testMode, testStream:fibroChessTest?.stream || null, onTestCameraChange:stream => { if (fibroChessTest?.active) fibroChessTest.stream = stream }, onReturnToTwoPlayer:testMode ? returnToFibroTwoPlayerTest : null })
     spelSchaakDrieController = controller

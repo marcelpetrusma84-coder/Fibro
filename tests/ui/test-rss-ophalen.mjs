@@ -4,13 +4,16 @@
 // een naam die naar een eigen netwerk wijst wordt niet opgehaald, en er gaat alleen tekst terug.
 // Kan deze Node geen TypeScript lezen (ouder dan 22.18), dan slaat de test zichzelf over.
 import assert from 'node:assert/strict'
-import { readFileSync, writeFileSync, mkdtempSync, copyFileSync } from 'node:fs'
+import { readFileSync, writeFileSync, mkdtempSync, copyFileSync, mkdirSync } from 'node:fs'
 import { tmpdir } from 'node:os'
 import path from 'node:path'
 
 const MAP = new URL('../../supabase/functions/rss-ophalen/', import.meta.url)
-const tmp = mkdtempSync(path.join(tmpdir(), 'rss-ophalen-'))
+// 11 dec 2026: feed.js haalt privéIp uit ../_shared/netwerk.js, dus die map gaat mee
+const tmpBasis = mkdtempSync(path.join(tmpdir(), 'rss-ophalen-')), tmp = path.join(tmpBasis, 'rss-ophalen')
+mkdirSync(tmp); mkdirSync(path.join(tmpBasis, '_shared'))
 copyFileSync(new URL('feed.js', MAP), path.join(tmp, 'feed.js'))
+copyFileSync(new URL('../_shared/netwerk.js', MAP), path.join(tmpBasis, '_shared', 'netwerk.js'))
 const bron = readFileSync(new URL('index.ts', MAP), 'utf8')
 const regel = 'import { createClient } from "npm:@supabase/supabase-js@2";'
 assert.ok(bron.includes(regel))

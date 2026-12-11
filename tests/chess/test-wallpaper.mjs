@@ -233,7 +233,7 @@ for (const saved of [null, '', 'true', 'wood', '{broken']) {
   assert.equal(h.root.style.position, 'relative'); assert.equal(h.root.style.isolation, 'isolate')
   assert.equal(h.layer().style.pointerEvents, 'none', 'the wallpaper never intercepts board or webcam controls')
   assert.equal(h.layer().style.position, 'fixed'); assert.equal(h.layer().style.zIndex, '-1')
-  assert.match(h.photo().style.backgroundImage, /assets\/chess\/walnut-table-room-3d\.png/)
+  assert.match(h.photo().style.backgroundImage, /assets\/chess\/walnut-table-room-3d\.webp/)
   assert(h.glare()); assert(h.root.querySelector('.sch-wallpaper-shade'))
   assert.equal(h.root.querySelectorAll('.sch-wallpaper-layer').length, 1)
   const layer = h.layer(), photo = h.photo()

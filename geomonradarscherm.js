@@ -1,3 +1,5 @@
+// v15 (11 dec 2026, Marcel): regen en sneeuw vallen altijd van boven naar beneden over het scherm, ook als de wereld met
+// je meedraait (het weer staat op een eigen doek dat niet meedraait, zie geomonsfeer.js v3).
 // v14 (9 dec 2026, Marcel): een marker voor de zorgkoffer (rode speld, marker-koffer.webp) en kopen vanaf de radar: tik op
 // een automaat waar je voor staat (automaten[].hier) en dan op 🛒 Kopen; sta je bij een of meer automaten
 // (automatenHier: hoeveel), dan staat onder de radar een knop 🏧 Automaat(en). Beide roepen opAutomaat(automaat of null).
@@ -38,7 +40,7 @@
 // Gegevens: © OpenStreetMap-bijdragers (ODbL).
 
 import { afstandTot, richtingTot, windstreek, warmte, hint, MAX, ZWAK_MAX } from './geomonsignalen.js?v=4'
-import { maakSfeer, haalWeer, WEER_BRON } from './geomonsfeer.js?v=2'
+import { maakSfeer, haalWeer, WEER_BRON } from './geomonsfeer.js?v=3'
 import { DEUNTJES, loopje, speelTitelMuziek, stopTitelMuziek, speeltNu, muziekAan, zetMuziek } from './titelmuziek.js?v=13'
 
 // ---- muziek (v13) ----
@@ -101,6 +103,7 @@ function stijl() {
 .gmr-rond{position:relative;width:min(92vw,440px,calc(100dvh - 330px));min-width:240px;aspect-ratio:1;border-radius:50%;
   box-shadow:0 0 0 5px #b88a3d,0 0 0 8px #3b2a12,0 10px 40px #000a;overflow:hidden;background:#2b2240;flex:none;touch-action:manipulation}
 .gmr-rond canvas{position:absolute;inset:0;width:100%;height:100%;display:block}
+.gmr-weer{pointer-events:none}
 .gmr-zwaai{position:absolute;inset:0;border-radius:50%;pointer-events:none;
   background:conic-gradient(from 0deg,#7dd3fc00 0deg,#7dd3fc00 300deg,#7dd3fc33 352deg,#e0f2fe66 360deg);animation:gmr-draai 4s linear infinite}
 @keyframes gmr-draai{to{transform:rotate(360deg)}}
@@ -537,10 +540,12 @@ export function openRadarScherm({ tt = s => s, wereld, opSluit = () => {}, opUit
   const sfeerDoek = el('canvas', 'gmr-sfeer'); sfeerDoek.setAttribute('aria-hidden', 'true')
   let beweging = true
   try { beweging = !window.matchMedia('(prefers-reduced-motion: reduce)').matches } catch (e) {}
-  const sfeer = maakSfeer(sfeerDoek, { nu, beweging })
+  // v15: het weer (regen, sneeuw) op een eigen doek dat niet meedraait: neerslag valt altijd van boven naar beneden
+  const weerDoek = el('canvas', 'gmr-sfeer gmr-weer'); weerDoek.setAttribute('aria-hidden', 'true')
+  const sfeer = maakSfeer(sfeerDoek, { nu, beweging, weerDoek })
   let weerTijd = 0
   draaiLaag.append(doek, sfeerDoek, markers, noord)
-  rond.append(draaiLaag, zwaai, r50, r100, ik)
+  rond.append(draaiLaag, weerDoek, zwaai, r50, r100, ik)
   const legenda = el('div', 'gmr-legenda')
   for (const [kleur, naam, lijn] of [[KLEUR.bos, 'bos'], [KLEUR.water, 'water'], [KLEUR.stad, 'stad'], [WEGSTIJL[2][3], 'wegen', 1], ['#ef4444', 'gevaar', 1]]) {
     const s = el('span'); const i = el('i', lijn ? 'lijn' : ''); i.style.background = kleur; s.append(i, document.createTextNode(tt(naam))); legenda.append(s)
@@ -563,6 +568,7 @@ export function openRadarScherm({ tt = s => s, wereld, opSluit = () => {}, opUit
   function zetDraai() {
     const h = noordBoven ? 0 : hoek
     draaiLaag.style.transform = 'rotate(' + (-h).toFixed(1) + 'deg)'
+    sfeer.zet({ hoek: h })
     rond.style.setProperty('--tegen', h.toFixed(1) + 'deg')
     ik.classList.toggle('kijkt', !noordBoven)
     laag.dataset.draai = String(Math.round(((h % 360) + 360) % 360))

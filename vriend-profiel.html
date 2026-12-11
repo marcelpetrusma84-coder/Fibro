@@ -2,7 +2,8 @@
 <html lang="nl" data-taal data-vriend-profiel style="background:#1a0a2e;">
 <script>
   const f = localStorage.getItem('fibro_lettertype')
-  if (f) {
+  // 11 dec 2026: alleen een echte lettertypenaam (letters, cijfers, spaties, komma's, aanhalingstekens), nooit HTML
+  if (f && /^[\w\s,'"-]{1,160}$/.test(f)) {
     document.write("<style>*{font-family:" + f + " !important}</style>")
     var fn = f.split(",")[0].replace(/[\x27\x22]/g, "").trim()
     var fsl = fn.toLowerCase().replace(/ /g, "-") // v118: lettertype uit de eigen repo
@@ -15,7 +16,7 @@
 <script src="huisregel.js?v=2"></script>
 <script src="foutmelder.js?v=4"></script>
 <script src="balk-vast.js?v=1"></script>
-<script src="taal.js?v=213"></script>
+<script src="taal.js?v=214"></script>
 <script src="appslot.js?v=3"></script>
 <script src="verbinding.js?v=3"></script>
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
@@ -30,7 +31,7 @@
 <script>
   try {
     const f = localStorage.getItem('fibro_font')
-    if (f) document.write('<style>*{font-family:' + f + ' !important}</style>')
+    if (f && /^[\w\s,'"-]{1,160}$/.test(f)) document.write('<style>*{font-family:' + f + ' !important}</style>')
   } catch(e) {}
 </script>
 <link href="lettertypen/basis.css?v=1" rel="stylesheet">
@@ -147,11 +148,11 @@ body.heeft-wallpaper::before { display:block; }
 
 <script type="module">
   import { laadThema } from './thema.js?v=239'
-  import { isPersoonlijk } from './widgets.js?v=75' // v55: persoonlijke widgets (zoals SharedNotes) staan alleen op je eigen Home
+  import { isPersoonlijk } from './widgets.js?v=78' // v55: persoonlijke widgets (zoals SharedNotes) staan alleen op je eigen Home
   import * as GB from './gastenboekstijl.js?v=2'
-  import { spelIcoonHtml } from './spelicoon.js?v=79' // losse spelplaatjes; v3 vangt ontbrekende plaatjes op
-  import { koppelSpelIcoonFallback } from './spelicoon.js?v=79'
-  import { openSpelMetTitel } from './titelscherm.js?v=90' // v252: titelscherm met muziek meteen bij je tik
+  import { spelIcoonHtml } from './spelicoon.js?v=82' // losse spelplaatjes; v3 vangt ontbrekende plaatjes op
+  import { koppelSpelIcoonFallback } from './spelicoon.js?v=82'
+  import { openSpelMetTitel } from './titelscherm.js?v=93' // v252: titelscherm met muziek meteen bij je tik
   import { pasBlokstijlToe } from './blokstijl.js?v=95'
   import { supabase } from './supabase.js?v=95'
   import { haalVriendFotos } from './vriendfotos.js?v=2'

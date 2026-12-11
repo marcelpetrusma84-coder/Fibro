@@ -16,6 +16,11 @@ Maak het lek pas openbaar als het is opgelost, of als we samen een datum hebben 
 Extra belangrijk zijn: inloggen (`login.html`), de versleuteling (`crypto.js`), bellen (`bellen.js`), de chat
 (`chat.html`), de database-regels (`sql/`) en de service worker (`service-worker.js`).
 
+Bij elke wijziging draait op GitHub vanzelf een beveiligingstestset mee (`tests/security/`, in `node tests/alle-tests.mjs`):
+geen geheimen in de repo, een strenge huisregel (Content-Security-Policy) op elke pagina, geen gevaarlijke code, veilige
+database-regels, edge functions die zelf controleren wie er belt en niets uit een eigen netwerk ophalen, en GitHub
+Actions zonder script injection.
+
 ---
 
 **English:** please report security issues privately via **Security → Report a vulnerability** on GitHub, not in a

@@ -27,9 +27,9 @@ import { maakEindscene } from './koningsjacht-eindscene.js?v=8'
 import * as K from './koningsjacht.js?v=2'
 import { maakKaartTafel, kaartSvg, achterkantSvg, kaartNaam, KLEUR_TEKEN, zetStijl, REACTIES, KAART_INSTELLINGEN, kaartInstellingen, zetKaartInstelling } from './kaartspel-hulp.js?v=38'
 import { speel as geluid, muziekStaatAan, zetMuziek, startMuziek, stopMuziek, zetMuziekThema } from './koningsjacht-geluid.js?v=5'
-import { maakKoningsjachtScene } from './koningsjacht-scene.js?v=16'
+import { maakKoningsjachtScene } from './koningsjacht-scene.js?v=17'
 import { maakLevensbalk, maakSchildbalk } from './levensbalk.js?v=3'
-import { zetKaarsSlijtage } from './koningsjacht-kaarsen.js?v=1'
+import { zetKaarsSlijtage } from './koningsjacht-kaarsen.js?v=2'
 import { verbindBierpul, herstelBierPartij } from './koningsjacht-bier.js?v=2'
 import { maakKoningsjachtScoreService } from './koningsjacht-scores.js?v=2'
 import { maakKoningsjachtScorebord } from './koningsjacht-scoreboard.js?v=4'
@@ -848,7 +848,7 @@ export function start({ spelKanaal = null, benIkSpeler1 = true, vriendNaam = '',
     const midden = el.querySelector('.kt-midden')
     for (const kant of ['kj-links', 'kj-rechts']) {
       const k = document.createElement('div'); k.className = 'kj-kaars ' + kant
-      k.innerHTML = kaarsSvg + '<img class="kj-kandelaar" src="./assets/koningsjacht/chamberstick.png" alt="" draggable="false"><div class="kj-vlam"></div>'
+      k.innerHTML = kaarsSvg + '<img class="kj-kandelaar" src="./assets/koningsjacht/chamberstick.webp" alt="" draggable="false"><div class="kj-vlam"></div>'
       midden.appendChild(k)
     }
     verversKandelaars()
@@ -859,7 +859,7 @@ export function start({ spelKanaal = null, benIkSpeler1 = true, vriendNaam = '',
     if (!el?.isConnected) return
     el.classList.toggle('kj-geenkaars', !kaarsAan())
     for (const kaars of el.querySelectorAll('.kj-kaars')) {
-      const bestand = sceneNaam() === 'modern' ? (kaars.classList.contains('kj-links') ? 'candle-modern-left.png' : 'candle-modern-right.png') : 'chamberstick.png'
+      const bestand = sceneNaam() === 'modern' ? (kaars.classList.contains('kj-links') ? 'candle-modern-left.webp' : 'candle-modern-right.webp') : 'chamberstick.webp'
       const afbeelding = kaars.querySelector('.kj-kandelaar')
       const url = new URL('./assets/koningsjacht/' + bestand, import.meta.url).href
       if (afbeelding.src !== url) afbeelding.src = url

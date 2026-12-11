@@ -2,7 +2,8 @@
 <html lang="nl" data-taal style="background:#1a0a2e;">
 <script>
   const f = localStorage.getItem('fibro_lettertype')
-  if (f) {
+  // 11 dec 2026: alleen een echte lettertypenaam (letters, cijfers, spaties, komma's, aanhalingstekens), nooit HTML
+  if (f && /^[\w\s,'"-]{1,160}$/.test(f)) {
     document.write("<style>*{font-family:" + f + " !important}</style>")
     var fn = f.split(",")[0].replace(/[\x27\x22]/g, "").trim()
     var fsl = fn.toLowerCase().replace(/ /g, "-")
@@ -15,7 +16,7 @@
 <script src="huisregel.js?v=2"></script>
 <script src="foutmelder.js?v=4"></script>
 <script src="balk-vast.js?v=1"></script>
-<script src="taal.js?v=213"></script>
+<script src="taal.js?v=214"></script>
 <script src="appslot.js?v=3"></script>
 <script src="verbinding.js?v=3"></script>
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
@@ -507,7 +508,7 @@ button { font-family:inherit; }
   import { maakGroepGesprek, MAX_BELLERS, MAX_BEELD } from './groepbellen.js?v=5'
   import { maakGroepMuziek } from './groepmuziek.js?v=1'
   import { maakPiano, speelDeuntje, leesDeuntje, lengteMs } from './groeppiano.js?v=1'
-  import { maakGroepKaartspel } from './groepkaartspel.js?v=74' // 25 nov 2026: kaartspellen met de groep (multiplayer stap 2)
+  import { maakGroepKaartspel } from './groepkaartspel.js?v=77' // 25 nov 2026: kaartspellen met de groep (multiplayer stap 2)
   import { maakGroepBord, tekenLijn, KLEUREN as BORD_KLEUREN, DIKTES as BORD_DIKTES, ACHTERGROND as BORD_ACHTERGROND } from './groepbord.js?v=2'
   import { rangLabel, maakRangBadge } from './groepsrangen.js?v=2'
   import { houOpen } from './lijntjes.js?v=1'

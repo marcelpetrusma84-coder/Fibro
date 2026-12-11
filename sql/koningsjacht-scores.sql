@@ -25,7 +25,7 @@ revoke all on public.koningsjacht_scores from public, anon, authenticated;
 grant select on public.koningsjacht_scores to authenticated;
 drop policy if exists koningsjacht_read_own on public.koningsjacht_scores;
 create policy koningsjacht_read_own on public.koningsjacht_scores
-  for select to authenticated using (user_id = auth.uid());
+  for select to authenticated using (user_id = (select auth.uid()));
 
 -- Privéhulpfunctie: beide kanten moeten nog vrienden zijn. Een persoonlijke blokkade
 -- in één van beide richtingen sluit de naam en scores uit de vriendenlijst uit.

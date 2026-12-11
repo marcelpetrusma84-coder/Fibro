@@ -8,7 +8,7 @@
 // eromheen hoort welk signaal dat is (postMessage { fibro: 'radar-signaal', soort, gebied, geomon, afstand, windstreek }),
 // zodat hij kan laten zien wat je daar zou kunnen vinden. Geen weer (dat komt van een andere site), wel dag en nacht.
 import { maakWereld } from './geomonwereld.js?v=5'
-import { openRadarScherm } from './geomonradarscherm.js?v=17'
+import { openRadarScherm } from './geomonradarscherm.js?v=18'
 import * as SG from './geomonsignalen.js?v=4'
 import { SOORTEN } from './geomon.js?v=22'
 import { BRON } from './geomongebied.js?v=3'

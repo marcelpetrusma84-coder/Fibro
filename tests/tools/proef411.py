@@ -1,5 +1,5 @@
 # proef411 (9 dec 2026, Marcel): Geomon Arena - Marcels arena als achtergrond en gevechtsmuziek (geomonarena-ui.js v6).
-#  A. het spel heeft de arena als achtergrond (arena.webp wordt geladen); in het keuzescherm nog geen muziek
+#  A. het spel heeft de arena als achtergrond (arena-neon.webp wordt geladen; sinds 11 dec het eerste veld); in het keuzescherm nog geen muziek
 #  B. het gevecht begint: het gevechtsveld toont de arena (data-gebied=arena) en het deuntje 'geomonarena' speelt
 #     (het muziekbestand arena-gevecht.mp3 wordt geladen)
 #  C. het gevecht is klaar: de muziek stopt
@@ -43,7 +43,7 @@ with sync_playwright() as p:
     nep_supabase(ctx, lambda route, u, body: None)
     q = lege_spelpagina(ctx, 'arena')
     geladen = []
-    q.on('request', lambda r: geladen.append(r.url.split('/')[-1]) if ('arena.webp' in r.url or 'arena-gevecht.mp3' in r.url) else None)
+    q.on('request', lambda r: geladen.append(r.url.split('/')[-1]) if ('arena-neon.webp' in r.url or 'arena-gevecht.mp3' in r.url) else None)
     q.evaluate("([k, v]) => localStorage.setItem(k, JSON.stringify(v))", ['fibro_geomon_' + A, STAND])
     q.evaluate("([k, v]) => localStorage.setItem(k, JSON.stringify(v))", [TOKEN, sessie(A)])
     q.mouse.click(5, 5)                   # geluid mag pas na een tik
@@ -52,15 +52,15 @@ with sync_playwright() as p:
     # ── A ──
     check(wacht(q, "() => !!document.querySelector('.gar [data-knop=vecht]')", 6000), 'A: het keuzescherm')
     bg = q.evaluate("() => getComputedStyle(document.getElementById('spelInhoud')).backgroundImage")
-    check('arena.webp' in bg, 'A: de arena is de achtergrond van het spel (%s)' % bg[:80])
+    check('arena-neon.webp' in bg, 'A: de arena is de achtergrond van het spel (%s)' % bg[:80])
     q.wait_for_timeout(600)
-    check(any('arena.webp' in u for u in geladen), 'A: het plaatje wordt geladen (%s)' % geladen)
+    check(any('arena-neon.webp' in u for u in geladen), 'A: het plaatje wordt geladen (%s)' % geladen)
     check(q.evaluate(NU) is None, 'A: in het keuzescherm nog geen muziek')
 
     # ── B ──
     check(begin_gevecht(q), 'B: het gevecht begint')
     veld = q.evaluate("() => { const v = document.querySelector('.gar .gmg-arena'); return [v.dataset.gebied, getComputedStyle(v).backgroundImage] }")
-    check(veld[0] == 'arena' and 'arena.webp' in veld[1], 'B: het gevechtsveld toont de arena (%s)' % veld[0])
+    check(veld[0] == 'arena' and 'arena-neon.webp' in veld[1], 'B: het gevechtsveld toont de arena (%s)' % veld[0])
     check(wacht(q, "async () => (await import('./titelmuziek.js?v=13')).speeltNu() === 'geomonarena'", 4000), 'B: de gevechtsmuziek speelt (%s)' % q.evaluate(NU))
     q.wait_for_timeout(800)
     check(any('arena-gevecht.mp3' in u for u in geladen), 'B: het muziekbestand wordt geladen (%s)' % geladen)

@@ -649,7 +649,11 @@ Deno.serve(async (req) => {
     }
     return await stuurVriendMelding(supabase, afzender, receiver_id, type, null, null, berichtId);
   } catch (e) {
-    return antwoord({ error: String(e) }, 500);
+    // 11 dec 2026: de echte fout (bijv. van de database) alleen in het logboek, niet terug naar wie belt.
+    // Alleen onze eigen melding "receiver_id ontbreekt" gaat terug zoals vroeger (de oude app kent hem).
+    console.error("stuur-push:", e);
+    const eigen = e instanceof Error && e.message === "receiver_id ontbreekt";
+    return antwoord({ error: eigen ? String(e) : "Er ging iets mis" }, 500);
   }
 });
 

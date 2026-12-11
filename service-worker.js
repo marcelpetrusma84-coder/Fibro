@@ -147,6 +147,12 @@ async function badgeEenErbij() {
 const MEDIA_KAST = 'fibro-media-2'   // 1 dec 2026: randen van de store-stickers (f7-f11) glad gemaakt
 // 11 nov 2026: ook de kaartplaatjes van de kaartspellen (kaarten/perkament/hA.webp?v=1 ...; kaartspel-hulp.js).
 const IS_MEDIA = /\/(stickers\/f[1-9]\/\d{2}\.webp|geluiden\/[a-z0-9-]+\.mp3|kaarten\/[a-z]+\/[A-Za-z0-9]+\.webp)$/
+// 11 dec 2026 (Marcel): ook de plaatjes en geluiden van Geomon (assets/geomon/*.webp en *.mp3, ook veld/, geluid/,
+// wereld/), maar alleen met een ?v= (zo weet de portier wanneer er een nieuwe is; een oude versie gaat er vanzelf uit,
+// ruimOudeVersiesOp). Vervang je een Geomon-plaatje, verhoog dan zijn ?v= (of VELD_VERSIE / GELUID_VERSIE). De kaart
+// (assets/geomon/kaart/) niet: die is te groot en heeft zijn eigen bewaarplek.
+const IS_GEOMON = /\/assets\/geomon\/(?:(?:veld|geluid|wereld)\/)?[a-z0-9-]+\.(?:webp|mp3)$/
+const isMedia = url => IS_MEDIA.test(url.pathname) || (IS_GEOMON.test(url.pathname) && url.searchParams.has('v'))
 async function ruimOudeVersiesOp(kast, url) { // hetzelfde bestand met een andere ?v= (oude MP3_VERSIE) eruit
   try {
     for (const k of await kast.keys()) {
@@ -221,7 +227,7 @@ self.addEventListener('fetch', function(event) {
       // Stickerplaatjes en stickergeluiden (v172): uit de eigen kast; de eerste keer van internet (niet uit de
       // browsercache, die kan na een vervanging nog de oude hebben) en dan in de kast. Een vraag om een stukje van een
       // bestand (Range, bijv. een <audio> die zelf afspeelt) laat de portier aan de browser over.
-      if (IS_MEDIA.test(url.pathname) && !req.headers.has('range')) {
+      if (isMedia(url) && !req.headers.has('range')) {
         event.respondWith(
           caches.open(MEDIA_KAST).then(async function(kast) {
             const hit = await kast.match(req.url)

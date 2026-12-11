@@ -28,21 +28,9 @@ function privéNaam(host) {
     h.endsWith('.lan') || h.endsWith('.home.arpa') || !h.includes('.')
 }
 
-// Een IPv4- of IPv6-adres dat niet op het gewone internet hoort
-export function privéIp(ip) {
-  const s = String(ip || '').toLowerCase().replace(/^\[|\]$/g, '')
-  const v4 = /^(\d{1,3})\.(\d{1,3})\.(\d{1,3})\.(\d{1,3})$/.exec(s)
-  if (v4) {
-    const [a, b] = [Number(v4[1]), Number(v4[2])]
-    return a === 0 || a === 10 || a === 127 || (a === 169 && b === 254) || (a === 172 && b >= 16 && b <= 31) ||
-      (a === 192 && b === 168) || (a === 100 && b >= 64 && b <= 127) || (a === 192 && b === 0) || (a === 198 && (b === 18 || b === 19)) || a >= 224
-  }
-  if (!s.includes(':')) return true // geen IP-adres: voor de zekerheid nee
-  if (s === '::' || s === '::1') return true
-  const mapped = /^::ffff:(\d+\.\d+\.\d+\.\d+)$/.exec(s)
-  if (mapped) return privéIp(mapped[1])
-  return /^(fc|fd|fe[89ab]|ff)/.test(s) || s.startsWith('64:ff9b:') || s.startsWith('2001:db8')
-}
+// privéIp staat sinds 11 dec 2026 in ../_shared/netwerk.js (één versie voor rss-ophalen en fediverse, die ook
+// IPv6-vormen als ::ffff:7f00:1 en 6to4 herkent).
+export { privéIp } from '../_shared/netwerk.js'
 
 // Een feed-adres netjes maken. Geeft het adres of null.
 export function netteFeedUrl(url) {

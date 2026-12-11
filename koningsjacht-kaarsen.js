@@ -24,7 +24,7 @@ export function zetKaarsSlijtage(tafelElement, { scene = 'standaard', bierpul = 
     if (!frame || !vlam) continue
     const modern = scene === 'modern'
     const links = kaars.classList.contains('kj-links')
-    const bestand = modern ? (links ? 'candle-modern-left.png' : 'candle-modern-right.png') : 'chamberstick.png'
+    const bestand = modern ? (links ? 'candle-modern-left.webp' : 'candle-modern-right.webp') : 'chamberstick.webp'
     const was = onderdeel(kaars, 'kj-slijtage-was')
     const druppels = onderdeel(kaars, 'kj-slijtage-druppels')
     const plas = onderdeel(kaars, 'kj-slijtage-plas')
@@ -44,7 +44,7 @@ export function zetKaarsSlijtage(tafelElement, { scene = 'standaard', bierpul = 
     }
 
     // Alleen de was verandert; de hele foto van de lege houder blijft ongeschaald.
-    const leeg = modern ? (links ? 'candle-modern-left-empty.png' : 'candle-modern-right-empty.png') : 'chamberstick-empty.png'
+    const leeg = modern ? (links ? 'candle-modern-left-empty.webp' : 'candle-modern-right-empty.webp') : 'chamberstick-empty.webp'
     const url = asset(leeg)
     if (frame.src !== url) frame.src = url
     frame.style.zIndex = '2'

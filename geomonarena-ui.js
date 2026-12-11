@@ -1,4 +1,4 @@
-// geomonarena-ui.js (v8, 11 dec 2026, Marcel) - Geomon Arena: vechten en ruilen met een vriend (fase 5 van Geomon).
+// geomonarena-ui.js (v9, 11 dec 2026, Marcel) - Geomon Arena: vechten en ruilen met een vriend (fase 5 van Geomon).
 //
 // In gewone woorden:
 //   - Je kiest eerst wat jullie doen: ⚔️ Vechten of 🔄 Ruilen (ruilen alleen met een vriend), en dan een geomon uit je
@@ -18,6 +18,8 @@
 // v8 (11 dec 2026, Marcel): kies het veld (Marcels plaatjes, ARENA_VELDEN): neon, stadion, ruïne, canyon of stadspark
 // (de eerste arena, Klassiek, is weg). Neon is gekozen als je niets doet. Bij Vechten staat onder de keuzes een rij velden; allebei mogen jullie hem veranderen tot het gevecht begint
 // (actie 'veld', de laatste keuze telt). Het veld is de achtergrond van het hele spel en van het gevecht.
+// v9 (11 dec 2026, Marcel): 2 tegen 2: de aanvaller springt naar zijn doelwit (dubbelSprong uit geomonwidget.js); een
+// verslagen of uitgeputte geomon verdwijnt en komt niet terug in beeld (.uit).
 // v6 (9 dec 2026, Marcel): Marcels arena als achtergrond (eerst assets/geomon/arena.webp, sinds v8 het gekozen veld: het hele spel donker, het
 // gevechtsveld helder) en gevechtsmuziek tijdens het vechten (assets/geomon/arena-gevecht.mp3, een naadloze lus van 51 s,
 // gemaakt door tests/gen/geomon_arenamuziek.py; zonder internet de noten van het deuntje 'geomon'). Stopt na het gevecht
@@ -26,7 +28,7 @@ import { webcamRuimte, opWebcamWissel, meldGeslagen } from './beurtspel-hulp.js?
 import * as G from './geomon.js?v=22'
 import * as V from './geomongevecht.js?v=13'
 import * as D from './geomondubbel.js?v=4'
-import { geomonStijl } from './geomonwidget.js?v=56'
+import { geomonStijl, dubbelSprong, dubbelAnim } from './geomonwidget.js?v=57'
 import { maakLevensbalk } from './levensbalk.js?v=3'
 import { mediteer } from './geomonmediteer.js?v=1'
 
@@ -491,7 +493,7 @@ export function start({ Bordgeluid, spelKanaal, benIkSpeler1, vriendNaam }) {
       const k = el('button', 'gmd-tegen'); k.type = 'button'; k.dataset.i = i
       const im = el('img', 'gmd-plaatje wild'); im.src = G.plaatjeVan(G.soort(m.soort), 'voor'); im.alt = monNaam(m); im.draggable = false
       k.append(im)
-      if (!D.actief(gv[zijnKant][i])) { k.classList.add('klaar'); im.classList.add('weg') }
+      if (!D.actief(gv[zijnKant][i])) k.classList.add('klaar', 'uit')   // v9: verslagen = weg, en hij komt niet terug in beeld
       k.disabled = !kiezen || !D.actief(gv[zijnKant][i])
       if (i === arenaDoel && actiefZ.length > 1 && kiezen) k.classList.add('doelwit')
       k.onclick = () => { arenaDoel = i; klank('tik'); teken() }
@@ -500,7 +502,7 @@ export function start({ Bordgeluid, spelKanaal, benIkSpeler1, vriendNaam }) {
     const mImg = mijnMons.map((m, i) => {
       const b = el('div', 'gmd-mijn'); b.dataset.i = i
       const im = el('img', 'gmd-plaatje'); im.src = G.plaatjeVan(G.soort(m.soort), 'achter'); im.alt = ''; im.draggable = false
-      b.append(im); if (!D.actief(gv[mijnKant][i])) b.classList.add('op')
+      b.append(im); if (!D.actief(gv[mijnKant][i])) b.classList.add('uit')
       if (kiezen && i === kiesAan) b.classList.add('aan')
       arena.append(b); return { b, im }
     })
@@ -569,13 +571,13 @@ export function start({ Bordgeluid, spelKanaal, benIkSpeler1, vriendNaam }) {
       if (g.uitgeput) { const e = elVan(g.wie, g.i); (g.wie === d.mijnKant ? d.mImg[g.i]?.b : e)?.classList.add(g.wie === d.mijnKant ? 'op' : 'weg'); d.tekst.textContent = T('{naam} is uitgeput!', { naam: naamVan(g.wie, g.i) }); klank('straf'); await wacht(700); continue }
       if (!g.aanval) continue
       d.tekst.textContent = T('{naam} gebruikt {aanval}!', { naam: naamVan(g.wie, g.i), aanval: aanvalNaam(g.aanval) }) + (V.AANVALLEN[g.aanval]?.kracht ? ' → ' + naamVan(ander2, g.doel) : '')
-      anim(elVan(g.wie, g.i), g.wie === d.mijnKant ? 'val-mijn' : 'val-wild')
+      if (V.AANVALLEN[g.aanval]?.kracht) dubbelSprong(elVan(g.wie, g.i), elVan(ander2, g.doel)); else dubbelAnim(elVan(g.wie, g.i), 'gmd-sprong')   // v9
       await wacht(450)
       if (!g.raak) { d.tekst.textContent += '\n' + T('Mis!'); klank('nee') }
       else if (g.effectief === 'immuun') { d.tekst.textContent += '\n' + T('Immuun! Het doet niets.'); klank('nee') }
       else if (g.schade) {
         if (g.effectief) d.tekst.textContent += '\n' + T(g.effectief === 'super' ? 'Super effectief!' : 'Niet zo effectief...')
-        getoond[ander2][g.doel] -= g.schade; anim(elVan(ander2, g.doel), 'geraakt')
+        getoond[ander2][g.doel] -= g.schade; dubbelAnim(elVan(ander2, g.doel), 'gmd-raak')
         balkVan(ander2, g.doel)?.lb.zet(getoond[ander2][g.doel], echt[ander2][g.doel].max); klank('leg', 1); tril(30)
       } else if (g.genezen) {
         getoond[g.wie][g.i] += g.genezen; balkVan(g.wie, g.i)?.lb.zet(getoond[g.wie][g.i], echt[g.wie][g.i].max); klank('pop')

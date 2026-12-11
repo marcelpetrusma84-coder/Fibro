@@ -1,4 +1,7 @@
 // geomonwidget.js (v13, 4 dec 2026, Marcel) - de widget 🥚 Geomon op Home: je geomon woont hier.
+// v54 (11 dec 2026, Marcel): 2 tegen 2 - elke geomon springt bij een aanval naar zijn doelwit toe (dubbelSprong; eerst
+// won het ademen het van de aanval, dus bewoog niemand), en wie verslagen of uitgeput is, verdwijnt en komt niet terug
+// in beeld (.gmd-mijn.op vervaagt, .uit = meteen weg; ook in de Arena).
 // v53 (10 dec 2026, Marcel): de knoppen Voeren/Borstelen/Spelen/Tas onder de widget zijn weg: alles via het wolkje (met 🎒 Tas erbij).
 // v52 (10 dec 2026, Marcel): één radarknop (tik = aan en meteen het radarscherm; ⏻ daar = uit), vliegjes om een heel vieze
 // geomon (met gezoem), wassen met water en bubbels bij schoonmaken, een knorrende maag bij heel erge honger (geomongeluid.js v2).
@@ -110,6 +113,26 @@ const ZWEEF = { voeren: '\u{1F34E}', borstelen: '✨', spelen: '\u{1F49C}', aai:
 
 // Ook voor Geomon Arena (geomonarena-ui.js): dezelfde stijl voor het gevecht
 export function geomonStijl() { zetStijl() }
+
+// 2 tegen 2: de aanvaller springt een stukje naar zijn doelwit toe (ook in de Arena); daarna ademt hij weer
+export function dubbelSprong(ikEl, doelEl) {
+  if (!ikEl) return
+  const a = ikEl.getBoundingClientRect(), b = doelEl?.getBoundingClientRect()
+  let dx = 0, dy = -24
+  if (b && b.width) {
+    dx = (b.left + b.width / 2) - (a.left + a.width / 2); dy = (b.top + b.height / 2) - (a.top + a.height / 2)
+    const l = Math.hypot(dx, dy) || 1, s = Math.min(0.4, 70 / l)   // hooguit 40% van de weg, en niet meer dan 70 px
+    dx *= s; dy *= s
+  }
+  ikEl.style.setProperty('--gmd-dx', Math.round(dx) + 'px'); ikEl.style.setProperty('--gmd-dy', Math.round(dy) + 'px')
+  dubbelAnim(ikEl, 'gmd-sprong')
+}
+// een korte beweging die vanzelf weer stopt (anders blijft het ademen uit)
+export function dubbelAnim(e, k) {
+  if (!e) return
+  e.classList.remove('gmd-sprong', 'gmd-raak'); void e.offsetWidth; e.classList.add(k)
+  e.addEventListener('animationend', function af(ev) { if (ev.animationName.startsWith(k === 'gmd-raak' ? 'gmg-geraakt' : k)) { e.classList.remove(k); e.removeEventListener('animationend', af) } })
+}
 
 function zetStijl() {
   if (document.getElementById('gmw-css')) return
@@ -367,8 +390,14 @@ function zetStijl() {
 .gmd-mijn[data-i="1"]{left:54%}
 .gmd-mijn::before{content:"";position:absolute;left:18%;right:18%;bottom:6%;height:14%;border-radius:50%;background:radial-gradient(closest-side,#000a,#0000);z-index:-1}
 .gmd-mijn .gmd-plaatje{animation:gmw-adem 2.2s ease-in-out infinite}
+.gmd-veld .gmd-plaatje.gmd-sprong{animation:gmd-sprong .5s cubic-bezier(.3,.7,.4,1)}
+.gmd-veld .gmd-plaatje.gmd-raak{animation:gmg-geraakt .45s ease-out}
+.gmd-mijn.op{animation:gmd-uit .6s ease-in forwards;pointer-events:none}
+.gmd-tegen.uit,.gmd-mijn.uit{visibility:hidden}
+@keyframes gmd-sprong{40%{transform:translate(var(--gmd-dx,20px),var(--gmd-dy,-20px)) scale(1.08)}}
+@keyframes gmd-uit{to{opacity:0;transform:translateY(12%) rotate(-10deg)}}
 .gmd-mijn.aan .gmd-plaatje{filter:drop-shadow(0 0 5px #fff) drop-shadow(0 0 12px #c084fc)}
-.gmd-mijn.op .gmd-plaatje{filter:grayscale(1) brightness(.6);animation:none;transform:rotate(-8deg)}
+.gmd-mijn.op .gmd-plaatje{filter:grayscale(1) brightness(.6);animation:none}
 .gmd-pijl[data-op="0"]{left:27%;bottom:67%;right:auto;top:auto}
 .gmd-pijl[data-op="1"]{left:69%;bottom:67%;right:auto;top:auto}
 .gmo-veld.twee .gmo-mon{max-width:46%}
@@ -2046,7 +2075,7 @@ export function tekenGeomonWidget(c, { uid = '', T = globalThis.T || vul, storag
       }
       if (g.kistActie) {
         tekst.textContent = tt(KIST_ZIN[g.kistActie], { naam: wieNaam })
-        anim(ikEl, 'val-mijn'); klank('tik'); await w(380)
+        dubbelSprong(ikEl, doelEl); klank('tik'); await w(380)
         getoond.tegen[g.doel] -= g.schade; anim(doelEl, 'kist-' + g.kistActie); zweefBij(doelEl, '-' + g.schade, g.kistActie === 'gooien' ? 'geel' : '')
         zetBalken(); trilNu(30); epic('zwaard', 0.8); await w(550); return
       }
@@ -2054,14 +2083,14 @@ export function tekenGeomonWidget(c, { uid = '', T = globalThis.T || vul, storag
       tekst.textContent = g.opgeladen ? tt('{naam} gebruikt {aanval}, opgeladen!', { naam: wieNaam, aanval: aanvalNaam(g.aanval) }) + ' ' + '⚡'.repeat(g.opgeladen)
         : tt('{naam} gebruikt {aanval}!', { naam: wieNaam, aanval: aanvalNaam(g.aanval) })
       if (doelNaam && V.AANVALLEN[g.aanval]?.kracht) tekst.textContent += ' → ' + doelNaam
-      anim(ikEl, g.wie === 'mijn' ? 'val-mijn' : 'val-wild')
+      if (V.AANVALLEN[g.aanval]?.kracht) dubbelSprong(ikEl, doelEl); else dubbelAnim(ikEl, 'gmd-sprong')
       if (g.wie === 'tegen' && V.AANVALLEN[g.aanval]?.kracht) epic('vijandSlaat', 0.7); else klank('tik')
       if (g.opgeladen) { (g.wie === 'mijn' ? gv.mijn : gv.tegen)[g.i].lading = 0; zetBalken() }
       await w(420)
       if (!g.raak) { if (doelEl) zweefBij(doelEl, tt('Mis!')); tekst.textContent = tt('{naam} mist!', { naam: wieNaam }); klank('nee') }
       else if (g.effectief === 'immuun') { if (doelEl) zweefBij(doelEl, '\u{1F6AB}'); epic('immuun'); tekst.textContent = tt('{naam} is immuun voor {type}! Het doet niets.', { naam: doelNaam, type: typeNaam(V.TYPES[V.AANVALLEN[g.aanval]?.type]) }) }
       else if (g.schade) {
-        getoond[doelZijde][g.doel] -= g.schade; anim(doelEl, 'geraakt'); zweefBij(doelEl, '-' + g.schade, g.opgeladen ? 'geel' : ''); zetBalken(); trilNu(30)
+        getoond[doelZijde][g.doel] -= g.schade; dubbelAnim(doelEl, 'gmd-raak'); zweefBij(doelEl, '-' + g.schade, g.opgeladen ? 'geel' : ''); zetBalken(); trilNu(30)
         if (g.effectief === 'super') tekst.textContent += '\n' + tt('Super effectief!')
         else if (g.effectief === 'zwak') tekst.textContent += '\n' + tt('Niet zo effectief...')
         if (g.geblokt) { zweefBij(doelEl, '\u{1F6E1}️', 'blauw'); epic('afweren') } else epic('zwaard', g.effectief === 'super' ? 1.4 : 1)

@@ -144,7 +144,7 @@ try:
         m.goto(BASIS + 'groep.html?id=' + gid); m.wait_for_selector('.b-rij')
         m.click('#instellingenKnop'); m.wait_for_selector('#rangInstelling:not([hidden])')
         check('beheerder' in m.inner_text('#ledenLijst'), 'F: Marcel is beheerder')
-        check(m.locator('#rangInstelling input[type=range]').count() == 2,
+        check(m.locator('#ledenLijst input[type=range]').count() == 2,
               'F: Instellingen opent de rangschuiven voor deze bestaande groep')
         m.click('#paneelDicht')
         m.click('#ledenKnop'); m.wait_for_selector('#toevoegenLijst .klein-knop')

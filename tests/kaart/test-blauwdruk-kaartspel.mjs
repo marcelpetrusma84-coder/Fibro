@@ -70,7 +70,8 @@ const kj = lees('koningsjacht-ui.js')
 assert.match(kj, /stijl: STIJL, onReactie: [^\n]*ondergrond: 'hout'/, 'vaste perkamentkaarten en een houten tafelblad')
 assert.match(kj, /Regicide van Badgers From Mars/, 'vermelding van het oorspronkelijke spel')
 assert.match(hulp, /\.kt-tafel\.kt-hout\{[^}]*url\(kaarten\/hout\.webp\?v=\d+\)/, 'houten tafelblad')
-assert.match(hulp, /\(vast \? '' : '<button type="button" class="kt-knop kt-stijlknop"/, 'vaste stijl: geen knop 🎴')
+assert.match(hulp, /!vast \|\| o\.stijlknopBijVasteKaarten \? '<button type="button" class="kt-knop kt-stijlknop"/, 'vaste stijl: alleen met expliciete optie de achtergrondknop 🎴')
+assert.match(lees('eenentwintigen-ui.js'), /stijlknopBijVasteKaarten:\s*true/, 'Black Jack houdt de achtergrondkiezer bij zijn eigen kaartsets')
 const kaartHulpVersie = /kaartspel-hulp\.js\?v=(\d+)'/
 const gedeeldeVersie = lees('pesten-ui.js').match(kaartHulpVersie)?.[1]
 assert.ok(gedeeldeVersie, 'Pesten laadt de gedeelde kaarttafel met een versienummer')

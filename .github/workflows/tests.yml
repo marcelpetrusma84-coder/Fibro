@@ -40,6 +40,16 @@ jobs:
       - name: Nieuwe ?v=-nummers bij veranderde scripts
         if: github.event_name == 'pull_request'
         run: node tests/tools/controleer-versies.mjs "origin/${{ github.base_ref }}" HEAD
+      # 11 dec 2026: is het rood, dan staat hier in gewone woorden wat je doet
+      - name: Uitleg als het rood is
+        if: failure()
+        run: |
+          {
+            echo "### Tests (Node) zijn rood: wat nu?"
+            echo "1. Haal de nieuwste main binnen: \`git fetch origin && git merge origin/main\`"
+            echo "2. Draai \`node tests/tools/klaar.mjs\`. Dat repareert de ?v=-nummers vanzelf en laat zien welke test faalt en waarom."
+            echo "3. Faalt een test omdat je iets **bewust** anders wilde? Pas dan die test aan in dezelfde pull request en zeg waarom in de PR."
+          } >> "$GITHUB_STEP_SUMMARY"
 
   browser:
     # 27 nov 2026 (Marcel: "snellere controles"): de browsertests staan in tests/tools/browsertests.txt en draaien in

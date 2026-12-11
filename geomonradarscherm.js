@@ -1,3 +1,5 @@
+// v16 (11 dec 2026, Marcel): ⚔️ Oefenen: mag het hier (toestand.oefenen: in een park of de stad, met minstens twee geomon
+// die willen), dan staat onder de radar een knop die opOefen() roept (twee van je eigen geomon tegen elkaar, geomonwidget.js).
 // v15 (11 dec 2026, Marcel): regen en sneeuw vallen altijd van boven naar beneden over het scherm, ook als de wereld met
 // je meedraait (het weer staat op een eigen doek dat niet meedraait, zie geomonsfeer.js v3).
 // v14 (9 dec 2026, Marcel): een marker voor de zorgkoffer (rode speld, marker-koffer.webp) en kopen vanaf de radar: tik op
@@ -145,6 +147,7 @@ function stijl() {
 .gmr-volg{min-height:48px;padding:0 18px;border:0;border-radius:14px;background:#8b3fd1;color:#fff;font:inherit;font-weight:800;font-size:16px;cursor:pointer}
 .gmr-volg[aria-pressed=true]{background:#16a34a}
 .gmr-koop{width:100%;margin-top:4px}
+.gmr-knoppen{display:flex;flex-wrap:wrap;gap:8px;justify-content:center}
 .gmr-automaat{margin:12px 0 0;min-height:48px;padding:0 20px;border:2px solid #fde68a;border-radius:14px;background:#8b3fd1;color:#fff;font:inherit;font-weight:900;font-size:16px;cursor:pointer;animation:gmr-gloei 1.4s ease-in-out infinite}
 .gmr-automaat[hidden]{display:none}
 @keyframes gmr-gloei{0%,100%{box-shadow:0 0 6px #fde68a88}50%{box-shadow:0 0 18px #fde68a}}
@@ -501,7 +504,7 @@ export function tekenWereld(ctx, n, pos, wereld) {
   return { naarX, naarY, mpp, aantalWegen: lijnen.length, aantalParken: parken.length, aantalGebouwen: gebouwen.length, echteGebouwen: echt, tegels: T, plekken }
 }
 
-export function openRadarScherm({ tt = s => s, wereld, opSluit = () => {}, opUit = null, opVolgen = () => {}, opAutomaat = null, gebiedTekst = g => g, bron = '',
+export function openRadarScherm({ tt = s => s, wereld, opSluit = () => {}, opUit = null, opVolgen = () => {}, opAutomaat = null, opOefen = null, gebiedTekst = g => g, bron = '',
   nu = () => new Date(), weerOphalen = haalWeer, vastNoord = null, muziek = true } = {}) {
   stijl()
   const el = (tag, k, t) => { const e = document.createElement(tag); if (k) e.className = k; if (t != null) e.textContent = t; return e }
@@ -557,7 +560,13 @@ export function openRadarScherm({ tt = s => s, wereld, opSluit = () => {}, opUit
   // v14 (9 dec 2026): sta je bij een of meer automaten, dan zie je hier de knop om iets te kopen (zoals op de widget)
   const automaatKnop = el('button', 'gmr-automaat'); automaatKnop.type = 'button'; automaatKnop.dataset.knop = 'automaten'; automaatKnop.hidden = true
   automaatKnop.onclick = () => opAutomaat?.(null)
-  laag.append(kop, status, rond, automaatKnop, legenda, paneel, bronEl, weerBron)
+  // v16: ⚔️ Oefenen (twee van je eigen geomon tegen elkaar), alleen waar het mag
+  const oefenKnop = el('button', 'gmr-automaat gmr-oefen'); oefenKnop.type = 'button'; oefenKnop.dataset.knop = 'oefenen'; oefenKnop.hidden = true
+  oefenKnop.textContent = '\u2694\uFE0F ' + tt('Oefenen')
+  oefenKnop.title = tt('Laat twee van je eigen geomon tegen elkaar vechten')
+  oefenKnop.onclick = () => opOefen?.()
+  const knoppenRij = el('div', 'gmr-knoppen'); knoppenRij.append(automaatKnop, oefenKnop)
+  laag.append(kop, status, rond, knoppenRij, legenda, paneel, bronEl, weerBron)
   document.body.append(laag)
 
   let toestand = {}, gekozen = null, wereldOp = null, n = 0
@@ -763,6 +772,7 @@ export function openRadarScherm({ tt = s => s, wereld, opSluit = () => {}, opUit
     }
     const nHier = opAutomaat ? Number(t.automatenHier) || 0 : 0
     automaatKnop.hidden = !nHier
+    oefenKnop.hidden = !(opOefen && t.oefenen)
     automaatKnop.textContent = nHier > 1 ? '\u{1F3E7} ' + tt('Automaten ({n})', { n: nHier }) : '\u{1F3E7} ' + tt('Automaat')
     tekenMarkers(proj)
     pijlEl = null

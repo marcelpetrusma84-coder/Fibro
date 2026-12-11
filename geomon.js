@@ -1,4 +1,6 @@
-// geomon.js (v19, 10 dec 2026, Marcel) - de regels van Geomon: welke geomon er zijn, en hoe je geomon zich voelt.
+// geomon.js (v20, 11 dec 2026, Marcel) - de regels van Geomon: welke geomon er zijn, en hoe je geomon zich voelt.
+// v20 (11 dec 2026): oefenen (OEFEN, OEFEN_GEBIEDEN, magOefenen, naOefenen): in een park of de stad twee van je eigen geomon
+//   tegen elkaar. Geen ervaring en geen schade; ze worden er wel blijer van, en hongeriger en viezer.
 // v19 (10 dec 2026): je team van 6 (teamVan, inTeam, opslagVan, teamGeomon, wisselTeam): alleen je team leeft; de rest slaapt in de opslag.
 //
 // In gewone woorden: je geomon heeft drie meters van 0 tot 100: Buik (eten), Blij en Schoon. Ze zakken langzaam met de
@@ -397,6 +399,24 @@ export function naGevecht(st, id, { leven, xp = 0, verloren = false }, nu = Date
     return r.g
   })
   return { st: { ...b, geomon }, omhoog, evolutie }
+}
+
+// v20 (11 dec 2026): oefenen met je eigen geomon (in een park of de stad, via de radar). Geen ervaring, geen munten en hun
+// leven blijft zoals het was; wel blijer (samen spelen), hongeriger en viezer. Met te veel honger wil een geomon niet.
+export const OEFEN = { blij: 20, buik: -15, schoon: -15 }
+export const OEFEN_GEBIEDEN = ['park', 'stad']
+export const OEFEN_MIN_BUIK = 15
+// Wie mag er oefenen? Iemand uit je team met genoeg in zijn buik.
+export const kanOefenen = (st, g) => Boolean(g && inTeam(st, g.id) && (g.buik ?? 100) >= OEFEN_MIN_BUIK)
+export const magOefenen = (st, gebied) => OEFEN_GEBIEDEN.includes(gebied) && st.geomon.filter(g => kanOefenen(st, g)).length >= 2
+export function naOefenen(st, ids, nu = Date.now()) {
+  const b = bijwerken(st, nu)
+  return { ...b, geomon: b.geomon.map(g => {
+    if (!ids.includes(g.id)) return g
+    const n = { ...g }
+    for (const [k, v] of Object.entries(OEFEN)) n[k] = perk(getal(g[k], 100) + v)
+    return zetLeeg(n, nu)
+  }) }
 }
 
 // De teller: 'gevangen' of 'verslagen' één omhoog

@@ -170,3 +170,5 @@ proef425 | 83 | Geomon 2 tegen 2: aanvallen bewegen, verslagen geomon komt niet 
 proef426 | 1 | Geomon-plaatjes en -geluiden in de mediakast van de portier (proef426)
 proef427 | 5 | De startpagina: knoppen bovenaan op de telefoon, Nederlandse spelnamen, speelgeld, Privacy en Contact (proef427)
 proef428 | 6 | De startpagina laadt de Homes pas bij de Profiel Showcase (proef428)
+proef429 | 20 | Geomon: oefenen met je eigen geomon via de radar, in een park of de stad (proef429)
+proef430 | 10 | Geomon: vechten in het park (Marcels stadspark, alle weertypes) (proef430)

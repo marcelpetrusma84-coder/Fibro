@@ -678,7 +678,8 @@ const esc = s => String(s).replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;',
 //   onHandActie(kant)                     'links' of 'rechts' via een muisklik of twee tikken op de hand
 //   onReactie(emoji)                      de speler kiest een reactie
 //   onSelectie(ids)                       v5: de gekozen kaarten veranderen (tikken)
-//   stijl           v5: vaste kaartstijl ('perkament'): altijd die kaarten, geen knop 🎴
+//   stijl           v5: vaste kaartstijl ('perkament'): altijd die kaarten, standaard geen knop 🎴
+//   stijlknopBijVasteKaarten v39: toon 🎴 ook bij een vaste set, zodat alleen de tafelachtergrond wijzigbaar is
 //   stapelTekst(n)  v5: eigen tekst onder de stapel (Koningsjacht: 'Taveerne: 32')
 //   ondergrond      v5: 'hout' = een houten tafelblad (kaarten/hout.webp) in plaats van paars
 //   instellingKnop  v7: false = geen knop ⚙️ (het spel toont KAART_INSTELLINGEN in zijn eigen instellingen)
@@ -720,7 +721,7 @@ export function maakKaartTafel(container, opties = {}) {
     + '<div class="kt-onder"><div class="kt-zetel kt-zetel-ik"><span style="font-size:12px">' + esc(T('Jij')) + '</span><div class="kt-klok"></div></div>'
     + '<span class="kt-knoppen" style="display:contents"></span>'
     + (o.instellingKnop === false ? '' : '<button type="button" class="kt-knop kt-instelknop" aria-label="' + esc(T('Instellingen')) + '" title="' + esc(T('Instellingen')) + '">⚙️</button>')
-    + (vast ? '' : '<button type="button" class="kt-knop kt-stijlknop" aria-label="' + esc(T('Kaarten kiezen')) + '" title="' + esc(T('Kaarten kiezen')) + '">🎴</button>')
+    + (!vast || o.stijlknopBijVasteKaarten ? '<button type="button" class="kt-knop kt-stijlknop" aria-label="' + esc(T('Kaarten kiezen')) + '" title="' + esc(T('Kaarten kiezen')) + '">🎴</button>' : '')
     + '<span style="position:relative"><button type="button" class="kt-knop kt-sorteer" aria-label="' + esc(T('Sorteren')) + '" title="' + esc(T('Sorteren')) + '">⇅</button></span>'
     // reacties (😀) alleen met een vriend: tegen de computer heb je er niets aan (Marcel, 11 nov 2026)
     + (o.solo ? '' : '<span style="position:relative"><button type="button" class="kt-knop kt-reactieknop" aria-label="' + esc(T('Reactie')) + '">😀</button><div class="kt-reacties"></div></span>') + '</div>'
@@ -1093,11 +1094,11 @@ export function maakKaartTafel(container, opties = {}) {
   function kiesKaartStijl() {
     el.querySelector('.kt-stijlkeus')?.remove()
     const d = document.createElement('div'); d.className = 'kt-keuze kt-stijlkeus'
-    d.innerHTML = '<div class="kt-keuzekaart"><div style="font-weight:800;font-size:17px">' + esc(T('Kies je kaarten')) + '</div><div class="kt-stijlrij"></div>'
+    d.innerHTML = '<div class="kt-keuzekaart">' + (vast ? '' : '<div style="font-weight:800;font-size:17px">' + esc(T('Kies je kaarten')) + '</div><div class="kt-stijlrij"></div>')
       + (o.ondergrond ? '' : '<div style="font-weight:800;font-size:15px;margin-top:14px">' + esc(T('Tafel')) + '</div><div class="kt-tafelrij"></div>')
       + '<button type="button" class="kt-knop" style="margin-top:12px">' + esc(T('Sluiten')) + '</button></div>'
     const nu = kaartStijl()
-    for (const [id, s] of Object.entries(KAARTSTIJLEN)) {
+    for (const [id, s] of (vast ? [] : Object.entries(KAARTSTIJLEN))) {
       if (s.verborgen) continue
       const b = document.createElement('button'); b.type = 'button'; b.className = 'kt-stijlkeuze'; b.dataset.stijl = id
       b.setAttribute('aria-pressed', String(id === nu))
@@ -1129,7 +1130,7 @@ export function maakKaartTafel(container, opties = {}) {
       if (b && rij.scrollWidth > rij.clientWidth) rij.scrollLeft = b.offsetLeft - (rij.clientWidth - b.offsetWidth) / 2
     }
   }
-  if (!vast) $('.kt-stijlknop').onclick = () => { audio(); kiesKaartStijl() }
+  if (!vast || o.stijlknopBijVasteKaarten) $('.kt-stijlknop').onclick = () => { audio(); kiesKaartStijl() }
   function nieuweStijl() {
     for (const k of handEl.querySelectorAll('.kt-kaart')) k.innerHTML = kaart(k.dataset.id)
     anderWaaier.innerHTML = ''; stapelEl.innerHTML = ''

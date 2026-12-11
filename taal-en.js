@@ -1,5 +1,5 @@
 // v195 (5 dec 2026): herstel vereist wachtwoord en herstelcode; gebruikersnaam onthouden met toestemming.
-// taal-en.js - de Engelse woordenlijst van Fibro (v12, 16 oktober 2026, v170)
+// taal-en.js - de Engelse woordenlijst van Stekky (v218, 11 december 2026)
 // Wordt alleen geladen als de taal Engels is (zie taal.js). Links staat de Nederlandse tekst precies zoals
 // in de code of de html (de sleutel), rechts de Engelse. {n}, {naam} enz. zijn invulplekken; {app} is de
 // naam van de app (staat op een plek: APP in taal.js). Ontbreekt een zin, dan blijft hij Nederlands.
@@ -3571,6 +3571,7 @@ window.FIBRO_EN = {
   "Radar": "Radar",
   "Tik: de radar gaat aan en je ziet hem meteen": "Tap: the radar turns on and you see it right away",
   // Black Jack: telhulp, beurtstatus en stap-voor-stap delen.
+  "Kaartenset": "Card deck",
   "Kids playing modus": "Kids playing mode",
   "Grote cijfers en telpunten helpen bij optellen.": "Large numbers and counting dots help with addition.",
   "Bank legt één kaart per klik neer": "Dealer places one card per click",

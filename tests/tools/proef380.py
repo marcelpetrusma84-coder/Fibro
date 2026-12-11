@@ -15,6 +15,16 @@ try:
             pg.on('console', lambda m: CONSOLE.append(m.type + ': ' + m.text[:200]) if m.type in ('error', 'warning') else None)
             pg.goto(BASIS + 'tests/fixtures/blackjack-gebaren.html')
             pg.wait_for_selector('button[data-naam="blijf"]')
+            pg.locator('.kt-instelknop').click()
+            kaartsets = pg.locator('.bj-deck-keuze button')
+            check(kaartsets.all_text_contents() == ['Gilded', 'Perkament', 'Cartoon'], 'instellingen tonen alle drie kaartsets')
+            for naam, sleutel in [('Gilded', 'salon'), ('Perkament', 'perkament'), ('Cartoon', 'vrolijk')]:
+                pg.get_by_role('button', name=naam).click()
+                check(pg.locator('.bj-deck-keuze button[aria-pressed="true"]').inner_text() == naam,
+                      naam + ' wordt direct de gekozen kaartset')
+                check(pg.evaluate("sleutel => localStorage.getItem('stekky-blackjack-kaartenset') === sleutel", sleutel),
+                      naam + ' blijft bewaard op dit toestel')
+            pg.get_by_role('button', name='Sluiten').click()
             hand = pg.locator('.kt-hand').bounding_box()
             y = hand['y'] + hand['height'] * .57
             links = hand['x'] + hand['width'] * .47
@@ -37,6 +47,8 @@ try:
 
             tik(links, y)
             if mobiel: tik(links, y)
+            check(wacht(pg, "() => { const i = document.querySelector('.bj-gebaar-kaart img'); return !!i && i.complete && i.naturalWidth > 0 }"),
+                  'de kaart-handillustratie laadt in het echte gebaar')
             check(wacht(pg, "() => zetten.length === 1 && zetten[0].soort === 'pak'"), 'handactie links pakt één kaart')
             check(wacht(pg, "() => " + RUST + " && document.querySelectorAll('.kt-hand .kt-kaart').length === 3"
                         " && !!document.querySelector('button[data-naam=blijf]')"), 'de kaart ligt zichtbaar in de hand')
@@ -59,6 +71,8 @@ try:
             }""")
             tik(rechts, y)
             if mobiel: tik(rechts, y)
+            check(wacht(pg, "() => { const i = document.querySelector('.bj-gebaar-pas img'); return !!i && i.complete && i.naturalWidth > 0 }"),
+                  'de pas-handillustratie laadt in het echte gebaar')
             check(wacht(pg, "() => zetten.length === 2 && zetten[1].soort === 'stop'"), 'handactie rechts geeft de beurt door')
             # 11 dec 2026 (Tijns #366): de ingedrukte Ik blijf-knop blijft staan tot het potje klaar is. Daarom eerst
             # tikken terwijl de vriend aan de beurt is (anders tik je op het eindscherm en begint er een nieuw potje).

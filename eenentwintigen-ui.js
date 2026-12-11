@@ -6,7 +6,7 @@
 // 27 nov 2026 (Marcel): tegen de computer zet je tokens in (casino.js). spel.html zet window.fibroCasino klaar;
 // in de chat (tegen een vriend) bestaat het niet en speel je zonder inzet.
 import * as P from './eenentwintigen.js?v=1'
-import { maakKaartTafel, REACTIES } from './kaartspel-hulp.js?v=38'
+import { maakKaartTafel, REACTIES } from './kaartspel-hulp.js?v=39'
 import { meldGeslagen } from './beurtspel-hulp.js?v=1'
 import { verschil, uitbetaling } from './casino.js?v=8'
 import { maakGilded, gildedOpties } from './gilded-tafel.js?v=3'
@@ -68,6 +68,8 @@ export function start({ spelKanaal, benIkSpeler1, vriendNaam }) {
   const muntAnimatieGetoond = new Set()
   const casino = solo && window.fibroCasino && window.fibroCasino.spel === 'eenentwintigen' ? window.fibroCasino : null
   const lounge = casino?.blackjackLounge && benIkVolwassen() === true ? maakBlackjackLounge(T) : null
+  let blackjackDeck = 'salon'
+  try { blackjackDeck = localStorage.getItem('stekky-blackjack-kaartenset') || localStorage.getItem('fibro_kaartstijl') || 'salon' } catch {}
   const niveau = spelKanaal?.niveau || 'normaal'
   let uitdaging = null, loungeRonde = null
   let pot = { inzet: 0 }       // de inzet van dit potje: { inzet, runId, saldo } (saldo = na het inzetten)
@@ -103,9 +105,11 @@ export function start({ spelKanaal, benIkSpeler1, vriendNaam }) {
     },
     onReactie: emoji => { if (!solo) stuur('kaartreactie', { emoji }) },
     vulInstellingen: vulBlackjackInstellingen,
+    stijlknopBijVasteKaarten: true,
     kaartWeergave: id => kinderen.aan ? kinderKaart(id) : null,
     aflegWaaier: solo,
     ...gildedOpties('blackjack'),   // de achtergrond kiezen in 🎴: Gilded Age (standaard), groen casino of hout
+    stijl: blackjackDeck,
   })
   maakGilded(tafel)
   tafel.element.classList.add('bj-tafel')
@@ -131,6 +135,7 @@ export function start({ spelKanaal, benIkSpeler1, vriendNaam }) {
 .bj-munt-vlucht{position:absolute;top:-32px;left:var(--bj-x);z-index:600;width:22px;height:22px;border:2px solid #fff0a5;border-radius:50%;background:radial-gradient(circle at 30% 25%,#fff5b4,#dfac3e 55%,#8d551d);box-shadow:0 2px 6px #0009,inset 0 0 0 2px #ad7728;pointer-events:none;animation:bjMuntVal var(--bj-duur) ease-in forwards}
 .bj-munt-vlucht::after{content:'★';display:block;color:#80501b;text-align:center;font-size:13px;line-height:20px}
 @keyframes bjMuntVal{0%{opacity:0;transform:translate(0,-30px) rotateY(0deg) rotateZ(0deg)}15%{opacity:1}85%{opacity:1}100%{opacity:0;transform:translate(var(--bj-drift),var(--bj-afstand)) rotateY(600deg) rotateZ(65deg)}}
+.bj-deck-keuze{display:flex;gap:8px;flex-wrap:wrap;margin:4px 0 12px}.bj-deck-keuze button{flex:1;min-width:120px;padding:10px;border:1px solid #d6aa4d;border-radius:12px;background:#1a1025;color:#fff;font:inherit;font-weight:800;cursor:pointer}.bj-deck-keuze button[aria-pressed=true]{background:linear-gradient(145deg,#ffe6a1,#c58b31);color:#27190b;box-shadow:0 3px 8px #0008}
 .bj-gebaar{position:absolute;bottom:-80px;z-index:450;display:block;width:175px;height:262px;pointer-events:none;filter:drop-shadow(0 5px 8px #0008)}
 .bj-gebaar img{display:block;width:100%;height:100%;object-fit:contain;object-position:center bottom}
 .bj-gebaar-kaart{animation:bjTikHand var(--bj-snel,.7s) ease-in-out both}
@@ -193,6 +198,20 @@ export function start({ spelKanaal, benIkSpeler1, vriendNaam }) {
   tafel.element.classList.toggle('bj-kindermodus', kinderen.aan)
 
   function vulBlackjackInstellingen(root) {
+    const deckTitel = document.createElement('strong')
+    deckTitel.className = 'bj-kinder-optie'
+    deckTitel.textContent = T('Kaartenset')
+    const deckRij = document.createElement('div')
+    deckRij.className = 'bj-deck-keuze'
+    const deckKeuzes = [['salon', 'Gilded'], ['perkament', 'Perkament'], ['vrolijk', 'Cartoon']]
+    let deck = blackjackDeck
+    try { deck = localStorage.getItem('stekky-blackjack-kaartenset') || blackjackDeck } catch {}
+    for (const [id, label] of deckKeuzes) {
+      const b = document.createElement('button'); b.type = 'button'; b.textContent = T(label)
+      b.setAttribute('aria-pressed', String(deck === id))
+      b.onclick = () => { deck = id; try { localStorage.setItem('stekky-blackjack-kaartenset', id) } catch {}; tafel.zetKaartStijl?.(id); deckRij.querySelectorAll('button').forEach(x => x.setAttribute('aria-pressed', String(x === b))) }
+      deckRij.appendChild(b)
+    }
     const rij = document.createElement('label')
     rij.className = 'bj-kinder-optie'
     rij.innerHTML = '<span><b>' + esc(T('Kids playing modus')) + '</b><small style="display:block">' + esc(T('Grote cijfers en telpunten helpen bij optellen.')) + '</small></span><input type="checkbox">'
@@ -214,7 +233,7 @@ export function start({ spelKanaal, benIkSpeler1, vriendNaam }) {
       if (!kinderen.stap && volgendeKaart) { const klaar = volgendeKaart; volgendeKaart = null; klaar() }
       toonKinderTeller()
     }
-    root.append(rij, stapRij)
+    root.append(deckTitel, deckRij, rij, stapRij)
     lounge?.vulInstellingen?.(root)
   }
 
@@ -241,7 +260,7 @@ export function start({ spelKanaal, benIkSpeler1, vriendNaam }) {
     const gebaar = document.createElement('span')
     gebaar.className = 'bj-gebaar bj-gebaar-' + actie
     const afbeelding = document.createElement('img')
-    afbeelding.src = actie === 'kaart' ? './kaarten/blackjack/hand-kaart.png?v=1' : './kaarten/blackjack/hand-pas.png?v=1'
+    afbeelding.src = new URL(actie === 'kaart' ? './kaarten/blackjack/hand-kaart.png?v=2' : './kaarten/blackjack/hand-pas.png?v=2', import.meta.url).href
     afbeelding.alt = ''
     gebaar.appendChild(afbeelding)
     gebaar.setAttribute('aria-hidden', 'true')
@@ -288,7 +307,7 @@ export function start({ spelKanaal, benIkSpeler1, vriendNaam }) {
       const aantal = Math.min(saldo, 12)
       resultaat.innerHTML = '<span class="bj-result-coins">' + Array.from({ length: aantal }, (_, i) => '<span class="bj-result-coin" style="bottom:' + (i * 4 + 8) + 'px"></span>').join('') + '<span class="bj-result-count">+' + saldo + '</span></span>'
     } else {
-      resultaat.innerHTML = '<img class="bj-result-bag" src="./kaarten/blackjack/empty-pouch.png?v=1" alt="">'
+      resultaat.innerHTML = '<img class="bj-result-bag" src="' + new URL('./kaarten/blackjack/empty-pouch.png?v=3', import.meta.url).href + '" alt="Leeg leren geldzakje">'
     }
     const hand = resultaat.parentElement
     const kaarten = [...hand.querySelectorAll('.kt-kaart')]

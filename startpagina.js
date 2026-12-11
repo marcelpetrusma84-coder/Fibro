@@ -1,4 +1,4 @@
-// startpagina.js (v3, 11 dec 2026: Nederlandse namen voor Dammen, Vier op een rij en Boter-kaas-en-eieren; v2, 8 dec 2026: vijf profielen, een achtergrond achter een Home; v1, 8 dec 2026, Marcel) - wat de startpagina van stekky.online (login.html) laat bewegen.
+// startpagina.js (v4, 11 dec 2026: de Homes pas laden als je bij de Profiel Showcase bent; v3, 11 dec 2026: Nederlandse namen voor Dammen, Vier op een rij en Boter-kaas-en-eieren; v2, 8 dec 2026: vijf profielen, een achtergrond achter een Home; v1, 8 dec 2026, Marcel) - wat de startpagina van stekky.online (login.html) laat bewegen.
 //
 // In gewone woorden:
 //  - Profiel Showcase: vijf telefoontjes scrollen langzaam door de Home van een verzonnen profiel (plaatjes van de echte
@@ -62,14 +62,32 @@ function laatScrollen(scherm) {
   }, { threshold: 0.25 }).observe(scherm)
 }
 
-for (const img of document.querySelectorAll('.l-scherm img[data-src]')) {
-  const scherm = img.closest('.l-scherm'), achtergrond = img.closest('.l-telefoon')?.dataset.achtergrond
+function laadHome(telefoon) {
+  const img = telefoon.querySelector('.l-scherm img[data-src]')
+  if (!img) return
+  const scherm = img.closest('.l-scherm'), achtergrond = telefoon.dataset.achtergrond
   // v2: een achtergrond achter de Home (de Home zelf is daar doorzichtig, tests/gen/landing_profielen.py)
   if (achtergrond && /^assets\/landing\/[a-z0-9-]+\.webp(\?v=\d+)?$/.test(achtergrond)) scherm.style.backgroundImage = 'url("' + achtergrond + '")'
   img.src = img.dataset.src.replace('{taal}', taal)
   img.removeAttribute('data-src')
   if (!stil) laatScrollen(scherm)
 }
+// v4 (11 dec 2026, Marcel): de vijf Homes zijn samen ongeveer 2 MB. Pas laden als je in de buurt van de Profiel Showcase
+// komt, en in de schuifrij alleen de telefoontjes die (bijna) in beeld zijn. Een nieuwe bezoeker hoeft dan niet alles
+// meteen binnen te halen.
+const telefoonRij = document.getElementById('telefoons')
+const telefoons = telefoonRij ? [...telefoonRij.querySelectorAll('.l-telefoon')].filter(f => f.querySelector('.l-scherm img[data-src]')) : []
+// Andere telefoontjes met een scrollende Home (de chat bij Samen) laden zoals eerst meteen
+for (const f of document.querySelectorAll('.l-telefoon')) if (!telefoons.includes(f) && f.querySelector('.l-scherm img[data-src]')) laadHome(f)
+if (telefoonRij && 'IntersectionObserver' in window) {
+  const inRij = new IntersectionObserver(es => {
+    for (const e of es) if (e.isIntersecting) { inRij.unobserve(e.target); laadHome(e.target) }
+  }, { root: telefoonRij, rootMargin: '0px 320px' })
+  const dichtbij = new IntersectionObserver(([e]) => {
+    if (e.isIntersecting) { dichtbij.disconnect(); for (const f of telefoons) inRij.observe(f) }
+  }, { rootMargin: '250px 0px' })
+  dichtbij.observe(telefoonRij)
+} else telefoons.forEach(laadHome)
 
 // ── Game demo's ─────────────────────────────────────────────────────────────────────────────────────────────────
 const lijst = document.getElementById('demoLijst')

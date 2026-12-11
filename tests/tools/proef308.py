@@ -57,7 +57,8 @@ try:
         pg.click('.kt-stijlknop')
         stijlen = pg.evaluate("() => [...document.querySelectorAll('.kt-stijlkeuze[data-stijl]')].map(b => b.dataset.stijl)")
         tafels = pg.evaluate("() => [...document.querySelectorAll('.kt-ondergrondkeuze')].map(b => b.dataset.ondergrond + (b.getAttribute('aria-pressed') === 'true' ? '*' : ''))")
-        check(stijlen[:4] == ['stekky', 'perkament', 'modern', 'vrolijk'], 'B: de vier eigen kaartstijlen eerst (daarna die uit de Studio) %s' % stijlen)
+        # 11 dec 2026 (Tijns #366, Marcel akkoord): volgorde Stekky, Perkament, Oldskool (Salon), Vrolijk, Modern
+        check(stijlen[:5] == ['stekky', 'perkament', 'salon', 'vrolijk', 'modern'], 'B: de kaartstijlen in de goede volgorde %s' % stijlen)
         check(tafels == ['casino*', 'hout', 'gilded'], 'B: drie tafels (1 dec 2026: ook Gilded Age), casino gekozen %s' % tafels)
         check('Groen casino' in pg.inner_text('.kt-stijlkeus') and 'Houten tafel' in pg.inner_text('.kt-stijlkeus'), 'B: met namen')
         if FOTO_MAP: pg.screenshot(path=os.path.join(FOTO_MAP, 'keuze.png'))

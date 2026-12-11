@@ -22,7 +22,7 @@
 import { STUDIO_SPELLEN, studioSpel, spelBestand, spelIcoon } from './studio-spellen.js?v=77'
 import { maakSpelMenu } from './spelmenu.js?v=2'
 import { molKnop } from './mollenmeppen.js?v=4' // 26 nov 2026: Mollen meppen terwijl je in de wachtkamer wacht
-import { isCasinoSpel, wachtspelKnoppen } from './wachtspellen.js?v=12' // 28 nov 2026: bij Poker een gokje terwijl je wacht
+import { isCasinoSpel, wachtspelKnoppen } from './wachtspellen.js?v=13' // 28 nov 2026: bij Poker een gokje terwijl je wacht
 
 const T = (s, v) => (window.T || ((x, w) => String(x).replace(/\{(\w+)\}/g, (m, k) => (w && k in w) ? w[k] : m)))(s, v)
 Object.assign(window.FIBRO_EN ||= {}, {

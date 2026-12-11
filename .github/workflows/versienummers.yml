@@ -1,0 +1,61 @@
+# Versienummers vanzelf goed (11 dec 2026, Marcel: "Tijns werk makkelijker maken").
+# Bij elke pull request vanuit deze repo (niet vanuit een eigen kopie/fork: daar mag GitHub niets terugzetten):
+#  1. tests/tools/verhoog-versies.mjs draaien: elk veranderd script een hoger ?v=-nummer, en overal hetzelfde nummer
+#  2. is er iets gerepareerd, dan zet deze controle dat als commit terug op de branch van de pull request
+#  3. en start de Tests opnieuw voor die nieuwe commit (een commit van GitHub zelf start ze niet vanzelf)
+# Zo hoeven Tijn, Codex en Claude niet meer aan de ?v=-nummers te denken.
+name: Versienummers
+
+on:
+  pull_request: {}
+
+permissions:
+  contents: write   # de reparatie terugzetten op de branch
+  actions: write    # de Tests opnieuw starten
+
+concurrency:
+  group: versienummers-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  repareer:
+    name: Versienummers repareren
+    if: github.event.pull_request.head.repo.full_name == github.repository
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: ${{ github.head_ref }}
+          fetch-depth: 0
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - name: Versienummers repareren
+        id: repareer
+        env:
+          DOEL: ${{ github.base_ref }}
+        run: |
+          git fetch -q origin "$DOEL"
+          # vergelijken met waar de branch van main afsplitst (anders tellen veranderingen op main ook mee)
+          BASIS=$(git merge-base "origin/$DOEL" HEAD)
+          node tests/tools/verhoog-versies.mjs "$BASIS" | tee uitvoer.txt
+          rm uitvoer.txt
+          if [ -n "$(git status --porcelain)" ]; then echo "gerepareerd=ja" >> "$GITHUB_OUTPUT"; fi
+      - name: Reparatie terugzetten en Tests opnieuw starten
+        if: steps.repareer.outputs.gerepareerd == 'ja'
+        env:
+          GH_TOKEN: ${{ github.token }}
+          BRANCH: ${{ github.head_ref }}   # via env:, niet direct in run: (tests/security/test-workflows-veilig.mjs)
+        run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add -A
+          git commit -q -m "Versienummers (?v=) vanzelf opgehoogd"
+          git push origin "HEAD:$BRANCH"
+          gh workflow run tests.yml --ref "$BRANCH"
+          {
+            echo "### Versienummers gerepareerd"
+            echo "Er stonden ?v=-nummers niet goed. Dat is nu als commit op deze branch gezet, en de Tests draaien opnieuw."
+            echo "Haal de commit binnen voordat je verder werkt: \`git pull\`"
+          } >> "$GITHUB_STEP_SUMMARY"

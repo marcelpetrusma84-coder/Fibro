@@ -2,7 +2,7 @@
 // groen vilt met gouden lijsten, art-deco-hoeken, een rode driehoek boven en ruiten opzij (getekend, dus scherp op elke
 // telefoon en elk scherm); bordeauxrode knoppen met een gouden rand, gouden rondjes en keuzevensters.
 //
-//   import { maakGilded, gildedOpties } from './gilded-tafel.js?v=2'
+//   import { maakGilded, gildedOpties } from './gilded-tafel.js?v=3'
 //   const tafel = maakKaartTafel(el, { ...andereOpties, ...gildedOpties('blackjack') })   // de achtergrond kiezen in 🎴:
 //                                       Gilded Age (standaard), groen casino of hout; bewaard per spel (fibro_kaartondergrond_<naam>)
 //   maakGilded(tafel)                   de stijl (pk-stijl: knoppen, rondjes, keuzevensters) en de versiering (bij Gilded Age)
@@ -39,6 +39,7 @@ const CSS = `.kt-tafel.pk-gilded.pk-gilded{background:radial-gradient(ellipse at
 .pk-decor .pk-top{top:max(6px,env(safe-area-inset-top,0px));left:50%;width:min(46vw,200px);height:auto;transform:translateX(-50%)}
 .pk-decor .pk-zij{top:50%;width:22px;height:84px;margin-top:-42px}.pk-decor .pk-zij.l{left:6px}.pk-decor .pk-zij.r{right:6px;transform:scaleX(-1)}
 .pk-gilded .kt-ander{padding-top:calc(14px + min(4vw,18px))}
+.pk-gilded .kt-onder{padding-bottom:14px}
 .pk-stijl .kt-knop{background:linear-gradient(180deg,#86252b,#4c1015);border:1.5px solid #c9a24a;color:#f6e7bf;border-radius:10px;box-shadow:inset 0 0 0 1px #0000004d,0 3px 8px #0009;text-shadow:0 1px 1px #0008}
 .pk-stijl .kt-knop.kt-nadruk{background:linear-gradient(180deg,#9b2b31,#5a131a);border-color:#f0cd6e;box-shadow:inset 0 0 0 1px #0000004d,0 0 12px #f5c54255,0 3px 8px #0009}
 .pk-stijl .kt-knop:disabled{opacity:.45}

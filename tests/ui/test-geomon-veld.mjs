@@ -33,4 +33,11 @@ w = await V.veldWeer({ pos: { lat: 52.09, lon: 5.12 }, nu: nacht, haal: async ()
 assert.equal(w.weer, 'regen'); assert.equal(w.nacht, 1)
 w = await V.veldWeer({ pos: { lat: 52.09, lon: 5.12 }, nu: middag, haal: async () => { throw new Error('geen internet') } })
 assert.equal(w.weer, 'zon', 'geen internet: zon')
+// v5 (11 dec 2026): Marcels stadspark, alle zeven weertypes
+assert.ok(V.OMGEVINGEN.includes('park'))
+for (const w of V.WEERTYPES) assert.ok(V.VELD_PLAATJES.has('park-' + w), 'park-' + w)
+assert.equal(V.kiesVeld('park', 'sneeuw').plaatje, 'park-sneeuw')
+assert.equal(V.kiesVeld('park', 'zon', 0.9).plaatje, 'park-nacht')
+{ const { existsSync } = await import('node:fs')
+  for (const n of V.VELD_PLAATJES) assert.ok(existsSync(new URL('../../assets/geomon/veld/' + n + '.webp', import.meta.url)), 'plaatje bestaat: ' + n) }
 console.log('geomonveld: goed')

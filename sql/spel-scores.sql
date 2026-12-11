@@ -33,7 +33,7 @@ revoke all on public.spel_scores from public, anon, authenticated;
 grant select on public.spel_scores to authenticated;
 drop policy if exists spel_scores_eigen_lezen on public.spel_scores;
 create policy spel_scores_eigen_lezen on public.spel_scores
-  for select to authenticated using (user_id = auth.uid());
+  for select to authenticated using (user_id = (select auth.uid()));
 
 -- Privéhulp: allebei nog vrienden, en niemand heeft de ander geblokkeerd (zoals koningsjacht_friend).
 create or replace function public.spel_vriend(viewer uuid, player uuid)

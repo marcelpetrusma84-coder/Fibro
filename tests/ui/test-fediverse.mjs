@@ -4,7 +4,7 @@
 //  3. fediverse.js in de app: inloggen met PKCE, terugkomen, sleutel alleen op dit toestel, uitloggen
 //  4. de huisregel: de app praat niet zelf met fediverse-servers; alles gaat via Stekky
 import assert from 'node:assert/strict'
-import { readFileSync, writeFileSync, mkdtempSync, copyFileSync } from 'node:fs'
+import { readFileSync, writeFileSync, mkdtempSync, copyFileSync, mkdirSync } from 'node:fs'
 import { tmpdir } from 'node:os'
 import path from 'node:path'
 
@@ -42,9 +42,12 @@ console.log('PASS: regels.js controleert servers, video\'s en terugadres, en gee
 
 // ── 2. de edge function ──
 const MAP = new URL('../../supabase/functions/fediverse/', import.meta.url)
-const tmp = mkdtempSync(path.join(tmpdir(), 'fediverse-'))
+// 11 dec 2026: regels.js haalt privéIp uit ../_shared/netwerk.js, dus die map gaat mee
+const tmpBasis = mkdtempSync(path.join(tmpdir(), 'fediverse-')), tmp = path.join(tmpBasis, 'fediverse')
+mkdirSync(tmp); mkdirSync(path.join(tmpBasis, '_shared'))
 copyFileSync(new URL('regels.js', MAP), path.join(tmp, 'regels.js'))
-writeFileSync(path.join(tmp, 'package.json'), '{"type":"module"}')
+copyFileSync(new URL('../_shared/netwerk.js', MAP), path.join(tmpBasis, '_shared', 'netwerk.js'))
+writeFileSync(path.join(tmpBasis, 'package.json'), '{"type":"module"}')
 const bron = readFileSync(new URL('index.ts', MAP), 'utf8')
 const regel = 'import { createClient } from "npm:@supabase/supabase-js@2";'
 assert.ok(bron.includes(regel))

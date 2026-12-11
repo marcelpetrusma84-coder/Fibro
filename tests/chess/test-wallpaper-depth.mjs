@@ -41,7 +41,7 @@ function fixture({ context = true, shader = true, linked = true, upload = true, 
   window.requestAnimationFrame = () => { throw Error('renderer must not create an animation loop') }
   let readyCalls = 0
   const before = { ...host.style }
-  const renderer = maakWallpaperDepth({ host, doc:document, win:window, imageUrl:'assets/chess/walnut-table-room-3d.png', onReady:() => readyCalls++ })
+  const renderer = maakWallpaperDepth({ host, doc:document, win:window, imageUrl:'assets/chess/walnut-table-room-3d.webp', onReady:() => readyCalls++ })
   return { renderer, host, canvas, gl, window, calls, deleted, images, observers, before, get readyCalls() { return readyCalls }, load() { images[0].onload() }, draws:() => calls.filter(([name]) => name === 'drawElements') }
 }
 
@@ -95,7 +95,7 @@ assert.equal(f.renderer.ready, false)
 assert.equal(f.canvas.style.visibility, undefined, 'canvas stays hidden in cssText until a successful draw')
 assert.equal(f.draws().length, 0, 'CSS photograph stays visible while the texture is loading')
 assert.equal(f.images.length, 1)
-assert.equal(f.images[0].url, 'assets/chess/walnut-table-room-3d.png')
+assert.equal(f.images[0].url, 'assets/chess/walnut-table-room-3d.webp')
 f.renderer.paint(.5, -.25)
 f.load()
 assert.equal(f.renderer.ready, true)

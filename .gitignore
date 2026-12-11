@@ -6,3 +6,14 @@
 node_modules/
 android/.gradle/
 __pycache__/
+# 11 dec 2026: geheimen en sleutels nooit in de (openbare) repo
+.env
+.env.*
+*.pem
+*.key
+*.keystore
+*.jks
+*.p12
+supabase/.temp/
+# tijdelijke testpagina van proef232
+__buzzproef.html

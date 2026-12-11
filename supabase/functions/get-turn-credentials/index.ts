@@ -85,6 +85,8 @@ Deno.serve(async (req) => {
     const credential = await maakWachtwoord(geheim, username);
     return antwoord({ iceServers: [{ urls: TURN_URLS, username, credential }], verloopt });
   } catch (e) {
-    return antwoord({ error: String(e && e.message ? e.message : e) }, 500);
+    // 11 dec 2026: de echte fout alleen in het logboek, niet terug naar wie belt
+    console.error("get-turn-credentials:", e);
+    return antwoord({ error: "Er ging iets mis" }, 500);
   }
 });

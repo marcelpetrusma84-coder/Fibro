@@ -2,7 +2,8 @@
 <html lang="nl" data-taal>
 <script>
   const f = localStorage.getItem('fibro_lettertype')
-  if (f) {
+  // 11 dec 2026: alleen een echte lettertypenaam (letters, cijfers, spaties, komma's, aanhalingstekens), nooit HTML
+  if (f && /^[\w\s,'"-]{1,160}$/.test(f)) {
     document.write("<style>*{font-family:" + f + " !important}</style>")
     var fn = f.split(",")[0].replace(/[\x27\x22]/g, "").trim()
     var fsl = fn.toLowerCase().replace(/ /g, "-") // v118: lettertype uit de eigen repo

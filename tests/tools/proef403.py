@@ -65,6 +65,11 @@ with sync_playwright() as p:
     # ── B ── Profiel Showcase
     pg.evaluate("() => document.getElementById('showcase').scrollIntoView()")
     pg.evaluate("() => document.querySelectorAll('.l-telefoons .l-scherm img').forEach(i => i.loading = 'eager')")
+    # 11 dec 2026 (proef428): de Homes laden pas als ze (bijna) in beeld zijn; schuif de rij langs zodat alle vijf laden
+    for x in range(0, 6):
+        pg.evaluate("x => { const r = document.getElementById('telefoons'); r.scrollLeft = r.scrollWidth * x / 5 }", x)
+        pg.wait_for_timeout(250)
+    pg.evaluate("() => { document.getElementById('telefoons').scrollLeft = 0 }")
     check(wacht(pg, "() => [...document.querySelectorAll('.l-telefoons .l-scherm img')].filter(i => i.complete && i.naturalWidth === 780).length === 5", 25000),
           'B: vijf Homes geladen (780 px breed)')
     ag = pg.evaluate("() => [...document.querySelectorAll('.l-telefoon[data-achtergrond]')].map(f => [f.dataset.profiel, getComputedStyle(f.querySelector('.l-scherm')).backgroundImage.includes('achtergrond-' + f.dataset.profiel)])")
@@ -150,7 +155,9 @@ with sync_playwright() as p:
     # ── H ── Engels
     pg = open_start(b, taal='en')
     check(pg.evaluate("() => document.querySelector('#showKop').previousElementSibling.textContent") == 'Profile Showcase', 'H: Profile Showcase')
-    check(pg.evaluate("() => [...document.querySelectorAll('.l-telefoons .l-scherm img')].every(i => i.src.includes('-en.webp'))"), 'H: de Engelse plaatjes')
+    pg.evaluate("() => document.getElementById('showcase').scrollIntoView()")   # proef428: pas dan laden de Homes
+    check(wacht(pg, "() => { const i = document.querySelector('.l-telefoons .l-scherm img'); return !!i.getAttribute('src') }", 6000)
+          and pg.evaluate("() => [...document.querySelectorAll('.l-telefoons .l-scherm img')].filter(i => i.getAttribute('src')).every(i => i.src.includes('-en.webp'))"), 'H: de Engelse plaatjes')
     naar_demos(pg)
     check(pg.evaluate("() => document.querySelector('.l-demoknop').textContent") == '▶ Play demo · 2:00', 'H: Play demo · 2:00')
     pg.context.close()

@@ -60,10 +60,12 @@ try:
             tik(rechts, y)
             if mobiel: tik(rechts, y)
             check(wacht(pg, "() => zetten.length === 2 && zetten[1].soort === 'stop'"), 'handactie rechts geeft de beurt door')
-            check(wacht(pg, "() => !document.querySelector('button[data-naam=blijf]')"), 'de knop verdwijnt na de drukanimatie')
-            check(pg.evaluate('() => knopDrukDuur >= 225'), 'de ingedrukte stand blijft zichtbaar')
+            # 11 dec 2026 (Tijns #366): de ingedrukte Ik blijf-knop blijft staan tot het potje klaar is. Daarom eerst
+            # tikken terwijl de vriend aan de beurt is (anders tik je op het eindscherm en begint er een nieuw potje).
             tik(links, y); tik(links, y)
             check(pg.evaluate('() => zetten.length === 2'), 'buiten je beurt pakt de handactie geen kaart')
+            check(wacht(pg, "() => !document.querySelector('button[data-naam=blijf]')"), 'de knop verdwijnt na de drukanimatie')
+            check(pg.evaluate('() => knopDrukDuur >= 225'), 'de ingedrukte stand blijft zichtbaar')
             try:
                 pg.locator('.kt-einde').wait_for()
             except Exception:

@@ -16,7 +16,7 @@
 #   profiel-<naam>-<nl|en>.webp   de Home, 390 px breed op dubbele scherpte (780 px), in het Nederlands en het Engels.
 #                                 Met een achtergrond is het plaatje doorzichtig waar de achtergrond hoort: de startpagina
 #                                 legt de achtergrond eronder, stil, net als in de app (de widgets schuiven eroverheen).
-#   achtergrond-<naam>.webp       de achtergrond voor de startpagina (780 px breed).
+#   achtergrond-<naam>.webp       de achtergrond voor de startpagina (432 px breed: hij staat stil achter de Home).
 # De menubalk onderin haalt het script weg: de startpagina tekent die zelf. Alles loopt op dit toestel: Supabase wordt
 # nagemaakt, er gaat niets naar buiten. Nieuwe widget, foto of ander uiterlijk? Draai het script opnieuw.
 import sys, os, io, base64
@@ -343,7 +343,7 @@ if __name__ == '__main__':
         p['_achtergrond'] = ImageOps.exif_transpose(Image.open(a)).convert('RGB') if a else None
         doel = os.path.join(UIT, 'achtergrond-%s.webp' % p['id'])
         if p['_achtergrond']:
-            ag = p['_achtergrond'].copy(); ag.thumbnail((780, 1690), Image.LANCZOS); ag.save(doel, 'WEBP', quality=80, method=6)
+            ag = p['_achtergrond'].copy(); ag.thumbnail((432, 936), Image.LANCZOS); ag.save(doel, 'WEBP', quality=74, method=6)  # 11 dec 2026: kleiner, het is maar een achtergrond
         elif os.path.exists(doel): os.remove(doel)
         print('%-6s foto\'s: %-3s achtergrond: %s' % (p['id'], 'ja' if f else 'nee', 'ja' if a else 'nee'))
 

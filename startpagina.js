@@ -1,4 +1,4 @@
-// startpagina.js (v2, 8 dec 2026: vijf profielen, een achtergrond achter een Home; v1, 8 dec 2026, Marcel) - wat de startpagina van stekky.online (login.html) laat bewegen.
+// startpagina.js (v3, 11 dec 2026: Nederlandse namen voor Dammen, Vier op een rij en Boter-kaas-en-eieren; v2, 8 dec 2026: vijf profielen, een achtergrond achter een Home; v1, 8 dec 2026, Marcel) - wat de startpagina van stekky.online (login.html) laat bewegen.
 //
 // In gewone woorden:
 //  - Profiel Showcase: vijf telefoontjes scrollen langzaam door de Home van een verzonnen profiel (plaatjes van de echte
@@ -81,8 +81,12 @@ if (dialoog) dialoog.querySelector('.l-nee').addEventListener('click', () => {
 })
 
 let demoModule = null
-function demoVoorbij({ naam }) {
+// v3 (11 dec 2026, Marcel): in de app heten deze spellen (nog) Engels; op de Nederlandse startpagina gewoon Nederlands
+const NL_NAMEN = { dammen: 'Dammen', vieroprij: 'Vier op een rij', botkaaseiren: 'Boter-kaas-en-eieren' }
+const nlNaam = id => (taal === 'nl' && NL_NAMEN[id]) || null
+function demoVoorbij({ id, naam }) {
   if (!dialoog) return
+  naam = nlNaam(id) || naam
   document.getElementById('demoEindeTekst').textContent =
     T('Vond je {spel} leuk? Met een account speel je zo lang je wilt, ook samen met je vrienden.', { spel: naam })
   try { dialoog.showModal() } catch (e) { dialoog.setAttribute('open', '') }
@@ -95,7 +99,7 @@ async function laadDemos() {
     const [demo, solo, titel, icoon] = await Promise.all([
       import('./speldemo.js?v=22'), import('./solo.js?v=394'), import('./titelscherm.js?v=93'), import('./spelicoon.js?v=82')])
     demoModule = demo
-    const spellen = demo.demoSpellen(solo.SOLO_SPELLEN, { naamVan: titel.titelNaam, icoonVan: icoon.spelIcoonSrc })
+    const spellen = demo.demoSpellen(solo.SOLO_SPELLEN, { naamVan: id => nlNaam(id) || titel.titelNaam(id), icoonVan: icoon.spelIcoonSrc })
     const tijd = demo.klokTekst(demo.DEMO_SECONDEN)
     lijst.innerHTML = spellen.map(s => `<li data-soort="${esc(s.soort)}">
       <button type="button" class="l-demo" data-spel="${esc(s.id)}" data-soort="${esc(s.soort)}">

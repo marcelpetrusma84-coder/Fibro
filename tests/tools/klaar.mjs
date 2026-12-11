@@ -9,6 +9,8 @@
 //
 //   node tests/tools/klaar.mjs            (basis: origin/main)
 //   node tests/tools/klaar.mjs --geen-fetch
+//   node tests/tools/klaar.mjs --browser     draait die browsertests ook echt (11 dec 2026; eenmalig nodig:
+//                                            bash tests/tools/installeer-testomgeving.sh)
 import { execFileSync, spawnSync } from 'node:child_process'
 import { readFileSync, readdirSync } from 'node:fs'
 import path from 'node:path'
@@ -61,13 +63,13 @@ const echt = f => {
 }
 const namen = [...new Set(veranderd.filter(f => /\.(js|html|css)$/.test(f) && !f.startsWith('tests/') && echt(f)).map(f => path.posix.basename(f)))]
 const lijst = readFileSync(path.join(REPO, 'tests/tools/browsertests.txt'), 'utf8')
-const raak = []
+const raak = [], raakIds = []
 for (const f of readdirSync(path.join(REPO, 'tests/tools')).filter(f => /^proef\d+\.py$/.test(f))) {
   const proef = f.replace('.py', '')
   if (!new RegExp('^' + proef + '\\s*\\|', 'm').test(lijst)) continue
   const s = readFileSync(path.join(REPO, 'tests/tools', f), 'utf8')
   const welke = namen.filter(n => { const stam = n.replace(/(-ui)?\.(js|html|css)$/, ''); return s.includes(n) || (stam.length >= 8 && s.includes(stam)) })
-  if (welke.length) raak.push(proef + '  (' + welke.slice(0, 3).join(', ') + ')')
+  if (welke.length) { raak.push(proef + '  (' + welke.slice(0, 3).join(', ') + ')'); raakIds.push(proef) }
 }
 if (!namen.length) console.log('  geen veranderde scripts of pagina\'s')
 else if (!raak.length) console.log('  geen browsertest noemt jouw bestanden')
@@ -77,6 +79,26 @@ else {
   if (raak.length > 40) console.log('    ... en nog ' + (raak.length - 40))
   console.log('  Wordt er een rood omdat je het BEWUST anders wilde (volgorde, naam, kleur)? Pas dan die test aan,')
   console.log('  in dezelfde pull request, en schrijf in de PR waarom.')
+  if (process.argv.includes('--browser')) {
+    const py = spawnSync('python3', ['-c', 'import playwright'], { encoding: 'utf8' })
+    if (py.status !== 0) {
+      problemen++
+      console.log('\n  --browser: Playwright staat er nog niet. Eenmalig: bash tests/tools/installeer-testomgeving.sh')
+    } else {
+      console.log('\n  --browser: ik draai ze nu (' + raakIds.length + ' stuks)...')
+      const rood = []
+      for (const id of raakIds) {
+        const r = spawnSync('python3', ['-I', path.join(REPO, 'tests/tools/browsertests.py'), '--alleen', id], { cwd: REPO, encoding: 'utf8', maxBuffer: 64 * 1024 * 1024 })
+        const uit = (r.stdout + r.stderr)
+        if (r.status === 0) console.log('    GOED  ' + id + (/wankel \(pas/.test(uit) && / 1 wankel/.test(uit) ? '  (wankel: pas de tweede keer goed)' : ''))
+        else {
+          rood.push(id); console.log('    MIS   ' + id)
+          for (const regel of uit.split('\n').filter(x => /^FOUT|Error|Timeout/.test(x)).slice(0, 6)) console.log('          ' + regel.slice(0, 200))
+        }
+      }
+      if (rood.length) { problemen++; console.log('  ' + rood.length + ' browsertest(s) rood: zie hierboven (alles zien: python3 -I tests/tools/browsertests.py --alleen ' + rood[0] + ')') }
+    }
+  }
 }
 
 console.log('\n' + (problemen ? 'NOG NIET KLAAR: ' + problemen + ' ding(en) hierboven oplossen.' : 'KLAAR: je kunt je pull request maken (of bijwerken).'))

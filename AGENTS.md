@@ -21,6 +21,11 @@
 - **Voor elke pull request (en na elke nieuwe commit erin): `node tests/tools/klaar.mjs`.** Dat haalt main op en zegt of
   je bijgewerkt bent, repareert de `?v=`-nummers vanzelf (ook als hetzelfde bestand op twee plekken een ander nummer
   heeft), draait alle Node-tests en noemt de browsertests die over jouw bestanden gaan. Pas als het "KLAAR" zegt: PR.
+  Kan je omgeving Chrome draaien, gebruik dan `node tests/tools/klaar.mjs --browser`: dat draait die browsertests ook
+  echt. Eenmalig klaarzetten: `bash tests/tools/installeer-testomgeving.sh` (in Codex: bij "Setup script").
+- **Werk in deze repo** (`marcelpetrusma84-coder/Fibro`), niet in een eigen kopie (fork). Dan blijft je branch dicht bij
+  main, kan een ander je PR bijwerken, en zet GitHub de `?v=`-nummers vanzelf goed (controle "Versienummers": die zet
+  een reparatie als commit op je branch; doe daarna `git pull` voordat je verder werkt).
 - **Iets bewust veranderd waar een test op let** (een volgorde, naam, kleur, knop)? Pas die test aan in **dezelfde**
   pull request en schrijf in de PR waarom. Een test uitzetten of weghalen mag niet zonder Marcel.
 

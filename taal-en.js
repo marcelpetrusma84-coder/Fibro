@@ -3559,4 +3559,19 @@ window.FIBRO_EN = {
   // 10 dec 2026: Geomon één radarknop
   "Radar": "Radar",
   "Tik: de radar gaat aan en je ziet hem meteen": "Tap: the radar turns on and you see it right away",
+  // 11 dec 2026: Geomon oefenen (twee van je eigen geomon tegen elkaar, via de radar)
+  "Oefenen": "Practise",
+  "Oefengevecht": "Practice fight",
+  "In het park": "In the park",
+  "Laat twee van je eigen geomon tegen elkaar vechten": "Let two of your own geomon fight each other",
+  "Laat twee van je eigen geomon tegen elkaar vechten. Ze krijgen er geen ervaring van, maar worden er wel blij van. En ook hongerig en vies.": "Let two of your own geomon fight each other. They don't get experience from it, but it makes them happy. And hungry and dirty too.",
+  "Wie vecht er? (Met hem speel jij.)": "Who fights? (You play with this one.)",
+  "Tegen wie vecht {naam}?": "Who does {naam} fight?",
+  "Te veel honger om te oefenen: {namen}": "Too hungry to practise: {namen}",
+  "Jullie stoppen met oefenen.": "You stop practising.",
+  "{a} wint het oefengevecht van {b}!": "{a} wins the practice fight against {b}!",
+  "Geen ervaring: het was maar oefenen.": "No experience: it was only practice.",
+  "Blijer": "Happier",
+  "Hongeriger": "Hungrier",
+  "Viezer": "Dirtier",
 }

@@ -7,7 +7,7 @@ import {
   THREE_PLAYER_NAMES
 } from './schaak-drie.js?v=10'
 import { THREE_PLAYER_VIEWBOX, THREE_PLAYER_BOARD_ARTWORK, threePlayerPieceArtwork } from './schaak-drie-artwork.js?v=3'
-import { maakSchaakTaal, schaakT } from './schaak-taal.js?v=215'
+import { maakSchaakTaal, schaakT } from './schaak-taal.js?v=15'
 import { maakSchaakWallpaper } from './schaak-wallpaper.js?v=5'
 import { maakSchaakTafelklap } from './schaak-tafelklap.js?v=9'
 

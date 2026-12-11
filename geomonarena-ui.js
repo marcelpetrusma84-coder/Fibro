@@ -15,10 +15,10 @@
 // v7 (10 dec 2026, Marcel): kies bij Vechten 1 tegen 1 of 2 tegen 2 (geomondubbel.js, speelRondeDubbel). Bij 2 tegen 2 kiest
 // ieder twee geomon; elke ronde kies je voor allebei een aanval of verdedigen, en tik je op wie je aanvalt.
 // Actie 'grootte' (1 of 2), 'kies' met mons: [a, b], 'aanval2' met keuzes: [k1, k2].
-// v8 (11 dec 2026, Marcel): kies het veld (Marcels plaatjes, ARENA_VELDEN): klassiek, neon, stadion, ruïne, canyon of
-// stadspark. Bij Vechten staat onder de keuzes een rij velden; allebei mogen jullie hem veranderen tot het gevecht begint
+// v8 (11 dec 2026, Marcel): kies het veld (Marcels plaatjes, ARENA_VELDEN): neon, stadion, ruïne, canyon of stadspark
+// (de eerste arena, Klassiek, is weg). Neon is gekozen als je niets doet. Bij Vechten staat onder de keuzes een rij velden; allebei mogen jullie hem veranderen tot het gevecht begint
 // (actie 'veld', de laatste keuze telt). Het veld is de achtergrond van het hele spel en van het gevecht.
-// v6 (9 dec 2026, Marcel): Marcels arena als achtergrond (assets/geomon/arena.webp: het hele spel donker, het
+// v6 (9 dec 2026, Marcel): Marcels arena als achtergrond (eerst assets/geomon/arena.webp, sinds v8 het gekozen veld: het hele spel donker, het
 // gevechtsveld helder) en gevechtsmuziek tijdens het vechten (assets/geomon/arena-gevecht.mp3, een naadloze lus van 51 s,
 // gemaakt door tests/gen/geomon_arenamuziek.py; zonder internet de noten van het deuntje 'geomon'). Stopt na het gevecht
 // en als je het spel verlaat. Muziek uit via de titelmuziek-knop = stil.
@@ -38,11 +38,10 @@ const aanvalNaam = id => { const a = V.AANVALLEN[id]; return a ? (isEn() ? a.naa
 const wacht = ms => new Promise(r => setTimeout(r, ms))
 
 // ---- achtergrond en muziek (v6) ----
-export const ARENA_PLAATJE = new URL('./assets/geomon/arena.webp?v=1', import.meta.url).href
-// v8: de velden om uit te kiezen (Marcels plaatjes uit Gemini); 'klassiek' is de eerste arena
+// v8: de velden om uit te kiezen (Marcels plaatjes uit Gemini); het eerste (neon) is gekozen als je niets doet
+export const ARENA_PLAATJE = new URL('./assets/geomon/arena-neon.webp?v=1', import.meta.url).href
 export const ARENA_VELDEN = [
-  { id: 'klassiek', naam: 'Klassiek', plaatje: ARENA_PLAATJE },
-  { id: 'neon', naam: 'Neon', plaatje: new URL('./assets/geomon/arena-neon.webp?v=1', import.meta.url).href },
+  { id: 'neon', naam: 'Neon', plaatje: ARENA_PLAATJE },
   { id: 'stadion', naam: 'Stadion', plaatje: new URL('./assets/geomon/arena-stadion.webp?v=1', import.meta.url).href },
   { id: 'ruine', naam: 'Ruïne', plaatje: new URL('./assets/geomon/arena-ruine.webp?v=1', import.meta.url).href },
   { id: 'canyon', naam: 'Canyon', plaatje: new URL('./assets/geomon/arena-canyon.webp?v=1', import.meta.url).href },
@@ -61,7 +60,7 @@ function mijnUid() {
 }
 
 export function legeArena(spelId = 0) {
-  return { fase: 'kiezen', modus: null, grootte: 0, veld: 'klassiek', mon: { 1: null, 2: null }, mons: { 1: null, 2: null }, akkoord: { 1: false, 2: false },
+  return { fase: 'kiezen', modus: null, grootte: 0, veld: 'neon', mon: { 1: null, 2: null }, mons: { 1: null, 2: null }, akkoord: { 1: false, 2: false },
     gekozen: { 1: false, 2: false }, gv: null, dubbel: false, ronde: 0, log: null, uitslag: null, ruilId: '', spelId }
 }
 

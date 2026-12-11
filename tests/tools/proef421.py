@@ -14,7 +14,7 @@ S = sessie(UID)
 WIDGETS = [{'id': 'geomon', 'icon': '🥚', 'titel': 'Geomon', 'w': 4, 'h': 4, 'volgorde': 0, 'aan': True}]
 SLEUTEL = 'fibro_geomon_' + UID
 GEEN_GPS = "Object.defineProperty(navigator, 'geolocation', { configurable: true, value: { watchPosition() { return 1 }, clearWatch() {}, getCurrentPosition() {} } })"
-ARENA_WEBP = open(os.path.join(sys.argv[1] if len(sys.argv) > 1 else '.', 'assets/geomon/arena.webp'), 'rb').read()
+ARENA_WEBP = open(os.path.join(sys.argv[1] if len(sys.argv) > 1 else '.', 'assets/geomon/arena-neon.webp'), 'rb').read()
 
 
 def mon(id, soort, level):

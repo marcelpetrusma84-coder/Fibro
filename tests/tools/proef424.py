@@ -1,6 +1,6 @@
 # proef424 (11 dec 2026, Marcel): Geomon Arena - kies een veld (geomonarena-ui.js v8, ARENA_VELDEN).
-#  A. bij Vechten staat een rij met zes velden (klassiek, neon, stadion, ruïne, canyon, stadspark); klassiek is gekozen
-#  B. tik op Canyon: dat veld is gekozen en is de achtergrond van het hele spel; alle zes plaatjes laden
+#  A. bij Vechten staat een rij met vijf velden (neon, stadion, ruïne, canyon, stadspark); neon is gekozen (klassiek is weg)
+#  B. tik op Canyon: dat veld is gekozen en is de achtergrond van het hele spel; alle vijf plaatjes laden
 #  C. kies 1 tegen 1 en een geomon: het gevecht speelt op de canyon; tijdens het gevecht staat de rij er niet meer
 #  D. in het Engels: "Choose a field", "Ruins", "City park"; geen paginafouten
 # Op de oude versie mislukt A al (geen velden).
@@ -39,16 +39,16 @@ with sync_playwright() as p:
     q.on('pageerror', lambda e: fouten.append(str(e)))
     # ── A ──
     velden = q.evaluate("() => [...document.querySelectorAll('.gar .gar-veld')].map(b => b.dataset.veld)")
-    check(velden == ['klassiek', 'neon', 'stadion', 'ruine', 'canyon', 'park'], 'A: zes velden om uit te kiezen (%s)' % velden)
-    check(q.evaluate("() => document.querySelector('.gar .gar-veld.gekozen')?.dataset.veld") == 'klassiek', 'A: klassiek is gekozen')
-    check('arena.webp' in q.evaluate(ACHTER), 'A: de klassieke arena is de achtergrond')
+    check(velden == ['neon', 'stadion', 'ruine', 'canyon', 'park'], 'A: vijf velden om uit te kiezen (%s)' % velden)
+    check(q.evaluate("() => document.querySelector('.gar .gar-veld.gekozen')?.dataset.veld") == 'neon', 'A: neon is gekozen')
+    check('arena-neon.webp' in q.evaluate(ACHTER), 'A: neon is de achtergrond')
     # ── B ──
     q.click('.gar .gar-veld[data-veld=canyon]')
     check(wacht(q, "() => document.querySelector('.gar .gar-veld.gekozen')?.dataset.veld === 'canyon'", 3000), 'B: Canyon is gekozen')
     check('arena-canyon.webp' in q.evaluate(ACHTER), 'B: de canyon is de achtergrond van het spel (%s)' % q.evaluate(ACHTER)[-60:])
     geladen = q.evaluate("""async () => (await Promise.all([...document.querySelectorAll('.gar .gar-veld i')].map(i => new Promise(z => {
         const img = new Image(); img.onload = () => z(img.naturalWidth > 600); img.onerror = () => z(false); img.src = i.style.backgroundImage.slice(5, -2) })))).every(Boolean)""")
-    check(geladen, 'B: alle zes plaatjes laden')
+    check(geladen, 'B: alle vijf plaatjes laden')
     # ── C ──
     q.click('.gar [data-knop=een]')
     wacht(q, "() => !!document.querySelector('.gar .gar-mon')", 3000)

@@ -11,6 +11,8 @@ try:
             breedte, hoogte = (360, 800) if mobiel else (1280, 900)
             ctx = context(b, breed=breedte, hoog=hoogte, has_touch=mobiel, is_mobile=mobiel)
             pg = nieuwe_pagina(ctx, 'Black Jack mobiel' if mobiel else 'Black Jack pc')
+            CONSOLE = []
+            pg.on('console', lambda m: CONSOLE.append(m.type + ': ' + m.text[:200]) if m.type in ('error', 'warning') else None)
             pg.goto(BASIS + 'tests/fixtures/blackjack-gebaren.html')
             pg.wait_for_selector('button[data-naam="blijf"]')
             hand = pg.locator('.kt-hand').bounding_box()
@@ -40,26 +42,39 @@ try:
                         " && !!document.querySelector('button[data-naam=blijf]')"), 'de kaart ligt zichtbaar in de hand')
 
             pg.evaluate("""() => {
-                const knop = document.querySelector('button[data-naam=blijf]')
+                // 11 dec 2026 (Tijns #366): de knop wordt bij het indrukken opnieuw getekend (met data-ingedrukt), dus
+                // steeds de knop opzoeken die er NU staat, in plaats van de eerste
                 let ingedruktSinds = null
                 window.knopDrukDuur = 0
+                const plek = document.querySelector('button[data-naam=blijf]').parentElement
                 new MutationObserver((_, observer) => {
-                    if (knop.isConnected && getComputedStyle(knop).filter === 'brightness(0.78)' && knop.style.transform) {
-                        ingedruktSinds ??= performance.now()
-                    } else if (!knop.isConnected && ingedruktSinds !== null) {
+                    const knop = plek.querySelector('button[data-naam=blijf]')
+                    const ingedrukt = knop && ((getComputedStyle(knop).filter === 'brightness(0.78)' && knop.style.transform) || knop.dataset.ingedrukt === '1')
+                    if (ingedrukt) ingedruktSinds ??= performance.now()
+                    else if (!knop && ingedruktSinds !== null) {
                         window.knopDrukDuur = performance.now() - ingedruktSinds
                         observer.disconnect()
                     }
-                }).observe(knop.parentElement, { subtree: true, childList: true, attributes: true, attributeFilter: ['style'] })
+                }).observe(plek, { subtree: true, childList: true, attributes: true, attributeFilter: ['style', 'data-ingedrukt'] })
             }""")
             tik(rechts, y)
             if mobiel: tik(rechts, y)
             check(wacht(pg, "() => zetten.length === 2 && zetten[1].soort === 'stop'"), 'handactie rechts geeft de beurt door')
-            check(wacht(pg, "() => !document.querySelector('button[data-naam=blijf]')"), 'de knop verdwijnt na de drukanimatie')
-            check(pg.evaluate('() => knopDrukDuur >= 225'), 'de ingedrukte stand blijft zichtbaar')
+            # 11 dec 2026 (Tijns #366): de ingedrukte Ik blijf-knop blijft staan tot het potje klaar is. Daarom eerst
+            # tikken terwijl de vriend aan de beurt is (anders tik je op het eindscherm en begint er een nieuw potje).
             tik(links, y); tik(links, y)
             check(pg.evaluate('() => zetten.length === 2'), 'buiten je beurt pakt de handactie geen kaart')
-            pg.locator('.kt-einde').wait_for()
+            check(wacht(pg, "() => !document.querySelector('button[data-naam=blijf]')"), 'de knop verdwijnt na de drukanimatie')
+            check(pg.evaluate('() => knopDrukDuur >= 225'), 'de ingedrukte stand blijft zichtbaar')
+            try:
+                pg.locator('.kt-einde').wait_for()
+            except Exception:
+                # 11 dec 2026: laat zien waar het blijft hangen (voor het uitzoeken van Tijns #366)
+                print('HANGT:', pg.evaluate("""() => ({ status: document.querySelector('.kt-status')?.textContent,
+                    zetten: zetten.map(z => z && z.soort + ':' + z.wie), knoppen: [...document.querySelectorAll('.kt-knop')].map(k => k.dataset.naam + (k.disabled ? '(uit)' : '')),
+                    keuze: document.querySelector('.kt-keuze')?.textContent?.slice(0, 80), einde: !!document.querySelector('.kt-einde'),
+                    handen: document.querySelectorAll('.kt-hand .kt-kaart').length })"""), fouten, CONSOLE[-8:])
+                raise
             ctx.close()
 
         ctx = context(b, breed=1280, hoog=900)

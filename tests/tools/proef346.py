@@ -81,11 +81,11 @@ try:
         aan = [k for k in rij['knoppen'] if k['aan']]
         check(len(aan) == 1 and aan[0]['id'] == 'vrolijk' and aan[0]['inBeeld'], 'B: Vrolijk (gekozen) staat meteen helemaal in beeld', aan)
         # C: vegen naar het begin en naar het eind
-        veeg(pg, '.kt-stijlrij', 300)
+        veeg(pg, '.kt-stijlrij', 300); veeg(pg, '.kt-stijlrij', 300)   # 11 dec 2026: twee vegen (Vrolijk staat verder naar rechts)
         rij = pg.evaluate(RIJ, '.kt-stijlrij')
         check(rij['links'] <= 1 and rij['knoppen'][0]['inBeeld'], 'C: met een veeg naar rechts zie je de eerste kaart (Stekky) helemaal',
               (rij['links'], rij['knoppen'][0]))
-        veeg(pg, '.kt-stijlrij', -300)
+        veeg(pg, '.kt-stijlrij', -300); veeg(pg, '.kt-stijlrij', -300)
         rij = pg.evaluate(RIJ, '.kt-stijlrij')
         check(rij['links'] > 20 and rij['knoppen'][-1]['inBeeld'], 'C: met een veeg naar links zie je de laatste kaart helemaal',
               (rij['links'], rij['knoppen'][-1]))

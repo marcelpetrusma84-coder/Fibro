@@ -9,8 +9,8 @@
 //     winst = 2× terug). Anders speel je gewoon voor de lol;
 //   - het scorebord via window.fibroSoloUitslag (spel.html), en ❓ spelregels.
 import * as R from './sjabloon-automaat.js?v=1'
-import { kaartSvg, achterkantSvg, kaartNaam, zetStijl as zetKaartStijl, kaartGeluid, tril } from './kaartspel-hulp.js?v=33'
-import { INZETTEN, MINIMUM, verschil } from './casino.js?v=7'
+import { kaartSvg, achterkantSvg, kaartNaam, zetStijl as zetKaartStijl, kaartGeluid, tril } from './kaartspel-hulp.js?v=38'
+import { INZETTEN, MINIMUM, verschil } from './casino.js?v=8'
 
 const T = (s, v) => (window.T || ((x, w) => String(x).replace(/\{(\w+)\}/g, (m, k) => (w && k in w) ? w[k] : m)))(s, v)
 Object.assign(window.FIBRO_EN ||= {}, {

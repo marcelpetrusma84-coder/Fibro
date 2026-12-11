@@ -28,7 +28,7 @@ import { webcamRuimte, opWebcamWissel, meldGeslagen } from './beurtspel-hulp.js?
 import * as G from './geomon.js?v=22'
 import * as V from './geomongevecht.js?v=13'
 import * as D from './geomondubbel.js?v=4'
-import { geomonStijl, dubbelSprong, dubbelAnim } from './geomonwidget.js?v=57'
+import { geomonStijl, dubbelSprong, dubbelAnim } from './geomonwidget.js?v=58'
 import { maakLevensbalk } from './levensbalk.js?v=3'
 import { mediteer } from './geomonmediteer.js?v=1'
 
@@ -136,7 +136,7 @@ export function start({ Bordgeluid, spelKanaal, benIkSpeler1, vriendNaam }) {
   }
   const stuur = (event, payload) => { try { spelKanaal.send({ type: 'broadcast', event, payload }) } catch (e) {} }
   let geluid = null
-  const laadGeluid = () => (geluid ||= import('./kaartspel-hulp.js?v=33').catch(() => null))
+  const laadGeluid = () => (geluid ||= import('./kaartspel-hulp.js?v=38').catch(() => null))
   const klank = (n, ...a) => { laadGeluid().then(m => { try { m?.kaartGeluid?.[n]?.(...a) } catch (e) {} }) }
   const tril = p => { laadGeluid().then(m => { try { m?.tril?.(p) } catch (e) {} }) }
   const el = (tag, k, tekst) => { const e = document.createElement(tag); if (k) e.className = k; if (tekst != null) e.textContent = tekst; return e }

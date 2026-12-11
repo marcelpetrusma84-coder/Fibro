@@ -50,8 +50,9 @@ try:
         check(pg.evaluate('() => inzetvragen()') == 1, 'volgende rondes openen zonder opnieuw naar inzet te vragen')
 
         pg.reload()
-        pg.locator('.cas-onthoud input').wait_for()
-        check(not pg.locator('.cas-onthoud input').is_checked(), 'na opnieuw openen is de sessiekeuze gewist')
+        pg.locator('.bj-beurtmelding').wait_for()
+        check(pg.locator('.cas-inzet').count() == 0 and pg.evaluate('() => inzetvragen()') == 0,
+              'na herladen binnen dezelfde tab blijft zonder inzet voor de sessie gekozen')
         ctx.close()
 
         ctx = context(b, breed=1280, hoog=900)

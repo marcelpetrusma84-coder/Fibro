@@ -91,7 +91,7 @@
 //   - Testmodus (binnen "lopen"): open Home met ?geomontest=1 (uit: ?geomontest=0); dan staat er een knop 🚶 +100 m.
 // Hij beweegt met een eenvoudige animatie (ademen en wiebelen); met honger, vies of verdrietig beweegt hij trager.
 // Alles staat op dit toestel (geomon.js); persoonlijk, dus alleen op je eigen Home.
-import * as G from './geomon.js?v=22'
+import * as G from './geomon.js?v=23'
 import * as V from './geomongevecht.js?v=13'
 import * as D from './geomondubbel.js?v=4'
 import * as K from './geomonkist.js?v=19'
@@ -102,7 +102,7 @@ import { speelOvergang } from './overgang.js?v=1'
 import { maakPlaatje, vlak } from './plaatjevlakken.js?v=1'
 import { maakTeller, startRadar } from './geomonradar.js?v=1'
 import * as SG from './geomonsignalen.js?v=4'
-import { openRadarScherm } from './geomonradarscherm.js?v=18'
+import { openRadarScherm } from './geomonradarscherm.js?v=19'
 import { wildeAutomaat, WILD_BINNEN, BINNEN } from './geomonwinkels.js?v=6'
 import { mediteer } from './geomonmediteer.js?v=1'
 import { kleedAan, zetProefWeer, WEERTYPES, VELD_CSS } from './geomonveld.js?v=5'

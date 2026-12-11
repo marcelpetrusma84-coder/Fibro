@@ -18,7 +18,7 @@ SLEUTEL = 'fibro_geomon_' + UID
 GEEN_GPS = "Object.defineProperty(navigator, 'geolocation', { configurable: true, value: { watchPosition() { return 1 }, clearWatch() {}, getCurrentPosition() {} } })"
 # een plaatje voor elke omgeving (in de test: het arena-plaatje), zodat B iets te zien heeft
 PLAATJES = "(async () => (await import('./geomonveld.js?v=' + (await (await fetch('./geomonwidget.js')).text()).match(/geomonveld\.js\?v=(\d+)/)[1])))().then(V => { for (const o of V.OMGEVINGEN) V.VELD_PLAATJES.add(o + '-zon'); V.VELD_PLAATJES.delete('stad-nacht') })"   # zonder nachtplaatje: ook 's avonds het zonnige (B) en donkerder (C)
-ARENA_WEBP = open(os.path.join(sys.argv[1] if len(sys.argv) > 1 else '.', 'assets/geomon/arena.webp'), 'rb').read()
+ARENA_WEBP = open(os.path.join(sys.argv[1] if len(sys.argv) > 1 else '.', 'assets/geomon/arena-neon.webp'), 'rb').read()
 
 
 def mon(id, soort, level):

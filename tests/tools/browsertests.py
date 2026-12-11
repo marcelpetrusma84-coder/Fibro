@@ -1,6 +1,5 @@
 # browsertests.py (27 nov 2026, Marcel: "snellere controles") - draait de browsertests uit browsertests.txt, verdeeld
-# over een paar groepjes die op GitHub tegelijk draaien (.github/workflows/tests.yml). Zo duurt het ongeveer 8 minuten
-# in plaats van 25.
+# over een paar groepjes die op GitHub tegelijk draaien (.github/workflows/tests.yml; sinds 11 dec 2026 16 groepjes).
 #
 # In gewone woorden:
 #  - De proeven worden eerlijk verdeeld: de langste eerst, steeds naar het groepje met de minste tijd tot nu toe.
@@ -9,8 +8,8 @@
 #    Mislukt hij twee keer, dan is het echt mis en wordt de controle rood.
 #  - Op GitHub staat bij elke proef een uitklapbaar blok met zijn uitvoer, en onderaan een samenvatting.
 #
-#   python3 -I tests/tools/browsertests.py --groep 1 --van 4     groepje 1 van 4
-#   python3 -I tests/tools/browsertests.py --lijst --van 4        alleen laten zien hoe het verdeeld wordt
+#   python3 -I tests/tools/browsertests.py --groep 1 --van 16     groepje 1 van 16
+#   python3 -I tests/tools/browsertests.py --lijst --van 16        alleen laten zien hoe het verdeeld wordt
 #   python3 -I tests/tools/browsertests.py --alleen proef352      één proef
 import os, sys, subprocess, time
 

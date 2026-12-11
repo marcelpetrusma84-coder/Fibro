@@ -16,7 +16,7 @@ import { benIkVolwassen } from './leeftijd.js?v=1'   // 28 nov 2026: onder de 18
 const volwassen = benIkVolwassen() !== false
 import { kiesSalonSpelers, salonPlaatje } from './salonspelers.js?v=1'   // 1 dec 2026: de tegenspelers tegen de computer
 import { maakGilded, gildedOpties } from './gilded-tafel.js?v=3'   // 1 dec 2026: de Gilded Age-tafel (ook Black Jack)
-import { wachtspelKnop } from './wachtspellen.js?v=13'   // 28 nov 2026: lig je eruit in de groep, dan snel een gokje
+import { wachtspelKnop } from './wachtspellen.js?v=14'   // 28 nov 2026: lig je eruit in de groep, dan snel een gokje
 
 const T = (s, v) => (window.T || ((x, w) => String(x).replace(/\{(\w+)\}/g, (m, k) => (w && k in w) ? w[k] : m)))(s, v)
 Object.assign(window.FIBRO_EN ||= {}, {

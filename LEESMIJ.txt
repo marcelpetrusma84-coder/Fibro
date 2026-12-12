@@ -1,0 +1,2 @@
+Weerverwachting voor de weer-widget van Stekky, gemaakt door de Action Weer-verwachting.
+Bron: KNMI, HARMONIE-AROME (CC BY 4.0). Niet met de hand aanpassen: wordt vier keer per dag overschreven.

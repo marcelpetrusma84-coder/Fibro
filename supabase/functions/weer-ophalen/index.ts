@@ -24,6 +24,7 @@
 // vier keer per dag uit (branch weer-data, verwachting.json, openbaar); de server haalt hem hoogstens elke 30 minuten
 // op. Lukt dat niet, dan gaat het weer van nu gewoon zonder verwachting terug.
 import { createClient } from "npm:@supabase/supabase-js@2";
+import { privéIp } from "../_shared/netwerk.js";
 import { COLLECTIE, NL_GEBIED, PARAMS, PARAMS_VAST, VERWACHTING_URL, leesLocaties, leesMetingen, leesVerwachting, tijdvak, voegVerwachtingToe } from "./knmi.js";
 
 const BASIS = "https://api.dataplatform.knmi.nl/edr/v1/collections/" + COLLECTIE;
@@ -64,10 +65,25 @@ let params = PARAMS;
 let verwachting: { tijd: number; v: ReturnType<typeof leesVerwachting> } | null = null;
 const VERWACHTING_MS = 30 * 60 * 1000;
 
+// Wijst de naam naar een adres in een eigen netwerk? Dan niet ophalen (dezelfde controle als rss-ophalen; het adres staat
+// vast, maar zo kan ook een verkeerd ingestelde naam onze server nooit iets binnen Supabase laten opvragen).
+async function naamVeilig(host: string) {
+  const dns = (Deno as unknown as { resolveDns?: (h: string, t: string) => Promise<string[]> }).resolveDns;
+  if (typeof dns !== "function") return true;
+  let gevonden = 0;
+  for (const soort of ["A", "AAAA"]) {
+    try {
+      for (const a of await dns(host, soort)) { gevonden++; if (privéIp(a)) return false; }
+    } catch (_e) { /* geen adressen van deze soort */ }
+  }
+  return gevonden > 0;
+}
+
 async function haalVerwachting() {
   if (verwachting && Date.now() - verwachting.tijd < VERWACHTING_MS) return verwachting.v;
   try {
-    const r = await fetch(VERWACHTING_URL, { signal: AbortSignal.timeout(TIJD_MS) });
+    if (!(await naamVeilig(new URL(VERWACHTING_URL).hostname))) throw new Error("adres");
+    const r = await fetch(VERWACHTING_URL, { signal: AbortSignal.timeout(TIJD_MS), redirect: "manual" });   // een vast adres; nooit doorverwijzen
     if (r.ok) {
       const v = leesVerwachting(await r.json());
       if (v) { verwachting = { tijd: Date.now(), v }; return v; }

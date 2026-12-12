@@ -33,6 +33,7 @@ NL = ZoneInfo('Europe/Amsterdam')
 # de punten: Nederland (met de Waddeneilanden en Zeeland), om de 0,1 graad
 LAT0, LAT1, LON0, LON1, STAP = 50.7, 53.6, 3.3, 7.3, 0.1
 MIN_UREN = 6                         # een dag met minder uren uit het model laten we weg
+MIDDAG = 15                          # een latere dag moet tot minstens 15:00 doorlopen (anders klopt de hoogste temperatuur niet)
 MAX_DAGEN = 3
 SOORTEN = ['Zonnig', 'Half bewolkt', 'Bewolkt', 'Mist', 'Motregen', 'Buien', 'Regen', 'Sneeuw', 'Hard waaien', 'Storm']
 
@@ -70,7 +71,7 @@ def dagen_van(uren):
     uit = []
     for datum in sorted(per):
         lijst = per[datum]
-        if len(lijst) < MIN_UREN:
+        if len(lijst) < MIN_UREN or (uit and max(h for h, u in lijst) < MIDDAG):
             continue
         overdag = [u for h, u in lijst if 8 <= h <= 18] or [u for h, u in lijst]
         d = {
@@ -212,12 +213,15 @@ def zelftest():
                      'sneeuw': 0.5 if dag == 2 and lok.hour < 4 else 0.0, 'wind': 4 + dag * 3, 'stoot': 8 + dag * 4,
                      'wolken': 0.2 if dag == 0 else 0.9, 'zicht': 400 if dag == 0 and lok.hour < 9 else 20000})
     d = dagen_van(uren)
-    assert [x['datum'] for x in d] == ['2026-12-12', '2026-12-13', '2026-12-14'], d
-    assert d[0]['uren'] == 24 and d[1]['uren'] == 24 and d[2]['uren'] == 12, [x['uren'] for x in d]
+    assert [x['datum'] for x in d] == ['2026-12-12', '2026-12-13'], d       # 14 dec loopt maar tot 11:00: weg
+    d = dagen_van(uren + [dict(u, tijd=u['tijd'] + timedelta(hours=6)) for u in uren[-6:]])
+    assert [x['datum'] for x in d] == ['2026-12-12', '2026-12-13', '2026-12-14'], d   # tot 17:00: wel
+    assert d[0]['uren'] == 24 and d[1]['uren'] == 24 and d[2]['uren'] == 18, [x['uren'] for x in d]
     assert SOORTEN[d[0]['soort']] == 'Mist', d[0]           # 9 uur mist, verder zonnig
     assert SOORTEN[d[1]['soort']] == 'Regen', d[1]          # 8 uur x 0,6 mm = 4,8 mm
     assert abs(d[1]['regen'] - 4.8) < 1e-6
     assert SOORTEN[d[2]['soort']] == 'Sneeuw', d[2]         # 4 uur x 0,5 mm water
+    assert dagen_van(uren[:3]) == [], 'te weinig uren'
     assert d[0]['min'] < d[0]['max']
     assert SOORTEN[soort_weer({'stoot': 26, 'wind': 10, 'sneeuw': 0, 'regen': 0, 'mist': 0, 'wolken': 0})] == 'Storm'
     assert SOORTEN[soort_weer({'stoot': 10, 'wind': 5, 'sneeuw': 0, 'regen': 0.5, 'mist': 0, 'wolken': 0.9})] == 'Motregen'

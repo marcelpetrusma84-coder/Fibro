@@ -6,8 +6,11 @@
 //     10 minuten bewaren (één keer het KNMI voor veel mensen), per station als het gebied niet lukt, zonder ww/n als
 //     het KNMI die codes niet kent, het oude lijstje als het KNMI even plat ligt.
 //  C. weerwidget.js: dichtstbij, Beaufort, windrichting, gevoelstemperatuur, weerbeeld en tip.
+//  D. (12 dec 2026) de verwachting voor vandaag, morgen en overmorgen: knmi.js leest het lijstje van de Action
+//     Weer-verwachting en geeft elk station de dagen van het dichtstbijzijnde punt; de server haalt het hoogstens elke
+//     30 minuten op en werkt ook zonder; de widget kent de dagnamen, het plaatje en laat oude dagen weg.
 import assert from 'node:assert/strict'
-import { readFileSync, writeFileSync, mkdtempSync, copyFileSync } from 'node:fs'
+import { readFileSync, writeFileSync, mkdtempSync, copyFileSync, mkdirSync } from 'node:fs'
 import { tmpdir } from 'node:os'
 import path from 'node:path'
 
@@ -41,23 +44,51 @@ assert.deepEqual(K.leesMetingen(null), []); assert.deepEqual(K.leesMetingen({ ty
 assert.equal(K.leesMetingen(cov('x', 5, 52, { ta: [1] }), new Map()).length, 1, 'één losse Coverage (per station gevraagd)')
 assert.match(K.tijdvak(Date.UTC(2026, 11, 3, 16, 0)), /^2026-12-03T15:20:00Z\/2026-12-03T16:00:00Z$/)
 
+// ── D (knmi.js): de verwachting ──
+// een klein rooster: 3 x 3 punten om de 0,5 graad vanaf 51.5 / 4.5 (De Bilt 52.1 / 5.18 -> rij 1, kolom 1)
+const SOORTEN = ['Zonnig', 'Half bewolkt', 'Bewolkt', 'Mist', 'Motregen', 'Buien', 'Regen', 'Sneeuw', 'Hard waaien', 'Storm']
+const dag = (min, max, regen, soort) => [min, max, regen, 0, 5, 9, 60, 0, soort]
+const VW = { run: '2026-12-11T22:00Z', lat0: 51.5, lon0: 4.5, stap: 0.5, nlat: 3, nlon: 3, soorten: SOORTEN, dagen: ['2026-12-12', '2026-12-13', '2026-12-14'],
+  velden: ['min', 'max', 'regen', 'sneeuw', 'wind', 'stoot', 'wolken', 'mist', 'soort'],
+  p: Array.from({ length: 9 }, (_, i) => i === 4 ? [dag(-1, 4, 0, 0), dag(2, 7, 4.8, 6), dag(0, 3, 0.2, 2)] : [dag(i, i + 5, 0, 1), dag(i, i + 5, 0, 1), dag(i, i + 5, 0, 1)]) }
+const vw = K.leesVerwachting(VW)
+assert.ok(vw && vw.dagen.length === 3)
+for (const kapot of [null, {}, { ...VW, p: VW.p.slice(1) }, { ...VW, stap: 0 }, { ...VW, dagen: ['morgen'] }, { ...VW, soorten: 'x' }])
+  assert.equal(K.leesVerwachting(kapot), null, 'een kapot lijstje: geen verwachting')
+const metV = K.voegVerwachtingToe(st, vw)
+assert.deepEqual(metV[0].dagen[1], { datum: '2026-12-13', min: 2, max: 7, regen: 4.8, sneeuw: 0, wind: 5, stoot: 9, wolken: 60, mist: 0, soort: 'Regen' }, 'De Bilt: het middelste punt')
+assert.equal(metV[0].dagen.length, 3)
+assert.equal(metV[1].dagen[0].soort, 'Half bewolkt', 'Schiphol (52.32 / 4.79): het punt rij 2, kolom 1')
+assert.equal(K.voegVerwachtingToe([{ id: 'ver', lat: 60, lon: 5 }], vw)[0].dagen, undefined, 'buiten het rooster: geen verwachting')
+assert.equal(st[0].dagen, undefined, 'het oude lijstje blijft zoals het was')
+assert.deepEqual(K.voegVerwachtingToe(st, null), st, 'zonder verwachting: de stations zoals ze zijn')
+assert.match(K.VERWACHTING_URL, /^https:\/\/raw\.githubusercontent\.com\/marcelpetrusma84-coder\/Fibro\/weer-data\/verwachting\.json$/)
+console.log('PASS D: verwachting lezen en per station')
+
 // ── B ──
-const tmp = mkdtempSync(path.join(tmpdir(), 'weer-ophalen-'))
+const tmpBasis = mkdtempSync(path.join(tmpdir(), 'weer-ophalen-'))      // net als supabase/functions: weer-ophalen/ en _shared/
+const tmp = path.join(tmpBasis, 'weer-ophalen'); mkdirSync(tmp); mkdirSync(path.join(tmpBasis, '_shared'))
 copyFileSync(new URL('knmi.js', MAP), path.join(tmp, 'knmi.js'))
+copyFileSync(new URL('../_shared/netwerk.js', MAP), path.join(tmpBasis, '_shared', 'netwerk.js'))
 const bron = readFileSync(new URL('index.ts', MAP), 'utf8')
 const regel = 'import { createClient } from "npm:@supabase/supabase-js@2";'
 assert.ok(bron.includes(regel))
 writeFileSync(path.join(tmp, 'index.ts'), bron.replace(regel, 'const createClient = () => globalThis.__supa;'))
 const env = { KNMI_SLEUTEL: '' }
 let handler = null
-globalThis.Deno = { serve: h => { handler = h }, env: { get: k => env[k] ?? 'x' } }
+const DNS = { prive: false }
+globalThis.Deno = { serve: h => { handler = h }, env: { get: k => env[k] ?? 'x' }, resolveDns: async (h, soort) => soort === 'A' ? [DNS.prive ? '10.0.0.5' : '185.199.108.133'] : [] }
 globalThis.__supa = {
   auth: { getUser: async p => ({ data: { user: /^GOED/.test(p) ? { id: p } : p === 'GEBLOKKEERD' ? { id: 'blok' } : null } }) },
   from: () => ({ select: () => ({ eq: (k, id) => ({ maybeSingle: async () => ({ data: { geblokkeerd: id === 'blok' } }) }) }) }),
 }
-const KNMI = { modus: 'gebied', plat: false, kentWw: true }
-const gehaald = []
+const KNMI = { modus: 'gebied', plat: false, kentWw: true, verwachting: VW }
+const gehaald = [], verwachtingGehaald = []
 globalThis.fetch = async (u, o) => {
+  if (String(u).startsWith('https://raw.githubusercontent.com/')) {     // de verwachting (openbaar, zonder sleutel)
+    verwachtingGehaald.push({ u, o })
+    return KNMI.verwachting ? Response.json(KNMI.verwachting) : new Response('', { status: 404 })
+  }
   gehaald.push({ u, sleutel: o.headers.Authorization })
   if (KNMI.plat) return new Response('', { status: 500 })
   const url = new URL(u)
@@ -91,9 +122,14 @@ if (handler) {
     return [...q.keys()].every(k => ['coords', 'datetime', 'parameter-name'].includes(k)) && (!q.has('coords') || q.get('coords') === K.NL_GEBIED) }),
   'geen locatie van de gebruiker naar het KNMI (alleen heel Nederland, de tijd en de codes)')
   assert.ok(!JSON.stringify(d).includes('GEHEIM'), 'de sleutel gaat nooit terug')
+  assert.equal(d.stations.find(x => x.naam === 'De Bilt').dagen[1].soort, 'Regen', 'D: elk station krijgt zijn verwachting mee')
+  assert.equal(verwachtingGehaald.length, 1); assert.equal(verwachtingGehaald[0].u, K.VERWACHTING_URL)
+  assert.ok(!verwachtingGehaald[0].o?.headers, 'D: zonder sleutel naar GitHub')
   const n = gehaald.length
   for (let i = 0; i < 5; i++) { [s, d] = await vraag('GOED' + i); assert.equal(s, 200) }
   assert.equal(gehaald.length, n, '10 minuten bewaard: het KNMI wordt niet opnieuw gevraagd')
+  assert.equal(verwachtingGehaald.length, 1, 'D: de verwachting 30 minuten bewaard')
+  assert.ok(d.stations.find(x => x.naam === 'De Bilt').dagen, 'D: ook uit het geheugen met verwachting')
   for (let i = 0; i < 25; i++) [s] = await vraag('GOED9')
   assert.equal(s, 429, 'hoogstens 20 per minuut per gebruiker')
   console.log('PASS B: inloggen, sleutel, geen locatie, 10 minuten bewaren, 20 per minuut')
@@ -106,8 +142,10 @@ if (handler) {
   writeFileSync(path.join(tmp, 'index2.ts'), readFileSync(path.join(tmp, 'index.ts'), 'utf8'))
   await import(path.join(tmp, 'index2.ts'))
   const vraag = async (pas = 'GOEDX') => { const r = await handler(new Request('https://f/weer-ophalen', { method: 'POST', headers: { Authorization: 'Bearer ' + pas }, body: '{}' })); return [r.status, await r.json()] }
-  KNMI.modus = 'per station'; KNMI.kentWw = false; gehaald.length = 0
+  KNMI.modus = 'per station'; KNMI.kentWw = false; gehaald.length = 0; DNS.prive = true; verwachtingGehaald.length = 0
   let [s, d] = await vraag()
+  assert.ok(d.stations.every(x => !x.dagen), 'D: wijst de naam naar een eigen netwerk: geen verwachting')
+  assert.equal(verwachtingGehaald.length, 0, 'D: en ook niets opgehaald'); DNS.prive = false; KNMI.verwachting = null
   assert.equal(s, 200); assert.equal(d.stations.length, 3 - 1, 'per station gevraagd (zonder metingen valt weg)')
   assert.ok(gehaald.some(g => /\/locations\/0-20000-0-06260\?/.test(g.u)), 'per station')
   assert.ok(gehaald.some(g => /parameter-name=ta,ff,dd,rg,rh(&|$)/.test(g.u)), 'zonder ww en n als het KNMI die niet kent')
@@ -179,4 +217,15 @@ const ophaal = W.maakWeerOphaler(async () => 'PAS', { fetch: async (u, o) => {
 const r = await ophaal(); assert.equal(r.stations.length, 2, 'rare stations vallen weg'); assert.equal(r.tijd, 5)
 assert.equal((await W.maakWeerOphaler(async () => 'PAS', { fetch: async () => Response.json({ ok: false, reden: 'geen sleutel' }, { status: 503 }) })()).fout, 'geen sleutel')
 assert.equal((await W.maakWeerOphaler(async () => null)()).fout, 'niet ingelogd')
+// ── D (de widget) ──
+assert.equal(W.dagNaam('2026-12-12', '2026-12-12'), 'Vandaag'); assert.equal(W.dagNaam('2026-12-13', '2026-12-12'), 'Morgen')
+assert.equal(W.dagNaam('2026-12-14', '2026-12-12'), 'Overmorgen'); assert.equal(W.dagNaam('2026-12-15', '2026-12-12'), 'Di 15')
+assert.equal(W.dagNaam('2027-01-01', '2026-12-31'), 'Morgen', 'over de jaarwisseling'); assert.equal(W.dagNaam('2026-12-15', '2026-12-12', true), 'Tue 15')
+assert.deepEqual(W.dagBeeld({ soort: 'Regen' }), { emoji: '🌧️', tekst: 'Regen' }); assert.equal(W.dagBeeld({ soort: 'Storm' }).emoji, '🌪️')
+assert.equal(W.dagBeeld({ soort: '<b>' }).tekst, 'Droog', 'een onbekend woord: Droog')
+const dagenSt = { dagen: metV[0].dagen }
+assert.deepEqual(W.komendeDagen(dagenSt, new Date(2026, 11, 13, 9).getTime()).map(d => d.datum), ['2026-12-13', '2026-12-14'], 'gisteren valt weg')
+assert.deepEqual(W.komendeDagen({ dagen: [{ datum: '2026-12-12', min: null, max: 3 }, { datum: 'x', min: 1, max: 2 }] }, new Date(2026, 11, 12).getTime()), [], 'rare dagen vallen weg')
+assert.deepEqual(W.komendeDagen(null), [])
+for (const z of ['Komende dagen', 'Vandaag', 'Morgen', 'Overmorgen', 'Verwachting: KNMI', '{mm} mm sneeuw']) assert.ok(EN[z], 'Engels voor ' + z)
 console.log('PASS: weer-widget (KNMI): lezen, server, dichtstbij, Beaufort, weerbeeld en tip')

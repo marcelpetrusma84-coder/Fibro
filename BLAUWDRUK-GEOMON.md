@@ -16,6 +16,8 @@
 - **Verzorgen:** Buik, Blij en Schoon zakken met de tijd. Een week een lege buik = je geomon overlijdt (geest op het kerkhof).
 - **Lopen:** elke meter telt voor munten. De radar laat 2 tot 4 signalen zien op 60 tot 100 m (zwak of zeldzaam tot 200 m).
 - **Ontmoeting:** een wilde geomon (soms met een kist ernaast), een kist alleen, of een nest met een ei. In het groen geneeskrachtige kruiden, in de stad een zorgkoffer bij een gebouw (geneesmiddelen).
+- **Vangen (12 dec 2026):** een kartonnen doos valt op de wilde geomon (plof, stofwolk, wiebelen). Gelukt: klik, en de doos blijft dicht (geen digitaliseren meer). Te sterk: hij gooit de doos weg (`geomondoos.js`).
+- **Dr. Geo (12 dec 2026):** de laatste pagina van de widget (na je team en de opslag-doos): 📖 Geopedia (welke soorten je ving en zag), 💡 Handige tips en 👥 Samen spelen (samen lopen, Geomon Arena).
 - **Belonen:** winnen geeft ervaring en vlees (welk vlees hangt af van het type), vangen geeft een nieuwe geomon, een kist geeft buit, een ei broedt uit.
 - **Uitgeven:** munten bij de automaten (bij supermarkt, drogist, tankstation, of een wilde automaat), voor eten en zorgspullen. Staan er meer bij elkaar, dan kies je er een uit een lijstje; kopen kan ook vanaf de radar als je ervoor staat.
 - **Samen:** Geomon Arena: vechten en ruilen met een vriend, of oefenen tegen de computer.

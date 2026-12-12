@@ -2,7 +2,7 @@
 # geomongebied.js). De GPS is nagemaakt; de gebiedskaart is het kleine testkaartje (tests/fixtures/geomon-mini-gebieden.bin.gz).
 #  A. radar aan: de GPS gaat aan en de widget toont het gebied en de signalen (4 dec 2026: signalen, geomonsignalen.js)
 #  B. naar een signaal lopen in het weiland: binnen 40 m verschijnt een wilde Haan (platteland); zomaar 140 m lopen niet
-#  C. vangen lukt: digitaliseren, "Gevangen!", daarna twee geomon in de widget (◀ 1/2 ▶) en wisselen werkt
+#  C. vangen lukt: de doos blijft dicht (12 dec 2026: geen digitaliseren meer, bewust: Marcel), "Gevangen!", daarna twee geomon in de widget (◀ 1/2 ▶) en wisselen werkt
 #  D. naar het volgende signaal: drie keer mis, dan loopt hij weg; stilstaan met een verspringende GPS geeft geen geomon
 #  E. radar uit: de GPS gaat uit
 #  F. geen toestemming voor je locatie: radar gaat uit, met uitleg
@@ -115,7 +115,7 @@ with sync_playwright() as p:
     # ── C ── vangen lukt
     pg.evaluate('() => { Math.random = () => 0 }')
     pg.click('.gmo-knop[data-knop=vang]')
-    check(wacht(pg, "() => document.querySelector('.gmo-veld')?.classList.contains('digi')", 3000), 'C: digitaliseren')
+    check(wacht(pg, "() => document.querySelector('.gmo-veld .gm-doos')?.dataset.dicht === '1'", 4000), 'C: de doos blijft dicht op de geomon')
     check(wacht(pg, "() => document.querySelector('.gmo')?.dataset.uitslag === 'gevangen'", 4000), 'C: gevangen')
     check('Gevangen! Haan woont nu in je verblijf.' in pg.evaluate("() => document.querySelector('.gmo-tekst').textContent"), 'C: "Gevangen! Haan woont nu in je verblijf."')
     pg.click('.gmo-knop[data-knop=klaar]')

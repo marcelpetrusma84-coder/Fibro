@@ -76,6 +76,9 @@ with sync_playwright() as p:
     pg.click('.gmo[data-scherm=opslag] [data-knop=sluit]')
 
     # ── C ──
+    # 12 dec 2026: na de opslag komt Dr. Geo (bewust, Marcel), daarna weer 1/6
+    pg.click('.gmw-pijlen [data-pijl=verder]')
+    check(wacht(pg, "() => !!document.querySelector('.gmw-drgeo')", 3000), 'A: na de opslag de pagina van Dr. Geo')
     pg.click('.gmw-pijlen [data-pijl=verder]'); pg.wait_for_timeout(200)   # terug naar 1/6
     pg.click('[data-test-naast]')
     wacht(pg, "() => !!document.querySelector('.gmo:not(.wacht) [data-knop=vecht]')", 4000)

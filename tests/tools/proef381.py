@@ -103,8 +103,11 @@ with sync_playwright() as p:
     # 10 dec 2026: een klein schuifje is een tik: dat opent het verzorg-wolkje; ernaast tikken = weer dicht
     if pg.evaluate("() => !!document.querySelector('.gmw-menu')"):
         pg.click('.gmw-meters'); wacht(pg, "() => !document.querySelector('.gmw-menu')", 2000)
+    # 12 dec 2026: achter je team staat nu de pagina van Dr. Geo (bewust: Marcel wil Dr. Geo na de opslag); daarna je laatste
     veeg(pg, 120)
-    check(wacht(pg, "() => document.querySelector('.gmw-pijlen span')?.textContent === '3/3'", 2000), 'A: van de eerste naar rechts = de laatste (3/3)')
+    check(wacht(pg, "() => !!document.querySelector('.gmw-drgeo')", 2000), 'A: van de eerste naar rechts = Dr. Geo (de laatste pagina)')
+    veeg(pg, 120)
+    check(wacht(pg, "() => document.querySelector('.gmw-pijlen span')?.textContent === '3/3'", 2000), 'A: nog eens naar rechts = je laatste geomon (3/3)')
     pg.context.close()
 
     # ── B ── wisselen in een gevecht

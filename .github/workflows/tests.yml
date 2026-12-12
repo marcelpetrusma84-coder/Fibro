@@ -32,8 +32,8 @@ jobs:
       - uses: actions/setup-node@v4
         with:
           node-version: '22'
-      - name: Typescript (voor de tests van de pushfunctie)
-        run: npm install --no-save --no-package-lock typescript@5 @electric-sql/pglite@0.6.1
+      - name: Typescript (voor de tests van de pushfunctie) en h5wasm (de regenradar van het KNMI lezen)
+        run: npm install --no-save --no-package-lock typescript@5 @electric-sql/pglite@0.6.1 h5wasm@0.11.1
       - name: SharedNotes-database en beheerderrechten
         run: node tests/tools/sharednotes-database.mjs
       - name: Alle tests

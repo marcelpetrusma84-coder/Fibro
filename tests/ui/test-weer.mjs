@@ -9,6 +9,9 @@
 //  D. (12 dec 2026) de verwachting voor vandaag, morgen en overmorgen: knmi.js leest het lijstje van de Action
 //     Weer-verwachting en geeft elk station de dagen van het dichtstbijzijnde punt; de server haalt het hoogstens elke
 //     30 minuten op en werkt ook zonder; de widget kent de dagnamen, het plaatje en laat oude dagen weg.
+//  E. (12 dec 2026) waarschuwingen, zonkracht en regenradar: knmi.js leest ze (alleen echte, actieve waarschuwingen; per
+//     station alleen die voor zijn plek; de zonkracht per dag; de radar uit een HDF5-bestand met h5wasm, op de goede
+//     plek in het rooster); de server haalt ze met KNMI_OPENDATA_SLEUTEL op en werkt zonder die sleutel ook gewoon.
 import assert from 'node:assert/strict'
 import { readFileSync, writeFileSync, mkdtempSync, copyFileSync, mkdirSync } from 'node:fs'
 import { tmpdir } from 'node:os'
@@ -65,6 +68,54 @@ assert.deepEqual(K.voegVerwachtingToe(st, null), st, 'zonder verwachting: de sta
 assert.match(K.VERWACHTING_URL, /^https:\/\/raw\.githubusercontent\.com\/marcelpetrusma84-coder\/Fibro\/weer-data\/verwachting\.json$/)
 console.log('PASS D: verwachting lezen en per station')
 
+// ── E (knmi.js): waarschuwingen, zonkracht, radar ──
+const UTRECHT_VAK = { type: 'Polygon', coordinates: [[[4.8, 51.9], [5.5, 51.9], [5.5, 52.3], [4.8, 52.3], [4.8, 51.9]]] }
+const NOORD = { type: 'MultiPolygon', coordinates: [[[[6.0, 53.0], [7.2, 53.0], [7.2, 53.6], [6.0, 53.6], [6.0, 53.0]]]] }
+const deel = (x) => ({ part_uuid: 'p-' + Math.random(), status: 'active', color: 'orange', severity: 'Severe', area: UTRECHT_VAK,
+  'area description': { nl: 'Utrecht', en: 'Utrecht' }, onset: '2026-12-12T06:00:00+00:00', expires: '2026-12-12T18:00:00+00:00',
+  guidance: { nl: { impact: null, instruction: 'Pas je snelheid aan|Houd afstand' }, en: { impact: null, instruction: 'Adjust your speed|Keep distance' } }, ...x })
+const set = (x, delen) => ({ phenomenon: 'Road ice', warning_type: 'warning', status: 'active', operational_status: 'Actual',
+  texts: { headline: { nl: 'Code oranje: gladheid', en: 'Code orange: road ice' }, description: { nl: 'Plaatselijk ijzel.', en: 'Freezing rain in places.' } }, parts: delen, ...x })
+const WJ = { metadata: { schema_version: '0.7' }, warnings: [
+  set({}, [deel({}), deel({ color: 'yellow', area: NOORD, 'area description': { nl: 'Groningen', en: 'Groningen' } }), deel({ status: 'cancelled' }), deel({ expires: '2026-12-11T10:00:00+00:00' })]),
+  set({ operational_status: 'Test' }, [deel({ color: 'red' })]),
+  set({ warning_type: 'potentially-dangerous-weather', phenomenon: 'Snow', texts: { headline: { nl: 'Mogelijk sneeuw', en: 'Possibly snow' } } }, [deel({ color: 'yellow', onset: '2026-12-14T00:00:00Z', expires: '2026-12-15T00:00:00Z' })]),
+] }
+const ws = K.leesWaarschuwingen(WJ, Date.parse('2026-12-12T09:00:00Z'))
+assert.equal(ws.length, 3, 'test, ingetrokken en verlopen tellen niet (' + ws.map(w => w.kleur) + ')')
+assert.deepEqual(ws.map(w => [w.soort, w.kleur]), [['waarschuwing', 'oranje'], ['waarschuwing', 'geel'], ['mogelijk', 'geel']], 'eerst echte waarschuwingen, de ergste eerst')
+assert.equal(ws[0].kop.nl, 'Code oranje: gladheid'); assert.equal(ws[0].advies.nl, 'Pas je snelheid aan · Houd afstand'); assert.equal(ws[0].tot, '2026-12-12T18:00:00.000Z')
+assert.ok(K.binnenGebied(52.1, 5.18, UTRECHT_VAK) && !K.binnenGebied(53.2, 6.57, UTRECHT_VAK) && K.binnenGebied(53.2, 6.57, NOORD))
+const metW = K.waarschuwingenVoor([{ id: 'bilt', lat: 52.1, lon: 5.18 }, { id: 'eelde', lat: 53.12, lon: 6.58 }, { id: 'vlissingen', lat: 51.44, lon: 3.6 }], ws)
+assert.equal(metW[0].waarschuwingen.length, 2, 'De Bilt: oranje en mogelijk sneeuw'); assert.equal(metW[0].waarschuwingen[0].area, undefined, 'het gebied zelf gaat niet mee')
+assert.equal(metW[1].waarschuwingen[0].kleur, 'geel', 'Eelde: geel'); assert.equal(metW[2].waarschuwingen, undefined, 'Vlissingen: niets')
+assert.deepEqual(K.leesWaarschuwingen({ metadata: {}, num_warnings: 0, warnings: [] }), [], 'een hartslag zonder waarschuwingen')
+assert.deepEqual(K.leesWaarschuwingen(null), [])
+const UVX = `<report><metadata><report_valid_periods><report_valid_period><valid_id>dag00</valid_id><valid_start>2026-12-12T00:00:00</valid_start></report_valid_period>
+<report_valid_period><valid_id>dag01</valid_id><valid_start>2026-12-13T00:00:00</valid_start></report_valid_period></report_valid_periods></metadata><data><location>
+<block><field_id>zonkracht_zonnig</field_id><valid_id>dag00</valid_id><field_content>0.4</field_content></block>
+<block><field_id>zonkracht_zonnig</field_id><valid_id>dag01</valid_id><field_content>5.6</field_content></block>
+<block><field_id>zonkracht_bewolkt</field_id><valid_id>dag00</valid_id><field_content>0.2</field_content></block>
+<block><field_id>zonkracht_bewolkt</field_id><valid_id>dag01</valid_id><field_content>3</field_content></block></location></data></report>`
+assert.deepEqual(K.leesZonkracht(UVX), [{ datum: '2026-12-12', zonnig: 0.4, bewolkt: 0.2 }, { datum: '2026-12-13', zonnig: 5.6, bewolkt: 3 }])
+assert.deepEqual(K.leesZonkracht('<kapot>'), [])
+assert.deepEqual(K.radarPunt(52.1, 5.18), { rij: 427, kolom: 369 }, 'De Bilt in het radarrooster')
+assert.equal(K.radarPunt(40, 5), null, 'buiten het rooster')
+assert.equal(K.radarTijd('12-DEC-2026;01:35:00.000'), '2026-12-12T01:35:00Z'); assert.equal(K.radarTijd('kapot'), null)
+let h5wasm = null
+try { h5wasm = (await import('h5wasm')).default } catch (e) { console.log('OVERGESLAGEN (E radar): h5wasm staat hier niet (npm install --no-save h5wasm@0.11.1)') }
+if (h5wasm) {
+  const bytes = new Uint8Array(readFileSync(new URL('../fixtures/radar-voorbeeld.h5', import.meta.url)))
+  const r = await K.leesRadar(h5wasm, bytes, [{ id: 'bilt', lat: 52.1, lon: 5.18 }, { id: 'zee', lat: 55.96, lon: 0.5 }, { id: 'ver', lat: 40, lon: 5 }])
+  assert.equal(r.start, '2026-12-12T01:35:00Z'); assert.equal(r.stap, 5)
+  assert.deepEqual(r.per.bilt, [0, 0, 0, 0, 3, 3, 3, 3, 3, 3, 3, 3, ...Array(13).fill(0)], 'De Bilt: 3 mm/u van +20 tot +55 minuten')
+  assert.ok(r.per.zee.every(v => v === null), 'buiten het beeld: geen waarde'); assert.equal(r.per.ver, undefined)
+  const metR = K.radarVoor([{ id: 'bilt' }, { id: 'zee' }], r)
+  assert.equal(metR[0].radar.mm.length, 25); assert.equal(metR[1].radar, undefined, 'alleen leeg: geen radar')
+  console.log('PASS E radar: HDF5 lezen, rooster, mm/u')
+}
+console.log('PASS E: waarschuwingen en zonkracht lezen')
+
 // ── B ──
 const tmpBasis = mkdtempSync(path.join(tmpdir(), 'weer-ophalen-'))      // net als supabase/functions: weer-ophalen/ en _shared/
 const tmp = path.join(tmpBasis, 'weer-ophalen'); mkdirSync(tmp); mkdirSync(path.join(tmpBasis, '_shared'))
@@ -74,7 +125,7 @@ const bron = readFileSync(new URL('index.ts', MAP), 'utf8')
 const regel = 'import { createClient } from "npm:@supabase/supabase-js@2";'
 assert.ok(bron.includes(regel))
 writeFileSync(path.join(tmp, 'index.ts'), bron.replace(regel, 'const createClient = () => globalThis.__supa;'))
-const env = { KNMI_SLEUTEL: '' }
+const env = { KNMI_SLEUTEL: '', KNMI_OPENDATA_SLEUTEL: '' }
 let handler = null
 const DNS = { prive: false }
 globalThis.Deno = { serve: h => { handler = h }, env: { get: k => env[k] ?? 'x' }, resolveDns: async (h, soort) => soort === 'A' ? [DNS.prive ? '10.0.0.5' : '185.199.108.133'] : [] }
@@ -84,7 +135,22 @@ globalThis.__supa = {
 }
 const KNMI = { modus: 'gebied', plat: false, kentWw: true, verwachting: VW }
 const gehaald = [], verwachtingGehaald = []
+const openData = []
 globalThis.fetch = async (u, o) => {
+  if (String(u).startsWith('https://api.dataplatform.knmi.nl/open-data/')) {   // E: waarschuwingen, zonkracht, radar
+    openData.push({ u: String(u), sleutel: o?.headers?.Authorization })
+    const m = String(u).match(/datasets\/([^/]+)\/versions\/[^/]+\/files(\/([^/?]+)\/url)?/)
+    const bestanden = { 'KNMI-public-weather-warnings': ['public_warnings_2026-12-12T08.xml', 'public_warnings_2026-12-12T08.json'], uv_index: ['zonkracht.txt', 'zonkracht.xml'], radar_forecast: ['RAD.h5'] }[m[1]]
+    if (!m[2]) return Response.json({ files: bestanden.map(filename => ({ filename })) })
+    return Response.json({ temporaryDownloadUrl: 'https://knmi-bestanden.example.com/' + m[3] })
+  }
+  if (String(u).startsWith('https://knmi-bestanden.example.com/')) {
+    assert.equal(o.redirect, 'manual', 'E: downloaden zonder doorverwijzen')
+    const naam = String(u).split('/').pop()
+    if (naam.endsWith('.json')) return Response.json({ ...WJ, warnings: WJ.warnings.map(s => ({ ...s, parts: s.parts.map(p => ({ ...p, expires: '2099-01-01T00:00:00Z' })) })) })
+    if (naam === 'zonkracht.xml') return new Response(UVX)
+    return new Response('geen echt h5-bestand')
+  }
   if (String(u).startsWith('https://raw.githubusercontent.com/')) {     // de verwachting (openbaar, zonder sleutel)
     verwachtingGehaald.push({ u, o })
     return KNMI.verwachting ? Response.json(KNMI.verwachting) : new Response('', { status: 404 })
@@ -124,12 +190,15 @@ if (handler) {
   assert.ok(!JSON.stringify(d).includes('GEHEIM'), 'de sleutel gaat nooit terug')
   assert.equal(d.stations.find(x => x.naam === 'De Bilt').dagen[1].soort, 'Regen', 'D: elk station krijgt zijn verwachting mee')
   assert.equal(verwachtingGehaald.length, 1); assert.equal(verwachtingGehaald[0].u, K.VERWACHTING_URL)
+  assert.equal(openData.length, 0, 'E: zonder KNMI_OPENDATA_SLEUTEL geen waarschuwingen, zonkracht en radar (en geen fout)')
+  assert.equal(d.zonkracht, null)
   assert.ok(!verwachtingGehaald[0].o?.headers, 'D: zonder sleutel naar GitHub')
   const n = gehaald.length
   for (let i = 0; i < 5; i++) { [s, d] = await vraag('GOED' + i); assert.equal(s, 200) }
   assert.equal(gehaald.length, n, '10 minuten bewaard: het KNMI wordt niet opnieuw gevraagd')
   assert.equal(verwachtingGehaald.length, 1, 'D: de verwachting 30 minuten bewaard')
   assert.ok(d.stations.find(x => x.naam === 'De Bilt').dagen, 'D: ook uit het geheugen met verwachting')
+  // E: met de sleutel voor de Open Data API (een verse server, anders staat alles nog 10 minuten bewaard)
   for (let i = 0; i < 25; i++) [s] = await vraag('GOED9')
   assert.equal(s, 429, 'hoogstens 20 per minuut per gebruiker')
   console.log('PASS B: inloggen, sleutel, geen locatie, 10 minuten bewaren, 20 per minuut')
@@ -154,6 +223,17 @@ if (handler) {
   assert.equal(s, 200); assert.equal(d.oud, true, 'KNMI plat: het laatste goede lijstje, met oud')
   klok += 3 * 60 * 60000
   ;[s, d] = await vraag('GOEDZ'); assert.equal(s, 502, 'te oud: niet bereikbaar')
+  // E: met KNMI_OPENDATA_SLEUTEL: waarschuwingen per station en de zonkracht; de radar is kapot, dan zonder radar
+  KNMI.plat = false; KNMI.modus = 'gebied'; env.KNMI_OPENDATA_SLEUTEL = 'OPEN'; openData.length = 0
+  ;[s, d] = await vraag('GOEDE')
+  assert.equal(s, 200)
+  assert.ok(openData.length >= 6 && openData.every(g => g.sleutel === 'OPEN'), 'E: de sleutel van de Open Data API gaat mee (' + openData.length + ')')
+  assert.ok(openData.some(g => /public_warnings_2026-12-12T08\.json\/url$/.test(g.u)), 'E: het JSON-bestand van de waarschuwingen, niet het XML-bestand')
+  const bilt = d.stations.find(x => x.naam === 'De Bilt')
+  assert.equal(bilt.waarschuwingen?.[0]?.kleur, 'oranje', 'E: De Bilt krijgt code oranje'); assert.equal(bilt.waarschuwingen[0].area, undefined)
+  assert.equal(d.zonkracht?.[1]?.zonnig, 5.6, 'E: de zonkracht per dag')
+  assert.ok(d.stations.every(x => !x.radar), 'E: een kapot radarbestand: gewoon zonder radar')
+  assert.ok(!JSON.stringify(d).includes('OPEN"'), 'E: de sleutel gaat nooit terug')
   Date.now = echtNu
   console.log('PASS B2: per station, zonder ww/n, oud lijstje bij storing')
 }
@@ -243,5 +323,31 @@ const tipBron = bronW.slice(bronW.indexOf('export function dagTips'), bronW.inde
 const dagTipZinnen = [...tipBron.matchAll(/'([A-Z][^'\n]{8,})'/g)].map(m => m[1])
 assert.ok(dagTipZinnen.length >= 15, 'dagtips gevonden: ' + dagTipZinnen.length)
 for (const z of [...dagTipZinnen, 'Weerverwachting', 'Sluiten', 'Tik op een dag voor meer.', 'Hoogste', 'Laagste', 'Neerslag', 'Windstoten', 'Bewolking', '{n} uur', 'Geen', '{n} km/u'])
+  assert.ok(EN[z], 'Engels voor ' + z)
+// ── E (de widget) ──
+const RADAR = { start: '2026-12-12T01:35:00Z', stap: 5, mm: [0, 0, 0, 0, 3, 3, 3, 3, 3, 3, 3, 3, ...Array(13).fill(0)] }
+const om5 = m => Date.parse('2026-12-12T01:35:00Z') + m * 60000
+let rk = W.regenKomend(RADAR, om5(0))
+assert.equal(rk.tekst, 'Over {n} minuten begint het te regenen'); assert.equal(rk.minuten, 20); assert.equal(rk.nat, false); assert.equal(rk.max, 3); assert.equal(rk.waarden.length, 25)
+rk = W.regenKomend(RADAR, om5(30)); assert.equal(rk.tekst, 'Het regent nu, over {n} minuten droog'); assert.equal(rk.minuten, 30)
+assert.equal(W.regenKomend(RADAR, om5(17)).tekst, 'Het begint zo te regenen')
+assert.equal(W.regenKomend({ ...RADAR, mm: Array(25).fill(0) }, om5(0)).tekst, 'Droog de komende 2 uur')
+assert.equal(W.regenKomend({ ...RADAR, mm: Array(25).fill(2) }, om5(0)).tekst, 'Het blijft de komende 2 uur regenen')
+assert.equal(W.regenKomend(RADAR, om5(100)), null, 'een oude radar: niets'); assert.equal(W.regenKomend(null), null)
+const ZK = [{ datum: '2026-12-13', zonnig: 5.6, bewolkt: 3 }]
+assert.equal(W.zonkrachtVan({ datum: '2026-12-13', wolken: 20 }, ZK), 5.6, 'zonnig'); assert.equal(W.zonkrachtVan({ datum: '2026-12-13', wolken: 90 }, ZK), 3, 'bewolkt')
+assert.equal(W.zonkrachtVan({ datum: '2026-12-14', wolken: 20 }, ZK), null)
+assert.deepEqual([0.4, 3, 5.6, 7, 10].map(W.uvWoord), ['laag', 'matig', 'hoog', 'zeer hoog', 'extreem'])
+assert.equal(W.dagTips(vd({ min: 14, max: 24, soort: 'Zonnig' }), { uv: 6 })[0], 'Hoge zonkracht: smeer je in en zoek rond het middaguur de schaduw.')
+assert.ok(W.dagTips(vd({ min: 14, max: 24, soort: 'Zonnig' }), { uv: 3.5 }).includes('Zonkracht matig: smeer je in als je lang buiten bent.'))
+assert.ok(!W.dagTips(vd({ min: 14, max: 24, soort: 'Zonnig' }), { uv: 1 }).some(x => /onnebrand|onkracht/.test(x)), 'lage zonkracht: geen smeertip')
+const stW = { waarschuwingen: [{ kleur: 'oranje', soort: 'waarschuwing', van: '2026-12-12T06:00:00Z', tot: '2026-12-12T18:00:00Z' }, { kleur: 'geel', soort: 'mogelijk', van: '2026-12-14T00:00:00Z', tot: '2026-12-15T00:00:00Z' }, { kleur: 'paars', tot: '2099-01-01T00:00:00Z' }] }
+assert.equal(W.actueleWaarschuwingen(stW, Date.parse('2026-12-12T09:00:00Z')).length, 2, 'een rare kleur telt niet')
+assert.equal(W.actueleWaarschuwingen(stW, Date.parse('2026-12-12T19:00:00Z')).length, 1, 'verlopen telt niet')
+assert.deepEqual(W.waarschuwingenOp(stW, '2026-12-14').map(w => w.kleur), ['geel'])
+assert.ok(W.heeftVerwachting({ radar: RADAR }, om5(0)) && !W.heeftVerwachting({}, om5(0)))
+for (const z of ['Regen komende 2 uur', 'Droog de komende 2 uur', 'Over {n} minuten begint het te regenen', 'Het regent nu, over {n} minuten droog', 'Het blijft de komende 2 uur regenen',
+  'Het begint zo te regenen', 'Regen over {n} min', 'Droog over {n} min', 'Het regent', 'Zonkracht {n}', 'laag', 'matig', 'hoog', 'zeer hoog', 'extreem', 'Code geel', 'Code oranje', 'Code rood',
+  'Mogelijk gevaarlijk weer', 'Hoge zonkracht: smeer je in en zoek rond het middaguur de schaduw.', 'Zonkracht matig: smeer je in als je lang buiten bent.', 'Lichte regen', 'Matige regen', 'Zware regen', 'Advies'])
   assert.ok(EN[z], 'Engels voor ' + z)
 console.log('PASS: weer-widget (KNMI): lezen, server, dichtstbij, Beaufort, weerbeeld en tip')

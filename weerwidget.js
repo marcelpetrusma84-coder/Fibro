@@ -22,7 +22,17 @@
 //   dagBeeld(dag) -> { emoji, tekst }, dagNaam(datum, vandaag, en) -> 'Vandaag' | 'Morgen' | 'Overmorgen' | 'Di 15'
 //   komendeDagen(station, nu) -> de dagen van de verwachting vanaf vandaag (hooguit 3)
 //   dagTips(dag) -> [tekst, ...] tips voor een dag uit de verwachting (belangrijkste eerst)
-//   openVerwachting(station, { T, nu }) -> het scherm met de komende dagen (sluit met ✕, Terug of Escape)
+//   openVerwachting(station, { T, nu, zonkracht }) -> het scherm met de komende dagen (sluit met ✕, Terug of Escape)
+//   regenKomend(radar, nu) -> { tekst, waarden, nat, minuten, max } of null  (de regenradar, 2 uur vooruit)
+//   zonkrachtVan(dag, zonkracht) -> getal of null, uvWoord(getal) -> 'laag' | 'matig' | 'hoog' | 'zeer hoog' | 'extreem'
+//   actueleWaarschuwingen(station, nu), waarschuwingenOp(station, datum)
+//
+// v5 (12 dec 2026, Marcel: "ik wil de informatie van 1, 2, 3 toevoegen"): de weerwaarschuwingen van het KNMI (code
+// geel, oranje, rood, en "mogelijk gevaarlijk weer"), de zonkracht per dag en de regenradar voor de komende 2 uur.
+// Op de widget: een gekleurde balk bij een waarschuwing en "☔ Regen over 20 min". In het scherm 📅: de waarschuwingen
+// bovenaan (tik voor uitleg en advies), "Regen komende 2 uur" met een staafjesgrafiek, en per dag de zonkracht (met een
+// tip bij matige of hoge zonkracht). Alles komt van de server mee (station.waarschuwingen, station.radar, zonkracht).
+// Met alleen een waarschuwing of radar (zonder verwachting) staat de knop 📅 er ook.
 //   tekenWeerWidget(c, { supabase, uid, T, storage, ophalen, plek, nu })
 //
 // v3 (12 dec 2026, Marcel: "ik wil ook een overzicht van de rest van de week van de weer widget"; gekozen: alleen het
@@ -60,6 +70,16 @@ Object.assign(globalThis.window ? (window.FIBRO_EN ||= {}) : {}, {
   'Nachtvorst: krab je autoruiten en pas op voor gladde plekken.': 'Night frost: scrape your car windows and watch out for slippery spots.',
   'Kans op mist: doe je fietslicht aan en rij rustig.': 'Chance of fog: turn on your bike light and go slowly.',
   'Een droge dag: fijn om naar buiten te gaan.': 'A dry day: nice to go outside.',
+  'Regen komende 2 uur': 'Rain next 2 hours', 'Droog de komende 2 uur': 'Dry for the next 2 hours', 'Het begint zo te regenen': 'Rain is starting soon',
+  'Over {n} minuten begint het te regenen': 'Rain starts in {n} minutes', 'Het regent nu, over {n} minuten droog': 'Raining now, dry in {n} minutes',
+  'Het blijft de komende 2 uur regenen': 'Rain for the next 2 hours', 'Regen over {n} min': 'Rain in {n} min', 'Droog over {n} min': 'Dry in {n} min', 'Het regent': 'Raining',
+  'nu': 'now', 'Lichte regen': 'Light rain', 'Matige regen': 'Moderate rain', 'Zware regen': 'Heavy rain', 'Radar: KNMI': 'Radar: KNMI',
+  'Zonkracht {n}': 'UV index {n}', 'laag': 'low', 'matig': 'moderate', 'hoog': 'high', 'zeer hoog': 'very high', 'extreem': 'extreme', 'Zonkracht': 'UV index',
+  'Hoge zonkracht: smeer je in en zoek rond het middaguur de schaduw.': 'High UV index: put on sunscreen and find shade around midday.',
+  'Zonkracht matig: smeer je in als je lang buiten bent.': 'Moderate UV index: put on sunscreen if you are outside for a long time.',
+  'Code geel': 'Code yellow', 'Code oranje': 'Code orange', 'Code rood': 'Code red', 'Mogelijk gevaarlijk weer': 'Possibly dangerous weather',
+  'Waarschuwingen: KNMI': 'Warnings: KNMI', 'van {van} tot {tot}': 'from {van} to {tot}', 'tot {tot}': 'until {tot}', 'Advies': 'Advice',
+  'Kijk voor de laatste stand altijd op knmi.nl.': 'Always check knmi.nl for the latest information.',
   'Zonnig': 'Sunny', 'Helder': 'Clear', 'Half bewolkt': 'Partly cloudy', 'Bewolkt': 'Cloudy', 'Mist': 'Fog', 'Motregen': 'Drizzle',
   'Regen': 'Rain', 'Buien': 'Showers', 'Sneeuw': 'Snow', 'Onweer': 'Thunder', 'Hagel': 'Hail', 'IJzel': 'Freezing rain', 'Storm': 'Storm', 'Hard waaien': 'Very windy',
   'Onweer: blijf uit het open veld en uit het water.': 'Thunder: stay out of open fields and out of the water.',
@@ -206,7 +226,7 @@ export function komendeDagen(st, nu = Date.now()) {
 }
 
 // tips voor een dag uit de verwachting: eerst veiligheid, dan neerslag, dan wat je aantrekt, dan de leuke
-export function dagTips(d) {
+export function dagTips(d, { uv = null } = {}) {
   if (!d) return []
   const uit = [], soort = dagBeeld(d).tekst
   const regen = getal(d.regen) || 0, sneeuw = getal(d.sneeuw) || 0, min = getal(d.min), max = getal(d.max)
@@ -219,6 +239,7 @@ export function dagTips(d) {
   else if (min != null && min <= 0) uit.push('Nachtvorst: krab je autoruiten en pas op voor gladde plekken.')
   if ((getal(d.mist) || 0) >= 3) uit.push('Kans op mist: doe je fietslicht aan en rij rustig.')
   if (nat) uit.push(stoot != null && stoot >= 6 ? 'Regenjas mee, een paraplu waait om.' : 'Paraplu mee!')
+  if (uv != null && uv >= 5) uit.push('Hoge zonkracht: smeer je in en zoek rond het middaguur de schaduw.')
   if (max != null) {
     if (max <= 3) uit.push('Winterjas, muts en handschoenen aan.')
     else if (max <= 10) uit.push('Trek een dikke jas aan.')
@@ -227,7 +248,8 @@ export function dagTips(d) {
     else if (droog) uit.push('Korte broek en zomerkleren!')
     else uit.push('Zomerkleren, maar neem iets tegen de regen mee.')
     if (max >= 28) uit.push('Het is heet: drink genoeg water en zoek de schaduw.')
-    if (soort === 'Zonnig' && max >= 18) uit.push('Zonnebrand op!')
+    if (uv == null && soort === 'Zonnig' && max >= 18) uit.push('Zonnebrand op!')
+    else if (uv != null && uv >= 3 && uv < 5) uit.push('Zonkracht matig: smeer je in als je lang buiten bent.')
     if (droog && max >= 15 && max < 28 && (wind == null || wind <= 5)) uit.push('Mooi weer voor een wandeling (met je geomon)!')
     else if (droog && max > 3 && (wind == null || wind <= 5) && uit.length < 2) uit.push('Een droge dag: fijn om naar buiten te gaan.')
   }
@@ -238,6 +260,46 @@ export function dagTips(d) {
 const PALET = { Zonnig: ['#3b82f6', '#8b3fd1'], 'Half bewolkt': ['#4f7fd6', '#7c4dc4'], Bewolkt: ['#5b6b8c', '#4a3470'],
   Mist: ['#7d8597', '#4b4060'], Motregen: ['#4d6585', '#3b2a5c'], Buien: ['#3f5d8a', '#3b2a5c'], Regen: ['#34507a', '#2a1d4a'],
   Sneeuw: ['#8fb3d9', '#6a5aa8'], 'Hard waaien': ['#4b6f8f', '#3b2a5c'], Storm: ['#2c3e50', '#1a0a2e'], Droog: ['#4a8fe0', '#8b3fd1'] }
+
+// ---- v5: regenradar, zonkracht, waarschuwingen ----
+export function regenKomend(radar, nu = Date.now()) {
+  if (!radar || !Array.isArray(radar.mm) || !radar.start) return null
+  const start = Date.parse(radar.start), stap = (getal(radar.stap) || 5) * 60000
+  if (!Number.isFinite(start)) return null
+  const waarden = radar.mm.map((v, i) => ({ t: start + i * stap, mm: getal(v) })).filter(x => x.t >= nu - stap / 2 && x.mm != null)
+  if (waarden.length < 6) return null                                  // te oud
+  const nat = v => v.mm >= 0.1, min = x => Math.max(0, Math.round((x.t - nu) / 60000 / 5) * 5)
+  const max = Math.max(...waarden.map(x => x.mm))
+  if (nat(waarden[0])) {
+    const droog = waarden.find(x => !nat(x))
+    return droog ? { tekst: 'Het regent nu, over {n} minuten droog', kort: 'Droog over {n} min', minuten: min(droog), nat: true, max, waarden }
+      : { tekst: 'Het blijft de komende 2 uur regenen', kort: 'Het regent', minuten: null, nat: true, max, waarden }
+  }
+  const eerst = waarden.find(nat)
+  if (!eerst) return { tekst: 'Droog de komende 2 uur', kort: null, minuten: null, nat: false, max, waarden }
+  const n = min(eerst)
+  return n <= 5 ? { tekst: 'Het begint zo te regenen', kort: 'Regen over {n} min', minuten: 5, nat: false, max, waarden }
+    : { tekst: 'Over {n} minuten begint het te regenen', kort: 'Regen over {n} min', minuten: n, nat: false, max, waarden }
+}
+export function zonkrachtVan(d, zonkracht) {
+  const z = d && Array.isArray(zonkracht) ? zonkracht.find(x => x && x.datum === d.datum) : null
+  if (!z) return null
+  const v = (getal(d.wolken) != null && d.wolken >= 60) ? getal(z.bewolkt) : getal(z.zonnig)
+  return v == null ? getal(z.zonnig) ?? getal(z.bewolkt) : v
+}
+export const uvWoord = v => (v == null ? '' : v < 3 ? 'laag' : v < 5 ? 'matig' : v < 7 ? 'hoog' : v < 9 ? 'zeer hoog' : 'extreem')
+const KLEUR_CODE = { geel: ['#facc15', '#3b2a00'], oranje: ['#fb923c', '#2a1300'], rood: ['#ef4444', '#ffffff'] }
+const goedeWaarschuwing = w => w && KLEUR_CODE[w.kleur] && typeof w.tot === 'string'
+export function actueleWaarschuwingen(st, nu = Date.now()) {
+  return (st && Array.isArray(st.waarschuwingen) ? st.waarschuwingen : []).filter(w => goedeWaarschuwing(w) && Date.parse(w.tot) > nu)
+}
+export function waarschuwingenOp(st, datum) {
+  const [j, m, d] = String(datum).split('-').map(Number)
+  const van = new Date(j, m - 1, d).getTime(), tot = new Date(j, m - 1, d + 1).getTime()
+  return actueleWaarschuwingen(st, van).filter(w => Date.parse(w.tot) > van && (!w.van || Date.parse(w.van) < tot))
+}
+const codeNaam = w => (w.soort === 'mogelijk' ? 'Mogelijk gevaarlijk weer' : 'Code ' + w.kleur)
+const klok = ms => { const d = new Date(ms); return String(d.getHours()).padStart(2, '0') + ':' + String(d.getMinutes()).padStart(2, '0') }
 
 const goedStation = s => s && typeof s.id === 'string' && typeof s.lat === 'number' && typeof s.lon === 'number'
 export function maakWeerOphaler(geefPas, { fetch: f = globalThis.fetch, ms = 15000 } = {}) {
@@ -254,7 +316,7 @@ export function maakWeerOphaler(geefPas, { fetch: f = globalThis.fetch, ms = 150
       })
       let d = null
       try { d = await r.json() } catch (e) {}
-      if (r.ok && d && d.ok && Array.isArray(d.stations)) return { stations: d.stations.filter(goedStation).slice(0, 120), tijd: Number(d.tijd) || Date.now(), oud: !!d.oud }
+      if (r.ok && d && d.ok && Array.isArray(d.stations)) return { stations: d.stations.filter(goedStation).slice(0, 120), tijd: Number(d.tijd) || Date.now(), oud: !!d.oud, zonkracht: Array.isArray(d.zonkracht) ? d.zonkracht.slice(0, 9) : null }
       return { fout: d && d.reden === 'geen sleutel' ? 'geen sleutel' : 'niet bereikbaar' }
     } catch (e) { return { fout: 'niet bereikbaar' } } finally { if (klok) clearTimeout(klok) }
   }
@@ -271,6 +333,8 @@ function zetStijl() {
 .weer-wat{display:flex;flex-direction:column;min-width:0}.weer-plaats{font-weight:800;font-size:15px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 .weer-soort{font-size:13px;opacity:.9}
 .weer-regels{display:flex;flex-wrap:wrap;gap:4px 12px;font-size:13px;opacity:.95}
+.weer-waarsch{border:0;border-radius:10px;padding:4px 8px;font:inherit;font-size:12.5px;font-weight:900;text-align:left;cursor:pointer;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;flex-shrink:0}
+.weer-radar{font-weight:800;color:#bae6fd}
 .weer-tip{font-weight:800;font-size:13px;line-height:1.25;color:#fde68a}
 .weer-voet{margin-top:auto;display:flex;align-items:center;justify-content:space-between;font-size:11px;opacity:.8;gap:6px}
 .weer-knopje{border:0;background:#ffffff26;color:#fff;border-radius:10px;padding:5px 9px;font:inherit;font-size:12px;font-weight:700;cursor:pointer}
@@ -296,6 +360,7 @@ function zetPaneelStijl() {
 @keyframes wv-in{from{opacity:0}to{opacity:1}}
 .wv-blad{width:100%;max-width:520px;max-height:100%;overflow:auto;box-sizing:border-box;background:#1a0a2e;color:#fff;border-radius:22px 22px 0 0;padding:14px 14px max(16px,env(safe-area-inset-bottom));display:flex;flex-direction:column;gap:10px;box-shadow:0 -10px 40px #0008}
 @media (min-height:700px) and (min-width:560px){.wv{align-items:center}.wv-blad{border-radius:22px}}
+.wv-blad>*{flex-shrink:0}
 .wv-kop{display:flex;align-items:center;gap:8px}.wv-kop h2{flex:1;margin:0;font-size:18px;line-height:1.2}.wv-kop small{display:block;font-size:13px;font-weight:600;color:#c084fc}
 .wv-x{width:40px;height:40px;border:0;border-radius:50%;background:#ffffff1f;color:#fff;font-size:18px;cursor:pointer}
 .wv-dag{position:relative;border:0;border-radius:18px;color:#fff;text-align:left;font:inherit;cursor:pointer;padding:14px;display:flex;flex-direction:column;gap:6px;overflow:hidden;box-shadow:0 4px 16px #0006;min-width:0}
@@ -311,13 +376,22 @@ function zetPaneelStijl() {
 .wv-twee .wv-tip{font-size:12px;padding:6px 8px}
 .wv-detail{display:grid;grid-template-columns:1fr 1fr;gap:8px}.wv-vak{background:#00000033;border-radius:12px;padding:8px 10px}.wv-vak small{display:block;font-size:12px;opacity:.8}.wv-vak b{font-size:17px}
 .wv-uitleg{font-size:12px;opacity:.75;line-height:1.4;margin:2px 2px 0}
+.wv-waarsch{border:0;border-radius:14px;padding:10px 12px;text-align:left;font:inherit;cursor:pointer;display:flex;flex-direction:column;gap:3px;box-shadow:0 4px 14px #0005}
+.wv-waarsch b{font-size:14px;line-height:1.3}.wv-waarsch small{font-size:12px;opacity:.85;font-weight:700}.wv-waarsch .wv-meer p{margin:6px 0 0;font-size:13px;line-height:1.35}
+.wv-klein{font-size:11px;opacity:.75}
+.wv-regen{background:linear-gradient(160deg,#1e3a5f,#2a1d4a);border-radius:16px;padding:12px;display:flex;flex-direction:column;gap:6px}
+.wv-regen-zin{font-weight:800;font-size:15px}
+.wv-staafjes{display:flex;align-items:flex-end;gap:2px;height:56px;padding-top:4px}
+.wv-staafjes i{flex:1;background:linear-gradient(0deg,#38bdf8,#818cf8);border-radius:3px 3px 1px 1px;min-height:3px}.wv-staafjes i.droog{background:#ffffff26}
+.wv-as{position:relative;height:14px;font-size:11px;opacity:.8}.wv-as span{position:absolute;transform:translateX(-50%);white-space:nowrap}.wv-as span:first-child{transform:none}
 .wv-terug{align-self:stretch;min-height:44px;border:0;border-radius:14px;background:#8b3fd1;color:#fff;font:inherit;font-weight:800;font-size:15px;cursor:pointer}`
   document.head.append(s)
 }
 
-export function openVerwachting(st, { T = globalThis.T || vul, nu = () => Date.now() } = {}) {
+export const heeftVerwachting = (st, nu = Date.now()) => !!(komendeDagen(st, nu).length || actueleWaarschuwingen(st, nu).length || regenKomend(st && st.radar, nu))
+export function openVerwachting(st, { T = globalThis.T || vul, nu = () => Date.now(), zonkracht = null } = {}) {
   const dagen = komendeDagen(st, nu())
-  if (!dagen.length || typeof document === 'undefined') return null
+  if (!heeftVerwachting(st, nu()) || typeof document === 'undefined') return null
   zetPaneelStijl()
   const tt = (s, w) => { try { return T(s, w) } catch (e) { return vul(s, w) } }
   const en = tt('Weer') === 'Weather'
@@ -345,7 +419,8 @@ export function openVerwachting(st, { T = globalThis.T || vul, nu = () => Date.n
   function dagVak(d, groot) {
     const b = dagBeeld(d), vak = el('button', 'wv-dag'); vak.type = 'button'; vak.dataset.datum = d.datum; kleur(vak, d)
     vak.onclick = () => toonDag(d)
-    const tips = dagTips(d).slice(0, groot ? 2 : 1)
+    const uv = zonkrachtVan(d, zonkracht)
+    const tips = dagTips(d, { uv }).slice(0, groot ? 2 : 1)
     if (groot) {
       const rij = el('div', 'wv-groot'), wat = el('div', '')
       wat.append(el('div', 'wv-naam', naamVan(d)), temp(d), el('div', 'wv-soort', tt(b.tekst)))
@@ -354,17 +429,71 @@ export function openVerwachting(st, { T = globalThis.T || vul, nu = () => Date.n
       feiten.append(el('span', 'wv-feit', neerslag(d)))
       if (beaufort(d.wind) != null) feiten.append(el('span', 'wv-feit', '💨 ' + tt('{bft} Bft', { bft: beaufort(d.wind) })))
       if (getal(d.wolken) != null) feiten.append(el('span', 'wv-feit', '☁️ ' + Math.round(d.wolken) + '%'))
+      if (uv != null) feiten.append(el('span', 'wv-feit', '😎 ' + tt('Zonkracht {n}', { n: Math.round(uv) }) + ' · ' + tt(uvWoord(uv))))
       vak.append(rij, feiten)
     } else {
       vak.append(el('div', 'wv-naam', naamVan(d)), el('div', 'wv-emoji', b.emoji), temp(d), el('div', 'wv-soort', tt(b.tekst)))
-      const feiten = el('div', 'wv-feiten'); feiten.append(el('span', 'wv-feit', neerslag(d))); vak.append(feiten)
+      const feiten = el('div', 'wv-feiten'); feiten.append(el('span', 'wv-feit', neerslag(d)))
+      if (uv != null) feiten.append(el('span', 'wv-feit', '😎 ' + Math.round(uv)))
+      vak.append(feiten)
     }
     for (const x of tips) vak.append(el('div', 'wv-tip', tt(x)))
     return vak
   }
+  // de waarschuwingen: een gekleurd blok per waarschuwing; tik voor de uitleg en het advies
+  function waarschuwingBlok(w) {
+    const [bg, fg] = KLEUR_CODE[w.kleur]
+    const b = el('button', 'wv-waarsch'); b.type = 'button'; b.dataset.kleur = w.kleur
+    b.style.background = w.soort === 'mogelijk' ? 'transparent' : bg; b.style.color = w.soort === 'mogelijk' ? '#fff' : fg
+    if (w.soort === 'mogelijk') b.style.border = '2px dashed ' + bg
+    const taal = en ? 'en' : 'nl'
+    const kopTekst = (w.kop && (w.kop[taal] || w.kop.nl)) || tt(codeNaam(w))
+    b.append(el('b', '', '⚠️ ' + tt(codeNaam(w)) + (kopTekst && kopTekst !== tt(codeNaam(w)) ? ': ' + kopTekst.replace(/^Code \w+:\s*/i, '') : '')))
+    const wanneer = w.van && Date.parse(w.van) > nu() ? tt('van {van} tot {tot}', { van: dagEnKlok(Date.parse(w.van)), tot: dagEnKlok(Date.parse(w.tot)) }) : tt('tot {tot}', { tot: dagEnKlok(Date.parse(w.tot)) })
+    const gebied = w.gebied && (w.gebied[taal] || w.gebied.nl)
+    b.append(el('small', '', [gebied, wanneer].filter(Boolean).join(' · ')))
+    const meer = el('div', 'wv-meer'); meer.hidden = true
+    const uitlegW = w.uitleg && (w.uitleg[taal] || w.uitleg.nl), advies = w.advies && (w.advies[taal] || w.advies.nl)
+    if (uitlegW) meer.append(el('p', '', uitlegW))
+    if (advies) meer.append(el('p', '', tt('Advies') + ': ' + advies))
+    meer.append(el('p', 'wv-klein', tt('Kijk voor de laatste stand altijd op knmi.nl.') + ' ' + tt('Waarschuwingen: KNMI')))
+    b.append(meer)
+    b.onclick = () => { meer.hidden = !meer.hidden }
+    return b
+  }
+  function dagEnKlok(ms) {
+    const d = new Date(ms), datum = datumVan(ms)
+    return (datum === vandaag ? '' : naamVan({ datum }).toLowerCase() + ' ') + klok(ms)
+  }
+  // de regenradar: een zin en 25 staafjes (nu tot over 2 uur)
+  function regenBlok() {
+    const r = regenKomend(st.radar, nu())
+    if (!r) return null
+    const blok = el('div', 'wv-regen'); blok.dataset.nat = r.nat ? '1' : '0'
+    const sterk = r.max >= 4 ? 'Zware regen' : r.max >= 1 ? 'Matige regen' : 'Lichte regen'
+    const kopR = el('div', 'wv-regen-kop'); kopR.append(el('b', '', '☔ ' + tt('Regen komende 2 uur')))
+    blok.append(kopR, el('div', 'wv-regen-zin', tt(r.tekst, { n: r.minuten }) + (r.max >= 0.1 ? ' · ' + tt(sterk) : '')))
+    const grafiek = el('div', 'wv-staafjes'); grafiek.setAttribute('aria-hidden', 'true')
+    const top = Math.max(2, r.max)
+    for (const x of r.waarden) {
+      const s = el('i', ''); s.style.height = Math.max(3, Math.round(Math.min(1, Math.sqrt(x.mm / top)) * 100)) + '%'
+      if (x.mm < 0.1) s.className = 'droog'
+      s.title = klok(x.t) + ' · ' + nr(x.mm) + ' mm/u'; grafiek.append(s)
+    }
+    const as = el('div', 'wv-as')
+    for (const [i, x] of r.waarden.entries()) if (i % 6 === 0) { const t = el('span', '', i === 0 ? tt('nu') : klok(x.t)); t.style.left = (i / Math.max(1, r.waarden.length - 1) * 100) + '%'; as.append(t) }
+    blok.append(grafiek, as, el('div', 'wv-klein', tt('Radar: KNMI')))
+    return blok
+  }
   function uitleg() { return el('p', 'wv-uitleg', tt('De verwachting komt van het weermodel HARMONIE-AROME van het KNMI en kijkt ongeveer 2,5 dag vooruit. Hij wordt vier keer per dag nieuw berekend, voor de plek van het weerstation.') + ' ' + tt('Verwachting: KNMI')) }
   function overzicht() {
-    blad.replaceChildren(kop(tt('Weerverwachting'), st.naam), dagVak(dagen[0], true))
+    blad.replaceChildren(kop(tt('Weerverwachting'), st.naam))
+    // bovenaan: echte waarschuwingen, en mogelijk gevaarlijk weer alleen als het vandaag al begint (anders bij die dag)
+    const morgen0 = (() => { const d = new Date(nu()); return new Date(d.getFullYear(), d.getMonth(), d.getDate() + 1).getTime() })()
+    for (const w of actueleWaarschuwingen(st, nu()).filter(w => w.soort !== 'mogelijk' || !w.van || Date.parse(w.van) < morgen0)) blad.append(waarschuwingBlok(w))
+    const rb = regenBlok(); if (rb) blad.append(rb)
+    if (!dagen.length) { blad.dataset.scherm = 'overzicht'; return }
+    blad.append(dagVak(dagen[0], true))
     if (dagen.length > 1) { const twee = el('div', 'wv-twee'); for (const d of dagen.slice(1, 3)) twee.append(dagVak(d, false)); blad.append(twee) }
     blad.append(el('p', 'wv-uitleg', tt('Tik op een dag voor meer.')), uitleg())
     blad.dataset.scherm = 'overzicht'
@@ -382,10 +511,13 @@ export function openVerwachting(st, { T = globalThis.T || vul, nu = () => Date.n
     if (getal(d.stoot) != null) regel('Windstoten', tt('{bft} Bft', { bft: beaufort(d.stoot) }) + ' · ' + tt('{n} km/u', { n: Math.round(d.stoot * 3.6) }))
     if (getal(d.wolken) != null) regel('Bewolking', Math.round(d.wolken) + '%')
     regel('Mist', getal(d.mist) ? tt('{n} uur', { n: Math.round(d.mist) }) : tt('Geen'))
+    const uv = zonkrachtVan(d, zonkracht)
+    if (uv != null) regel('Zonkracht', nr(uv) + ' · ' + tt(uvWoord(uv)))
     vak.append(rij, det)
-    for (const x of dagTips(d)) vak.append(el('div', 'wv-tip', tt(x)))
+    for (const x of dagTips(d, { uv })) vak.append(el('div', 'wv-tip', tt(x)))
+    const ws = waarschuwingenOp(st, d.datum)
     const terug = el('button', 'wv-terug', tt('Terug')); terug.type = 'button'; terug.onclick = overzicht
-    blad.replaceChildren(kop(naamVan(d), st.naam), vak, uitleg(), terug)
+    blad.replaceChildren(kop(naamVan(d), st.naam), ...ws.map(waarschuwingBlok), vak, uitleg(), terug)
     blad.dataset.scherm = 'dag'
   }
   overzicht()
@@ -425,7 +557,7 @@ export function tekenWeerWidget(c, {
     bezig = true; teken()
     const r = await haal()
     bezig = false
-    if (r && r.stations && r.stations.length) { data = { tijd: r.tijd, stations: r.stations }; fout = ''; schrijf(storage, DATA, data) }
+    if (r && r.stations && r.stations.length) { data = { tijd: r.tijd, stations: r.stations, zonkracht: r.zonkracht || null }; fout = ''; schrijf(storage, DATA, data) }
     else fout = r && r.fout === 'geen sleutel' ? 'Het weer staat nog niet aan.' : 'Het weer is nu niet op te halen. Probeer het later nog eens.'
     teken()
   }
@@ -484,15 +616,25 @@ export function tekenWeerWidget(c, {
     const voelt = voeltAls(st.t, st.wind)
     if (voelt != null && voelt !== Math.round(st.t)) regels.append(div('', tt('Voelt als {t}°', { t: voelt })))
     else if (st.vocht != null) regels.append(div('', tt('Vocht {rh}%', { rh: Math.round(st.vocht) })))
-    const tp = tips(st, new Date(nu())).slice(0, 2)
+    // v5: de regen van de komende 2 uur (alleen als het regent of gaat regenen) en een waarschuwing als gekleurde balk
+    const regenR = regenKomend(st.radar, nu())
+    if (regenR && regenR.kort) { const r = div('weer-radar', '☔ ' + tt(regenR.kort, { n: regenR.minuten })); regels.append(r) }
+    const waarsch = actueleWaarschuwingen(st, nu()).filter(w => w.soort === 'waarschuwing')[0]
+    const tp = tips(st, new Date(nu())).slice(0, waarsch ? 1 : 2)
     const voet = div('weer-voet')
     const meet = st.tijd ? new Date(st.tijd) : new Date(data.tijd)
     const tijd = String(meet.getHours()).padStart(2, '0') + ':' + String(meet.getMinutes()).padStart(2, '0')
     const knoppen = div(''); knoppen.style.cssText = 'display:flex;gap:4px'
-    if (komendeDagen(st, nu()).length) { const kd = knop('📅', () => openVerwachting(st, { T, nu }), 'weer-knopje'); kd.dataset.knop = 'dagen'; kd.title = kd.ariaLabel = tt('Komende dagen'); knoppen.append(kd) }
+    if (heeftVerwachting(st, nu())) { const kd = knop('📅', () => openVerwachting(st, { T, nu, zonkracht: data && data.zonkracht }), 'weer-knopje'); kd.dataset.knop = 'dagen'; kd.title = kd.ariaLabel = tt('Komende dagen'); knoppen.append(kd) }
     knoppen.append(knop('📍 ' + tt('Andere plaats'), () => { scherm = 'lijst'; teken() }, 'weer-knopje'))
     voet.append(div('', tt('Bron: KNMI · {tijd}', { tijd })), knoppen)
     doos.append(boven, regels)
+    if (waarsch) {
+      const [bg, fg] = KLEUR_CODE[waarsch.kleur], taal = en ? 'en' : 'nl'
+      const kopW = (waarsch.kop && (waarsch.kop[taal] || waarsch.kop.nl)) || ''
+      const balk = knop('⚠️ ' + tt(codeNaam(waarsch)) + (kopW ? ': ' + kopW.replace(/^Code \w+:\s*/i, '') : ''), () => openVerwachting(st, { T, nu, zonkracht: data && data.zonkracht }), 'weer-waarsch')
+      balk.style.background = bg; balk.style.color = fg; balk.dataset.kleur = waarsch.kleur; doos.append(balk)
+    }
     for (const x of tp) doos.append(div('weer-tip', tt(x)))
     doos.append(voet)
   }

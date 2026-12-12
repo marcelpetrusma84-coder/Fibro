@@ -23,9 +23,16 @@
 // vandaag, morgen en overmorgen uit het weermodel van het KNMI (HARMONIE-AROME). Die rekent de Action Weer-verwachting
 // vier keer per dag uit (branch weer-data, verwachting.json, openbaar); de server haalt hem hoogstens elke 30 minuten
 // op. Lukt dat niet, dan gaat het weer van nu gewoon zonder verwachting terug.
+//
+// 12 dec 2026 (Marcel: "ik wil de informatie van 1, 2, 3 toevoegen"): ook de weerwaarschuwingen (code geel, oranje,
+// rood; elk station krijgt de waarschuwingen voor zijn plek), de zonkracht (voor heel Nederland, per dag) en de
+// regenradar voor de komende 2 uur (per station 25 waarden in mm/u, om de 5 minuten). Alle drie van de Open Data API
+// van het KNMI, met het geheim KNMI_OPENDATA_SLEUTEL (zonder dat geheim: alleen het weer van nu en de verwachting).
+// Bewaard: waarschuwingen en radar 5 minuten, zonkracht een uur. Lukt iets niet, dan gaat de rest gewoon terug.
+// Het radarbestand (HDF5, ~0,5 MB) leest h5wasm.
 import { createClient } from "npm:@supabase/supabase-js@2";
 import { privéIp } from "../_shared/netwerk.js";
-import { COLLECTIE, NL_GEBIED, PARAMS, PARAMS_VAST, VERWACHTING_URL, leesLocaties, leesMetingen, leesVerwachting, tijdvak, voegVerwachtingToe } from "./knmi.js";
+import { COLLECTIE, NL_GEBIED, PARAMS, PARAMS_VAST, VERWACHTING_URL, leesLocaties, leesMetingen, leesRadar, leesVerwachting, leesWaarschuwingen, leesZonkracht, radarVoor, tijdvak, voegVerwachtingToe, waarschuwingenVoor } from "./knmi.js";
 
 const BASIS = "https://api.dataplatform.knmi.nl/edr/v1/collections/" + COLLECTIE;
 const VERS_MS = 10 * 60 * 1000;
@@ -92,8 +99,66 @@ async function haalVerwachting() {
   if (verwachting) { verwachting.tijd = Date.now() - VERWACHTING_MS + 5 * 60 * 1000; return verwachting.v; }  // over 5 minuten opnieuw
   return null;
 }
+// ---- Open Data API: waarschuwingen, zonkracht, radar ----
+const OPEN_DATA = "https://api.dataplatform.knmi.nl/open-data/v1/datasets/";
+const MAX_BESTAND = 4 * 1024 * 1024;
+// het nieuwste bestand van een dataset (met filter op de naam), of null
+async function nieuwste(dataset: string, versie: string, past: (naam: string) => boolean = () => true) {
+  const sleutel = Deno.env.get("KNMI_OPENDATA_SLEUTEL") || "";
+  if (!sleutel) return null;                                   // zonder sleutel: geen waarschuwingen, zonkracht en radar
+  const kop = { "Authorization": sleutel };
+  const r = await fetch(OPEN_DATA + dataset + "/versions/" + versie + "/files?maxKeys=10&sorting=desc&orderBy=created", { headers: kop, signal: AbortSignal.timeout(TIJD_MS) });
+  if (!r.ok) { try { await r.body?.cancel(); } catch (_e) { /* */ } return null; }
+  const lijst = await r.json();
+  const bestand = (Array.isArray(lijst?.files) ? lijst.files : []).find((f: { filename?: string }) => typeof f?.filename === "string" && past(f.filename));
+  if (!bestand || !/^[\w.\-]+$/.test(bestand.filename)) return null;
+  const u = await fetch(OPEN_DATA + dataset + "/versions/" + versie + "/files/" + bestand.filename + "/url", { headers: kop, signal: AbortSignal.timeout(TIJD_MS) });
+  if (!u.ok) { try { await u.body?.cancel(); } catch (_e) { /* */ } return null; }
+  const adres = String((await u.json())?.temporaryDownloadUrl || "");
+  let host = "";
+  try { const a = new URL(adres); if (a.protocol !== "https:") return null; host = a.hostname; } catch (_e) { return null; }
+  if (!(await naamVeilig(host))) return null;
+  const d = await fetch(adres, { signal: AbortSignal.timeout(TIJD_MS), redirect: "manual" });
+  if (!d.ok) { try { await d.body?.cancel(); } catch (_e) { /* */ } return null; }
+  const bytes = new Uint8Array(await d.arrayBuffer());
+  return bytes.length && bytes.length <= MAX_BESTAND ? { naam: bestand.filename as string, bytes } : null;
+}
+
+type Bewaard<T> = { tijd: number; v: T } | null;
+let waarschuwingen: Bewaard<ReturnType<typeof leesWaarschuwingen>> = null;
+let zonkracht: Bewaard<ReturnType<typeof leesZonkracht>> = null;
+let radar: Bewaard<Awaited<ReturnType<typeof leesRadar>> | null> = null;
+async function bewaar<T>(oud: Bewaard<T>, ms: number, haal: () => Promise<T | null>, zet: (b: Bewaard<T>) => void): Promise<T | null> {
+  if (oud && Date.now() - oud.tijd < ms) return oud.v;
+  try {
+    const v = await haal();
+    if (v != null) { zet({ tijd: Date.now(), v }); return v; }
+  } catch (_e) { /* niet erg: dan zonder */ }
+  if (oud) { zet({ tijd: Date.now() - ms + 60 * 1000, v: oud.v }); return oud.v; }   // over een minuut opnieuw
+  return null;
+}
+const haalWaarschuwingen = () => bewaar(waarschuwingen, 5 * 60 * 1000, async () => {
+  const b = await nieuwste("KNMI-public-weather-warnings", "1.0", (n) => n.endsWith(".json"));
+  return b ? leesWaarschuwingen(JSON.parse(new TextDecoder().decode(b.bytes))) : null;
+}, (x) => { waarschuwingen = x; });
+const haalZonkracht = () => bewaar(zonkracht, 60 * 60 * 1000, async () => {
+  const b = await nieuwste("uv_index", "1.0", (n) => n.endsWith(".xml"));
+  const z = b ? leesZonkracht(new TextDecoder().decode(b.bytes)) : [];
+  return z.length ? z : null;
+}, (x) => { zonkracht = x; });
+const haalRadar = (stations: Station[]) => bewaar(radar, 5 * 60 * 1000, async () => {
+  const b = await nieuwste("radar_forecast", "2.0", (n) => n.endsWith(".h5"));
+  if (!b) return null;
+  const h5wasm = (await import("npm:h5wasm@0.11.1")).default;
+  return await leesRadar(h5wasm, b.bytes, stations as { id: string; lat: number; lon: number }[]);
+}, (x) => { radar = x; });
+
 async function metVerwachting(stations: Station[]) {
-  return voegVerwachtingToe(stations, await haalVerwachting()) as Station[];
+  const [v, w, r] = await Promise.all([haalVerwachting(), haalWaarschuwingen(), haalRadar(stations)]);
+  let uit = voegVerwachtingToe(stations, v) as Station[];
+  uit = waarschuwingenVoor(uit, w || []) as Station[];
+  uit = radarVoor(uit, r) as Station[];
+  return uit;
 }
 
 async function knmi(pad: string, sleutel: string) {
@@ -160,7 +225,7 @@ Deno.serve(async (req) => {
     if (profiel && profiel.geblokkeerd) return antwoord({ ok: false, reden: "geblokkeerd" }, 403);
     if (teVeel(uid)) return antwoord({ ok: false, reden: "even wachten" }, 429);
 
-    if (bewaard && Date.now() - bewaard.tijd < VERS_MS) return antwoord({ ok: true, tijd: bewaard.tijd, stations: await metVerwachting(bewaard.stations), bron: "KNMI" });
+    if (bewaard && Date.now() - bewaard.tijd < VERS_MS) return antwoord({ ok: true, tijd: bewaard.tijd, stations: await metVerwachting(bewaard.stations), zonkracht: await haalZonkracht(), bron: "KNMI" });
     const sleutel = Deno.env.get("KNMI_SLEUTEL") || "";
     if (!sleutel) return antwoord({ ok: false, reden: "geen sleutel" }, 503);
     try {
@@ -168,12 +233,12 @@ Deno.serve(async (req) => {
       const stations = await bezig;
       if (stations.length) {
         bewaard = { tijd: Date.now(), stations };
-        return antwoord({ ok: true, tijd: bewaard.tijd, stations: await metVerwachting(stations), bron: "KNMI" });
+        return antwoord({ ok: true, tijd: bewaard.tijd, stations: await metVerwachting(stations), zonkracht: await haalZonkracht(), bron: "KNMI" });
       }
     } catch (e) {
       if ((e as Error).message === "sleutel") return antwoord({ ok: false, reden: "geen sleutel" }, 503);
     }
-    if (bewaard && Date.now() - bewaard.tijd < NOG_GOED_MS) return antwoord({ ok: true, tijd: bewaard.tijd, stations: await metVerwachting(bewaard.stations), bron: "KNMI", oud: true });
+    if (bewaard && Date.now() - bewaard.tijd < NOG_GOED_MS) return antwoord({ ok: true, tijd: bewaard.tijd, stations: await metVerwachting(bewaard.stations), zonkracht: await haalZonkracht(), bron: "KNMI", oud: true });
     return antwoord({ ok: false, reden: "niet bereikbaar" }, 502);
   } catch (_e) {
     return antwoord({ ok: false, reden: "niet bereikbaar" }, 502);

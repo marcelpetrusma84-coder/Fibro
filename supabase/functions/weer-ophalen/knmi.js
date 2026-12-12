@@ -138,3 +138,146 @@ export function voegVerwachtingToe(stations, v) {
     return dagen.length ? { ...st, dagen } : st
   })
 }
+
+// ---- 12 dec 2026 (Marcel: "ik wil de informatie van 1, 2, 3 toevoegen"): waarschuwingen, zonkracht en regenradar ----
+// Alle drie van de Open Data API van het KNMI (CC BY 4.0). De server haalt ze op en geeft elk station mee wat bij zijn
+// plek hoort; je locatie gaat dus nog steeds nergens heen.
+//
+//   leesWaarschuwingen(json, nu)  -> [{ id, soort: 'waarschuwing'|'mogelijk', kleur: 'geel'|'oranje'|'rood', fenomeen,
+//                                      kop: { nl, en }, gebied: { nl, en }, uitleg: { nl, en }, advies: { nl, en },
+//                                      van, tot, area }]   (dataset KNMI-public-weather-warnings: alleen echte (Actual),
+//                                      actieve en nog niet verlopen delen; een waarschuwing per deel met een eigen gebied)
+//   binnenGebied(lat, lon, geojson) -> ligt de plek in het (Multi)Polygon?
+//   waarschuwingenVoor(stations, lijst) -> elk station krijgt waarschuwingen: [...] (zonder het gebied zelf)
+//   leesZonkracht(xml) -> [{ datum, zonnig, bewolkt }]  (dataset uv_index: de zonkracht voor heel Nederland, 9 dagen)
+//   radarPunt(lat, lon, geo) -> { rij, kolom } of null  (het rooster van de radar: poolstereografisch, 1 km)
+//   radarTijd('12-DEC-2026;01:35:00.000') -> '2026-12-12T01:35:00Z'
+//   leesRadar(h5wasm, bytes, stations) -> { start, stap: 5, per: { id: [mm/u x 25] } }  (dataset radar_forecast:
+//                                      de regen per 5 minuten, 2 uur vooruit; h5wasm leest het HDF5-bestand)
+//   radarVoor(stations, radar) -> elk station krijgt radar: { start, stap, mm }
+
+const KLEUR = { yellow: 'geel', orange: 'oranje', red: 'rood' }
+const tekstVan = (o, max = 600) => ({ nl: netteNaam2(o && o.nl, max), en: netteNaam2(o && o.en, max) })
+function netteNaam2(s, max) { return String(s == null ? '' : s).replace(/[\u0000-\u0008\u000b-\u001f<>]/g, '').replace(/[ \t]+/g, ' ').trim().slice(0, max) }
+
+export function leesWaarschuwingen(json, nu = Date.now()) {
+  const uit = []
+  const sets = json && Array.isArray(json.warnings) ? json.warnings : []
+  for (const s of sets) {
+    if (!s || s.operational_status !== 'Actual' || s.status !== 'active') continue
+    const soort = s.warning_type === 'potentially-dangerous-weather' ? 'mogelijk' : 'waarschuwing'
+    const teksten = s.texts || {}
+    for (const p of Array.isArray(s.parts) ? s.parts : []) {
+      if (!p || p.status !== 'active' || !KLEUR[p.color]) continue
+      const tot = Date.parse(p.expires), van = Date.parse(p.onset)
+      if (!Number.isFinite(tot) || tot <= nu) continue
+      const area = p.area && (p.area.type === 'Polygon' || p.area.type === 'MultiPolygon') ? p.area : null
+      if (!area) continue
+      uit.push({
+        id: String(p.part_uuid || s.warning_set_uuid || uit.length).slice(0, 60), soort, kleur: KLEUR[p.color],
+        fenomeen: netteNaam2(s.phenomenon, 40),
+        kop: tekstVan(teksten.headline || {}, 255), uitleg: tekstVan(teksten.description || {}, 1200),
+        gebied: tekstVan(p['area description'] || p.area_description || {}, 200),
+        advies: { nl: netteNaam2(p.guidance && p.guidance.nl && p.guidance.nl.instruction, 600).replace(/\|/g, ' · '), en: netteNaam2(p.guidance && p.guidance.en && p.guidance.en.instruction, 600).replace(/\|/g, ' · ') },
+        van: Number.isFinite(van) ? new Date(van).toISOString() : null, tot: new Date(tot).toISOString(), area,
+      })
+    }
+  }
+  const orde = { rood: 0, oranje: 1, geel: 2 }
+  return uit.sort((a, b) => (a.soort === b.soort ? 0 : a.soort === 'waarschuwing' ? -1 : 1) || orde[a.kleur] - orde[b.kleur] || String(a.van).localeCompare(String(b.van)))
+}
+
+function inRing(lat, lon, ring) {
+  let binnen = false
+  for (let i = 0, j = ring.length - 1; i < ring.length; j = i++) {
+    const [xi, yi] = ring[i], [xj, yj] = ring[j]
+    if (((yi > lat) !== (yj > lat)) && lon < (xj - xi) * (lat - yi) / (yj - yi) + xi) binnen = !binnen
+  }
+  return binnen
+}
+export function binnenGebied(lat, lon, g) {
+  if (!g || !Array.isArray(g.coordinates)) return false
+  const polys = g.type === 'Polygon' ? [g.coordinates] : g.type === 'MultiPolygon' ? g.coordinates : []
+  return polys.some(p => Array.isArray(p) && Array.isArray(p[0]) && inRing(lat, lon, p[0]) && !p.slice(1).some(gat => inRing(lat, lon, gat)))
+}
+
+export function waarschuwingenVoor(stations, lijst) {
+  if (!Array.isArray(lijst) || !lijst.length) return Array.isArray(stations) ? stations : []
+  return (Array.isArray(stations) ? stations : []).map(st => {
+    if (!st || getal(st.lat) == null || getal(st.lon) == null) return st
+    const hier = lijst.filter(w => binnenGebied(st.lat, st.lon, w.area)).slice(0, 6).map(({ area, ...w }) => w)
+    return hier.length ? { ...st, waarschuwingen: hier } : st
+  })
+}
+
+export function leesZonkracht(xml) {
+  const s = String(xml || '')
+  const dagen = {}
+  for (const m of s.matchAll(/<valid_id>\s*(dag\d\d)\s*<\/valid_id>\s*<valid_start>\s*(\d{4}-\d{2}-\d{2})T/g)) dagen[m[1]] = m[2]
+  const uit = {}
+  for (const m of s.matchAll(/<field_id>\s*(zonkracht_zonnig|zonkracht_bewolkt)\s*<\/field_id>\s*<valid_id>\s*(dag\d\d)\s*<\/valid_id>\s*<field_content>\s*([\d.]+)\s*<\/field_content>/g)) {
+    const datum = dagen[m[2]], w = Number(m[3])
+    if (!datum || !Number.isFinite(w) || w < 0 || w > 20) continue
+    uit[datum] ||= { datum, zonnig: null, bewolkt: null }
+    uit[datum][m[1] === 'zonkracht_zonnig' ? 'zonnig' : 'bewolkt'] = Math.round(w * 10) / 10
+  }
+  return Object.values(uit).sort((a, b) => a.datum.localeCompare(b.datum)).slice(0, 9)
+}
+
+// poolstereografisch (noordpool, ware schaal op 60 graden, ellipsoïde van het KNMI), in km
+const RA = 6378137, RB = 6356752, E = Math.sqrt(1 - (RB * RB) / (RA * RA))
+const tFn = p => Math.tan(Math.PI / 4 - p / 2) / ((1 - E * Math.sin(p)) / (1 + E * Math.sin(p))) ** (E / 2)
+const PC = 60 * Math.PI / 180, MC = Math.cos(PC) / Math.sqrt(1 - E * E * Math.sin(PC) ** 2), TC = tFn(PC)
+export const RADAR_GEO = { kolomOffset: 0, rijOffset: 3650, px: 1, py: -1, kolommen: 700, rijen: 765 }
+export function radarPunt(lat, lon, geo = RADAR_GEO) {
+  if (getal(lat) == null || getal(lon) == null) return null
+  const r = (RA * MC * tFn(lat * Math.PI / 180) / TC) / 1000, l = lon * Math.PI / 180
+  const x = r * Math.sin(l), y = -r * Math.cos(l)
+  const kolom = Math.floor(x / geo.px - geo.kolomOffset), rij = Math.floor(y / geo.py - geo.rijOffset)
+  return kolom >= 0 && rij >= 0 && kolom < geo.kolommen && rij < geo.rijen ? { rij, kolom } : null
+}
+const MAANDEN = { JAN: '01', FEB: '02', MAR: '03', APR: '04', MAY: '05', JUN: '06', JUL: '07', AUG: '08', SEP: '09', OCT: '10', NOV: '11', DEC: '12' }
+export function radarTijd(s) {
+  const m = /^(\d{2})-([A-Z]{3})-(\d{4});(\d{2}):(\d{2})/.exec(String(s || '').trim())
+  return m && MAANDEN[m[2]] ? `${m[3]}-${MAANDEN[m[2]]}-${m[1]}T${m[4]}:${m[5]}:00Z` : null
+}
+const eerste = v => (v && typeof v === 'object' && 'length' in v ? v[0] : v)
+export async function leesRadar(h5wasm, bytes, stations) {
+  const { FS } = await h5wasm.ready
+  const naam = 'radar-' + Math.random().toString(36).slice(2) + '.h5'
+  FS.writeFile(naam, bytes)
+  const f = new h5wasm.File(naam, 'r')
+  try {
+    const ga = f.get('geographic').attrs
+    const geo = { kolomOffset: Number(eerste(ga.geo_column_offset.value)), rijOffset: Number(eerste(ga.geo_row_offset.value)),
+      px: Number(eerste(ga.geo_pixel_size_x.value)), py: Number(eerste(ga.geo_pixel_size_y.value)),
+      kolommen: Number(eerste(ga.geo_number_columns.value)), rijen: Number(eerste(ga.geo_number_rows.value)) }
+    if (!Object.values(geo).every(Number.isFinite) || !geo.px || !geo.py) throw new Error('rooster')
+    const punten = (stations || []).map(st => [st && st.id, radarPunt(st && st.lat, st && st.lon, geo)]).filter(([id, p]) => id && p)
+    const per = Object.fromEntries(punten.map(([id]) => [id, []]))
+    let start = null
+    for (let i = 1; i <= 25; i++) {
+      const g = f.get('image' + i)
+      if (!g) break
+      if (i === 1) start = radarTijd(eerste(g.attrs.image_datetime_valid && g.attrs.image_datetime_valid.value))
+      const cal = f.get('image' + i + '/calibration')
+      const formule = String(eerste(cal && cal.attrs.calibration_formulas && cal.attrs.calibration_formulas.value) || '')
+      const fm = /GEO=([\d.eE+-]+)\*PV\+([\d.eE+-]+)/.exec(formule)
+      const a = fm ? Number(fm[1]) : 0.01, b = fm ? Number(fm[2]) : 0
+      const leeg = new Set([Number(eerste(cal && cal.attrs.calibration_missing_data && cal.attrs.calibration_missing_data.value)), Number(eerste(cal && cal.attrs.calibration_out_of_image && cal.attrs.calibration_out_of_image.value))])
+      const data = f.get('image' + i + '/image_data').value
+      for (const [id, p] of punten) {
+        const pv = data[p.rij * geo.kolommen + p.kolom]
+        per[id].push(pv == null || leeg.has(pv) ? null : Math.round(Math.max(0, a * pv + b) * 12 * 10) / 10)   // mm per 5 min -> mm/u
+      }
+    }
+    return { start, stap: 5, per }
+  } finally { try { f.close() } catch (_e) { /* */ } try { FS.unlink(naam) } catch (_e) { /* */ } }
+}
+export function radarVoor(stations, radar) {
+  if (!radar || !radar.per || !radar.start) return Array.isArray(stations) ? stations : []
+  return (Array.isArray(stations) ? stations : []).map(st => {
+    const mm = st && radar.per[st.id]
+    return Array.isArray(mm) && mm.some(v => v != null) ? { ...st, radar: { start: radar.start, stap: radar.stap, mm } } : st
+  })
+}

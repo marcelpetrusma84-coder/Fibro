@@ -1,0 +1,111 @@
+# proef432 (12 dec 2026, Marcel): "ik wil de informatie van 1, 2, 3 toevoegen" - weerwaarschuwingen, zonkracht en de
+# regenradar van het KNMI in de weer-widget (weerwidget.js v5, edge function weer-ophalen).
+#  A. op de widget: een oranje balk "Code oranje: gladheid" en "☔ Regen over 20 min"; de balk opent het scherm
+#  B. in het scherm: de waarschuwing bovenaan (tik: uitleg en advies), "Regen komende 2 uur" met 25 staafjes en de zin
+#     "Over 20 minuten begint het te regenen", per dag de zonkracht met een tip bij hoge zonkracht; past op 360 px
+#  C. tik op de dag met mogelijk gevaarlijk weer: daar staat het gestippelde blok, met de zonkracht in de details
+#  D. alleen een radar (geen verwachting): de knop 📅 staat er ook
+#  E. in het Engels: "Code orange", "Rain next 2 hours", "Rain starts in 20 minutes", "UV index"
+# Op de oude versie mislukt alles (er waren geen waarschuwingen, zonkracht of radar).
+# python3 -I proef432.py <map>
+import sys, os; sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
+from proefhulp import *
+from datetime import date, timedelta, datetime, timezone
+from playwright.sync_api import sync_playwright
+UID = 'aaaaaaaa-0000-4000-8000-000000000432'
+D = lambda n: (date.today() + timedelta(days=n)).isoformat()
+nu = datetime.now(timezone.utc).replace(second=0, microsecond=0)
+start = nu - timedelta(minutes=nu.minute % 5)
+iso = lambda t: t.strftime('%Y-%m-%dT%H:%M:%SZ')
+RADAR = {'start': iso(start), 'stap': 5, 'mm': [0, 0, 0, 0, 0, 1.2, 3.5, 6, 4, 2, 0.5, 0] + [0] * 13}
+dag = lambda n, mn, mx, regen, soort, wolken=80: {'datum': D(n), 'min': mn, 'max': mx, 'regen': regen, 'sneeuw': 0, 'wind': 4, 'stoot': 9, 'wolken': wolken, 'mist': 0, 'soort': soort}
+OPZ = lambda x: x.strftime('%Y-%m-%dT%H:%M:%S.000Z')
+W_ORANJE = {'id': 'w1', 'soort': 'waarschuwing', 'kleur': 'oranje', 'fenomeen': 'Road ice', 'kop': {'nl': 'Code oranje: gladheid', 'en': 'Code orange: road ice'},
+            'uitleg': {'nl': 'Plaatselijk ijzel op wegen en fietspaden.', 'en': 'Freezing rain on roads in places.'}, 'gebied': {'nl': 'Utrecht', 'en': 'Utrecht'},
+            'advies': {'nl': 'Pas je snelheid aan · Houd afstand', 'en': 'Adjust your speed · Keep distance'}, 'van': OPZ(nu - timedelta(hours=1)), 'tot': OPZ(nu + timedelta(hours=6))}
+W_MOGELIJK = {'id': 'w2', 'soort': 'mogelijk', 'kleur': 'geel', 'fenomeen': 'Snow', 'kop': {'nl': 'Mogelijk sneeuw', 'en': 'Possibly snow'}, 'uitleg': {'nl': '', 'en': ''},
+              'gebied': {'nl': 'Midden', 'en': 'Centre'}, 'advies': {'nl': '', 'en': ''}, 'van': OPZ(datetime.combine(date.today() + timedelta(days=2), datetime.min.time()).astimezone(timezone.utc) + timedelta(hours=6)), 'tot': OPZ(datetime.combine(date.today() + timedelta(days=2), datetime.min.time()).astimezone(timezone.utc) + timedelta(hours=20))}
+STATIONS = [
+    {'id': '0-20000-0-06260', 'naam': 'De Bilt', 'lat': 52.1, 'lon': 5.18, 'tijd': iso(nu), 't': 1.2, 'wind': 3, 'richting': 225, 'regen': 0, 'vocht': 85, 'ww': None, 'wolken': 6,
+     'dagen': [dag(0, -1, 3, 2.5, 'Buien'), dag(1, 8, 22, 0, 'Zonnig', 10), dag(2, 0, 2, 1.5, 'Sneeuw')], 'waarschuwingen': [W_ORANJE, W_MOGELIJK], 'radar': RADAR},
+    {'id': '0-20000-0-06240', 'naam': 'Schiphol', 'lat': 52.32, 'lon': 4.79, 'tijd': iso(nu), 't': 7.6, 'wind': 6.6, 'richting': 250, 'regen': 0, 'vocht': 81, 'ww': None, 'wolken': 8, 'radar': {**RADAR, 'mm': [0] * 25}},
+]
+ZK = [{'datum': D(0), 'zonnig': 0.4, 'bewolkt': 0.2}, {'datum': D(1), 'zonnig': 6.2, 'bewolkt': 3.1}, {'datum': D(2), 'zonnig': 0.5, 'bewolkt': 0.3}]
+def supabase(route, u, body):
+    if '/functions/v1/weer-ophalen' in u:
+        return route.fulfill(status=200, json={'ok': True, 'tijd': int(time.time() * 1000), 'stations': STATIONS, 'zonkracht': ZK, 'bron': 'KNMI'})
+    if '/auth/v1/user' in u: return route.fulfill(status=200, json=s['user'])
+s = sessie(UID)
+T_EN = "() => { window.T = (s, v) => String((window.FIBRO_EN || {})[s] || s).replace(/\\{(\\w+)\\}/g, (m, k) => v && k in v ? v[k] : m) }"
+def widget(pg):
+    pg.evaluate("() => { document.body.innerHTML = '<div id=blok style=\"width:362px;height:180px;border-radius:18px\"><div id=v style=\"width:100%;height:100%\"></div></div>' }")
+    pg.evaluate("""async () => { if (!window.T) await import('./taal.js').catch(() => {}); const m = await import('./widgets.js?v=' + Date.now()); const { supabase } = await import('./supabase.js?v=95')
+      await m.tekenLijstWidget('knmiweer', document.getElementById('v'), { supabase, uid: '""" + UID + """' }) }""")
+tekst = lambda pg: pg.evaluate("document.getElementById('v').innerText")
+UTRECHT = {'latitude': 52.09, 'longitude': 5.12}
+try:
+    with sync_playwright() as p:
+        b = browser(p)
+        ctx = context(b, geolocation=UTRECHT, permissions=['geolocation']); nep_supabase(ctx, supabase); inloggen(ctx, s)
+        pg = lege_spelpagina(ctx, 'extra'); pg.set_viewport_size({'width': 360, 'height': 760}); widget(pg)
+        pg.click('text=📍 Weer bij mij')
+        # ── A ──
+        check(wacht(pg, "!!document.querySelector('.weer-waarsch')"), 'A de waarschuwing als balk op de widget')
+        balk = pg.evaluate("(() => { const b = document.querySelector('.weer-waarsch'); return [b.innerText, b.dataset.kleur, getComputedStyle(b).backgroundColor] })()")
+        check('Code oranje' in balk[0] and 'gladheid' in balk[0] and balk[1] == 'oranje', 'A "⚠️ Code oranje: gladheid", oranje (%s)' % balk)
+        check('☔ Regen over 25 min' in tekst(pg) or '☔ Regen over 20 min' in tekst(pg), 'A "☔ Regen over 20/25 min" (%s)' % tekst(pg).replace('\n', ' | '))
+        past = pg.evaluate("(() => { const w = document.querySelector('.weer'); const r = w.getBoundingClientRect(); return [...w.querySelectorAll('.weer-voet, .weer-waarsch')].every(e => e.getBoundingClientRect().bottom <= r.bottom + 1) })()")
+        check(past, 'A de balk en de knoppen passen in de widget')
+        pg.screenshot(path='/tmp/weer-widget-waarsch.png', clip={'x': 0, 'y': 0, 'width': 370, 'height': 190})
+        pg.click('.weer-waarsch')
+        # ── B ──
+        check(wacht(pg, "!!document.querySelector('.wv-blad')"), 'A de balk opent het scherm')
+        pg.wait_for_timeout(400)
+        t = pg.inner_text('.wv-blad')
+        eerste = pg.evaluate("document.querySelector('.wv-blad > :nth-child(2)')?.className")
+        check(eerste == 'wv-waarsch' and 'Code oranje: gladheid' in t and 'Utrecht' in t, 'B de waarschuwing bovenaan (%s)' % eerste)
+        check(pg.locator('.wv-waarsch').count() == 1, 'B mogelijk gevaarlijk weer van overmorgen staat niet bovenaan')
+        check(pg.evaluate("document.querySelector('.wv-waarsch .wv-meer').hidden"), 'B uitleg eerst dicht')
+        pg.click('.wv-waarsch')
+        t = pg.inner_text('.wv-blad')
+        check('Plaatselijk ijzel' in t and 'Advies: Pas je snelheid aan · Houd afstand' in t and 'knmi.nl' in t, 'B tik: uitleg en advies')
+        check(pg.locator('.wv-staafjes i').count() >= 23, 'B een staafje per 5 minuten, vanaf nu (%d)' % pg.locator('.wv-staafjes i').count())
+        zin = pg.inner_text('.wv-regen-zin')
+        check(('Over 25 minuten begint het te regenen' in zin or 'Over 20 minuten begint het te regenen' in zin) and 'Zware regen' in zin, 'B de zin bij de radar (%s)' % zin)
+        morgen = pg.inner_text('.wv-twee .wv-dag[data-datum="%s"]' % D(1)).replace('\n', ' ')
+        check('😎 6' in morgen and 'Hoge zonkracht' in morgen, 'B morgen: zonkracht 6 en de tip (%s)' % morgen)
+        vandaag = pg.inner_text('.wv-dag[data-datum="%s"]' % D(0)).replace('\n', ' ')
+        check('Zonkracht 0 · laag' in vandaag, 'B vandaag: Zonkracht 0 · laag (%s)' % vandaag)
+        breed = pg.evaluate("(() => { const b = document.querySelector('.wv-blad'); return b.scrollWidth <= b.clientWidth && b.getBoundingClientRect().right <= innerWidth })()")
+        check(breed, 'B past op 360 px')
+        pg.click('.wv-waarsch')   # weer dicht
+        pg.screenshot(path='/tmp/weer-extra.png', full_page=False)
+        # ── C ──
+        pg.click('.wv-dag[data-datum="%s"]' % D(2))
+        check(wacht(pg, "document.querySelector('.wv-blad')?.dataset.scherm === 'dag'"), 'C de dag van overmorgen')
+        t = pg.inner_text('.wv-blad')
+        check(pg.locator('.wv-waarsch[data-kleur=geel]').count() == 1 and 'Mogelijk gevaarlijk weer' in t and 'Mogelijk sneeuw' not in t.split('Mogelijk gevaarlijk weer')[0], 'C het blok "Mogelijk gevaarlijk weer"')
+        check('Zonkracht' in t and '0,3 · laag' in t, 'C de zonkracht in de details (%s)' % t.replace('\n', ' | ')[:300])
+        pg.keyboard.press('Escape')
+        check(wacht(pg, "!document.querySelector('.wv')"), 'C Escape sluit')
+        # ── D ──
+        pg.click('text=Andere plaats'); pg.click('.weer-lijst button:has-text("Schiphol")')
+        check(wacht(pg, "document.getElementById('v').innerText.includes('Schiphol')") and pg.locator('[data-knop=dagen]').count() == 1, 'D alleen een radar: de knop 📅')
+        check('☔' not in tekst(pg) and pg.locator('.weer-waarsch').count() == 0, 'D droog en geen waarschuwing: geen regel en geen balk')
+        pg.click('[data-knop=dagen]')
+        check(wacht(pg, "!!document.querySelector('.wv-regen')") and 'Droog de komende 2 uur' in pg.inner_text('.wv-blad'), 'D het scherm: "Droog de komende 2 uur"')
+        pg.close(); ctx.close()
+        # ── E ──
+        ctx = context(b, geolocation=UTRECHT, permissions=['geolocation'], locale='en-GB'); nep_supabase(ctx, supabase); inloggen(ctx, s, 'en')
+        pg = lege_spelpagina(ctx, 'en', 'en'); pg.evaluate(T_EN); widget(pg)
+        pg.click('text=📍 Weather near me')
+        check(wacht(pg, "!!document.querySelector('.weer-waarsch')") and 'Code orange' in pg.inner_text('.weer-waarsch') and 'road ice' in pg.inner_text('.weer-waarsch'), 'E "Code orange: road ice"')
+        pg.click('[data-knop=dagen]')
+        check(wacht(pg, "!!document.querySelector('.wv-blad')"), 'E het scherm')
+        t = pg.inner_text('.wv-blad')
+        check('Rain next 2 hours' in t and ('Rain starts in 25 minutes' in t or 'Rain starts in 20 minutes' in t) and 'UV index 0 · low' in t, 'E Rain next 2 hours, Rain starts in .. minutes, UV index (%s)' % t.replace('\n', ' | ')[:300])
+        pg.close(); ctx.close()
+        b.close()
+except Exception as e:
+    check(False, 'onverwachte fout: %s' % e)
+klaar()

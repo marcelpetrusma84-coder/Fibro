@@ -3,7 +3,7 @@
 # doos ook Dr. Geo voor tips, een Geopedia en de optie om samen te spelen" (geomondoos.js v1, geomonwidget.js, geomon.js).
 #  A. vangen mislukt: de doos valt op de wilde geomon (die zit eronder), plof met een stofwolk, wiebelen, en de doos wordt
 #     weggegooid ("Te sterk! Hij gooide de doos weg."); daarna staat de geomon er weer en is de doos weg
-#  B. vangen lukt: de doos valt, klik, gaat weer op, digitaliseren, "Gevangen!"; de Geopedia weet dat je hem ving
+#  B. vangen lukt: de doos valt, klik, en blijft dicht op de geomon (geen digitaliseren meer), "Gevangen!"; de Geopedia weet dat je hem ving
 #  C. de opslag (achter je team): de kartonnen doos met het briefje "Opslag: 2 geomon"; het briefje staat op het papier van de doos
 #  D. daarna de pagina van Dr. Geo: zijn foto, het bordje DR. GEO en drie knoppen naast elkaar
 #  E. Geopedia: alle 7 soorten, gevangen in kleur, gezien in grijs, onbekend als schaduw met ???; Handige tips (10);
@@ -75,9 +75,12 @@ try:
         pg.click('.gmo [data-knop=vang]')
         check(wacht(pg, "() => document.querySelector('.gm-doos')?.dataset.stap === 'klik'", 4000), 'B: klik')
         check(pg.evaluate("() => document.querySelector('.gm-doos').dataset.uitslag") == 'gelukt', 'B: de doos weet dat het lukt')
-        check(wacht(pg, "() => document.querySelector('.gmo-veld')?.classList.contains('digi')", 3000), 'B: daarna digitaliseren')
+        check(wacht(pg, "() => document.querySelector('.gm-doos')?.dataset.dicht === '1'", 3000), 'B: de doos blijft dicht staan')
+        check(pg.evaluate("() => document.querySelector('.gmo-mon.wild').classList.contains('gm-doos-onder') && !document.querySelector('.gmo-veld').classList.contains('digi')"), 'B: de geomon zit in de doos, geen digitaliseren')
         check(wacht(pg, "() => document.querySelector('.gmo')?.dataset.uitslag === 'gevangen'", 4000), 'B: gevangen')
         check(soort in pg.evaluate(ST)['pedia']['gevangen'], 'B: de Geopedia weet dat je hem ving')
+        check(pg.evaluate("() => !!document.querySelector('.gm-doos[data-dicht=\"1\"]')"), 'B: bij "Gevangen!" staat de doos er nog')
+        pg.screenshot(path='/tmp/doos-gevangen.png')
         pg.click('.gmo [data-knop=klaar]')
         # ── C ── de opslag
         for _ in range(8):

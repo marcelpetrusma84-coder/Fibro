@@ -17,8 +17,8 @@
 // v49 (10 dec 2026, Marcel): 👥 samen lopen met een vriend (geomonsamen.js): staat 👥 aan en is een vriend die ook Geomon speelt
 // bij je (± 25 m, zonder je plek te delen), dan zien jullie dezelfde signalen (die van de baas) en vechten jullie samen: ieder
 // zijn eigen geomon (dubbelGevecht met samen; de baas rekent uit, de gast stuurt zijn keuze). Wie vangt, krijgt hem.
-// v50 (12 dec 2026, Marcel): vangen = een kartonnen doos valt op de geomon (geomondoos.js: plof, stofwolk; te sterk = hij
-// gooit de doos weg); de opslag is Marcels verhuisdoos met een briefje; na de opslag de pagina van Dr. Geo (zijn foto) met
+// v50 (12 dec 2026, Marcel): vangen = een kartonnen doos valt op de geomon (geomondoos.js: plof, stofwolk; gelukt = de doos
+// blijft dicht, geen digitaliseren meer; te sterk = hij gooit de doos weg); de opslag is Marcels verhuisdoos met een briefje; na de opslag de pagina van Dr. Geo (zijn foto) met
 // 📖 Geopedia (G.pediaVan: gevangen, gezien, onbekend), 💡 Handige tips (DR_GEO_TIPS) en 👥 Samen spelen (samen lopen, Arena).
 // v48 (10 dec 2026, Marcel): je team van 6 (geomon.js teamVan): alleen die bladeren, vechten en verzorg je. Het zevende vakje
 // 📦 is de opslag (tekenOpslagPagina, openOpslag): de rest slaapt, met ⇄ wissel je er een met je team. In een gevecht wissel
@@ -43,7 +43,7 @@
 //   - 🌿 Vrij: je laat hem eruit, dan is hij in tamagotchi-modus: voeren, borstelen en spelen.
 //   - 📡 Radar aan/uit: met de radar aan telt de app hoeveel je loopt (geomonradar.js); elke 100 meter kom je een wilde
 //     geomon tegen uit het gebied waar je bent (geomongebied.js). Vangen = 3 pogingen; een gevangen geomon wordt
-//     "gedigitaliseerd" en woont daarna in je verblijf. Radar uit = de GPS blijft helemaal uit.
+//     (12 dec 2026: met een kartonnen doos gevangen, geomondoos.js) en woont daarna in je verblijf. Radar uit = de GPS blijft helemaal uit.
 //   - ⚔️ Vechten (fase 3, geomongevecht.js): je actieve geomon vecht beurt om beurt tegen de wilde; winnen geeft
 //     ervaring en levels. Een verzwakte wilde geomon is makkelijker te vangen. Vierde meter ❤️ Leven: na een gevecht
 //     komt het langzaam terug (in het verblijf het snelst); onder 20% kan hij niet vechten.
@@ -101,7 +101,7 @@ import * as K from './geomonkist.js?v=21'
 import { maakLevensbalk, maakSchildbalk } from './levensbalk.js?v=3'
 import { BRON } from './geomongebied.js?v=3'
 import { maakWereld } from './geomonwereld.js?v=6'
-import { laatDoosVallen } from './geomondoos.js?v=1'
+import { laatDoosVallen } from './geomondoos.js?v=2'
 import { speelOvergang } from './overgang.js?v=1'
 import { maakPlaatje, vlak } from './plaatjevlakken.js?v=1'
 import { maakTeller, startRadar } from './geomonradar.js?v=1'
@@ -1049,15 +1049,11 @@ export function tekenGeomonWidget(c, { uid = '', T = globalThis.T || vul, storag
       await vangDoos(veld, mon, gelukt)
       {
         if (gelukt) {
-          veld.classList.add('digi')
-          tekst.textContent = tt('Digitaliseren...')
-          setTimeout(() => { mon.src = s.plaatje; mon.classList.remove('wild') }, 700)
-          setTimeout(() => {
-            st = G.verdien(G.vang(st, s.id, nu(), Math.random, { level: wl }), G.MUNTEN.vangen); bewaar()
-            laag.dataset.uitslag = 'gevangen'
-            tekst.textContent = tt('Gevangen! {naam} woont nu in je verblijf.', { naam }) + '\n' + tt('+{n} munten', { n: G.MUNTEN.vangen })
-            eenKnop('✔ ' + tt('Mooi!'), sluit)
-          }, 1450)
+          // 12 dec 2026 (Marcel): geen digitaliseren meer: de doos blijft dicht, hij zit erin
+          st = G.verdien(G.vang(st, s.id, nu(), Math.random, { level: wl }), G.MUNTEN.vangen); bewaar()
+          laag.dataset.uitslag = 'gevangen'; epic('win')
+          tekst.textContent = tt('Gevangen! {naam} woont nu in je verblijf.', { naam }) + '\n' + tt('+{n} munten', { n: G.MUNTEN.vangen })
+          eenKnop('✔ ' + tt('Mooi!'), sluit)
         } else if (over > 0) {
           tekst.textContent = tt('Te sterk! Hij gooide de doos weg.')
           zetVangTekst(); vechtKnop.disabled = vangKnop.disabled = laatKnop.disabled = false
@@ -1624,7 +1620,7 @@ export function tekenGeomonWidget(c, { uid = '', T = globalThis.T || vul, storag
       imgW.classList.remove('verdedigt'); zetHoudingW(null)
       getoond.wild = gv.wild.leven; getoond.mijn = gv.mijn.leven; getoond.kist = gv.kist?.leven || 0; zetBalken(); zetLading()
       if (naast && wasWild && !V.wildActief(gv)) {        // de wilde is verslagen of gevangen, maar de kist ligt er nog
-        if (gv.wildKlaar === 'gevangen') { arena.classList.add('digi'); tekst.textContent = tt('Digitaliseren...'); await w(1450); arena.classList.remove('digi'); imgW.classList.add('weg') }
+        if (gv.wildKlaar === 'gevangen') { epic('win'); await w(500) }   // de doos staat dicht op de plek van de wilde
         else { await poef(); epic('verslagen') }
         tekst.textContent = (gv.wildKlaar === 'gevangen' ? tt('Gevangen! {naam} woont nu in je verblijf.', { naam: naamW }) : tt('{naam} is verslagen! Poef!', { naam: naamW }))
           + '\n' + tt('De {naam} ligt er nog. Sla hem open!', { naam: naamK })
@@ -1690,11 +1686,7 @@ export function tekenGeomonWidget(c, { uid = '', T = globalThis.T || vul, storag
       const xp = V.ervaring({ ...gv, klaar }) + (klaar === 'verloren' ? 0 : V.kistErvaring(gv))   // + een geopende kist ernaast
       if (kist) { await kistEinde(klaar, xp); return }
       if (oefen) { oefenEinde(klaar); return }
-      if (klaar === 'gevangen' && !gv.wildKlaar) {        // (met een kist ernaast was het digitaliseren al gebeurd)
-        arena.classList.add('digi'); tekst.textContent = tt('Digitaliseren...')
-        setTimeout(() => { imgW.src = s.plaatje; imgW.classList.remove('wild') }, 700)
-        await wacht(1450)
-      }
+      // 12 dec 2026 (Marcel): geen digitaliseren meer na het vangen: de doos staat al dicht op de wilde
       const omhoog = [], evoluties = []
       for (const [id, v] of deel) {
         const op = uitgeput.has(id) || (id === ik.id && klaar === 'verloren')
@@ -2200,8 +2192,6 @@ export function tekenGeomonWidget(c, { uid = '', T = globalThis.T || vul, storag
       if (g.vang) {
         tekst.textContent = tt('Vangen...'); await vangDoos(arena, tImg[g.doel].im, g.gelukt)
         if (!g.gelukt) { tekst.textContent = tt('Te sterk! {naam} gooide de doos weg.', { naam: naamT(g.doel) }); await w(650); return }
-        arena.classList.add('digi'); tImg[g.doel].k.classList.add('digi'); tekst.textContent = tt('Digitaliseren...')
-        await w(1200); tImg[g.doel].k.classList.remove('digi'); arena.classList.remove('digi'); tImg[g.doel].im.classList.add('weg')
         tekst.textContent = tt('Gevangen! {naam} woont nu in je verblijf.', { naam: naamT(g.doel) }); epic('win'); await w(800); return
       }
       if (g.wie === 'tegen' && g.kist) {              // de kist zakt weg

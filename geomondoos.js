@@ -1,10 +1,11 @@
-// geomondoos.js (v1, 12 dec 2026, Marcel: "ik wil de 3d doos op de geomon laten vallen om ze te vangen. de doos ploft
+// geomondoos.js (v2, 12 dec 2026, Marcel: "ik wil de 3d doos op de geomon laten vallen om ze te vangen. de doos ploft
 // neer en dan zie je een stofwolk. de doos wordt weggegooid als de geomon te sterk is") - de vangdoos van Geomon.
 //
 // In gewone woorden: tik je op Vangen, dan valt er een kartonnen verhuisdoos (Marcels plaatje, assets/geomon/doos.webp)
 // van boven op de wilde geomon. Hij ploft neer (de doos plet even, het scherm trilt), er waait een stofwolk op en de
 // geomon zit eronder. De doos wiebelt een paar keer (spannend!).
-//   - Gelukt: een klik, een sterretje, en de doos gaat weer omhoog. De geomon wordt daarna gedigitaliseerd (zoals altijd).
+//   - Gelukt: een klik en een sterretje, en de doos blijft dicht op de geomon staan: hij zit erin (v2, Marcel: "digitaliseren
+//     is niet meer nodig, vangen met de doos komt daarvoor in de plaats").
 //   - Mislukt (de geomon is te sterk): de doos wiebelt wild, de geomon gooit hem weg (hij vliegt draaiend het beeld uit)
 //     en de geomon staat er weer.
 // Zonder beweging (prefers-reduced-motion) gaat alles korter en rustiger.
@@ -14,7 +15,8 @@
 //   await laatDoosVallen(veld, geomonImg, { gelukt: true, klank: naam => ..., tril: ms => ..., wacht: ms => ... })
 //   veld = het vlak waarin de geomon staat (wordt position: relative als het static is); geomonImg = het plaatje.
 //   klank krijgt 'veeg' (de doos suist), 'leg' (plof), 'schud' (wiebelen), 'pop' (gelukt) of 'nee' (weggegooid).
-//   Geeft { gelukt } terug als de doos weer weg is. Te testen zonder browser: doosStappen(gelukt) (de volgorde).
+//   Geeft { gelukt, doos } terug. Mislukt: de doos is weg. Gelukt: de doos blijft staan (data-dicht="1") tot het veld
+//   verdwijnt, of tot je doos.remove() doet. Te testen zonder browser: doosStappen(gelukt) (de volgorde).
 
 export const DOOS_PLAATJE = new URL('./assets/geomon/doos.webp?v=1', import.meta.url).href
 const CSS_ID = 'gm-doos-css'
@@ -28,8 +30,7 @@ export function doosStappen(gelukt, rustig = false) {
     ['plof', Math.round(260 * f)],
     ['wiebel', Math.round(420 * f)],
     ['wiebel', Math.round(420 * f)],
-    gelukt ? ['klik', Math.round(450 * f)] : ['worstel', Math.round(520 * f)],
-    gelukt ? ['op', Math.round(420 * f)] : ['weg', Math.round(650 * f)],
+    ...(gelukt ? [['klik', Math.round(450 * f)], ['dicht', Math.round(300 * f)]] : [['worstel', Math.round(520 * f)], ['weg', Math.round(650 * f)]]),
   ]
 }
 
@@ -44,7 +45,7 @@ function zetStijl() {
 .gm-doos[data-stap=wiebel]{animation:gm-doos-wiebel var(--duur) ease-in-out}
 .gm-doos[data-stap=klik]{animation:gm-doos-klik var(--duur) ease-out}
 .gm-doos[data-stap=worstel]{animation:gm-doos-worstel var(--duur) linear}
-.gm-doos[data-stap=op]{animation:gm-doos-op var(--duur) ease-in forwards}
+.gm-doos[data-stap=dicht]{animation:gm-doos-dicht var(--duur) ease-out forwards}
 .gm-doos[data-stap=weg]{animation:gm-doos-weg var(--duur) cubic-bezier(.3,.1,.7,1) forwards}
 @keyframes gm-doos-val{from{transform:translateY(-260%) rotate(-6deg);opacity:.2}30%{opacity:1}to{transform:translateY(0) rotate(0)}}
 @keyframes gm-doos-plof{0%{transform:scale(1.18,.78)}45%{transform:scale(.94,1.07)}75%{transform:scale(1.03,.97)}100%{transform:none}}
@@ -53,7 +54,7 @@ function zetStijl() {
 @keyframes gm-doos-worstel{0%,100%{transform:none}12%{transform:translateX(-7px) rotate(-8deg)}25%{transform:translateX(6px) rotate(7deg) translateY(-6px)}
   37%{transform:translateX(-8px) rotate(-10deg)}50%{transform:translateX(8px) rotate(9deg) translateY(-10px)}62%{transform:translateX(-6px) rotate(-7deg)}
   75%{transform:translateX(7px) rotate(8deg) translateY(-8px)}88%{transform:rotate(-4deg)}}
-@keyframes gm-doos-op{to{transform:translateY(-240%) rotate(4deg);opacity:0}}
+@keyframes gm-doos-dicht{0%{transform:none}50%{transform:translateY(-4px)}100%{transform:none}}
 @keyframes gm-doos-weg{0%{transform:none;opacity:1}100%{transform:translate(170%,-190%) rotate(560deg) scale(.6);opacity:0}}
 .gm-stof{position:absolute;z-index:7;pointer-events:none}
 .gm-stof i{position:absolute;left:50%;bottom:0;width:var(--g);height:var(--g);margin-left:calc(var(--g) / -2);border-radius:50%;
@@ -104,14 +105,13 @@ export async function laatDoosVallen(veld, doel, { gelukt = false, klank = () =>
         await stap(naam, ms); continue
       }
       if (naam === 'worstel') { klank('schud'); tril([20, 30, 20]); await stap(naam, ms); continue }
-      if (naam === 'op') { doel.classList.remove('gm-doos-onder'); await stap(naam, ms); continue }
+      if (naam === 'dicht') { doos.dataset.dicht = '1'; await stap(naam, ms); continue }
       if (naam === 'weg') { klank('nee'); klank('veeg'); doel.classList.remove('gm-doos-onder'); await stap(naam, ms); continue }
     }
   } finally {
-    doel.classList.remove('gm-doos-onder')
-    doos.remove()
+    if (!(gelukt && doos.dataset.dicht === '1')) { doel.classList.remove('gm-doos-onder'); doos.remove() }   // gelukt: de doos blijft dicht staan
   }
-  return { gelukt }
+  return { gelukt, doos }
 }
 
 // de stofwolk: wolkjes die vanaf de onderkant van de doos naar opzij en omhoog waaien

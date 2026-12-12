@@ -237,6 +237,12 @@ export function leesStand(tekst, nu = Date.now()) {
   st.radar = d.radar === true
   if (d.samen === true) st.samen = true          // 10 dec 2026: samen lopen met vrienden (staat uit, tenzij je het aanzet)
   if (Array.isArray(d.team)) st.team = teamVan({ ...st, team: d.team.filter(x => typeof x === 'string') })   // 10 dec 2026
+  // 12 dec 2026: de Geopedia (welke soorten je zag en ving)
+  if (d.pedia && typeof d.pedia === 'object') {
+    const lees = l => [...new Set((Array.isArray(l) ? l : []).filter(id => typeof id === 'string' && soort(id)))]
+    const pedia = { gezien: lees(d.pedia.gezien), gevangen: lees(d.pedia.gevangen) }
+    if (pedia.gezien.length || pedia.gevangen.length) st.pedia = pedia
+  }
   if (Array.isArray(d.ruilen)) st.ruilen = d.ruilen.filter(x => typeof x === 'string' && x.length < 40).slice(-30)
   if (typeof d.munten === 'number' && Number.isFinite(d.munten)) st.munten = Math.max(0, Math.min(MAX_MUNTEN, Math.floor(d.munten)))
   if (d.teller && typeof d.teller === 'object') for (const k of TELLERS) st.teller[k] = Math.max(0, Math.min(MAX_TELLER, Math.floor(getal(d.teller[k], 0))))
@@ -371,8 +377,26 @@ export function vang(st, soortId, nu = Date.now(), rnd = Math.random, { level = 
   const g = { ...nieuweGeomon(vormOpLevel(soortId, lv), nu, soortId + '-' + nu.toString(36) + Math.floor(rnd() * 1296).toString(36)),
     level: lv, leven: perk(leven) }
   if (st.geomon.length >= 200) return st
-  const b = zagOverlijden(bijwerken(st, nu))
+  const b = zag(zagOverlijden(bijwerken(st, nu)), g.soort, true)
   return { ...b, geomon: [...b.geomon, g], actief: b.actief || g.id }
+}
+
+// ---- De Geopedia (12 dec 2026, Marcel: "Dr. Geo met een Geopedia") ----
+// Welke soorten heb je gezien (een wilde tegengekomen) en welke heb je (ooit) gehad? Wat je nu hebt of had (ook een
+// overleden geomon) telt altijd als gevangen, zodat ook wie al speelde voor de Geopedia er een volle lijst heeft.
+//   zag(st, soortId, gevangen = false) -> nieuwe stand      pediaVan(st) -> { gezien: Set, gevangen: Set }
+export function zag(st, soortId, gevangen = false) {
+  if (!soort(soortId)) return st
+  const p = st.pedia || { gezien: [], gevangen: [] }
+  const metG = p.gezien.includes(soortId) ? p.gezien : [...p.gezien, soortId]
+  const metV = !gevangen || p.gevangen.includes(soortId) ? p.gevangen : [...p.gevangen, soortId]
+  if (metG === p.gezien && metV === p.gevangen && st.pedia) return st
+  return { ...st, pedia: { gezien: metG, gevangen: metV } }
+}
+export function pediaVan(st) {
+  const gevangen = new Set([...(st.pedia?.gevangen || []), ...st.geomon.map(g => g.soort), ...(st.overleden || []).map(o => o.soort)].filter(id => soort(id)))
+  const gezien = new Set([...(st.pedia?.gezien || []).filter(id => soort(id)), ...gevangen])
+  return { gezien, gevangen }
 }
 
 // Ervaring erbij; geeft { g, omhoog } (hoeveel levels erbij). Op het hoogste level blijft de ervaring staan.

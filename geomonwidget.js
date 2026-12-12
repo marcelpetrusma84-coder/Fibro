@@ -17,6 +17,9 @@
 // v49 (10 dec 2026, Marcel): 👥 samen lopen met een vriend (geomonsamen.js): staat 👥 aan en is een vriend die ook Geomon speelt
 // bij je (± 25 m, zonder je plek te delen), dan zien jullie dezelfde signalen (die van de baas) en vechten jullie samen: ieder
 // zijn eigen geomon (dubbelGevecht met samen; de baas rekent uit, de gast stuurt zijn keuze). Wie vangt, krijgt hem.
+// v50 (12 dec 2026, Marcel): vangen = een kartonnen doos valt op de geomon (geomondoos.js: plof, stofwolk; te sterk = hij
+// gooit de doos weg); de opslag is Marcels verhuisdoos met een briefje; na de opslag de pagina van Dr. Geo (zijn foto) met
+// 📖 Geopedia (G.pediaVan: gevangen, gezien, onbekend), 💡 Handige tips (DR_GEO_TIPS) en 👥 Samen spelen (samen lopen, Arena).
 // v48 (10 dec 2026, Marcel): je team van 6 (geomon.js teamVan): alleen die bladeren, vechten en verzorg je. Het zevende vakje
 // 📦 is de opslag (tekenOpslagPagina, openOpslag): de rest slaapt, met ⇄ wissel je er een met je team. In een gevecht wissel
 // je ook door over je geomon te vegen (veegInGevecht; kost je beurt, ook bij 2 tegen 2).
@@ -98,6 +101,7 @@ import * as K from './geomonkist.js?v=20'
 import { maakLevensbalk, maakSchildbalk } from './levensbalk.js?v=3'
 import { BRON } from './geomongebied.js?v=3'
 import { maakWereld } from './geomonwereld.js?v=6'
+import { laatDoosVallen } from './geomondoos.js?v=1'
 import { speelOvergang } from './overgang.js?v=1'
 import { maakPlaatje, vlak } from './plaatjevlakken.js?v=1'
 import { maakTeller, startRadar } from './geomonradar.js?v=1'
@@ -112,6 +116,22 @@ const STEM_WOORD = { blij: 'Blij', honger: 'Honger', vies: 'Vies', verdrietig: '
 const STEM_ICOON = { blij: '\u{1F60A}', honger: '\u{1F37D}️', vies: '\u{1FAE7}', verdrietig: '\u{1F4A7}', gewoon: '' }
 const ACTIE_ICOON = { voeren: '\u{1F34E}', borstelen: '\u{1FAA5}', spelen: '⚽' }
 const GEBIED_ICOON = { water: '\u{1F30A}', stad: '\u{1F3D9}\uFE0F', bos: '\u{1F333}', platteland: '\u{1F33E}', onbekend: '\u{1F9ED}' }
+// 12 dec 2026 (Marcel): de opslag als kartonnen doos en Dr. Geo (zijn plaatjes)
+const OPSLAG_DOOS = new URL('./assets/geomon/opslag-doos.webp?v=1', import.meta.url).href
+const DR_GEO = new URL('./assets/geomon/dr-geo.webp?v=1', import.meta.url).href
+// Handige tips van Dr. Geo (alleen over wat er echt in het spel zit)
+export const DR_GEO_TIPS = [
+  ['\u{1F4E1}', 'Zet je radar aan en loop naar een pootafdruk: pas als je erbij staat, kom je de wilde geomon tegen.'],
+  ['\u{1F4E6}', 'Vangen gaat met een doos. Hoe zwakker de wilde geomon, hoe groter de kans dat hij de doos niet wegduwt. Vecht dus eerst een beetje.'],
+  ['\u{1F6E1}\uFE0F', 'Verdedig een paar keer: dan laad je op en wordt je volgende aanval sterker.'],
+  ['\u{1F33E}', 'Let op de types: veld wint van bos, bos van psyche, psyche van water en water van veld. Een aanval van zijn eigen type doet niets.'],
+  ['\u{1F34E}', 'Houd je geomon gevoed, blij en schoon. Eten koop je bij de automaat van een supermarkt, verzorging bij de drogist.'],
+  ['\u{1F33F}', 'Geneeskrachtige kruiden vind je in het bos, in een park en op het platteland. Ze geven je geomon weer leven.'],
+  ['\u{1F9F0}', 'Een kist open je met slaan, gooien, schudden en trekken. Is de balk bijna leeg, maak hem dan open: te hard en hij is kapot.'],
+  ['\u{1F4E6}', 'Je hebt een team van 6. De rest slaapt in de opslag: daar hoef je niet voor te zorgen.'],
+  ['\u{1F465}', 'Loop je met een vriend die ook Geomon speelt? Zet Samen lopen aan: dan vechten jullie samen.'],
+  ['\u{1F6A6}', 'Kijk op van je telefoon in het verkeer. Automaten staan nooit op de weg of op een gevaarlijke plek.'],
+]
 const GEBIED_TEKST = { water: 'Bij het water', stad: 'In de stad', bos: 'In het bos of park', platteland: 'Op het platteland', onbekend: 'Ergens onderweg' }
 const ZWEEF = { voeren: '\u{1F34E}', borstelen: '✨', spelen: '\u{1F49C}', aai: '\u{1F49C}' }
 
@@ -438,13 +458,52 @@ function zetStijl() {
 .gmw-samenknop.aan{opacity:1;background:#8b3fd1;box-shadow:0 0 0 2px #fde68a}
 .gmw-samenbij{position:absolute;left:50%;top:8px;translate:-50% 0;z-index:3;padding:3px 10px;border-radius:12px;background:#16a34ae6;color:#fff;font-size:11px;font-weight:800;white-space:nowrap}
 /* 10 dec 2026: het zevende vakje, de opslag */
-.gmw-opslagknop{position:relative;z-index:1;flex:1;align-self:stretch;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:4px;
-  border:0;background:none;color:#fde68a;font:inherit;cursor:pointer;padding:8px 8px 26px}
-.gmw-opslagicoon{font-size:34px;line-height:1}
-.gmw-opslagrij{display:flex;gap:2px}
-.gmw-opslagrij img{width:30px;height:30px;object-fit:contain;filter:saturate(.6) brightness(.85)}
-.gmw-opslagtekst{font-weight:900;font-size:13px}
-.gmw-opslagklein{font-size:11px;opacity:.8}
+.gmw-opslagknop{position:relative;z-index:1;flex:1;align-self:stretch;display:flex;align-items:center;justify-content:center;
+  border:0;background:none;color:#1f2a44;font:inherit;cursor:pointer;padding:6px 6px 28px;container-type:size;min-height:0}
+/* 12 dec 2026 (Marcel): de opslag als kartonnen verhuisdoos met een briefje (de tekst staat er live op, NL en EN) */
+.gmw-veld.gmw-opslag{background:radial-gradient(ellipse at 50% 60%,#3a2a4f,#1a0a2e)}
+.gmw-doosvak{position:relative;width:min(100cqw,calc(100cqh * 1.316));aspect-ratio:779/592;container-type:inline-size;filter:drop-shadow(0 6px 12px #0009);transition:transform .15s}
+.gmw-opslagknop:active .gmw-doosvak{transform:scale(.97) rotate(-1deg)}
+.gmw-doosplaatje{position:absolute;inset:0;width:100%;height:100%;display:block;border-radius:6px}
+.gmw-briefje{position:absolute;left:35.5%;width:29.5%;top:47%;height:19.5%;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:.6cqw;text-align:center;line-height:1.05}
+.gmw-opslagtekst{font-weight:900;font-size:4.1cqw;text-transform:uppercase;letter-spacing:.02em;color:#1f2a44}
+.gmw-opslagklein{font-size:2.3cqw;font-weight:600;text-transform:uppercase;color:#334155;line-height:1.2}
+/* 12 dec 2026 (Marcel): Dr. Geo, na de opslag */
+.gmw-veld.gmw-drgeo{background:#1d2b1a;overflow:hidden;container-type:inline-size}
+.gmw-drgeo-foto{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;object-position:46% 25%;z-index:0}
+.gmw-drgeo-bord{position:absolute;z-index:2;top:8px;left:50%;transform:translateX(-50%);padding:5px 20px;border-radius:0 0 14px 14px;
+  background:linear-gradient(#f6ecd4,#e8d9b5);border:2px solid #b08a4a;border-top:0;color:#5a3412;font-weight:900;letter-spacing:.06em;font-size:15px;box-shadow:0 3px 10px #0006}
+.gmw-drgeo-knoppen{position:absolute;z-index:2;left:6px;right:6px;bottom:32px;display:grid;grid-template-columns:repeat(3,1fr);gap:6px}
+.gmw-drgeo-knop{display:flex;align-items:center;gap:6px;min-height:46px;padding:6px 7px;border-radius:12px;border:2px solid #c9a35a;cursor:pointer;
+  background:linear-gradient(#2f8f9a,#1f6b75);color:#fff;font:inherit;text-align:left;box-shadow:0 3px 8px #0007,inset 0 1px 0 #ffffff40}
+.gmw-drgeo-knop.oranje{background:linear-gradient(#ea8a3a,#c8621f)}
+.gmw-drgeo-knop:active{transform:translateY(1px)}
+.gmw-drgeo-icoon{font-size:22px;line-height:1;flex-shrink:0}
+.gmw-drgeo-woord{display:flex;flex-direction:column;min-width:0}
+.gmw-drgeo-woord b{font-size:12.5px;font-weight:900;line-height:1.1;text-transform:uppercase}
+.gmw-drgeo-woord small{font-size:10.5px;opacity:.9;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+@container (max-width:340px){.gmw-drgeo-woord small{display:none}.gmw-drgeo-icoon{font-size:19px}.gmw-drgeo-woord b{font-size:11px}}
+.gmo-drgeo-kop{display:flex;align-items:center;gap:10px;margin-bottom:6px}
+.gmo-drgeo-kop img{width:54px;height:54px;border-radius:50%;object-fit:cover;object-position:46% 18%;border:2px solid #c9a35a;flex-shrink:0;transform:scale(1);background:#1d2b1a}
+.gmo-drgeo-kop .gmo-titel{margin:0;text-align:left}
+.gmo-pedia-tel{font-size:13px;font-weight:700;opacity:.85;margin-bottom:8px}
+.gmo-pedia-lijst{display:grid;grid-template-columns:repeat(auto-fill,minmax(132px,1fr));gap:8px;max-height:56vh;overflow:auto;padding:2px}
+.gmo-pedia-kaart{position:relative;display:flex;flex-direction:column;align-items:center;gap:3px;padding:10px 8px 8px;border-radius:14px;background:#ffffff14;border:1px solid #ffffff22;text-align:center}
+.gmo-pedia-kaart img{width:74px;height:74px;object-fit:contain}
+.gmo-pedia-kaart[data-stand=onbekend] img{filter:brightness(0) opacity(.45)}
+.gmo-pedia-kaart[data-stand=gezien] img{filter:grayscale(1) brightness(.75)}
+.gmo-pedia-kaart b{font-size:14px}.gmo-pedia-kaart small{font-size:11.5px;opacity:.85;white-space:pre-line;line-height:1.35}
+.gmo-pedia-nr{position:absolute;top:6px;left:8px;font-size:10.5px;opacity:.6;font-weight:700}
+.gmo-pedia-badge{font-size:11px;font-weight:800;color:#fde68a}
+.gmo-pedia-kaart[data-stand=gevangen]{border-color:#fde68a66;background:linear-gradient(#ffffff1c,#ffffff0c)}
+.gmo-tips-intro{margin:0 0 8px;font-size:14px;line-height:1.4}
+.gmo-tips-lijst{margin:0;padding:0;list-style:none;display:flex;flex-direction:column;gap:6px;max-height:54vh;overflow:auto}
+.gmo-tips-lijst li{display:flex;gap:10px;align-items:flex-start;background:#ffffff12;border-radius:12px;padding:8px 10px;font-size:13.5px;line-height:1.35}
+.gmo-tips-lijst li span:first-child{font-size:20px;line-height:1.1;flex-shrink:0}
+.gmo-samen-keuze{display:flex;gap:12px;align-items:center;width:100%;text-align:left;margin:6px 0;padding:12px;border-radius:14px;border:2px solid #ffffff2a;background:#ffffff12;color:#fff;font:inherit;cursor:pointer}
+.gmo-samen-keuze span:last-child{display:flex;flex-direction:column;gap:3px}.gmo-samen-keuze b{font-size:15px}.gmo-samen-keuze small{font-size:12.5px;opacity:.85;line-height:1.35}
+.gmo-samen-keuze.aan{border-color:#fde68a;background:#8b3fd133}
+.gmo-samen-icoon{font-size:28px}
 .gmw-opslaglijst{max-height:52vh;overflow:auto;margin:10px 0}
 /* de ontmoeting: de wilde geomon staat op de grond van het plaatje */
 .gmo-veld.gmv-veld:not(.gmg-arena){padding-bottom:7%;box-sizing:border-box}
@@ -901,6 +960,8 @@ export function tekenGeomonWidget(c, { uid = '', T = globalThis.T || vul, storag
   }
   const bewaarScore = (niveau, gewonnen) => { scoreDienst().then(d => { try { d?.bewaar({ score: gewonnen ? 1 : 0, gewonnen, niveau }) } catch (e) {} }) }
   const anim = (e, k) => { e.classList.remove(k); void e.offsetWidth; e.classList.add(k) }
+  // 12 dec 2026 (Marcel): vangen = een kartonnen doos valt op de geomon (geomondoos.js); te sterk = de doos wordt weggegooid
+  const vangDoos = (veld, img, gelukt) => laatDoosVallen(veld, img, { gelukt, klank, tril: trilNu })
 
   // ---- muziek en overgang (2 dec 2026) ----
   let muziekMod = null
@@ -929,6 +990,7 @@ export function tekenGeomonWidget(c, { uid = '', T = globalThis.T || vul, storag
       const k1 = G.kiesOntmoeting(waar, Math.random, { spiritueel }); s2 = G.soort(G.vormOpLevel(k1.id, wl2)) || k1
     }
     trilNu([90, 50, 90])
+    st = G.zag(G.zag(st, s.id), s2?.id); bewaar()          // 12 dec 2026: de Geopedia weet nu dat je hem zag
     dierGeluid(s.id, { wild: true }); if (s2) setTimeout(() => dierGeluid(s2.id, { wild: true }), 700)   // 10 dec 2026: het wilde geluid
     const naam = soortNaam(s)
     const laag = el('div', 'gmo'); laag.dataset.geluidAfspelen = '1'; laag.dataset.soort = s.id; laag.dataset.level = wl
@@ -979,13 +1041,14 @@ export function tekenGeomonWidget(c, { uid = '', T = globalThis.T || vul, storag
       }
       overgang(() => gevecht({ s, wl, waar, kaartEl, laag, sluit, naast }), true)
     }
-    vangKnop.onclick = () => {
+    vangKnop.onclick = async () => {
       vechtKnop.disabled = vangKnop.disabled = laatKnop.disabled = true
-      anim(mon, 'schud')
       tekst.textContent = tt('Vangen...')
-      setTimeout(() => {
-        over--
-        if (G.lukt()) {
+      over--
+      const gelukt = G.lukt()
+      await vangDoos(veld, mon, gelukt)
+      {
+        if (gelukt) {
           veld.classList.add('digi')
           tekst.textContent = tt('Digitaliseren...')
           setTimeout(() => { mon.src = s.plaatje; mon.classList.remove('wild') }, 700)
@@ -996,7 +1059,7 @@ export function tekenGeomonWidget(c, { uid = '', T = globalThis.T || vul, storag
             eenKnop('✔ ' + tt('Mooi!'), sluit)
           }, 1450)
         } else if (over > 0) {
-          tekst.textContent = tt('Bijna! Hij glipte weg.')
+          tekst.textContent = tt('Te sterk! Hij gooide de doos weg.')
           zetVangTekst(); vechtKnop.disabled = vangKnop.disabled = laatKnop.disabled = false
         } else {
           mon.classList.add('weg')
@@ -1004,7 +1067,7 @@ export function tekenGeomonWidget(c, { uid = '', T = globalThis.T || vul, storag
           tekst.textContent = tt('{naam} is weggelopen.', { naam })
           eenKnop(tt('Sluiten'), sluit)
         }
-      }, 550)
+      }
     }
     knoppen.append(vechtKnop, vangKnop, laatKnop)
     kaartEl.append(titel, plek, veld, tekst, knoppen, bron)
@@ -1519,8 +1582,8 @@ export function tekenGeomonWidget(c, { uid = '', T = globalThis.T || vul, storag
           continue
         }
         if (g.vang) {
-          tekst.textContent = tt('Vangen...'); anim(imgW, 'schud'); klank('tik'); await w(650)
-          if (!g.gelukt) { tekst.textContent = tt('Ontsnapt!'); klank('nee'); await w(650) }
+          tekst.textContent = tt('Vangen...'); await vangDoos(arena, imgW, g.gelukt)
+          if (!g.gelukt) { tekst.textContent = tt('Te sterk! {naam} gooide de doos weg.', { naam: naamW }); await w(650) }
           continue
         }
         tekst.textContent = g.opgeladen
@@ -2135,8 +2198,8 @@ export function tekenGeomonWidget(c, { uid = '', T = globalThis.T || vul, storag
         zetBalken(); await w(600); return
       }
       if (g.vang) {
-        tekst.textContent = tt('Vangen...'); anim(tImg[g.doel].im, 'schud'); klank('tik'); await w(650)
-        if (!g.gelukt) { tekst.textContent = tt('Ontsnapt!'); klank('nee'); await w(650); return }
+        tekst.textContent = tt('Vangen...'); await vangDoos(arena, tImg[g.doel].im, g.gelukt)
+        if (!g.gelukt) { tekst.textContent = tt('Te sterk! {naam} gooide de doos weg.', { naam: naamT(g.doel) }); await w(650); return }
         arena.classList.add('digi'); tImg[g.doel].k.classList.add('digi'); tekst.textContent = tt('Digitaliseren...')
         await w(1200); tImg[g.doel].k.classList.remove('digi'); arena.classList.remove('digi'); tImg[g.doel].im.classList.add('weg')
         tekst.textContent = tt('Gevangen! {naam} woont nu in je verblijf.', { naam: naamT(g.doel) }); epic('win'); await w(800); return
@@ -2622,7 +2685,8 @@ export function tekenGeomonWidget(c, { uid = '', T = globalThis.T || vul, storag
   // ---- Bladeren door je team van 6, en het zevende vakje: de opslag (10 dec 2026, Marcel) ----
   // ◀ ▶ of vegen: door je team (hoogstens 6). Heb je er meer, dan is er een zevende vakje 📦: tik erop en je ziet de rest
   // van je geomon als een lijst. Die slapen: ze hoeven niet verzorgd te worden. Met ⇄ wissel je er een met je team.
-  let opslagPagina = false
+  // 12 dec 2026 (Marcel): na de opslag nog een pagina: Dr. Geo (tips, Geopedia, samen spelen). extra = null | 'opslag' | 'drgeo'
+  let extra = null
   // Vegen in een gevecht (10 dec 2026): veeg over jouw geomon (de onderste helft van het veld) naar links of rechts
   const veegInGevecht = (veld, op) => {
     veld.setAttribute('data-geen-swipe', ''); veld.classList.add('veegbaar')
@@ -2637,18 +2701,20 @@ export function tekenGeomonWidget(c, { uid = '', T = globalThis.T || vul, storag
     })
     veld.addEventListener('pointercancel', () => { x0 = null })
   }
+  // de pagina's op een rij: je team, dan de opslag (als er geomon slapen), dan Dr. Geo
+  const paginas = () => [...G.teamVan(st), ...(G.opslagVan(st).length ? ['opslag'] : []), 'drgeo']
   function bladeren(veld, plek) {
-    const team = G.teamVan(st), metOpslag = G.opslagVan(st).length > 0
-    const n = team.length + (metOpslag ? 1 : 0)
+    const team = G.teamVan(st), lijst = paginas()
+    const n = lijst.length
     if (n < 2) return
     const naar = d => {
       const j = (plek + d + n) % n
-      if (j === team.length) opslagPagina = true
-      else { opslagPagina = false; st = G.kiesActief(st, team[j], nu()); bewaar() }
+      if (j >= team.length) extra = lijst[j]
+      else { extra = null; st = G.kiesActief(st, team[j], nu()); bewaar() }
       veegKant = d; teken()
     }
     const pijlen = document.createElement('div'); pijlen.className = 'gmw-pijlen'
-    const tel = document.createElement('span'); tel.textContent = plek >= team.length ? '\u{1F4E6}' : (plek + 1) + '/' + team.length
+    const tel = document.createElement('span'); tel.textContent = plek >= team.length ? (lijst[plek] === 'drgeo' ? '\u{1F9D1}\u200D\u{1F52C}' : '\u{1F4E6}') : (plek + 1) + '/' + team.length
     const terug = knop('', '◀', () => naar(-1)); terug.dataset.pijl = 'terug'
     const verder = knop('', '▶', () => naar(1)); verder.dataset.pijl = 'verder'
     pijlen.append(terug, tel, verder)
@@ -2673,13 +2739,16 @@ export function tekenGeomonWidget(c, { uid = '', T = globalThis.T || vul, storag
     const rest = G.opslagVan(st)
     doos.dataset.modus = 'opslag'
     const veld = document.createElement('div'); veld.className = 'gmw-veld hok gmw-opslag'
+    // 12 dec 2026 (Marcel): de opslag is een kartonnen verhuisdoos (zijn plaatje), met een briefje erop
     const b = knop('gmw-opslagknop', '', () => openOpslag()); b.dataset.knop = 'opslag'
-    const ic = el('div', 'gmw-opslagicoon'); ic.textContent = '\u{1F4E6}'
-    const plaatjes = el('div', 'gmw-opslagrij')
-    for (const g of rest.slice(0, 4)) { const im = el('img'); im.src = G.soort(g.soort).plaatje; im.alt = ''; im.draggable = false; plaatjes.append(im) }
+    const vak = el('div', 'gmw-doosvak')
+    const pl = el('img', 'gmw-doosplaatje'); pl.src = OPSLAG_DOOS; pl.alt = ''; pl.draggable = false
+    const briefje = el('div', 'gmw-briefje')
     const t = el('div', 'gmw-opslagtekst'); t.textContent = tt('Opslag: {n} geomon', { n: rest.length })
     const t2 = el('div', 'gmw-opslagklein'); t2.textContent = tt('Ze slapen. Tik om ze te bekijken.')
-    b.append(ic, plaatjes, t, t2)
+    briefje.append(t, t2)
+    vak.append(pl, briefje)
+    b.append(vak)
     veld.append(b)
     if (veegKant) { b.classList.add(veegKant > 0 ? 'van-rechts' : 'van-links'); veegKant = 0 }
     bladeren(veld, G.teamVan(st).length)
@@ -2813,12 +2882,122 @@ export function tekenGeomonWidget(c, { uid = '', T = globalThis.T || vul, storag
     return m
   }
 
+  // ---- Dr. Geo (12 dec 2026, Marcel): na de opslag. Tips, de Geopedia en samen spelen ----
+  function tekenDrGeoPagina() {
+    doos.dataset.modus = 'drgeo'
+    const veld = el('div', 'gmw-veld gmw-drgeo')
+    const foto = el('img', 'gmw-drgeo-foto'); foto.src = DR_GEO; foto.alt = 'Dr. Geo'; foto.draggable = false
+    const bord = el('div', 'gmw-drgeo-bord'); bord.textContent = 'DR. GEO'
+    const rij = el('div', 'gmw-drgeo-knoppen')
+    const grote = (data, icoon, titel, onder, op, kleur = '') => {
+      const b = knop('gmw-drgeo-knop' + kleur, '', op); b.dataset.knop = data
+      const i = el('span', 'gmw-drgeo-icoon'); i.textContent = icoon
+      const w = el('span', 'gmw-drgeo-woord'), t = el('b'), o = el('small')
+      t.textContent = titel; o.textContent = onder; w.append(t, o); b.append(i, w)
+      return b
+    }
+    rij.append(
+      grote('geopedia', '\u{1F4D6}', tt('Geopedia'), tt('Alle geomon'), () => openGeopedia()),
+      grote('tips', '\u{1F4A1}', tt('Handige tips'), tt('Van Dr. Geo'), () => openTips()),
+      grote('samen', '\u{1F465}', tt('Samen spelen'), tt('Met vrienden'), () => openSamenSpelen(), ' oranje'))
+    veld.append(foto, bord, rij)
+    if (veegKant) { veld.classList.add(veegKant > 0 ? 'van-rechts' : 'van-links'); veegKant = 0 }
+    bladeren(veld, paginas().indexOf('drgeo'))
+    const onder = el('div', 'gmw-onder')
+    onder.append(knop('gmw-munt', '\u{1FA99} ' + (st.munten || 0), () => openTas(false)), maakRadarKnop())
+    doos.replaceChildren(veld, onder)
+    werkInfoBij(); zorgRadar()
+  }
+  // een venster van Dr. Geo: kop met zijn gezicht, inhoud, en Sluiten
+  function drGeoVenster(scherm, titel, inhoud) {
+    if (open && open.isConnected) return null
+    const laag = el('div', 'gmo gmo-drgeo'); laag.dataset.scherm = scherm
+    const kaartEl = el('div', 'gmo-kaart')
+    const sluit = () => { laag.remove(); open = null }
+    const kop = el('div', 'gmo-drgeo-kop')
+    const gezicht = el('img'); gezicht.src = DR_GEO; gezicht.alt = ''; gezicht.draggable = false
+    const t = el('div', 'gmo-titel'); t.textContent = titel
+    kop.append(gezicht, t)
+    const k = knopEl('gmo-knop', tt('Sluiten'), 'sluit'); k.onclick = sluit
+    const knoppen = el('div', 'gmo-knoppen een'); knoppen.append(k)
+    kaartEl.append(kop, inhoud, knoppen)
+    laag.append(kaartEl); laag.onclick = e => { if (e.target === laag) sluit() }
+    document.body.append(laag); open = laag
+    return { laag, sluit }
+  }
+  function openGeopedia() {
+    const { gezien, gevangen } = G.pediaVan(st)
+    const inhoud = el('div', 'gmo-pedia')
+    const tel = el('div', 'gmo-pedia-tel'); tel.textContent = tt('{g} van de {n} soorten gevangen · {z} gezien', { g: gevangen.size, n: G.SOORTEN.length, z: gezien.size })
+    const lijst = el('div', 'gmo-pedia-lijst')
+    G.SOORTEN.forEach((so, i) => {
+      const kaart = el('div', 'gmo-pedia-kaart'); kaart.dataset.soort = so.id
+      const stand = gevangen.has(so.id) ? 'gevangen' : gezien.has(so.id) ? 'gezien' : 'onbekend'
+      kaart.dataset.stand = stand
+      const nr = el('span', 'gmo-pedia-nr'); nr.textContent = '#' + String(i + 1).padStart(3, '0')
+      const pl = el('img'); pl.src = so.plaatje; pl.alt = ''; pl.draggable = false
+      const naam = el('b'); naam.textContent = stand === 'onbekend' ? '???' : soortNaam(so)
+      const info = el('small')
+      const type = V.TYPES[V.TYPE_VAN[so.id]]
+      if (stand === 'onbekend') info.textContent = tt('Nog niet gezien')
+      else {
+        const regels = []
+        if (type) regels.push(type.icoon + ' ' + typeNaam(type))
+        regels.push((GEBIED_ICOON[so.gebied] || '\u{1F30D}') + ' ' + tt(so.gebied === 'overal' ? 'Overal (zeldzaam)' : GEBIED_TEKST[so.gebied] || GEBIED_TEKST.onbekend))
+        const e = so.evolueert && G.soort(so.evolueert.naar)
+        if (e && stand === 'gevangen') regels.push('\u2728 ' + tt('Wordt {naam} op level {n}', { naam: gevangen.has(e.id) || gezien.has(e.id) ? soortNaam(e) : '???', n: so.evolueert.level }))
+        if (so.van) regels.push('\u{1F501} ' + tt('Uit {naam}', { naam: soortNaam(G.soort(so.van)) }))
+        info.textContent = regels.join('\n')
+      }
+      const badge = el('span', 'gmo-pedia-badge'); badge.textContent = stand === 'gevangen' ? '\u{1F4E6} ' + tt('Gevangen') : stand === 'gezien' ? '\u{1F440} ' + tt('Gezien') : ''
+      kaart.append(nr, pl, naam, info, badge)
+      lijst.append(kaart)
+    })
+    inhoud.append(tel, lijst)
+    drGeoVenster('geopedia', '\u{1F4D6} ' + tt('Geopedia'), inhoud)
+  }
+  function openTips() {
+    const inhoud = el('div', 'gmo-tips')
+    const intro = el('p', 'gmo-tips-intro'); intro.textContent = tt('Hallo, ik ben Dr. Geo! Ik onderzoek geomon al mijn hele leven. Dit zijn mijn beste tips:')
+    const lijst = el('ol', 'gmo-tips-lijst')
+    for (const [icoon, tekst] of DR_GEO_TIPS) { const li = el('li'); const i = el('span'); i.textContent = icoon; const t = el('span'); t.textContent = tt(tekst); li.append(i, t); lijst.append(li) }
+    inhoud.append(intro, lijst)
+    drGeoVenster('tips', '\u{1F4A1} ' + tt('Handige tips'), inhoud)
+  }
+  function openSamenSpelen() {
+    const inhoud = el('div', 'gmo-samen')
+    const intro = el('p', 'gmo-tips-intro'); intro.textContent = tt('Samen is het leuker! Kies hoe je met je vrienden speelt:')
+    const keuze = (data, icoon, titel, uitleg, op) => {
+      const b = el('button', 'gmo-samen-keuze'); b.type = 'button'; b.dataset.knop = data
+      const i = el('span', 'gmo-samen-icoon'); i.textContent = icoon
+      const w = el('span'), t = el('b'), u = el('small'); t.textContent = titel; u.textContent = uitleg; w.append(t, u)
+      b.append(i, w); b.onclick = op; return b
+    }
+    let v = null
+    const lopen = keuze('samen-lopen', '\u{1F465}', '', '', () => {
+      st = G.zetSamen(st, !st.samen); bewaar(); zorgSamen(); zetLopen()
+    })
+    const zetLopen = () => {
+      lopen.querySelector('b').textContent = tt('Samen lopen') + ': ' + (st.samen ? tt('aan') : tt('uit'))
+      lopen.querySelector('small').textContent = tt('Is een vriend die ook Geomon speelt bij je (± 25 m), dan zien jullie dezelfde signalen en vechten jullie samen. Je plek zelf ziet niemand.')
+      lopen.classList.toggle('aan', Boolean(st.samen)); lopen.setAttribute('aria-pressed', String(Boolean(st.samen)))
+    }
+    zetLopen()
+    const arenaB = keuze('arena', '\u2694\uFE0F', tt('Geomon Arena'), tt('Laat je geomon vechten tegen die van een vriend, of ruil geomon met elkaar.'), () => {
+      v?.sluit()
+      import('./titelscherm.js?v=98').then(m => m.openSpelMetTitel('geomonarena', 'spel.html?spel=geomonarena')).catch(() => { location.href = 'spel.html?spel=geomonarena' })
+    })
+    inhoud.append(intro, lopen, arenaB)
+    v = drGeoVenster('samen', '\u{1F465} ' + tt('Samen spelen'), inhoud)
+  }
+
   function teken(net = false) {
     laadGeluidAlvast()
     const g = G.actieve(st)
     if (!g) { if (st.overleden?.length) leegHok(); else kiesScherm(); return }
-    if (opslagPagina && G.opslagVan(st).length) { tekenOpslagPagina(); return }   // 10 dec 2026: het zevende vakje
-    opslagPagina = false
+    if (extra === 'opslag' && G.opslagVan(st).length) { tekenOpslagPagina(); return }   // 10 dec 2026: het zevende vakje
+    if (extra === 'drgeo') { tekenDrGeoPagina(); return }                              // 12 dec 2026: Dr. Geo
+    extra = null
     const s = G.soort(g.soort)
     doos.dataset.modus = st.vrij ? 'vrij' : 'verblijf'
     const veld = document.createElement('div'); veld.className = 'gmw-veld' + (st.vrij ? '' : ' hok')

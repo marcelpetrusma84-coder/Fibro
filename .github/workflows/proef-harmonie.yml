@@ -1,0 +1,25 @@
+name: Proef-HARMONIE
+on:
+  push:
+    branches: ['claude/weer-verwachting']
+    paths: ['.github/workflows/proef-harmonie.yml']
+jobs:
+  kijk:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 30
+    steps:
+      - name: Kijken
+        env:
+          K: eyJvcmciOiI1ZTU1NGUxOTI3NGE5NjAwMDEyYTNlYjEiLCJpZCI6IjUzYTg1ZDBhMmQ5YzRkYzJiYWNlNzQ4NTQ2Zjk4ODExIiwiaCI6Im11cm11cjEyOCJ9
+        run: |
+          set -x
+          B=https://api.dataplatform.knmi.nl/open-data/v1/datasets/harmonie_arome_cy43_p1/versions/1.0/files
+          curl -s -H "Authorization: $K" "$B?maxKeys=5&sorting=desc&orderBy=created" | tee /tmp/l.json
+          F=$(python3 -c "import json;print(json.load(open('/tmp/l.json'))['files'][0]['filename'])")
+          U=$(curl -s -H "Authorization: $K" "$B/$F/url" | python3 -c "import json,sys;print(json.load(sys.stdin)['temporaryDownloadUrl'])")
+          time curl -s -o /tmp/f "$U"; ls -l /tmp/f; file /tmp/f
+          mkdir /tmp/x; (tar -tvf /tmp/f | head -80) || true
+          tar -xf /tmp/f -C /tmp/x 2>/dev/null || true; ls -l /tmp/x | head; du -sh /tmp/x
+          sudo apt-get install -y -qq libeccodes-tools > /dev/null
+          G=$(ls /tmp/x/* | sed -n 30p); echo $G; grib_ls -p shortName,indicatorOfParameter,indicatorOfTypeOfLevel,level,typeOfLevel,stepRange,timeRangeIndicator,Ni,Nj $G | head -120
+          grib_ls -p latitudeOfFirstGridPointInDegrees,longitudeOfFirstGridPointInDegrees,latitudeOfLastGridPointInDegrees,longitudeOfLastGridPointInDegrees,iDirectionIncrementInDegrees -w count=1 $G

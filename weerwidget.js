@@ -26,6 +26,7 @@
 //   regenKomend(radar, nu) -> { tekst, waarden, nat, minuten, max } of null  (de regenradar, 2 uur vooruit)
 //   zonkrachtVan(dag, zonkracht) -> getal of null, uvWoord(getal) -> 'laag' | 'matig' | 'hoog' | 'zeer hoog' | 'extreem'
 //   actueleWaarschuwingen(station, nu), waarschuwingenOp(station, datum)
+//   urenKomend(station, nu) -> [{ t, temp, regen }] de komende 24 uur (uit station.uren), of []
 //
 // v5 (12 dec 2026, Marcel: "ik wil de informatie van 1, 2, 3 toevoegen"): de weerwaarschuwingen van het KNMI (code
 // geel, oranje, rood, en "mogelijk gevaarlijk weer"), de zonkracht per dag en de regenradar voor de komende 2 uur.
@@ -38,6 +39,10 @@
 // 2 uur eronder"): het scherm 📅 is een veegbare rij kaarten (één per dag, met stipjes eronder); per kaart eerst de
 // waarschuwingen van die dag, dan de zonkracht, anders één tip; daaronder de regen van de komende 2 uur en een korte
 // bronregel. De lange uitleg, alle tips en de uitleg en het advies bij een waarschuwing staan bij een tik op de dag.
+// v7 (12 dec 2026, Marcel: "als er geen regen is, kan de kaart dan vervangen worden door een andere grafiek die
+// interessant is voor de dag, zodat er altijd een relevante grafiek staat"): blijft het de komende 2 uur droog (of is
+// er geen radar), dan staat er "Temperatuur komende 24 uur": een lijn met het warmste en koudste moment en, als het
+// later gaat regenen, blauwe staafjes per uur (uit het weermodel van het KNMI, station.uren).
 //   tekenWeerWidget(c, { supabase, uid, T, storage, ophalen, plek, nu })
 //
 // v3 (12 dec 2026, Marcel: "ik wil ook een overzicht van de rest van de week van de weer widget"; gekozen: alleen het
@@ -84,6 +89,8 @@ Object.assign(globalThis.window ? (window.FIBRO_EN ||= {}) : {}, {
   'Zonkracht matig: smeer je in als je lang buiten bent.': 'Moderate UV index: put on sunscreen if you are outside for a long time.',
   'Code geel': 'Code yellow', 'Code oranje': 'Code orange', 'Code rood': 'Code red', 'Mogelijk gevaarlijk weer': 'Possibly dangerous weather',
   'Waarschuwingen: KNMI': 'Warnings: KNMI', 'van {van} tot {tot}': 'from {van} to {tot}', 'tot {tot}': 'until {tot}', 'Advies': 'Advice',
+  'Temperatuur komende 24 uur': 'Temperature next 24 hours', 'Warmst om {tijd}: {t}°': 'Warmest at {tijd}: {t}°', 'koudst om {tijd}: {t}°': 'coldest at {tijd}: {t}°',
+  'regen rond {tijd}': 'rain around {tijd}', 'droog': 'dry',
   'Kijk voor de laatste stand altijd op knmi.nl.': 'Always check knmi.nl for the latest information.',
   'Zonnig': 'Sunny', 'Helder': 'Clear', 'Half bewolkt': 'Partly cloudy', 'Bewolkt': 'Cloudy', 'Mist': 'Fog', 'Motregen': 'Drizzle',
   'Regen': 'Rain', 'Buien': 'Showers', 'Sneeuw': 'Snow', 'Onweer': 'Thunder', 'Hagel': 'Hail', 'IJzel': 'Freezing rain', 'Storm': 'Storm', 'Hard waaien': 'Very windy',
@@ -303,6 +310,15 @@ export function waarschuwingenOp(st, datum) {
   const van = new Date(j, m - 1, d).getTime(), tot = new Date(j, m - 1, d + 1).getTime()
   return actueleWaarschuwingen(st, van).filter(w => Date.parse(w.tot) > van && (!w.van || Date.parse(w.van) < tot))
 }
+export function urenKomend(st, nu = Date.now()) {
+  const u = st && st.uren
+  if (!u || !Array.isArray(u.t) || !u.start) return []
+  const start = Date.parse(u.start), stap = (getal(u.stap) || 60) * 60000
+  if (!Number.isFinite(start)) return []
+  const uit = u.t.map((temp, i) => ({ t: start + i * stap, temp: getal(temp), regen: getal(Array.isArray(u.r) ? u.r[i] : null) || 0 }))
+    .filter(x => x.temp != null && x.t >= nu - stap / 2).slice(0, 25)
+  return uit.length >= 12 ? uit : []
+}
 const codeNaam = w => (w.soort === 'mogelijk' ? 'Mogelijk gevaarlijk weer' : 'Code ' + w.kleur)
 const klok = ms => { const d = new Date(ms); return String(d.getHours()).padStart(2, '0') + ':' + String(d.getMinutes()).padStart(2, '0') }
 
@@ -395,11 +411,13 @@ function zetPaneelStijl() {
 .wv-stippen{display:flex;justify-content:center;gap:8px;margin-top:-2px}
 .wv-stip{width:9px;height:9px;padding:0;border:0;border-radius:50%;background:#ffffff40;cursor:pointer}.wv-stip.aan{background:#c084fc;width:22px;border-radius:5px}
 .wv-code{border-radius:12px;padding:7px 10px;display:flex;flex-direction:column;gap:1px}.wv-code b{font-size:13px;line-height:1.3}.wv-code small{font-size:12px;font-weight:700;opacity:.85}
+.wv-temp24{background:linear-gradient(160deg,#4a2a6e,#2a1d4a)}
+.wv-lijn{width:100%;height:92px;display:block}
 .wv-terug{align-self:stretch;min-height:44px;border:0;border-radius:14px;background:#8b3fd1;color:#fff;font:inherit;font-weight:800;font-size:15px;cursor:pointer}`
   document.head.append(s)
 }
 
-export const heeftVerwachting = (st, nu = Date.now()) => !!(komendeDagen(st, nu).length || actueleWaarschuwingen(st, nu).length || regenKomend(st && st.radar, nu))
+export const heeftVerwachting = (st, nu = Date.now()) => !!(komendeDagen(st, nu).length || actueleWaarschuwingen(st, nu).length || regenKomend(st && st.radar, nu) || urenKomend(st, nu).length)
 export function openVerwachting(st, { T = globalThis.T || vul, nu = () => Date.now(), zonkracht = null } = {}) {
   const dagen = komendeDagen(st, nu())
   if (!heeftVerwachting(st, nu()) || typeof document === 'undefined') return null
@@ -505,6 +523,46 @@ export function openVerwachting(st, { T = globalThis.T || vul, nu = () => Date.n
     blok.append(grafiek, as, el('div', 'wv-klein', tt('Radar: KNMI')))
     return blok
   }
+  // als het droog blijft: de temperatuur van de komende 24 uur (en regen per uur, als die later komt)
+  function tempBlok() {
+    const u = urenKomend(st, nu())
+    if (!u.length) return null
+    const blok = el('div', 'wv-regen wv-temp24')
+    const warm = u.reduce((a, b) => (b.temp > a.temp ? b : a)), koud = u.reduce((a, b) => (b.temp < a.temp ? b : a))
+    const nat = u.find(x => x.regen >= 0.1)
+    const kopT = el('div', 'wv-regen-kop'); kopT.append(el('b', '', '🌡️ ' + tt('Temperatuur komende 24 uur')))
+    blok.append(kopT, el('div', 'wv-regen-zin', tt('Warmst om {tijd}: {t}°', { tijd: klok(warm.t), t: Math.round(warm.temp) }) + ' · ' + tt('koudst om {tijd}: {t}°', { tijd: klok(koud.t), t: Math.round(koud.temp) }) + (nat ? ' · ' + tt('regen rond {tijd}', { tijd: klok(nat.t) }) : '')))
+    // een kleine lijngrafiek (SVG): temperatuur als lijn met een vlak eronder, regen als staafjes onderin
+    const B = 300, H = 92, boven = 14, onder = 74, min = Math.min(...u.map(x => x.temp)) - 1, max = Math.max(...u.map(x => x.temp)) + 1
+    const x = i => 6 + i * (B - 12) / (u.length - 1), y = t => onder - (t - min) / Math.max(1, max - min) * (onder - boven)
+    const ns = 'http://www.w3.org/2000/svg', svg = document.createElementNS(ns, 'svg')
+    svg.setAttribute('viewBox', `0 0 ${B} ${H}`); svg.setAttribute('class', 'wv-lijn'); svg.setAttribute('aria-hidden', 'true')
+    const maak = (tag, at) => { const e = document.createElementNS(ns, tag); for (const [k, v] of Object.entries(at)) e.setAttribute(k, v); svg.append(e); return e }
+    const grad = maak('linearGradient', { id: 'wv-tg', x1: 0, y1: 0, x2: 0, y2: 1 })
+    for (const [o, c] of [[0, '#fbbf24cc'], [1, '#fbbf2400']]) { const st1 = document.createElementNS(ns, 'stop'); st1.setAttribute('offset', o); st1.setAttribute('stop-color', c); grad.append(st1) }
+    const maxR = Math.max(2, ...u.map(p => p.regen))
+    u.forEach((p, i) => { if (p.regen >= 0.1) maak('rect', { x: x(i) - 4, y: H - 4 - Math.sqrt(p.regen / maxR) * 22, width: 8, height: Math.sqrt(p.regen / maxR) * 22, rx: 2, fill: '#38bdf8', class: 'wv-r' }) })
+    const lijn = u.map((p, i) => `${i ? 'L' : 'M'}${x(i).toFixed(1)},${y(p.temp).toFixed(1)}`).join('')
+    maak('path', { d: `${lijn}L${x(u.length - 1)},${onder}L${x(0)},${onder}Z`, fill: 'url(#wv-tg)', stroke: 'none' })
+    maak('path', { d: lijn, fill: 'none', stroke: '#fde68a', 'stroke-width': 2.5, 'stroke-linejoin': 'round', 'stroke-linecap': 'round', class: 'wv-t' })
+    for (const p of [warm, koud]) {
+      const i = u.indexOf(p)
+      maak('circle', { cx: x(i), cy: y(p.temp), r: 3.5, fill: p === warm ? '#fb923c' : '#93c5fd' })
+      const t = maak('text', { x: Math.min(B - 14, Math.max(14, x(i))), y: p === warm ? y(p.temp) - 6 : Math.min(onder + 11, y(p.temp) + 14), 'text-anchor': 'middle', 'font-size': 11, 'font-weight': 800, fill: '#fff' })
+      t.textContent = Math.round(p.temp) + '°'
+    }
+    blok.append(svg)
+    const as = el('div', 'wv-as')
+    u.forEach((p, i) => { if (i % 6 === 0) { const t = el('span', '', i === 0 ? tt('nu') : klok(p.t)); t.style.left = (x(i) / B * 100) + '%'; as.append(t) } })
+    blok.append(as, el('div', 'wv-klein', tt('Verwachting: KNMI')))
+    return blok
+  }
+  // de grafiek onder de dagen: regen als die er de komende 2 uur is, anders de temperatuur van de komende 24 uur
+  function grafiekBlok() {
+    const r = regenKomend(st.radar, nu())
+    if (r && r.max >= 0.1) return regenBlok()
+    return tempBlok() || (r ? regenBlok() : null)
+  }
   function uitleg() { return el('p', 'wv-uitleg', tt('De verwachting komt van het weermodel HARMONIE-AROME van het KNMI en kijkt ongeveer 2,5 dag vooruit. Hij wordt vier keer per dag nieuw berekend, voor de plek van het weerstation.') + ' ' + tt('Verwachting: KNMI')) }
   function overzicht() {
     blad.replaceChildren(kop(tt('Weerverwachting'), st.naam))
@@ -529,7 +587,7 @@ export function openVerwachting(st, { T = globalThis.T || vul, nu = () => Date.n
       // geen verwachting: dan wel de waarschuwingen van vandaag
       for (const w of actueleWaarschuwingen(st, nu())) blad.append(waarschuwingRegel(w))
     }
-    const rb = regenBlok(); if (rb) blad.append(rb)
+    const gb = grafiekBlok(); if (gb) blad.append(gb)
     blad.append(el('p', 'wv-uitleg', tt('Tik op een dag voor meer.') + ' ' + tt('Bron: KNMI')))
     blad.dataset.scherm = 'overzicht'
   }

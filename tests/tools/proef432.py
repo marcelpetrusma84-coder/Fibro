@@ -5,7 +5,8 @@
 #     de zonkracht 6 met de tip om je in te smeren, op overmorgen "Mogelijk gevaarlijk weer"; daaronder "Regen komende
 #     2 uur" met de staafjes en de zin "Over 20 minuten begint het te regenen"; past op 360 px
 #  C. tik op vandaag: de waarschuwing met uitleg en advies; tik op overmorgen: het gestippelde blok en de zonkracht
-#  D. alleen een radar (geen verwachting): de knop 📅 staat er ook
+#  D. alleen een radar (geen verwachting): de knop 📅 staat er ook; blijft het droog, dan de grafiek "Temperatuur komende
+#     24 uur" in plaats van de regen (warmst/koudst, een lijn, regenstaafjes later op de dag)
 #  E. in het Engels: "Code orange", "Rain next 2 hours", "Rain starts in 20 minutes", "UV index"
 # Op de oude versie mislukt alles (er waren geen waarschuwingen, zonkracht of radar).
 # python3 -I proef432.py <map>
@@ -31,6 +32,11 @@ STATIONS = [
      'dagen': [dag(0, -1, 3, 2.5, 'Buien'), dag(1, 8, 22, 0, 'Zonnig', 10), dag(2, 0, 2, 1.5, 'Sneeuw')], 'waarschuwingen': [W_ORANJE, W_MOGELIJK], 'radar': RADAR},
     {'id': '0-20000-0-06240', 'naam': 'Schiphol', 'lat': 52.32, 'lon': 4.79, 'tijd': iso(nu), 't': 7.6, 'wind': 6.6, 'richting': 250, 'regen': 0, 'vocht': 81, 'ww': None, 'wolken': 8, 'radar': {**RADAR, 'mm': [0] * 25}},
 ]
+uur0 = nu.replace(minute=0)
+UREN = {'start': iso(uur0), 'stap': 60, 't': [5, 4, 4, 3, 3, 2, 2, 3, 5, 7, 9, 10, 11, 10, 9, 8, 7, 6, 6, 5, 5, 4, 4, 4, 3, 3, 3, 3, 4, 5, 6, 7, 8, 8, 7, 6],
+        'r': [0] * 14 + [0.4, 1.2, 0.6] + [0] * 19}
+STATIONS[1]['uren'] = UREN
+STATIONS[0]['uren'] = UREN
 ZK = [{'datum': D(0), 'zonnig': 0.4, 'bewolkt': 0.2}, {'datum': D(1), 'zonnig': 6.2, 'bewolkt': 3.1}, {'datum': D(2), 'zonnig': 0.5, 'bewolkt': 0.3}]
 def supabase(route, u, body):
     if '/functions/v1/weer-ophalen' in u:
@@ -71,7 +77,7 @@ try:
         check('Zonkracht 6 · hoog' in k1 and 'Hoge zonkracht' in k1 and pg.locator('.wv-kaart[data-datum="%s"] .wv-tip' % D(1)).count() == 1, 'B morgen: zonkracht 6 en alleen die tip (%s)' % k1)
         check('Mogelijk gevaarlijk weer' in k2 and 'sneeuw' in k2, 'B overmorgen: mogelijk gevaarlijk weer (%s)' % k2)
         orde = pg.evaluate("[...document.querySelector('.wv-blad').children].map(e => e.className)")
-        check(orde.index('wv-regen') > orde.index('wv-baan'), 'B de regen staat onder de dagen (%s)' % orde)
+        check('wv-regen' in orde and orde.index('wv-regen') > orde.index('wv-baan') and pg.locator('.wv-temp24').count() == 0, 'B regen op komst: de regen staat onder de dagen, niet de temperatuur (%s)' % orde)
         check(pg.locator('.wv-staafjes i').count() >= 23, 'B een staafje per 5 minuten, vanaf nu (%d)' % pg.locator('.wv-staafjes i').count())
         zin = pg.inner_text('.wv-regen-zin')
         check(('Over 25 minuten begint het te regenen' in zin or 'Over 20 minuten begint het te regenen' in zin) and 'Zware regen' in zin, 'B de zin bij de radar (%s)' % zin)
@@ -97,7 +103,11 @@ try:
         check(wacht(pg, "document.getElementById('v').innerText.includes('Schiphol')") and pg.locator('[data-knop=dagen]').count() == 1, 'D alleen een radar: de knop 📅')
         check('☔' not in tekst(pg) and pg.locator('.weer-waarsch').count() == 0, 'D droog en geen waarschuwing: geen regel en geen balk')
         pg.click('[data-knop=dagen]')
-        check(wacht(pg, "!!document.querySelector('.wv-regen')") and 'Droog de komende 2 uur' in pg.inner_text('.wv-blad'), 'D het scherm: "Droog de komende 2 uur"')
+        check(wacht(pg, "!!document.querySelector('.wv-temp24')"), 'D droog: de grafiek met de temperatuur')
+        t = pg.inner_text('.wv-blad')
+        check('Temperatuur komende 24 uur' in t and 'Warmst om' in t and '11°' in t and 'koudst om' in t and 'regen rond' in t and 'Droog de komende 2 uur' not in t, 'D warmst 11°, koudst, regen rond .. (%s)' % t.replace('\n', ' | ')[:300])
+        check(pg.locator('.wv-temp24 path.wv-t').count() == 1 and pg.locator('.wv-temp24 rect.wv-r').count() == 3, 'D een lijn en drie regenstaafjes')
+        pg.wait_for_timeout(400); pg.screenshot(path='/tmp/weer-temp24.png')
         pg.close(); ctx.close()
         # ── E ──
         ctx = context(b, geolocation=UTRECHT, permissions=['geolocation'], locale='en-GB'); nep_supabase(ctx, supabase); inloggen(ctx, s, 'en')

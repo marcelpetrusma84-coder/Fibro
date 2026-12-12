@@ -65,6 +65,14 @@ assert.equal(metV[1].dagen[0].soort, 'Half bewolkt', 'Schiphol (52.32 / 4.79): h
 assert.equal(K.voegVerwachtingToe([{ id: 'ver', lat: 60, lon: 5 }], vw)[0].dagen, undefined, 'buiten het rooster: geen verwachting')
 assert.equal(st[0].dagen, undefined, 'het oude lijstje blijft zoals het was')
 assert.deepEqual(K.voegVerwachtingToe(st, null), st, 'zonder verwachting: de stations zoals ze zijn')
+// de temperatuur per uur (12 dec 2026): t in graden, r in tienden van mm
+const URT = Array.from({ length: 9 }, (_, i) => Array.from({ length: 36 }, (_, h) => i === 4 ? 2 + Math.round(5 * Math.sin(h / 24 * 6.28)) : 0))
+const URR = Array.from({ length: 9 }, (_, i) => Array.from({ length: 36 }, (_, h) => i === 4 && h === 10 ? 15 : 0))
+const vwu = K.leesVerwachting({ ...VW, uren: { start: '2026-12-11T23:00Z', stap: 60, t: URT, r: URR } })
+const metU = K.voegVerwachtingToe(st, vwu)
+assert.equal(metU[0].uren.start, '2026-12-11T23:00:00.000Z'); assert.equal(metU[0].uren.t.length, 36); assert.equal(metU[0].uren.r[10], 1.5, 'regen in mm')
+assert.equal(K.leesVerwachting({ ...VW, uren: { start: 'x', t: URT, r: URR } }).uren, null, 'kapotte uren: zonder uren')
+assert.equal(K.voegVerwachtingToe([{ id: 'u', lat: 52.1, lon: 5.18 }], { ...vw, dagen: [], uren: vwu.uren })[0].uren.t.length, 36, 'ook zonder dagen')
 assert.match(K.VERWACHTING_URL, /^https:\/\/raw\.githubusercontent\.com\/marcelpetrusma84-coder\/Fibro\/weer-data\/verwachting\.json$/)
 console.log('PASS D: verwachting lezen en per station')
 
@@ -346,6 +354,12 @@ assert.equal(W.actueleWaarschuwingen(stW, Date.parse('2026-12-12T09:00:00Z')).le
 assert.equal(W.actueleWaarschuwingen(stW, Date.parse('2026-12-12T19:00:00Z')).length, 1, 'verlopen telt niet')
 assert.deepEqual(W.waarschuwingenOp(stW, '2026-12-14').map(w => w.kleur), ['geel'])
 assert.ok(W.heeftVerwachting({ radar: RADAR }, om5(0)) && !W.heeftVerwachting({}, om5(0)))
+const UREN = { start: '2026-12-12T00:00:00Z', stap: 60, t: Array.from({ length: 36 }, (_, h) => h), r: Array(36).fill(0) }
+const uk = W.urenKomend({ uren: UREN }, Date.parse('2026-12-12T05:10:00Z'))
+assert.equal(uk.length, 25, 'de komende 24 uur (25 punten)'); assert.equal(uk[0].temp, 5, 'vanaf het uur van nu'); assert.equal(uk[24].temp, 29)
+assert.deepEqual(W.urenKomend({ uren: UREN }, Date.parse('2026-12-13T02:00:00Z')), [], 'te oud (minder dan 12 uur over): niets')
+assert.ok(W.heeftVerwachting({ uren: UREN }, Date.parse('2026-12-12T05:10:00Z')))
+for (const z of ['Temperatuur komende 24 uur', 'Warmst om {tijd}: {t}°', 'koudst om {tijd}: {t}°', 'regen rond {tijd}']) assert.ok(EN[z], 'Engels voor ' + z)
 for (const z of ['Regen komende 2 uur', 'Droog de komende 2 uur', 'Over {n} minuten begint het te regenen', 'Het regent nu, over {n} minuten droog', 'Het blijft de komende 2 uur regenen',
   'Het begint zo te regenen', 'Regen over {n} min', 'Droog over {n} min', 'Het regent', 'Zonkracht {n}', 'laag', 'matig', 'hoog', 'zeer hoog', 'extreem', 'Code geel', 'Code oranje', 'Code rood',
   'Mogelijk gevaarlijk weer', 'Hoge zonkracht: smeer je in en zoek rond het middaguur de schaduw.', 'Zonkracht matig: smeer je in als je lang buiten bent.', 'Lichte regen', 'Matige regen', 'Zware regen', 'Advies'])

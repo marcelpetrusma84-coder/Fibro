@@ -16,6 +16,10 @@
 #   python3 tests/gen/weer_verwachting.py <map met de GRIB-bestanden> <uit.json>
 #   python3 tests/gen/weer_verwachting.py --zelftest        (rekent een verzonnen dag na, zonder GRIB)
 #
+# 12 dec 2026 (Marcel: "als er geen regen is een andere grafiek die interessant is voor de dag"): per punt ook de
+# temperatuur en de regen per uur voor de eerste UREN uur van de modelrun ('uren': { start, t, r }; t in hele graden,
+# r in tienden van mm), voor de grafiek "Temperatuur komende 24 uur" in de weer-widget.
+#
 # De codes van het KNMI (GRIB 1, tabel 253, zie knmidata.nl/open-data/harmonie):
 #   11 op 2 m = temperatuur (K); 61 = neerslag sinds het begin (kg/m2 = mm); 184 = sneeuw sinds het begin (mm water);
 #   201 = hagel/korrelsneeuw sinds het begin; 33/34 op 10 m = wind (m/s, u en v); 162/163 op 10 m = windstoot in het
@@ -35,6 +39,7 @@ LAT0, LAT1, LON0, LON1, STAP = 50.7, 53.6, 3.3, 7.3, 0.1
 MIN_UREN = 6                         # een dag met minder uren uit het model laten we weg
 MIDDAG = 15                          # een latere dag moet tot minstens 15:00 doorlopen (anders klopt de hoogste temperatuur niet)
 MAX_DAGEN = 3
+UREN = 36                            # zo veel uren per punt (de run is hoogstens ~9 uur oud, dus altijd 24 uur vooruit)
 SOORTEN = ['Zonnig', 'Half bewolkt', 'Bewolkt', 'Mist', 'Motregen', 'Buien', 'Regen', 'Sneeuw', 'Hard waaien', 'Storm']
 
 
@@ -91,6 +96,12 @@ def kort(d):
     """een dag als een kort rijtje getallen (zo blijft het bestand klein)"""
     return [round(d['min'], 1), round(d['max'], 1), round(d['regen'], 1), round(d['sneeuw'], 1),
             round(d['wind'], 1), round(d['stoot'], 1), round(d['wolken'] * 100), d['mist'], d['soort']]
+
+
+def uren_kort(uren):
+    """de eerste UREN uren als twee rijtjes: temperatuur (hele graden) en regen (tienden van mm)"""
+    eerst = [u for u in uren if not math.isnan(u['t'])][:UREN]
+    return [round(u['t']) for u in eerst], [round((u['regen'] + u['sneeuw']) * 10) for u in eerst]
 
 
 def punten():
@@ -182,8 +193,10 @@ def maak(map_, uit):
     run, per_punt = lees_grib(map_)
     n_lat, n_lon, pt = punten()
     dagen = None
-    rijen = []
+    rijen, temps, regens = [], [], []
     for uren in per_punt:
+        t, r = uren_kort(uren)
+        temps.append(t); regens.append(r)
         uren = [u for u in uren if not math.isnan(u['t'])]
         d = dagen_van(uren)
         if dagen is None:
@@ -195,6 +208,7 @@ def maak(map_, uit):
         'lat0': LAT0, 'lon0': LON0, 'stap': STAP, 'nlat': n_lat, 'nlon': n_lon,
         'velden': ['min', 'max', 'regen', 'sneeuw', 'wind', 'stoot', 'wolken', 'mist', 'soort'],
         'soorten': SOORTEN, 'dagen': dagen or [], 'p': rijen,
+        'uren': {'start': (run + timedelta(hours=1)).strftime('%Y-%m-%dT%H:%MZ'), 'stap': 60, 't': temps, 'r': regens},
     }
     with open(uit, 'w') as f:
         json.dump(data, f, separators=(',', ':'))
@@ -227,6 +241,9 @@ def zelftest():
     assert SOORTEN[soort_weer({'stoot': 10, 'wind': 5, 'sneeuw': 0, 'regen': 0.5, 'mist': 0, 'wolken': 0.9})] == 'Motregen'
     assert SOORTEN[soort_weer({'stoot': 10, 'wind': 5, 'sneeuw': 0, 'regen': 0, 'mist': 0, 'wolken': 0.5})] == 'Half bewolkt'
     assert kort(d[1])[2] == 4.8 and kort(d[1])[-1] == SOORTEN.index('Regen')
+    t, r = uren_kort(uren)
+    assert len(t) == UREN and len(r) == UREN and all(isinstance(x, int) for x in t + r), (t, r)
+    assert r[uren.index(next(u for u in uren if u['regen'] > 0))] == 6, 'regen in tienden van mm'
     n_lat, n_lon, pt = punten()
     assert (n_lat, n_lon) == (30, 41) and pt[0] == (50.7, 3.3) and pt[-1] == (53.6, 7.3)
     print('weer_verwachting.py: zelftest goed')

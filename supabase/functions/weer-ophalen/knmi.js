@@ -17,7 +17,8 @@
 //   tijdvak(nu)                           -> 'van/tot' (de laatste 40 minuten, voor datetime=)
 //   VERWACHTING_URL, leesVerwachting(json) -> de verwachting (of null als hij niet klopt)
 //   voegVerwachtingToe(stations, verwachting) -> elk station krijgt dagen: [{ datum, min, max, regen, sneeuw, wind,
-//                                            stoot, wolken, mist, soort }] (vandaag, morgen, overmorgen)
+//                                            stoot, wolken, mist, soort }] (vandaag, morgen, overmorgen), en (12 dec 2026)
+//                                            uren: { start, stap: 60, t: [graden], r: [mm] } (de komende ~36 uur)
 //
 // 12 dec 2026 (Marcel: "ik wil ook een overzicht van de rest van de week"): de verwachting komt uit het weermodel
 // HARMONIE-AROME van het KNMI (60 uur vooruit). De Action Weer-verwachting (tests/gen/weer_verwachting.py) rekent dat
@@ -113,7 +114,10 @@ export function leesVerwachting(v) {
   if (!Array.isArray(dagen) || !dagen.every(d => typeof d === 'string' && DATUM.test(d)) || dagen.length > 7) return null
   if (!Array.isArray(p) || p.length !== nlat * nlon) return null
   if (!Array.isArray(soorten) || !soorten.every(s => typeof s === 'string')) return null
-  return { lat0, lon0, stap, nlat, nlon, dagen, p, soorten: soorten.map(netteNaam), run: typeof v.run === 'string' ? v.run.slice(0, 20) : null }
+  const u = v.uren
+  const uren = u && typeof u.start === 'string' && Number.isFinite(Date.parse(u.start)) && Array.isArray(u.t) && u.t.length === p.length && Array.isArray(u.r) && u.r.length === p.length
+    ? { start: new Date(Date.parse(u.start)).toISOString(), stap: getal(u.stap) || 60, t: u.t, r: u.r } : null
+  return { lat0, lon0, stap, nlat, nlon, dagen, p, soorten: soorten.map(netteNaam), run: typeof v.run === 'string' ? v.run.slice(0, 20) : null, uren }
 }
 
 export function voegVerwachtingToe(stations, v) {
@@ -135,7 +139,14 @@ export function voegVerwachtingToe(stations, v) {
       if (d.min == null || d.max == null) return
       dagen.push(d)
     })
-    return dagen.length ? { ...st, dagen } : st
+    let uren = null
+    const ut = v.uren && v.uren.t[i * v.nlon + j], ur = v.uren && v.uren.r[i * v.nlon + j]
+    if (Array.isArray(ut) && Array.isArray(ur)) {
+      const t = ut.slice(0, 48).map(getal), r = ur.slice(0, 48).map(x => (getal(x) == null ? null : Math.round(x) / 10))
+      if (t.filter(x => x != null).length >= 6) uren = { start: v.uren.start, stap: v.uren.stap, t, r }
+    }
+    if (!dagen.length && !uren) return st
+    return { ...st, ...(dagen.length ? { dagen } : {}), ...(uren ? { uren } : {}) }
   })
 }
 

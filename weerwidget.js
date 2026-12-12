@@ -33,6 +33,11 @@
 // bovenaan (tik voor uitleg en advies), "Regen komende 2 uur" met een staafjesgrafiek, en per dag de zonkracht (met een
 // tip bij matige of hoge zonkracht). Alles komt van de server mee (station.waarschuwingen, station.radar, zonkracht).
 // Met alleen een waarschuwing of radar (zonder verwachting) staat de knop 📅 er ook.
+// v6 (12 dec 2026, Marcel: "het weer kunnen swipen van vandaag, morgen en overmorgen; alleen de belangrijkste berichten
+// op de dag zelf zoals code rood, oranje, geel of zonkracht, als dat er niet is dan pas handige tips; de regen komende
+// 2 uur eronder"): het scherm 📅 is een veegbare rij kaarten (één per dag, met stipjes eronder); per kaart eerst de
+// waarschuwingen van die dag, dan de zonkracht, anders één tip; daaronder de regen van de komende 2 uur en een korte
+// bronregel. De lange uitleg, alle tips en de uitleg en het advies bij een waarschuwing staan bij een tik op de dag.
 //   tekenWeerWidget(c, { supabase, uid, T, storage, ophalen, plek, nu })
 //
 // v3 (12 dec 2026, Marcel: "ik wil ook een overzicht van de rest van de week van de weer widget"; gekozen: alleen het
@@ -59,7 +64,7 @@ Object.assign(globalThis.window ? (window.FIBRO_EN ||= {}) : {}, {
   'Andere plaats': 'Another place', 'Terug': 'Back', 'Vernieuwen': 'Refresh',
   'Komende dagen': 'Coming days', 'Vandaag': 'Today', 'Morgen': 'Tomorrow', 'Overmorgen': 'Day after tomorrow',
   'Verwachting: KNMI': 'Forecast: KNMI', '{mm} mm': '{mm} mm', '{mm} mm sneeuw': '{mm} mm snow',
-  'Weerverwachting': 'Weather forecast', 'Sluiten': 'Close', 'Tik op een dag voor meer.': 'Tap a day for more.',
+  'Weerverwachting': 'Weather forecast', 'Bron: KNMI': 'Source: KNMI', 'Sluiten': 'Close', 'Tik op een dag voor meer.': 'Tap a day for more.',
   'De verwachting komt van het weermodel HARMONIE-AROME van het KNMI en kijkt ongeveer 2,5 dag vooruit. Hij wordt vier keer per dag nieuw berekend, voor de plek van het weerstation.':
     'The forecast comes from the KNMI weather model HARMONIE-AROME and looks about 2.5 days ahead. It is recalculated four times a day, for the location of the weather station.',
   'Hoogste': 'Highest', 'Laagste': 'Lowest', 'Neerslag': 'Precipitation', 'Wind': 'Wind', 'Windstoten': 'Gusts', 'Bewolking': 'Cloud cover',
@@ -384,6 +389,12 @@ function zetPaneelStijl() {
 .wv-staafjes{display:flex;align-items:flex-end;gap:2px;height:56px;padding-top:4px}
 .wv-staafjes i{flex:1;background:linear-gradient(0deg,#38bdf8,#818cf8);border-radius:3px 3px 1px 1px;min-height:3px}.wv-staafjes i.droog{background:#ffffff26}
 .wv-as{position:relative;height:14px;font-size:11px;opacity:.8}.wv-as span{position:absolute;transform:translateX(-50%);white-space:nowrap}.wv-as span:first-child{transform:none}
+.wv-baan{display:flex;overflow-x:auto;scroll-snap-type:x mandatory;gap:10px;scrollbar-width:none;margin:0 -2px;padding:2px}
+.wv-baan::-webkit-scrollbar{display:none}
+.wv-baan .wv-kaart{flex:0 0 100%;scroll-snap-align:center;scroll-snap-stop:always}
+.wv-stippen{display:flex;justify-content:center;gap:8px;margin-top:-2px}
+.wv-stip{width:9px;height:9px;padding:0;border:0;border-radius:50%;background:#ffffff40;cursor:pointer}.wv-stip.aan{background:#c084fc;width:22px;border-radius:5px}
+.wv-code{border-radius:12px;padding:7px 10px;display:flex;flex-direction:column;gap:1px}.wv-code b{font-size:13px;line-height:1.3}.wv-code small{font-size:12px;font-weight:700;opacity:.85}
 .wv-terug{align-self:stretch;min-height:44px;border:0;border-radius:14px;background:#8b3fd1;color:#fff;font:inherit;font-weight:800;font-size:15px;cursor:pointer}`
   document.head.append(s)
 }
@@ -416,32 +427,41 @@ export function openVerwachting(st, { T = globalThis.T || vul, nu = () => Date.n
     const x = el('button', 'wv-x', '✕'); x.type = 'button'; x.title = x.ariaLabel = tt('Sluiten'); x.onclick = sluit
     k.append(h, x); return k
   }
-  function dagVak(d, groot) {
-    const b = dagBeeld(d), vak = el('button', 'wv-dag'); vak.type = 'button'; vak.dataset.datum = d.datum; kleur(vak, d)
+  // v6: de belangrijkste berichten op een dag: eerst code rood/oranje/geel (en mogelijk gevaarlijk weer), dan de
+  // zonkracht (matig of hoger); is er niets van, dan pas één handige tip
+  function berichten(d, uv) {
+    const uit = waarschuwingenOp(st, d.datum).slice(0, 2).map(w => ({ w }))
+    if (uv != null && uv >= 3) uit.push({ tip: uv >= 5 ? 'Hoge zonkracht: smeer je in en zoek rond het middaguur de schaduw.' : 'Zonkracht matig: smeer je in als je lang buiten bent.' })
+    if (!uit.length) { const t = dagTips(d, { uv })[0]; if (t) uit.push({ tip: t }) }
+    return uit
+  }
+  function waarschuwingRegel(w) {
+    const [bg, fg] = KLEUR_CODE[w.kleur], taal = en ? 'en' : 'nl'
+    const kopTekst = (w.kop && (w.kop[taal] || w.kop.nl)) || ''
+    const r = el('div', 'wv-code'); r.dataset.kleur = w.kleur
+    if (w.soort === 'mogelijk') { r.style.border = '2px dashed ' + bg; r.style.color = '#fff' } else { r.style.background = bg; r.style.color = fg }
+    r.append(el('b', '', '⚠️ ' + tt(codeNaam(w)) + (kopTekst ? ': ' + kopTekst.replace(/^Code \w+:\s*/i, '') : '')))
+    const wanneer = w.van && Date.parse(w.van) > nu() ? tt('van {van} tot {tot}', { van: dagEnKlok(Date.parse(w.van)), tot: dagEnKlok(Date.parse(w.tot)) }) : tt('tot {tot}', { tot: dagEnKlok(Date.parse(w.tot)) })
+    r.append(el('small', '', wanneer))
+    return r
+  }
+  function dagKaart(d) {
+    const b = dagBeeld(d), vak = el('button', 'wv-dag wv-kaart'); vak.type = 'button'; vak.dataset.datum = d.datum; kleur(vak, d)
     vak.onclick = () => toonDag(d)
     const uv = zonkrachtVan(d, zonkracht)
-    const tips = dagTips(d, { uv }).slice(0, groot ? 2 : 1)
-    if (groot) {
-      const rij = el('div', 'wv-groot'), wat = el('div', '')
-      wat.append(el('div', 'wv-naam', naamVan(d)), temp(d), el('div', 'wv-soort', tt(b.tekst)))
-      rij.append(el('div', 'wv-emoji', b.emoji), wat)
-      const feiten = el('div', 'wv-feiten')
-      feiten.append(el('span', 'wv-feit', neerslag(d)))
-      if (beaufort(d.wind) != null) feiten.append(el('span', 'wv-feit', '💨 ' + tt('{bft} Bft', { bft: beaufort(d.wind) })))
-      if (getal(d.wolken) != null) feiten.append(el('span', 'wv-feit', '☁️ ' + Math.round(d.wolken) + '%'))
-      if (uv != null) feiten.append(el('span', 'wv-feit', '😎 ' + tt('Zonkracht {n}', { n: Math.round(uv) }) + ' · ' + tt(uvWoord(uv))))
-      vak.append(rij, feiten)
-    } else {
-      vak.append(el('div', 'wv-naam', naamVan(d)), el('div', 'wv-emoji', b.emoji), temp(d), el('div', 'wv-soort', tt(b.tekst)))
-      const feiten = el('div', 'wv-feiten'); feiten.append(el('span', 'wv-feit', neerslag(d)))
-      if (uv != null) feiten.append(el('span', 'wv-feit', '😎 ' + Math.round(uv)))
-      vak.append(feiten)
-    }
-    for (const x of tips) vak.append(el('div', 'wv-tip', tt(x)))
+    const rij = el('div', 'wv-groot'), wat = el('div', '')
+    wat.append(el('div', 'wv-naam', naamVan(d)), temp(d), el('div', 'wv-soort', tt(b.tekst)))
+    rij.append(el('div', 'wv-emoji', b.emoji), wat)
+    const feiten = el('div', 'wv-feiten')
+    feiten.append(el('span', 'wv-feit', neerslag(d)))
+    if (beaufort(d.wind) != null) feiten.append(el('span', 'wv-feit', '💨 ' + tt('{bft} Bft', { bft: beaufort(d.wind) })))
+    if (uv != null) feiten.append(el('span', 'wv-feit', '😎 ' + tt('Zonkracht {n}', { n: Math.round(uv) }) + ' · ' + tt(uvWoord(uv))))
+    vak.append(rij, feiten)
+    for (const x of berichten(d, uv)) vak.append(x.w ? waarschuwingRegel(x.w) : el('div', 'wv-tip', tt(x.tip)))
     return vak
   }
   // de waarschuwingen: een gekleurd blok per waarschuwing; tik voor de uitleg en het advies
-  function waarschuwingBlok(w) {
+  function waarschuwingBlok(w, open = false) {
     const [bg, fg] = KLEUR_CODE[w.kleur]
     const b = el('button', 'wv-waarsch'); b.type = 'button'; b.dataset.kleur = w.kleur
     b.style.background = w.soort === 'mogelijk' ? 'transparent' : bg; b.style.color = w.soort === 'mogelijk' ? '#fff' : fg
@@ -452,7 +472,7 @@ export function openVerwachting(st, { T = globalThis.T || vul, nu = () => Date.n
     const wanneer = w.van && Date.parse(w.van) > nu() ? tt('van {van} tot {tot}', { van: dagEnKlok(Date.parse(w.van)), tot: dagEnKlok(Date.parse(w.tot)) }) : tt('tot {tot}', { tot: dagEnKlok(Date.parse(w.tot)) })
     const gebied = w.gebied && (w.gebied[taal] || w.gebied.nl)
     b.append(el('small', '', [gebied, wanneer].filter(Boolean).join(' · ')))
-    const meer = el('div', 'wv-meer'); meer.hidden = true
+    const meer = el('div', 'wv-meer'); meer.hidden = !open
     const uitlegW = w.uitleg && (w.uitleg[taal] || w.uitleg.nl), advies = w.advies && (w.advies[taal] || w.advies.nl)
     if (uitlegW) meer.append(el('p', '', uitlegW))
     if (advies) meer.append(el('p', '', tt('Advies') + ': ' + advies))
@@ -488,14 +508,29 @@ export function openVerwachting(st, { T = globalThis.T || vul, nu = () => Date.n
   function uitleg() { return el('p', 'wv-uitleg', tt('De verwachting komt van het weermodel HARMONIE-AROME van het KNMI en kijkt ongeveer 2,5 dag vooruit. Hij wordt vier keer per dag nieuw berekend, voor de plek van het weerstation.') + ' ' + tt('Verwachting: KNMI')) }
   function overzicht() {
     blad.replaceChildren(kop(tt('Weerverwachting'), st.naam))
-    // bovenaan: echte waarschuwingen, en mogelijk gevaarlijk weer alleen als het vandaag al begint (anders bij die dag)
-    const morgen0 = (() => { const d = new Date(nu()); return new Date(d.getFullYear(), d.getMonth(), d.getDate() + 1).getTime() })()
-    for (const w of actueleWaarschuwingen(st, nu()).filter(w => w.soort !== 'mogelijk' || !w.van || Date.parse(w.van) < morgen0)) blad.append(waarschuwingBlok(w))
+    if (dagen.length) {
+      // de dagen naast elkaar: vegen (of op een stipje tikken) naar morgen en overmorgen
+      const baan = el('div', 'wv-baan'), stippen = el('div', 'wv-stippen')
+      dagen.forEach((d, i) => {
+        baan.append(dagKaart(d))
+        const st1 = el('button', 'wv-stip' + (i === 0 ? ' aan' : '')); st1.type = 'button'; st1.title = st1.ariaLabel = naamVan(d)
+        st1.onclick = () => baan.scrollTo({ left: i * baan.clientWidth, behavior: 'smooth' })
+        stippen.append(st1)
+      })
+      baan.addEventListener('scroll', () => {
+        const i = Math.round(baan.scrollLeft / Math.max(1, baan.clientWidth))
+        ;[...stippen.children].forEach((x, k) => x.classList.toggle('aan', k === i))
+        blad.dataset.dag = String(i)
+      }, { passive: true })
+      blad.append(baan)
+      if (dagen.length > 1) blad.append(stippen)
+      blad.dataset.dag = '0'
+    } else {
+      // geen verwachting: dan wel de waarschuwingen van vandaag
+      for (const w of actueleWaarschuwingen(st, nu())) blad.append(waarschuwingRegel(w))
+    }
     const rb = regenBlok(); if (rb) blad.append(rb)
-    if (!dagen.length) { blad.dataset.scherm = 'overzicht'; return }
-    blad.append(dagVak(dagen[0], true))
-    if (dagen.length > 1) { const twee = el('div', 'wv-twee'); for (const d of dagen.slice(1, 3)) twee.append(dagVak(d, false)); blad.append(twee) }
-    blad.append(el('p', 'wv-uitleg', tt('Tik op een dag voor meer.')), uitleg())
+    blad.append(el('p', 'wv-uitleg', tt('Tik op een dag voor meer.') + ' ' + tt('Bron: KNMI')))
     blad.dataset.scherm = 'overzicht'
   }
   function toonDag(d) {
@@ -517,7 +552,7 @@ export function openVerwachting(st, { T = globalThis.T || vul, nu = () => Date.n
     for (const x of dagTips(d, { uv })) vak.append(el('div', 'wv-tip', tt(x)))
     const ws = waarschuwingenOp(st, d.datum)
     const terug = el('button', 'wv-terug', tt('Terug')); terug.type = 'button'; terug.onclick = overzicht
-    blad.replaceChildren(kop(naamVan(d), st.naam), ...ws.map(waarschuwingBlok), vak, uitleg(), terug)
+    blad.replaceChildren(kop(naamVan(d), st.naam), ...ws.map(w => waarschuwingBlok(w, true)), vak, uitleg(), terug)
     blad.dataset.scherm = 'dag'
   }
   overzicht()

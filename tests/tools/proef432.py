@@ -1,9 +1,10 @@
 # proef432 (12 dec 2026, Marcel): "ik wil de informatie van 1, 2, 3 toevoegen" - weerwaarschuwingen, zonkracht en de
 # regenradar van het KNMI in de weer-widget (weerwidget.js v5, edge function weer-ophalen).
 #  A. op de widget: een oranje balk "Code oranje: gladheid" en "☔ Regen over 20 min"; de balk opent het scherm
-#  B. in het scherm: de waarschuwing bovenaan (tik: uitleg en advies), "Regen komende 2 uur" met 25 staafjes en de zin
-#     "Over 20 minuten begint het te regenen", per dag de zonkracht met een tip bij hoge zonkracht; past op 360 px
-#  C. tik op de dag met mogelijk gevaarlijk weer: daar staat het gestippelde blok, met de zonkracht in de details
+#  B. in het scherm (v6: veegbare kaarten): op de kaart van vandaag alleen "Code oranje: gladheid" (geen tips), op morgen
+#     de zonkracht 6 met de tip om je in te smeren, op overmorgen "Mogelijk gevaarlijk weer"; daaronder "Regen komende
+#     2 uur" met de staafjes en de zin "Over 20 minuten begint het te regenen"; past op 360 px
+#  C. tik op vandaag: de waarschuwing met uitleg en advies; tik op overmorgen: het gestippelde blok en de zonkracht
 #  D. alleen een radar (geen verwachting): de knop 📅 staat er ook
 #  E. in het Engels: "Code orange", "Rain next 2 hours", "Rain starts in 20 minutes", "UV index"
 # Op de oude versie mislukt alles (er waren geen waarschuwingen, zonkracht of radar).
@@ -62,26 +63,29 @@ try:
         check(wacht(pg, "!!document.querySelector('.wv-blad')"), 'A de balk opent het scherm')
         pg.wait_for_timeout(400)
         t = pg.inner_text('.wv-blad')
-        eerste = pg.evaluate("document.querySelector('.wv-blad > :nth-child(2)')?.className")
-        check(eerste == 'wv-waarsch' and 'Code oranje: gladheid' in t and 'Utrecht' in t, 'B de waarschuwing bovenaan (%s)' % eerste)
-        check(pg.locator('.wv-waarsch').count() == 1, 'B mogelijk gevaarlijk weer van overmorgen staat niet bovenaan')
-        check(pg.evaluate("document.querySelector('.wv-waarsch .wv-meer').hidden"), 'B uitleg eerst dicht')
-        pg.click('.wv-waarsch')
-        t = pg.inner_text('.wv-blad')
-        check('Plaatselijk ijzel' in t and 'Advies: Pas je snelheid aan · Houd afstand' in t and 'knmi.nl' in t, 'B tik: uitleg en advies')
+        kaart = lambda n: pg.inner_text('.wv-kaart[data-datum="%s"]' % D(n)).replace('\n', ' ')
+        k0, k1, k2 = kaart(0), kaart(1), kaart(2)
+        check('Code oranje: gladheid' in k0 and pg.locator('.wv-kaart[data-datum="%s"] .wv-code[data-kleur=oranje]' % D(0)).count() == 1, 'B vandaag: de oranje waarschuwing op de kaart (%s)' % k0)
+        check(pg.locator('.wv-kaart[data-datum="%s"] .wv-tip' % D(0)).count() == 0, 'B vandaag: geen tips, want er is een waarschuwing (%s)' % k0)
+        check('Zonkracht 0 · laag' in k0, 'B vandaag: Zonkracht 0 · laag')
+        check('Zonkracht 6 · hoog' in k1 and 'Hoge zonkracht' in k1 and pg.locator('.wv-kaart[data-datum="%s"] .wv-tip' % D(1)).count() == 1, 'B morgen: zonkracht 6 en alleen die tip (%s)' % k1)
+        check('Mogelijk gevaarlijk weer' in k2 and 'sneeuw' in k2, 'B overmorgen: mogelijk gevaarlijk weer (%s)' % k2)
+        orde = pg.evaluate("[...document.querySelector('.wv-blad').children].map(e => e.className)")
+        check(orde.index('wv-regen') > orde.index('wv-baan'), 'B de regen staat onder de dagen (%s)' % orde)
         check(pg.locator('.wv-staafjes i').count() >= 23, 'B een staafje per 5 minuten, vanaf nu (%d)' % pg.locator('.wv-staafjes i').count())
         zin = pg.inner_text('.wv-regen-zin')
         check(('Over 25 minuten begint het te regenen' in zin or 'Over 20 minuten begint het te regenen' in zin) and 'Zware regen' in zin, 'B de zin bij de radar (%s)' % zin)
-        morgen = pg.inner_text('.wv-twee .wv-dag[data-datum="%s"]' % D(1)).replace('\n', ' ')
-        check('😎 6' in morgen and 'Hoge zonkracht' in morgen, 'B morgen: zonkracht 6 en de tip (%s)' % morgen)
-        vandaag = pg.inner_text('.wv-dag[data-datum="%s"]' % D(0)).replace('\n', ' ')
-        check('Zonkracht 0 · laag' in vandaag, 'B vandaag: Zonkracht 0 · laag (%s)' % vandaag)
-        breed = pg.evaluate("(() => { const b = document.querySelector('.wv-blad'); return b.scrollWidth <= b.clientWidth && b.getBoundingClientRect().right <= innerWidth })()")
-        check(breed, 'B past op 360 px')
-        pg.click('.wv-waarsch')   # weer dicht
+        breed = pg.evaluate("(() => { const b = document.querySelector('.wv-blad'); return b.scrollWidth <= b.clientWidth && b.getBoundingClientRect().right <= innerWidth && b.scrollHeight <= b.clientHeight + 1 })()")
+        check(breed, 'B past op 360 px, zonder te scrollen')
         pg.screenshot(path='/tmp/weer-extra.png', full_page=False)
-        # ── C ──
-        pg.click('.wv-dag[data-datum="%s"]' % D(2))
+        pg.click('.wv-kaart[data-datum="%s"]' % D(0))
+        check(wacht(pg, "document.querySelector('.wv-blad')?.dataset.scherm === 'dag'"), 'C tik op vandaag')
+        t = pg.inner_text('.wv-blad')
+        check('Plaatselijk ijzel' in t and 'Advies: Pas je snelheid aan · Houd afstand' in t and 'knmi.nl' in t, 'C de waarschuwing met uitleg en advies')
+        pg.click('.wv-terug')
+        check(wacht(pg, "document.querySelector('.wv-blad')?.dataset.scherm === 'overzicht'"), 'C Terug')
+        pg.evaluate("(() => { const b = document.querySelector('.wv-baan'); b.scrollTo({ left: 2 * b.clientWidth }) })()"); pg.wait_for_timeout(400)
+        pg.click('.wv-kaart[data-datum="%s"]' % D(2))
         check(wacht(pg, "document.querySelector('.wv-blad')?.dataset.scherm === 'dag'"), 'C de dag van overmorgen')
         t = pg.inner_text('.wv-blad')
         check(pg.locator('.wv-waarsch[data-kleur=geel]').count() == 1 and 'Mogelijk gevaarlijk weer' in t and 'Mogelijk sneeuw' not in t.split('Mogelijk gevaarlijk weer')[0], 'C het blok "Mogelijk gevaarlijk weer"')

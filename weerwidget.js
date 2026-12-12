@@ -21,6 +21,8 @@
 //   maakWeerOphaler(geefPas, { fetch }) -> async () => { stations, tijd, oud } of { fout }
 //   dagBeeld(dag) -> { emoji, tekst }, dagNaam(datum, vandaag, en) -> 'Vandaag' | 'Morgen' | 'Overmorgen' | 'Di 15'
 //   komendeDagen(station, nu) -> de dagen van de verwachting vanaf vandaag (hooguit 3)
+//   dagTips(dag) -> [tekst, ...] tips voor een dag uit de verwachting (belangrijkste eerst)
+//   openVerwachting(station, { T, nu }) -> het scherm met de komende dagen (sluit met ✕, Terug of Escape)
 //   tekenWeerWidget(c, { supabase, uid, T, storage, ophalen, plek, nu })
 //
 // v3 (12 dec 2026, Marcel: "ik wil ook een overzicht van de rest van de week van de weer widget"; gekozen: alleen het
@@ -28,6 +30,12 @@
 // weermodel HARMONIE-AROME van het KNMI niet vooruit): het weer van de dag, de hoogste en laagste temperatuur, regen of
 // sneeuw en de hardste wind. Elk station krijgt de verwachting van de server mee (station.dagen, zie knmi.js); zonder
 // verwachting is er geen knop.
+// v4 (12 dec 2026, Marcel: "op de dag zelf de weersverwachting over de hele breedte met relevante informatie, en eronder
+// 2 vakjes naast elkaar voor morgen en overmorgen; visueel aantrekkelijk"; plus een woord en tips per dag, uitleg
+// onderaan en tik op een dag voor meer): 📅 opent een eigen scherm over Home (openVerwachting). Bovenaan vandaag over
+// de hele breedte (groot plaatje, woord, temperaturen, regen, wind, bewolking en twee tips), eronder morgen en
+// overmorgen naast elkaar (met één tip). Elk vak heeft een kleur die bij het weer past. Tik op een dag: alles van die
+// dag (ook windstoten, bewolking, mist en alle tips). Onderaan uitleg over de verwachting. Tips: dagTips(dag).
 
 Object.assign(globalThis.window ? (window.FIBRO_EN ||= {}) : {}, {
   'Weer': 'Weather', '📍 Weer bij mij': '📍 Weather near me', 'Kies een plaats': 'Choose a place',
@@ -41,6 +49,17 @@ Object.assign(globalThis.window ? (window.FIBRO_EN ||= {}) : {}, {
   'Andere plaats': 'Another place', 'Terug': 'Back', 'Vernieuwen': 'Refresh',
   'Komende dagen': 'Coming days', 'Vandaag': 'Today', 'Morgen': 'Tomorrow', 'Overmorgen': 'Day after tomorrow',
   'Verwachting: KNMI': 'Forecast: KNMI', '{mm} mm': '{mm} mm', '{mm} mm sneeuw': '{mm} mm snow',
+  'Weerverwachting': 'Weather forecast', 'Sluiten': 'Close', 'Tik op een dag voor meer.': 'Tap a day for more.',
+  'De verwachting komt van het weermodel HARMONIE-AROME van het KNMI en kijkt ongeveer 2,5 dag vooruit. Hij wordt vier keer per dag nieuw berekend, voor de plek van het weerstation.':
+    'The forecast comes from the KNMI weather model HARMONIE-AROME and looks about 2.5 days ahead. It is recalculated four times a day, for the location of the weather station.',
+  'Hoogste': 'Highest', 'Laagste': 'Lowest', 'Neerslag': 'Precipitation', 'Wind': 'Wind', 'Windstoten': 'Gusts', 'Bewolking': 'Cloud cover',
+  'Mist': 'Fog', '{n} uur': '{n} h', 'Geen': 'None', '{bft} Bft': '{bft} Bft', '{n} km/u': '{n} km/h',
+  'Storm verwacht: blijf liever binnen en pas op voor vallende takken.': 'Storm expected: better stay inside and watch out for falling branches.',
+  'Harde wind verwacht: zet losse spullen in de tuin vast.': 'Strong wind expected: tie down loose things in the garden.',
+  'Kans op gladheid: loop en fiets rustig.': 'Risk of slippery roads: walk and cycle slowly.',
+  'Nachtvorst: krab je autoruiten en pas op voor gladde plekken.': 'Night frost: scrape your car windows and watch out for slippery spots.',
+  'Kans op mist: doe je fietslicht aan en rij rustig.': 'Chance of fog: turn on your bike light and go slowly.',
+  'Een droge dag: fijn om naar buiten te gaan.': 'A dry day: nice to go outside.',
   'Zonnig': 'Sunny', 'Helder': 'Clear', 'Half bewolkt': 'Partly cloudy', 'Bewolkt': 'Cloudy', 'Mist': 'Fog', 'Motregen': 'Drizzle',
   'Regen': 'Rain', 'Buien': 'Showers', 'Sneeuw': 'Snow', 'Onweer': 'Thunder', 'Hagel': 'Hail', 'IJzel': 'Freezing rain', 'Storm': 'Storm', 'Hard waaien': 'Very windy',
   'Onweer: blijf uit het open veld en uit het water.': 'Thunder: stay out of open fields and out of the water.',
@@ -186,6 +205,40 @@ export function komendeDagen(st, nu = Date.now()) {
     .slice(0, 3)
 }
 
+// tips voor een dag uit de verwachting: eerst veiligheid, dan neerslag, dan wat je aantrekt, dan de leuke
+export function dagTips(d) {
+  if (!d) return []
+  const uit = [], soort = dagBeeld(d).tekst
+  const regen = getal(d.regen) || 0, sneeuw = getal(d.sneeuw) || 0, min = getal(d.min), max = getal(d.max)
+  const wind = beaufort(d.wind), stoot = beaufort(d.stoot)
+  const nat = regen >= 0.3, droog = regen < 0.3 && sneeuw < 0.5
+  if (soort === 'Storm' || (stoot != null && stoot >= 10)) uit.push('Storm verwacht: blijf liever binnen en pas op voor vallende takken.')
+  else if (wind != null && wind >= 6 || stoot != null && stoot >= 8) uit.push('Harde wind verwacht: zet losse spullen in de tuin vast.')
+  if (sneeuw >= 0.5 && min != null && min <= 0) uit.push('Kans op gladheid: loop en fiets rustig.')
+  else if (sneeuw >= 0.5) uit.push('Sneeuw! Trek schoenen met een goed profiel aan.')
+  else if (min != null && min <= 0) uit.push('Nachtvorst: krab je autoruiten en pas op voor gladde plekken.')
+  if ((getal(d.mist) || 0) >= 3) uit.push('Kans op mist: doe je fietslicht aan en rij rustig.')
+  if (nat) uit.push(stoot != null && stoot >= 6 ? 'Regenjas mee, een paraplu waait om.' : 'Paraplu mee!')
+  if (max != null) {
+    if (max <= 3) uit.push('Winterjas, muts en handschoenen aan.')
+    else if (max <= 10) uit.push('Trek een dikke jas aan.')
+    else if (max <= 16) uit.push('Een trui of een dun jasje is genoeg.')
+    else if (max <= 21) uit.push('T-shirt aan, neem een vest mee.')
+    else if (droog) uit.push('Korte broek en zomerkleren!')
+    else uit.push('Zomerkleren, maar neem iets tegen de regen mee.')
+    if (max >= 28) uit.push('Het is heet: drink genoeg water en zoek de schaduw.')
+    if (soort === 'Zonnig' && max >= 18) uit.push('Zonnebrand op!')
+    if (droog && max >= 15 && max < 28 && (wind == null || wind <= 5)) uit.push('Mooi weer voor een wandeling (met je geomon)!')
+    else if (droog && max > 3 && (wind == null || wind <= 5) && uit.length < 2) uit.push('Een droge dag: fijn om naar buiten te gaan.')
+  }
+  return uit
+}
+
+// de kleur van een vak bij het weer (verloop van boven naar beneden)
+const PALET = { Zonnig: ['#3b82f6', '#8b3fd1'], 'Half bewolkt': ['#4f7fd6', '#7c4dc4'], Bewolkt: ['#5b6b8c', '#4a3470'],
+  Mist: ['#7d8597', '#4b4060'], Motregen: ['#4d6585', '#3b2a5c'], Buien: ['#3f5d8a', '#3b2a5c'], Regen: ['#34507a', '#2a1d4a'],
+  Sneeuw: ['#8fb3d9', '#6a5aa8'], 'Hard waaien': ['#4b6f8f', '#3b2a5c'], Storm: ['#2c3e50', '#1a0a2e'], Droog: ['#4a8fe0', '#8b3fd1'] }
+
 const goedStation = s => s && typeof s.id === 'string' && typeof s.lat === 'number' && typeof s.lon === 'number'
 export function maakWeerOphaler(geefPas, { fetch: f = globalThis.fetch, ms = 15000 } = {}) {
   return async () => {
@@ -227,18 +280,118 @@ function zetStijl() {
 .weer-klein{font-size:12px;opacity:.85;max-width:300px}
 .weer-lijst{display:flex;flex-direction:column;gap:4px;overflow:auto;width:100%;max-height:100%}
 .weer-lijst button{text-align:left;border:0;border-radius:10px;background:#ffffff1f;color:#fff;font:inherit;padding:8px 10px;cursor:pointer;display:flex;justify-content:space-between}
-.weer-lijst button span{opacity:.8}
-.weer-dagen{display:grid;grid-template-columns:repeat(3,1fr);gap:6px;flex:1;min-height:0}
-.weer-dag{display:flex;flex-direction:column;align-items:center;justify-content:center;gap:2px;background:#ffffff1f;border-radius:12px;padding:4px 2px;text-align:center;min-width:0}
-.weer-dag b{font-size:13px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;max-width:100%}
-.weer-dag .weer-dag-emoji{font-size:26px;line-height:1.1}.weer-dag .weer-dag-temp{font-weight:900;font-size:15px;font-variant-numeric:tabular-nums}
-.weer-dag .weer-dag-min{opacity:.75;font-weight:700}.weer-dag small{font-size:11px;opacity:.9;white-space:nowrap}`
+.weer-lijst button span{opacity:.8}`
   document.head.append(s)
 }
 
 const komma = x => String(Math.round(x * 10) / 10).replace('.', (globalThis.T && globalThis.T('Weer') === 'Weather') ? '.' : ',')
 function leesJson(storage, k) { try { return JSON.parse(storage?.getItem(k) || 'null') } catch (e) { return null } }
 function schrijf(storage, k, v) { try { storage?.setItem(k, JSON.stringify(v)) } catch (e) {} }
+
+// ---- v4: het scherm met de komende dagen ----
+function zetPaneelStijl() {
+  if (document.getElementById('weer-paneel-css')) return
+  const s = document.createElement('style'); s.id = 'weer-paneel-css'
+  s.textContent = `.wv{position:fixed;inset:0;z-index:2147482000;background:rgba(10,4,20,.72);backdrop-filter:blur(6px);display:flex;justify-content:center;align-items:flex-end;animation:wv-in .18s ease-out}
+@keyframes wv-in{from{opacity:0}to{opacity:1}}
+.wv-blad{width:100%;max-width:520px;max-height:100%;overflow:auto;box-sizing:border-box;background:#1a0a2e;color:#fff;border-radius:22px 22px 0 0;padding:14px 14px max(16px,env(safe-area-inset-bottom));display:flex;flex-direction:column;gap:10px;box-shadow:0 -10px 40px #0008}
+@media (min-height:700px) and (min-width:560px){.wv{align-items:center}.wv-blad{border-radius:22px}}
+.wv-kop{display:flex;align-items:center;gap:8px}.wv-kop h2{flex:1;margin:0;font-size:18px;line-height:1.2}.wv-kop small{display:block;font-size:13px;font-weight:600;color:#c084fc}
+.wv-x{width:40px;height:40px;border:0;border-radius:50%;background:#ffffff1f;color:#fff;font-size:18px;cursor:pointer}
+.wv-dag{position:relative;border:0;border-radius:18px;color:#fff;text-align:left;font:inherit;cursor:pointer;padding:14px;display:flex;flex-direction:column;gap:6px;overflow:hidden;box-shadow:0 4px 16px #0006;min-width:0}
+.wv-dag::after{content:'';position:absolute;inset:0;background:radial-gradient(circle at 85% 0%,#ffffff2e,transparent 55%);pointer-events:none}
+.wv-dag:active{transform:scale(.98)}
+.wv-naam{font-weight:900;font-size:15px;letter-spacing:.2px}.wv-soort{font-size:14px;opacity:.95}
+.wv-groot{display:flex;align-items:center;gap:12px}.wv-groot .wv-emoji{font-size:64px;line-height:1;filter:drop-shadow(0 3px 6px #0006)}
+.wv-temp{font-size:42px;font-weight:900;font-variant-numeric:tabular-nums;line-height:1}.wv-temp span{font-size:22px;opacity:.75;font-weight:800;margin-left:6px}
+.wv-feiten{display:flex;flex-wrap:wrap;gap:6px}.wv-feit{background:#00000033;border-radius:999px;padding:4px 9px;font-size:13px;font-weight:700;white-space:nowrap}
+.wv-tip{background:#fde68a;color:#3b2a00;border-radius:12px;padding:7px 10px;font-weight:800;font-size:13px;line-height:1.3}
+.wv-twee{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+.wv-twee .wv-dag{padding:12px}.wv-twee .wv-emoji{font-size:40px;line-height:1.1}.wv-twee .wv-temp{font-size:26px}.wv-twee .wv-temp span{font-size:16px}
+.wv-twee .wv-tip{font-size:12px;padding:6px 8px}
+.wv-detail{display:grid;grid-template-columns:1fr 1fr;gap:8px}.wv-vak{background:#00000033;border-radius:12px;padding:8px 10px}.wv-vak small{display:block;font-size:12px;opacity:.8}.wv-vak b{font-size:17px}
+.wv-uitleg{font-size:12px;opacity:.75;line-height:1.4;margin:2px 2px 0}
+.wv-terug{align-self:stretch;min-height:44px;border:0;border-radius:14px;background:#8b3fd1;color:#fff;font:inherit;font-weight:800;font-size:15px;cursor:pointer}`
+  document.head.append(s)
+}
+
+export function openVerwachting(st, { T = globalThis.T || vul, nu = () => Date.now() } = {}) {
+  const dagen = komendeDagen(st, nu())
+  if (!dagen.length || typeof document === 'undefined') return null
+  zetPaneelStijl()
+  const tt = (s, w) => { try { return T(s, w) } catch (e) { return vul(s, w) } }
+  const en = tt('Weer') === 'Weather'
+  const nr = x => String(Math.round(x * 10) / 10).replace('.', en ? '.' : ',')
+  const el = (tag, klas, tekst) => { const e = document.createElement(tag); if (klas) e.className = klas; if (tekst != null) e.textContent = tekst; return e }
+  const vandaag = datumVan(nu())
+  const naamVan = d => { const n = dagNaam(d.datum, vandaag, en); return /\d/.test(n) ? n : tt(n) }
+  const laag = el('div', 'wv'); laag.setAttribute('role', 'dialog'); laag.setAttribute('aria-modal', 'true')
+  const blad = el('div', 'wv-blad'); laag.append(blad)
+  const sluit = () => { laag.remove(); document.removeEventListener('keydown', toets) }
+  const toets = e => { if (e.key === 'Escape') sluit() }
+  document.addEventListener('keydown', toets)
+  laag.addEventListener('click', e => { if (e.target === laag) sluit() })
+  const neerslag = d => (getal(d.sneeuw) || 0) >= 0.5 ? '❄️ ' + tt('{mm} mm sneeuw', { mm: nr(d.sneeuw) })
+    : (getal(d.regen) || 0) >= 0.1 ? '💧 ' + tt('{mm} mm', { mm: nr(d.regen) }) : '🌂 ' + tt('Droog')
+  const kleur = (vak, d) => { const [a, b] = PALET[dagBeeld(d).tekst] || PALET.Droog; vak.style.background = `linear-gradient(160deg,${a},${b})` }
+  const temp = (d, klas = 'wv-temp') => { const t = el('div', klas, Math.round(d.max) + '°'); t.append(el('span', '', Math.round(d.min) + '°')); return t }
+
+  function kop(titel, onder) {
+    const k = el('div', 'wv-kop'), h = el('h2', '', titel)
+    if (onder) h.append(el('small', '', onder))
+    const x = el('button', 'wv-x', '✕'); x.type = 'button'; x.title = x.ariaLabel = tt('Sluiten'); x.onclick = sluit
+    k.append(h, x); return k
+  }
+  function dagVak(d, groot) {
+    const b = dagBeeld(d), vak = el('button', 'wv-dag'); vak.type = 'button'; vak.dataset.datum = d.datum; kleur(vak, d)
+    vak.onclick = () => toonDag(d)
+    const tips = dagTips(d).slice(0, groot ? 2 : 1)
+    if (groot) {
+      const rij = el('div', 'wv-groot'), wat = el('div', '')
+      wat.append(el('div', 'wv-naam', naamVan(d)), temp(d), el('div', 'wv-soort', tt(b.tekst)))
+      rij.append(el('div', 'wv-emoji', b.emoji), wat)
+      const feiten = el('div', 'wv-feiten')
+      feiten.append(el('span', 'wv-feit', neerslag(d)))
+      if (beaufort(d.wind) != null) feiten.append(el('span', 'wv-feit', '💨 ' + tt('{bft} Bft', { bft: beaufort(d.wind) })))
+      if (getal(d.wolken) != null) feiten.append(el('span', 'wv-feit', '☁️ ' + Math.round(d.wolken) + '%'))
+      vak.append(rij, feiten)
+    } else {
+      vak.append(el('div', 'wv-naam', naamVan(d)), el('div', 'wv-emoji', b.emoji), temp(d), el('div', 'wv-soort', tt(b.tekst)))
+      const feiten = el('div', 'wv-feiten'); feiten.append(el('span', 'wv-feit', neerslag(d))); vak.append(feiten)
+    }
+    for (const x of tips) vak.append(el('div', 'wv-tip', tt(x)))
+    return vak
+  }
+  function uitleg() { return el('p', 'wv-uitleg', tt('De verwachting komt van het weermodel HARMONIE-AROME van het KNMI en kijkt ongeveer 2,5 dag vooruit. Hij wordt vier keer per dag nieuw berekend, voor de plek van het weerstation.') + ' ' + tt('Verwachting: KNMI')) }
+  function overzicht() {
+    blad.replaceChildren(kop(tt('Weerverwachting'), st.naam), dagVak(dagen[0], true))
+    if (dagen.length > 1) { const twee = el('div', 'wv-twee'); for (const d of dagen.slice(1, 3)) twee.append(dagVak(d, false)); blad.append(twee) }
+    blad.append(el('p', 'wv-uitleg', tt('Tik op een dag voor meer.')), uitleg())
+    blad.dataset.scherm = 'overzicht'
+  }
+  function toonDag(d) {
+    const b = dagBeeld(d), vak = el('div', 'wv-dag'); vak.style.cursor = 'default'; kleur(vak, d)
+    const rij = el('div', 'wv-groot'), wat = el('div', '')
+    wat.append(el('div', 'wv-naam', naamVan(d)), temp(d), el('div', 'wv-soort', tt(b.tekst)))
+    rij.append(el('div', 'wv-emoji', b.emoji), wat)
+    const det = el('div', 'wv-detail')
+    const regel = (naam, waarde) => { const v = el('div', 'wv-vak'); v.append(el('small', '', tt(naam)), el('b', '', waarde)); det.append(v) }
+    regel('Hoogste', Math.round(d.max) + '°'); regel('Laagste', Math.round(d.min) + '°')
+    regel('Neerslag', (getal(d.sneeuw) || 0) >= 0.5 ? tt('{mm} mm sneeuw', { mm: nr(d.sneeuw) }) : (getal(d.regen) || 0) >= 0.1 ? tt('{mm} mm', { mm: nr(d.regen) }) : tt('Droog'))
+    if (getal(d.wind) != null) regel('Wind', tt('{bft} Bft', { bft: beaufort(d.wind) }) + ' · ' + tt('{n} km/u', { n: Math.round(d.wind * 3.6) }))
+    if (getal(d.stoot) != null) regel('Windstoten', tt('{bft} Bft', { bft: beaufort(d.stoot) }) + ' · ' + tt('{n} km/u', { n: Math.round(d.stoot * 3.6) }))
+    if (getal(d.wolken) != null) regel('Bewolking', Math.round(d.wolken) + '%')
+    regel('Mist', getal(d.mist) ? tt('{n} uur', { n: Math.round(d.mist) }) : tt('Geen'))
+    vak.append(rij, det)
+    for (const x of dagTips(d)) vak.append(el('div', 'wv-tip', tt(x)))
+    const terug = el('button', 'wv-terug', tt('Terug')); terug.type = 'button'; terug.onclick = overzicht
+    blad.replaceChildren(kop(naamVan(d), st.naam), vak, uitleg(), terug)
+    blad.dataset.scherm = 'dag'
+  }
+  overzicht()
+  document.body.append(laag)
+  return { sluit, laag }
+}
 
 export function tekenWeerWidget(c, {
   supabase = null, uid = '', T = globalThis.T || vul, storage = globalThis.localStorage, ophalen = null,
@@ -307,28 +460,6 @@ export function tekenWeerWidget(c, {
       lijst.append(knop(tt('Terug'), () => { scherm = 'weer'; teken() }, 'weer-knop licht'))
       doos.append(lijst); return
     }
-    if (scherm === 'dagen' && st && komendeDagen(st, nu()).length) {
-      const vandaag = datumVan(nu())
-      const kop = div('weer-voet'); kop.style.marginTop = '0'
-      kop.append(div('weer-plaats', tt('Komende dagen') + ' · ' + st.naam))
-      const rij = div('weer-dagen')
-      for (const d of komendeDagen(st, nu())) {
-        const b = dagBeeld(d), vak = div('weer-dag'); vak.dataset.datum = d.datum; vak.title = tt(b.tekst)
-        const naam = dagNaam(d.datum, vandaag, en)
-        const temp = div('weer-dag-temp', Math.round(d.max) + '°'); const min = document.createElement('span'); min.className = 'weer-dag-min'; min.textContent = ' ' + Math.round(d.min) + '°'; temp.append(min)
-        vak.append(div('', null), div('weer-dag-emoji', b.emoji), temp)
-        vak.firstChild.replaceWith(Object.assign(document.createElement('b'), { textContent: /\d/.test(naam) ? naam : tt(naam) }))
-        const nat = (getal(d.sneeuw) || 0) >= 0.5 ? tt('{mm} mm sneeuw', { mm: komma(d.sneeuw) }) : (getal(d.regen) || 0) >= 0.1 ? '💧 ' + tt('{mm} mm', { mm: komma(d.regen) }) : tt('Droog')
-        vak.append(Object.assign(document.createElement('small'), { textContent: nat }))
-        const bft = beaufort(d.wind)
-        if (bft != null) vak.append(Object.assign(document.createElement('small'), { textContent: '💨 ' + bft + ' Bft' }))
-        rij.append(vak)
-      }
-      const voet = div('weer-voet')
-      voet.append(div('', tt('Verwachting: KNMI')), knop(tt('Terug'), () => { scherm = 'weer'; teken() }, 'weer-knopje'))
-      doos.append(kop, rij, voet); return
-    }
-    if (scherm === 'dagen') scherm = 'weer'
     if (!st) {
       const m = div('weer-midden')
       m.append(div('weer-emoji', '⛅'))
@@ -358,7 +489,7 @@ export function tekenWeerWidget(c, {
     const meet = st.tijd ? new Date(st.tijd) : new Date(data.tijd)
     const tijd = String(meet.getHours()).padStart(2, '0') + ':' + String(meet.getMinutes()).padStart(2, '0')
     const knoppen = div(''); knoppen.style.cssText = 'display:flex;gap:4px'
-    if (komendeDagen(st, nu()).length) { const kd = knop('📅', () => { scherm = 'dagen'; teken() }, 'weer-knopje'); kd.dataset.knop = 'dagen'; kd.title = kd.ariaLabel = tt('Komende dagen'); knoppen.append(kd) }
+    if (komendeDagen(st, nu()).length) { const kd = knop('📅', () => openVerwachting(st, { T, nu }), 'weer-knopje'); kd.dataset.knop = 'dagen'; kd.title = kd.ariaLabel = tt('Komende dagen'); knoppen.append(kd) }
     knoppen.append(knop('📍 ' + tt('Andere plaats'), () => { scherm = 'lijst'; teken() }, 'weer-knopje'))
     voet.append(div('', tt('Bron: KNMI · {tijd}', { tijd })), knoppen)
     doos.append(boven, regels)

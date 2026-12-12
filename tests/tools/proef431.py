@@ -1,11 +1,14 @@
 # proef431 (12 dec 2026, Marcel): "ik wil ook een overzicht van de rest van de week van de weer widget" (gekozen: alleen
 # het KNMI, dus vandaag, morgen en overmorgen). weerwidget.js v3, edge function weer-ophalen (dagen per station).
-#  A. op de widget de knop 📅; een tik laat "Komende dagen · De Bilt" zien met Vandaag, Morgen en Overmorgen: plaatje,
-#     hoogste en laagste temperatuur, regen of Droog, wind in Bft; Terug gaat naar het weer van nu
-#  B. een dag van gisteren (een oude verwachting) staat er niet tussen; het past in de widget (niets valt eronder weg)
-#  C. een station zonder verwachting: geen knop 📅
-#  D. in het Engels: "Coming days", "Today", "Tomorrow", "Forecast: KNMI"
-# Op de oude versie mislukt A tot en met D (er was geen knop 📅).
+# v2 (12 dec 2026, Marcel: "op de dag zelf de weersverwachting over de hele breedte met relevante informatie, en eronder
+# 2 vakjes naast elkaar voor morgen en overmorgen; visueel aantrekkelijk", plus woord en tip per dag, uitleg, tik op een dag):
+#  A. op de widget de knop 📅; die opent het scherm "Weerverwachting · De Bilt" over Home: vandaag over de hele breedte
+#     (plaatje, woord, 7° 2°, Droog, wind, bewolking, twee tips), eronder Morgen en Overmorgen naast elkaar (woord, de belangrijkste tip)
+#  B. een dag van gisteren staat er niet tussen; onderaan de uitleg over de verwachting; op een telefoon van 360 px past alles
+#  C. tik op Morgen: alles van die dag (windstoten, bewolking, mist, alle tips); Terug; ✕ sluit het scherm
+#  D. een station zonder verwachting: geen knop 📅
+#  E. in het Engels: "Weather forecast", "Today", "Tomorrow", "Strong wind expected"
+# Op de oude versie mislukt A tot en met E (er was geen knop 📅).
 # python3 -I proef431.py <map>
 import sys, os; sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 from proefhulp import *
@@ -40,36 +43,48 @@ try:
         check(wacht(pg, "document.getElementById('v').innerText.includes('Weer bij mij')"), 'A eerst: 📍 Weer bij mij')
         pg.click('text=📍 Weer bij mij')
         check(wacht(pg, "!!document.querySelector('[data-knop=dagen]')"), 'A De Bilt: de knop 📅 staat er')
+        pg.set_viewport_size({'width': 360, 'height': 760})
         pg.click('[data-knop=dagen]')
-        check(wacht(pg, "document.getElementById('v').innerText.includes('Komende dagen')"), 'A Komende dagen')
-        t = tekst(pg)
-        check('Komende dagen · De Bilt' in t, 'A met de plaats (%s)' % t.replace('\n', ' | '))
-        vakken = pg.evaluate("[...document.querySelectorAll('.weer-dag')].map(v => [v.dataset.datum, v.innerText.replace(/\\n/g, ' ')])")
-        check(len(vakken) == 3 and [v[0] for v in vakken] == [D(0), D(1), D(2)], 'B drie dagen, gisteren niet (%s)' % vakken)
+        check(wacht(pg, "!!document.querySelector('.wv-blad')"), 'A het scherm met de verwachting gaat open')
+        t = pg.inner_text('.wv-blad')
+        check('Weerverwachting' in t and 'De Bilt' in t, 'A "Weerverwachting" met De Bilt (%s)' % t.replace('\n', ' | ')[:200])
+        vakken = pg.evaluate("[...document.querySelectorAll('.wv-dag')].map(v => { const r = v.getBoundingClientRect(); return [v.dataset.datum, v.innerText.replace(/\\n/g, ' '), Math.round(r.width), Math.round(r.top)] })")
+        check(len(vakken) == 3 and [v[0] for v in vakken] == [D(0), D(1), D(2)], 'B drie dagen, gisteren niet (%s)' % [v[:2] for v in vakken])
         if len(vakken) == 3:
-            check(vakken[0][1].startswith('Vandaag') and '☁️' in vakken[0][1] and '7° 2°' in vakken[0][1] and 'Droog' in vakken[0][1], 'A Vandaag: ☁️ 7° 2° Droog (%s)' % vakken[0][1])
-            check(vakken[1][1].startswith('Morgen') and '🌧️' in vakken[1][1] and '10° 5°' in vakken[1][1] and '4,8 mm' in vakken[1][1] and '6 Bft' in vakken[1][1], 'A Morgen: 🌧️ 10° 5° 💧 4,8 mm 6 Bft (%s)' % vakken[1][1])
-            check(vakken[2][1].startswith('Overmorgen') and '❄️' in vakken[2][1] and '2,5 mm sneeuw' in vakken[2][1] and '-1°' in vakken[2][1], 'A Overmorgen: ❄️ 2,5 mm sneeuw, -1° (%s)' % vakken[2][1])
-        check('Verwachting: KNMI' in t, 'A onderaan de bron')
-        past = pg.evaluate("(() => { const w = document.querySelector('.weer'); const r = w.getBoundingClientRect(); return [...w.querySelectorAll('*')].every(e => { const q = e.getBoundingClientRect(); return q.height === 0 || (q.bottom <= r.bottom + 1 && q.right <= r.right + 1) }) })()")
-        check(past, 'B alles past in de widget van 362 x 180')
-        pg.screenshot(path='/tmp/weer-dagen.png', clip={'x': 0, 'y': 0, 'width': 370, 'height': 190})
-        pg.click('.weer-knopje:has-text("Terug")')
-        check(wacht(pg, "document.getElementById('v').innerText.includes('Bron: KNMI')") and 'Komende dagen' not in tekst(pg), 'A Terug: het weer van nu')
-        # ── C ──
-        pg.click('text=Andere plaats'); pg.click('.weer-lijst button:has-text("Schiphol")')
-        check(wacht(pg, "document.getElementById('v').innerText.includes('Schiphol')") and pg.locator('[data-knop=dagen]').count() == 0, 'C Schiphol zonder verwachting: geen knop 📅')
-        pg.close(); ctx.close()
+            v0, v1, v2 = vakken
+            check('Vandaag' in v0[1] and '☁️' in v0[1] and 'Bewolkt' in v0[1] and '7°' in v0[1] and '2°' in v0[1] and 'Droog' in v0[1] and '3 Bft' in v0[1], 'A Vandaag: ☁️ Bewolkt 7° 2° Droog 3 Bft (%s)' % v0[1])
+            check('Trek een dikke jas aan.' in v0[1], 'A Vandaag met een tip (%s)' % v0[1])
+            check(v0[2] > 300 and v1[2] < 200 and v2[2] < 200 and v1[3] == v2[3] and v1[3] > v0[3], 'A vandaag over de hele breedte, morgen en overmorgen naast elkaar eronder (%s)' % [v[2:] for v in vakken])
+            check(v1[1].startswith('Morgen') and '🌧️' in v1[1] and 'Regen' in v1[1] and '4,8 mm' in v1[1] and 'Harde wind verwacht' in v1[1], 'A Morgen: 🌧️ Regen 4,8 mm, de belangrijkste tip: Harde wind verwacht (%s)' % v1[1])
+            check(v2[1].startswith('Overmorgen') and '❄️' in v2[1] and '2,5 mm sneeuw' in v2[1] and 'Kans op gladheid' in v2[1], 'A Overmorgen: ❄️ 2,5 mm sneeuw, Kans op gladheid (%s)' % v2[1])
+        check('HARMONIE-AROME' in t and '2,5 dag' in t and 'Tik op een dag voor meer.' in t, 'B onderaan de uitleg')
+        past = pg.evaluate("(() => { const b = document.querySelector('.wv-blad'); const r = b.getBoundingClientRect(); return r.left >= 0 && r.right <= innerWidth && [...b.querySelectorAll('*')].every(e => { const q = e.getBoundingClientRect(); return q.width === 0 || q.right <= r.right + 1 }) && b.scrollWidth <= b.clientWidth })()")
+        check(past, 'B op 360 px breed past alles (niets steekt uit)')
+        pg.wait_for_timeout(400); pg.screenshot(path='/tmp/weer-verwachting.png')
+        pg.click('.wv-dag[data-datum="%s"]' % D(1))
+        check(wacht(pg, "document.querySelector('.wv-blad')?.dataset.scherm === 'dag'"), 'C tik op Morgen: de dag')
+        t = pg.inner_text('.wv-blad')
+        check('Windstoten' in t and 'Bewolking' in t and 'Mist' in t and 'Geen' in t and '80%' in t and '40 km/u' in t, 'C windstoten, bewolking, mist (%s)' % t.replace('\n', ' | ')[:300])
+        check('Paraplu mee!' in t and 'Trek een dikke jas aan.' in t, 'C alle tips van die dag')
+        pg.screenshot(path='/tmp/weer-dag.png')
+        pg.click('.wv-terug')
+        check(wacht(pg, "document.querySelector('.wv-blad')?.dataset.scherm === 'overzicht'"), 'C Terug naar het overzicht')
+        pg.click('.wv-x')
+        check(wacht(pg, "!document.querySelector('.wv')"), 'C ✕ sluit het scherm')
         # ── D ──
+        pg.click('text=Andere plaats'); pg.click('.weer-lijst button:has-text("Schiphol")')
+        check(wacht(pg, "document.getElementById('v').innerText.includes('Schiphol')") and pg.locator('[data-knop=dagen]').count() == 0, 'D Schiphol zonder verwachting: geen knop 📅')
+        pg.close(); ctx.close()
+        # ── E ──
         ctx = context(b, geolocation=UTRECHT, permissions=['geolocation'], locale='en-GB'); nep_supabase(ctx, supabase); inloggen(ctx, s, 'en')
         pg = lege_spelpagina(ctx, 'en', 'en'); pg.evaluate(T_EN); widget(pg)
-        check(wacht(pg, "document.getElementById('v').innerText.includes('Weather near me')"), 'D "Weather near me"')
+        check(wacht(pg, "document.getElementById('v').innerText.includes('Weather near me')"), 'E "Weather near me"')
         pg.click('text=📍 Weather near me')
-        check(wacht(pg, "!!document.querySelector('[data-knop=dagen]')"), 'D de knop 📅')
+        check(wacht(pg, "!!document.querySelector('[data-knop=dagen]')"), 'E de knop 📅')
         pg.click('[data-knop=dagen]')
-        check(wacht(pg, "document.getElementById('v').innerText.includes('Coming days')"), 'D "Coming days"')
-        t = tekst(pg)
-        check('Today' in t and 'Tomorrow' in t and 'Forecast: KNMI' in t and '4.8 mm' in t, 'D Today, Tomorrow, 4.8 mm, Forecast: KNMI (%s)' % t.replace('\n', ' | '))
+        check(wacht(pg, "!!document.querySelector('.wv-blad')"), 'E het scherm gaat open')
+        t = pg.inner_text('.wv-blad')
+        check('Weather forecast' in t and 'Today' in t and 'Tomorrow' in t and 'Strong wind expected' in t and '4.8 mm' in t and 'Forecast: KNMI' in t, 'E Weather forecast, Today, Tomorrow, Strong wind expected, 4.8 mm (%s)' % t.replace('\n', ' | ')[:300])
         pg.close(); ctx.close()
         b.close()
 except Exception as e:

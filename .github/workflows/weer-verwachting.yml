@@ -53,9 +53,17 @@ jobs:
         run: |
           K="${SLEUTEL:-eyJvcmciOiI1ZTU1NGUxOTI3NGE5NjAwMDEyYTNlYjEiLCJpZCI6IjUzYTg1ZDBhMmQ5YzRkYzJiYWNlNzQ4NTQ2Zjk4ODExIiwiaCI6Im11cm11cjEyOCJ9}"
           B=https://api.dataplatform.knmi.nl/open-data/v1/datasets/harmonie_arome_cy43_p1/versions/1.0/files
-          F=$(curl -sf --retry 3 -H "Authorization: $K" "$B?maxKeys=1&sorting=desc&orderBy=created" | python3 -c "import json,sys;print(json.load(sys.stdin)['files'][0]['filename'])")
+          vraag() {   # de openbare sleutel is gedeeld: bij "te veel vragen" even wachten en opnieuw
+            for i in 1 2 3 4 5 6; do
+              code=$(curl -s -o /tmp/antwoord -w '%{http_code}' -H "Authorization: $K" "$1")
+              [ "$code" = 200 ] && { cat /tmp/antwoord; return 0; }
+              echo "KNMI antwoordt $code: $(head -c 300 /tmp/antwoord)" >&2; sleep $((i * 20))
+            done
+            return 1
+          }
+          F=$(vraag "$B?maxKeys=1&sorting=desc&orderBy=created" | python3 -c "import json,sys;print(json.load(sys.stdin)['files'][0]['filename'])")
           echo "Modelrun: $F"
-          U=$(curl -sf --retry 3 -H "Authorization: $K" "$B/$F/url" | python3 -c "import json,sys;print(json.load(sys.stdin)['temporaryDownloadUrl'])")
+          U=$(vraag "$B/$F/url" | python3 -c "import json,sys;print(json.load(sys.stdin)['temporaryDownloadUrl'])")
           curl -sf --retry 3 -o /tmp/run.tar "$U"
           mkdir -p /tmp/grib && tar -xf /tmp/run.tar -C /tmp/grib && rm /tmp/run.tar
           ls /tmp/grib | wc -l

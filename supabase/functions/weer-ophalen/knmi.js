@@ -15,6 +15,14 @@
 //   leesLocaties(geojson)                 -> Map id -> { id, naam, lat, lon }
 //   leesMetingen(coveragejson, locaties)  -> [{ id, naam, lat, lon, tijd, t, wind, richting, regen, vocht, ww, wolken }]
 //   tijdvak(nu)                           -> 'van/tot' (de laatste 40 minuten, voor datetime=)
+//   VERWACHTING_URL, leesVerwachting(json) -> de verwachting (of null als hij niet klopt)
+//   voegVerwachtingToe(stations, verwachting) -> elk station krijgt dagen: [{ datum, min, max, regen, sneeuw, wind,
+//                                            stoot, wolken, mist, soort }] (vandaag, morgen, overmorgen)
+//
+// 12 dec 2026 (Marcel: "ik wil ook een overzicht van de rest van de week"): de verwachting komt uit het weermodel
+// HARMONIE-AROME van het KNMI (60 uur vooruit). De Action Weer-verwachting (tests/gen/weer_verwachting.py) rekent dat
+// vier keer per dag om naar een klein lijstje met om de 0,1 graad een punt, op de branch weer-data. Hier krijgt elk
+// station de verwachting van het punt dat het dichtst bij is.
 
 export const COLLECTIE = '10-minute-in-situ-meteorological-observations'
 export const PARAMS = ['ta', 'ff', 'dd', 'rg', 'rh', 'ww', 'n']
@@ -92,3 +100,41 @@ export function leesMetingen(cov, locaties = new Map()) {
 
 const iso = ms => new Date(ms).toISOString().replace(/\.\d{3}Z$/, 'Z')
 export const tijdvak = (nu = Date.now()) => iso(nu - 40 * 60000) + '/' + iso(nu)
+
+// ---- de verwachting (12 dec 2026) ----
+export const VERWACHTING_URL = 'https://raw.githubusercontent.com/marcelpetrusma84-coder/Fibro/weer-data/verwachting.json'
+const VELDEN = ['min', 'max', 'regen', 'sneeuw', 'wind', 'stoot', 'wolken', 'mist', 'soort']
+const DATUM = /^\d{4}-\d{2}-\d{2}$/
+
+export function leesVerwachting(v) {
+  if (!v || typeof v !== 'object') return null
+  const { lat0, lon0, stap, nlat, nlon, dagen, p, soorten } = v
+  if (![lat0, lon0, stap, nlat, nlon].every(x => typeof x === 'number' && Number.isFinite(x)) || stap <= 0) return null
+  if (!Array.isArray(dagen) || !dagen.every(d => typeof d === 'string' && DATUM.test(d)) || dagen.length > 7) return null
+  if (!Array.isArray(p) || p.length !== nlat * nlon) return null
+  if (!Array.isArray(soorten) || !soorten.every(s => typeof s === 'string')) return null
+  return { lat0, lon0, stap, nlat, nlon, dagen, p, soorten: soorten.map(netteNaam), run: typeof v.run === 'string' ? v.run.slice(0, 20) : null }
+}
+
+export function voegVerwachtingToe(stations, v) {
+  const lijst = Array.isArray(stations) ? stations : []
+  if (!v) return lijst
+  return lijst.map((st) => {
+    if (!st || getal(st.lat) == null || getal(st.lon) == null) return st
+    const i = Math.round((st.lat - v.lat0) / v.stap), j = Math.round((st.lon - v.lon0) / v.stap)
+    if (i < 0 || j < 0 || i >= v.nlat || j >= v.nlon) return st
+    const rij = v.p[i * v.nlon + j]
+    if (!Array.isArray(rij)) return st
+    const dagen = []
+    v.dagen.forEach((datum, k) => {
+      const r = rij[k]
+      if (!Array.isArray(r)) return
+      const d = { datum }
+      VELDEN.forEach((veld, n) => { d[veld] = getal(r[n]) })
+      d.soort = d.soort != null && v.soorten[d.soort] ? v.soorten[d.soort] : null
+      if (d.min == null || d.max == null) return
+      dagen.push(d)
+    })
+    return dagen.length ? { ...st, dagen } : st
+  })
+}

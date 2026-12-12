@@ -18,8 +18,13 @@
 // Hoe het KNMI gevraagd wordt: eerst in één keer voor heel Nederland (area); lukt dat niet, dan per station
 // (locations/<id>, 10 tegelijk). Kent de collectie ww of n niet, dan zonder die twee. Lukt het KNMI even niet, dan
 // gaat het laatste goede lijstje terug (tot 2 uur oud, met oud: true).
+//
+// 12 dec 2026 (Marcel: "een overzicht van de rest van de week"): elk station krijgt ook dagen mee, de verwachting voor
+// vandaag, morgen en overmorgen uit het weermodel van het KNMI (HARMONIE-AROME). Die rekent de Action Weer-verwachting
+// vier keer per dag uit (branch weer-data, verwachting.json, openbaar); de server haalt hem hoogstens elke 30 minuten
+// op. Lukt dat niet, dan gaat het weer van nu gewoon zonder verwachting terug.
 import { createClient } from "npm:@supabase/supabase-js@2";
-import { COLLECTIE, NL_GEBIED, PARAMS, PARAMS_VAST, leesLocaties, leesMetingen, tijdvak } from "./knmi.js";
+import { COLLECTIE, NL_GEBIED, PARAMS, PARAMS_VAST, VERWACHTING_URL, leesLocaties, leesMetingen, leesVerwachting, tijdvak, voegVerwachtingToe } from "./knmi.js";
 
 const BASIS = "https://api.dataplatform.knmi.nl/edr/v1/collections/" + COLLECTIE;
 const VERS_MS = 10 * 60 * 1000;
@@ -56,6 +61,24 @@ let locaties: { tijd: number; lijst: Map<string, unknown> } | null = null;
 let bezig: Promise<Station[]> | null = null;
 let manier: "gebied" | "per station" | null = null;
 let params = PARAMS;
+let verwachting: { tijd: number; v: ReturnType<typeof leesVerwachting> } | null = null;
+const VERWACHTING_MS = 30 * 60 * 1000;
+
+async function haalVerwachting() {
+  if (verwachting && Date.now() - verwachting.tijd < VERWACHTING_MS) return verwachting.v;
+  try {
+    const r = await fetch(VERWACHTING_URL, { signal: AbortSignal.timeout(TIJD_MS) });
+    if (r.ok) {
+      const v = leesVerwachting(await r.json());
+      if (v) { verwachting = { tijd: Date.now(), v }; return v; }
+    } else { try { await r.body?.cancel(); } catch (_e) { /* */ } }
+  } catch (_e) { /* geen verwachting: niet erg */ }
+  if (verwachting) { verwachting.tijd = Date.now() - VERWACHTING_MS + 5 * 60 * 1000; return verwachting.v; }  // over 5 minuten opnieuw
+  return null;
+}
+async function metVerwachting(stations: Station[]) {
+  return voegVerwachtingToe(stations, await haalVerwachting()) as Station[];
+}
 
 async function knmi(pad: string, sleutel: string) {
   const r = await fetch(BASIS + pad, {
@@ -121,7 +144,7 @@ Deno.serve(async (req) => {
     if (profiel && profiel.geblokkeerd) return antwoord({ ok: false, reden: "geblokkeerd" }, 403);
     if (teVeel(uid)) return antwoord({ ok: false, reden: "even wachten" }, 429);
 
-    if (bewaard && Date.now() - bewaard.tijd < VERS_MS) return antwoord({ ok: true, tijd: bewaard.tijd, stations: bewaard.stations, bron: "KNMI" });
+    if (bewaard && Date.now() - bewaard.tijd < VERS_MS) return antwoord({ ok: true, tijd: bewaard.tijd, stations: await metVerwachting(bewaard.stations), bron: "KNMI" });
     const sleutel = Deno.env.get("KNMI_SLEUTEL") || "";
     if (!sleutel) return antwoord({ ok: false, reden: "geen sleutel" }, 503);
     try {
@@ -129,12 +152,12 @@ Deno.serve(async (req) => {
       const stations = await bezig;
       if (stations.length) {
         bewaard = { tijd: Date.now(), stations };
-        return antwoord({ ok: true, tijd: bewaard.tijd, stations, bron: "KNMI" });
+        return antwoord({ ok: true, tijd: bewaard.tijd, stations: await metVerwachting(stations), bron: "KNMI" });
       }
     } catch (e) {
       if ((e as Error).message === "sleutel") return antwoord({ ok: false, reden: "geen sleutel" }, 503);
     }
-    if (bewaard && Date.now() - bewaard.tijd < NOG_GOED_MS) return antwoord({ ok: true, tijd: bewaard.tijd, stations: bewaard.stations, bron: "KNMI", oud: true });
+    if (bewaard && Date.now() - bewaard.tijd < NOG_GOED_MS) return antwoord({ ok: true, tijd: bewaard.tijd, stations: await metVerwachting(bewaard.stations), bron: "KNMI", oud: true });
     return antwoord({ ok: false, reden: "niet bereikbaar" }, 502);
   } catch (_e) {
     return antwoord({ ok: false, reden: "niet bereikbaar" }, 502);

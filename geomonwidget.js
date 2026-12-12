@@ -102,10 +102,10 @@ import { speelOvergang } from './overgang.js?v=1'
 import { maakPlaatje, vlak } from './plaatjevlakken.js?v=1'
 import { maakTeller, startRadar } from './geomonradar.js?v=1'
 import * as SG from './geomonsignalen.js?v=4'
-import { openRadarScherm } from './geomonradarscherm.js?v=19'
+import { openRadarScherm } from './geomonradarscherm.js?v=20'
 import { wildeAutomaat, WILD_BINNEN, BINNEN } from './geomonwinkels.js?v=6'
 import { mediteer } from './geomonmediteer.js?v=1'
-import { kleedAan, zetProefWeer, WEERTYPES, VELD_CSS } from './geomonveld.js?v=5'
+import { kleedAan, zetProefWeer, WEERTYPES, VELD_CSS } from './geomonveld.js?v=6'
 
 const vul = (s, w) => String(s).replace(/\{(\w+)\}/g, (m, k) => (w && k in w ? w[k] : m))
 const STEM_WOORD = { blij: 'Blij', honger: 'Honger', vies: 'Vies', verdrietig: 'Verdrietig' }   // 10 dec 2026: het statusbord

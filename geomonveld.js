@@ -19,7 +19,7 @@
 //   kleedAan(el, gebied, { pos })    alles in één: meteen met het laatst bekende weer, daarna met het weer van nu
 //   VELD_CSS                         de stijl (één keer in de pagina)
 
-import { haalWeer, zonHoogte, dagdeel } from './geomonsfeer.js?v=3'
+import { haalWeer, zonHoogte, dagdeel } from './geomonsfeer.js?v=4'
 import { zetWeer, WEER_CSS } from './geomonweer.js?v=1'
 
 export const OMGEVINGEN = ['platteland', 'water', 'stad', 'bos', 'park', 'onbekend', 'kerkhof']

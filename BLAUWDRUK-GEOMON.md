@@ -54,7 +54,7 @@
 | `geomonradar.js` | De GPS aanzetten en meters tellen (met filters voor stilstaan en de auto) | Nee |
 | `geomonradarscherm.js` | Het radarscherm over de hele app: getekende spelwereld (tegels, daken met pannen, asfalt, tuinen, kades), markers, paneel (ook een automaat kiezen), meedraaien | Ja |
 | `geomonmediteer.js` | Yogi mediteert: zweeft met zijn ogen dicht, landt soms en spiekt met één oog | Ja |
-| `geomonsfeer.js` | De bewegende laag op de radar: vogels, eendjes, vlinders, wolken; dag en nacht naar de zon; het echte weer (Open-Meteo); hooguit 30 beelden per seconde | Ja |
+| `geomonsfeer.js` | De bewegende laag op de radar: vogels, eendjes, vlinders, wolken; dag en nacht naar de zon; het echte weer (KNMI, dichtstbijzijnde station); hooguit 30 beelden per seconde | Ja |
 | `geomonwidget.js` | De widget en alle schermen (verblijf, gevecht, kist, automaat, ei) | Ja |
 | `geomonarena-ui.js`, `geomonarena.js` | Geomon Arena (spel in de chat) en de computerspeler | Ja / Nee |
 
@@ -138,7 +138,7 @@
 | Wat in een zorgkoffer zit | `geomonkist.js` `KOFFER` | 2 geneesmiddelen, 35% een geneespil (leven +50), 5% een wonderdrank |
 | Wat kruiden doen | `geomon.js` `ITEMS.kruiden.doet` | leven +40 |
 | Bereik van de radar | `geomonradarscherm.js` `BEREIK` | 125 m |
-| Het weer opnieuw ophalen / plek afgerond op | `geomonsfeer.js` `WEER_BEWAAR` / `rond` | 30 minuten / 0,1 graad (~10 km) |
+| Het weer opnieuw ophalen / verste KNMI-station | `weerwidget.js` `VERS_MS` / `geomonsfeer.js` `MAX_KM` | 10 minuten / 50 km |
 | Beelden per seconde van de bewegende laag | `geomonsfeer.js` `BEELD_MS` | hooguit 30 |
 | Tuin of plein in de stad | `tekenWereld` (deel van de grond dat gebouw is) | meer dan 42% = plein (klinkers) |
 | Kist naast een wilde geomon | `geomonkist.js` `KIST_NAAST_KANS` | 1 op 10 |

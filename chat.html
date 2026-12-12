@@ -16,7 +16,7 @@
 <script src="huisregel.js?v=2"></script>
 <script src="foutmelder.js?v=4"></script>
 <script src="balk-vast.js?v=1"></script>
-<script src="taal.js?v=219"></script>
+<script src="taal.js?v=220"></script>
 <script src="appslot.js?v=3"></script>
 <script src="verbinding.js?v=3"></script>
 <script src="controller.js?v=2"></script>
@@ -461,7 +461,7 @@ window.veiligeUrl = function(v){
 
 <script src="beltoon.js?v=11"></script>
 <script type="module">
-  import { koppelSpelIcoonFallback } from './spelicoon.js?v=85'
+  import { koppelSpelIcoonFallback } from './spelicoon.js?v=86'
   koppelSpelIcoonFallback()
 </script>
 <script type="module">
@@ -510,12 +510,12 @@ window.veiligeUrl = function(v){
   import * as Schaak from './schaak.js?v=95'
   import { maakSpelMenu } from './spelmenu.js?v=2' // 11 nov 2026: hamburgermenu rechtsboven in elk spel (pauze, geluid, microfoon, camera, menu, verlaten)
   import { startSpelBerichtInChat } from './spelbericht.js?v=2'
-  import { STUDIO_SPELLEN, studioSpel, spelBestand as studioBestand, spelIcoon as studioIcoon } from './studio-spellen.js?v=79' // 25 nov 2026: spellen uit Stekky Studio
-  import { kanMetVriend } from './samenspelen.js?v=75' // 26 nov 2026: uitdaging na een uitnodiging met een spel
-  import { kanSpelMeesturen } from './uitnodigen.js?v=76' // 26 nov 2026: welke spellen ook tegen de computer kunnen (spel.html)
+  import { STUDIO_SPELLEN, studioSpel, spelBestand as studioBestand, spelIcoon as studioIcoon } from './studio-spellen.js?v=80' // 25 nov 2026: spellen uit Stekky Studio
+  import { kanMetVriend } from './samenspelen.js?v=76' // 26 nov 2026: uitdaging na een uitnodiging met een spel
+  import { kanSpelMeesturen } from './uitnodigen.js?v=77' // 26 nov 2026: welke spellen ook tegen de computer kunnen (spel.html)
   import { molKnop } from './mollenmeppen.js?v=4' // 26 nov 2026: Mollen meppen op het wachtscherm, tot je vriend er is
   import { isCasinoSpel, wachtspelKnoppen } from './wachtspellen.js?v=14' // 28 nov 2026: bij Black Jack en Poker een gokje terwijl je wacht
-  import { gameAan, mijnDownloads } from './store.js?v=125' // 11 nov 2026: spellen uit de Store // 11 nov 2026: berichten van andere vrienden linksboven in het spel
+  import { gameAan, mijnDownloads } from './store.js?v=126' // 11 nov 2026: spellen uit de Store // 11 nov 2026: berichten van andere vrienden linksboven in het spel
   import * as Bordgeluid from './bordgeluid.js?v=203'
   import { initReacties, startLangIndrukken, tekenReacties } from './reacties.js?v=181'
   import { geefAntwoordOp, wisAntwoordOp } from './reply.js?v=144'
@@ -541,7 +541,7 @@ window.veiligeUrl = function(v){
   // wacht het spel er even op.
   let titelModule = null
   const laadTitelscherm = () => titelModule ? Promise.resolve(titelModule)
-    : laadModule('./titelscherm.js?v=96').then(m => (titelModule = m))
+    : laadModule('./titelscherm.js?v=97').then(m => (titelModule = m))
   const laadRustig = f => ('requestIdleCallback' in window ? requestIdleCallback(f, { timeout: 4000 }) : setTimeout(f, 2500))
   laadRustig(() => laadTitelscherm().catch(() => {}))
   pasBlokstijlToe()

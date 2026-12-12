@@ -2,8 +2,8 @@
 #  A. 's nachts: de laag is donker, met lantaarnpalen langs de straat en verlichte ramen (warme lichtjes)
 #  B. overdag met regen: regendruppels; eendjes op het water; vlinders blijven binnen bij regen
 #  C. overdag met zon: vlinders in het groen en wolkenschaduwen; de laag draait mee met de wereld
-#  D. in de app: het echte weer wordt opgehaald bij Open-Meteo (mag van de huisregel van Home), met een afgeronde plek,
-#     en staat op de radar (hier: sneeuw); onderaan "Weerdata: Open-Meteo.com"
+#  D. in de app (v2, 12 dec 2026: KNMI): het echte weer komt van het dichtstbijzijnde KNMI-station via de server van
+#     Stekky (weer-ophalen), zonder je plek, en staat op de radar (hier: sneeuw); onderaan "Bron: KNMI"
 #  F. zuinig (geomonsfeer.js v2): hooguit 30 beelden per seconde
 #  E. geen paginafouten
 # Op de oude versie mislukt A (geen laag).
@@ -71,21 +71,26 @@ with sync_playwright() as p:
     _bron = open(os.path.join(os.path.dirname(os.path.abspath(__file__)), 'proef370.py')).read()
     exec(_bron[_bron.index('UID = '):_bron.index('GEBIED_NL')].replace('000000000370', '000000000402'))
     gevraagd = []
+    STATIONS = [{'id': '06260', 'naam': 'De Bilt', 'lat': 52.1, 'lon': 5.18, 't': -1, 'wind': 3, 'richting': 200, 'regen': 0.5, 'vocht': 95, 'ww': 71, 'wolken': 8},
+                {'id': '06380', 'naam': 'Maastricht', 'lat': 50.91, 'lon': 5.77, 't': 9, 'wind': 2, 'richting': 180, 'regen': 0, 'vocht': 70, 'ww': None, 'wolken': 1}]
     def weer(route):
-        gevraagd.append(route.request.url)
-        route.fulfill(status=200, json={'current': {'weather_code': 73, 'cloud_cover': 90, 'wind_speed_10m': 12, 'wind_direction_10m': 200}},
+        gevraagd.append([route.request.url, route.request.post_data or ''])
+        if route.request.method == 'OPTIONS': return route.fulfill(status=200, body='ok', headers={'access-control-allow-origin': '*', 'access-control-allow-headers': '*'})
+        route.fulfill(status=200, json={'ok': True, 'tijd': 1, 'stations': STATIONS, 'bron': 'KNMI'},
                       headers={'access-control-allow-origin': '*'})
+    buiten = []
     ctx2 = nieuw_ctx(b, {SLEUTEL: BEGIN})
-    ctx2.route('https://api.open-meteo.com/**', weer)
+    ctx2.route('**/functions/v1/weer-ophalen', weer)
+    ctx2.on('request', lambda r: buiten.append(r.url) if 'meteo' in r.url else None)
     p2 = open_home(ctx2, 'D'); p2.on('pageerror', lambda e: fouten.append(str(e)))
     check(wacht(p2, "() => window.__gpsOpen && __gpsOpen() === 1", 15000), 'D: radar aan')
     for i in range(4): p2.evaluate('a => __gps(...a)', [52.0010, 5.0050, 8, 900_000 + i * 1000]); p2.wait_for_timeout(400)
     p2.click('[data-knop=radarscherm]')
     p2.evaluate('a => __gps(...a)', [52.0010, 5.0050, 8, 905_000])
-    check(wacht(p2, "() => document.querySelector('.gmr-sfeer')?.dataset.weer === 'sneeuw'", 6000), 'D: het weer van Open-Meteo staat op de radar: sneeuw')
-    check(gevraagd and 'latitude=52&' in gevraagd[0] + '&' or (gevraagd and 'latitude=52.0&' in gevraagd[0]), 'D: met een afgeronde plek (%s)' % gevraagd[:1])
-    check(gevraagd and '52.001' not in gevraagd[0], 'D: nooit de precieze plek')
-    check('Weerdata: Open-Meteo.com' in p2.evaluate("() => document.querySelector('.gmr').textContent"), 'D: onderaan de bron van het weer')
+    check(wacht(p2, "() => document.querySelector('.gmr-sfeer')?.dataset.weer === 'sneeuw'", 6000), 'D: het weer van het KNMI (De Bilt) staat op de radar: sneeuw')
+    check(gevraagd and not any('52.0' in u + d or '5.00' in u + d for u, d in gevraagd), 'D: je plek gaat niet mee (%s)' % gevraagd[:1])
+    check(not buiten, 'D: nooit Open-Meteo gevraagd (%s)' % buiten[:1])
+    check('Bron: KNMI' in p2.evaluate("() => document.querySelector('.gmr').textContent"), 'D: onderaan de bron van het weer: KNMI')
     check(not fouten, 'E: geen paginafouten (%s)' % fouten[:3])
     b.close()
 

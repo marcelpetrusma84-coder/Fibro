@@ -22,7 +22,7 @@
 // eerst toestemming, gevraagd bij het openen); zonder kompas: de richting waarin je loopt (toestand.richting). De markers
 // blijven rechtop, de N draait mee langs de rand. Knop 🧭: terug naar "noord boven" (bewaard op dit toestel).
 // v7 (5 dec 2026): karakter (geomonsfeer.js): vogeltjes, eendjes, vlinders en wolkenschaduwen; dag en nacht naar de echte
-// tijd (oranje gloed, 's nachts verlichte ramen en lantaarnpalen); het echte weer (Open-Meteo): zon, bewolkt, mist, regen,
+// tijd (oranje gloed, 's nachts verlichte ramen en lantaarnpalen); het echte weer (v20: van het KNMI, eerst Open-Meteo): zon, bewolkt, mist, regen,
 // sneeuw, onweer. tekenWereld geeft daarvoor plekken (water, groen, lampen, huizen).
 // v6 (5 dec 2026): een echte spelwereld: gras, bos, water (met een stenen kade) en stoeptegels als structuur uit Marcels
 // tegelset, schilddaken met pannen in elke maat, platte daken op grote gebouwen, asfalt met een witte streep, stoepen in
@@ -42,7 +42,7 @@
 // Gegevens: © OpenStreetMap-bijdragers (ODbL).
 
 import { afstandTot, richtingTot, windstreek, warmte, hint, MAX, ZWAK_MAX } from './geomonsignalen.js?v=4'
-import { maakSfeer, haalWeer, WEER_BRON } from './geomonsfeer.js?v=3'
+import { maakSfeer, haalWeer, WEER_BRON, WEER_LINK } from './geomonsfeer.js?v=4'
 import { DEUNTJES, loopje, speelTitelMuziek, stopTitelMuziek, speeltNu, muziekAan, zetMuziek } from './titelmuziek.js?v=13'
 
 // ---- muziek (v13) ----
@@ -556,7 +556,7 @@ export function openRadarScherm({ tt = s => s, wereld, opSluit = () => {}, opUit
   const paneel = el('div', 'gmr-paneel')
   // Geomon is gemaakt met behulp van OpenStreetMap: altijd zichtbaar, met een link naar de licentie (ODbL)
   const bronEl = el('a', 'gmr-bron', bron); bronEl.href = OSM_LINK; bronEl.target = '_blank'; bronEl.rel = 'noopener'
-  const weerBron = el('a', 'gmr-bron', tt(WEER_BRON)); weerBron.href = 'https://open-meteo.com/'; weerBron.target = '_blank'; weerBron.rel = 'noopener'
+  const weerBron = el('a', 'gmr-bron', tt(WEER_BRON)); weerBron.href = WEER_LINK; weerBron.target = '_blank'; weerBron.rel = 'noopener'
   // v14 (9 dec 2026): sta je bij een of meer automaten, dan zie je hier de knop om iets te kopen (zoals op de widget)
   const automaatKnop = el('button', 'gmr-automaat'); automaatKnop.type = 'button'; automaatKnop.dataset.knop = 'automaten'; automaatKnop.hidden = true
   automaatKnop.onclick = () => opAutomaat?.(null)

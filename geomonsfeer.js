@@ -1,29 +1,33 @@
-// geomonsfeer.js (v3, 11 dec 2026, Marcel) - de sfeer op de Geomon-radar: leven, dag en nacht, en het weer.
+// geomonsfeer.js (v4, 12 dec 2026, Marcel) - de sfeer op de Geomon-radar: leven, dag en nacht, en het weer.
 //
 // In gewone woorden: een bewegende laag bovenop de getekende wereld (geomonradarscherm.js). Daarop:
 //   - leven: vogeltjes die overvliegen, eendjes op het water, vlinders in parken en tuinen, wolkenschaduwen die drijven
 //   - dag en nacht naar de echte tijd: de stand van de zon op jouw plek (zonHoogte). Overdag gewoon licht, rond zonsop- en
 //     ondergang een oranje gloed, 's nachts donker met verlichte ramen en lantaarnpalen langs de straat
-//   - het weer zoals het buiten echt is (Open-Meteo, haalWeer): zon (glinsteringen op het water), bewolkt (meer en
+//   - het weer zoals het buiten echt is (KNMI, haalWeer): zon (glinsteringen op het water), bewolkt (meer en
 //     donkerdere wolken), mist, regen, sneeuw en onweer (regen met af en toe een flits)
 // De wereld zelf verandert niet: dit is alleen een laag erover. De laag draait mee met de wereld (hij zit in dezelfde laag).
 // v3 (11 dec 2026): het weer (regen, sneeuw, mist, onweer) kan op een eigen doek dat NIET meedraait (weerDoek): dan valt
 // de neerslag altijd van boven naar beneden over het scherm, waar je ook heen kijkt. De wind blaast hem een beetje
 // scheef, gedraaid met het scherm mee (s.zet({ hoek })).
 // Zonder beweging (prefers-reduced-motion) of als de radar dicht is: geen animatie, alleen het licht van het dagdeel.
-// Je plek gaat afgerond (op 0,1 graad, ~10 km) naar Open-Meteo; het weer wordt 30 minuten bewaard op dit toestel.
-// Weerdata: Open-Meteo.com (CC BY 4.0).
+// v4: het weer komt van het KNMI (zie "het weer" hieronder). Je plek gaat nergens heen: dit toestel kiest zelf het
+// dichtstbijzijnde weerstation. Bron: KNMI (CC BY 4.0).
 //
 //   zonHoogte(datum, lat, lon) -> graden boven de horizon (onder nul = de zon is onder)
 //   dagdeel(hoogte) -> { naam: 'dag'|'schemer'|'nacht', nacht: 0..1, gloed: 0..1 }
-//   weerVan(wmoCode) -> 'zon' | 'bewolkt' | 'mist' | 'regen' | 'sneeuw' | 'onweer'
-//   haalWeer(lat, lon, { fetch, opslag, nu }) -> { weer, wolken, wind, richting } of null
+//   weerVanStation(station) -> 'zon' | 'bewolkt' | 'mist' | 'regen' | 'sneeuw' | 'onweer' (een KNMI-meting)
+//   sfeerWeer(station) -> { weer, wolken (%), wind (km/u), richting (graden) }
+//   haalWeer(lat, lon, { fetch, opslag, nu, pas, ophalen }) -> { weer, wolken, wind, richting } of null
 //   const s = maakSfeer(canvas, { nu, beweging, weerDoek })   s.zet({ n, plekken, weer, pos, hoek })   s.stop()
 
-export const WEER_URL = 'https://api.open-meteo.com/v1/forecast'
-export const WEER_BRON = 'Weerdata: Open-Meteo.com'
-const WEER_BEWAAR = 30 * 60e3
-const SLEUTEL = 'fibro_geomon_weer'
+import { maakWeerOphaler, dichtstbij, afstandKm, weerBeeld, VERS_MS } from './weerwidget.js?v=2'
+
+export const WEER_BRON = 'Bron: KNMI'
+export const WEER_LINK = 'https://dataplatform.knmi.nl/'
+const DATA = 'fibro_weerdata'                       // hetzelfde lijstje als de weer-widget
+const NOG_GOED = 2 * 60 * 60e3                     // lukt ophalen niet: het laatste lijstje tot 2 uur oud
+export const MAX_KM = 50                            // verder van een KNMI-station: geen weer
 export const BEELD_MS = 1000 / 30                 // hooguit 30 beelden per seconde (batterij)
 
 // ---- de zon ----
@@ -49,39 +53,63 @@ export function dagdeel(h) {
 }
 
 // ---- het weer ----
-// WMO-weercodes (Open-Meteo): 0-1 zon, 2-3 bewolkt, 45-48 mist, 51-67 en 80-82 regen, 71-77 en 85-86 sneeuw, 95-99 onweer
-export function weerVan(code) {
-  const c = Number(code)
-  if (!Number.isFinite(c)) return 'zon'
-  if (c >= 95) return 'onweer'
-  if ((c >= 71 && c <= 77) || c === 85 || c === 86) return 'sneeuw'
-  if ((c >= 51 && c <= 67) || (c >= 80 && c <= 82)) return 'regen'
-  if (c === 45 || c === 48) return 'mist'
-  if (c >= 2) return 'bewolkt'
+// v4 (12 dec 2026, Marcel: "knmi gebruiken voor geomon"): het weer komt van het KNMI, net als de weer-widget
+// (weerwidget.js + edge function weer-ophalen). De server geeft de metingen van alle KNMI-weerstations; dit toestel
+// kiest zelf het dichtstbijzijnde station. Je plek gaat dus nergens meer heen (vroeger afgerond naar Open-Meteo).
+// Het lijstje wordt gedeeld met de weer-widget ('fibro_weerdata') en 10 minuten bewaard; lukt ophalen even niet, dan
+// het laatste lijstje (tot 2 uur oud). Ver van een KNMI-station (meer dan 50 km, bijvoorbeeld in het buitenland)
+// of niet ingelogd: geen weer (null), dan blijft de radar droog en zonnig.
+// Het soort weer uit de meting van het station: eerst ww (WMO 4680, via weerBeeld), anders regen, temperatuur en
+// bewolking (n, in achtsten; 9 = de lucht is niet te zien = mist).
+export function weerVanStation(st) {
+  if (!st) return 'zon'
+  const b = weerBeeld(st).tekst
+  if (b === 'Onweer') return 'onweer'
+  if (b === 'Sneeuw' || b === 'Hagel') return 'sneeuw'
+  if (b === 'Regen' || b === 'Buien' || b === 'Motregen' || b === 'IJzel') return 'regen'
+  if (b === 'Mist' || st.wolken === 9) return 'mist'
+  if (st.wolken != null) return st.wolken >= 5 ? 'bewolkt' : 'zon'
   return 'zon'
 }
 
-const rond = x => Math.round(x * 10) / 10
-export function weerAdres(lat, lon) {
-  return WEER_URL + '?latitude=' + rond(lat) + '&longitude=' + rond(lon) + '&current=weather_code,cloud_cover,wind_speed_10m,wind_direction_10m'
+const WOLKEN_ZONDER = { zon: 20, bewolkt: 80, mist: 100, regen: 95, sneeuw: 90, onweer: 100 }
+export function sfeerWeer(st) {
+  const weer = weerVanStation(st)
+  const n = Number(st?.wolken)
+  const wolken = Number.isFinite(n) && st.wolken != null ? Math.round(Math.min(8, Math.max(0, n)) / 8 * 100) : WOLKEN_ZONDER[weer]
+  return { weer, wolken, wind: Math.round(Math.max(0, Number(st?.wind) || 0) * 3.6 * 10) / 10, richting: Number(st?.richting) || 0 }
 }
 
-export async function haalWeer(lat, lon, { fetch: f = globalThis.fetch, opslag = globalThis.localStorage, nu = Date.now() } = {}) {
+async function standaardPas() {
+  const { supabase } = await import('./supabase.js?v=95')
+  const { data } = await supabase.auth.getSession()
+  return data && data.session ? data.session.access_token : null
+}
+
+let bezig = null
+async function stationLijst({ ophalen, opslag, nu }) {
+  let b = null
+  try { b = JSON.parse(opslag?.getItem(DATA) || 'null') } catch (e) {}
+  if (!b || !Array.isArray(b.stations)) b = null
+  if (b && nu - b.tijd < VERS_MS) return b.stations
+  bezig ||= Promise.resolve().then(ophalen).finally(() => { bezig = null })
+  let r = null
+  try { r = await bezig } catch (e) {}
+  if (r && Array.isArray(r.stations) && r.stations.length) {
+    try { opslag?.setItem(DATA, JSON.stringify({ tijd: r.tijd || nu, stations: r.stations })) } catch (e) {}
+    return r.stations
+  }
+  return b && nu - b.tijd < NOG_GOED ? b.stations : null
+}
+
+export async function haalWeer(lat, lon, { fetch: f = globalThis.fetch, opslag = globalThis.localStorage, nu = Date.now(),
+  pas = standaardPas, ophalen = null } = {}) {
   if (!Number.isFinite(lat) || !Number.isFinite(lon)) return null
-  const plek = rond(lat) + ',' + rond(lon)
   try {
-    const b = JSON.parse(opslag?.getItem(SLEUTEL) || 'null')
-    if (b && b.plek === plek && nu - b.tijd < WEER_BEWAAR && b.weer) return b.weer
-  } catch (e) {}
-  try {
-    const r = await f(weerAdres(lat, lon))
-    if (!r || !r.ok) return null
-    const c = (await r.json())?.current
-    if (!c) return null
-    const weer = { weer: weerVan(c.weather_code), wolken: Math.max(0, Math.min(100, Number(c.cloud_cover) || 0)),
-      wind: Math.max(0, Number(c.wind_speed_10m) || 0), richting: Number(c.wind_direction_10m) || 0 }
-    try { opslag?.setItem(SLEUTEL, JSON.stringify({ plek, tijd: nu, weer })) } catch (e) {}
-    return weer
+    const stations = await stationLijst({ ophalen: ophalen || maakWeerOphaler(pas, { fetch: f }), opslag, nu })
+    const st = stations && dichtstbij(stations, lat, lon)
+    if (!st || afstandKm({ lat, lon }, st) > MAX_KM) return null
+    return sfeerWeer(st)
   } catch (e) { return null }
 }
 

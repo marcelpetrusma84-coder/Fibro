@@ -3384,6 +3384,7 @@ window.FIBRO_EN = {
   "Je krijgt {naam}!": "You get {naam}!",
   "Je tas zat vol: de {naam} bleven liggen.": "Your bag was full: the {naam} stayed behind.",
   "Weerdata: Open-Meteo.com": "Weather data: Open-Meteo.com",
+  "Bron: KNMI": "Source: KNMI",
   "Je plukte geneeskrachtige kruiden! Geef ze aan je geomon om zijn levensbalk aan te vullen.": "You picked healing herbs! Give them to your geomon to refill its health bar.",
   "Hier groeien kruiden, maar je tas zit vol.": "Herbs grow here, but your bag is full.",
   "Geneeskrachtige kruiden": "Healing herbs",

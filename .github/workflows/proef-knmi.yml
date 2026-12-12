@@ -6,6 +6,8 @@ jobs:
   kijk:
     runs-on: ubuntu-24.04
     timeout-minutes: 25
+    permissions:
+      contents: write
     steps:
       - name: Kijken
         env:
@@ -24,12 +26,16 @@ jobs:
           h5dump -A -g /overview /tmp/uit/radar.h5 2>/dev/null | head -40 || true
           h5ls -v /tmp/uit/radar.h5/image1/image_data | head -30
           echo "== warnings"
-          vraag "$A/KNMI-public-weather-warnings/versions/1.0/files?maxKeys=200&sorting=desc&orderBy=created" > /tmp/w.json
+          sleep 30
+          vraag "$A/KNMI-public-weather-warnings/versions/1.0/files?maxKeys=500&sorting=desc&orderBy=created" > /tmp/w.json
           python3 -c "
-          import json;d=json.load(open('/tmp/w.json'));f=sorted(d['files'],key=lambda x:-x['size'])[:3];print(f);open('/tmp/wf','w').write(f[0]['filename'])"
-          curl -s -o /tmp/uit/waarschuwing.json "$(url KNMI-public-weather-warnings 1.0 $(cat /tmp/wf))"
-          python3 -m json.tool /tmp/uit/waarschuwing.json | head -150
-      - uses: actions/upload-artifact@v4
-        with:
-          name: knmi-voorbeelden
-          path: /tmp/uit
+          import json;d=json.load(open('/tmp/w.json'));j=[x for x in d['files'] if x['filename'].endswith('.json')];x=[x for x in d['files'] if x['filename'].endswith('.xml')]
+          j.sort(key=lambda f:-f['size']);x.sort(key=lambda f:-f['size']);print(j[:3]);open('/tmp/wf','w').write(j[0]['filename']+' '+x[0]['filename'])"
+          set -- $(cat /tmp/wf)
+          curl -s -o /tmp/uit/waarschuwing.json "$(url KNMI-public-weather-warnings 1.0 $1)"; sleep 5
+          curl -s -o /tmp/uit/waarschuwing.xml "$(url KNMI-public-weather-warnings 1.0 $2)"
+          rm -f /tmp/uit/waarschuwing.json.tmp; ls -l /tmp/uit
+      - name: Op een branch zetten
+        run: |
+          cd /tmp/uit && git init -q -b claude/knmi-voorbeelden && git config user.name bot && git config user.email bot@x
+          git add -A && git commit -q -m voorbeelden && git push -q -f "https://x-access-token:${{ github.token }}@github.com/${GITHUB_REPOSITORY}.git" HEAD:claude/knmi-voorbeelden

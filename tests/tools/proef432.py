@@ -7,6 +7,8 @@
 #  C. tik op vandaag: de waarschuwing met uitleg en advies; tik op overmorgen: het gestippelde blok en de zonkracht
 #  D. alleen een radar (geen verwachting): de knop 📅 staat er ook; blijft het droog, dan de grafiek "Temperatuur komende
 #     24 uur" in plaats van de regen (warmst/koudst, een lijn, regenstaafjes later op de dag)
+#  F. (v8) de grafieken zijn veegbaar: regen op komst = regen vooraan, daarachter temperatuur en zonkracht; een zonnige
+#     droge dag (Maastricht, zonkracht 5) = de zonkracht vooraan, met een staafje per dag
 #  E. in het Engels: "Code orange", "Rain next 2 hours", "Rain starts in 20 minutes", "UV index"
 # Op de oude versie mislukt alles (er waren geen waarschuwingen, zonkracht of radar).
 # python3 -I proef432.py <map>
@@ -36,8 +38,10 @@ uur0 = nu.replace(minute=0)
 UREN = {'start': iso(uur0), 'stap': 60, 't': [5, 4, 4, 3, 3, 2, 2, 3, 5, 7, 9, 10, 11, 10, 9, 8, 7, 6, 6, 5, 5, 4, 4, 4, 3, 3, 3, 3, 4, 5, 6, 7, 8, 8, 7, 6],
         'r': [0] * 14 + [0.4, 1.2, 0.6] + [0] * 19}
 STATIONS[1]['uren'] = UREN
+STATIONS.append({'id': '0-20000-0-06380', 'naam': 'Maastricht', 'lat': 50.91, 'lon': 5.77, 'tijd': iso(nu), 't': 14, 'wind': 2, 'richting': 180, 'regen': 0, 'vocht': 60, 'ww': None, 'wolken': 1,
+                 'dagen': [dag(0, 6, 19, 0, 'Zonnig', 10), dag(1, 8, 21, 0, 'Zonnig', 10)], 'radar': {**RADAR, 'mm': [0] * 25}, 'uren': UREN})
 STATIONS[0]['uren'] = UREN
-ZK = [{'datum': D(0), 'zonnig': 0.4, 'bewolkt': 0.2}, {'datum': D(1), 'zonnig': 6.2, 'bewolkt': 3.1}, {'datum': D(2), 'zonnig': 0.5, 'bewolkt': 0.3}]
+ZK = [{'datum': D(0), 'zonnig': 5.2, 'bewolkt': 0.2}, {'datum': D(1), 'zonnig': 6.2, 'bewolkt': 3.1}, {'datum': D(2), 'zonnig': 0.5, 'bewolkt': 0.3}, {'datum': D(3), 'zonnig': 4.1, 'bewolkt': 2}]
 def supabase(route, u, body):
     if '/functions/v1/weer-ophalen' in u:
         return route.fulfill(status=200, json={'ok': True, 'tijd': int(time.time() * 1000), 'stations': STATIONS, 'zonkracht': ZK, 'bron': 'KNMI'})
@@ -73,11 +77,16 @@ try:
         k0, k1, k2 = kaart(0), kaart(1), kaart(2)
         check('Code oranje: gladheid' in k0 and pg.locator('.wv-kaart[data-datum="%s"] .wv-code[data-kleur=oranje]' % D(0)).count() == 1, 'B vandaag: de oranje waarschuwing op de kaart (%s)' % k0)
         check(pg.locator('.wv-kaart[data-datum="%s"] .wv-tip' % D(0)).count() == 0, 'B vandaag: geen tips, want er is een waarschuwing (%s)' % k0)
-        check('Zonkracht 0 · laag' in k0, 'B vandaag: Zonkracht 0 · laag')
+        check('Zonkracht 0 · laag' in k0, 'B vandaag (bewolkt): Zonkracht 0 · laag')
         check('Zonkracht 6 · hoog' in k1 and 'Hoge zonkracht' in k1 and pg.locator('.wv-kaart[data-datum="%s"] .wv-tip' % D(1)).count() == 1, 'B morgen: zonkracht 6 en alleen die tip (%s)' % k1)
         check('Mogelijk gevaarlijk weer' in k2 and 'sneeuw' in k2, 'B overmorgen: mogelijk gevaarlijk weer (%s)' % k2)
         orde = pg.evaluate("[...document.querySelector('.wv-blad').children].map(e => e.className)")
-        check('wv-regen' in orde and orde.index('wv-regen') > orde.index('wv-baan') and pg.locator('.wv-temp24').count() == 0, 'B regen op komst: de regen staat onder de dagen, niet de temperatuur (%s)' % orde)
+        grafieken = pg.evaluate("[...document.querySelectorAll('.wv-gkaart')].map(e => e.dataset.grafiek)")
+        check('wv-grafieken' in orde and orde.index('wv-grafieken') > orde.index('wv-baan') and grafieken == ['regen', 'temp', 'zon'], 'F regen op komst: regen vooraan, dan temperatuur en zonkracht, onder de dagen (%s %s)' % (orde, grafieken))
+        check(pg.locator('.wv-grafieken .wv-stip').count() == 3, 'F drie stipjes onder de grafieken')
+        pg.evaluate("(() => { const b = document.querySelector('.wv-gbaan'); b.scrollTo({ left: b.clientWidth }) })()")
+        check(wacht(pg, "document.querySelector('.wv-grafieken').dataset.grafiek === 'temp'"), 'F vegen: de temperatuur')
+        pg.evaluate("(() => { const b = document.querySelector('.wv-gbaan'); b.scrollTo({ left: 0 }) })()"); pg.wait_for_timeout(300)
         check(pg.locator('.wv-staafjes i').count() >= 23, 'B een staafje per 5 minuten, vanaf nu (%d)' % pg.locator('.wv-staafjes i').count())
         zin = pg.inner_text('.wv-regen-zin')
         check(('Over 25 minuten begint het te regenen' in zin or 'Over 20 minuten begint het te regenen' in zin) and 'Zware regen' in zin, 'B de zin bij de radar (%s)' % zin)
@@ -103,11 +112,22 @@ try:
         check(wacht(pg, "document.getElementById('v').innerText.includes('Schiphol')") and pg.locator('[data-knop=dagen]').count() == 1, 'D alleen een radar: de knop 📅')
         check('☔' not in tekst(pg) and pg.locator('.weer-waarsch').count() == 0, 'D droog en geen waarschuwing: geen regel en geen balk')
         pg.click('[data-knop=dagen]')
-        check(wacht(pg, "!!document.querySelector('.wv-temp24')"), 'D droog: de grafiek met de temperatuur')
-        t = pg.inner_text('.wv-blad')
+        check(wacht(pg, "!!document.querySelector('.wv-temp24')") and pg.evaluate("document.querySelector('.wv-gkaart')?.dataset.grafiek") == 'temp', 'D droog: de temperatuur vooraan')
+        t = pg.inner_text('.wv-temp24')
         check('Temperatuur komende 24 uur' in t and 'Warmst om' in t and '11°' in t and 'koudst om' in t and 'regen rond' in t and 'Droog de komende 2 uur' not in t, 'D warmst 11°, koudst, regen rond .. (%s)' % t.replace('\n', ' | ')[:300])
         check(pg.locator('.wv-temp24 path.wv-t').count() == 1 and pg.locator('.wv-temp24 rect.wv-r').count() == 3, 'D een lijn en drie regenstaafjes')
         pg.wait_for_timeout(400); pg.screenshot(path='/tmp/weer-temp24.png')
+        pg.keyboard.press('Escape')
+        # ── F ──
+        pg.click('text=Andere plaats'); pg.click('.weer-lijst button:has-text("Maastricht")')
+        check(wacht(pg, "document.getElementById('v').innerText.includes('Maastricht')"), 'F Maastricht')
+        pg.click('[data-knop=dagen]')
+        check(wacht(pg, "!!document.querySelector('.wv-gkaart')") and pg.evaluate("document.querySelector('.wv-gkaart').dataset.grafiek") == 'zon', 'F zonnig en droog: de zonkracht vooraan')
+        t = pg.inner_text('.wv-zon')
+        check('Zonkracht komende dagen' in t and 'Vandaag zonkracht 5 (hoog)' in t and 'hoogste: morgen 6' in t and pg.locator('.wv-uv-dag').count() == 4, 'F zonkracht 5 vandaag, hoogste morgen 6, vier staafjes (%s)' % t.replace('\n', ' | '))
+        kleur = pg.evaluate("getComputedStyle(document.querySelector('.wv-uv-dag i')).backgroundColor")
+        check(kleur == 'rgb(251, 146, 60)', 'F vandaag oranje (hoog) (%s)' % kleur)
+        pg.wait_for_timeout(400); pg.screenshot(path='/tmp/weer-zon.png')
         pg.close(); ctx.close()
         # ── E ──
         ctx = context(b, geolocation=UTRECHT, permissions=['geolocation'], locale='en-GB'); nep_supabase(ctx, supabase); inloggen(ctx, s, 'en')

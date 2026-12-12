@@ -43,6 +43,10 @@
 // interessant is voor de dag, zodat er altijd een relevante grafiek staat"): blijft het de komende 2 uur droog (of is
 // er geen radar), dan staat er "Temperatuur komende 24 uur": een lijn met het warmste en koudste moment en, als het
 // later gaat regenen, blauwe staafjes per uur (uit het weermodel van het KNMI, station.uren).
+// v8 (12 dec 2026, Marcel: "als het heel zonnig is een grafiek met de zonkracht, of dat je door grafieken kunt swipen"):
+// de grafieken zijn veegbaar (net als de dagen): regen komende 2 uur, temperatuur komende 24 uur en zonkracht komende
+// dagen (staafjes per dag met de kleur van het niveau). De belangrijkste staat vooraan: regen op komst eerst, anders bij
+// zonkracht 3 of meer (bij het weer van vandaag) de zonkracht, anders de temperatuur. Volgorde: grafiekVolgorde().
 //   tekenWeerWidget(c, { supabase, uid, T, storage, ophalen, plek, nu })
 //
 // v3 (12 dec 2026, Marcel: "ik wil ook een overzicht van de rest van de week van de weer widget"; gekozen: alleen het
@@ -90,7 +94,8 @@ Object.assign(globalThis.window ? (window.FIBRO_EN ||= {}) : {}, {
   'Code geel': 'Code yellow', 'Code oranje': 'Code orange', 'Code rood': 'Code red', 'Mogelijk gevaarlijk weer': 'Possibly dangerous weather',
   'Waarschuwingen: KNMI': 'Warnings: KNMI', 'van {van} tot {tot}': 'from {van} to {tot}', 'tot {tot}': 'until {tot}', 'Advies': 'Advice',
   'Temperatuur komende 24 uur': 'Temperature next 24 hours', 'Warmst om {tijd}: {t}°': 'Warmest at {tijd}: {t}°', 'koudst om {tijd}: {t}°': 'coldest at {tijd}: {t}°',
-  'regen rond {tijd}': 'rain around {tijd}', 'droog': 'dry',
+  'regen rond {tijd}': 'rain around {tijd}', 'droog': 'dry', 'Zonkracht komende dagen': 'UV index coming days',
+  'Vandaag zonkracht {n} ({woord})': 'Today UV index {n} ({woord})', 'hoogste: {dag} {n}': 'highest: {dag} {n}', 'Zonkracht: KNMI': 'UV index: KNMI',
   'Kijk voor de laatste stand altijd op knmi.nl.': 'Always check knmi.nl for the latest information.',
   'Zonnig': 'Sunny', 'Helder': 'Clear', 'Half bewolkt': 'Partly cloudy', 'Bewolkt': 'Cloudy', 'Mist': 'Fog', 'Motregen': 'Drizzle',
   'Regen': 'Rain', 'Buien': 'Showers', 'Sneeuw': 'Snow', 'Onweer': 'Thunder', 'Hagel': 'Hail', 'IJzel': 'Freezing rain', 'Storm': 'Storm', 'Hard waaien': 'Very windy',
@@ -310,6 +315,16 @@ export function waarschuwingenOp(st, datum) {
   const van = new Date(j, m - 1, d).getTime(), tot = new Date(j, m - 1, d + 1).getTime()
   return actueleWaarschuwingen(st, van).filter(w => Date.parse(w.tot) > van && (!w.van || Date.parse(w.van) < tot))
 }
+// welke grafieken, de belangrijkste eerst: 'regen' (regen op komst), 'zon' (zonkracht 3 of meer vandaag), 'temp'
+export function grafiekVolgorde({ regenNat = false, regen = false, temp = false, zon = false, uvVandaag = null } = {}) {
+  const lijst = []
+  if (regenNat) lijst.push('regen')
+  if (zon && uvVandaag != null && uvVandaag >= 3) lijst.push('zon')
+  if (temp) lijst.push('temp')
+  if (zon && !lijst.includes('zon')) lijst.push('zon')
+  if (regen && !lijst.includes('regen')) lijst.push('regen')
+  return lijst
+}
 export function urenKomend(st, nu = Date.now()) {
   const u = st && st.uren
   if (!u || !Array.isArray(u.t) || !u.start) return []
@@ -411,6 +426,12 @@ function zetPaneelStijl() {
 .wv-stippen{display:flex;justify-content:center;gap:8px;margin-top:-2px}
 .wv-stip{width:9px;height:9px;padding:0;border:0;border-radius:50%;background:#ffffff40;cursor:pointer}.wv-stip.aan{background:#c084fc;width:22px;border-radius:5px}
 .wv-code{border-radius:12px;padding:7px 10px;display:flex;flex-direction:column;gap:1px}.wv-code b{font-size:13px;line-height:1.3}.wv-code small{font-size:12px;font-weight:700;opacity:.85}
+.wv-grafieken{display:flex;flex-direction:column;gap:8px}
+.wv-gbaan .wv-gkaart{flex:0 0 100%;scroll-snap-align:center;scroll-snap-stop:always;box-sizing:border-box}
+.wv-zon{background:linear-gradient(160deg,#7c4a12,#3b2a5c)}
+.wv-uv{display:flex;align-items:flex-end;gap:6px;height:92px}
+.wv-uv-dag{flex:1;display:flex;flex-direction:column;align-items:center;justify-content:flex-end;height:100%;gap:3px;min-width:0}
+.wv-uv-dag i{width:70%;border-radius:5px 5px 2px 2px;min-height:6px;max-height:62px}.wv-uv-dag b{font-size:12px}.wv-uv-dag span{font-size:11px;opacity:.8;white-space:nowrap}
 .wv-temp24{background:linear-gradient(160deg,#4a2a6e,#2a1d4a)}
 .wv-lijn{width:100%;height:92px;display:block}
 .wv-terug{align-self:stretch;min-height:44px;border:0;border-radius:14px;background:#8b3fd1;color:#fff;font:inherit;font-weight:800;font-size:15px;cursor:pointer}`
@@ -557,11 +578,56 @@ export function openVerwachting(st, { T = globalThis.T || vul, nu = () => Date.n
     blok.append(as, el('div', 'wv-klein', tt('Verwachting: KNMI')))
     return blok
   }
-  // de grafiek onder de dagen: regen als die er de komende 2 uur is, anders de temperatuur van de komende 24 uur
+  // de zonkracht van de komende dagen (KNMI: per dag, rond het middaguur), een staafje per dag in de kleur van het niveau
+  const UV_KLEUR = { laag: '#4ade80', matig: '#facc15', hoog: '#fb923c', 'zeer hoog': '#ef4444', extreem: '#a855f7' }
+  function zonDagen() {
+    return (Array.isArray(zonkracht) ? zonkracht : []).filter(z => z && typeof z.datum === 'string' && z.datum >= vandaag)
+      .map(z => { const d = dagen.find(x => x.datum === z.datum); return { datum: z.datum, uv: d ? zonkrachtVan(d, zonkracht) : (getal(z.zonnig) ?? getal(z.bewolkt)) } })
+      .filter(z => z.uv != null).slice(0, 7)
+  }
+  function zonBlok() {
+    const zd = zonDagen()
+    if (zd.length < 2) return null
+    const blok = el('div', 'wv-regen wv-zon')
+    const kopZ = el('div', 'wv-regen-kop'); kopZ.append(el('b', '', '😎 ' + tt('Zonkracht komende dagen')))
+    const top = zd.reduce((a, b) => (b.uv > a.uv ? b : a))
+    const eerst = zd[0].datum === vandaag ? zd[0] : null
+    const kort = d => { const n = dagNaam(d.datum, vandaag, en); return /\d/.test(n) ? n : tt(n) }
+    blok.append(kopZ, el('div', 'wv-regen-zin', (eerst ? tt('Vandaag zonkracht {n} ({woord})', { n: Math.round(eerst.uv), woord: tt(uvWoord(eerst.uv)) }) + ' · ' : '') + tt('hoogste: {dag} {n}', { dag: kort(top).toLowerCase(), n: Math.round(top.uv) })))
+    const rij = el('div', 'wv-uv'), maxUv = Math.max(4, ...zd.map(z => z.uv))
+    for (const z of zd) {
+      const kol = el('div', 'wv-uv-dag'); kol.dataset.datum = z.datum
+      const balk = el('i', ''); balk.style.height = Math.max(6, Math.round(z.uv / maxUv * 100)) + '%'; balk.style.background = UV_KLEUR[uvWoord(z.uv)]
+      const wd = new Date(z.datum + 'T12:00:00').getDay()
+      kol.append(el('b', '', String(Math.round(z.uv))), balk, el('span', '', z.datum === vandaag ? (en ? 'Today' : 'Vand.') : (en ? DAGEN_EN : DAGEN_NL)[wd]))
+      rij.append(kol)
+    }
+    blok.append(rij, el('div', 'wv-klein', tt('Zonkracht: KNMI')))
+    return blok
+  }
+  // de grafieken onder de dagen, veegbaar; de belangrijkste vooraan (grafiekVolgorde)
   function grafiekBlok() {
     const r = regenKomend(st.radar, nu())
-    if (r && r.max >= 0.1) return regenBlok()
-    return tempBlok() || (r ? regenBlok() : null)
+    const vandaagDag = dagen.find(d => d.datum === vandaag)
+    const uvVandaag = vandaagDag ? zonkrachtVan(vandaagDag, zonkracht) : null
+    const bouw = { regen: regenBlok, temp: tempBlok, zon: zonBlok }
+    const blokken = grafiekVolgorde({ regenNat: !!(r && r.max >= 0.1), regen: !!r, temp: urenKomend(st, nu()).length > 0, zon: zonDagen().length >= 2, uvVandaag })
+      .map(k => { const b = bouw[k](); if (b) b.dataset.grafiek = k; return b }).filter(Boolean)
+    if (!blokken.length) return null
+    if (blokken.length === 1) return blokken[0]
+    const wrap = el('div', 'wv-grafieken'), baan = el('div', 'wv-baan wv-gbaan'), stippen = el('div', 'wv-stippen')
+    blokken.forEach((b, i) => {
+      b.classList.add('wv-gkaart'); baan.append(b)
+      const s1 = el('button', 'wv-stip' + (i === 0 ? ' aan' : '')); s1.type = 'button'; s1.title = s1.ariaLabel = b.querySelector('b')?.textContent || ''
+      s1.onclick = () => baan.scrollTo({ left: i * baan.clientWidth, behavior: 'smooth' }); stippen.append(s1)
+    })
+    baan.addEventListener('scroll', () => {
+      const i = Math.round(baan.scrollLeft / Math.max(1, baan.clientWidth))
+      ;[...stippen.children].forEach((x, k) => x.classList.toggle('aan', k === i)); wrap.dataset.grafiek = blokken[i]?.dataset.grafiek || ''
+    }, { passive: true })
+    wrap.dataset.grafiek = blokken[0].dataset.grafiek
+    wrap.append(baan, stippen)
+    return wrap
   }
   function uitleg() { return el('p', 'wv-uitleg', tt('De verwachting komt van het weermodel HARMONIE-AROME van het KNMI en kijkt ongeveer 2,5 dag vooruit. Hij wordt vier keer per dag nieuw berekend, voor de plek van het weerstation.') + ' ' + tt('Verwachting: KNMI')) }
   function overzicht() {

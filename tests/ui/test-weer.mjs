@@ -359,6 +359,11 @@ const uk = W.urenKomend({ uren: UREN }, Date.parse('2026-12-12T05:10:00Z'))
 assert.equal(uk.length, 25, 'de komende 24 uur (25 punten)'); assert.equal(uk[0].temp, 5, 'vanaf het uur van nu'); assert.equal(uk[24].temp, 29)
 assert.deepEqual(W.urenKomend({ uren: UREN }, Date.parse('2026-12-13T02:00:00Z')), [], 'te oud (minder dan 12 uur over): niets')
 assert.ok(W.heeftVerwachting({ uren: UREN }, Date.parse('2026-12-12T05:10:00Z')))
+assert.deepEqual(W.grafiekVolgorde({ regenNat: true, regen: true, temp: true, zon: true, uvVandaag: 6 }), ['regen', 'zon', 'temp'], 'regen op komst: regen eerst')
+assert.deepEqual(W.grafiekVolgorde({ regen: true, temp: true, zon: true, uvVandaag: 4 }), ['zon', 'temp', 'regen'], 'droog en zonkracht 4: zonkracht eerst')
+assert.deepEqual(W.grafiekVolgorde({ regen: true, temp: true, zon: true, uvVandaag: 1 }), ['temp', 'zon', 'regen'], 'droog en weinig zon: temperatuur eerst')
+assert.deepEqual(W.grafiekVolgorde({ regen: true }), ['regen'], 'alleen een (droge) radar')
+for (const z of ['Zonkracht komende dagen', 'Vandaag zonkracht {n} ({woord})', 'hoogste: {dag} {n}']) assert.ok(EN[z], 'Engels voor ' + z)
 for (const z of ['Temperatuur komende 24 uur', 'Warmst om {tijd}: {t}°', 'koudst om {tijd}: {t}°', 'regen rond {tijd}']) assert.ok(EN[z], 'Engels voor ' + z)
 for (const z of ['Regen komende 2 uur', 'Droog de komende 2 uur', 'Over {n} minuten begint het te regenen', 'Het regent nu, over {n} minuten droog', 'Het blijft de komende 2 uur regenen',
   'Het begint zo te regenen', 'Regen over {n} min', 'Droog over {n} min', 'Het regent', 'Zonkracht {n}', 'laag', 'matig', 'hoog', 'zeer hoog', 'extreem', 'Code geel', 'Code oranje', 'Code rood',

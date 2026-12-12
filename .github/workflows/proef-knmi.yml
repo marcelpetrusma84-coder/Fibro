@@ -1,0 +1,30 @@
+name: Proef-KNMI
+on:
+  push:
+    branches: ['claude/knmi-proef']
+jobs:
+  kijk:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 20
+    steps:
+      - name: Kijken
+        env:
+          K: eyJvcmciOiI1ZTU1NGUxOTI3NGE5NjAwMDEyYTNlYjEiLCJpZCI6IjUzYTg1ZDBhMmQ5YzRkYzJiYWNlNzQ4NTQ2Zjk4ODExIiwiaCI6Im11cm11cjEyOCJ9
+        run: |
+          A=https://api.dataplatform.knmi.nl/open-data/v1/datasets
+          vraag() { for i in 1 2 3 4 5 6; do code=$(curl -s -o /tmp/a -w '%{http_code}' -H "Authorization: $K" "$1"); [ "$code" = 200 ] && { cat /tmp/a; return 0; }; echo "($code)" >&2; sleep $((i*15)); done; return 1; }
+          haal() { # dataset versie -> laatste bestand naar /tmp/$1.bin
+            vraag "$A/$1/versions/$2/files?maxKeys=3&sorting=desc&orderBy=created" > /tmp/l.json; echo "== $1"; cat /tmp/l.json; echo
+            F=$(python3 -c "import json;print(json.load(open('/tmp/l.json'))['files'][0]['filename'])")
+            U=$(vraag "$A/$1/versions/$2/files/$F/url" | python3 -c "import json,sys;print(json.load(sys.stdin)['temporaryDownloadUrl'])")
+            curl -s -o "/tmp/$1.bin" "$U"; ls -l "/tmp/$1.bin"; file "/tmp/$1.bin"; }
+          haal KNMI-public-weather-warnings 1.0 || haal knmi_public_weather_warnings 1.0 || true
+          for f in /tmp/*warn*.bin; do echo "--- $f"; (unzip -l $f 2>/dev/null || true); head -c 6000 $f; echo; done
+          haal uv_index 1.0 || true
+          head -c 3000 /tmp/uv_index.bin; echo
+          haal radar_forecast 2.0 || true
+          sudo apt-get install -y -qq hdf5-tools > /dev/null
+          h5ls -r /tmp/radar_forecast.bin | head -60 || true
+          h5dump -A /tmp/radar_forecast.bin | grep -iE "geo|proj|pixel|corner|row|column|gain|offset|nodata|product|datetime|timestamp|calibration" | head -60 || true
+          echo "== WMS"
+          curl -s "https://anonymous.api.dataplatform.knmi.nl/wms/adaguc-server?DATASET=radar_forecast&SERVICE=WMS&REQUEST=GetCapabilities" | head -c 4000; echo

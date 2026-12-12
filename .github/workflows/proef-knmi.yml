@@ -5,36 +5,31 @@ on:
 jobs:
   kijk:
     runs-on: ubuntu-24.04
-    timeout-minutes: 20
+    timeout-minutes: 25
     steps:
       - name: Kijken
         env:
           K: eyJvcmciOiI1ZTU1NGUxOTI3NGE5NjAwMDEyYTNlYjEiLCJpZCI6IjUzYTg1ZDBhMmQ5YzRkYzJiYWNlNzQ4NTQ2Zjk4ODExIiwiaCI6Im11cm11cjEyOCJ9
         run: |
+          mkdir -p /tmp/uit
           A=https://api.dataplatform.knmi.nl/open-data/v1/datasets
-          vraag() { for i in 1 2 3 4 5 6; do code=$(curl -s -o /tmp/a -w '%{http_code}' -H "Authorization: $K" "$1"); [ "$code" = 200 ] && { cat /tmp/a; return 0; }; echo "($code)" >&2; sleep $((i*15)); done; return 1; }
-          haal() { # dataset versie -> laatste bestand naar /tmp/$1.bin
-            vraag "$A/$1/versions/$2/files?maxKeys=3&sorting=desc&orderBy=created" > /tmp/l.json; echo "== $1"; cat /tmp/l.json; echo
-            F=$(python3 -c "import json;print(json.load(open('/tmp/l.json'))['files'][0]['filename'])")
-            U=$(vraag "$A/$1/versions/$2/files/$F/url" | python3 -c "import json,sys;print(json.load(sys.stdin)['temporaryDownloadUrl'])")
-            curl -s -o "/tmp/$1.bin" "$U"; ls -l "/tmp/$1.bin"; file "/tmp/$1.bin"; }
-          haal uv_index 1.0 || true
-          cat /tmp/uv_index.bin | sed -n '/report_fields/,$p'
-          echo "== warnings, zoek een bestand met waarschuwingen"
-          vraag "$A/KNMI-public-weather-warnings/versions/1.0/files?maxKeys=300&sorting=desc&orderBy=size" > /tmp/w.json
-          python3 -c "import json;d=json.load(open('/tmp/w.json'));print([(f['filename'],f['size']) for f in d['files'][:5]])"
-          F=$(python3 -c "import json;print(json.load(open('/tmp/w.json'))['files'][0]['filename'])")
-          U=$(vraag "$A/KNMI-public-weather-warnings/versions/1.0/files/$F/url" | python3 -c "import json,sys;print(json.load(sys.stdin)['temporaryDownloadUrl'])")
-          curl -s "$U" | python3 -m json.tool | head -250
-          echo "== WMS lagen"
-          W="https://anonymous.api.dataplatform.knmi.nl/wms/adaguc-server?DATASET=radar_forecast&SERVICE=WMS"
-          curl -s "$W&REQUEST=GetCapabilities" > /tmp/cap.xml; grep -oE "<Name>[^<]+</Name>|<Dimension[^>]*>[^<]*</Dimension>" /tmp/cap.xml | head -20
-          L=$(grep -oE "<Layer queryable=\"1\"[^>]*>\s*<Name>[^<]+" /tmp/cap.xml | head -1 | sed 's/.*<Name>//'); echo "laag: $L"
-          [ -z "$L" ] && L=$(grep -oE "<Name>[^<]+</Name>" /tmp/cap.xml | sed -n 2p | sed 's/<[^>]*>//g')
-          echo "laag: $L"
-          REF=$(grep -oE '<Dimension name="reference_time"[^>]*default="[^"]+"' /tmp/cap.xml | head -1 | grep -oE 'default="[^"]+"' | cut -d'"' -f2); echo "ref $REF"
-          Q="&VERSION=1.3.0&REQUEST=GetFeatureInfo&LAYERS=$L&QUERY_LAYERS=$L&CRS=EPSG:4326&BBOX=52.0,5.08,52.2,5.28&WIDTH=2&HEIGHT=2&I=1&J=1&INFO_FORMAT=application/json&TIME=*"
-          [ -n "$REF" ] && Q="$Q&DIM_REFERENCE_TIME=$REF"
-          curl -s "$W$Q" | head -c 5000; echo
-          echo "== warnings WMS?"
-          curl -s "https://anonymous.api.dataplatform.knmi.nl/wms/adaguc-server?DATASET=uv_index&SERVICE=WMS&REQUEST=GetCapabilities" | head -c 400; echo
+          vraag() { for i in 1 2 3 4 5 6 7 8; do code=$(curl -s -o /tmp/a -w '%{http_code}' -H "Authorization: $K" "$1"); [ "$code" = 200 ] && { cat /tmp/a; return 0; }; echo "($code)" >&2; sleep $((i*15)); done; return 1; }
+          url() { vraag "$A/$1/versions/$2/files/$3/url" | python3 -c "import json,sys;print(json.load(sys.stdin)['temporaryDownloadUrl'])"; }
+          vraag "$A/radar_forecast/versions/2.0/files?maxKeys=1&sorting=desc&orderBy=created" > /tmp/l.json
+          F=$(python3 -c "import json;print(json.load(open('/tmp/l.json'))['files'][0]['filename'])")
+          curl -s -o /tmp/uit/radar.h5 "$(url radar_forecast 2.0 $F)"
+          sudo apt-get install -y -qq hdf5-tools > /dev/null
+          h5dump -A -g /geographic /tmp/uit/radar.h5 | grep -v "^ *\(DATATYPE\|DATASPACE\|}\)" | head -80
+          h5dump -A -g /image1 /tmp/uit/radar.h5 | grep -v "^ *\(DATATYPE\|DATASPACE\|}\)" | head -60
+          h5dump -A -g /overview /tmp/uit/radar.h5 2>/dev/null | head -40 || true
+          h5ls -v /tmp/uit/radar.h5/image1/image_data | head -30
+          echo "== warnings"
+          vraag "$A/KNMI-public-weather-warnings/versions/1.0/files?maxKeys=200&sorting=desc&orderBy=created" > /tmp/w.json
+          python3 -c "
+          import json;d=json.load(open('/tmp/w.json'));f=sorted(d['files'],key=lambda x:-x['size'])[:3];print(f);open('/tmp/wf','w').write(f[0]['filename'])"
+          curl -s -o /tmp/uit/waarschuwing.json "$(url KNMI-public-weather-warnings 1.0 $(cat /tmp/wf))"
+          python3 -m json.tool /tmp/uit/waarschuwing.json | head -150
+      - uses: actions/upload-artifact@v4
+        with:
+          name: knmi-voorbeelden
+          path: /tmp/uit

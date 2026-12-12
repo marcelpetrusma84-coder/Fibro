@@ -1,0 +1,87 @@
+# Maakt de weerverwachting voor de weer-widget (vandaag, morgen en overmorgen) uit het weermodel HARMONIE-AROME van het
+# KNMI (dataset harmonie_arome_cy43_p1, CC BY 4.0; per modelrun bijna 1 GB). Uitleg: tests/gen/weer_verwachting.py.
+#
+# Het kleine lijstje (verwachting.json) komt op de branch weer-data (steeds één commit, de oude wordt overschreven).
+# De server (edge function weer-ophalen) haalt het daar op en geeft elk KNMI-weerstation zijn verwachting mee.
+#
+# Starten:
+#   - vanzelf vier keer per dag (op main)
+#   - Actions > Weer-verwachting > Run workflow
+#   - op een claude/...- of codex/...-branch als het script verandert: dan naar de branch weer-data-proef, zodat de app
+#     er niets van merkt
+# Sleutel: het geheim KNMI_OPENDATA_SLEUTEL (Settings > Secrets and variables > Actions) als dat er is, anders de
+# openbare sleutel van het KNMI voor de Open Data API (gedeeld door iedereen, geldig tot 1 augustus 2027).
+name: Weer-verwachting
+
+on:
+  workflow_dispatch: {}
+  schedule:
+    - cron: '23 1,7,13,19 * * *'   # 02:23, 08:23, 14:23 en 20:23 in de winter (Nederlandse tijd)
+  push:
+    branches: ['claude/**', 'codex/**']
+    paths:
+      - 'tests/gen/weer_verwachting.py'
+      - '.github/workflows/weer-verwachting.yml'
+
+permissions:
+  contents: write
+
+concurrency:
+  group: weer-verwachting-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  verwachting:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+
+      - name: Gereedschap
+        run: pip install eccodes==2.*
+
+      - name: Zelftest
+        run: python3 tests/gen/weer_verwachting.py --zelftest
+
+      - name: De nieuwste modelrun van het KNMI downloaden
+        env:
+          SLEUTEL: ${{ secrets.KNMI_OPENDATA_SLEUTEL }}
+        run: |
+          K="${SLEUTEL:-eyJvcmciOiI1ZTU1NGUxOTI3NGE5NjAwMDEyYTNlYjEiLCJpZCI6IjUzYTg1ZDBhMmQ5YzRkYzJiYWNlNzQ4NTQ2Zjk4ODExIiwiaCI6Im11cm11cjEyOCJ9}"
+          B=https://api.dataplatform.knmi.nl/open-data/v1/datasets/harmonie_arome_cy43_p1/versions/1.0/files
+          vraag() {   # de openbare sleutel is gedeeld: bij "te veel vragen" even wachten en opnieuw
+            for i in 1 2 3 4 5 6; do
+              code=$(curl -s -o /tmp/antwoord -w '%{http_code}' -H "Authorization: $K" "$1")
+              [ "$code" = 200 ] && { cat /tmp/antwoord; return 0; }
+              echo "KNMI antwoordt $code: $(head -c 300 /tmp/antwoord)" >&2; sleep $((i * 20))
+            done
+            return 1
+          }
+          F=$(vraag "$B?maxKeys=1&sorting=desc&orderBy=created" | python3 -c "import json,sys;print(json.load(sys.stdin)['files'][0]['filename'])")
+          echo "Modelrun: $F"
+          U=$(vraag "$B/$F/url" | python3 -c "import json,sys;print(json.load(sys.stdin)['temporaryDownloadUrl'])")
+          curl -sf --retry 3 -o /tmp/run.tar "$U"
+          mkdir -p /tmp/grib && tar -xf /tmp/run.tar -C /tmp/grib && rm /tmp/run.tar
+          ls /tmp/grib | wc -l
+
+      - name: Het lijstje maken
+        run: python3 tests/gen/weer_verwachting.py /tmp/grib /tmp/verwachting.json
+
+      - name: Op de branch weer-data zetten
+        run: |
+          DOEL=weer-data
+          if [ "${GITHUB_REF_NAME}" != "main" ]; then DOEL=weer-data-proef; fi
+          mkdir /tmp/uit && cd /tmp/uit
+          cp /tmp/verwachting.json .
+          printf '%s\n' "Weerverwachting voor de weer-widget van Stekky, gemaakt door de Action Weer-verwachting." \
+            "Bron: KNMI, HARMONIE-AROME (CC BY 4.0). Niet met de hand aanpassen: wordt vier keer per dag overschreven." > LEESMIJ.txt
+          git init -q -b "$DOEL"
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add -A && git commit -q -m "Weerverwachting ($(date -u +%Y-%m-%dT%H:%MZ))"
+          git push -q -f "https://x-access-token:${{ github.token }}@github.com/${GITHUB_REPOSITORY}.git" "HEAD:$DOEL"
+          echo "Op $DOEL gezet."

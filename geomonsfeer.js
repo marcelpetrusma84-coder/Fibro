@@ -21,7 +21,7 @@
 //   haalWeer(lat, lon, { fetch, opslag, nu, pas, ophalen }) -> { weer, wolken, wind, richting } of null
 //   const s = maakSfeer(canvas, { nu, beweging, weerDoek })   s.zet({ n, plekken, weer, pos, hoek })   s.stop()
 
-import { maakWeerOphaler, dichtstbij, afstandKm, weerBeeld, VERS_MS } from './weerwidget.js?v=2'
+import { maakWeerOphaler, dichtstbij, afstandKm, weerBeeld, VERS_MS } from './weerwidget.js?v=3'
 
 export const WEER_BRON = 'Bron: KNMI'
 export const WEER_LINK = 'https://dataplatform.knmi.nl/'

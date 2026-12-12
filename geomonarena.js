@@ -7,7 +7,7 @@
 //   export function bot({ stuur, niveau, isDicht }) -> { ontvang(event, payload), stop() }
 import * as V from './geomongevecht.js?v=13'
 import * as D from './geomondubbel.js?v=4'
-import { GEWONE } from './geomon.js?v=23'
+import { GEWONE } from './geomon.js?v=24'
 
 export const NIVEAU_LEVEL = { makkelijk: -2, normaal: 0, moeilijk: 2 }
 

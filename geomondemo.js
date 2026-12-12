@@ -10,7 +10,7 @@
 import { maakWereld } from './geomonwereld.js?v=6'
 import { openRadarScherm } from './geomonradarscherm.js?v=21'
 import * as SG from './geomonsignalen.js?v=4'
-import { SOORTEN } from './geomon.js?v=23'
+import { SOORTEN } from './geomon.js?v=24'
 import { BRON } from './geomongebied.js?v=3'
 
 export const STANDAARD = { lat: 52.089, lon: 5.1205 }            // het centrum van Utrecht: grachten, huizen en straten

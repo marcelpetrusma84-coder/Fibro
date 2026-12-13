@@ -1,4 +1,5 @@
 // geomonwidget.js (v13, 4 dec 2026, Marcel) - de widget 🥚 Geomon op Home: je geomon woont hier.
+// 13 dec 2026 (Marcel): de radarknop is Marcels ronde radar (assets/geomon/radarknop.webp); aan = hij gloeit cyaan.
 // v59 (11 dec 2026, Marcel): ⚔️ Oefenen via de radar (oefenGevecht): in een park of de stad twee van je eigen geomon tegen
 // elkaar, zonder ervaring en zonder schade; wel blijer, hongeriger en viezer (G.naOefenen).
 // v58 (11 dec 2026, Marcel): sta je in een park (bos, stad of platteland, binnen een parkvlak uit de kaart), dan vecht je op
@@ -201,14 +202,21 @@ function zetStijl() {
 .gmw-acties{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:6px}
 .gmw-knop{min-height:36px;padding:6px 4px;border:0;border-radius:12px;background:#8b3fd1;color:#fff;font:inherit;font-weight:800;cursor:pointer;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 .gmw-knop:active{transform:scale(.96)}
-.gmw-onder{display:flex;gap:6px}
+.gmw-onder{display:flex;gap:6px;align-items:center}
 .gmw-wissel{flex:1;display:grid;grid-template-columns:1fr 1fr;padding:3px;border-radius:14px;background:#ffffff14}
 .gmw-wissel button{min-height:32px;border:0;border-radius:11px;background:none;color:inherit;font:inherit;font-weight:700;cursor:pointer;opacity:.75}
 .gmw-wissel button.aan{background:#8b3fd1;color:#fff;opacity:1}
-.gmw-radar{min-height:38px;padding:0 10px;border:0;border-radius:14px;background:#ffffff14;color:inherit;font:inherit;font-weight:700;cursor:pointer;white-space:nowrap}
+.gmw-radar{flex:0 0 auto;width:42px;height:42px;min-height:0;padding:0;margin:0 2px 0 0;border:0;border-radius:50%;background:none;cursor:pointer;
+  position:relative;box-shadow:0 2px 8px #0009;transition:transform .12s,box-shadow .2s}
+.gmw-radar:active{transform:scale(.92)}
+.gmw-radarrond{display:block;width:100%;height:100%;border-radius:50%;filter:saturate(.55) brightness(.8)}
+.gmw-verborgen{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0);white-space:nowrap}
 .gmw-radarkaart{position:absolute;right:8px;bottom:34px;z-index:3;width:46px;height:46px;border:0;border-radius:50%;background:#22153a;
   font-size:22px;cursor:pointer;box-shadow:0 0 0 2px #b88a3d,0 4px 10px #0008}
-.gmw-radar.aan{background:#0e7490;color:#fff;box-shadow:0 0 10px #22d3ee88}
+.gmw-radar.aan{box-shadow:0 0 0 2px #22d3ee,0 0 14px #22d3eeaa;animation:gmw-radargloed 2.4s ease-in-out infinite}
+.gmw-radar.aan .gmw-radarrond{filter:none}
+@keyframes gmw-radargloed{50%{box-shadow:0 0 0 2px #67e8f9,0 0 22px #22d3eecc}}
+@media (prefers-reduced-motion:reduce){.gmw-radar.aan{animation:none}}
 .gmw-kies{display:flex;flex-direction:column;align-items:center;justify-content:center;gap:10px;height:100%;text-align:center}
 .gmw-kies-titel{font-size:15px;font-weight:900}
 .gmw-eieren{display:flex;gap:10px;justify-content:center;align-items:flex-end;flex-wrap:wrap}
@@ -2583,10 +2591,15 @@ export function tekenGeomonWidget(c, { uid = '', T = globalThis.T || vul, storag
   // 10 dec 2026 (Marcel): één knop voor de radar. Tik = de radar staat aan (de telefoon vraagt meteen om je locatie) en
   // je gaat meteen naar het radarscherm. Uitzetten doe je in het radarscherm (⏻).
   function maakRadarKnop() {
-    const radar = knop('gmw-radar' + (st.radar ? ' aan' : ''), '\u{1F4E1} ' + tt('Radar'), () => {
+    const radar = knop('gmw-radar' + (st.radar ? ' aan' : ''), '', () => {
       if (!st.radar) { st = G.zetRadar(st, true); bewaar(); teken() }     // teken() start de GPS: de vraag om je locatie komt nu
       openRadar()
     })
+    // 13 dec 2026 (Marcel): de knop is zijn eigen ronde radar (een loep met de kaart erin); aan = hij gloeit
+    const rond = el('img', 'gmw-radarrond'); rond.src = new URL('assets/geomon/radarknop.webp?v=1', import.meta.url).href
+    rond.alt = ''; rond.draggable = false
+    const woord = el('span', 'gmw-verborgen'); woord.textContent = tt('Radar')
+    radar.append(rond, woord); radar.setAttribute('aria-label', tt('Radar'))
     radar.dataset.knop = 'radarscherm'
     radar.title = st.radar ? tt('Loop naar de signalen op de radar. Kaart: {bron}', { bron: tt(BRON) }) : tt('Tik: de radar gaat aan en je ziet hem meteen')
     return radar
@@ -2975,7 +2988,7 @@ export function tekenGeomonWidget(c, { uid = '', T = globalThis.T || vul, storag
     zetLopen()
     const arenaB = keuze('arena', '\u2694\uFE0F', tt('Geomon Arena'), tt('Laat je geomon vechten tegen die van een vriend, of ruil geomon met elkaar.'), () => {
       v?.sluit()
-      import('./titelscherm.js?v=101').then(m => m.openSpelMetTitel('geomonarena', 'spel.html?spel=geomonarena')).catch(() => { location.href = 'spel.html?spel=geomonarena' })
+      import('./titelscherm.js?v=102').then(m => m.openSpelMetTitel('geomonarena', 'spel.html?spel=geomonarena')).catch(() => { location.href = 'spel.html?spel=geomonarena' })
     })
     inhoud.append(intro, lopen, arenaB)
     v = drGeoVenster('samen', '\u{1F465} ' + tt('Samen spelen'), inhoud)

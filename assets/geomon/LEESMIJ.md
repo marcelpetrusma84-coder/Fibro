@@ -42,3 +42,5 @@ De portier (service-worker.js, IS_GEOMON) bewaart elk plaatje en geluid uit deze
 mediakast, maar alleen met een `?v=` in het adres. **Vervang je een bestaand plaatje of geluid, verhoog dan zijn `?v=`** (of
 `VELD_VERSIE` in geomonveld.js, `GELUID_VERSIE` in geomongeluid.js); anders houden telefoons de oude. De kaart (kaart/) wordt
 niet bewaard.
+- `radarknop.webp` (13 dec 2026): Marcels ronde radar (een loep met de kaart erin, rond uitgeknipt). Het is de knop die
+  het radarscherm opent (geomonwidget.js `maakRadarKnop`); staat de radar aan, dan gloeit hij.

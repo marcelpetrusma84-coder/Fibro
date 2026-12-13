@@ -16,7 +16,11 @@ try:
                 const animate = Element.prototype.animate;
                 Element.prototype.animate = function(frames, options) {
                     if (this.classList.contains('kt-vlieg')) window.bankAnimaties.push(options.duration);
-                    return animate.call(this, frames, options);
+                    const animation = animate.call(this, frames, options);
+                    if (this.classList.contains('kt-vlieg')) {
+                        animation.finished.then(() => { window.laatsteKaartTijd = performance.now(); }).catch(() => {});
+                    }
+                    return animation;
                 };
             """)
             CONSOLE = []
@@ -32,6 +36,12 @@ try:
             if not mobiel: snelheid.press('Home')
             check(pg.evaluate("() => localStorage.getItem('stekky-blackjack-bank-snelheid')") == str(factor),
                   'de banksnelheid blijft op dit toestel bewaard')
+            pauze = pg.get_by_role('slider', name='Pauze voor de uitslag')
+            check(pauze.input_value() == '0', 'standaard verschijnt de uitslag met de huidige korte pauze')
+            extra = 5000 if mobiel else 0
+            pauze.focus()
+            pauze.press('End')
+            if not mobiel: pauze.press('Home')
             kaartsets = pg.locator('.bj-deck-keuze button')
             check(kaartsets.all_text_contents() == ['Gilded', 'Perkament', 'Cartoon'], 'instellingen tonen alle drie kaartsets')
             for naam, sleutel in [('Gilded', 'salon'), ('Perkament', 'perkament'), ('Cartoon', 'vrolijk')]:
@@ -44,6 +54,8 @@ try:
             pg.locator('.kt-instelknop').click()
             check(pg.get_by_role('slider', name='Snelheid van de bank').input_value() == str(factor),
                   'de gekozen banksnelheid verschijnt bij opnieuw openen van Instellingen')
+            check(pg.get_by_role('slider', name='Pauze voor de uitslag').input_value() == str(extra),
+                  'de gekozen kijktijd verschijnt bij opnieuw openen van Instellingen')
             pg.get_by_role('button', name='Sluiten').click()
             hand = pg.locator('.kt-hand').bounding_box()
             y = hand['y'] + hand['height'] * .57
@@ -112,6 +124,8 @@ try:
                 raise
             check(480 / factor in pg.evaluate('() => bankAnimaties'),
                   'de gekozen banksnelheid bepaalt de duur van het neerleggen')
+            check(pg.evaluate('() => performance.now() - laatsteKaartTijd') >= extra + 350,
+                  'na de laatste bankkaart wacht het uitslagvenster de gekozen extra kijktijd')
             ctx.close()
 
         ctx = context(b, breed=1280, hoog=900)

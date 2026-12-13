@@ -25,6 +25,13 @@ const esc = t => String(t).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;'
 const SESSIE_ZONDER_INZET = 'stekky-blackjack-zonder-inzet-sessie'
 const KINDER_INSTELLING = 'stekky-blackjack-kindermodus'
 const BANK_SNELHEID = 'stekky-blackjack-bank-snelheid'
+const EXTRA_KIJKTIJD = 'stekky-blackjack-extra-kijktijd'
+function leesKijktijd() {
+  try {
+    const waarde = Number(localStorage.getItem(EXTRA_KIJKTIJD))
+    return Number.isFinite(waarde) ? Math.min(5000, Math.max(0, waarde)) : 0
+  } catch { return 0 }
+}
 function leesBankSnelheid() {
   try {
     const waarde = Number(localStorage.getItem(BANK_SNELHEID))
@@ -71,6 +78,7 @@ export function start({ spelKanaal, benIkSpeler1, vriendNaam }) {
   try { zonderInzetOnthouden = sessionStorage.getItem(SESSIE_ZONDER_INZET) === '1' } catch {}
   const kinderen = leesKindermodus()
   let bankSnelheid = leesBankSnelheid()
+  let extraKijktijd = leesKijktijd()
   let viering = 0, bankZicht = 0, volgendeKaart = null, vorigeBeurt = ''
   const geteld = new Set()
   const muntAnimatieGetoond = new Set()
@@ -238,6 +246,39 @@ export function start({ spelKanaal, benIkSpeler1, vriendNaam }) {
     snelheidGrenzen.append(langzaam, snel)
     snelheidLabel.append(snelheidTitel, snelheid, snelheidGrenzen)
     root.append(snelheidLabel)
+    const kijktijdLabel = document.createElement('label')
+    kijktijdLabel.style.cssText = 'display:grid;gap:10px;padding:12px 0;color:#fff'
+    const kijktijdTitel = document.createElement('span')
+    kijktijdTitel.textContent = T('Pauze voor de uitslag')
+    const kijktijdWaarde = document.createElement('output')
+    kijktijdWaarde.style.cssText = 'float:right;font-variant-numeric:tabular-nums'
+    kijktijdTitel.append(kijktijdWaarde)
+    const kijktijd = document.createElement('input')
+    kijktijd.type = 'range'
+    kijktijd.min = '0'; kijktijd.max = '5000'; kijktijd.step = '250'
+    kijktijd.value = String(extraKijktijd)
+    kijktijd.style.cssText = 'width:100%;margin:0;min-height:32px;accent-color:#c084fc;cursor:pointer'
+    kijktijd.setAttribute('aria-label', T('Pauze voor de uitslag'))
+    const toonKijktijd = () => {
+      const tekst = extraKijktijd ? T('+{n} s', { n: extraKijktijd / 1000 }) : T('Standaard')
+      kijktijdWaarde.textContent = tekst
+      kijktijd.setAttribute('aria-valuetext', tekst)
+    }
+    kijktijd.oninput = () => {
+      extraKijktijd = Number(kijktijd.value)
+      toonKijktijd()
+      try { localStorage.setItem(EXTRA_KIJKTIJD, String(extraKijktijd)) } catch {}
+    }
+    toonKijktijd()
+    const kijktijdGrenzen = document.createElement('span')
+    kijktijdGrenzen.style.cssText = 'display:flex;justify-content:space-between;font-size:12px;gap:12px'
+    const standaard = document.createElement('span')
+    standaard.textContent = T('Standaard')
+    const langer = document.createElement('span')
+    langer.textContent = T('Meer kijktijd')
+    kijktijdGrenzen.append(standaard, langer)
+    kijktijdLabel.append(kijktijdTitel, kijktijd, kijktijdGrenzen)
+    root.append(kijktijdLabel)
     const deckTitel = document.createElement('strong')
     deckTitel.className = 'bj-kinder-optie'
     deckTitel.textContent = T('Kaartenset')
@@ -436,7 +477,7 @@ export function start({ spelKanaal, benIkSpeler1, vriendNaam }) {
       } : undefined,
       naKaart: solo && kinderen.aan ? i => { bankZicht = i + 1; toonKinderTeller() } : undefined,
     })
-    await wacht(solo ? UITSLAG_PAUZE : 400)
+    await wacht((solo ? UITSLAG_PAUZE : 400) + extraKijktijd)
     if (s.lounge && s.winnaar === ik) await lounge.toonVoorwerp(tafel.element, s.lounge.gewonnen - 1)
   }
   function controleerEinde() {

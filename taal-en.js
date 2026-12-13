@@ -3574,6 +3574,9 @@ window.FIBRO_EN = {
   // Black Jack: telhulp, beurtstatus en stap-voor-stap delen.
   "Kaartenset": "Card deck",
   "Snelheid van de bank": "Dealer speed",
+  "Pauze voor de uitslag": "Pause before the result",
+  "Meer kijktijd": "More viewing time",
+  "+{n} s": "+{n} s",
   "Rustig": "Relaxed",
   "Veel sneller": "Much faster",
   "Kids playing modus": "Kids playing mode",

@@ -6,7 +6,7 @@
 // 27 nov 2026 (Marcel): tegen de computer zet je tokens in (casino.js). spel.html zet window.fibroCasino klaar;
 // in de chat (tegen een vriend) bestaat het niet en speel je zonder inzet.
 import * as P from './eenentwintigen.js?v=1'
-import { maakKaartTafel, REACTIES } from './kaartspel-hulp.js?v=39'
+import { maakKaartTafel, REACTIES } from './kaartspel-hulp.js?v=41'
 import { meldGeslagen } from './beurtspel-hulp.js?v=1'
 import { verschil, uitbetaling } from './casino.js?v=8'
 import { maakGilded, gildedOpties } from './gilded-tafel.js?v=3'
@@ -14,7 +14,8 @@ import { kiesSalonSpelers, salonPlaatje } from './salonspelers.js?v=1'   // 1 de
 import { benIkVolwassen } from './leeftijd.js?v=1'
 import { maakBlackjackLounge } from './blackjack-lounge.js?v=1'
 import { kinderKaart, rekenHand } from './blackjack-kinderen.js?v=1'
-import { verliesBom, nieuweRondeGeluid, inzetVensterGeluid, inzetKeuzeGeluid, eenentwintigGeluid } from './blackjack-geluid.js?v=1'
+import { leesScorestem, maakScorestem, STEM_SLEUTEL } from './blackjack-stem.js?v=2'
+import { verliesBom, nieuweRondeGeluid, inzetVensterGeluid, inzetKeuzeGeluid, blijfGeluid, eenentwintigGeluid } from './blackjack-geluid.js?v=3'
 
 const T = (s, v) => (window.T || ((x, w) => String(x).replace(/\{(\w+)\}/g, (m, k) => (w && k in w) ? w[k] : m)))(s, v)
 const BEURT_SECONDEN = 30
@@ -24,6 +25,24 @@ const wacht = ms => new Promise(k => setTimeout(k, ms))
 const esc = t => String(t).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]))
 const SESSIE_ZONDER_INZET = 'stekky-blackjack-zonder-inzet-sessie'
 const KINDER_INSTELLING = 'stekky-blackjack-kindermodus'
+const BANK_SNELHEID = 'stekky-blackjack-bank-snelheid'
+const EXTRA_KIJKTIJD = 'stekky-blackjack-extra-kijktijd'
+const BANK_TELLING = 'stekky-blackjack-bank-telling'
+function leesBankTelling() {
+  try { return localStorage.getItem(BANK_TELLING) !== 'uit' } catch { return true }
+}
+function leesKijktijd() {
+  try {
+    const waarde = Number(localStorage.getItem(EXTRA_KIJKTIJD))
+    return Number.isFinite(waarde) ? Math.min(5000, Math.max(0, waarde)) : 0
+  } catch { return 0 }
+}
+function leesBankSnelheid() {
+  try {
+    const waarde = Number(localStorage.getItem(BANK_SNELHEID))
+    return Number.isFinite(waarde) ? Math.min(4, Math.max(1, waarde)) : 1
+  } catch { return 1 }
+}
 function leesKindermodus() {
   try { const v = JSON.parse(localStorage.getItem(KINDER_INSTELLING) || '{}'); return { aan: v.aan === true, stap: v.stap === true } }
   catch { return { aan: false, stap: false } }
@@ -63,6 +82,10 @@ export function start({ spelKanaal, benIkSpeler1, vriendNaam }) {
   let zonderInzetOnthouden = false
   try { zonderInzetOnthouden = sessionStorage.getItem(SESSIE_ZONDER_INZET) === '1' } catch {}
   const kinderen = leesKindermodus()
+  let bankSnelheid = leesBankSnelheid()
+  let extraKijktijd = leesKijktijd()
+  let bankTelling = leesBankTelling(), bankAanHetTonen = false
+  const scorestemKeuze = leesScorestem()
   let viering = 0, bankZicht = 0, volgendeKaart = null, vorigeBeurt = ''
   const geteld = new Set()
   const muntAnimatieGetoond = new Set()
@@ -78,7 +101,8 @@ export function start({ spelKanaal, benIkSpeler1, vriendNaam }) {
 
   const stuur = (event, payload) => { try { spelKanaal.send({ type: 'broadcast', event, payload }) } catch (e) {} }
   const nieuwer = (id, n) => id > spelId || (id === spelId && n > nr)
-  const inRij = (fn, grensMs = solo ? (kinderen.aan && kinderen.stap ? 0 : 22000) : 12000) => { rij = rij.then(async () => {
+  const inRij = (fn, grensMs = solo && kinderen.aan && kinderen.stap ? 0 :
+    (solo ? 22000 : 12000) + extraKijktijd + (scorestemKeuze.aan ? 12000 * (staat?.handen[hij]?.length || 2) : 0)) => { rij = rij.then(async () => {
     bezig++
     let grens
     try {
@@ -113,6 +137,26 @@ export function start({ spelKanaal, benIkSpeler1, vriendNaam }) {
   })
   maakGilded(tafel)
   tafel.element.classList.add('bj-tafel')
+  let stemGepauzeerd = false
+  const scorestem = maakScorestem({ instelling: () => scorestemKeuze, magSpreken: () => {
+    if (!tafel.element.isConnected || document.hidden || stemGepauzeerd) return false
+    try { return localStorage.getItem('fibro_spelgeluid') !== 'uit' } catch { return true }
+  } })
+  const stopStem = () => scorestem.stop()
+  const stil = e => { if (!e.detail?.aan) stopStem() }
+  const pauzeStem = e => { stemGepauzeerd = Boolean(e.detail?.aan); if (stemGepauzeerd) stopStem() }
+  window.addEventListener('fibro-spel-geluid', stil)
+  window.addEventListener('fibro-spel-pauze', pauzeStem)
+  document.addEventListener('visibilitychange', stopStem)
+  const stemWachter = new MutationObserver(() => {
+    if (tafel.element.isConnected) return
+    stopStem()
+    stemWachter.disconnect()
+    window.removeEventListener('fibro-spel-geluid', stil)
+    window.removeEventListener('fibro-spel-pauze', pauzeStem)
+    document.removeEventListener('visibilitychange', stopStem)
+  })
+  stemWachter.observe(document.body, { childList: true, subtree: true })
   if (solo) tafel.element.querySelector('.kt-afleg').classList.add('kt-open-waaier')
   if (!document.getElementById('bj-bank-stijl')) {
     const stijl = document.createElement('style')
@@ -198,6 +242,135 @@ export function start({ spelKanaal, benIkSpeler1, vriendNaam }) {
   tafel.element.classList.toggle('bj-kindermodus', kinderen.aan)
 
   function vulBlackjackInstellingen(root) {
+    const bankLabel = document.createElement('label')
+    bankLabel.className = 'bj-kinder-optie'
+    const bankTitel = document.createElement('b')
+    bankTitel.textContent = T('Toon bankscore per kaart')
+    const bankAan = document.createElement('input')
+    bankAan.type = 'checkbox'
+    bankAan.checked = bankTelling
+    bankAan.onchange = () => {
+      bankTelling = bankAan.checked
+      try { localStorage.setItem(BANK_TELLING, bankTelling ? 'aan' : 'uit') } catch {}
+      if (staat) tekenInfo(staat)
+    }
+    bankLabel.append(bankTitel, bankAan)
+    root.append(bankLabel)
+    const stemSectie = document.createElement('section')
+    stemSectie.className = 'bj-scorestem'
+    const stemLabel = document.createElement('label')
+    stemLabel.className = 'bj-kinder-optie'
+    const stemTitel = document.createElement('b')
+    stemTitel.textContent = T('Scores uitspreken')
+    const stemAan = document.createElement('input')
+    stemAan.type = 'checkbox'
+    stemAan.checked = scorestemKeuze.aan
+    stemAan.disabled = !scorestem.beschikbaar
+    stemLabel.append(stemTitel, stemAan)
+    const stemOpties = document.createElement('fieldset')
+    stemOpties.style.cssText = 'display:grid;gap:12px;margin:0 0 12px 16px;padding:12px;border:1px solid #ffffff40;border-radius:10px;min-width:0'
+    const legenda = document.createElement('legend')
+    legenda.textContent = T('Steminstellingen')
+    stemOpties.append(legenda)
+    const stemSelect = (titel, keuzes, veld) => {
+      const label = document.createElement('label')
+      label.style.cssText = 'display:grid;gap:6px;color:#fff'
+      label.append(T(titel))
+      const select = document.createElement('select')
+      select.setAttribute('aria-label', T(titel))
+      select.style.cssText = 'width:100%;min-width:0;min-height:44px;background:#1a0a2e;color:#fff;border:1px solid #c084fc;border-radius:8px;padding:6px;font:inherit'
+      for (const [waarde, tekst] of keuzes) {
+        const optie = document.createElement('option')
+        optie.value = waarde; optie.textContent = T(tekst); select.append(optie)
+      }
+      select.value = scorestemKeuze[veld]
+      select.onchange = () => { scorestemKeuze[veld] = select.value; bewaarStem() }
+      label.append(select); stemOpties.append(label)
+    }
+    const bewaarStem = () => {
+      scorestem.stop()
+      try { localStorage.setItem(STEM_SLEUTEL, JSON.stringify(scorestemKeuze)) } catch {}
+    }
+    stemSelect('Uitspraak', [['nl', 'Nederlands'], ['en', 'Engels']], 'taal')
+    stemSelect('Welke scores?', [['ik', 'Alleen jouw score'], ['bank', 'Alleen de bank'], ['beide', 'Beide']], 'wie')
+    const werkStemBij = () => {
+      stemOpties.disabled = !scorestemKeuze.aan || !scorestem.beschikbaar
+      stemOpties.style.opacity = stemOpties.disabled ? '.45' : '1'
+    }
+    stemAan.onchange = () => { scorestemKeuze.aan = stemAan.checked; bewaarStem(); werkStemBij() }
+    werkStemBij()
+    stemSectie.append(stemLabel, stemOpties)
+    if (!scorestem.beschikbaar) {
+      const melding = document.createElement('p')
+      melding.textContent = T('Dit toestel ondersteunt geen gesproken scores.')
+      stemSectie.append(melding)
+    }
+    root.append(stemSectie)
+    const snelheidLabel = document.createElement('label')
+    snelheidLabel.style.cssText = 'display:grid;gap:10px;padding:12px 0;color:#fff'
+    const snelheidTitel = document.createElement('span')
+    snelheidTitel.textContent = T('Snelheid van de bank')
+    const snelheidWaarde = document.createElement('output')
+    snelheidWaarde.style.cssText = 'float:right;font-variant-numeric:tabular-nums'
+    snelheidTitel.append(snelheidWaarde)
+    const snelheid = document.createElement('input')
+    snelheid.type = 'range'
+    snelheid.min = '1'; snelheid.max = '4'; snelheid.step = '0.25'
+    snelheid.value = String(bankSnelheid)
+    snelheid.style.cssText = 'width:100%;margin:0;min-height:32px;accent-color:#c084fc;cursor:pointer'
+    snelheid.setAttribute('aria-label', T('Snelheid van de bank'))
+    const toonSnelheid = () => {
+      snelheidWaarde.textContent = bankSnelheid + '×'
+      snelheid.setAttribute('aria-valuetext', bankSnelheid + '×')
+    }
+    snelheid.oninput = () => {
+      bankSnelheid = Number(snelheid.value)
+      toonSnelheid()
+      try { localStorage.setItem(BANK_SNELHEID, String(bankSnelheid)) } catch {}
+    }
+    toonSnelheid()
+    const snelheidGrenzen = document.createElement('span')
+    snelheidGrenzen.style.cssText = 'display:flex;justify-content:space-between;font-size:12px;gap:12px'
+    const langzaam = document.createElement('span')
+    langzaam.textContent = T('Rustig')
+    const snel = document.createElement('span')
+    snel.textContent = T('Veel sneller')
+    snelheidGrenzen.append(langzaam, snel)
+    snelheidLabel.append(snelheidTitel, snelheid, snelheidGrenzen)
+    root.append(snelheidLabel)
+    const kijktijdLabel = document.createElement('label')
+    kijktijdLabel.style.cssText = 'display:grid;gap:10px;padding:12px 0;color:#fff'
+    const kijktijdTitel = document.createElement('span')
+    kijktijdTitel.textContent = T('Pauze voor de uitslag')
+    const kijktijdWaarde = document.createElement('output')
+    kijktijdWaarde.style.cssText = 'float:right;font-variant-numeric:tabular-nums'
+    kijktijdTitel.append(kijktijdWaarde)
+    const kijktijd = document.createElement('input')
+    kijktijd.type = 'range'
+    kijktijd.min = '0'; kijktijd.max = '5000'; kijktijd.step = '250'
+    kijktijd.value = String(extraKijktijd)
+    kijktijd.style.cssText = 'width:100%;margin:0;min-height:32px;accent-color:#c084fc;cursor:pointer'
+    kijktijd.setAttribute('aria-label', T('Pauze voor de uitslag'))
+    const toonKijktijd = () => {
+      const tekst = extraKijktijd ? T('+{n} s', { n: extraKijktijd / 1000 }) : T('Standaard')
+      kijktijdWaarde.textContent = tekst
+      kijktijd.setAttribute('aria-valuetext', tekst)
+    }
+    kijktijd.oninput = () => {
+      extraKijktijd = Number(kijktijd.value)
+      toonKijktijd()
+      try { localStorage.setItem(EXTRA_KIJKTIJD, String(extraKijktijd)) } catch {}
+    }
+    toonKijktijd()
+    const kijktijdGrenzen = document.createElement('span')
+    kijktijdGrenzen.style.cssText = 'display:flex;justify-content:space-between;font-size:12px;gap:12px'
+    const standaard = document.createElement('span')
+    standaard.textContent = T('Standaard')
+    const langer = document.createElement('span')
+    langer.textContent = T('Meer kijktijd')
+    kijktijdGrenzen.append(standaard, langer)
+    kijktijdLabel.append(kijktijdTitel, kijktijd, kijktijdGrenzen)
+    root.append(kijktijdLabel)
     const deckTitel = document.createElement('strong')
     deckTitel.className = 'bj-kinder-optie'
     deckTitel.textContent = T('Kaartenset')
@@ -375,7 +548,11 @@ export function start({ spelKanaal, benIkSpeler1, vriendNaam }) {
     const mijn = P.totaal(staat.handen[ik])
     let info = pil(T('Jij: {n}', { n: scoreCijfer(mijn).outerHTML }))
     if (staat.gestopt[hij] && !staat.klaar) info += pil(T('{naam} blijft', { naam: naamHtml }))
-    if (staat.klaar) info += pil(naamHtml + ': ' + scoreCijfer(P.totaal(staat.handen[hij])).outerHTML)
+    const bankNaam = solo || staat.begint === ik ? esc(T('Bank')) : naamHtml
+    // Alleen al opengelegde kaarten meetellen; de eindstand is intern eerder bekend.
+    if (bankAanHetTonen) {
+      if (bankTelling && bankZicht > 0) info += pil(bankNaam + ': ' + scoreCijfer(P.totaal(staat.handen[hij].slice(0, bankZicht))).outerHTML)
+    } else if (staat.klaar) info += pil(bankNaam + ': ' + scoreCijfer(P.totaal(staat.handen[hij])).outerHTML)
     if (pot.inzet) info += pil('🪙 ' + pot.inzet, '#fde68a')
     if (staat.lounge) info += pil(T('Lounge: {n}/{doel}', { n: staat.lounge.gewonnen, doel: uitdaging.doel }), '#f9b985')
     tafel.info(info)
@@ -384,19 +561,35 @@ export function start({ spelKanaal, benIkSpeler1, vriendNaam }) {
   // Einde: de ander draait zijn kaarten om, dan de uitslag
   async function omdraaien(s) {
     bankZicht = 0
+    bankAanHetTonen = true
     beurtMelding.hidden = true
     tafel.toon(beeld(s, { anderAantal: 0, mijnBeurt: false, status: '' }))
+    tekenInfo(s)
     toonKinderTeller()
-    await tafel.anderSpeeltAnimatie(s.handen[hij], {
-      leesbaar: solo,
-      voorKaart: solo && kinderen.aan ? async () => {
-        if (!kinderen.stap) return
-        await new Promise(resolve => { volgendeKaart = resolve; toonKinderTeller() })
-      } : undefined,
-      naKaart: solo && kinderen.aan ? i => { bankZicht = i + 1; toonKinderTeller() } : undefined,
-    })
-    await wacht(solo ? UITSLAG_PAUZE : 400)
-    if (s.lounge && s.winnaar === ik) await lounge.toonVoorwerp(tafel.element, s.lounge.gewonnen - 1)
+    try {
+      await tafel.anderSpeeltAnimatie(s.handen[hij], {
+        leesbaar: solo,
+        tempo: () => bankSnelheid,
+        voorKaart: solo && kinderen.aan ? async () => {
+          if (!kinderen.stap) return
+          await new Promise(resolve => { volgendeKaart = resolve; toonKinderTeller() })
+        } : undefined,
+        naKaart: async i => {
+          const toonScore = () => {
+            bankZicht = i + 1
+            tekenInfo(s)
+            toonKinderTeller()
+          }
+          // Ook zonder tussenstanden: de laatste bankscore direct bij de landing,
+          // vóór de lees- en uitslagpauze (ook als extra kijktijd aanstaat).
+          if (bankTelling || (solo && kinderen.aan) || i === s.handen[hij].length - 1) {
+            await scorestem.spreek('bank', P.totaal(s.handen[hij].slice(0, i + 1)), { toonScore })
+          } else toonScore()
+        },
+      })
+      await wacht((solo ? UITSLAG_PAUZE : 400) + extraKijktijd)
+      if (s.lounge && s.winnaar === ik) await lounge.toonVoorwerp(tafel.element, s.lounge.gewonnen - 1)
+    } finally { bankAanHetTonen = false }
   }
   function controleerEinde() {
     if (!staat || !staat.klaar) return
@@ -475,10 +668,12 @@ export function start({ spelKanaal, benIkSpeler1, vriendNaam }) {
   // -- Jij pakt een kaart (tik of veeg op de stapel) --
   async function toonPak(nieuw, manier) {
     const l = nieuw.laatste
-    tafel.toon(beeld(nieuw, { afleg: [], mijnBeurt: false }))
+    tafel.toon(beeld(nieuw, { afleg: [], mijnBeurt: false, status: '' }))
     await tafel.pakAnimatie(l.kaarten, { manier, boog: 18 })
-    tekenInfo({ ...nieuw, klaar: false })
-    toonKinderTeller()
+    await scorestem.spreek('ik', P.totaal(nieuw.handen[ik]), { toonScore: () => {
+      tekenInfo({ ...nieuw, klaar: false })
+      toonKinderTeller()
+    } })
     if (l.soort === 'dood') { tafel.effect(T('{n}: te veel!', { n: l.totaal }), { geluid: false }); verliesBom(); tafel.tril([40, 60, 40]); await wacht(900) }
     else if (l.eenentwintig) { tafel.effect('21!', { geluid: false }); eenentwintigGeluid(viering++); await wacht(700) }
     if (nieuw.klaar) await omdraaien(nieuw)
@@ -492,6 +687,7 @@ export function start({ spelKanaal, benIkSpeler1, vriendNaam }) {
   }
   function blijf(ingedrukteKnop = null) {
     if (bezig || !P.magBlijven(staat, ik)) return
+    blijfGeluid()
     toonGebaar('pas')
     if (staat.lounge) { zetLounge('blijf', null, ingedrukteKnop); return }
     const n = P.stop(staat, ik)
@@ -533,16 +729,20 @@ export function start({ spelKanaal, benIkSpeler1, vriendNaam }) {
   async function verwerk(oud, nieuw) {
     const l = nieuw.laatste || {}
     if (l.soort === 'deel' || !oud) {
+      scorestem.nieuweRonde()
       // Reset pas als het nieuwe potje echt getoond wordt (niet al bij klikken op "Opnieuw spelen").
       bankZicht = 0
+      bankAanHetTonen = false
       volgendeKaart = null
       tafel.sluitEinde()
       tafel.info('')
-      tafel.toon(beeld(nieuw, { mijnBeurt: false, afleg: [] }))
-      toonKinderTeller()
+      tafel.toon(beeld(nieuw, { mijnBeurt: false, afleg: [], status: '' }))
+      kinderTeller.hidden = true
       await tafel.deelAnimatie({ mijnKaarten: nieuw.handen[ik], anderAantal: nieuw.handen[hij].length, open: null })
-      if (kinderen.aan) tekenInfo(nieuw)
-      toonKinderTeller()
+      await scorestem.spreek('ik', P.totaal(nieuw.handen[ik]), { toonScore: () => {
+        tekenInfo({ ...nieuw, klaar: false })
+        toonKinderTeller()
+      } })
       if (P.totaal(nieuw.handen[ik]) === 21) { tafel.effect('21!', { geluid: false }); eenentwintigGeluid(viering++); await wacht(600) }
       if (nieuw.klaar) await omdraaien(nieuw)
     } else if ((l.soort === 'pak' || l.soort === 'dood') && l.wie === hij) {

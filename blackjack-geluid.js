@@ -1,11 +1,19 @@
-// Korte, zachte spelgeluiden voor Black Jack. Web Audio, zonder losse geluidsbestanden.
+// Spelgeluiden voor Black Jack. Web Audio, zonder losse geluidsbestanden.
 import { toon, ruis } from './geluidmaker.js?v=2'
 
 export function verliesBom() {
-  // Een lage arcade-inslag met een korte ruisstaart; geen zoemende zaagtand.
-  toon(165, .32, { type: 'sine', luid: .16, naar: 48, aan: .006 })
-  toon(92, .25, { type: 'triangle', luid: .07, naar: 36, aan: .005 })
-  ruis(.24, { van: 1800, naar: 170, luid: .085, q: .55 })
+  // Heldere aanslag, warme body en een dalende mineurklank: ook op een telefoon
+  // herkenbaar. De drie overlappende tonen geven circa 0,85 s uitklank.
+  ruis(.075, { van: 3200, naar: 1100, luid: .045, q: .65 })
+  toon(130.81, .38, { type: 'sine', luid: .095, naar: 73.42, aan: .008 })
+  for (const [freq, wacht, duur, luid] of [
+    [392, 0, .34, .075],
+    [311.13, .14, .4, .065],
+    [196, .3, .54, .075],
+  ]) {
+    toon(freq, duur, { type: 'triangle', luid, wacht, aan: .01 })
+    toon(freq * 2, duur * .65, { type: 'sine', luid: luid * .22, wacht, aan: .006 })
+  }
 }
 
 export function nieuweRondeGeluid() {
@@ -22,6 +30,15 @@ export function inzetVensterGeluid() {
 export function inzetKeuzeGeluid() {
   toon(740, .12, { type: 'sine', luid: .05, naar: 980, aan: .008 })
   toon(1110, .17, { type: 'triangle', luid: .032, wacht: .09 })
+}
+
+export function blijfGeluid() {
+  // Een korte sluitklik met een stevige ondertoon: de speler legt zijn keuze vast.
+  ruis(.025, { van: 2600, naar: 900, luid: .055, q: .7 })
+  toon(145, .14, { type: 'sine', naar: 95, luid: .085, aan: .003 })
+  ruis(.035, { van: 1700, naar: 650, luid: .035, q: 1.2, wacht: .065 })
+  toon(330, .11, { type: 'triangle', luid: .035, aan: .004, wacht: .055 })
+  toon(440, .16, { type: 'sine', luid: .04, aan: .004, wacht: .11 })
 }
 
 export function eenentwintigGeluid(variant = 0) {

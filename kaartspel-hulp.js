@@ -1353,7 +1353,7 @@ export function maakKaartTafel(container, opties = {}) {
   }
 
   // De ander speelt kaarten: van zijn waaier, omdraaien, op de aflegstapel
-  async function anderSpeeltAnimatie(ids, { leesbaar = false, vanRects, voorKaart, naKaart } = {}) {
+  async function anderSpeeltAnimatie(ids, { leesbaar = false, vanRects, voorKaart, naKaart, tempo = () => 1 } = {}) {
     laatsteZet = ids.slice()   // v7: tik op de aflegstapel = deze kaarten groot
     aflegVerborgen = ids.length; legRest()
     const van = anderRect(), doel = aflegRect()
@@ -1365,13 +1365,14 @@ export function maakKaartTafel(container, opties = {}) {
     const start = { left: van.left + van.width / 2 - maat.pw * .4, top: van.top, width: maat.pw * .8, height: maat.pw * 1.12 }
     for (let i = 0; i < ids.length; i++) {
       await voorKaart?.(i, ids[i])
+      const factor = Math.min(4, Math.max(1, Number(tempo()) || 1))
       kaartGeluid.veeg()
       const doelKaart = kaartDoel(ids[i], i)
-      await vlieg({ voor: kaart(ids[i]), achter: rug(), van: vanRects?.[i] || start, naar: doelKaart, duur: o.aflegWaaier ? 900 : leesbaar ? 680 : 480, omdraaien: true, boog: 30,
+      await vlieg({ voor: kaart(ids[i]), achter: rug(), van: vanRects?.[i] || start, naar: doelKaart, duur: (o.aflegWaaier ? 900 : leesbaar ? 680 : 480) / factor, omdraaien: true, boog: 30,
         eindDraai: o.aflegWaaier ? (doelKaart.draai || 0) : draaiVan(ids[i], stand.afleg.length - ids.length + i) })
       aflegVerborgen--; legRest(); kaartGeluid.leg(0.5)
-      naKaart?.(i, ids[i])
-      if (leesbaar) await wacht(o.aflegWaaier ? 450 : 320)
+      await naKaart?.(i, ids[i])
+      if (leesbaar) await wacht((o.aflegWaaier ? 450 : 320) / factor)
     }
     aflegVerborgen = 0; legRest()
   }

@@ -185,6 +185,28 @@ try:
         pg = nieuwe_pagina(ctx, 'Black Jack zonder banktussenstanden')
         pg.add_init_script("""
             localStorage.setItem('stekky-blackjack-bank-telling', 'uit');
+            localStorage.setItem('stekky-blackjack-extra-kijktijd', '5000');
+            localStorage.setItem('stekky-blackjack-scorestem', JSON.stringify({aan:true, taal:'nl', wie:'bank'}));
+            window.bankSpraak = [];
+            Object.defineProperty(window, 'SpeechSynthesisUtterance', {value: class {
+                constructor(text) {this.text = text;}
+            }});
+            Object.defineProperty(window, 'speechSynthesis', {value: {
+                getVoices: () => [{lang:'nl-NL'}],
+                speak: uiting => {
+                    window.bankSpraak.push({tekst:uiting.text, tijd:performance.now()});
+                    setTimeout(() => uiting.onstart?.(), 10);
+                },
+                cancel: () => {},
+            }});
+            const animate = Element.prototype.animate;
+            Element.prototype.animate = function(frames, options) {
+                const animation = animate.call(this, frames, options);
+                if (this.classList.contains('kt-vlieg')) {
+                    animation.finished.then(() => {window.laatsteKaartTijd = performance.now();}).catch(() => {});
+                }
+                return animation;
+            };
             window.bankTellingen = [];
             document.addEventListener('DOMContentLoaded', () => {
                 new MutationObserver(() => {
@@ -198,6 +220,9 @@ try:
         pg.locator('.kt-einde').wait_for()
         check(pg.evaluate('() => bankTellingen.includes(17) && !bankTellingen.includes(8)'),
               'uitgeschakelde banktelling toont wel de eindstand maar geen tussenstand')
+        check(pg.evaluate("() => bankSpraak.length === 1 && bankSpraak[0].tekst === 'Bank, 17'"
+                          " && bankSpraak[0].tijd >= laatsteKaartTijd && bankSpraak[0].tijd - laatsteKaartTijd < 150"),
+              'de bankstem start bij de laatste kaart, vóór de vijf seconden extra uitslagpauze')
         ctx.close()
 
         ctx = context(b, breed=1280, hoog=900)

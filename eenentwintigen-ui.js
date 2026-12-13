@@ -575,14 +575,17 @@ export function start({ spelKanaal, benIkSpeler1, vriendNaam }) {
           await new Promise(resolve => { volgendeKaart = resolve; toonKinderTeller() })
         } : undefined,
         naKaart: async i => {
-          if (bankTelling || (solo && kinderen.aan)) await scorestem.spreek('bank', P.totaal(s.handen[hij].slice(0, i + 1)))
+          // Ook zonder tussenstanden: de laatste bankscore direct bij de landing,
+          // vóór de lees- en uitslagpauze (ook als extra kijktijd aanstaat).
+          if (bankTelling || (solo && kinderen.aan) || i === s.handen[hij].length - 1) {
+            await scorestem.spreek('bank', P.totaal(s.handen[hij].slice(0, i + 1)))
+          }
           bankZicht = i + 1
           tekenInfo(s)
           toonKinderTeller()
         },
       })
       await wacht((solo ? UITSLAG_PAUZE : 400) + extraKijktijd)
-      if (!bankTelling && !(solo && kinderen.aan)) await scorestem.spreek('bank', P.totaal(s.handen[hij]))
       if (s.lounge && s.winnaar === ik) await lounge.toonVoorwerp(tafel.element, s.lounge.gewonnen - 1)
     } finally { bankAanHetTonen = false }
   }

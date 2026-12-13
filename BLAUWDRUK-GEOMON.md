@@ -20,7 +20,7 @@
 - **Dr. Geo (12 dec 2026):** de laatste pagina van de widget (na je team en de opslag-doos): 📖 Geopedia (welke soorten je ving en zag), 💡 Handige tips en 👥 Samen spelen (samen lopen, Geomon Arena).
 - **Belonen:** winnen geeft ervaring en vlees (welk vlees hangt af van het type), vangen geeft een nieuwe geomon, een kist geeft buit, een ei broedt uit.
 - **Uitgeven:** munten bij de automaten (bij supermarkt, drogist, tankstation, of een wilde automaat), voor eten en zorgspullen. Staan er meer bij elkaar, dan kies je er een uit een lijstje; kopen kan ook vanaf de radar als je ervoor staat.
-- **Samen:** Geomon Arena: vechten en ruilen met een vriend, of oefenen tegen de computer.
+- **Samen:** Geomon Arena: vechten en ruilen met een vriend, of oefenen tegen de computer. In de Arena kun je niet levelen (geen ervaring, 13 dec 2026); de winnaar krijgt alleen munten.
 - **Oefenen** (11 dec 2026): in een park of de stad via de radar (⚔️ Oefenen) twee van je eigen geomon tegen elkaar. Geen ervaring, munten of schade; wel blijer, hongeriger en viezer. In een park vecht je op Marcels stadspark.
 
 ## 2. De onderdelen (wie praat met wie)

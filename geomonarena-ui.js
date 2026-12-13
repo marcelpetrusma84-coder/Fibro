@@ -1,10 +1,10 @@
-// geomonarena-ui.js (v9, 11 dec 2026, Marcel) - Geomon Arena: vechten en ruilen met een vriend (fase 5 van Geomon).
+// geomonarena-ui.js (v10, 13 dec 2026, Marcel) - Geomon Arena: vechten en ruilen met een vriend (fase 5 van Geomon).
 //
 // In gewone woorden:
 //   - Je kiest eerst wat jullie doen: ⚔️ Vechten of 🔄 Ruilen (ruilen alleen met een vriend), en dan een geomon uit je
 //     verzameling (de widget Geomon, geomon.js). Tegen de computer kies je alleen vechten.
 //   - Vechten: elke ronde kiezen jullie allebei tegelijk een aanval; de snelste gaat eerst (geomongevecht.js, speelRonde).
-//     Het is een oefengevecht: je geomon raakt geen echt leven kwijt. Winnen geeft ervaring en munten (beloon).
+//     Het is een oefengevecht: je geomon raakt geen echt leven kwijt en krijgt geen ervaring (v10). Winnen geeft munten.
 //   - Ruilen: allebei een geomon aanbieden; zijn jullie allebei ✔ akkoord, dan wisselen ze (geomon.js, ruil). Speler 2
 //     ruilt eerst en zegt "ok"; dan ruilt speler 1. Valt de verbinding weg vóór speler 2 ruilde, dan gebeurt er niets.
 //   - Speler 1 (wie uitnodigde) houdt de stand bij; speler 2 stuurt alleen wat hij kiest. Wie wacht, vraagt elke 3
@@ -28,7 +28,7 @@ import { webcamRuimte, opWebcamWissel, meldGeslagen } from './beurtspel-hulp.js?
 import * as G from './geomon.js?v=24'
 import * as V from './geomongevecht.js?v=13'
 import * as D from './geomondubbel.js?v=4'
-import { geomonStijl, dubbelSprong, dubbelAnim } from './geomonwidget.js?v=63'
+import { geomonStijl, dubbelSprong, dubbelAnim } from './geomonwidget.js?v=64'
 import { maakLevensbalk } from './levensbalk.js?v=3'
 import { mediteer } from './geomonmediteer.js?v=1'
 
@@ -240,7 +240,7 @@ export function start({ Bordgeluid, spelKanaal, benIkSpeler1, vriendNaam }) {
   function toonUitleg() {
     const laag = el('div', 'gar-uitleg'); const d = el('div')
     for (const r of [T('Kies samen: vechten of ruilen. Daarna kiest ieder een geomon uit zijn verzameling.'),
-      T('Vechten: elke ronde kiezen jullie allebei een aanval. De snelste geomon valt eerst aan. Wie het leven van de ander op 0 krijgt, wint. Het is oefenen: je geomon raakt echt geen leven kwijt. Winnen geeft ervaring en munten.'),
+      T('Vechten: elke ronde kiezen jullie allebei een aanval. De snelste geomon valt eerst aan. Wie het leven van de ander op 0 krijgt, wint. Het is oefenen: je geomon raakt echt geen leven kwijt en krijgt geen ervaring. Winnen geeft munten.'),
       T('Bij vechten kies je 1 tegen 1 of 2 tegen 2. Bij 2 tegen 2 kies je voor allebei je geomon een aanval of verdedigen, en tik je op wie je aanvalt.'),
       T('Ruilen: jullie zien wat de ander aanbiedt. Zijn jullie allebei akkoord, dan wisselen de geomon van eigenaar.')]) d.append(el('p', '', r))
     d.append(knop('gar-knop', T('Sluiten'), () => laag.remove()))
@@ -410,7 +410,7 @@ export function start({ Bordgeluid, spelKanaal, benIkSpeler1, vriendNaam }) {
     } else {
       const ikWon = (s.uitslag === 'winst1') === (ik === 1)
       tekst.textContent = ikWon ? '\u{1F389} ' + T('Jij wint!') : '\u{1F622} ' + T('{naam} wint!', { naam: naamAnder })
-      const bel = beloning(ikWon)
+      const bel = beloon(ikWon)
       if (bel) tekst.textContent += '\n' + bel
       onder.append(knop('gmg-knop', '↻ ' + T('Opnieuw spelen'), opnieuw, 'opnieuw'))
       onder.style.gridTemplateColumns = '1fr'
@@ -540,7 +540,7 @@ export function start({ Bordgeluid, spelKanaal, benIkSpeler1, vriendNaam }) {
     } else {
       const ikWon = (s.uitslag === 'winst1') === (ik === 1)
       tekst.textContent = ikWon ? '\u{1F389} ' + T('Jij wint!') : '\u{1F622} ' + T('{naam} wint!', { naam: naamAnder })
-      const bel = beloning2(ikWon)
+      const bel = beloon(ikWon)
       if (bel) tekst.textContent += '\n' + bel
       onder.append(knop('gmg-knop', '↻ ' + T('Opnieuw spelen'), opnieuw, 'opnieuw'))
       onder.style.gridTemplateColumns = '1fr'
@@ -592,45 +592,19 @@ export function start({ Bordgeluid, spelKanaal, benIkSpeler1, vriendNaam }) {
     return true
   }
 
-  function beloning2(ikWon) {
+  // v10 (13 dec 2026, Marcel): in de Arena kun je niet levelen, tegen de computer én tegen een vriend. Je krijgt geen
+  // ervaring meer (dus ook geen nieuw level en geen evolutie); de winnaar krijgt alleen munten (G.verdien).
+  function beloon(ikWon) {
     const s = staat, sleutel = s.spelId + ':' + s.ronde
-    const tegen = Math.round((s.mons[ander] || []).reduce((t, m) => t + (m.level || 1), 0) / 2) || 1
-    const xp = ikWon ? 10 + 5 * tegen : 5, munten = ikWon ? (solo ? 1 : 3) : 0
-    if (!beloond.has(sleutel)) {
-      beloond.add(sleutel); evolutieTekst = ''
-      let eerst = true
-      for (const m of s.mons[ik] || []) {
-        if (!st.geomon.some(g => g.id === m.id)) continue
-        const r = G.beloon(G.laad(opslag, uid), m.id, { xp, munten: eerst ? munten : 0 }); st = r.st; bewaar(); eerst = false
-        if (r.omhoog) setTimeout(() => klank('speciaal'), 600)
-        if (r.evolutie) evolutieTekst += ' · ✨ ' + T('{oud} is nu een {nieuw}!', { oud: m.naam || soortNaam(r.evolutie.van), nieuw: soortNaam(r.evolutie.naar) })
-      }
-      klank(ikWon ? 'win' : 'straf')
-      if (!ikWon) meldGeslagen('ik', 1, { geluid: false })
-      if (solo) { try { window.fibroSoloUitslag?.(ikWon ? 'winst' : 'verlies') } catch (e) {} }
-    }
-    return T('+{n} ervaring', { n: xp }) + ' (' + T('allebei') + ')' + (munten ? '  ·  ' + T('+{n} munten', { n: munten }) : '') + evolutieTekst
-  }
-
-  let evolutieTekst = ''
-  function beloning(ikWon) {
-    const s = staat, sleutel = s.spelId + ':' + s.ronde
-    const mijnMon = s.mon[ik]
-    const tegen = s.mon[ander]?.level || 1
-    const xp = ikWon ? 10 + 5 * tegen : 5
     const munten = ikWon ? (solo ? 1 : 3) : 0
     if (!beloond.has(sleutel)) {
-      beloond.add(sleutel); evolutieTekst = ''
-      if (st.geomon.some(g => g.id === mijnMon.id)) {
-        const r = G.beloon(G.laad(opslag, uid), mijnMon.id, { xp, munten }); st = r.st; bewaar()
-        if (r.omhoog) setTimeout(() => klank('speciaal'), 600)
-        if (r.evolutie) evolutieTekst = ' · ✨ ' + T('{oud} is nu een {nieuw}!', { oud: mijnMon.naam || soortNaam(r.evolutie.van), nieuw: soortNaam(r.evolutie.naar) })   // 9 dec 2026
-      }
+      beloond.add(sleutel)
+      if (munten) { st = G.verdien(G.laad(opslag, uid), munten); bewaar() }
       klank(ikWon ? 'win' : 'straf')
       if (!ikWon) meldGeslagen('ik', 1, { geluid: false })
       if (solo) { try { window.fibroSoloUitslag?.(ikWon ? 'winst' : 'verlies') } catch (e) {} }
     }
-    return T('+{n} ervaring', { n: xp }) + (munten ? '  ·  ' + T('+{n} munten', { n: munten }) : '') + evolutieTekst
+    return munten ? T('+{n} munten', { n: munten }) : ''
   }
 
   function opnieuw() { const id = Math.max(Date.now(), staat.spelId + 1); nieuwSpel(id); stuur('opnieuw', { spelId: id }) }

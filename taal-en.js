@@ -3140,7 +3140,7 @@ window.FIBRO_EN = {
   "{naam} zwaait terug en verdwijnt.": "{naam} waves back and fades away.",
   "de computer": "the computer",
   "Kies samen: vechten of ruilen. Daarna kiest ieder een geomon uit zijn verzameling.": "Choose together: fight or trade. Then each of you picks a geomon from your collection.",
-  "Vechten: elke ronde kiezen jullie allebei een aanval. De snelste geomon valt eerst aan. Wie het leven van de ander op 0 krijgt, wint. Het is oefenen: je geomon raakt echt geen leven kwijt. Winnen geeft ervaring en munten.": "Fight: each round you both choose an attack. The fastest geomon attacks first. Whoever brings the other's health to 0 wins. It is practice: your geomon does not really lose health. Winning gives experience and coins.",
+  "Vechten: elke ronde kiezen jullie allebei een aanval. De snelste geomon valt eerst aan. Wie het leven van de ander op 0 krijgt, wint. Het is oefenen: je geomon raakt echt geen leven kwijt en krijgt geen ervaring. Winnen geeft munten.": "Fight: each round you both choose an attack. The fastest geomon attacks first. Whoever brings the other's health to 0 wins. It is practice: your geomon does not really lose health and gets no experience. Winning gives coins.",
   "Ruilen: jullie zien wat de ander aanbiedt. Zijn jullie allebei akkoord, dan wisselen de geomon van eigenaar.": "Trade: you see what the other offers. If you both agree, the geomon change owners.",
   "Je hebt nog geen geomon. Zet de widget Geomon op Home en kies een ei.": "You have no geomon yet. Put the Geomon widget on Home and choose an egg.",
   "Oefen tegen de computer": "Practise against the computer",

@@ -27,6 +27,10 @@ const SESSIE_ZONDER_INZET = 'stekky-blackjack-zonder-inzet-sessie'
 const KINDER_INSTELLING = 'stekky-blackjack-kindermodus'
 const BANK_SNELHEID = 'stekky-blackjack-bank-snelheid'
 const EXTRA_KIJKTIJD = 'stekky-blackjack-extra-kijktijd'
+const BANK_TELLING = 'stekky-blackjack-bank-telling'
+function leesBankTelling() {
+  try { return localStorage.getItem(BANK_TELLING) !== 'uit' } catch { return true }
+}
 function leesKijktijd() {
   try {
     const waarde = Number(localStorage.getItem(EXTRA_KIJKTIJD))
@@ -80,6 +84,7 @@ export function start({ spelKanaal, benIkSpeler1, vriendNaam }) {
   const kinderen = leesKindermodus()
   let bankSnelheid = leesBankSnelheid()
   let extraKijktijd = leesKijktijd()
+  let bankTelling = leesBankTelling(), bankAanHetTonen = false
   const scorestemKeuze = leesScorestem()
   let viering = 0, bankZicht = 0, volgendeKaart = null, vorigeBeurt = ''
   const geteld = new Set()
@@ -237,6 +242,20 @@ export function start({ spelKanaal, benIkSpeler1, vriendNaam }) {
   tafel.element.classList.toggle('bj-kindermodus', kinderen.aan)
 
   function vulBlackjackInstellingen(root) {
+    const bankLabel = document.createElement('label')
+    bankLabel.className = 'bj-kinder-optie'
+    const bankTitel = document.createElement('b')
+    bankTitel.textContent = T('Toon bankscore per kaart')
+    const bankAan = document.createElement('input')
+    bankAan.type = 'checkbox'
+    bankAan.checked = bankTelling
+    bankAan.onchange = () => {
+      bankTelling = bankAan.checked
+      try { localStorage.setItem(BANK_TELLING, bankTelling ? 'aan' : 'uit') } catch {}
+      if (staat) tekenInfo(staat)
+    }
+    bankLabel.append(bankTitel, bankAan)
+    root.append(bankLabel)
     const stemSectie = document.createElement('section')
     stemSectie.className = 'bj-scorestem'
     const stemLabel = document.createElement('label')
@@ -529,7 +548,11 @@ export function start({ spelKanaal, benIkSpeler1, vriendNaam }) {
     const mijn = P.totaal(staat.handen[ik])
     let info = pil(T('Jij: {n}', { n: scoreCijfer(mijn).outerHTML }))
     if (staat.gestopt[hij] && !staat.klaar) info += pil(T('{naam} blijft', { naam: naamHtml }))
-    if (staat.klaar) info += pil(naamHtml + ': ' + scoreCijfer(P.totaal(staat.handen[hij])).outerHTML)
+    const bankNaam = solo || staat.begint === ik ? esc(T('Bank')) : naamHtml
+    // Alleen al opengelegde kaarten meetellen; de eindstand is intern eerder bekend.
+    if (bankAanHetTonen) {
+      if (bankTelling && bankZicht > 0) info += pil(bankNaam + ': ' + scoreCijfer(P.totaal(staat.handen[hij].slice(0, bankZicht))).outerHTML)
+    } else if (staat.klaar) info += pil(bankNaam + ': ' + scoreCijfer(P.totaal(staat.handen[hij])).outerHTML)
     if (pot.inzet) info += pil('🪙 ' + pot.inzet, '#fde68a')
     if (staat.lounge) info += pil(T('Lounge: {n}/{doel}', { n: staat.lounge.gewonnen, doel: uitdaging.doel }), '#f9b985')
     tafel.info(info)
@@ -538,24 +561,30 @@ export function start({ spelKanaal, benIkSpeler1, vriendNaam }) {
   // Einde: de ander draait zijn kaarten om, dan de uitslag
   async function omdraaien(s) {
     bankZicht = 0
+    bankAanHetTonen = true
     beurtMelding.hidden = true
     tafel.toon(beeld(s, { anderAantal: 0, mijnBeurt: false, status: '' }))
+    tekenInfo(s)
     toonKinderTeller()
-    await tafel.anderSpeeltAnimatie(s.handen[hij], {
-      leesbaar: solo,
-      tempo: () => bankSnelheid,
-      voorKaart: solo && kinderen.aan ? async () => {
-        if (!kinderen.stap) return
-        await new Promise(resolve => { volgendeKaart = resolve; toonKinderTeller() })
-      } : undefined,
-      naKaart: solo && kinderen.aan ? async i => {
-        await scorestem.spreek('bank', P.totaal(s.handen[hij].slice(0, i + 1)))
-        bankZicht = i + 1; toonKinderTeller()
-      } : undefined,
-    })
-    await wacht((solo ? UITSLAG_PAUZE : 400) + extraKijktijd)
-    if (!solo || !kinderen.aan) await scorestem.spreek('bank', P.totaal(s.handen[hij]))
-    if (s.lounge && s.winnaar === ik) await lounge.toonVoorwerp(tafel.element, s.lounge.gewonnen - 1)
+    try {
+      await tafel.anderSpeeltAnimatie(s.handen[hij], {
+        leesbaar: solo,
+        tempo: () => bankSnelheid,
+        voorKaart: solo && kinderen.aan ? async () => {
+          if (!kinderen.stap) return
+          await new Promise(resolve => { volgendeKaart = resolve; toonKinderTeller() })
+        } : undefined,
+        naKaart: async i => {
+          if (bankTelling || (solo && kinderen.aan)) await scorestem.spreek('bank', P.totaal(s.handen[hij].slice(0, i + 1)))
+          bankZicht = i + 1
+          tekenInfo(s)
+          toonKinderTeller()
+        },
+      })
+      await wacht((solo ? UITSLAG_PAUZE : 400) + extraKijktijd)
+      if (!bankTelling && !(solo && kinderen.aan)) await scorestem.spreek('bank', P.totaal(s.handen[hij]))
+      if (s.lounge && s.winnaar === ik) await lounge.toonVoorwerp(tafel.element, s.lounge.gewonnen - 1)
+    } finally { bankAanHetTonen = false }
   }
   function controleerEinde() {
     if (!staat || !staat.klaar) return
@@ -697,6 +726,7 @@ export function start({ spelKanaal, benIkSpeler1, vriendNaam }) {
       scorestem.stop()
       // Reset pas als het nieuwe potje echt getoond wordt (niet al bij klikken op "Opnieuw spelen").
       bankZicht = 0
+      bankAanHetTonen = false
       volgendeKaart = null
       tafel.sluitEinde()
       tafel.info('')

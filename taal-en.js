@@ -3574,6 +3574,7 @@ window.FIBRO_EN = {
   // Black Jack: telhulp, beurtstatus en stap-voor-stap delen.
   "Kaartenset": "Card deck",
   "Scores uitspreken": "Speak scores",
+  "Toon bankscore per kaart": "Show dealer score after each card",
   "Nederlands": "Dutch",
   "Engels": "English",
   "Steminstellingen": "Voice settings",

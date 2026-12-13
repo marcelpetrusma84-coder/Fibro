@@ -11,8 +11,18 @@ try:
             breedte, hoogte = (360, 800) if mobiel else (1280, 900)
             ctx = context(b, breed=breedte, hoog=hoogte, has_touch=mobiel, is_mobile=mobiel)
             pg = nieuwe_pagina(ctx, 'Black Jack mobiel' if mobiel else 'Black Jack pc')
-            pg.add_init_script("""
+            pg.add_init_script(r"""
                 window.gesprokenScores = [];
+                window.bankTellingen = [];
+                document.addEventListener('DOMContentLoaded', () => {
+                    new MutationObserver(() => {
+                        const info = document.querySelector('.kt-info')?.textContent || '';
+                        const score = info.match(/Bank:\s*(\d+)/);
+                        if (score && window.bankTellingen.at(-1) !== Number(score[1])) {
+                            window.bankTellingen.push(Number(score[1]));
+                        }
+                    }).observe(document.body, {subtree:true, childList:true, characterData:true});
+                });
                 let spraak = null;
                 Object.defineProperty(window, 'SpeechSynthesisUtterance', { value: class {
                     constructor(text) { this.text = text; }
@@ -46,6 +56,12 @@ try:
             pg.goto(BASIS + 'tests/fixtures/blackjack-gebaren.html')
             pg.wait_for_selector('button[data-naam="blijf"]')
             pg.locator('.kt-instelknop').click()
+            bankteller = pg.get_by_role('checkbox', name='Toon bankscore per kaart', exact=True)
+            check(bankteller.is_checked(), 'de bankscore telt standaard kaart voor kaart mee')
+            bankteller.uncheck()
+            check(pg.evaluate("() => localStorage.getItem('stekky-blackjack-bank-telling')") == 'uit',
+                  'de banktelling kan onafhankelijk van de stem uitgezet worden')
+            bankteller.check()
             stem = pg.get_by_role('checkbox', name='Scores uitspreken', exact=True)
             check(not stem.is_checked(), 'gesproken scores staan standaard uit')
             check(pg.get_by_label('Uitspraak', exact=True).is_disabled(), 'spraakkeuzes zijn ondergeschikt aan de aan-uitknop')
@@ -76,6 +92,8 @@ try:
                       naam + ' blijft bewaard op dit toestel')
             pg.get_by_role('button', name='Sluiten').click()
             pg.locator('.kt-instelknop').click()
+            check(pg.get_by_role('checkbox', name='Toon bankscore per kaart', exact=True).is_checked(),
+                  'de keuze voor banktelling blijft bewaard')
             check(pg.get_by_role('slider', name='Snelheid van de bank').input_value() == str(factor),
                   'de gekozen banksnelheid verschijnt bij opnieuw openen van Instellingen')
             check(pg.get_by_role('slider', name='Pauze voor de uitslag').input_value() == str(extra),
@@ -154,9 +172,33 @@ try:
                   'de gekozen banksnelheid bepaalt de duur van het neerleggen')
             bankspraak = pg.evaluate("() => gesprokenScores.some(s => s.tekst.startsWith('Bank,'))")
             check(bankspraak == mobiel, 'de bank wordt alleen uitgesproken wanneer die keuze aanstaat')
+            check(pg.evaluate('() => JSON.stringify(bankTellingen)') == '[8,17]',
+                  'de zichtbare bankscore gaat van 8 naar 17 en verklapt geen verborgen kaart')
+            if mobiel:
+                check(pg.evaluate("() => JSON.stringify(gesprokenScores.filter(s => s.tekst.startsWith('Bank,')).map(s => s.tekst))")
+                      == '["Bank, 8","Bank, 17"]', 'de bankstem noemt de tussenstand na iedere kaart, zonder dubbele eindstand')
             check(pg.evaluate('() => performance.now() - laatsteKaartTijd') >= extra + 350,
                   'na de laatste bankkaart wacht het uitslagvenster de gekozen extra kijktijd')
             ctx.close()
+
+        ctx = context(b, breed=360, hoog=800, has_touch=True, is_mobile=True)
+        pg = nieuwe_pagina(ctx, 'Black Jack zonder banktussenstanden')
+        pg.add_init_script("""
+            localStorage.setItem('stekky-blackjack-bank-telling', 'uit');
+            window.bankTellingen = [];
+            document.addEventListener('DOMContentLoaded', () => {
+                new MutationObserver(() => {
+                    const score = document.querySelector('.kt-info')?.textContent?.match(/Bank: *([0-9]+)/);
+                    if (score) window.bankTellingen.push(Number(score[1]));
+                }).observe(document.body, {subtree:true, childList:true, characterData:true});
+            });
+        """)
+        pg.goto(BASIS + 'tests/fixtures/blackjack-gebaren.html')
+        pg.locator('.kt-knop[data-naam=blijf]').click()
+        pg.locator('.kt-einde').wait_for()
+        check(pg.evaluate('() => bankTellingen.includes(17) && !bankTellingen.includes(8)'),
+              'uitgeschakelde banktelling toont wel de eindstand maar geen tussenstand')
+        ctx.close()
 
         ctx = context(b, breed=1280, hoog=900)
         pg = nieuwe_pagina(ctx, 'Black Jack 20, 21 en 22')

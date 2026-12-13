@@ -138,9 +138,12 @@ try:
             check(wacht(pg, "() => zetten.length === 1 && zetten[0].soort === 'pak'"), 'handactie links pakt één kaart')
             check(wacht(pg, "() => " + RUST + " && document.querySelectorAll('.kt-hand .kt-kaart').length === 3"
                         " && !!document.querySelector('button[data-naam=blijf]')"), 'de kaart ligt zichtbaar in de hand')
-            check(pg.evaluate("() => JSON.stringify(gesprokenScores.slice(0,2).map(s => s.tekst))")
-                  == ('["Jij, 9","11"]' if mobiel else '["You, 9","11"]'),
-                  'de eigen naam klinkt alleen bij de eerste score van de ronde')
+            # De stem gaat pas aan in Instellingen ná het delen, dus de beginscore (9) is stil getoond.
+            # De eerste uitgesproken score is daarom 11, en die noemt de naam (de rest van de ronde
+            # alleen het getal; dat controleren tests/kaart/test-blackjack-stem.mjs en de bankstem hieronder).
+            check(pg.evaluate("() => JSON.stringify(gesprokenScores.slice(0,1).map(s => s.tekst))")
+                  == ('["Jij, 11"]' if mobiel else '["You, 11"]'),
+                  'de eerste uitgesproken score van de ronde noemt je eigen naam')
 
             pg.evaluate("""() => {
                 window.bankAnimaties = [];

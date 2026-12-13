@@ -6,7 +6,7 @@
 // 27 nov 2026 (Marcel): tegen de computer zet je tokens in (casino.js). spel.html zet window.fibroCasino klaar;
 // in de chat (tegen een vriend) bestaat het niet en speel je zonder inzet.
 import * as P from './eenentwintigen.js?v=1'
-import { maakKaartTafel, REACTIES } from './kaartspel-hulp.js?v=39'
+import { maakKaartTafel, REACTIES } from './kaartspel-hulp.js?v=40'
 import { meldGeslagen } from './beurtspel-hulp.js?v=1'
 import { verschil, uitbetaling } from './casino.js?v=8'
 import { maakGilded, gildedOpties } from './gilded-tafel.js?v=3'
@@ -24,6 +24,13 @@ const wacht = ms => new Promise(k => setTimeout(k, ms))
 const esc = t => String(t).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]))
 const SESSIE_ZONDER_INZET = 'stekky-blackjack-zonder-inzet-sessie'
 const KINDER_INSTELLING = 'stekky-blackjack-kindermodus'
+const BANK_SNELHEID = 'stekky-blackjack-bank-snelheid'
+function leesBankSnelheid() {
+  try {
+    const waarde = Number(localStorage.getItem(BANK_SNELHEID))
+    return Number.isFinite(waarde) ? Math.min(4, Math.max(1, waarde)) : 1
+  } catch { return 1 }
+}
 function leesKindermodus() {
   try { const v = JSON.parse(localStorage.getItem(KINDER_INSTELLING) || '{}'); return { aan: v.aan === true, stap: v.stap === true } }
   catch { return { aan: false, stap: false } }
@@ -63,6 +70,7 @@ export function start({ spelKanaal, benIkSpeler1, vriendNaam }) {
   let zonderInzetOnthouden = false
   try { zonderInzetOnthouden = sessionStorage.getItem(SESSIE_ZONDER_INZET) === '1' } catch {}
   const kinderen = leesKindermodus()
+  let bankSnelheid = leesBankSnelheid()
   let viering = 0, bankZicht = 0, volgendeKaart = null, vorigeBeurt = ''
   const geteld = new Set()
   const muntAnimatieGetoond = new Set()
@@ -198,6 +206,38 @@ export function start({ spelKanaal, benIkSpeler1, vriendNaam }) {
   tafel.element.classList.toggle('bj-kindermodus', kinderen.aan)
 
   function vulBlackjackInstellingen(root) {
+    const snelheidLabel = document.createElement('label')
+    snelheidLabel.style.cssText = 'display:grid;gap:10px;padding:12px 0;color:#fff'
+    const snelheidTitel = document.createElement('span')
+    snelheidTitel.textContent = T('Snelheid van de bank')
+    const snelheidWaarde = document.createElement('output')
+    snelheidWaarde.style.cssText = 'float:right;font-variant-numeric:tabular-nums'
+    snelheidTitel.append(snelheidWaarde)
+    const snelheid = document.createElement('input')
+    snelheid.type = 'range'
+    snelheid.min = '1'; snelheid.max = '4'; snelheid.step = '0.25'
+    snelheid.value = String(bankSnelheid)
+    snelheid.style.cssText = 'width:100%;margin:0;min-height:32px;accent-color:#c084fc;cursor:pointer'
+    snelheid.setAttribute('aria-label', T('Snelheid van de bank'))
+    const toonSnelheid = () => {
+      snelheidWaarde.textContent = bankSnelheid + '×'
+      snelheid.setAttribute('aria-valuetext', bankSnelheid + '×')
+    }
+    snelheid.oninput = () => {
+      bankSnelheid = Number(snelheid.value)
+      toonSnelheid()
+      try { localStorage.setItem(BANK_SNELHEID, String(bankSnelheid)) } catch {}
+    }
+    toonSnelheid()
+    const snelheidGrenzen = document.createElement('span')
+    snelheidGrenzen.style.cssText = 'display:flex;justify-content:space-between;font-size:12px;gap:12px'
+    const langzaam = document.createElement('span')
+    langzaam.textContent = T('Rustig')
+    const snel = document.createElement('span')
+    snel.textContent = T('Veel sneller')
+    snelheidGrenzen.append(langzaam, snel)
+    snelheidLabel.append(snelheidTitel, snelheid, snelheidGrenzen)
+    root.append(snelheidLabel)
     const deckTitel = document.createElement('strong')
     deckTitel.className = 'bj-kinder-optie'
     deckTitel.textContent = T('Kaartenset')
@@ -389,6 +429,7 @@ export function start({ spelKanaal, benIkSpeler1, vriendNaam }) {
     toonKinderTeller()
     await tafel.anderSpeeltAnimatie(s.handen[hij], {
       leesbaar: solo,
+      tempo: () => bankSnelheid,
       voorKaart: solo && kinderen.aan ? async () => {
         if (!kinderen.stap) return
         await new Promise(resolve => { volgendeKaart = resolve; toonKinderTeller() })

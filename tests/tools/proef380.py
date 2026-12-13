@@ -11,11 +11,27 @@ try:
             breedte, hoogte = (360, 800) if mobiel else (1280, 900)
             ctx = context(b, breed=breedte, hoog=hoogte, has_touch=mobiel, is_mobile=mobiel)
             pg = nieuwe_pagina(ctx, 'Black Jack mobiel' if mobiel else 'Black Jack pc')
+            pg.add_init_script("""
+                window.bankAnimaties = [];
+                const animate = Element.prototype.animate;
+                Element.prototype.animate = function(frames, options) {
+                    if (this.classList.contains('kt-vlieg')) window.bankAnimaties.push(options.duration);
+                    return animate.call(this, frames, options);
+                };
+            """)
             CONSOLE = []
             pg.on('console', lambda m: CONSOLE.append(m.type + ': ' + m.text[:200]) if m.type in ('error', 'warning') else None)
             pg.goto(BASIS + 'tests/fixtures/blackjack-gebaren.html')
             pg.wait_for_selector('button[data-naam="blijf"]')
             pg.locator('.kt-instelknop').click()
+            snelheid = pg.get_by_role('slider', name='Snelheid van de bank')
+            check(snelheid.input_value() == '1', 'de huidige banksnelheid is standaard de langzaamste stand')
+            factor = 4 if mobiel else 1
+            snelheid.focus()
+            snelheid.press('End')
+            if not mobiel: snelheid.press('Home')
+            check(pg.evaluate("() => localStorage.getItem('stekky-blackjack-bank-snelheid')") == str(factor),
+                  'de banksnelheid blijft op dit toestel bewaard')
             kaartsets = pg.locator('.bj-deck-keuze button')
             check(kaartsets.all_text_contents() == ['Gilded', 'Perkament', 'Cartoon'], 'instellingen tonen alle drie kaartsets')
             for naam, sleutel in [('Gilded', 'salon'), ('Perkament', 'perkament'), ('Cartoon', 'vrolijk')]:
@@ -24,6 +40,10 @@ try:
                       naam + ' wordt direct de gekozen kaartset')
                 check(pg.evaluate("sleutel => localStorage.getItem('stekky-blackjack-kaartenset') === sleutel", sleutel),
                       naam + ' blijft bewaard op dit toestel')
+            pg.get_by_role('button', name='Sluiten').click()
+            pg.locator('.kt-instelknop').click()
+            check(pg.get_by_role('slider', name='Snelheid van de bank').input_value() == str(factor),
+                  'de gekozen banksnelheid verschijnt bij opnieuw openen van Instellingen')
             pg.get_by_role('button', name='Sluiten').click()
             hand = pg.locator('.kt-hand').bounding_box()
             y = hand['y'] + hand['height'] * .57
@@ -54,6 +74,7 @@ try:
                         " && !!document.querySelector('button[data-naam=blijf]')"), 'de kaart ligt zichtbaar in de hand')
 
             pg.evaluate("""() => {
+                window.bankAnimaties = [];
                 // 11 dec 2026 (Tijns #366): de knop wordt bij het indrukken opnieuw getekend (met data-ingedrukt), dus
                 // steeds de knop opzoeken die er NU staat, in plaats van de eerste
                 let ingedruktSinds = null
@@ -89,6 +110,8 @@ try:
                     keuze: document.querySelector('.kt-keuze')?.textContent?.slice(0, 80), einde: !!document.querySelector('.kt-einde'),
                     handen: document.querySelectorAll('.kt-hand .kt-kaart').length })"""), fouten, CONSOLE[-8:])
                 raise
+            check(480 / factor in pg.evaluate('() => bankAnimaties'),
+                  'de gekozen banksnelheid bepaalt de duur van het neerleggen')
             ctx.close()
 
         ctx = context(b, breed=1280, hoog=900)

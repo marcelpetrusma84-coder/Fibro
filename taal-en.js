@@ -3573,6 +3573,9 @@ window.FIBRO_EN = {
   "Tik: de radar gaat aan en je ziet hem meteen": "Tap: the radar turns on and you see it right away",
   // Black Jack: telhulp, beurtstatus en stap-voor-stap delen.
   "Kaartenset": "Card deck",
+  "Snelheid van de bank": "Dealer speed",
+  "Rustig": "Relaxed",
+  "Veel sneller": "Much faster",
   "Kids playing modus": "Kids playing mode",
   "Grote cijfers en telpunten helpen bij optellen.": "Large numbers and counting dots help with addition.",
   "Bank legt één kaart per klik neer": "Dealer places one card per click",

@@ -24,6 +24,15 @@ export function inzetKeuzeGeluid() {
   toon(1110, .17, { type: 'triangle', luid: .032, wacht: .09 })
 }
 
+export function blijfGeluid() {
+  // Een korte sluitklik met een stevige ondertoon: de speler legt zijn keuze vast.
+  ruis(.025, { van: 2600, naar: 900, luid: .055, q: .7 })
+  toon(145, .14, { type: 'sine', naar: 95, luid: .085, aan: .003 })
+  ruis(.035, { van: 1700, naar: 650, luid: .035, q: 1.2, wacht: .065 })
+  toon(330, .11, { type: 'triangle', luid: .035, aan: .004, wacht: .055 })
+  toon(440, .16, { type: 'sine', luid: .04, aan: .004, wacht: .11 })
+}
+
 export function eenentwintigGeluid(variant = 0) {
   // Drie afwisselende, stemloze casino-vieringen: kus, kus + proost, proost.
   const kus = op => {

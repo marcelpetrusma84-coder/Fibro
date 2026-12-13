@@ -14,7 +14,7 @@ import { kiesSalonSpelers, salonPlaatje } from './salonspelers.js?v=1'   // 1 de
 import { benIkVolwassen } from './leeftijd.js?v=1'
 import { maakBlackjackLounge } from './blackjack-lounge.js?v=1'
 import { kinderKaart, rekenHand } from './blackjack-kinderen.js?v=1'
-import { verliesBom, nieuweRondeGeluid, inzetVensterGeluid, inzetKeuzeGeluid, eenentwintigGeluid } from './blackjack-geluid.js?v=1'
+import { verliesBom, nieuweRondeGeluid, inzetVensterGeluid, inzetKeuzeGeluid, blijfGeluid, eenentwintigGeluid } from './blackjack-geluid.js?v=2'
 
 const T = (s, v) => (window.T || ((x, w) => String(x).replace(/\{(\w+)\}/g, (m, k) => (w && k in w) ? w[k] : m)))(s, v)
 const BEURT_SECONDEN = 30
@@ -533,6 +533,7 @@ export function start({ spelKanaal, benIkSpeler1, vriendNaam }) {
   }
   function blijf(ingedrukteKnop = null) {
     if (bezig || !P.magBlijven(staat, ik)) return
+    blijfGeluid()
     toonGebaar('pas')
     if (staat.lounge) { zetLounge('blijf', null, ingedrukteKnop); return }
     const n = P.stop(staat, ik)

@@ -13,6 +13,8 @@ try:
             pg = nieuwe_pagina(ctx, 'Black Jack mobiel' if mobiel else 'Black Jack pc')
             pg.add_init_script(r"""
                 window.gesprokenScores = [];
+                window.spraakActief = false;
+                window.kaartTijdensSpraak = false;
                 window.bankTellingen = [];
                 document.addEventListener('DOMContentLoaded', () => {
                     new MutationObserver(() => {
@@ -31,18 +33,26 @@ try:
                     getVoices: () => [{lang:'nl-NL'}, {lang:'en-GB'}],
                     speak: uiting => {
                         spraak = uiting;
+                        window.spraakActief = true;
                         setTimeout(() => {
                             if (spraak !== uiting) return;
                             window.gesprokenScores.push({tekst:uiting.text, taal:uiting.lang,
                                 zichtbaar:document.querySelector('.kt-info')?.textContent || ''});
                             uiting.onstart?.();
+                            setTimeout(() => {
+                                if (spraak !== uiting) return;
+                                window.spraakActief = false;
+                                spraak = null;
+                                uiting.onend?.();
+                            }, 400);
                         }, 10);
                     },
-                    cancel: () => { const oud = spraak; spraak = null; oud?.onerror?.(); },
+                    cancel: () => { const oud = spraak; spraak = null; window.spraakActief = false; oud?.onerror?.(); },
                 } });
                 window.bankAnimaties = [];
                 const animate = Element.prototype.animate;
                 Element.prototype.animate = function(frames, options) {
+                    if (this.classList.contains('kt-vlieg') && window.spraakActief) window.kaartTijdensSpraak = true;
                     if (this.classList.contains('kt-vlieg')) window.bankAnimaties.push(options.duration);
                     const animation = animate.call(this, frames, options);
                     if (this.classList.contains('kt-vlieg')) {
@@ -128,8 +138,9 @@ try:
             check(wacht(pg, "() => zetten.length === 1 && zetten[0].soort === 'pak'"), 'handactie links pakt één kaart')
             check(wacht(pg, "() => " + RUST + " && document.querySelectorAll('.kt-hand .kt-kaart').length === 3"
                         " && !!document.querySelector('button[data-naam=blijf]')"), 'de kaart ligt zichtbaar in de hand')
-            check(pg.evaluate("() => gesprokenScores.some(s => s.tekst === '" + ('Jij' if mobiel else 'You') + ", 11')"),
-                  'de gekozen stem spreekt het nieuwe eigen totaal uit')
+            check(pg.evaluate("() => JSON.stringify(gesprokenScores.slice(0,2).map(s => s.tekst))")
+                  == ('["Jij, 9","11"]' if mobiel else '["You, 9","11"]'),
+                  'de eigen naam klinkt alleen bij de eerste score van de ronde')
 
             pg.evaluate("""() => {
                 window.bankAnimaties = [];
@@ -175,8 +186,10 @@ try:
             check(pg.evaluate('() => JSON.stringify(bankTellingen)') == '[8,17]',
                   'de zichtbare bankscore gaat van 8 naar 17 en verklapt geen verborgen kaart')
             if mobiel:
-                check(pg.evaluate("() => JSON.stringify(gesprokenScores.filter(s => s.tekst.startsWith('Bank,')).map(s => s.tekst))")
-                      == '["Bank, 8","Bank, 17"]', 'de bankstem noemt de tussenstand na iedere kaart, zonder dubbele eindstand')
+                check(pg.evaluate("() => JSON.stringify(gesprokenScores.slice(-2).map(s => s.tekst))")
+                      == '["Bank, 8","17"]', 'de bankstem noemt de naam eenmaal en daarna alleen het totaal')
+            check(pg.evaluate('() => !kaartTijdensSpraak'),
+                  'ook op 4x snelheid wacht de volgende kaart tot de score volledig uitgesproken is')
             check(pg.evaluate('() => performance.now() - laatsteKaartTijd') >= extra + 350,
                   'na de laatste bankkaart wacht het uitslagvenster de gekozen extra kijktijd')
             ctx.close()
@@ -195,7 +208,10 @@ try:
                 getVoices: () => [{lang:'nl-NL'}],
                 speak: uiting => {
                     window.bankSpraak.push({tekst:uiting.text, tijd:performance.now()});
-                    setTimeout(() => uiting.onstart?.(), 10);
+                    setTimeout(() => {
+                        uiting.onstart?.();
+                        setTimeout(() => uiting.onend?.(), 400);
+                    }, 10);
                 },
                 cancel: () => {},
             }});

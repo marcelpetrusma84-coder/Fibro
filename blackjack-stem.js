@@ -13,6 +13,7 @@ export function leesScorestem(storage) {
 export function maakScorestem({ instelling, magSpreken = () => true,
   synthese = globalThis.speechSynthesis, Uiting = globalThis.SpeechSynthesisUtterance } = {}) {
   let actief = null
+  const genoemd = new Set()
   const beschikbaar = Boolean(synthese && typeof Uiting === 'function')
   function stop() {
     if (!actief) return
@@ -21,18 +22,28 @@ export function maakScorestem({ instelling, magSpreken = () => true,
     vorige.klaar()
     try { synthese.cancel() } catch {}
   }
-  async function spreek(wie, punten) {
+  function nieuweRonde() { stop(); genoemd.clear() }
+  async function spreek(wie, punten, { toonScore = () => {} } = {}) {
     const keuze = instelling()
     if (!beschikbaar || !keuze.aan || !magSpreken() ||
-      (keuze.wie !== 'beide' && keuze.wie !== wie) || !Number.isInteger(punten)) return
+      (keuze.wie !== 'beide' && keuze.wie !== wie) || !Number.isInteger(punten)) { toonScore(); return }
     stop()
     return new Promise(resolve => {
-      let timer
-      const klaar = () => { clearTimeout(timer); resolve() }
+      let startTimer, scoreTimer, eindTimer, getoond = false
+      const toon = () => { if (!getoond) { getoond = true; toonScore() } }
+      const klaar = () => {
+        clearTimeout(startTimer); clearTimeout(scoreTimer); clearTimeout(eindTimer)
+        if (actief === beurt) actief = null
+        toon(); resolve()
+      }
+      const beurt = { klaar }
       try {
         const engels = keuze.taal === 'en'
         const onderwerp = wie === 'ik' ? (engels ? 'You' : 'Jij') : (engels ? 'Dealer' : 'Bank')
-        const uiting = new Uiting(onderwerp + ', ' + punten)
+        const tekst = punten > 21 ? (engels ? 'Too bad, bust' : 'Jammer, te veel') :
+          punten === 21 ? 'Super, 21' :
+          (genoemd.has(wie) ? '' : onderwerp + ', ') + punten
+        const uiting = new Uiting(tekst)
         uiting.lang = engels ? 'en-GB' : 'nl-NL'
         const stemmen = synthese.getVoices()
         const stem = stemmen.find(s => s.lang === uiting.lang) ||
@@ -40,22 +51,23 @@ export function maakScorestem({ instelling, magSpreken = () => true,
         if (stem) uiting.voice = stem
         uiting.rate = 1.05
         uiting.volume = .85
-        const beurt = { klaar }
         actief = beurt
-        // De tekst volgt de echte spraakstart. Een ontbrekende stem blokkeert het spel nooit.
-        timer = setTimeout(klaar, 600)
+        // De score verschijnt kort na de spraakstart. De volgende kaart wacht
+        // afzonderlijk op onend; een kapotte toestelstem kan het spel niet vasthouden.
+        startTimer = setTimeout(() => { if (actief === beurt) stop() }, 600)
         uiting.onstart = () => {
           if (actief !== beurt) return
-          clearTimeout(timer)
-          timer = setTimeout(klaar, 160)
+          genoemd.add(wie)
+          clearTimeout(startTimer)
+          scoreTimer = setTimeout(toon, 160)
+          eindTimer = setTimeout(() => { if (actief === beurt) stop() }, 8000)
         }
         uiting.onend = uiting.onerror = () => {
-          if (actief === beurt) actief = null
           klaar()
         }
         synthese.speak(uiting)
-      } catch { actief = null; klaar() }
+      } catch { klaar() }
     })
   }
-  return { beschikbaar, spreek, stop }
+  return { beschikbaar, spreek, stop, nieuweRonde }
 }

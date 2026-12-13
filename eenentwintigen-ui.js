@@ -14,7 +14,7 @@ import { kiesSalonSpelers, salonPlaatje } from './salonspelers.js?v=1'   // 1 de
 import { benIkVolwassen } from './leeftijd.js?v=1'
 import { maakBlackjackLounge } from './blackjack-lounge.js?v=1'
 import { kinderKaart, rekenHand } from './blackjack-kinderen.js?v=1'
-import { leesScorestem, maakScorestem, STEM_SLEUTEL } from './blackjack-stem.js?v=1'
+import { leesScorestem, maakScorestem, STEM_SLEUTEL } from './blackjack-stem.js?v=2'
 import { verliesBom, nieuweRondeGeluid, inzetVensterGeluid, inzetKeuzeGeluid, blijfGeluid, eenentwintigGeluid } from './blackjack-geluid.js?v=3'
 
 const T = (s, v) => (window.T || ((x, w) => String(x).replace(/\{(\w+)\}/g, (m, k) => (w && k in w) ? w[k] : m)))(s, v)
@@ -102,7 +102,7 @@ export function start({ spelKanaal, benIkSpeler1, vriendNaam }) {
   const stuur = (event, payload) => { try { spelKanaal.send({ type: 'broadcast', event, payload }) } catch (e) {} }
   const nieuwer = (id, n) => id > spelId || (id === spelId && n > nr)
   const inRij = (fn, grensMs = solo && kinderen.aan && kinderen.stap ? 0 :
-    (solo ? 22000 : 12000) + extraKijktijd + (scorestemKeuze.aan ? 12000 : 0)) => { rij = rij.then(async () => {
+    (solo ? 22000 : 12000) + extraKijktijd + (scorestemKeuze.aan ? 12000 * (staat?.handen[hij]?.length || 2) : 0)) => { rij = rij.then(async () => {
     bezig++
     let grens
     try {
@@ -575,14 +575,16 @@ export function start({ spelKanaal, benIkSpeler1, vriendNaam }) {
           await new Promise(resolve => { volgendeKaart = resolve; toonKinderTeller() })
         } : undefined,
         naKaart: async i => {
+          const toonScore = () => {
+            bankZicht = i + 1
+            tekenInfo(s)
+            toonKinderTeller()
+          }
           // Ook zonder tussenstanden: de laatste bankscore direct bij de landing,
           // vóór de lees- en uitslagpauze (ook als extra kijktijd aanstaat).
           if (bankTelling || (solo && kinderen.aan) || i === s.handen[hij].length - 1) {
-            await scorestem.spreek('bank', P.totaal(s.handen[hij].slice(0, i + 1)))
-          }
-          bankZicht = i + 1
-          tekenInfo(s)
-          toonKinderTeller()
+            await scorestem.spreek('bank', P.totaal(s.handen[hij].slice(0, i + 1)), { toonScore })
+          } else toonScore()
         },
       })
       await wacht((solo ? UITSLAG_PAUZE : 400) + extraKijktijd)
@@ -668,9 +670,10 @@ export function start({ spelKanaal, benIkSpeler1, vriendNaam }) {
     const l = nieuw.laatste
     tafel.toon(beeld(nieuw, { afleg: [], mijnBeurt: false, status: '' }))
     await tafel.pakAnimatie(l.kaarten, { manier, boog: 18 })
-    await scorestem.spreek('ik', P.totaal(nieuw.handen[ik]))
-    tekenInfo({ ...nieuw, klaar: false })
-    toonKinderTeller()
+    await scorestem.spreek('ik', P.totaal(nieuw.handen[ik]), { toonScore: () => {
+      tekenInfo({ ...nieuw, klaar: false })
+      toonKinderTeller()
+    } })
     if (l.soort === 'dood') { tafel.effect(T('{n}: te veel!', { n: l.totaal }), { geluid: false }); verliesBom(); tafel.tril([40, 60, 40]); await wacht(900) }
     else if (l.eenentwintig) { tafel.effect('21!', { geluid: false }); eenentwintigGeluid(viering++); await wacht(700) }
     if (nieuw.klaar) await omdraaien(nieuw)
@@ -726,7 +729,7 @@ export function start({ spelKanaal, benIkSpeler1, vriendNaam }) {
   async function verwerk(oud, nieuw) {
     const l = nieuw.laatste || {}
     if (l.soort === 'deel' || !oud) {
-      scorestem.stop()
+      scorestem.nieuweRonde()
       // Reset pas als het nieuwe potje echt getoond wordt (niet al bij klikken op "Opnieuw spelen").
       bankZicht = 0
       bankAanHetTonen = false
@@ -736,9 +739,10 @@ export function start({ spelKanaal, benIkSpeler1, vriendNaam }) {
       tafel.toon(beeld(nieuw, { mijnBeurt: false, afleg: [], status: '' }))
       kinderTeller.hidden = true
       await tafel.deelAnimatie({ mijnKaarten: nieuw.handen[ik], anderAantal: nieuw.handen[hij].length, open: null })
-      await scorestem.spreek('ik', P.totaal(nieuw.handen[ik]))
-      if (kinderen.aan) tekenInfo(nieuw)
-      toonKinderTeller()
+      await scorestem.spreek('ik', P.totaal(nieuw.handen[ik]), { toonScore: () => {
+        tekenInfo({ ...nieuw, klaar: false })
+        toonKinderTeller()
+      } })
       if (P.totaal(nieuw.handen[ik]) === 21) { tafel.effect('21!', { geluid: false }); eenentwintigGeluid(viering++); await wacht(600) }
       if (nieuw.klaar) await omdraaien(nieuw)
     } else if ((l.soort === 'pak' || l.soort === 'dood') && l.wie === hij) {

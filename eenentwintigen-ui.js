@@ -15,7 +15,7 @@ import { benIkVolwassen } from './leeftijd.js?v=1'
 import { maakBlackjackLounge } from './blackjack-lounge.js?v=1'
 import { kinderKaart, rekenHand } from './blackjack-kinderen.js?v=1'
 import { leesScorestem, maakScorestem, STEM_SLEUTEL } from './blackjack-stem.js?v=1'
-import { verliesBom, nieuweRondeGeluid, inzetVensterGeluid, inzetKeuzeGeluid, blijfGeluid, eenentwintigGeluid } from './blackjack-geluid.js?v=2'
+import { verliesBom, nieuweRondeGeluid, inzetVensterGeluid, inzetKeuzeGeluid, blijfGeluid, eenentwintigGeluid } from './blackjack-geluid.js?v=3'
 
 const T = (s, v) => (window.T || ((x, w) => String(x).replace(/\{(\w+)\}/g, (m, k) => (w && k in w) ? w[k] : m)))(s, v)
 const BEURT_SECONDEN = 30

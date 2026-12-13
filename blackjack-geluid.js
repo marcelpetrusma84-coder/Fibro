@@ -1,11 +1,19 @@
-// Korte, zachte spelgeluiden voor Black Jack. Web Audio, zonder losse geluidsbestanden.
+// Spelgeluiden voor Black Jack. Web Audio, zonder losse geluidsbestanden.
 import { toon, ruis } from './geluidmaker.js?v=2'
 
 export function verliesBom() {
-  // Een lage arcade-inslag met een korte ruisstaart; geen zoemende zaagtand.
-  toon(165, .32, { type: 'sine', luid: .16, naar: 48, aan: .006 })
-  toon(92, .25, { type: 'triangle', luid: .07, naar: 36, aan: .005 })
-  ruis(.24, { van: 1800, naar: 170, luid: .085, q: .55 })
+  // Heldere aanslag, warme body en een dalende mineurklank: ook op een telefoon
+  // herkenbaar. De drie overlappende tonen geven circa 0,85 s uitklank.
+  ruis(.075, { van: 3200, naar: 1100, luid: .045, q: .65 })
+  toon(130.81, .38, { type: 'sine', luid: .095, naar: 73.42, aan: .008 })
+  for (const [freq, wacht, duur, luid] of [
+    [392, 0, .34, .075],
+    [311.13, .14, .4, .065],
+    [196, .3, .54, .075],
+  ]) {
+    toon(freq, duur, { type: 'triangle', luid, wacht, aan: .01 })
+    toon(freq * 2, duur * .65, { type: 'sine', luid: luid * .22, wacht, aan: .006 })
+  }
 }
 
 export function nieuweRondeGeluid() {

@@ -4,8 +4,10 @@
 #  B. ruilen: Marcel biedt zijn beer, Tijn zijn haan; akkoord van allebei -> de beer staat bij Tijn, de haan bij Marcel
 #     (en nergens dubbel); beiden zien "Geruild!"
 #  C. ↻ Opnieuw en vechten: elke ronde kiezen ze allebei een aanval; aan het eind wint er één (bij de ander verliest
-#     hij), de winnaar krijgt munten en ervaring, het echte leven van de geomon blijft gelijk
-#  D. tegen de computer: Ruilen kan niet, de computer kiest een geomon en vecht terug; het scorebord hoort de uitslag
+#     hij), de winnaar krijgt munten maar geen ervaring (13 dec 2026: in de Arena kun je niet levelen), het echte
+#     leven van de geomon blijft gelijk
+#  D. tegen de computer: Ruilen kan niet, de computer kiest een geomon en vecht terug; het scorebord hoort de uitslag;
+#     ook hier geen ervaring
 #  E. geen geomon: uitleg dat je eerst de widget nodig hebt; geen paginafouten
 # Op de oude versie (het sjabloon "Stokjes") mislukt alles.
 # python3 -I proef373.py <map>
@@ -97,7 +99,8 @@ with sync_playwright() as p:
     sa, sb = lees(q1, A), lees(q1, B)
     check((sa['munten'] == 13 and sb['munten'] == 4) if winnaar_a else (sb['munten'] == 7 and sa['munten'] == 10), 'C: de winnaar krijgt 3 munten (%s / %s)' % (sa['munten'], sb['munten']))
     kikker = next(g for g in sa['geomon'] if g['id'] == 'kA')
-    check(kikker['xp'] > 0 and round(kikker['leven']) == 70, 'C: ervaring erbij, het echte leven blijft 70 (%s)' % {k: kikker[k] for k in ('xp', 'leven')})
+    check(kikker.get('xp', 0) == 0 and kikker['level'] == 5 and round(kikker['leven']) == 70, 'C: geen ervaring, level 5, het echte leven blijft 70 (%s)' % {k: kikker.get(k) for k in ('xp', 'level', 'leven')})
+    check(all('ervaring' not in t for t in (t1, t2)), 'C: geen "+ ervaring" in de uitslag (%s / %s)' % (t1.replace('\n', ' | '), t2.replace('\n', ' | ')))
     q1.close(); q2.close()
 
     # ── D ── tegen de computer
@@ -116,6 +119,8 @@ with sync_playwright() as p:
     check(wacht(q, "() => document.querySelectorAll('.gar .gmg-knop[data-aanval]').length === 3", 6000), 'D: de computer kiest een geomon en het gevecht begint')
     check(tot_einde([q]), 'D: de computer vecht terug tot het einde')
     check(q.evaluate("() => window.__uitslag.length") == 1, 'D: het scorebord hoort de uitslag (%s)' % q.evaluate("() => window.__uitslag"))
+    kikker = next(g for g in lees(q, A)['geomon'] if g['id'] == 'kA')
+    check(kikker.get('xp', 0) == 0 and kikker['level'] == 5, 'D: ook tegen de computer geen ervaring (%s)' % {k: kikker.get(k) for k in ('xp', 'level')})
     q.close()
 
     # ── E ── geen geomon

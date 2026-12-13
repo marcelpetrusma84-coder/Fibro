@@ -2,7 +2,7 @@
 #  A. bij Vechten kies je 1 tegen 1 of 2 tegen 2; met maar één geomon kan 2 tegen 2 niet
 #  B. 2 tegen 2 tegen de computer: kies twee geomon, de computer kiest er ook twee; twee tegen twee op het veld
 #  C. tik op de rechter tegenstander (🎯), kies voor allebei een aanval: de ronde wordt gespeeld
-#  D. doorvechten tot het einde: één uitslag, ervaring voor allebei je geomon; in het Engels "2 vs 2"; geen paginafouten
+#  D. doorvechten tot het einde: één uitslag, geen ervaring voor je geomon (13 dec 2026: in de Arena kun je niet levelen); in het Engels "2 vs 2"; geen paginafouten
 # Op de oude versie mislukt A al (geen keuze 1 tegen 1 of 2 tegen 2).
 # python3 -I proef415.py <map>
 import sys, os; sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
@@ -67,10 +67,10 @@ with sync_playwright() as p:
         if b2: b2.click()
         q.wait_for_timeout(150)
     t = q.evaluate("() => document.querySelector('.gar .gmg-tekst')?.textContent || ''")
-    check('wint!' in t and '(allebei)' in t, 'D: een uitslag, ervaring voor allebei (%s)' % t.replace('\n', ' | '))
+    check('wint!' in t and 'ervaring' not in t, 'D: een uitslag, zonder ervaring (%s)' % t.replace('\n', ' | '))
     st = q.evaluate(ST)
     xp = {g['id']: g.get('xp', 0) + g['level'] * 1000 for g in st['geomon']}
-    check(xp['kA'] > 12000 and xp['kB'] > 12000 and xp['kC'] == 4000, 'D: kA en kB kregen ervaring, kC niet (%s)' % xp)
+    check(xp['kA'] == 12000 and xp['kB'] == 12000 and xp['kC'] == 4000, 'D: niemand kreeg ervaring (%s)' % xp)
     q.close()
     q = nieuwe_pagina(context(b), 'en'); q.goto(BASIS + 'manifest.json')
     en = q.evaluate("async () => { window.FIBRO_EN = null; await import('./taal-en.js?v=' + Date.now()); return [window.FIBRO_EN['2 tegen 2'], window.FIBRO_EN['1 tegen 1 of 2 tegen 2?']] }")

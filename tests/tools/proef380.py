@@ -12,6 +12,24 @@ try:
             ctx = context(b, breed=breedte, hoog=hoogte, has_touch=mobiel, is_mobile=mobiel)
             pg = nieuwe_pagina(ctx, 'Black Jack mobiel' if mobiel else 'Black Jack pc')
             pg.add_init_script("""
+                window.gesprokenScores = [];
+                let spraak = null;
+                Object.defineProperty(window, 'SpeechSynthesisUtterance', { value: class {
+                    constructor(text) { this.text = text; }
+                } });
+                Object.defineProperty(window, 'speechSynthesis', { value: {
+                    getVoices: () => [{lang:'nl-NL'}, {lang:'en-GB'}],
+                    speak: uiting => {
+                        spraak = uiting;
+                        setTimeout(() => {
+                            if (spraak !== uiting) return;
+                            window.gesprokenScores.push({tekst:uiting.text, taal:uiting.lang,
+                                zichtbaar:document.querySelector('.kt-info')?.textContent || ''});
+                            uiting.onstart?.();
+                        }, 10);
+                    },
+                    cancel: () => { const oud = spraak; spraak = null; oud?.onerror?.(); },
+                } });
                 window.bankAnimaties = [];
                 const animate = Element.prototype.animate;
                 Element.prototype.animate = function(frames, options) {
@@ -28,6 +46,12 @@ try:
             pg.goto(BASIS + 'tests/fixtures/blackjack-gebaren.html')
             pg.wait_for_selector('button[data-naam="blijf"]')
             pg.locator('.kt-instelknop').click()
+            stem = pg.get_by_role('checkbox', name='Scores uitspreken', exact=True)
+            check(not stem.is_checked(), 'gesproken scores staan standaard uit')
+            check(pg.get_by_label('Uitspraak', exact=True).is_disabled(), 'spraakkeuzes zijn ondergeschikt aan de aan-uitknop')
+            stem.check()
+            pg.get_by_label('Uitspraak', exact=True).select_option('nl' if mobiel else 'en')
+            pg.get_by_label('Welke scores?', exact=True).select_option('beide' if mobiel else 'ik')
             snelheid = pg.get_by_role('slider', name='Snelheid van de bank')
             check(snelheid.input_value() == '1', 'de huidige banksnelheid is standaard de langzaamste stand')
             factor = 4 if mobiel else 1
@@ -56,6 +80,8 @@ try:
                   'de gekozen banksnelheid verschijnt bij opnieuw openen van Instellingen')
             check(pg.get_by_role('slider', name='Pauze voor de uitslag').input_value() == str(extra),
                   'de gekozen kijktijd verschijnt bij opnieuw openen van Instellingen')
+            check(pg.get_by_label('Uitspraak', exact=True).input_value() == ('nl' if mobiel else 'en'),
+                  'de gekozen spreektaal blijft bewaard')
             pg.get_by_role('button', name='Sluiten').click()
             hand = pg.locator('.kt-hand').bounding_box()
             y = hand['y'] + hand['height'] * .57
@@ -84,6 +110,8 @@ try:
             check(wacht(pg, "() => zetten.length === 1 && zetten[0].soort === 'pak'"), 'handactie links pakt één kaart')
             check(wacht(pg, "() => " + RUST + " && document.querySelectorAll('.kt-hand .kt-kaart').length === 3"
                         " && !!document.querySelector('button[data-naam=blijf]')"), 'de kaart ligt zichtbaar in de hand')
+            check(pg.evaluate("() => gesprokenScores.some(s => s.tekst === '" + ('Jij' if mobiel else 'You') + ", 11')"),
+                  'de gekozen stem spreekt het nieuwe eigen totaal uit')
 
             pg.evaluate("""() => {
                 window.bankAnimaties = [];
@@ -124,6 +152,8 @@ try:
                 raise
             check(480 / factor in pg.evaluate('() => bankAnimaties'),
                   'de gekozen banksnelheid bepaalt de duur van het neerleggen')
+            bankspraak = pg.evaluate("() => gesprokenScores.some(s => s.tekst.startsWith('Bank,'))")
+            check(bankspraak == mobiel, 'de bank wordt alleen uitgesproken wanneer die keuze aanstaat')
             check(pg.evaluate('() => performance.now() - laatsteKaartTijd') >= extra + 350,
                   'na de laatste bankkaart wacht het uitslagvenster de gekozen extra kijktijd')
             ctx.close()

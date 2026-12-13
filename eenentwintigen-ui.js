@@ -6,7 +6,7 @@
 // 27 nov 2026 (Marcel): tegen de computer zet je tokens in (casino.js). spel.html zet window.fibroCasino klaar;
 // in de chat (tegen een vriend) bestaat het niet en speel je zonder inzet.
 import * as P from './eenentwintigen.js?v=1'
-import { maakKaartTafel, REACTIES } from './kaartspel-hulp.js?v=40'
+import { maakKaartTafel, REACTIES } from './kaartspel-hulp.js?v=41'
 import { meldGeslagen } from './beurtspel-hulp.js?v=1'
 import { verschil, uitbetaling } from './casino.js?v=8'
 import { maakGilded, gildedOpties } from './gilded-tafel.js?v=3'
@@ -14,6 +14,7 @@ import { kiesSalonSpelers, salonPlaatje } from './salonspelers.js?v=1'   // 1 de
 import { benIkVolwassen } from './leeftijd.js?v=1'
 import { maakBlackjackLounge } from './blackjack-lounge.js?v=1'
 import { kinderKaart, rekenHand } from './blackjack-kinderen.js?v=1'
+import { leesScorestem, maakScorestem, STEM_SLEUTEL } from './blackjack-stem.js?v=1'
 import { verliesBom, nieuweRondeGeluid, inzetVensterGeluid, inzetKeuzeGeluid, blijfGeluid, eenentwintigGeluid } from './blackjack-geluid.js?v=2'
 
 const T = (s, v) => (window.T || ((x, w) => String(x).replace(/\{(\w+)\}/g, (m, k) => (w && k in w) ? w[k] : m)))(s, v)
@@ -79,6 +80,7 @@ export function start({ spelKanaal, benIkSpeler1, vriendNaam }) {
   const kinderen = leesKindermodus()
   let bankSnelheid = leesBankSnelheid()
   let extraKijktijd = leesKijktijd()
+  const scorestemKeuze = leesScorestem()
   let viering = 0, bankZicht = 0, volgendeKaart = null, vorigeBeurt = ''
   const geteld = new Set()
   const muntAnimatieGetoond = new Set()
@@ -94,7 +96,8 @@ export function start({ spelKanaal, benIkSpeler1, vriendNaam }) {
 
   const stuur = (event, payload) => { try { spelKanaal.send({ type: 'broadcast', event, payload }) } catch (e) {} }
   const nieuwer = (id, n) => id > spelId || (id === spelId && n > nr)
-  const inRij = (fn, grensMs = solo ? (kinderen.aan && kinderen.stap ? 0 : 22000) : 12000) => { rij = rij.then(async () => {
+  const inRij = (fn, grensMs = solo && kinderen.aan && kinderen.stap ? 0 :
+    (solo ? 22000 : 12000) + extraKijktijd + (scorestemKeuze.aan ? 12000 : 0)) => { rij = rij.then(async () => {
     bezig++
     let grens
     try {
@@ -129,6 +132,26 @@ export function start({ spelKanaal, benIkSpeler1, vriendNaam }) {
   })
   maakGilded(tafel)
   tafel.element.classList.add('bj-tafel')
+  let stemGepauzeerd = false
+  const scorestem = maakScorestem({ instelling: () => scorestemKeuze, magSpreken: () => {
+    if (!tafel.element.isConnected || document.hidden || stemGepauzeerd) return false
+    try { return localStorage.getItem('fibro_spelgeluid') !== 'uit' } catch { return true }
+  } })
+  const stopStem = () => scorestem.stop()
+  const stil = e => { if (!e.detail?.aan) stopStem() }
+  const pauzeStem = e => { stemGepauzeerd = Boolean(e.detail?.aan); if (stemGepauzeerd) stopStem() }
+  window.addEventListener('fibro-spel-geluid', stil)
+  window.addEventListener('fibro-spel-pauze', pauzeStem)
+  document.addEventListener('visibilitychange', stopStem)
+  const stemWachter = new MutationObserver(() => {
+    if (tafel.element.isConnected) return
+    stopStem()
+    stemWachter.disconnect()
+    window.removeEventListener('fibro-spel-geluid', stil)
+    window.removeEventListener('fibro-spel-pauze', pauzeStem)
+    document.removeEventListener('visibilitychange', stopStem)
+  })
+  stemWachter.observe(document.body, { childList: true, subtree: true })
   if (solo) tafel.element.querySelector('.kt-afleg').classList.add('kt-open-waaier')
   if (!document.getElementById('bj-bank-stijl')) {
     const stijl = document.createElement('style')
@@ -214,6 +237,56 @@ export function start({ spelKanaal, benIkSpeler1, vriendNaam }) {
   tafel.element.classList.toggle('bj-kindermodus', kinderen.aan)
 
   function vulBlackjackInstellingen(root) {
+    const stemSectie = document.createElement('section')
+    stemSectie.className = 'bj-scorestem'
+    const stemLabel = document.createElement('label')
+    stemLabel.className = 'bj-kinder-optie'
+    const stemTitel = document.createElement('b')
+    stemTitel.textContent = T('Scores uitspreken')
+    const stemAan = document.createElement('input')
+    stemAan.type = 'checkbox'
+    stemAan.checked = scorestemKeuze.aan
+    stemAan.disabled = !scorestem.beschikbaar
+    stemLabel.append(stemTitel, stemAan)
+    const stemOpties = document.createElement('fieldset')
+    stemOpties.style.cssText = 'display:grid;gap:12px;margin:0 0 12px 16px;padding:12px;border:1px solid #ffffff40;border-radius:10px;min-width:0'
+    const legenda = document.createElement('legend')
+    legenda.textContent = T('Steminstellingen')
+    stemOpties.append(legenda)
+    const stemSelect = (titel, keuzes, veld) => {
+      const label = document.createElement('label')
+      label.style.cssText = 'display:grid;gap:6px;color:#fff'
+      label.append(T(titel))
+      const select = document.createElement('select')
+      select.setAttribute('aria-label', T(titel))
+      select.style.cssText = 'width:100%;min-width:0;min-height:44px;background:#1a0a2e;color:#fff;border:1px solid #c084fc;border-radius:8px;padding:6px;font:inherit'
+      for (const [waarde, tekst] of keuzes) {
+        const optie = document.createElement('option')
+        optie.value = waarde; optie.textContent = T(tekst); select.append(optie)
+      }
+      select.value = scorestemKeuze[veld]
+      select.onchange = () => { scorestemKeuze[veld] = select.value; bewaarStem() }
+      label.append(select); stemOpties.append(label)
+    }
+    const bewaarStem = () => {
+      scorestem.stop()
+      try { localStorage.setItem(STEM_SLEUTEL, JSON.stringify(scorestemKeuze)) } catch {}
+    }
+    stemSelect('Uitspraak', [['nl', 'Nederlands'], ['en', 'Engels']], 'taal')
+    stemSelect('Welke scores?', [['ik', 'Alleen jouw score'], ['bank', 'Alleen de bank'], ['beide', 'Beide']], 'wie')
+    const werkStemBij = () => {
+      stemOpties.disabled = !scorestemKeuze.aan || !scorestem.beschikbaar
+      stemOpties.style.opacity = stemOpties.disabled ? '.45' : '1'
+    }
+    stemAan.onchange = () => { scorestemKeuze.aan = stemAan.checked; bewaarStem(); werkStemBij() }
+    werkStemBij()
+    stemSectie.append(stemLabel, stemOpties)
+    if (!scorestem.beschikbaar) {
+      const melding = document.createElement('p')
+      melding.textContent = T('Dit toestel ondersteunt geen gesproken scores.')
+      stemSectie.append(melding)
+    }
+    root.append(stemSectie)
     const snelheidLabel = document.createElement('label')
     snelheidLabel.style.cssText = 'display:grid;gap:10px;padding:12px 0;color:#fff'
     const snelheidTitel = document.createElement('span')
@@ -475,9 +548,13 @@ export function start({ spelKanaal, benIkSpeler1, vriendNaam }) {
         if (!kinderen.stap) return
         await new Promise(resolve => { volgendeKaart = resolve; toonKinderTeller() })
       } : undefined,
-      naKaart: solo && kinderen.aan ? i => { bankZicht = i + 1; toonKinderTeller() } : undefined,
+      naKaart: solo && kinderen.aan ? async i => {
+        await scorestem.spreek('bank', P.totaal(s.handen[hij].slice(0, i + 1)))
+        bankZicht = i + 1; toonKinderTeller()
+      } : undefined,
     })
     await wacht((solo ? UITSLAG_PAUZE : 400) + extraKijktijd)
+    if (!solo || !kinderen.aan) await scorestem.spreek('bank', P.totaal(s.handen[hij]))
     if (s.lounge && s.winnaar === ik) await lounge.toonVoorwerp(tafel.element, s.lounge.gewonnen - 1)
   }
   function controleerEinde() {
@@ -557,8 +634,9 @@ export function start({ spelKanaal, benIkSpeler1, vriendNaam }) {
   // -- Jij pakt een kaart (tik of veeg op de stapel) --
   async function toonPak(nieuw, manier) {
     const l = nieuw.laatste
-    tafel.toon(beeld(nieuw, { afleg: [], mijnBeurt: false }))
+    tafel.toon(beeld(nieuw, { afleg: [], mijnBeurt: false, status: '' }))
     await tafel.pakAnimatie(l.kaarten, { manier, boog: 18 })
+    await scorestem.spreek('ik', P.totaal(nieuw.handen[ik]))
     tekenInfo({ ...nieuw, klaar: false })
     toonKinderTeller()
     if (l.soort === 'dood') { tafel.effect(T('{n}: te veel!', { n: l.totaal }), { geluid: false }); verliesBom(); tafel.tril([40, 60, 40]); await wacht(900) }
@@ -616,14 +694,16 @@ export function start({ spelKanaal, benIkSpeler1, vriendNaam }) {
   async function verwerk(oud, nieuw) {
     const l = nieuw.laatste || {}
     if (l.soort === 'deel' || !oud) {
+      scorestem.stop()
       // Reset pas als het nieuwe potje echt getoond wordt (niet al bij klikken op "Opnieuw spelen").
       bankZicht = 0
       volgendeKaart = null
       tafel.sluitEinde()
       tafel.info('')
-      tafel.toon(beeld(nieuw, { mijnBeurt: false, afleg: [] }))
-      toonKinderTeller()
+      tafel.toon(beeld(nieuw, { mijnBeurt: false, afleg: [], status: '' }))
+      kinderTeller.hidden = true
       await tafel.deelAnimatie({ mijnKaarten: nieuw.handen[ik], anderAantal: nieuw.handen[hij].length, open: null })
+      await scorestem.spreek('ik', P.totaal(nieuw.handen[ik]))
       if (kinderen.aan) tekenInfo(nieuw)
       toonKinderTeller()
       if (P.totaal(nieuw.handen[ik]) === 21) { tafel.effect('21!', { geluid: false }); eenentwintigGeluid(viering++); await wacht(600) }

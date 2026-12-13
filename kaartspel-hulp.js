@@ -1371,7 +1371,7 @@ export function maakKaartTafel(container, opties = {}) {
       await vlieg({ voor: kaart(ids[i]), achter: rug(), van: vanRects?.[i] || start, naar: doelKaart, duur: (o.aflegWaaier ? 900 : leesbaar ? 680 : 480) / factor, omdraaien: true, boog: 30,
         eindDraai: o.aflegWaaier ? (doelKaart.draai || 0) : draaiVan(ids[i], stand.afleg.length - ids.length + i) })
       aflegVerborgen--; legRest(); kaartGeluid.leg(0.5)
-      naKaart?.(i, ids[i])
+      await naKaart?.(i, ids[i])
       if (leesbaar) await wacht((o.aflegWaaier ? 450 : 320) / factor)
     }
     aflegVerborgen = 0; legRest()

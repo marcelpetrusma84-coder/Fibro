@@ -44,3 +44,5 @@ mediakast, maar alleen met een `?v=` in het adres. **Vervang je een bestaand pla
 niet bewaard.
 - `radarknop.webp` (13 dec 2026): Marcels ronde radar (een loep met de kaart erin, rond uitgeknipt). Het is de knop die
   het radarscherm opent (geomonwidget.js `maakRadarKnop`); staat de radar aan, dan gloeit hij.
+- `penalty/woonkamer.webp` en `penalty/tuin.webp` (14 dec 2026): Marcels plaatjes uit Gemini voor 🎾 Spelen (penalty's
+  schieten, geomonpenalty.js). Waar het doel en de stip staan, staat in `PLEKKEN` in geomonpenalty.js.

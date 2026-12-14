@@ -180,3 +180,4 @@ proef435 | 25 | Geomon: Spelen = penalty's schieten in de woonkamer of de achter
 proef436 | 15 | Geomon: Oefengevecht ook onder Spelen, in het park (proef436)
 proef437 | 12 | Geomon: Dr. Geo leest zijn tips voor met een passende stem (proef437)
 proef438 | 15 | Geomon: het balkje Moe en de tekeningetjes bij zijn hoofd (proef438)
+proef439 | 25 | Geomon: moe = hij slaapt (rug, stil, Z's, gesnurk) (proef439)

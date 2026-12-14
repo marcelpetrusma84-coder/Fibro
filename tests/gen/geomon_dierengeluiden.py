@@ -11,7 +11,8 @@ En drie effecten (10 dec 2026):
   vliegjes   gezoem van een paar vliegjes (je geomon is heel vies)
   maag       een knorrende maag (je geomon heeft heel erge honger)
   water      een plens water met bubbeltjes (schoonmaken)
-Opnieuw maken:  python3 tests/gen/geomon_dierengeluiden.py   (schrijft assets/geomon/geluid/<naam>.mp3, ffmpeg nodig)
+  snurk      (14 dec 2026) een cartoon-snurk: "krrrr" bij inademen, een zacht fluitend "pfffiew" bij uitademen (je geomon is moe)
+Opnieuw maken:  python3 tests/gen/geomon_dierengeluiden.py [naam ...]   (zonder naam: alles; schrijft assets/geomon/geluid/<naam>.mp3, ffmpeg nodig)
 Vervang je een geluid, zet dan in geomongeluid.js GELUID_VERSIE een hoger.
 """
 import os, subprocess, tempfile
@@ -132,6 +133,26 @@ def water():
     return x * env(n, 0.005, 0.3)
 
 
+def snurk():
+    r = np.random.default_rng(14)                                                          # eigen ruis: de andere blijven gelijk
+    # inademen: "krrrr" - het zachte gehemelte trilt (ongeveer 30 keer per seconde), laag en brommend, zwelt aan
+    n1 = int(1.15 * SR); t1 = np.arange(n1) / SR
+    trillen = 0.35 + 0.65 * (0.5 + 0.5 * np.sin(2 * np.pi * (27 + 6 * t1) * t1)) ** 3
+    brom = stem(85 + 15 * t1, n1, 6, 0.6) * 0.5
+    adem = bp(r.normal(0, 1, n1), 90, 700, 3) * 1.6
+    in_ = formant(brom + adem, [(300, 1.0), (650, 0.5)]) * trillen
+    in_ *= np.sin(np.pi * np.clip(t1 / 1.15, 0, 1)) ** 0.6 * np.linspace(0.6, 1, n1)
+    stil = np.zeros(int(0.22 * SR))
+    # uitademen: "pfffiew" - lucht door de lippen, met een heel zacht fluitje dat omlaag glijdt
+    n2 = int(0.85 * SR); t2 = np.arange(n2) / SR
+    lucht = bp(r.normal(0, 1, n2), 1200, 5200, 2) * 0.55
+    fluit = np.sin(2 * np.pi * np.cumsum(1050 - 380 * t2 / 0.85) / SR) * 0.12
+    uit = (lucht + fluit) * np.sin(np.pi * t2 / 0.85) ** 1.2
+    in_ = in_ / (np.max(np.abs(in_)) + 1e-9)                                              # het snurken hard,
+    uit = uit / (np.max(np.abs(uit)) + 1e-9) * 0.3                                        # het uitblazen zacht
+    return np.concatenate([in_, stil, uit]) * env(n1 + len(stil) + n2, 0.02, 0.15)
+
+
 def schrijf(naam, x):
     x = x / (np.max(np.abs(x)) + 1e-9) * 0.9
     x = np.concatenate([np.zeros(int(0.01 * SR)), x, np.zeros(int(0.03 * SR))])
@@ -144,7 +165,10 @@ def schrijf(naam, x):
 
 
 if __name__ == '__main__':
+    import sys
+    alleen = sys.argv[1:]
     for naam, f in [('haan', haan), ('kikker', kikker), ('beer', beer), ('schildpad', schildpad), ('yogi', yogi),
-                    ('vliegjes', vliegjes), ('maag', maag), ('water', water)]:
+                    ('vliegjes', vliegjes), ('maag', maag), ('water', water), ('snurk', snurk)]:
+        if alleen and naam not in alleen: continue
         schrijf(naam, f())
         print('ok', naam)

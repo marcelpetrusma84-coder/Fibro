@@ -1,4 +1,4 @@
-// geomongeluid.js (v2, 10 dec 2026, Marcel) - de dierengeluidjes van de geomon.
+// geomongeluid.js (v3, 14 dec 2026, Marcel) - de dierengeluidjes van de geomon.
 //
 // In gewone woorden: tik je op je geomon, dan maakt hij zijn eigen geluidje (de haan kraait, de kikker kwaakt, de beer
 // bromt, de schildpad snuift, Yogi zegt "ommm"). Kom je een wilde geomon tegen, dan klinkt hetzelfde geluid iets lager en
@@ -7,6 +7,7 @@
 // geluidskaart van de pagina (geluidmaker.js), zodat het op de iPhone na een tik ook werkt.
 //   speelDier(soort, { wild })   geluidVan(soort) -> naam van het geluid (een evolutie klinkt als zijn familie)
 //   speelEffect(naam, { luid })  v2 (10 dec 2026): 'vliegjes' (heel vies), 'maag' (heel erge honger), 'water' (schoonmaken)
+//                                v3 (14 dec 2026): 'snurk' (je geomon is moe en slaapt)
 import { audio } from './geluidmaker.js?v=2'
 
 export const GELUID_VERSIE = 1
@@ -25,7 +26,7 @@ function laad(a, naam) {
   return buffers.get(naam)
 }
 
-export const EFFECTEN = ['vliegjes', 'maag', 'water']
+export const EFFECTEN = ['vliegjes', 'maag', 'water', 'snurk']
 
 export let laatste = null      // voor de tests: { naam, wild }
 export async function speelDier(soort, { wild = false } = {}) {

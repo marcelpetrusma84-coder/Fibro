@@ -1,4 +1,5 @@
 // geomonwidget.js (v13, 4 dec 2026, Marcel) - de widget 🥚 Geomon op Home: je geomon woont hier.
+// 14 dec 2026 (Marcel): moe = hij slaapt: zijn rug, stil, Z's en gesnurk (geomongeluid.js 'snurk').
 // 14 dec 2026 (Marcel): 😴 het balkje Moe, en tekeningetjes bij zijn hoofd die laten zien hoe hij zich voelt (geomonsymbool.js).
 // 14 dec 2026 (Marcel): Dr. Geo leest zijn tips voor met een passende stem (voorlezer.js, openTips).
 // 14 dec 2026 (Marcel): onder 🎾 Spelen ook ⚔️ Oefengevecht (oefenGevecht('park'), overal te kiezen).
@@ -175,7 +176,7 @@ function zetStijl() {
 .gmw-mon{width:100%;height:100%;object-fit:contain;transform-origin:50% 100%;animation:gmw-adem 2.2s ease-in-out infinite;pointer-events:none;user-select:none}
 .gmw-mon.blij{animation-duration:1.5s}
 .gmw-mon.honger,.gmw-mon.vies,.gmw-mon.verdrietig{animation-duration:3.6s;filter:saturate(.7)}
-.gmw-mon.moe{animation-duration:4.6s;filter:brightness(.85) saturate(.8)}
+.gmw-mon.moe{animation:none;filter:brightness(.85) saturate(.8)}   /* 14 dec 2026: hij slaapt: stil */
 .gmw-veld.hok .gmw-mon{animation-duration:3.2s}
 .gmw-sprong.hop{animation:gmw-hop .55s ease-out}
 .gmw-tralies{position:absolute;inset:6px 6px 24px;z-index:2;pointer-events:none;
@@ -2686,7 +2687,7 @@ export function tekenGeomonWidget(c, { uid = '', T = globalThis.T || vul, storag
     return true
   }
 
-  let meterEls = null, monEl = null, stemEl = null, statusStemEl = null, veegKant = 0
+  let meterEls = null, monEl = null, stemEl = null, statusStemEl = null, veegKant = 0, slaapNu = false
   function werkMetersBij() {
     const g = G.actieve(st)
     if (!g || !meterEls) return
@@ -2697,6 +2698,7 @@ export function tekenGeomonWidget(c, { uid = '', T = globalThis.T || vul, storag
       el.parentElement.title = w + '%'
     }
     const stem = G.stemming(g)
+    if ((stem === 'moe') !== slaapNu) { teken(); return }        // valt hij in slaap (of wordt hij wakker): opnieuw tekenen
     monEl.className = 'gmw-mon ' + stem
     zetSymbool(stemEl, symboolVoor(g, { inHok: !st.vrij }))   // 14 dec 2026: een tekeningetje bij zijn hoofd
     zetVliegjes(doos.querySelector('.gmw-veld:not(.gmw-opslag)'), g)
@@ -2818,8 +2820,8 @@ export function tekenGeomonWidget(c, { uid = '', T = globalThis.T || vul, storag
 
   // Het wolkje met de verzorging (Marcels ontwerp): ❤️ Liefde, 💩 Opruimen, 🍗 Voeren, 🎾 Spelen. Zit je geomon in zijn
   // verblijf, dan laat je hem eerst vrij (verzorgen kan alleen als hij vrij is).
-  const dierGeluid = (soort, opties) => { import('./geomongeluid.js?v=2').then(m => m.speelDier(soort, opties)).catch(() => {}) }
-  const effectGeluid = (naam, opties) => { import('./geomongeluid.js?v=2').then(m => m.speelEffect(naam, opties)).catch(() => {}) }
+  const dierGeluid = (soort, opties) => { import('./geomongeluid.js?v=3').then(m => m.speelDier(soort, opties)).catch(() => {}) }
+  const effectGeluid = (naam, opties) => { import('./geomongeluid.js?v=3').then(m => m.speelEffect(naam, opties)).catch(() => {}) }
   // 10 dec 2026 (Marcel): heel vies = vliegjes om hem heen (en je hoort ze); heel erge honger = zijn maag knort;
   // schoonmaken = water en bubbels over hem heen
   const HEEL_VIES = 20, HEEL_HONGER = 15
@@ -2852,6 +2854,13 @@ export function tekenGeomonWidget(c, { uid = '', T = globalThis.T || vul, storag
     if (g.schoon < HEEL_VIES) effectGeluid('vliegjes', { luid: 0.35 })
     else if (g.buik < HEEL_HONGER) effectGeluid('maag')
   }, 25000)
+  // 14 dec 2026 (Marcel): slaapt hij (moe), dan snurkt hij (elke 7 s, alleen als de widget te zien is)
+  const snurkKlok = setInterval(() => {
+    if (!doos.isConnected) { clearInterval(snurkKlok); return }
+    if (!slaapNu || document.visibilityState === 'hidden' || (open && open.isConnected) || extra) return
+    const r = doos.getBoundingClientRect(); if (r.bottom < 0 || r.top > innerHeight) return
+    effectGeluid('snurk', { luid: 0.45 })
+  }, 7000)
   // ---- 🎾 Spelen: penalty's schieten (14 dec 2026, Marcel; geomonpenalty.js) ----
   // Eerst kies je de woonkamer of de achtertuin; dan schiet jij vijf keer en duikt je geomon. Na afloop (of als je stopt
   // na minstens één schot): G.naPenalty (de tuin = blijer, maar viezer).
@@ -3066,7 +3075,7 @@ export function tekenGeomonWidget(c, { uid = '', T = globalThis.T || vul, storag
     zetLopen()
     const arenaB = keuze('arena', '\u2694\uFE0F', tt('Geomon Arena'), tt('Laat je geomon vechten tegen die van een vriend, of ruil geomon met elkaar.'), () => {
       v?.sluit()
-      import('./titelscherm.js?v=106').then(m => m.openSpelMetTitel('geomonarena', 'spel.html?spel=geomonarena')).catch(() => { location.href = 'spel.html?spel=geomonarena' })
+      import('./titelscherm.js?v=107').then(m => m.openSpelMetTitel('geomonarena', 'spel.html?spel=geomonarena')).catch(() => { location.href = 'spel.html?spel=geomonarena' })
     })
     inhoud.append(intro, lopen, arenaB)
     v = drGeoVenster('samen', '\u{1F465} ' + tt('Samen spelen'), inhoud)
@@ -3083,8 +3092,12 @@ export function tekenGeomonWidget(c, { uid = '', T = globalThis.T || vul, storag
     doos.dataset.modus = st.vrij ? 'vrij' : 'verblijf'
     const veld = document.createElement('div'); veld.className = 'gmw-veld' + (st.vrij ? '' : ' hok')
     const sprong = document.createElement('div'); sprong.className = 'gmw-sprong'
-    monEl = document.createElement('img'); monEl.alt = g.naam || soortNaam(s); monEl.src = G.plaatjeVan(s, 'voor'); monEl.draggable = false
-    if (G.zweeftIn(s, 'voor')) { const b = document.createElement('div'); b.className = 'gmw-ballon zweeft'; b.append(monEl); sprong.append(b); mediteer(monEl, b, s) }   // de kip zweeft; Yogi mediteert (6 dec 2026)
+    // 14 dec 2026 (Marcel): moe = hij slaapt: je ziet zijn rug, hij staat stil (ook de kip zweeft dan niet) en hij snurkt
+    slaapNu = G.stemming(g) === 'moe'
+    monEl = document.createElement('img'); monEl.alt = g.naam || soortNaam(s); monEl.src = G.plaatjeVan(s, slaapNu ? 'achter' : 'voor'); monEl.draggable = false
+    monEl.dataset.houding = slaapNu ? 'achter' : 'voor'
+    if (slaapNu) sprong.append(monEl)
+    else if (G.zweeftIn(s, 'voor')) { const b = document.createElement('div'); b.className = 'gmw-ballon zweeft'; b.append(monEl); sprong.append(b); mediteer(monEl, b, s) }   // de kip zweeft; Yogi mediteert (6 dec 2026)
     else sprong.append(monEl)
     stemEl = document.createElement('div'); stemEl.className = 'gmw-stem gms-vak'
     const lv = document.createElement('div'); lv.className = 'gmw-lv'; lv.textContent = 'Lv ' + (g.level || 1)
@@ -3113,10 +3126,12 @@ export function tekenGeomonWidget(c, { uid = '', T = globalThis.T || vul, storag
     // 10 dec 2026 (Marcel): tik op je geomon = zijn geluidje, en een wolkje "Wat wil je doen?" met de verzorging
     sprong.onclick = e => {
       e.stopPropagation()
-      hop(sprong)
-      dierGeluid(g.soort)
-      if (g.buik < HEEL_HONGER) setTimeout(() => effectGeluid('maag'), 700)
-      else if (g.schoon < HEEL_VIES) setTimeout(() => effectGeluid('vliegjes', { luid: 0.4 }), 600)
+      if (slaapNu) effectGeluid('snurk')                       // hij slaapt: geen sprongetje, wel gesnurk
+      else {
+        hop(sprong); dierGeluid(g.soort)
+        if (g.buik < HEEL_HONGER) setTimeout(() => effectGeluid('maag'), 700)
+        else if (g.schoon < HEEL_VIES) setTimeout(() => effectGeluid('vliegjes', { luid: 0.4 }), 600)
+      }
       const open = document.querySelector('.gmw-menu')
       if (open) { open.sluit(); return }
       const menu = verzorgMenu(veld, sprong); document.body.append(menu); menu.pas()

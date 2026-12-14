@@ -30,7 +30,7 @@ try:
           const bron = async f => (await (await fetch('./' + f)).text())
           const v = (tekst, naam) => (tekst.match(new RegExp(naam.replace('.', '\\\\.') + '\\\\?v=(\\\\d+)')) || [])[1]
           const solo = await bron('solo.js'), dam = await bron('dammen-ui.js'), flap = await bron('flappy-ui.js'), chat = await bron('chat.html')
-          const kh = (await bron('pesten-ui.js')).match(/kaartspel-hulp\\.js\\?v=(\\d+)/)?.[1]
+          const kh = (await bron('pesten-ui.js')).match(/kaartspel-hulp\\.js\\?v=(\\w+)/)?.[1]
           return { kaart: kh, dam: v(dam, 'dammen-geluid.js'), flap: v(flap, 'flappy-geluid.js'), mol: v(chat, 'mollenmeppen.js') }
         }""")
         check(all(vs.values()), 'A: de adressen van de vier geluidsbestanden gevonden (%s)' % vs)

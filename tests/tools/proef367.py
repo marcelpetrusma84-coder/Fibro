@@ -39,7 +39,7 @@ try:
         q.screenshot(path='/tmp/proef367-intro.png')
         maat = q.evaluate("() => new Promise(ok => { const i = new Image(); i.onload = () => ok([i.naturalWidth, i.naturalHeight]); i.onerror = () => ok([0, 0]); i.src = './assets/blackjack/intro.webp?v=1' })")
         check(maat == [1376, 768], 'A het intro-plaatje laadt (%s)' % maat)
-        scene = q.evaluate("async () => { const S = await import('./titelscenes.js?v=' + (await (await fetch('./titelscherm.js')).text()).match(/titelscenes\\.js\\?v=(\\d+)/)[1]); return [!!S.SCENES.eenentwintigen.geenTitel, !!S.SCENES.kaart21] }")
+        scene = q.evaluate("async () => { const S = await import('./titelscenes.js?v=' + (await (await fetch('./titelscherm.js')).text()).match(/titelscenes\\.js\\?v=(\\w+)/)[1]); return [!!S.SCENES.eenentwintigen.geenTitel, !!S.SCENES.kaart21] }")
         check(scene == [True, True], 'A geen extra titel over het plaatje; het oude titelscherm blijft te lenen als kaart21 (%s)' % scene)
         rand = q.evaluate("""() => { const c = document.querySelector('canvas'), x = c.getContext('2d'), d = x.getImageData(0, Math.round(c.height * 0.985), c.width, 1).data
             let s = 0; for (let i = 0; i < d.length; i += 4) s += d[i] + d[i + 1] + d[i + 2]; return s / (d.length / 4) / 3 }""")
@@ -56,7 +56,8 @@ try:
         tekst = pg.inner_text('#lijst .item[data-id=eenentwintigen]') if pg.locator('#lijst .item[data-id=eenentwintigen]').count() else ''
         check('Gilded Age Black Jack' in tekst, 'B in de Store: Gilded Age Black Jack (%s)' % tekst[:40].replace('\n', ' '))
         icoon = pg.evaluate("() => (document.querySelector('#lijst .item[data-id=eenentwintigen] img') || {}).getAttribute?.('src')")
-        check(icoon and 'eenentwintigen.webp?v=3' in icoon, 'B het nieuwe icoon (%s)' % icoon)
+        check(icoon and 'eenentwintigen.webp?v=' in icoon,   # 14 dec 2026: het nummer kan ook een vingerafdruk zijn
+              'B het nieuwe icoon (%s)' % icoon)
         # ── C, D ── de tafel
         pg.goto(BASIS + 'spel.html?spel=eenentwintigen&titel=1')
         peil(pg, "() => document.querySelectorAll('.niveau-btn[data-niveau]').length === 3")

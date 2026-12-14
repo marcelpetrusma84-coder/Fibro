@@ -87,7 +87,7 @@ export function controleerLijst(lijst = WIDGET_LIJST) {
     if (typeof w.icoon !== 'string' || !w.icoon || w.icoon.length > 8) f.push(w.id + ': icoon')
     if (typeof w.titel !== 'string' || !w.titel.trim() || typeof w.titelEn !== 'string' || !w.titelEn.trim()) f.push(w.id + ': titel (nl en en)')
     if (![1, 2, 3, 4].includes(w.w) || ![1, 2, 3, 4].includes(w.h)) f.push(w.id + ': w en h zijn 1 tot 4')
-    if (!/^\.\/[a-z0-9-]+\.js\?v=\d+$/.test(w.bestand || '')) f.push(w.id + ': bestand moet ./naam.js?v=getal zijn')
+    if (!/^\.\/[a-z0-9-]+\.js\?v=\w+$/.test(w.bestand || '')) f.push(w.id + ': bestand moet ./naam.js?v=getal zijn')   // 14 dec 2026: of een vingerafdruk (bouw-site.mjs)
     if (!/^[a-zA-Z]\w*$/.test(w.teken || '')) f.push(w.id + ': teken')
     if (typeof w.persoonlijk !== 'boolean') f.push(w.id + ': persoonlijk ja/nee')
     if (w.alleenVolwassen !== undefined && typeof w.alleenVolwassen !== 'boolean') f.push(w.id + ': alleenVolwassen ja/nee')

@@ -67,7 +67,7 @@ try:
         check('onGeenMicrofoon: (e) => toonMicHulp(e)' in html, 'C: microfoonhulp als de microfoon niet lukt')
         check("'Gesprek: na 20 s nog geen goed geluid'" in html and 'controleerGeluid() // v163' in html, 'C: controle na 20 s')
         mv = re.search(r"bellen\.js\?v=(\w+)'", html)
-        check(mv is not None and int(mv.group(1)) >= 163, 'C: nieuwe bellen.js (v163 of later)')
+        check(mv is not None and (not mv.group(1).isdigit() or int(mv.group(1)) >= 163), 'C: nieuwe bellen.js (v163 of later; op de gebouwde site een vingerafdruk)')
         b.close()
 finally:
     srv.terminate()

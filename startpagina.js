@@ -67,7 +67,7 @@ function laadHome(telefoon) {
   if (!img) return
   const scherm = img.closest('.l-scherm'), achtergrond = telefoon.dataset.achtergrond
   // v2: een achtergrond achter de Home (de Home zelf is daar doorzichtig, tests/gen/landing_profielen.py)
-  if (achtergrond && /^assets\/landing\/[a-z0-9-]+\.webp(\?v=\d+)?$/.test(achtergrond)) scherm.style.backgroundImage = 'url("' + achtergrond + '")'
+  if (achtergrond && /^assets\/landing\/[a-z0-9-]+\.webp(\?v=\w+)?$/.test(achtergrond)) scherm.style.backgroundImage = 'url("' + achtergrond + '")'
   img.src = img.dataset.src.replace('{taal}', taal)
   img.removeAttribute('data-src')
   if (!stil) laatScrollen(scherm)

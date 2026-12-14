@@ -108,8 +108,8 @@ with sync_playwright() as pw:
         return ctx, p
     LIJST = "() => [...document.querySelectorAll('#stickerGrid .sk-sticker')].map(b => b.getAttribute('aria-label'))"
     # de versie van stickervellen.js die chat.html echt laadt
-    VELLEN = "() => { const s = [...document.querySelectorAll('script[type=module]')].map(x => x.textContent).join('\\n'); const m = /\\.\\/stickervellen\\.js\\?v=\\d+/.exec(s); return m ? m[0] : './stickervellen.js' }"
-    FX = "() => { const s = [...document.querySelectorAll('script[type=module]')].map(x => x.textContent).join('\\n'); const m = /\\.\\/stickerfx\\.js\\?v=\\d+/.exec(s); return m ? m[0] : './stickerfx.js' }"
+    VELLEN = "() => { const s = [...document.querySelectorAll('script[type=module]')].map(x => x.textContent).join('\\n'); const m = /\\.\\/stickervellen\\.js\\?v=\\w+/.exec(s); return m ? m[0] : './stickervellen.js' }"
+    FX = "() => { const s = [...document.querySelectorAll('script[type=module]')].map(x => x.textContent).join('\\n'); const m = /\\.\\/stickerfx\\.js\\?v=\\w+/.exec(s); return m ? m[0] : './stickerfx.js' }"
     staat['rijen'] = ['fxsticker:f5-11']
     ctx, p = chat('nl')
     namen = ev(p, LIJST)
@@ -146,7 +146,7 @@ with sync_playwright() as pw:
     inhoud = str((staat['posts'][-1] if staat['posts'] else {}).get('content', ''))
     check('B Meh versturen (echte klik): geluid, fxsticker:f5-12, versleuteld', isinstance(na, int) and na > voor and '"fxsticker:f5-12"' in cache and inhoud.startswith('e2e:'), (voor, na, cache[-60:], inhoud[:20]))
     # C. Profiel -> Stickers: een blok 'Stickervel 5' met 12 stickers
-    wv = ev(p, "() => './stickerwidget.js' + (/stickerwidget\\.js(\\?v=\\d+)/.exec(document.documentElement.outerHTML) || ['', ''])[1]")
+    wv = ev(p, "() => './stickerwidget.js' + (/stickerwidget\\.js(\\?v=\\w+)/.exec(document.documentElement.outerHTML) || ['', ''])[1]")
     blok = ev(p, """async w => { const m = await import(w); const d = document.createElement('div'); document.body.append(d); m.tekenFibroVellen(d, null)
       return [...d.querySelectorAll('.sw-sectie')].map(s => [s.dataset.vel, s.querySelector('.section-label').textContent, s.querySelectorAll('.sw-plek').length]) }""", wv)
     check("C Profiel: blok 'Stickervel 5' met 12 stickers (na vel 1-4)", blok == [['f%d' % i, 'Stickervel %d' % i, 12] for i in range(1, 6)], blok)

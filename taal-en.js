@@ -1,5 +1,5 @@
 // v195 (5 dec 2026): herstel vereist wachtwoord en herstelcode; gebruikersnaam onthouden met toestemming.
-// taal-en.js - de Engelse woordenlijst van Stekky (v218, 11 december 2026)
+// taal-en.js - de Engelse woordenlijst van Stekky (v219, 14 december 2026)
 // Wordt alleen geladen als de taal Engels is (zie taal.js). Links staat de Nederlandse tekst precies zoals
 // in de code of de html (de sleutel), rechts de Engelse. {n}, {naam} enz. zijn invulplekken; {app} is de
 // naam van de app (staat op een plek: APP in taal.js). Ontbreekt een zin, dan blijft hij Nederlands.
@@ -2817,6 +2817,7 @@ window.FIBRO_EN = {
   "🔗 Delen met uitnodigingslink": "🔗 Share with invite link",
   "Tafel": "Table",
   "Groen casino": "Green casino",
+  "Pokertafel": "Poker table",
   "Houten tafel": "Wooden table",
   "Vrolijk": "Cheerful",
   "🚫 Bericht van iemand die je hebt geblokkeerd · tik om te tonen": "🚫 Message from someone you blocked · tap to show",

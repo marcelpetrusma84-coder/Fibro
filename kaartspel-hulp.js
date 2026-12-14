@@ -515,6 +515,8 @@ const STIJL = `
 .kt-tafel{position:relative;isolation:isolate;width:100%;height:100%;box-sizing:border-box;display:flex;flex-direction:column;align-items:stretch;color:#fff;font-family:system-ui,-apple-system,Segoe UI,Roboto,sans-serif;user-select:none;-webkit-user-select:none;-webkit-touch-callout:none;overflow:hidden;background:radial-gradient(ellipse at 50% 46%,#3a1a5e 0%,#24103d 45%,#1a0a2e 80%)}
 .kt-tafel *{box-sizing:border-box}
 .kt-tafel.kt-hout{background:radial-gradient(ellipse at 50% 46%,#0000 35%,#0000004d 72%,#000000b3 100%),url(kaarten/hout.webp?v=1) center/cover #4a2c16}
+.kt-tafel.kt-hout.pk-blackjack{padding:14dvh calc((100vw - 100dvh)/2 + 14dvh);background-color:#4a2c16;background-image:radial-gradient(ellipse at 50% 46%,#0000 35%,#00000032 72%,#00000085 100%),url(kaarten/hout-tafelblad.webp?v=1);background-position:center,center;background-size:100% 100%,auto 100%;background-repeat:no-repeat,no-repeat}
+@media(orientation:portrait){.kt-tafel.kt-hout.pk-blackjack{padding:14dvh 0}}
 .kt-hout .kt-status,.kt-casino .kt-status{text-shadow:0 1px 3px #000,0 0 8px #000}
 /* v9: groen casinolaken: vilt met een zacht licht in het midden en een donkere rand */
 .kt-tafel.kt-casino{background:radial-gradient(ellipse at 50% 46%,#ffffff14 0%,#0000 40%,#00000059 78%,#000000b3 100%),repeating-linear-gradient(45deg,#ffffff05 0 2px,#0000 2px 5px),repeating-linear-gradient(-45deg,#00000008 0 2px,#0000 2px 6px),radial-gradient(ellipse at 50% 46%,#22894c 0%,#17693a 55%,#0d4426 100%) #17693a}
@@ -619,6 +621,7 @@ const STIJL = `
 .kt-effect{position:fixed;left:50%;top:44%;transform:translate(-50%,-50%);font-weight:900;font-size:clamp(28px,9vw,54px);color:#fff;text-shadow:0 0 18px #c084fc,0 0 4px #8b3fd1,0 3px 0 #1a0a2e;white-space:nowrap;pointer-events:none;z-index:49}
 .kt-reactie{position:fixed;font-size:54px;pointer-events:none;z-index:49}
 .kt-einde{position:absolute;inset:0;display:flex;align-items:center;justify-content:center;background:#1a0a2ecc;z-index:500;backdrop-filter:blur(2px)}
+@media(max-width:640px){.kt-einde.kt-einde-duim{align-items:flex-end;padding:12px 12px calc(5vh + env(safe-area-inset-bottom,0px))}.kt-einde.kt-einde-duim .kt-eindekaart{max-width:min(420px,100%);box-sizing:border-box}}
 .kt-eindekaart{display:flex;flex-direction:column;align-items:center;gap:12px;padding:22px 26px;border-radius:20px;background:linear-gradient(160deg,#8b3fd1,#6a2bab 55%,#1a0a2e);border:1px solid #c084fc;box-shadow:0 10px 40px #000c;text-align:center}
 .kt-eindetitel{font-size:26px;font-weight:900}
 .kt-eindesub{font-size:14px;opacity:.85}
@@ -682,6 +685,7 @@ const esc = s => String(s).replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;',
 //   stijlknopBijVasteKaarten v39: toon 🎴 ook bij een vaste set, zodat alleen de tafelachtergrond wijzigbaar is
 //   stapelTekst(n)  v5: eigen tekst onder de stapel (Koningsjacht: 'Taveerne: 32')
 //   ondergrond      v5: 'hout' = een houten tafelblad (kaarten/hout.webp) in plaats van paars
+//   onOndergrond(id,el,{info,midden,onder})  v42: extra tafellayout per ondergrond (Black Jack: score-regel naast de knoppen)
 //   instellingKnop  v7: false = geen knop ⚙️ (het spel toont KAART_INSTELLINGEN in zijn eigen instellingen)
 //   leesbareSelectie v8: bescherm waarde/soort van alle kaarten, met twee rijen als dat nodig is
 export const REACTIES = ['😂', '😱', '🔥', '😎', '🙈', '👏']
@@ -1150,8 +1154,10 @@ export function maakKaartTafel(container, opties = {}) {
     if (!el.dataset.gildedVast) el.classList.remove('pk-stijl')   // de gouden knoppen alleen bij Gilded Age (behalve Poker en Black Jack)
     const k = klasseVan(huidigeOndergrond()).trim(); if (k) el.classList.add(...k.split(/\s+/))
     if (el.classList.contains('pk-gilded')) zorgGilded(el)
+    try { o.onOndergrond?.(huidigeOndergrond(), el, { info: infoEl, midden: $('.kt-midden'), onder: $('.kt-onder') }) } catch (e) {}
   }
   window.addEventListener('fibro-kaartondergrond', nieuweOndergrond)
+  if (o.onOndergrond) nieuweOndergrond()
 
   // ── Sorteren en reacties ──
   $('.kt-sorteer').onclick = () => {
@@ -1596,7 +1602,7 @@ export function maakKaartTafel(container, opties = {}) {
     })
   }
 
-  function einde({ titel, sub, gewonnen, gelijk = false, opnieuw, regels = [], tikOpnieuw = false, geluid = true }) {
+  function einde({ titel, sub, gewonnen, gelijk = false, opnieuw, regels = [], tikOpnieuw = false, geluid = true, duimbereik = false }) {
     // 26 nov 2026: scorebord (alleen tegen de computer, spel.html). Staat het eindscherm er al, dan is dit hetzelfde
     // potje nog een keer getekend: niet nog een keer tellen.
     const eersteKeer = !el.querySelector('.kt-einde')
@@ -1609,6 +1615,7 @@ export function maakKaartTafel(container, opties = {}) {
       else kaartGeluid.verlies()
     }
     const d = document.createElement('div'); d.className = 'kt-einde'
+    if (duimbereik) d.classList.add('kt-einde-duim')
     d.innerHTML = '<div class="kt-eindekaart"><div class="kt-eindetitel"></div><div class="kt-eindesub"></div><button type="button" class="kt-knop kt-nadruk kt-opnieuw"></button></div>'
     d.querySelector('.kt-eindetitel').textContent = titel
     const subregel = d.querySelector('.kt-eindesub')

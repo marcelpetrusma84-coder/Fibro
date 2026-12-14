@@ -122,7 +122,7 @@ const id = st.actief
 let n = G.naGevecht(st, id, { leven: 37, xp: 70 }, T0)
 assert.deepEqual([G.actieve(n.st).leven, G.actieve(n.st).level, G.actieve(n.st).xp, n.omhoog], [37, 2, 10, 1])
 n = G.naGevecht(n.st, id, { leven: 0, xp: 5, verloren: true }, T0)
-assert.equal(G.actieve(n.st).leven, 0); assert.equal(G.actieve(n.st).blij, 65, 'verloren: 15 minder blij')
+assert.equal(G.actieve(n.st).leven, 0); assert.equal(G.actieve(n.st).blij, 80 - G.BLIJ_NA_VERLIES, 'verloren: wat minder blij (v23: BLIJ_NA_VERLIES)')
 // leven komt terug: 2 uur in het verblijf = 30
 assert.equal(G.actieve(G.bijwerken(n.st, T0 + 2 * 3600000)).leven, 30)
 assert.equal(G.actieve(G.bijwerken(G.zetVrij(n.st, true, T0), T0 + 2 * 3600000)).leven, 16, 'vrij: 8 per uur')

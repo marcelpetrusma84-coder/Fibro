@@ -1,4 +1,5 @@
-// geomon.js (v22, 14 dec 2026, Marcel) - de regels van Geomon: welke geomon er zijn, en hoe je geomon zich voelt.
+// geomon.js (v23, 14 dec 2026, Marcel) - de regels van Geomon: welke geomon er zijn, en hoe je geomon zich voelt.
+// v23 (14 dec 2026): de balans: balkjes zakken veel langzamer, acties geven maar een klein beetje honger/vies/moe.
 // v22 (14 dec 2026): 😴 Moe (moe 0..100; vrij langzaam moe, in het hok slaapt hij bij; stemming 'moe'; MOE_*).
 // v21 (14 dec 2026): 🎾 Spelen = penalty (PENALTY_PLEKKEN, naPenalty): woonkamer blij; achtertuin blijer maar viezer.
 // v20 (11 dec 2026): oefenen (OEFEN, OEFEN_GEBIEDEN, magOefenen, naOefenen): in een park of de stad twee van je eigen geomon
@@ -115,13 +116,17 @@ export function plaatjeVan(s, houding = 'voor') {
 }
 
 // Hoeveel punten per uur een meter zakt (buiten het verblijf); in het verblijf de helft.
-export const ZAKT_PER_UUR = { buik: 6, blij: 4, schoon: 3 }
+// v23 (14 dec 2026, Marcel): de balans. Zorg moet er zijn, maar niet constant: ongeveer twee keer per dag even verzorgen.
+//   Vol -> honger (25) duurt vrij ~30 uur (in het hok ~60), verdrietig ~37 uur, vies ~50 uur. (Was 6 / 4 / 3 per uur.)
+//   Een actie (spelen, oefenen, vechten) geeft maar een klein beetje honger, vies en moe.
+export const ZAKT_PER_UUR = { buik: 2.5, blij: 2, schoon: 1.5 }
 // v22 (14 dec 2026, Marcel): 😴 Moe. 0 = uitgerust, 100 = doodmoe (dit balkje loopt dus andersom: vol = moe).
 // Vrij (buiten het hok) wordt hij langzaam moe; in het hok slaapt hij bij. Spelen, oefenen en vechten maken extra moe.
 // Vanaf MOE_GRENS is hij moe (stemming 'moe'): dan is hij zwakker in een gevecht, net als met honger.
-export const MOE_PER_UUR = { vrij: 4, verblijf: -12 }
+export const MOE_PER_UUR = { vrij: 2, verblijf: -10 }   // v23: vrij ~37 uur tot moe; een nacht in het hok (8 uur) = uitgerust (was 4 / -12)
 export const MOE_GRENS = 75
-export const MOE_NA_GEVECHT = 6
+export const MOE_NA_GEVECHT = 3   // v23 (was 6)
+export const BLIJ_NA_VERLIES = 8  // v23: verliezen maakt wat minder blij (was 15)
 export const RUST_FACTOR = 0.5
 export const HERSTEL_PER_UUR = { verblijf: 15, vrij: 8 }
 export const MAX_LEVEL = 50
@@ -134,15 +139,15 @@ const MAX_UREN = 24 * 14   // langer weg dan twee weken telt niet extra
 export const ACTIES = {
   liefde: { blij: 15 },          // 10 dec 2026: ❤️ Liefde (aaien) uit het menu als je op je geomon tikt
   borstelen: { schoon: 35, blij: 5 },
-  spelen: { blij: 25, buik: -5, schoon: -5, moe: 10 },
+  spelen: { blij: 20, buik: -3, schoon: -3, moe: 4 },          // v23: een klein beetje honger, vies en moe (was 25/-5/-5/10)
 }
 
 // 14 dec 2026 (Marcel): 🎾 Spelen = een penaltyspel (geomonpenalty.js), in de woonkamer of in de achtertuin.
 // In de achtertuin wordt je geomon blijer dan binnen, maar ook viezer (gras en modder). Na het spel (of als je
 // stopt nadat je minstens één keer schoot) telt dit voor je geomon die vrij is (de actieve).
 export const PENALTY_PLEKKEN = {
-  woonkamer: { blij: 20, buik: -5, moe: 8 },
-  tuin: { blij: 35, buik: -8, schoon: -20, moe: 12 },
+  woonkamer: { blij: 15, buik: -3, moe: 4 },                      // v23 (was 20/-5/8)
+  tuin: { blij: 25, buik: -4, schoon: -8, moe: 6 },               // v23: buiten blijer maar wat viezer (was 35/-8/-20/12)
 }
 export function naPenalty(st, plek, nu = Date.now()) {
   const a = PENALTY_PLEKKEN[plek]
@@ -446,7 +451,7 @@ export function naGevecht(st, id, { leven, xp = 0, verloren = false }, nu = Date
   let omhoog = 0, evolutie = null
   const geomon = b.geomon.map(g => {
     if (g.id !== id) return g
-    const r = verdienXp({ ...g, leven: perk(leven), blij: perk(g.blij - (verloren ? 15 : 0)), moe: perk(getal(g.moe, 0) + MOE_NA_GEVECHT) }, xp)
+    const r = verdienXp({ ...g, leven: perk(leven), blij: perk(g.blij - (verloren ? BLIJ_NA_VERLIES : 0)), moe: perk(getal(g.moe, 0) + MOE_NA_GEVECHT) }, xp)
     omhoog = r.omhoog; evolutie = r.evolutie
     return r.g
   })
@@ -455,7 +460,7 @@ export function naGevecht(st, id, { leven, xp = 0, verloren = false }, nu = Date
 
 // v20 (11 dec 2026): oefenen met je eigen geomon (in een park of de stad, via de radar). Geen ervaring, geen munten en hun
 // leven blijft zoals het was; wel blijer (samen spelen), hongeriger en viezer. Met te veel honger wil een geomon niet.
-export const OEFEN = { blij: 20, buik: -15, schoon: -15, moe: 15 }
+export const OEFEN = { blij: 15, buik: -5, schoon: -5, moe: 6 }   // v23 (was 20/-15/-15/15)
 export const OEFEN_GEBIEDEN = ['park', 'stad']
 export const OEFEN_MIN_BUIK = 15
 // Wie mag er oefenen? Iemand uit je team met genoeg in zijn buik.

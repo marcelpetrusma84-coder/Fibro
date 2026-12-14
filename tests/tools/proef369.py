@@ -2,7 +2,7 @@
 #  A. nog geen geomon: vier eieren (9 dec 2026: + de schildpad; en ze zien eruit als eieren); tik op het groene ei -> de kikker komt eruit, in zijn verblijf (tralies, geen knoppen)
 #  B. 🌿 Vrij: tamagotchi-modus met Voeren, Borstelen en Spelen; Voeren vult de buik tot 100%; de tralies zijn weg
 #  C. 📡 Radar aan, en na opnieuw openen staat alles er nog (vrij, radar aan)
-#  D. 20 uur niet gekeken terwijl hij vrij was: hij heeft honger (rode meter, 🍽️, trager)
+#  D. 40 uur niet gekeken terwijl hij vrij was: hij heeft honger (rode meter, 🍽️, trager)
 #  E. in het Engels: Feed, Brush, Play
 #  F. geen paginafouten
 # Op de oude versie mislukt A (geen widget).
@@ -90,12 +90,12 @@ with sync_playwright() as p:
           'C: na opnieuw openen: nog vrij en radar aan (%s)' % pg.evaluate("() => [document.querySelector('.gmw')?.dataset.modus, document.querySelector('.gmw-radar')?.className, document.querySelector('.gmw-melding')?.textContent]"))
     pg.close()
 
-    # ── D ── 20 uur later: honger
+    # ── D ── 40 uur later: honger
     pg = nieuwe_pagina(ctx, 'D'); pg.goto(BASIS + 'manifest.json')
-    pg.evaluate("([k]) => { const s = JSON.parse(localStorage.getItem(k)); s.geomon[0].bijgewerkt -= 20 * 3600000; localStorage.setItem(k, JSON.stringify(s)) }", [SLEUTEL])
+    pg.evaluate("([k]) => { const s = JSON.parse(localStorage.getItem(k)); s.geomon[0].bijgewerkt -= 40 * 3600000; localStorage.setItem(k, JSON.stringify(s)) }", [SLEUTEL])
     pg.close()
     pg = open_home(ctx, 'D')
-    check(wacht(pg, "() => document.querySelector('.gmw')?.dataset.stemming === 'honger'", 15000), 'D: na 20 uur heeft hij honger')
+    check(wacht(pg, "() => document.querySelector('.gmw')?.dataset.stemming === 'honger'", 15000), 'D: na 40 uur heeft hij honger (14 dec 2026: honger komt langzamer, was 20 uur)')
     # 14 dec 2026 (Marcel): bij honger geen tekeningetje meer bij zijn hoofd (alleen blij en moe, proef438); wel HONGER op het bord
     check(pg.evaluate("() => document.querySelector('.gmw-meter[data-meter=buik] .gmw-vul').classList.contains('laag') && document.querySelector('.gmw-statusstem').textContent.toUpperCase().includes('HONGER')"),
           'D: rode buikmeter en HONGER op het statusbord')

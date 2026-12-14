@@ -56,6 +56,6 @@ assert.ok(buiten[0].buik < 60)
 assert.deepEqual(binnen[1], { ...st.geomon[1], moe: 0 }, 'alleen je actieve geomon (de ander krijgt alleen een moe-waarde erbij: 0)')
 assert.equal(binnen[0].xp, 4, 'geen ervaring'); assert.equal(binnen[0].leven, 80)
 assert.throws(() => G.naPenalty(st, 'zolder', NU))
-const vol = G.naPenalty({ ...st, geomon: [mon('a', { blij: 95, schoon: 10 })] }, 'tuin', NU).geomon[0]
+const vol = G.naPenalty({ ...st, geomon: [mon('a', { blij: 95, schoon: 3 })] }, 'tuin', NU).geomon[0]
 assert.equal(vol.blij, 100); assert.equal(vol.schoon, 0)
 console.log('test-geomon-penalty: goed')

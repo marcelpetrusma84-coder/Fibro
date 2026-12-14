@@ -11,6 +11,7 @@ import os, sys, json
 HIER = os.path.dirname(os.path.abspath(__file__))
 _bron = open(os.path.join(HIER, 'proef97.py'), encoding='utf-8').read()
 exec(compile(_bron[:_bron.index('\nT97 = ')], 'proef97-basis', 'exec'))
+import os as _o, sys as _s; _s.path.insert(0, _o.path.dirname(_o.path.abspath(__file__))); import afdrukken  # 14 dec 2026: vingerafdrukken op _site/
 
 DOWNLOADS = {}
 def met_downloads(uid):

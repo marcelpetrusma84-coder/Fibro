@@ -20,6 +20,7 @@
 //   - Stekky Studio (studio-spellen.js): het "v" van elk spel wordt de vingerafdruk van <id>-ui.js, <id>.js en
 //     spelicoon/<id>.webp (spelBestand/regelBestand/spelIcoon plakken dat achter het pad)
 //   - bestanden die elkaar over en weer gebruiken (een kringetje) krijgen samen één afdruk
+//   - en schrijft _site/vingerafdrukken.json: { bestand: afdruk } (voor de browsertests, zie proefhulp.py)
 // Gebruik:
 //   node tests/tools/bouw-site.mjs                 bouwt _site/ (zo doen GitHub Pages, Netlify en de browsertests het)
 //   node tests/tools/bouw-site.mjs --uit <map>     ergens anders heen
@@ -41,6 +42,7 @@ const NIET_HERSCHRIJVEN = /\.min\.js$/i
 // <pad>?v=<getal>: het pad begint na een aanhalingsteken, haakje, spatie of =, en heeft een extensie
 export const VERWIJZING = /(?<=['"`(\s=])((?:\.{1,2}\/|\/)?[A-Za-z0-9_\-.%/]*[A-Za-z0-9_\-%]\.[A-Za-z0-9]{1,10})\?v=(\d+)(?![\w.])/g
 const AFDRUK = 10
+export const LIJSTJE = 'vingerafdrukken.json'
 
 const sha = (...delen) => { const h = crypto.createHash('sha256'); for (const d of delen) h.update(d); return h.digest('hex') }
 
@@ -173,6 +175,11 @@ export function bouw({ bron = REPO, uit = path.join(REPO, '_site'), schrijf = tr
       if (nieuw.has(f)) fs.writeFileSync(doel, nieuw.get(f))
       else fs.copyFileSync(path.join(bron, f), doel)
     }
+    // het lijstje met alle vingerafdrukken (voor de browsertests: proefhulp.py zet in een test 'x.js?v=5' om naar de
+    // echte afdruk, zodat de test dezelfde kopie van een script gebruikt als de pagina)
+    const lijstje = {}
+    for (const f of [...afdruk.keys()].sort()) lijstje[f] = afdruk.get(f)
+    fs.writeFileSync(path.join(uit, LIJSTJE), JSON.stringify(lijstje))
   }
   return { bestanden: lijst.length, herschreven: nieuw.size, verwijzingen, kringen, vergeten, afdruk, nieuw }
 }

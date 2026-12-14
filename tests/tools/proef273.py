@@ -7,6 +7,7 @@
 # python3 -I proef273.py <map>
 import sys, os, time, socket, subprocess, re
 from playwright.sync_api import sync_playwright
+import os as _o, sys as _s; _s.path.insert(0, _o.path.dirname(_o.path.abspath(__file__))); import afdrukken  # 14 dec 2026: vingerafdrukken op _site/
 MAP = os.path.abspath(sys.argv[1] if len(sys.argv) > 1 else '.')
 fout = []
 def check(ok, wat):
@@ -57,7 +58,7 @@ try:
         check(201 in pg.evaluate('window.__s'), 'B: ook na het sluiten van een spel')
         ctx.close()
         for f in ['vriend-profiel.html', 'index.html', 'chat.html', 'vrienden.html', 'profiel.html']:
-            check('<script src="balk-vast.js?v=1"></script>' in open(os.path.join(MAP, f), encoding='utf-8').read(), 'B: ' + f + ' laadt balk-vast.js')
+            check(re.search(r'<script src="balk-vast\.js\?v=\w+"></script>', open(os.path.join(MAP, f), encoding='utf-8').read()), 'B: ' + f + ' laadt balk-vast.js')   # 14 dec 2026: ook met een vingerafdruk
 
         # ── C ──
         html = open(os.path.join(MAP, 'bellen.html'), encoding='utf-8').read()

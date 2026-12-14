@@ -149,7 +149,7 @@ with sync_playwright() as p:
     check(gekozen, 'C: de kikker raakte uitgeput en je kon de haan kiezen')
     check(uit == 'gewonnen', 'C: met de haan gewonnen (%s)' % uit)
     st = {g['id']: g for g in pg.evaluate(ST)['geomon']}
-    check(st['k1']['leven'] == 0 and st['k1']['blij'] == 75, 'C: de kikker is uitgeput: leven 0, 15 minder blij (%s)' % st['k1'])
+    check(st['k1']['leven'] == 0 and st['k1']['blij'] == 82, 'C: de kikker is uitgeput: leven 0, 8 minder blij (14 dec 2026: was 15) (%s)' % st['k1'])
     check(st['h1']['xp'] > 0, 'C: de haan kreeg de ervaring (%s)' % st['h1'])
     pg.click('.gmg-knop[data-knop=klaar]')
     pg.context.close()

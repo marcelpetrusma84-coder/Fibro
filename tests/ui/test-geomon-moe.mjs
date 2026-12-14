@@ -3,7 +3,7 @@
 //   - vrij wordt hij langzaam moe, in het hok slaapt hij bij; in de opslag verandert niets; nooit onder 0 of boven 100
 //   - spelen, penalty (tuin meer dan binnen), oefenen en vechten maken moe
 //   - vanaf 75: stemming 'moe' (na honger en vies); doodmoe is nooit 'blij'
-//   - het tekeningetje: blij ✨, moe 💤, honger 🍗, vies, verdrietig 💧; in het hok en wat moe: slaapt 💤; gewoon: niets
+//   - het tekeningetje: alleen blij ✨ en moe 💤 (ook als hij in zijn hok slaapt); honger, vies, verdrietig en gewoon: niets
 import assert from 'node:assert/strict'
 const G = await import(new URL('../../geomon.js', import.meta.url))
 const Y = await import(new URL('../../geomonsymbool.js', import.meta.url))
@@ -47,14 +47,17 @@ assert.equal(G.stemming(mon('a', { moe: 90, blij: 10 })), 'moe', 'moe gaat voor 
 // tekeningetjes
 assert.equal(Y.symboolVoor(mon('a', { moe: 0 })), 'blij')
 assert.equal(Y.symboolVoor(mon('a', { moe: 80 })), 'moe')
-assert.equal(Y.symboolVoor(mon('a', { buik: 10 })), 'honger')
-assert.equal(Y.symboolVoor(mon('a', { schoon: 10 })), 'vies')
-assert.equal(Y.symboolVoor(mon('a', { blij: 10, moe: 0 })), 'verdrietig')
+assert.equal(Y.symboolVoor(mon('a', { buik: 10 })), null, 'honger: geen tekeningetje')
+assert.equal(Y.symboolVoor(mon('a', { schoon: 10 })), null, 'vies: geen tekeningetje')
+assert.equal(Y.symboolVoor(mon('a', { blij: 10, moe: 0 })), null, 'verdrietig: geen tekeningetje')
+assert.equal(Y.symboolVoor(mon('a', { moe: 80 }), { inHok: true }), 'moe')
 assert.equal(Y.symboolVoor(mon('a', { blij: 50, moe: 0 })), null, 'gewoon: niets')
 assert.equal(Y.symboolVoor(mon('a', { moe: 30 }), { inHok: true }), 'slaapt', 'in zijn hok: hij slaapt')
 assert.equal(Y.symboolVoor(mon('a', { moe: 0 }), { inHok: true }), 'blij', 'uitgeslapen in het hok: blij')
-assert.equal(Y.symboolVoor(mon('a', { buik: 10, moe: 30 }), { inHok: true }), 'honger', 'honger gaat voor slapen')
+assert.equal(Y.symboolVoor(mon('a', { buik: 10, moe: 30 }), { inHok: true }), null, 'met honger: geen Z\'s')
 assert.equal(Y.symboolVoor(null), null)
-for (const n of ['blij', 'moe', 'slaapt', 'honger', 'vies', 'verdrietig']) assert.ok(Y.SYMBOLEN[n].startsWith('<svg'), n)
+for (const n of ['blij', 'moe', 'slaapt']) assert.ok(Y.SYMBOLEN[n].startsWith('<svg'), n)
+assert.deepEqual(Object.keys(Y.SYMBOLEN).sort(), ['blij', 'moe', 'slaapt'], 'alleen blij en moe')
+assert.ok(!Y.SYMBOLEN.moe.includes('<circle'), 'moe: alleen Z\'s (geen belletje)')
 assert.ok(Y.SYMBOOL_CSS.includes('prefers-reduced-motion'))
 console.log('test-geomon-moe: goed')

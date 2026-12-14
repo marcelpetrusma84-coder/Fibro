@@ -1,7 +1,7 @@
 # proef438 (14 dec 2026, Marcel): Geomon - 😴 het balkje Moe en de tekeningetjes bij zijn hoofd (geomon.js v22,
 # geomonsymbool.js, geomonwidget.js).
 #  A. het statusbord: Blij, Buik, Schoon, Moe, Leven; Moe paars; vol = moe (waarschuwing vanaf 75)
-#  B. tekeningetjes bij zijn hoofd: blij ✨, moe 💤 (en "MOE" op het bord), honger 🍗, vies, verdrietig 💧, gewoon niets;
+#  B. tekeningetjes bij zijn hoofd: alleen blij ✨ en moe 💤 (alleen Z's); honger, vies, verdrietig en gewoon: niets;
 #     ze staan bovenaan het veld en bewegen
 #  C. in zijn hok en wat moe: hij slaapt (Z's)
 #  D. Engels: Tired; geen paginafouten
@@ -54,13 +54,14 @@ with sync_playwright() as p:
     check('MOE' in pg.inner_text('.gmw-statusstem').upper(), 'A: op het bord staat MOE')
 
     # ── B ──
-    for mon, naam in [({'moe': 0}, 'blij'), ({'moe': 80}, 'moe'), ({'buik': 10}, 'honger'), ({'schoon': 10}, 'vies'), ({'blij': 10}, 'verdrietig'), ({'blij': 50}, '')]:
+    for mon, naam in [({'moe': 0}, 'blij'), ({'moe': 80}, 'moe'), ({'buik': 10}, ''), ({'schoon': 10}, ''), ({'blij': 10}, ''), ({'blij': 50}, '')]:
         pg = open_home(b, mon)
         s = pg.evaluate(SYM)
         if naam:
+            if naam == 'moe': check(pg.evaluate("() => !document.querySelector('.gmw-stem circle') && document.querySelectorAll('.gmw-stem text').length === 3"), 'B: moe: alleen Z\'s')
             check(s['naam'] == naam and s['svg'] and s['zichtbaar'] and s['boven'] and s['binnen'] and s['beweegt'], 'B: %s: het tekeningetje bij zijn hoofd, beweegt (%s)' % (naam, s))
         else:
-            check(s['naam'] == '' and not s['zichtbaar'], 'B: gewoon: geen tekeningetje (%s)' % s)
+            check(s['naam'] == '' and not s['zichtbaar'], 'B: %s: geen tekeningetje (%s)' % (mon, s))
         if FOTO and naam: pg.locator('.gmw-veld').first.screenshot(path='/tmp/sym-%s.png' % naam)
     pg = open_home(b, {'moe': 5})
     check(pg.evaluate("() => !document.querySelector('.gmw-status [data-meter=moe] .gmw-vul').classList.contains('laag')"), 'B: uitgerust: geen waarschuwing')

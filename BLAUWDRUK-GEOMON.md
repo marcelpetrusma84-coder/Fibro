@@ -22,7 +22,7 @@
 - **Uitgeven:** munten bij de automaten (bij supermarkt, drogist, tankstation, of een wilde automaat), voor eten en zorgspullen. Staan er meer bij elkaar, dan kies je er een uit een lijstje; kopen kan ook vanaf de radar als je ervoor staat.
 - **Samen:** Geomon Arena: vechten en ruilen met een vriend, of oefenen tegen de computer. In de Arena kun je niet levelen (geen ervaring, 13 dec 2026); de winnaar krijgt alleen munten.
 - **Moe** (14 dec 2026): een vijfde balkje (paars; vol = moe). Vrij wordt hij langzaam moe, in zijn hok slaapt hij bij; spelen, penalty, oefenen en vechten maken moe. Vanaf 75 is hij moe (zwakker in een gevecht).
-- **Tekeningetjes bij zijn hoofd** (14 dec 2026): ✨ blij, 💤 moe of slapend in zijn hok, 🍗 honger, groene stinklijntjes bij vies, 💧 verdrietig (geomonsymbool.js).
+- **Tekeningetjes bij zijn hoofd** (14 dec 2026): alleen ✨ blij en 💤 moe (ook als hij in zijn hok slaapt) (geomonsymbool.js).
 - **Dr. Geo praat** (14 dec 2026): bij Handige tips leest hij met 🔊 Lees voor zijn groet en alle tips voor (of één tip met 🔊), met een rustige, wat lage mannenstem van het toestel (voorlezer.js).
 - **Spelen** (14 dec 2026): 🎾 Spelen in het wolkje = penalty's schieten in de woonkamer of de achtertuin, of ⚔️ Oefengevecht (twee van je eigen geomon, in het park; overal te kiezen). Jij schiet vijf keer links, midden of rechts; je geomon duikt zelf. Geen ervaring; wel blijer en wat hongeriger, en in de achtertuin nog blijer maar ook viezer.
 - **Oefenen** (11 dec 2026): in een park of de stad via de radar (⚔️ Oefenen), en sinds 14 dec 2026 overal via 🎾 Spelen (dan in het park) twee van je eigen geomon tegen elkaar. Geen ervaring, munten of schade; wel blijer, hongeriger en viezer. In een park vecht je op Marcels stadspark.

@@ -184,8 +184,6 @@ function zetStijl() {
 /* 14 dec 2026 (Marcel): het tekeningetje bij zijn hoofd (geomonsymbool.js) */
 .gmw-stem{position:absolute;left:63%;top:9%;z-index:3;width:min(30%,84px);pointer-events:none}
 .gmw-stem[data-symbool=blij]{left:62%;top:6%}
-.gmw-stem[data-symbool=verdrietig]{left:64%;top:20%;width:min(17%,46px)}
-.gmw-stem[data-symbool=honger]{width:min(25%,70px)}
 .gmw-zweef{position:absolute;z-index:4;left:50%;bottom:55%;font-size:24px;pointer-events:none;animation:gmw-zweef 1s ease-out forwards}
 .gmw-meters{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:5px}
 /* 10 dec 2026 (Marcel): het statusbord, met een naam bij elke balk */

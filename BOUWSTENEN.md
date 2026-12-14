@@ -255,7 +255,8 @@ Grotere uitleg staat in [BLAUWDRUK-BEURTSPEL.md](BLAUWDRUK-BEURTSPEL.md), [BLAUW
 | Bouwsteen | Wat het doet |
 |---|---|
 | `tests/alle-tests.mjs` | Alle Node-tests. |
-| `tests/tools/controleer-versies.mjs`, `tests/tools/verhoog-versies.mjs` | Elk veranderd script een nieuw `?v=`: controleren en ophogen (verhoog-versies zet sinds 11 dec 2026 ook overal hetzelfde nummer). |
+| `tests/tools/bouw-site.mjs` | **De site bouwen met vingerafdrukken** (14 dec 2026, Marcel: "versienummers loslaten"). Kopieert alles naar `_site/` (zonder wat met `.` of `_` begint, behalve `.well-known`) en zet achter elke verwijzing `<pad>?v=<getal>` naar een echt bestand een vingerafdruk van de inhoud (verandert een bestand, dan ook alles wat het gebruikt; kringetjes samen; Studio-spellen via hun `"v"`). Zo doen GitHub Pages (`.github/workflows/pages.yml`), Netlify (`netlify.toml`) en de browsertests (`STEKKY_SITE=_site`) het. `--controleer` = alleen uitrekenen. `import { bouw }` voor tests. |
+| `tests/tools/verhoog-versies.mjs` | Zette vroeger de `?v=`-nummers omhoog; doet sinds 14 dec 2026 niets meer (de Studio-installeerhulpjes roepen het nog aan). |
 | `tests/tools/klaar.mjs` | Klaar voor een pull request? Bijgewerkt met main, `?v=` repareren, alle Node-tests, en welke browsertests over jouw bestanden gaan. Met `--browser` draait het die browsertests ook. |
 | `tests/tools/installeer-testomgeving.sh` | Zet Node-hulpjes, Playwright en Chrome klaar om alle tests zelf te draaien (Codex: "Setup script"). |
 | `.github/workflows/weer-verwachting.yml` + `tests/gen/weer_verwachting.py` | De weerverwachting (vandaag, morgen, overmorgen) uit HARMONIE-AROME van het KNMI, vier keer per dag naar de branch `weer-data` (zie weerwidget.js). Op een claude/codex-branch naar `weer-data-proef`. `python3 tests/gen/weer_verwachting.py --zelftest` rekent een verzonnen dag na. Sleutel: geheim `KNMI_OPENDATA_SLEUTEL`, anders de openbare sleutel van het KNMI. |

@@ -13,19 +13,22 @@
 - Branch `codex/...` (Codex) of `claude/...` (Claude) vanaf `origin/main` → PR → testversie op Netlify:
   `deploy-preview-<nr>--stately-llama-4b380e.netlify.app`.
 - Wacht met mergen tot alle controles op GitHub goed zijn (Tests (Node), Browsertests, apk).
-- Tests: `node tests/alle-tests.mjs`. Versiecontrole: `node tests/tools/controleer-versies.mjs origin/main HEAD`
-  (elk veranderd script een hoger `?v=`). Browsertests: `tests/tools/proef*.py`, een nieuwe begint met
+- Tests: `node tests/alle-tests.mjs`. Browsertests: `tests/tools/proef*.py`, een nieuwe begint met
   `tests/tools/proefhulp.py` (zie BOUWSTENEN.md) en krijgt een regel in
   `tests/tools/browsertests.txt`, dan draait hij op GitHub mee (in 16 groepjes tegelijk, `tests/tools/browsertests.py`).
 - Een nieuwe functie of reparatie krijgt bij voorkeur een browsertest die op de oude versie misgaat.
 - **Voor elke pull request (en na elke nieuwe commit erin): `node tests/tools/klaar.mjs`.** Dat haalt main op en zegt of
-  je bijgewerkt bent, repareert de `?v=`-nummers vanzelf (ook als hetzelfde bestand op twee plekken een ander nummer
-  heeft), draait alle Node-tests en noemt de browsertests die over jouw bestanden gaan. Pas als het "KLAAR" zegt: PR.
+  je bijgewerkt bent, bouwt de site (`tests/tools/bouw-site.mjs`), draait alle Node-tests en noemt de browsertests die
+  over jouw bestanden gaan. Pas als het "KLAAR" zegt: PR.
   Kan je omgeving Chrome draaien, gebruik dan `node tests/tools/klaar.mjs --browser`: dat draait die browsertests ook
   echt. Eenmalig klaarzetten: `bash tests/tools/installeer-testomgeving.sh` (in Codex: bij "Setup script").
 - **Werk in deze repo** (`marcelpetrusma84-coder/Fibro`), niet in een eigen kopie (fork). Dan blijft je branch dicht bij
-  main, kan een ander je PR bijwerken, en zet GitHub de `?v=`-nummers vanzelf goed (controle "Versienummers": die zet
-  een reparatie als commit op je branch; doe daarna `git pull` voordat je verder werkt).
+  main en kan een ander je PR bijwerken.
+- **`?v=`-nummers: niet meer ophogen** (sinds 14 dec 2026). Bij het online zetten (GitHub Pages, de testversies op
+  Netlify en de browsertests op GitHub) zet `tests/tools/bouw-site.mjs` achter elke verwijzing een vingerafdruk van de
+  inhoud: verandert een bestand, dan krijgt het (en alles wat het gebruikt) vanzelf een nieuwe. Laat de nummers in de
+  code staan; bij een nieuwe verwijzing schrijf je gewoon `?v=1`. Alleen een pad dat in code aan elkaar geplakt wordt
+  (`'geluiden/' + naam + '.mp3?v=' + VERSIE`) heeft nog een eigen nummer met de hand.
 - **Iets bewust veranderd waar een test op let** (een volgorde, naam, kleur, knop)? Pas die test aan in **dezelfde**
   pull request en schrijf in de PR waarom. Een test uitzetten of weghalen mag niet zonder Marcel.
 
@@ -60,10 +63,10 @@ Marcel stuurt meestal alleen een idee. Dit geldt dan altijd, tenzij hij iets and
 ## Techniek
 - GitHub Pages onder `/Fibro/`, straks op het eigen domein `https://stekky.online/` (in de hoofdmap). Schrijf
   adressen daarom relatief (`chat.html`, `new URL('invite.html', import.meta.url)`), nooit `/Fibro/...` of
-  `github.io`. PWA met service worker die per `?v=` cachet.
+  `github.io`. PWA met service worker die per `?v=` cachet (de vingerafdruk van `bouw-site.mjs`, zie Werkwijze).
 - Supabase-project `qmgatbphiplrfxrljtbe`. Edge function `stuur-push` (verify_jwt false).
 - Teksten: `taal.js` + `taal-en.js` (de Nederlandse zin is de sleutel; in het Engels `{app}` voor de appnaam).
-  Na een nieuwe zin: `taal-en.js` en `taal.js` een hoger `?v=`.
+  (Een hoger `?v=` hoeft niet meer.)
 - Interne namen (`fibro_`-sleutels, FibroDB, FIBRO-codes) blijven bewust "fibro".
 - Kleurstijl: knoppen `#8b3fd1` met witte letters, achtergrond app `#1a0a2e`, lichte accenten `#c084fc`.
   Inloggen/uitnodiging/tikscherm en het app-icoon: verloop `#8b3fd1` → `#6a2bab` → `#1a0a2e`.

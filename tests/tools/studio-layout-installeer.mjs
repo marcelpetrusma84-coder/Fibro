@@ -3,7 +3,7 @@
 // Wat het doet:
 //   1. Kijkt het bestand na (layouts.js valideerLayout: 2 tot 4 vakken, binnen de layout, niet over elkaar, elke soort één keer).
 //   2. Kiest het volgende id (l1, l2, ...) en een Store-id (layout-<naam>), en zet de layout in studio-layouts.js.
-//   3. Verhoogt de ?v=-nummers die daardoor omhoog moeten (tests/tools/verhoog-versies.mjs).
+//   3. (Vroeger: de ?v=-nummers ophogen. Sinds 14 dec 2026 doet tests/tools/bouw-site.mjs dat vanzelf.)
 // Er wordt niets gepubliceerd: het gaat in een pull request en Marcel of Tijn zegt "Merge".
 import { readFileSync, writeFileSync } from 'node:fs'
 import { execFileSync } from 'node:child_process'

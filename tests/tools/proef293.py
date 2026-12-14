@@ -192,7 +192,7 @@ try:
             return q
         chat = open(os.path.join(MAP, 'chat.html'), encoding='utf8').read()
         for spel, n in [('toepen', 4), ('eenentwintigen', 2)]:
-            bestand = './' + re.search(spel + r'-ui\.js\?v=\d+', chat).group(0)
+            bestand = './' + re.search(spel + r'-ui\.js\?v=\w+', chat).group(0)
             twee = speler(2, bestand); een = speler(1, bestand)
             klaar = "() => " + RUST + " && document.querySelectorAll('.kt-hand .kt-kaart').length === %d" % n
             check(wacht(een, klaar) and wacht(twee, klaar), 'I %s: allebei %d kaarten na het delen door speler 1' % (spel, n))

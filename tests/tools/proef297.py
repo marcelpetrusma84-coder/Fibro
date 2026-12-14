@@ -42,7 +42,7 @@ s = socket.socket(); s.bind(('127.0.0.1', 0)); poort = s.getsockname()[1]; s.clo
 srv = subprocess.Popen([sys.executable, '-m', 'http.server', str(poort), '--bind', '127.0.0.1', '--directory', www], stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL); time.sleep(0.8)
 BASIS = 'http://127.0.0.1:%d/Fibro/' % poort
 fouten = []
-crypto = re.search(r"crypto\.js\?v=\d+", open(os.path.join(MAP, 'chat.html'), encoding='utf8').read()).group(0)
+crypto = re.search(r"crypto\.js\?v=\w+", open(os.path.join(MAP, 'chat.html'), encoding='utf8').read()).group(0)
 
 def wacht(pg, js, ms=15000):
     try: pg.wait_for_function(js, timeout=ms); return True

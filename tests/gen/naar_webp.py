@@ -6,7 +6,7 @@
 # Per plaatje: zet <naam>.webp naast de PNG en meet hoeveel het verschilt (PSNR; boven 35 dB zie je geen verschil,
 # bij doorzichtige plaatjes alleen gemeten waar het plaatje te zien is). Is het verschil te groot, dan probeert hij een
 # hogere kwaliteit. De PNG blijft staan: haal hem zelf weg (git rm) als de app hem niet meer gebruikt, en zet in de
-# code .png -> .webp (met een hoger ?v= bij het script, zie tests/tools/controleer-versies.mjs).
+# code .png -> .webp (de vingerafdruk achter het script zet tests/tools/bouw-site.mjs).
 # Nodig: pip install pillow numpy
 import os, sys
 import numpy as np

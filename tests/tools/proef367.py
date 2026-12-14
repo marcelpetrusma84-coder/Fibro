@@ -33,7 +33,7 @@ try:
         # ── A ── de intro
         q = lege_spelpagina(ctx, 'intro')
         q.evaluate(r"""async () => { window.TS = await import('./titelscherm.js?v=41')
-            window.TM = await import('./titelmuziek.js?v=' + (await (await fetch('./titelscherm.js')).text()).match(/titelmuziek\.js\?v=(\d+)/)[1])
+            window.TM = await import('./titelmuziek.js?v=' + (await (await fetch('./titelscherm.js')).text()).match(/titelmuziek\.js\?v=(\w+)/)[1])
             TS.toonTitelscherm({ spelId: 'eenentwintigen', naam: 'Gilded Age Black Jack' }) }""")
         q.wait_for_timeout(2600)
         q.screenshot(path='/tmp/proef367-intro.png')

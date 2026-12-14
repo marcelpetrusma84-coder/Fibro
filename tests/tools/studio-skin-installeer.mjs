@@ -5,7 +5,7 @@
 //      erop en liggen binnen het plaatje, ronde vakken zijn vierkant, kleuren, Engelse naam).
 //   2. Zet het plaatje als <widget>skins/<naam>.webp (een PNG of JPG wordt webp, met Python en Pillow).
 //   3. Zet de skin als een regel in <widget>skins.js (onderaan in SKINS) en de Engelse naam in taal-en.js.
-//   4. Verhoogt de ?v=-nummers die daardoor omhoog moeten (tests/tools/verhoog-versies.mjs).
+//   4. (Vroeger: de ?v=-nummers ophogen. Sinds 14 dec 2026 doet tests/tools/bouw-site.mjs dat vanzelf.)
 // Daarna: node tests/ui/test-skins.mjs. Er wordt niets gepubliceerd: het gaat in een pull request en Marcel of Tijn
 // zegt "Merge".
 import { readFileSync, writeFileSync, mkdirSync, existsSync } from 'node:fs'

@@ -30,9 +30,9 @@ const h = []
 const kanaal = { topic: 'realtime:spel_x', on(t, f, cb) { h.push([f && f.event, cb]); return kanaal },
   send(m) { bc.postMessage({ van: rol, m: JSON.parse(JSON.stringify(m)) }); return Promise.resolve('ok') }, subscribe(fn) { if (fn) fn('SUBSCRIBED'); return kanaal } }
 bc.onmessage = e => { const d = e.data; if (d.van === rol) return; h.filter(x => x[0] === d.m.event).forEach(x => x[1]({ type: 'broadcast', event: d.m.event, payload: d.m.payload })) }
-const Schaak = await import('./schaak.js?v=95'), Bordgeluid = await import('./bordgeluid.js?v=' + (((await (await fetch('./chat.html')).text()).match(/bordgeluid\.js\?v=(\d+)/) || [])[1] || '148'))
+const Schaak = await import('./schaak.js?v=95'), Bordgeluid = await import('./bordgeluid.js?v=' + (((await (await fetch('./chat.html')).text()).match(/bordgeluid\.js\?v=(\w+)/) || [])[1] || '148'))
 const chat = await (await fetch('./chat.html')).text()
-const versie = (chat.match(/schaken-ui\.js\?v=(\d+)/) || [])[1] || '149'
+const versie = (chat.match(/schaken-ui\.js\?v=(\w+)/) || [])[1] || '149'
 const m = await import('./schaken-ui.js?v=' + versie)
 m.start({ Schaak, Bordgeluid, spelKanaal: kanaal, benIkSpeler1: rol === 'wit', vriendNaam: rol === 'wit' ? 'Marcel' : 'Bram' })
 window.__klaar = true

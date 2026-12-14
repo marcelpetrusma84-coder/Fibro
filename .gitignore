@@ -17,3 +17,5 @@ __pycache__/
 supabase/.temp/
 # tijdelijke testpagina van proef232
 __buzzproef.html
+# 14 dec 2026: de gebouwde site (tests/tools/bouw-site.mjs)
+_site/

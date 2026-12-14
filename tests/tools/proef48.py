@@ -13,8 +13,8 @@ IP = subprocess.run(['hostname', '-I'], capture_output=True, text=True).stdout.s
 GEHEIM = 'proefgeheimalleenvoordeproefabcdefgh'
 A = 'aaaaaaaa-0000-4000-8000-00000000000a'  # Bram (beller)
 B = 'bbbbbbbb-0000-4000-8000-00000000000b'  # Lotte
-ICE_V = re.search(r"ice-config\.js\?v=(\d+)", open(MAP + '/bellen.js').read()).group(1)
-BEL_V = re.search(r"bellen\.js\?v=(\d+)", open(MAP + '/bellen.html').read()).group(1)
+ICE_V = re.search(r"ice-config\.js\?v=(\w+)", open(MAP + '/bellen.js').read()).group(1)
+BEL_V = re.search(r"bellen\.js\?v=(\w+)", open(MAP + '/bellen.html').read()).group(1)
 
 # ── coturn met de echte instellingen; alleen het eigen proefadres (192.0.2.x) niet weigeren ──
 conf = open(MAP + '/server/turnserver.conf').read()

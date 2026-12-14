@@ -163,7 +163,7 @@ with sync_playwright() as pw:
     p.goto(BASIS + 'manifest.json')
     baas = ev(p, "() => navigator.serviceWorker.register('service-worker.js').then(() => navigator.serviceWorker.ready).then(() => new Promise(ok => { if (navigator.serviceWorker.controller) return ok(true); navigator.serviceWorker.addEventListener('controllerchange', () => ok(true), { once: true }); setTimeout(() => ok(false), 10000) }))")
     t0 = time.time()
-    kv = 'kastvullen.js' + (('?v=' + __import__('re').search(r"kastvullen\.js\?v=(\d+)", open(os.path.join(MAP, 'index.html'), encoding='utf-8').read()).group(1)) if os.path.exists(os.path.join(MAP, 'index.html')) else '')
+    kv = 'kastvullen.js' + (('?v=' + __import__('re').search(r"kastvullen\.js\?v=(\w+)", open(os.path.join(MAP, 'index.html'), encoding='utf-8').read()).group(1)) if os.path.exists(os.path.join(MAP, 'index.html')) else '')
     gevuld = ev(p, "kv => import('./' + kv).then(m => m.vulKast(208)).then(() => true)", kv)
     inkast = ev(p, "async () => { const k = await caches.open('fibro-media-1'); return (await k.keys()).map(r => new URL(r.url).pathname.split('/Fibro/')[1]).filter(x => x.startsWith('stickers/f5/')).sort() }")
     check('D kastvullen: de 12 plaatjes van vel 5 in de mediakast', baas is True and gevuld is True and inkast == ['stickers/f5/%02d.webp' % i for i in range(1, 13)], (baas, gevuld, round(time.time() - t0, 1), inkast if not isinstance(inkast, list) else len(inkast)))

@@ -5,7 +5,7 @@
 //   1. Kijkt het pakket na (kaartmaker.js valideerKaartset), en of er nog geen kaarten met die naam zijn.
 //   2. Zet de plaatjes neer in kaarten/<id>/<kaart>.webp.
 //   3. Zet de set in studio-kaarten.js. Daarmee staat hij vanzelf bij "Kies je kaarten" in elk kaartspel (kaartspel-hulp.js).
-//   4. Verhoogt de ?v=-nummers die daardoor omhoog moeten (tests/tools/verhoog-versies.mjs).
+//   4. (Vroeger: de ?v=-nummers ophogen. Sinds 14 dec 2026 doet tests/tools/bouw-site.mjs dat vanzelf.)
 // Er wordt niets gepubliceerd: het gaat in een pull request en Marcel of Tijn zegt "Merge".
 import { readFileSync, writeFileSync, existsSync, mkdirSync } from 'node:fs'
 import { execFileSync } from 'node:child_process'

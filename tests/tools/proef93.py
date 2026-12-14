@@ -305,7 +305,7 @@ for root, _, files in os.walk(MAP):
     if '/tests' in root.replace(MAP, ''): continue
     for f in files:
         if f.endswith(('.html', '.js')):
-            for n, v in re.findall(r'(bellen|bordgeluid|speluitnodiging|bel-luisteraar|schaken-ui|solo)\.js\?v=(\d+)', open(os.path.join(root, f), encoding='utf-8', errors='ignore').read()):
+            for n, v in re.findall(r'(bellen|bordgeluid|speluitnodiging|bel-luisteraar|schaken-ui|solo)\.js\?v=(\w+)', open(os.path.join(root, f), encoding='utf-8', errors='ignore').read()):
                 nrs.setdefault(n, set()).add(v)
 check('D2 elk gewijzigd bestand overal hetzelfde nieuwe nummer', all(len(v) == 1 for v in nrs.values()) and all(int(next(iter(v))) >= 197 for v in nrs.values()), nrs)
 sw = open(os.path.join(MAP, 'service-worker.js'), encoding='utf-8').read()

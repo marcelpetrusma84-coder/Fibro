@@ -40,7 +40,7 @@ vellen = vellen.replace("{ id: 'f5', stickers: [] }", "{ id: 'f5', stickers: [ {
 open(APP + '/stickervellen.js', 'w', encoding='utf-8').write(vellen)
 os.makedirs(APP + '/stickers/f5', exist_ok=True)
 for nr in (1, 2): shutil.copy(APP + '/stickers/f3/%02d.webp' % nr, APP + '/stickers/f5/%02d.webp' % nr)
-VELV = re.search(r'stickervellen\.js\?v=(\d+)', lees('chat.html')).group(1)
+VELV = re.search(r'stickervellen\.js\?v=(\w+)', lees('chat.html')).group(1)
 VERWACHT = sorted(['stickers/f%d/%02d.webp' % (v, n) for v in (1, 2, 3, 4) for n in range(1, 13)] + ['stickers/f5/01.webp', 'stickers/f5/02.webp'] +
                   ['geluiden/%s.mp3?v=%s' % (n, MP3V) for n in NAMEN])
 print('verwacht in de mediakast: %d (%d plaatjes, %d geluiden), MP3_VERSIE %s' % (len(VERWACHT), 50, len(NAMEN), MP3V))

@@ -3669,4 +3669,7 @@ window.FIBRO_EN = {
   // 14 dec 2026: Oefengevecht onder Spelen
   "Twee van je geomon tegen elkaar, in het park": "Two of your geomon against each other, in the park",
   "Daarvoor heb je twee geomon nodig die geen honger hebben.": "You need two geomon that aren't hungry for that.",
+  // 14 dec 2026: Dr. Geo leest voor
+  "Lees voor": "Read aloud",
+  "Stop": "Stop",
 }

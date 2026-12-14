@@ -1,4 +1,5 @@
 // geomonwidget.js (v13, 4 dec 2026, Marcel) - de widget 🥚 Geomon op Home: je geomon woont hier.
+// 14 dec 2026 (Marcel): Dr. Geo leest zijn tips voor met een passende stem (voorlezer.js, openTips).
 // 14 dec 2026 (Marcel): onder 🎾 Spelen ook ⚔️ Oefengevecht (oefenGevecht('park'), overal te kiezen).
 // 14 dec 2026 (Marcel): 🎾 Spelen = penalty's schieten in de woonkamer of de achtertuin (geomonpenalty.js, speelPenalty).
 // 13 dec 2026 (Marcel): de radarknop is Marcels ronde radar (assets/geomon/radarknop.webp); aan = hij gloeit cyaan.
@@ -113,6 +114,7 @@ import { openRadarScherm } from './geomonradarscherm.js?v=21'
 import { wildeAutomaat, WILD_BINNEN, BINNEN } from './geomonwinkels.js?v=6'
 import { mediteer } from './geomonmediteer.js?v=1'
 import { kleedAan, zetProefWeer, WEERTYPES, VELD_CSS } from './geomonveld.js?v=7'
+import { maakVoorlezer, KARAKTERS } from './voorlezer.js?v=1'
 
 const vul = (s, w) => String(s).replace(/\{(\w+)\}/g, (m, k) => (w && k in w ? w[k] : m))
 const STEM_WOORD = { blij: 'Blij', honger: 'Honger', vies: 'Vies', verdrietig: 'Verdrietig' }   // 10 dec 2026: het statusbord
@@ -496,6 +498,14 @@ function zetStijl() {
 .gmo-drgeo-kop{display:flex;align-items:center;gap:10px;margin-bottom:6px}
 .gmo-drgeo-kop img{width:54px;height:54px;border-radius:50%;object-fit:cover;object-position:46% 18%;border:2px solid #c9a35a;flex-shrink:0;transform:scale(1);background:#1d2b1a}
 .gmo-drgeo-kop .gmo-titel{margin:0;text-align:left}
+/* 14 dec 2026: Dr. Geo leest voor */
+.gmo-tips-voorlezen{width:100%;margin:0 0 8px;background:#166534}
+.gmo-tips-voorlezen[data-stand=leest]{background:#b91c1c}
+.gmo-tip-stem{flex-shrink:0;margin-left:auto;width:36px;height:36px;border:0;border-radius:50%;background:#ffffff1a;color:#fff;font-size:16px;cursor:pointer}
+.gmo-tips-lijst li.leest,.gmo-tips-intro.leest{background:#c9a35a33;border-radius:10px;outline:2px solid #c9a35a}
+.gmo-drgeo-kop.praat img{animation:gmo-praat .5s ease-in-out infinite alternate}
+@keyframes gmo-praat{to{transform:scale(1.06) rotate(-2deg)}}
+@media (prefers-reduced-motion:reduce){.gmo-drgeo-kop.praat img{animation:none}}
 .gmo-pedia-tel{font-size:13px;font-weight:700;opacity:.85;margin-bottom:8px}
 .gmo-pedia-lijst{display:grid;grid-template-columns:repeat(auto-fill,minmax(132px,1fr));gap:8px;max-height:56vh;overflow:auto;padding:2px}
 .gmo-pedia-kaart{position:relative;display:flex;flex-direction:column;align-items:center;gap:3px;padding:10px 8px 8px;border-radius:14px;background:#ffffff14;border:1px solid #ffffff22;text-align:center}
@@ -2940,11 +2950,11 @@ export function tekenGeomonWidget(c, { uid = '', T = globalThis.T || vul, storag
     werkInfoBij(); zorgRadar()
   }
   // een venster van Dr. Geo: kop met zijn gezicht, inhoud, en Sluiten
-  function drGeoVenster(scherm, titel, inhoud) {
+  function drGeoVenster(scherm, titel, inhoud, { opDicht = null } = {}) {
     if (open && open.isConnected) return null
     const laag = el('div', 'gmo gmo-drgeo'); laag.dataset.scherm = scherm
     const kaartEl = el('div', 'gmo-kaart')
-    const sluit = () => { laag.remove(); open = null }
+    const sluit = () => { opDicht?.(); laag.remove(); open = null }
     const kop = el('div', 'gmo-drgeo-kop')
     const gezicht = el('img'); gezicht.src = DR_GEO; gezicht.alt = ''; gezicht.draggable = false
     const t = el('div', 'gmo-titel'); t.textContent = titel
@@ -2987,13 +2997,47 @@ export function tekenGeomonWidget(c, { uid = '', T = globalThis.T || vul, storag
     inhoud.append(tel, lijst)
     drGeoVenster('geopedia', '\u{1F4D6} ' + tt('Geopedia'), inhoud)
   }
+  // 14 dec 2026 (Marcel): Dr. Geo leest zijn tips voor, met een passende stem (voorlezer.js: rustig, wat laag, een man).
+  // 🔊 Lees voor = de groet en alle tips na elkaar (de tip die hij voorleest licht op); 🔊 bij een tip = alleen die.
+  let drGeoStem = null
+  const stemDrGeo = () => (drGeoStem ||= maakVoorlezer({ taal: window.T?.locale || 'nl-NL', karakter: KARAKTERS.drgeo }))
   function openTips() {
     const inhoud = el('div', 'gmo-tips')
     const intro = el('p', 'gmo-tips-intro'); intro.textContent = tt('Hallo, ik ben Dr. Geo! Ik onderzoek geomon al mijn hele leven. Dit zijn mijn beste tips:')
     const lijst = el('ol', 'gmo-tips-lijst')
-    for (const [icoon, tekst] of DR_GEO_TIPS) { const li = el('li'); const i = el('span'); i.textContent = icoon; const t = el('span'); t.textContent = tt(tekst); li.append(i, t); lijst.append(li) }
+    const stem = stemDrGeo()
+    const regels = [intro]
+    const teksten = [intro.textContent]
+    let venster = null
+    const zetLezen = i => {
+      regels.forEach((r, k) => r.classList.toggle('leest', k === i))
+      venster?.laag.querySelector('.gmo-drgeo-kop')?.classList.toggle('praat', i >= 0)
+      if (i >= 0) { try { regels[i].scrollIntoView({ block: 'nearest', behavior: 'smooth' }) } catch (e) {} }
+      if (alles) { alles.dataset.stand = i >= 0 ? 'leest' : 'stil'; alles.textContent = i >= 0 ? '\u23F9\uFE0F ' + tt('Stop') : '\u{1F50A} ' + tt('Lees voor') }
+    }
+    DR_GEO_TIPS.forEach(([icoon, tekst], n) => {
+      const li = el('li'); const i = el('span'); i.textContent = icoon; const t = el('span'); t.textContent = tt(tekst); li.append(i, t)
+      if (stem.beschikbaar) {
+        const k = el('button', 'gmo-tip-stem'); k.type = 'button'; k.dataset.knop = 'tip-voorlezen'; k.textContent = '\u{1F50A}'
+        k.setAttribute('aria-label', tt('Lees voor'))
+        k.onclick = () => { klank('tik'); stem.stop(); stem.leesLijst([t.textContent], { opRegel: x => zetLezen(x < 0 ? -1 : n + 1) }) }
+        li.append(k)
+      }
+      regels.push(li); teksten.push(t.textContent); lijst.append(li)
+    })
+    let alles = null
+    if (stem.beschikbaar) {
+      alles = el('button', 'gmo-knop gmo-tips-voorlezen'); alles.type = 'button'; alles.dataset.knop = 'voorlezen'
+      alles.onclick = () => {
+        klank('tik')
+        if (alles.dataset.stand === 'leest') { stem.stop(); zetLezen(-1); return }
+        stem.leesLijst(teksten, { opRegel: zetLezen })
+      }
+      zetLezen(-1)
+      inhoud.append(alles)
+    }
     inhoud.append(intro, lijst)
-    drGeoVenster('tips', '\u{1F4A1} ' + tt('Handige tips'), inhoud)
+    venster = drGeoVenster('tips', '\u{1F4A1} ' + tt('Handige tips'), inhoud, { opDicht: () => stem.stop() })
   }
   function openSamenSpelen() {
     const inhoud = el('div', 'gmo-samen')
@@ -3016,7 +3060,7 @@ export function tekenGeomonWidget(c, { uid = '', T = globalThis.T || vul, storag
     zetLopen()
     const arenaB = keuze('arena', '\u2694\uFE0F', tt('Geomon Arena'), tt('Laat je geomon vechten tegen die van een vriend, of ruil geomon met elkaar.'), () => {
       v?.sluit()
-      import('./titelscherm.js?v=104').then(m => m.openSpelMetTitel('geomonarena', 'spel.html?spel=geomonarena')).catch(() => { location.href = 'spel.html?spel=geomonarena' })
+      import('./titelscherm.js?v=105').then(m => m.openSpelMetTitel('geomonarena', 'spel.html?spel=geomonarena')).catch(() => { location.href = 'spel.html?spel=geomonarena' })
     })
     inhoud.append(intro, lopen, arenaB)
     v = drGeoVenster('samen', '\u{1F465} ' + tt('Samen spelen'), inhoud)

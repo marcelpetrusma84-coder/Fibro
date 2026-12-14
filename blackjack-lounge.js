@@ -31,7 +31,7 @@ const STIJL = `
 .bj-lounge-prop{position:absolute;z-index:110;pointer-events:none;left:50%;top:48%;width:max-content;max-width:min(80vw,240px);text-align:center;
   transform:translate(-50%,-50%);animation:bj-lounge-prop 2.85s both;color:#fff4d2}
 .bj-lounge-prop svg{width:96px;display:block;margin:auto;filter:drop-shadow(7px 10px 6px #000a)}
-.bj-lounge-kleding{display:block;width:var(--kleding-w);height:var(--kleding-h);margin:0 auto 5px;border:5px solid #faf7f0;border-radius:10px;background-color:#f6f3eb;background-image:url(assets/blackjack-middernacht-kleding.png?v=1);background-size:328px 492px;background-position:var(--kleding-x) var(--kleding-y);background-repeat:no-repeat;box-shadow:0 6px 16px #0009,inset 0 0 0 1px #b8afa0;}
+.bj-lounge-kleding{display:block;width:var(--kleding-w);height:var(--kleding-h);margin:0 auto 5px;border:5px solid #faf7f0;border-radius:10px;background-color:#f6f3eb;background-image:url(assets/blackjack-middernacht-kleding.webp?v=1);background-size:328px 492px;background-position:var(--kleding-x) var(--kleding-y);background-repeat:no-repeat;box-shadow:0 6px 16px #0009,inset 0 0 0 1px #b8afa0;}
 .bj-lounge-prop strong{display:inline-block;background:#25120e;border:1px solid #b7794d;padding:3px 8px;border-radius:20px;font-size:12px;white-space:nowrap}
 .bj-lounge-hand{position:absolute;right:-43px;top:31px;font-size:44px;transform:rotate(-30deg);animation:bj-lounge-hand 2.85s both}
 @keyframes bj-lounge-prop{

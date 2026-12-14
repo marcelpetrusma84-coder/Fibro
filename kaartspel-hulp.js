@@ -515,7 +515,7 @@ const STIJL = `
 .kt-tafel{position:relative;isolation:isolate;width:100%;height:100%;box-sizing:border-box;display:flex;flex-direction:column;align-items:stretch;color:#fff;font-family:system-ui,-apple-system,Segoe UI,Roboto,sans-serif;user-select:none;-webkit-user-select:none;-webkit-touch-callout:none;overflow:hidden;background:radial-gradient(ellipse at 50% 46%,#3a1a5e 0%,#24103d 45%,#1a0a2e 80%)}
 .kt-tafel *{box-sizing:border-box}
 .kt-tafel.kt-hout{background:radial-gradient(ellipse at 50% 46%,#0000 35%,#0000004d 72%,#000000b3 100%),url(kaarten/hout.webp?v=1) center/cover #4a2c16}
-.kt-tafel.kt-hout.pk-blackjack{padding:14dvh calc((100vw - 100dvh)/2 + 14dvh);background-color:#4a2c16;background-image:radial-gradient(ellipse at 50% 46%,#0000 35%,#00000032 72%,#00000085 100%),url(kaarten/hout-tafelblad.png?v=1);background-position:center,center;background-size:100% 100%,auto 100%;background-repeat:no-repeat,no-repeat}
+.kt-tafel.kt-hout.pk-blackjack{padding:14dvh calc((100vw - 100dvh)/2 + 14dvh);background-color:#4a2c16;background-image:radial-gradient(ellipse at 50% 46%,#0000 35%,#00000032 72%,#00000085 100%),url(kaarten/hout-tafelblad.webp?v=1);background-position:center,center;background-size:100% 100%,auto 100%;background-repeat:no-repeat,no-repeat}
 @media(orientation:portrait){.kt-tafel.kt-hout.pk-blackjack{padding:14dvh 0}}
 .kt-hout .kt-status,.kt-casino .kt-status{text-shadow:0 1px 3px #000,0 0 8px #000}
 /* v9: groen casinolaken: vilt met een zacht licht in het midden en een donkere rand */

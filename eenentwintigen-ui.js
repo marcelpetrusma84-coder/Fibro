@@ -219,8 +219,8 @@ export function start({ spelKanaal, benIkSpeler1, vriendNaam }) {
 .bj-tafel.bj-wacht .kt-hand{filter:brightness(.88)}
 .bj-dealer-beurt{align-self:flex-start;padding:2px 6px;border-radius:8px;font:800 11px/1.2 system-ui,sans-serif;color:#d8e6ed;background:#112030a8}
 .bj-dealer-beurt.bj-actief{color:#28180b;background:#ffdc6b;box-shadow:0 0 12px #ffd65ba0}
-.kt-tafel.pk-pokertafel{background:#403329 url(kaarten/pokertafel.png?v=1) center/cover no-repeat}
-.bj-tafel.pk-pokertafel{--bj-poker-x:calc(50vw - 36dvh);--bj-poker-y:14dvh;padding:var(--bj-poker-y) var(--bj-poker-x)!important;background-color:#403329;background-image:linear-gradient(180deg,#00000008,#0000001c),url(kaarten/pokertafel.png?v=1);background-position:center,center;background-size:100% 100%,auto 100%;background-repeat:no-repeat,no-repeat}
+.kt-tafel.pk-pokertafel{background:#403329 url(kaarten/pokertafel.webp?v=1) center/cover no-repeat}
+.bj-tafel.pk-pokertafel{--bj-poker-x:calc(50vw - 36dvh);--bj-poker-y:14dvh;padding:var(--bj-poker-y) var(--bj-poker-x)!important;background-color:#403329;background-image:linear-gradient(180deg,#00000008,#0000001c),url(kaarten/pokertafel.webp?v=1);background-position:center,center;background-size:100% 100%,auto 100%;background-repeat:no-repeat,no-repeat}
 @media(orientation:portrait){.bj-tafel.pk-pokertafel{--bj-poker-x:0px;--bj-poker-y:14dvh}}
 .bj-tafel.pk-pokertafel .kt-ander,.bj-tafel.pk-pokertafel .kt-onder{margin-inline:calc(0px - var(--bj-poker-x))}
 .bj-tafel.pk-pokertafel .kt-ander{margin-top:calc(9dvh - var(--bj-poker-y))}

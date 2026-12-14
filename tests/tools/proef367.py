@@ -3,7 +3,7 @@
 #     bij Gilded Age Poker (Gilded Spades)
 #  B. de naam: in de titelbalk en in de Store "Gilded Age Black Jack"; het nieuwe icoon (het gouden bord)
 #  C. de tafel van Gilded Age Poker (gilded-tafel.js): de versiering, bordeauxrode knoppen met goud, gouden pilletjes;
-#     de achtergrond kiezen in 🎴 (Gilded Age, groen casino, hout), apart bewaard voor Black Jack
+#     de achtergrond kiezen in 🎴 (Gilded Age, pokertafel, groen casino, hout), apart bewaard voor Black Jack
 #  D. de dealer is een Salonspeler met portret en naam (tegen de computer)
 #  E. geen paginafouten. Foto's: /tmp/proef367-intro.png, /tmp/proef367-tafel.png
 # Op de oude versie mislukt bijna alles.
@@ -80,7 +80,7 @@ try:
         pg.click('.kt-stijlknop')
         peil(pg, "() => document.querySelectorAll('.kt-ondergrondkeuze').length >= 3", 4000)
         keus = pg.evaluate("() => [...document.querySelectorAll('.kt-ondergrondkeuze')].map(b => b.dataset.ondergrond + (b.getAttribute('aria-pressed') === 'true' ? '*' : ''))")
-        check(keus == ['gilded*', 'casino', 'hout'], 'C de achtergrond kiezen in 🎴 (%s)' % keus)
+        check(keus == ['gilded*', 'pokertafel', 'casino', 'hout'], 'C de achtergrond kiezen in 🎴 (%s)' % keus)
         pg.click('.kt-ondergrondkeuze[data-ondergrond=casino]'); pg.wait_for_timeout(300)
         bewaard = pg.evaluate("() => [localStorage.getItem('fibro_kaartondergrond_blackjack'), localStorage.getItem('fibro_kaartondergrond_poker'), document.querySelector('.kt-tafel').classList.contains('pk-gilded')]")
         check(bewaard == ['casino', None, False], 'C apart bewaard voor Black Jack (%s)' % bewaard)

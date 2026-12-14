@@ -12,6 +12,14 @@ const voorwerpen = [
   ['Slipje', '<path fill="#c34382" d="M13 25q37 14 74 0l5 14Q67 54 62 77H38Q32 54 8 39Z"/><path d="M13 31q37 13 74 0m-37 8-10 5 2-9 8 4 8-4 2 9Z" fill="none" stroke="#ffd4df"/>'],
 ]
 
+// Uitsneden uit de door Valentijn aangeleverde flatlay: echte stoffen en natuurlijke vormen
+// vervangen de getekende kleding. Horloge blijft een losse vector omdat de referentie geen horloge bevat.
+const kledingFoto = [
+  [410, 820, 370, 390], [545, 645, 240, 280], [95, 438, 315, 640],
+  [362, 96, 455, 415], [82, 126, 310, 310], [84, 132, 285, 290],
+  null, [650, 476, 175, 155], [375, 452, 292, 226], [380, 652, 290, 190],
+]
+
 const STIJL = `
 .bj-lounge-paneel{touch-action:manipulation}
 .bj-lounge-paneel > div:first-child{user-select:none;-webkit-user-select:none}
@@ -20,9 +28,10 @@ const STIJL = `
 .bj-lounge-optie small{display:block;color:#f5d6b1;margin:7px 0}
 .bj-lounge-optie .bj-lounge-bereik{display:grid;grid-template-columns:1fr auto;gap:4px 10px}
 .bj-lounge-bereik input{grid-column:1/-1;grid-row:2;width:100%;margin:5px 0;accent-color:#e3aa65}
-.bj-lounge-prop{position:absolute;z-index:110;pointer-events:none;left:50%;top:48%;width:112px;text-align:center;
+.bj-lounge-prop{position:absolute;z-index:110;pointer-events:none;left:50%;top:48%;width:max-content;max-width:min(80vw,240px);text-align:center;
   transform:translate(-50%,-50%);animation:bj-lounge-prop 2.85s both;color:#fff4d2}
 .bj-lounge-prop svg{width:96px;display:block;margin:auto;filter:drop-shadow(7px 10px 6px #000a)}
+.bj-lounge-kleding{display:block;width:var(--kleding-w);height:var(--kleding-h);margin:0 auto 5px;border:5px solid #faf7f0;border-radius:10px;background-color:#f6f3eb;background-image:url(assets/blackjack-middernacht-kleding.webp?v=1);background-size:328px 492px;background-position:var(--kleding-x) var(--kleding-y);background-repeat:no-repeat;box-shadow:0 6px 16px #0009,inset 0 0 0 1px #b8afa0;}
 .bj-lounge-prop strong{display:inline-block;background:#25120e;border:1px solid #b7794d;padding:3px 8px;border-radius:20px;font-size:12px;white-space:nowrap}
 .bj-lounge-hand{position:absolute;right:-43px;top:31px;font-size:44px;transform:rotate(-30deg);animation:bj-lounge-hand 2.85s both}
 @keyframes bj-lounge-prop{
@@ -80,12 +89,23 @@ export function maakBlackjackLounge(T) {
     const voorwerp = voorwerpen[index]
     if (!voorwerp || !tafel.isConnected) return
     const [naam, tekening] = voorwerp
+    const crop = kledingFoto[index]
     const prop = document.createElement('div')
     prop.className = 'bj-lounge-prop'
     prop.setAttribute('role', 'status')
-    prop.innerHTML = '<svg viewBox="0 0 100 100" aria-hidden="true" stroke="#361527" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round">'
-      + '<defs><linearGradient id="lak" x2="1" y2="1" gradientUnits="objectBoundingBox"><stop stop-color="#a383ab"/><stop offset=".42" stop-color="#140f20"/><stop offset="1" stop-color="#342236"/></linearGradient></defs>'
-      + tekening + '</svg><strong></strong><span class="bj-lounge-hand" aria-hidden="true">🫳</span>'
+    if (crop) {
+      const [x, y, w, h] = crop, schaal = .32
+      prop.innerHTML = '<div class="bj-lounge-kleding" aria-hidden="true"></div><strong></strong><span class="bj-lounge-hand" aria-hidden="true">🫳</span>'
+      const uitsnede = prop.querySelector('.bj-lounge-kleding')
+      uitsnede.style.setProperty('--kleding-x', `${-x * schaal - 5}px`)
+      uitsnede.style.setProperty('--kleding-y', `${-y * schaal - 5}px`)
+      uitsnede.style.setProperty('--kleding-w', `${w * schaal + 10}px`)
+      uitsnede.style.setProperty('--kleding-h', `${h * schaal + 10}px`)
+    } else {
+      prop.innerHTML = '<svg viewBox="0 0 100 100" aria-hidden="true" stroke="#361527" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round">'
+        + '<defs><linearGradient id="lak" x2="1" y2="1" gradientUnits="objectBoundingBox"><stop stop-color="#a383ab"/><stop offset=".42" stop-color="#140f20"/><stop offset="1" stop-color="#342236"/></linearGradient></defs>'
+        + tekening + '</svg><strong></strong><span class="bj-lounge-hand" aria-hidden="true">🫳</span>'
+    }
     prop.querySelector('strong').textContent = T(naam)
     tafel.append(prop)
     await new Promise(resolve => setTimeout(resolve, 2850))

@@ -11,7 +11,7 @@ from proefhulp import *
 from playwright.sync_api import sync_playwright
 
 OPEN = r"""async () => {
-  const R = await import('./geomonradarscherm.js?v=' + (await (await fetch('./geomonwidget.js')).text()).match(/geomonradarscherm\.js\?v=(\d+)/)[1])
+  const R = await import('./geomonradarscherm.js?v=' + (await (await fetch('./geomonwidget.js')).text()).match(/geomonradarscherm\.js\?v=(\w+)/)[1])
   await R.laadTegels()
   const la = 52.1, lo = 5.1
   const wereld = { gebied: () => 'stad', veilig: () => true, wegen: () => [], gebouwenKlaar: () => true, gebouwen: () => [] }

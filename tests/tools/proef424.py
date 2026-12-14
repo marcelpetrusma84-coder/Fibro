@@ -15,7 +15,7 @@ def mon(id, soort, level): return {'id': id, 'soort': soort, 'level': level, 'xp
 ST = {'versie': 1, 'geomon': [mon('kA', 'beer', 12), mon('kB', 'haan', 12)], 'actief': 'kA', 'munten': 10, 'tas': {}}
 # de versie van het spel uit studio-spellen.js (zoals de app hem laadt)
 START = """async () => { await import('./taal.js').catch(() => {})
-    const v = (await (await fetch('./studio-spellen.js')).text()).match(/"id":"geomonarena".*?"v":(\\d+)/)[1]
+    const v = (await (await fetch('./studio-spellen.js')).text()).match(/"id":"geomonarena".*?"v":"?(\\w+)/)[1]
     const { maakSoloKanaal } = await import('./solo.js'); const { bot } = await import('./geomonarena.js?v=' + v)
     ;(await import('./geomonarena-ui.js?v=' + v)).start({ spelKanaal: maakSoloKanaal(bot, 'makkelijk'), benIkSpeler1: true, vriendNaam: '' }) }"""
 ACHTER = "() => getComputedStyle(document.getElementById('spelInhoud')).getPropertyValue('--gar-plaatje')"

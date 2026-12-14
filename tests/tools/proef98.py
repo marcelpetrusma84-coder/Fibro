@@ -54,11 +54,11 @@ def statisch(map_, pagina):
         if p in gezien or not os.path.exists(p): continue
         gezien.add(p); s = open(p, encoding='utf-8', errors='replace').read(); basis = os.path.dirname(p)
         if p.endswith('.html'):
-            refs = re.findall(r'<script[^>]*\ssrc="([^"]+\?v=\d+)"', s) + re.findall(r'<link[^>]*rel="stylesheet"[^>]*href="([^"]+\?v=\d+)"', s)
+            refs = re.findall(r'<script[^>]*\ssrc="([^"]+\?v=\w+)"', s) + re.findall(r'<link[^>]*rel="stylesheet"[^>]*href="([^"]+\?v=\w+)"', s)
             for m in re.finditer(r'<script type="module">(.*?)</script>', s, re.S):
-                refs += re.findall(r'''^\s*import\s+(?:[^'"()]*?\s+from\s+)?['"]([^'"]+\?v=\d+)['"]''', m.group(1), re.M)
+                refs += re.findall(r'''^\s*import\s+(?:[^'"()]*?\s+from\s+)?['"]([^'"]+\?v=\w+)['"]''', m.group(1), re.M)
         else:
-            refs = re.findall(r'''^\s*(?:import|export)\s+(?:[^'"()]*?\s+from\s+)?['"]([^'"]+\?v=\d+)['"]''', s, re.M)
+            refs = re.findall(r'''^\s*(?:import|export)\s+(?:[^'"()]*?\s+from\s+)?['"]([^'"]+\?v=\w+)['"]''', s, re.M)
         for r in refs:
             if re.search(r"['+ ]", r): continue   # opgebouwd tijdens het laden (lettertype), geen vast bestand
             pad, v = r.split('?')
@@ -148,7 +148,7 @@ async def deel_a(br):
     for f in os.listdir(MAP):
         if f not in ('chat.html', 'index.html'): os.symlink(os.path.join(MAP, f), os.path.join(map2, f))
     chat = open(MAP + '/chat.html', encoding='utf-8').read()
-    oud_v = re.search(r'bellen\.js\?v=(\d+)', chat).group(1); nieuw_ref = 'bellen.js?v=9' + oud_v
+    oud_v = re.search(r'bellen\.js\?v=(\w+)', chat).group(1); nieuw_ref = 'bellen.js?v=9' + oud_v
     open(map2 + '/chat.html', 'w', encoding='utf-8').write(chat.replace('bellen.js?v=' + oud_v, nieuw_ref))
     idx = open(MAP + '/index.html', encoding='utf-8').read()
     fv = int(re.search(r'^const FIBRO_VERSIE = (\d+)$', idx, re.M).group(1))

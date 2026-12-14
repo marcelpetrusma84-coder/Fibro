@@ -1,0 +1,48 @@
+# De site online zetten (14 dec 2026, Marcel: "versienummers loslaten").
+# Bij elke wijziging op main: de site bouwen met vingerafdrukken (tests/tools/bouw-site.mjs: achter elke verwijzing naar
+# een script, plaatje of geluid komt ?v=<vingerafdruk van de inhoud>) en die op GitHub Pages zetten (stekky.online).
+# Zo halen telefoons precies op tijd de nieuwe versie, zonder dat iemand ?v=-nummers hoeft op te hogen.
+# Eenmalig nodig op GitHub: Settings > Pages > Build and deployment > Source: "GitHub Actions".
+name: Site online
+
+on:
+  push:
+    branches: [main]
+  workflow_dispatch: {}
+
+permissions:
+  contents: read
+  pages: write
+  id-token: write
+
+concurrency:
+  group: pages
+  cancel-in-progress: false
+
+jobs:
+  bouw:
+    name: De site bouwen
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - name: Bouwen (vingerafdrukken)
+        run: node tests/tools/bouw-site.mjs
+      - uses: actions/upload-pages-artifact@v3
+        with:
+          path: _site
+
+  online:
+    name: Online zetten
+    needs: bouw
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
+    environment:
+      name: github-pages
+      url: ${{ steps.deployment.outputs.page_url }}
+    steps:
+      - id: deployment
+        uses: actions/deploy-pages@v4

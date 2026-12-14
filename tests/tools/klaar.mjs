@@ -1,8 +1,9 @@
 // klaar.mjs (11 dec 2026, Marcel: "een structurele oplossing" omdat Tijns PR's telkens rood werden):
 // draai dit vlak voordat je een pull request maakt (of na elke nieuwe commit erin). Het doet in één keer:
 //  1. de nieuwste main ophalen en kijken of je branch erop bijgewerkt is (anders: eerst main erin mergen)
-//  2. de ?v=-nummers repareren (verhoog-versies.mjs): elk veranderd script een hoger nummer, en overal hetzelfde nummer
-//  3. de versiecontrole en alle Node-tests (net als "Tests (Node)" op GitHub)
+//  2. de site bouwen (bouw-site.mjs): krijgt elke verwijzing een vingerafdruk? (14 dec 2026: de ?v=-nummers in de code
+//     hoeven niet meer omhoog; de bouwstap zet er bij het online zetten een vingerafdruk van de inhoud achter)
+//  3. alle Node-tests (net als "Tests (Node)" op GitHub)
 //  4. een lijstje van de browsertests die over de bestanden gaan die jij veranderde: draai die zelf als het kan
 //     (python3 -I tests/tools/browsertests.py --alleen proefNNN). Ging een test bewust om iets dat jij veranderde
 //     (een andere volgorde, naam, kleur), pas dan die test aan in dezelfde pull request en zeg waarom in de PR.
@@ -34,16 +35,14 @@ if (achter > 0) {
   console.log('  Doe eerst: git merge origin/main   (en draai daarna dit hulpje opnieuw)')
 } else console.log('  ok')
 
-stap('2. Versienummers (?v=) repareren')
-const voor = git('status', '--porcelain')
-const v = spawnSync(process.execPath, [path.join(REPO, 'tests/tools/verhoog-versies.mjs'), basis], { cwd: REPO, encoding: 'utf8' })
-console.log((v.stdout + v.stderr).trim().replace(/^/gm, '  '))
-if (git('status', '--porcelain') !== voor) console.log('  Er is iets aangepast: neem dit mee in je commit (git add -A; git commit).')
-
-stap('3. Versiecontrole en alle Node-tests')
-const c = spawnSync(process.execPath, [path.join(REPO, 'tests/tools/controleer-versies.mjs'), basis, 'HEAD'], { cwd: REPO, encoding: 'utf8' })
+stap('2. De site bouwen (vingerafdrukken)')
+const browser = process.argv.includes('--browser')
+// met --browser echt bouwen (de browsertests draaien op _site/, net als op GitHub); anders alleen uitrekenen
+const c = spawnSync(process.execPath, [path.join(REPO, 'tests/tools/bouw-site.mjs'), ...(browser ? [] : ['--controleer'])], { cwd: REPO, encoding: 'utf8' })
 console.log((c.stdout + c.stderr).trim().replace(/^/gm, '  '))
-if (c.status !== 0) { problemen++; console.log('  (Nog niet gecommit? Commit eerst de reparatie van stap 2 en draai dit opnieuw.)') }
+if (c.status !== 0) problemen++
+
+stap('3. Alle Node-tests')
 const t = spawnSync(process.execPath, [path.join(REPO, 'tests/alle-tests.mjs')], { cwd: REPO, encoding: 'utf8', maxBuffer: 64 * 1024 * 1024 })
 const regels = (t.stdout + t.stderr).trim().split('\n')
 for (const r of regels) if (!r.startsWith('OK ')) console.log('  ' + r)
@@ -88,7 +87,7 @@ else {
       console.log('\n  --browser: ik draai ze nu (' + raakIds.length + ' stuks)...')
       const rood = []
       for (const id of raakIds) {
-        const r = spawnSync('python3', ['-I', path.join(REPO, 'tests/tools/browsertests.py'), '--alleen', id], { cwd: REPO, encoding: 'utf8', maxBuffer: 64 * 1024 * 1024 })
+        const r = spawnSync('python3', ['-I', path.join(REPO, 'tests/tools/browsertests.py'), '--alleen', id], { cwd: REPO, encoding: 'utf8', maxBuffer: 64 * 1024 * 1024, env: { ...process.env, STEKKY_SITE: '_site' } })
         const uit = (r.stdout + r.stderr)
         if (r.status === 0) console.log('    GOED  ' + id + (/wankel \(pas/.test(uit) && / 1 wankel/.test(uit) ? '  (wankel: pas de tweede keer goed)' : ''))
         else {

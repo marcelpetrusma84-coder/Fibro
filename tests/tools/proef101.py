@@ -108,8 +108,8 @@ with sync_playwright() as pw:
         return ctx, p
     LIJST = "() => [...document.querySelectorAll('#stickerGrid .sk-sticker')].map(b => b.getAttribute('aria-label'))"
     # de versie van stickervellen.js die chat.html echt laadt
-    VELLEN = "() => { const s = [...document.querySelectorAll('script[type=module]')].map(x => x.textContent).join('\\n'); const m = /\\.\\/stickervellen\\.js\\?v=\\d+/.exec(s); return m ? m[0] : './stickervellen.js' }"
-    FX = "() => { const s = [...document.querySelectorAll('script[type=module]')].map(x => x.textContent).join('\\n'); const m = /\\.\\/stickerfx\\.js\\?v=\\d+/.exec(s); return m ? m[0] : './stickerfx.js' }"
+    VELLEN = "() => { const s = [...document.querySelectorAll('script[type=module]')].map(x => x.textContent).join('\\n'); const m = /\\.\\/stickervellen\\.js\\?v=\\w+/.exec(s); return m ? m[0] : './stickervellen.js' }"
+    FX = "() => { const s = [...document.querySelectorAll('script[type=module]')].map(x => x.textContent).join('\\n'); const m = /\\.\\/stickerfx\\.js\\?v=\\w+/.exec(s); return m ? m[0] : './stickerfx.js' }"
     staat['rijen'] = ['fxsticker:f5-11']
     ctx, p = chat('nl')
     namen = ev(p, LIJST)
@@ -146,7 +146,7 @@ with sync_playwright() as pw:
     inhoud = str((staat['posts'][-1] if staat['posts'] else {}).get('content', ''))
     check('B Meh versturen (echte klik): geluid, fxsticker:f5-12, versleuteld', isinstance(na, int) and na > voor and '"fxsticker:f5-12"' in cache and inhoud.startswith('e2e:'), (voor, na, cache[-60:], inhoud[:20]))
     # C. Profiel -> Stickers: een blok 'Stickervel 5' met 12 stickers
-    wv = ev(p, "() => './stickerwidget.js' + (/stickerwidget\\.js(\\?v=\\d+)/.exec(document.documentElement.outerHTML) || ['', ''])[1]")
+    wv = ev(p, "() => './stickerwidget.js' + (/stickerwidget\\.js(\\?v=\\w+)/.exec(document.documentElement.outerHTML) || ['', ''])[1]")
     blok = ev(p, """async w => { const m = await import(w); const d = document.createElement('div'); document.body.append(d); m.tekenFibroVellen(d, null)
       return [...d.querySelectorAll('.sw-sectie')].map(s => [s.dataset.vel, s.querySelector('.section-label').textContent, s.querySelectorAll('.sw-plek').length]) }""", wv)
     check("C Profiel: blok 'Stickervel 5' met 12 stickers (na vel 1-4)", blok == [['f%d' % i, 'Stickervel %d' % i, 12] for i in range(1, 6)], blok)
@@ -163,7 +163,7 @@ with sync_playwright() as pw:
     p.goto(BASIS + 'manifest.json')
     baas = ev(p, "() => navigator.serviceWorker.register('service-worker.js').then(() => navigator.serviceWorker.ready).then(() => new Promise(ok => { if (navigator.serviceWorker.controller) return ok(true); navigator.serviceWorker.addEventListener('controllerchange', () => ok(true), { once: true }); setTimeout(() => ok(false), 10000) }))")
     t0 = time.time()
-    kv = 'kastvullen.js' + (('?v=' + __import__('re').search(r"kastvullen\.js\?v=(\d+)", open(os.path.join(MAP, 'index.html'), encoding='utf-8').read()).group(1)) if os.path.exists(os.path.join(MAP, 'index.html')) else '')
+    kv = 'kastvullen.js' + (('?v=' + __import__('re').search(r"kastvullen\.js\?v=(\w+)", open(os.path.join(MAP, 'index.html'), encoding='utf-8').read()).group(1)) if os.path.exists(os.path.join(MAP, 'index.html')) else '')
     gevuld = ev(p, "kv => import('./' + kv).then(m => m.vulKast(208)).then(() => true)", kv)
     inkast = ev(p, "async () => { const k = await caches.open('fibro-media-1'); return (await k.keys()).map(r => new URL(r.url).pathname.split('/Fibro/')[1]).filter(x => x.startsWith('stickers/f5/')).sort() }")
     check('D kastvullen: de 12 plaatjes van vel 5 in de mediakast', baas is True and gevuld is True and inkast == ['stickers/f5/%02d.webp' % i for i in range(1, 13)], (baas, gevuld, round(time.time() - t0, 1), inkast if not isinstance(inkast, list) else len(inkast)))

@@ -3,7 +3,7 @@
 // Wat het doet:
 //   1. Kijkt het bestand na (scorespellen.js valideerScoreborden: bekende spellen, aan ja/nee, een bekende stijl, korte titel).
 //   2. Schrijft scoreborden.js opnieuw. Alleen wat afwijkt van de standaard (aan, neon, geen titel) komt erin.
-//   3. Verhoogt de ?v=-nummers die daardoor omhoog moeten (tests/tools/verhoog-versies.mjs).
+//   3. (Vroeger: de ?v=-nummers ophogen. Sinds 14 dec 2026 doet tests/tools/bouw-site.mjs dat vanzelf.)
 // Er wordt niets gepubliceerd: het gaat in een pull request en Marcel of Tijn zegt "Merge".
 import { readFileSync, writeFileSync } from 'node:fs'
 import { execFileSync } from 'node:child_process'

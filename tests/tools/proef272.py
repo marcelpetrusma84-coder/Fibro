@@ -9,6 +9,7 @@
 # python3 -I proef272.py <map>
 import sys, os, time, json, socket, subprocess, re, urllib.parse
 from playwright.sync_api import sync_playwright
+import os as _o, sys as _s; _s.path.insert(0, _o.path.dirname(_o.path.abspath(__file__))); import afdrukken  # 14 dec 2026: vingerafdrukken op _site/
 MARCEL = 'aaaaaaaa-0000-4000-8000-000000000001'; BRAM = 'bbbb0001-0000-4000-8000-000000000002'; GERRIT = 'dddd0004-0000-4000-8000-000000000004'
 NAAM = {MARCEL: 'Marcel', BRAM: 'Bram', GERRIT: 'Gerrit'}
 def token(uid): return json.dumps({"access_token": "tok-" + uid[:4], "refresh_token": "y", "token_type": "bearer", "expires_in": 3600, "expires_at": int(time.time()) + 3600, "user": {"id": uid}})

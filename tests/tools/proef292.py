@@ -11,6 +11,7 @@ import os, sys, json
 HIER = os.path.dirname(os.path.abspath(__file__))
 _bron = open(os.path.join(HIER, 'proef97.py'), encoding='utf-8').read()
 exec(compile(_bron[:_bron.index('\nT97 = ')], 'proef97-basis', 'exec'))
+import os as _o, sys as _s; _s.path.insert(0, _o.path.dirname(_o.path.abspath(__file__))); import afdrukken  # 14 dec 2026: vingerafdrukken op _site/
 
 DOWNLOADS = {}
 def met_downloads(uid):
@@ -37,8 +38,8 @@ try:
         knoppen = m.evaluate(KNOPPEN)
         check('A Marcel (widget aan): Pesten in het spelmenu, na Four in a Row', a and knoppen.index('Pesten') == knoppen.index('Four in a Row') + 1, knoppen)
         check('A Eenentwintigen staat er ook, na Pesten (gedownload + widget), Toepen niet (niet gedownload)', 'Gilded Age Black Jack' in knoppen and knoppen.index('Gilded Age Black Jack') == knoppen.index('Pesten') + 1 and 'Toepen' not in knoppen
-              and m.evaluate("() => (document.querySelector('#spelKnop-eenentwintigen img') || {}).getAttribute?.('src')") == 'spelicoon/eenentwintigen.webp?v=3', knoppen)
-        check('A het spelplaatje van Pesten', m.evaluate("() => (document.querySelector('#spelKnop-pesten img') || {}).getAttribute?.('src')") == 'spelicoon/pesten.webp?v=3')
+              and m.evaluate("() => (document.querySelector('#spelKnop-eenentwintigen img') || {}).getAttribute?.('src')").startswith('spelicoon/eenentwintigen.webp?v='), knoppen)   # 14 dec 2026: ook een vingerafdruk
+        check('A het spelplaatje van Pesten', m.evaluate("() => (document.querySelector('#spelKnop-pesten img') || {}).getAttribute?.('src')").startswith('spelicoon/pesten.webp?v='))   # 14 dec 2026: ook een vingerafdruk
         b.wait_for_timeout(1500)
         check('B Bram (gedownload, widget uit): geen Pesten', 'Pesten' not in b.evaluate(KNOPPEN) and len(b.evaluate(KNOPPEN)) == 12, b.evaluate(KNOPPEN))
         # C: Marcel start Pesten via de knop (zoals een tik in het menu); Bram neemt de uitnodiging aan

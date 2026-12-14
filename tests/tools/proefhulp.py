@@ -6,6 +6,8 @@
 #
 # Wat erin zit:
 #   MAP, BASIS          de map van de app en het adres van een eigen webservertje (/Fibro/ zoals op GitHub Pages)
+#   met_afdrukken(js)   'x.js?v=5' -> 'x.js?v=<vingerafdruk>' als de proef op de gebouwde site (_site/) draait; dat
+#                       gebeurt ook vanzelf in pg.evaluate, wait_for_function en add_init_script (14 dec 2026)
 #   check(ok, wat)      één controle: print OK of FOUT
 #   klaar()             onderaan: paginafouten nakijken, "ALLES GOED" of "n FOUT(EN)", en stoppen met de goede code
 #   fouten              lijst met paginafouten (vult zich vanzelf bij pagina's uit nieuwe_pagina / lege_spelpagina)
@@ -24,6 +26,10 @@
 import sys, os, re, json, time, base64, functools, http.server, threading
 
 MAP = os.path.abspath(sys.argv[1] if len(sys.argv) > 1 else '.')
+
+# 14 dec 2026: op de gebouwde site (_site/) zet afdrukken.py 'x.js?v=5' in de JavaScript van een proef om naar de
+# echte vingerafdruk (zie daar)
+from afdrukken import met_afdrukken
 fout = []      # mislukte controles
 fouten = []    # paginafouten
 

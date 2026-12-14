@@ -14,6 +14,7 @@
 # python3 -I proef348.py <map>
 import sys, os, time, json, socket, subprocess, re
 from playwright.sync_api import sync_playwright
+import os as _o, sys as _s; _s.path.insert(0, _o.path.dirname(_o.path.abspath(__file__))); import afdrukken  # 14 dec 2026: vingerafdrukken op _site/
 import threading
 ONLINE = [True]
 MARCEL = 'aaaaaaaa-0000-4000-8000-000000000001'; BRAM = 'bbbb0001-0000-4000-8000-000000000002'

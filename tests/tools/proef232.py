@@ -4,6 +4,7 @@
 # 1,1 s zoemen.  B: nog nooit getikt -> eerst geblokkeerd, bij de eerste tik alsnog.   python3 -I proef232.py <map>
 import sys, os, time, socket, subprocess
 from playwright.sync_api import sync_playwright
+import os as _o, sys as _s; _s.path.insert(0, _o.path.dirname(_o.path.abspath(__file__))); import afdrukken  # 14 dec 2026: vingerafdrukken op _site/
 MAP = os.path.abspath(sys.argv[1])
 s0 = socket.socket(); s0.bind(('127.0.0.1', 0)); poort = s0.getsockname()[1]; s0.close()
 srv = subprocess.Popen([sys.executable, '-m', 'http.server', str(poort), '--bind', '127.0.0.1', '--directory', MAP], stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL); time.sleep(0.8)

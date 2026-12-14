@@ -48,7 +48,7 @@ const kanaal = { topic: 'realtime:spel_x', on(t, f, cb) { h.push([f && f.event, 
   send(m) { bc.postMessage({ van: rol, m: JSON.parse(JSON.stringify(m)) }); return Promise.resolve('ok') }, subscribe(fn) { if (fn) fn('SUBSCRIBED'); return kanaal } }
 bc.onmessage = e => { const d = e.data; if (d.van === rol) return; h.filter(x => x[0] === d.m.event).forEach(x => x[1]({ type: 'broadcast', event: d.m.event, payload: d.m.payload })) }
 const chat = await (await fetch('./chat.html')).text()
-const v = n => (chat.match(new RegExp(n.replace('.', '\\.') + '\\?v=(\\d+)')) || [])[1]
+const v = n => (chat.match(new RegExp(n.replace('.', '\\.') + '\\?v=(\\w+)')) || [])[1]
 const Schaak = await import('./schaak.js?v=95'), Bordgeluid = await import('./bordgeluid.js?v=' + v('bordgeluid.js'))
 const m = await import('./schaken-ui.js?v=' + v('schaken-ui.js'))
 m.start({ Schaak, Bordgeluid, spelKanaal: kanaal, benIkSpeler1: rol === 'wit', vriendNaam: rol === 'wit' ? 'Bram' : 'Marcel' })
@@ -305,7 +305,7 @@ for root, _, files in os.walk(MAP):
     if '/tests' in root.replace(MAP, ''): continue
     for f in files:
         if f.endswith(('.html', '.js')):
-            for n, v in re.findall(r'(bellen|bordgeluid|speluitnodiging|bel-luisteraar|schaken-ui|solo)\.js\?v=(\d+)', open(os.path.join(root, f), encoding='utf-8', errors='ignore').read()):
+            for n, v in re.findall(r'(bellen|bordgeluid|speluitnodiging|bel-luisteraar|schaken-ui|solo)\.js\?v=(\w+)', open(os.path.join(root, f), encoding='utf-8', errors='ignore').read()):
                 nrs.setdefault(n, set()).add(v)
 check('D2 elk gewijzigd bestand overal hetzelfde nieuwe nummer', all(len(v) == 1 for v in nrs.values()) and all(int(next(iter(v))) >= 197 for v in nrs.values()), nrs)
 sw = open(os.path.join(MAP, 'service-worker.js'), encoding='utf-8').read()

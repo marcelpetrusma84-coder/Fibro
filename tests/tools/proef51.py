@@ -61,7 +61,7 @@ INIT = ('const O = window.RTCPeerConnection; window.__pcs = []; window.RTCPeerCo
         ' try { localStorage.setItem("fibro_taal", "nl") } catch (e) {}')
 PAGINA_BEL = '<!doctype html><html><body><script type="module">import * as B from "./bellen.js?v=@@V@@"; window.BEL = B; window.__klaar = 1</script></body></html>'
 SW_PAGINA = '<!doctype html><html><body><script>navigator.serviceWorker.register("./service-worker.js?v=95").then(() => navigator.serviceWorker.ready).then(() => { window.__sw = 1 })</script></body></html>'
-BEL_V = __import__('re').search(r"bellen\.js\?v=(\d+)", open(MAP + '/bellen.html').read()).group(1)
+BEL_V = __import__('re').search(r"bellen\.js\?v=(\w+)", open(MAP + '/bellen.html').read()).group(1)
 pushes = []
 def push_route(r):
     h = {'access-control-allow-origin': '*', 'access-control-allow-headers': 'authorization, apikey, content-type'}

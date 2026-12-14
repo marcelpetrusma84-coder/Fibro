@@ -82,7 +82,7 @@ with sync_playwright() as pw:
         p.wait_for_timeout(1500)
         return ctx, p
     OPEN5 = "() => { if (!document.querySelector('#stickerGrid .sk-vak') || document.getElementById('stickerGrid').offsetParent === null) toggleStickers(); const v = document.querySelector('#stickerGrid .sk-vak[data-vak=\"f5\"]'); if (v) v.click() }"
-    VELLEN = "() => { const s = [...document.querySelectorAll('script[type=module]')].map(x => x.textContent).join('\\n'); const m = /\\.\\/stickervellen\\.js\\?v=\\d+/.exec(s); return m ? m[0] : './stickervellen.js' }"
+    VELLEN = "() => { const s = [...document.querySelectorAll('script[type=module]')].map(x => x.textContent).join('\\n'); const m = /\\.\\/stickervellen\\.js\\?v=\\w+/.exec(s); return m ? m[0] : './stickervellen.js' }"
     staat['rijen'] = ['fxsticker:f5-07']
     ctx, p = chat('nl')
     vel = ev(p, "async vv => (await import(vv)).FIBRO_VELLEN[4].stickers.map(s => [s.nr, s.naam[0], s.naam[1], s.b, s.g])", ev(p, VELLEN))

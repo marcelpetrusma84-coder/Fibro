@@ -10,10 +10,10 @@ Stekky (voorheen Fibro) is een app voor vrienden: chat, bellen, spellen en een e
   Netlify: `deploy-preview-<nr>--stately-llama-4b380e.netlify.app`.
 - **Tests:** `node tests/alle-tests.mjs`. Browsertests: `tests/tools/proef*.py` (draaien ook op GitHub).
   Een nieuwe functie of reparatie krijgt bij voorkeur een browsertest die op de oude versie misgaat.
-- **Versienummers:** elk veranderd script krijgt een hoger `?v=` (de app bewaart per versie). Controle:
-  `node tests/tools/controleer-versies.mjs origin/main HEAD`.
+- **Versienummers:** niet meer ophogen (sinds 14 dec 2026). Bij het online zetten zet `tests/tools/bouw-site.mjs` achter
+  elke verwijzing (`?v=`) een vingerafdruk van de inhoud. Bij een nieuwe verwijzing schrijf je gewoon `?v=1`.
 - **Teksten:** de app is Nederlands. Zet elke nieuwe zin in `T('...')` en de Engelse vertaling in `taal-en.js`;
-  daarna `taal-en.js` en `taal.js` een hoger `?v=`.
+  dat is alles.
 - **Database (Supabase):** veranderingen staan als SQL in `sql/`. Die voeren Marcel of Tijn zelf uit.
 - Meer afspraken: [`CLAUDE.md`](CLAUDE.md) en [`AGENTS.md`](AGENTS.md).
 
@@ -26,6 +26,6 @@ Beveiligingslekken meld je niet in een pull request maar privé, zie [SECURITY.m
 
 ---
 
-**English:** branch from `main`, open a pull request, run `node tests/alle-tests.mjs`, bump the `?v=` of every changed
-script, and add English translations to `taal-en.js` for new texts. By contributing you agree that your contribution
+**English:** branch from `main`, open a pull request, run `node tests/alle-tests.mjs` (no need to bump `?v=` numbers: the build step
+`tests/tools/bouw-site.mjs` adds content fingerprints), and add English translations to `taal-en.js` for new texts. By contributing you agree that your contribution
 is licensed under AGPL-3.0-or-later. Report security issues privately (see SECURITY.md).

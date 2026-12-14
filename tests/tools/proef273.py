@@ -7,6 +7,7 @@
 # python3 -I proef273.py <map>
 import sys, os, time, socket, subprocess, re
 from playwright.sync_api import sync_playwright
+import os as _o, sys as _s; _s.path.insert(0, _o.path.dirname(_o.path.abspath(__file__))); import afdrukken  # 14 dec 2026: vingerafdrukken op _site/
 MAP = os.path.abspath(sys.argv[1] if len(sys.argv) > 1 else '.')
 fout = []
 def check(ok, wat):
@@ -57,7 +58,7 @@ try:
         check(201 in pg.evaluate('window.__s'), 'B: ook na het sluiten van een spel')
         ctx.close()
         for f in ['vriend-profiel.html', 'index.html', 'chat.html', 'vrienden.html', 'profiel.html']:
-            check('<script src="balk-vast.js?v=1"></script>' in open(os.path.join(MAP, f), encoding='utf-8').read(), 'B: ' + f + ' laadt balk-vast.js')
+            check(re.search(r'<script src="balk-vast\.js\?v=\w+"></script>', open(os.path.join(MAP, f), encoding='utf-8').read()), 'B: ' + f + ' laadt balk-vast.js')   # 14 dec 2026: ook met een vingerafdruk
 
         # ── C ──
         html = open(os.path.join(MAP, 'bellen.html'), encoding='utf-8').read()
@@ -65,8 +66,8 @@ try:
         check("k.style.display = st.audioBlocked ? 'flex' : 'none'" in html, 'C: knop verschijnt als het geluid geblokkeerd is')
         check('onGeenMicrofoon: (e) => toonMicHulp(e)' in html, 'C: microfoonhulp als de microfoon niet lukt')
         check("'Gesprek: na 20 s nog geen goed geluid'" in html and 'controleerGeluid() // v163' in html, 'C: controle na 20 s')
-        mv = re.search(r"bellen\.js\?v=(\d+)'", html)
-        check(mv is not None and int(mv.group(1)) >= 163, 'C: nieuwe bellen.js (v163 of later)')
+        mv = re.search(r"bellen\.js\?v=(\w+)'", html)
+        check(mv is not None and (not mv.group(1).isdigit() or int(mv.group(1)) >= 163), 'C: nieuwe bellen.js (v163 of later; op de gebouwde site een vingerafdruk)')
         b.close()
 finally:
     srv.terminate()

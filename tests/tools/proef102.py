@@ -97,9 +97,9 @@ with sync_playwright() as pw:
         return ctx, p
     # de versie van stickerfx.js die stickermaker.js laadt
     sm = open(os.path.join(MAP, 'stickermaker.js'), encoding='utf-8').read()
-    FXV = './' + (re.search(r"stickerfx\.js\?v=\d+", sm) or re.search('stickerfx.js', 'stickerfx.js')).group(0)
+    FXV = './' + (re.search(r"stickerfx\.js\?v=\w+", sm) or re.search('stickerfx.js', 'stickerfx.js')).group(0)
     vv = open(os.path.join(MAP, 'chat.html'), encoding='utf-8').read()
-    VELV = './' + (re.search(r"stickervellen\.js\?v=\d+", vv) or re.search('stickervellen.js', 'stickervellen.js')).group(0)
+    VELV = './' + (re.search(r"stickervellen\.js\?v=\w+", vv) or re.search('stickervellen.js', 'stickervellen.js')).group(0)
     ctx, p = profiel('nl')
     b = ev(p, """async ([fv, vv]) => { const f = await import(fv); const v = await import(vv); const G = f.GELUIDEN
       const nieuw = %s
@@ -152,7 +152,7 @@ with sync_playwright() as pw:
     p = ctx.new_page(); p.on('pageerror', lambda e: fouten.append('kast: ' + str(e)[:200]))
     p.goto(BASIS + 'manifest.json')
     baas = ev(p, "() => navigator.serviceWorker.register('service-worker.js').then(() => navigator.serviceWorker.ready).then(() => new Promise(ok => { if (navigator.serviceWorker.controller) return ok(true); navigator.serviceWorker.addEventListener('controllerchange', () => ok(true), { once: true }); setTimeout(() => ok(false), 10000) }))")
-    kv = re.search(r"kastvullen\.js\?v=\d+", open(os.path.join(MAP, 'index.html'), encoding='utf-8').read()).group(0)
+    kv = re.search(r"kastvullen\.js\?v=\w+", open(os.path.join(MAP, 'index.html'), encoding='utf-8').read()).group(0)
     gevuld = ev(p, "kv => import('./' + kv).then(m => m.vulKast(999)).then(() => true)", kv)
     inkast = ev(p, "async () => { const k = await caches.open('fibro-media-1'); return (await k.keys()).map(r => new URL(r.url).pathname.split('/geluiden/')[1]).filter(Boolean) }")
     mis = [g for g in NIEUW if not (isinstance(inkast, list) and g + '.mp3' in inkast)]

@@ -16,7 +16,7 @@ A = 'aaaaaaaa-0000-4000-8000-000000000425'
 TOKEN = 'sb-qmgatbphiplrfxrljtbe-auth-token'
 def mon(id, soort, level): return {'id': id, 'soort': soort, 'level': level, 'xp': 0, 'leven': 100, 'buik': 90, 'blij': 90, 'schoon': 90}
 TWEE = {'versie': 1, 'geomon': [mon('kA', 'beer', 40), mon('kB', 'haan', 3)], 'actief': 'kA', 'munten': 10, 'tas': {}}
-VERSIE = "(await (await fetch('./studio-spellen.js')).text()).match(/\"id\":\"geomonarena\".*?\"v\":(\\d+)/)[1]"
+VERSIE = "(await (await fetch('./studio-spellen.js')).text()).match(/\"id\":\"geomonarena\".*?\"v\":\"?(\\w+)/)[1]"
 START = """async () => { await import('./taal.js').catch(() => {})
     const v = %s
     const { maakSoloKanaal } = await import('./solo.js'); const { bot } = await import('./geomonarena.js?v=' + v)
@@ -51,7 +51,7 @@ with sync_playwright() as p:
 
     # ── A ── de sprong zelf, met de stijl van de widget
     a = q.evaluate("""async () => {
-      const W = await import('./geomonwidget.js?v=' + (await (await fetch('./geomonarena-ui.js?v=' + %s)).text()).match(/geomonwidget\\.js\\?v=(\\d+)/)[1])
+      const W = await import('./geomonwidget.js?v=' + (await (await fetch('./geomonarena-ui.js?v=' + %s)).text()).match(/geomonwidget\\.js\\?v=(\\w+)/)[1])
       W.geomonStijl()
       const veld = document.createElement('div'); veld.className = 'gmo-veld gmg-arena gmv-diepte gmd-veld'; veld.style.cssText = 'position:fixed;left:0;top:0;width:360px;height:300px'
       veld.innerHTML = '<div class="gmd-mijn" data-i="0"><img class="gmd-plaatje"></div><button class="gmd-tegen" data-i="1"><img class="gmd-plaatje wild"></button>'

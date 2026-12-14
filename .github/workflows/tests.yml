@@ -1,7 +1,7 @@
 # Automatische tests (3 nov 2026): bij elke pull request en elke wijziging op main draaien alle tests van Fibro.
 # Op de pull request zie je dan een groen vinkje (alles goed) of een rood kruis (iets mis; klik voor de uitleg).
-#  - Tests (Node): alle tests in tests/ (node tests/alle-tests.mjs), plus bij een pull request de controle of elk
-#    veranderd script ook een nieuw ?v=-nummer kreeg (tests/tools/controleer-versies.mjs).
+#  - Tests (Node): alle tests in tests/ (node tests/alle-tests.mjs), plus de bouwstap (tests/tools/bouw-site.mjs): krijgt
+#    elke verwijzing een vingerafdruk? (14 dec 2026: de ?v=-nummers in de code hoeven niet meer omhoog.)
 #  - Browsertests: echte Stekky's in Chrome met nep-camera en nep-server (de lijst: tests/tools/browsertests.txt),
 #    in 16 groepjes tegelijk (tests/tools/browsertests.py), met daarna één controle "Browsertests" die alleen groen is
 #    als alle groepjes groen zijn (die ene naam kun je op GitHub als verplicht instellen, voor automatisch mergen).
@@ -38,9 +38,9 @@ jobs:
         run: node tests/tools/sharednotes-database.mjs
       - name: Alle tests
         run: node tests/alle-tests.mjs
-      - name: Nieuwe ?v=-nummers bij veranderde scripts
-        if: github.event_name == 'pull_request'
-        run: node tests/tools/controleer-versies.mjs "origin/${{ github.base_ref }}" HEAD
+      # 14 dec 2026 (Marcel: "versienummers loslaten"): niet meer ophogen; de bouwstap zet er vingerafdrukken achter
+      - name: De site bouwen (vingerafdrukken)
+        run: node tests/tools/bouw-site.mjs --controleer
       # 11 dec 2026: is het rood, dan staat hier in gewone woorden wat je doet
       - name: Uitleg als het rood is
         if: failure()
@@ -48,7 +48,7 @@ jobs:
           {
             echo "### Tests (Node) zijn rood: wat nu?"
             echo "1. Haal de nieuwste main binnen: \`git fetch origin && git merge origin/main\`"
-            echo "2. Draai \`node tests/tools/klaar.mjs\`. Dat repareert de ?v=-nummers vanzelf en laat zien welke test faalt en waarom."
+            echo "2. Draai \`node tests/tools/klaar.mjs\`. Dat laat zien welke test faalt en waarom."
             echo "3. Faalt een test omdat je iets **bewust** anders wilde? Pas dan die test aan in dezelfde pull request en zeg waarom in de PR."
           } >> "$GITHUB_STEP_SUMMARY"
 
@@ -87,7 +87,12 @@ jobs:
           # 11 nov 2026: lukt het installeren van de extra Ubuntu-pakketten niet binnen 4 minuten (storing bij
           # Ubuntu; het bleef 20 minuten hangen), dan alleen Chrome zelf; de GitHub-computer heeft de meeste pakketten al.
           timeout 240 python -m playwright install --with-deps chromium || python -m playwright install chromium
+      # 14 dec 2026: de browsertests draaien op de gebouwde site (met vingerafdrukken), net als wat spelers krijgen
+      - name: De site bouwen
+        run: node tests/tools/bouw-site.mjs
       - name: Browsertests (groepje ${{ matrix.groep }})
+        env:
+          STEKKY_SITE: _site
         run: python -I tests/tools/browsertests.py --groep ${{ matrix.groep }} --van 16
 
   browser-klaar:

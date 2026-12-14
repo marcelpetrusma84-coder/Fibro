@@ -18,8 +18,8 @@ MAP = os.path.abspath(sys.argv[1])
 A = 'aaaaaaaa-0000-4000-8000-00000000000a'  # Bram (belt)
 B = 'bbbbbbbb-0000-4000-8000-00000000000b'  # Lotte
 NAMEN = {A: 'Bram', B: 'Lotte'}
-BEL_V = re.search(r"bellen\.js\?v=(\d+)", open(MAP + '/bellen.html').read()).group(1)
-ONG_V = re.search(r"ongelezen\.js\?v=(\d+)", open(MAP + '/chat.html').read()).group(1)
+BEL_V = re.search(r"bellen\.js\?v=(\w+)", open(MAP + '/bellen.html').read()).group(1)
+ONG_V = re.search(r"ongelezen\.js\?v=(\w+)", open(MAP + '/chat.html').read()).group(1)
 
 uitslag = []
 def check(naam, ok, info=''):

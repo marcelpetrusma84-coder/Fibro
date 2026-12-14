@@ -131,7 +131,7 @@ try:
         ctx = b.new_context(service_workers='block', locale='nl-NL', viewport={'width': 390, 'height': 844}, has_touch=True, reduced_motion='reduce')
         ctx.route(re.compile(r'^https?://(?!127\.0\.0\.1).*'), lambda r: r.fulfill(status=204, body=''))
         chat = open(os.path.join(MAP, 'chat.html'), encoding='utf8').read()
-        bestand = './' + re.search(r"koningsjacht-ui\.js\?v=\d+", chat).group(0)
+        bestand = './' + re.search(r"koningsjacht-ui\.js\?v=\w+", chat).group(0)
         check("spelType === 'koningsjacht'" in chat and "'koningsjacht']" in chat, 'A: Koningsjacht staat in het spelmenu van de chat (%s)' % bestand)
 
         # ════════ A-D: samen ════════

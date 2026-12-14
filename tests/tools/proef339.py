@@ -11,6 +11,7 @@
 # python3 -I proef339.py <map>
 import functools, http.server, json, os, re, sys, threading, time
 from playwright.sync_api import sync_playwright
+import os as _o, sys as _s; _s.path.insert(0, _o.path.dirname(_o.path.abspath(__file__))); import afdrukken  # 14 dec 2026: vingerafdrukken op _site/
 MAP = os.path.abspath(sys.argv[1] if len(sys.argv) > 1 else '.')
 fout = []
 def check(ok, wat):

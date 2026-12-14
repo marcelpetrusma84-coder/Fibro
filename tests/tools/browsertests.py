@@ -47,9 +47,11 @@ def verdeel(proeven, van):
 
 def draai(p):
     pad = os.path.join('tests', 'tools', p['proef'] + '.py')
+    # 14 dec 2026: STEKKY_SITE=_site (op GitHub): test de gebouwde site, met vingerafdrukken (tests/tools/bouw-site.mjs)
+    site = os.environ.get('STEKKY_SITE') or '.'
     begin = time.time()
     try:
-        r = subprocess.run([sys.executable, '-I', pad, '.'], cwd=REPO, capture_output=True, text=True, timeout=TIMEOUT)
+        r = subprocess.run([sys.executable, '-I', pad, site], cwd=REPO, capture_output=True, text=True, timeout=TIMEOUT)
         uit, ok = (r.stdout or '') + (r.stderr or ''), r.returncode == 0
     except subprocess.TimeoutExpired as e:
         uit, ok = ((e.stdout or b'').decode(errors='replace') if isinstance(e.stdout, bytes) else (e.stdout or '')) + '\nTE LANG: na %d seconden gestopt' % TIMEOUT, False

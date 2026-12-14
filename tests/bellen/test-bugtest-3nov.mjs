@@ -41,12 +41,19 @@ const lees = f => readFileSync(new URL('../../' + f, import.meta.url), 'utf8')
 }
 
 // 4. cacheversies: hetzelfde bestand overal met dezelfde ?v= (anders twee kopieen, of een oude uit de kast)
+// 14 dec 2026 (Marcel: "versienummers loslaten"): de nummers in de code doen er niet meer toe; de bouwstap
+// (tests/tools/bouw-site.mjs) zet er vingerafdrukken voor in de plaats. Dus controleren we de gebouwde site.
 {
-  const bestanden = [...readdirSync(new URL('../../', import.meta.url))].filter(f => /\.(html|js)$/.test(f) && !/\.min\.js$|mediabunny|supabase-lib/.test(f))
+  const { bouw } = await import(new URL('../tools/bouw-site.mjs', import.meta.url))
+  const site = bouw({ schrijf: false })
   const versies = {}
-  for (const f of bestanden) for (const m of lees(f).replace(/^\s*\/\/.*$/gm, '').matchAll(/["'(]\.?\/?([\w-]+\.(?:js|css))\?v=(\d+)/g)) (versies[m[1]] ||= new Set()).add(m[2])
+  for (const [f, t] of site.nieuw) {
+    if (f.includes('/') || !/\.(html|js)$/.test(f) || /\.min\.js$|mediabunny|supabase-lib/.test(f)) continue
+    for (const m of t.replace(/^\s*\/\/.*$/gm, '').matchAll(/["'(]\.?\/?([\w-]+\.(?:js|css))\?v=(\w+)/g)) (versies[m[1]] ||= new Set()).add(m[2])
+  }
   const dubbel = Object.entries(versies).filter(([, s]) => s.size > 1).map(([n, s]) => n + ': ' + [...s].join(', '))
-  assert.deepEqual(dubbel, [], 'zelfde bestand met verschillende ?v= (repareer met: node tests/tools/verhoog-versies.mjs, of node tests/tools/klaar.mjs)')
+  assert.deepEqual(dubbel, [], 'zelfde bestand met verschillende ?v= op de gebouwde site')
+  assert.deepEqual(site.vergeten, [], 'elke verwijzing een vingerafdruk')
   assert.match(lees('schaken-drie-ui.js'), /import\('\.\/ice-config\.js\?v=149'\)/)
   assert.match(lees('schaak-worker.js'), /solo-bord\.js\?v=4/)
   assert.match(lees('solo.js'), /solo-bord\.js\?v=4/)

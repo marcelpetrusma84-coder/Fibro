@@ -4,7 +4,7 @@
 //   1. Kijkt het pakket na (studio-pakket.js: precies 12 stickers, bestaande bewegingen en geluiden, echte WebP-plaatjes).
 //   2. Kiest het volgende vel-nummer (f8, f9, ...) en zet de plaatjes in stickers/<fN>/01.webp t/m 12.webp.
 //   3. Zet het vel erbij in studio-pakketten.js (daar leest de app het vandaan: Store, stickerkeuze, widgets).
-//   4. Verhoogt de ?v=-nummers die daardoor omhoog moeten (tests/tools/verhoog-versies.mjs).
+//   4. (Vroeger: de ?v=-nummers ophogen. Sinds 14 dec 2026 doet tests/tools/bouw-site.mjs dat vanzelf.)
 // Een pakket dat al in de app staat (zelfde id), wordt niet nog eens gezet. Er wordt niets gepubliceerd: het gaat in een
 // pull request en Marcel of Tijn zegt "Merge".
 import { readFileSync, writeFileSync, mkdirSync, existsSync } from 'node:fs'

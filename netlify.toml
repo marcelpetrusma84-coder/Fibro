@@ -1,0 +1,8 @@
+# De testversies op Netlify (deploy-preview-<nr>--stately-llama-4b380e.netlify.app), 14 dec 2026:
+# net als de echte site eerst bouwen met vingerafdrukken (tests/tools/bouw-site.mjs), dan _site/ laten zien.
+[build]
+  command = "node tests/tools/bouw-site.mjs"
+  publish = "_site"
+
+[build.environment]
+  NODE_VERSION = "22"

@@ -96,8 +96,9 @@ with sync_playwright() as p:
     pg.close()
     pg = open_home(ctx, 'D')
     check(wacht(pg, "() => document.querySelector('.gmw')?.dataset.stemming === 'honger'", 15000), 'D: na 20 uur heeft hij honger')
-    check(pg.evaluate("() => document.querySelector('.gmw-meter[data-meter=buik] .gmw-vul').classList.contains('laag') && document.querySelector('.gmw-stem').textContent.length > 0"),
-          'D: rode buikmeter en een teken boven zijn hoofd')
+    # 14 dec 2026 (Marcel): bij honger geen tekeningetje meer bij zijn hoofd (alleen blij en moe, proef438); wel HONGER op het bord
+    check(pg.evaluate("() => document.querySelector('.gmw-meter[data-meter=buik] .gmw-vul').classList.contains('laag') && document.querySelector('.gmw-statusstem').textContent.toUpperCase().includes('HONGER')"),
+          'D: rode buikmeter en HONGER op het statusbord')
     check(pg.evaluate("() => getComputedStyle(document.querySelector('.gmw-mon')).animationDuration") == '3.6s', 'D: hij beweegt trager')
     pg.close()
 

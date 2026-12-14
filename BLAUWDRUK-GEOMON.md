@@ -21,6 +21,7 @@
 - **Belonen:** winnen geeft ervaring en vlees (welk vlees hangt af van het type), vangen geeft een nieuwe geomon, een kist geeft buit, een ei broedt uit.
 - **Uitgeven:** munten bij de automaten (bij supermarkt, drogist, tankstation, of een wilde automaat), voor eten en zorgspullen. Staan er meer bij elkaar, dan kies je er een uit een lijstje; kopen kan ook vanaf de radar als je ervoor staat.
 - **Samen:** Geomon Arena: vechten en ruilen met een vriend, of oefenen tegen de computer. In de Arena kun je niet levelen (geen ervaring, 13 dec 2026); de winnaar krijgt alleen munten.
+- **Spelen** (14 dec 2026): 🎾 Spelen in het wolkje = penalty's schieten in de woonkamer of de achtertuin. Jij schiet vijf keer links, midden of rechts; je geomon duikt zelf. Geen ervaring; wel blijer en wat hongeriger, en in de achtertuin nog blijer maar ook viezer.
 - **Oefenen** (11 dec 2026): in een park of de stad via de radar (⚔️ Oefenen) twee van je eigen geomon tegen elkaar. Geen ervaring, munten of schade; wel blijer, hongeriger en viezer. In een park vecht je op Marcels stadspark.
 
 ## 2. De onderdelen (wie praat met wie)
@@ -148,6 +149,7 @@
 | Kist open te maken onder | `geomongevecht.js` `OPEN_GRENS` | 20% van de balk |
 | Overlijden na lege buik | `geomon.js` `STERF_NA_UREN` | 168 uur (een week) |
 | Evolueren (de schildpad) | `geomon.js` `SOORTEN[].evolueert` | Schildvuist op level 16, Schildridder op level 32 |
+| Penalty: wat het doet per plek | `geomon.js` `PENALTY_PLEKKEN` | woonkamer blij +20, buik -5 / achtertuin blij +35, buik -8, schoon -20 |
 | Oefenen: wat het doet / waar / te veel honger onder | `geomon.js` `OEFEN` / `OEFEN_GEBIEDEN` / `OEFEN_MIN_BUIK` | blij +20, buik -15, schoon -15 / park en stad / buik 15 |
 | Meters Buik, Blij, Schoon / maximaal level / tas | `MAX` / `MAX_LEVEL` / `MAX_IN_TAS` | 100 / 50 / 99 |
 

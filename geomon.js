@@ -1,4 +1,5 @@
-// geomon.js (v20, 11 dec 2026, Marcel) - de regels van Geomon: welke geomon er zijn, en hoe je geomon zich voelt.
+// geomon.js (v21, 14 dec 2026, Marcel) - de regels van Geomon: welke geomon er zijn, en hoe je geomon zich voelt.
+// v21 (14 dec 2026): 🎾 Spelen = penalty (PENALTY_PLEKKEN, naPenalty): woonkamer blij; achtertuin blijer maar viezer.
 // v20 (11 dec 2026): oefenen (OEFEN, OEFEN_GEBIEDEN, magOefenen, naOefenen): in een park of de stad twee van je eigen geomon
 //   tegen elkaar. Geen ervaring en geen schade; ze worden er wel blijer van, en hongeriger en viezer.
 // v19 (10 dec 2026): je team van 6 (teamVan, inTeam, opslagVan, teamGeomon, wisselTeam): alleen je team leeft; de rest slaapt in de opslag.
@@ -127,6 +128,25 @@ export const ACTIES = {
   liefde: { blij: 15 },          // 10 dec 2026: ❤️ Liefde (aaien) uit het menu als je op je geomon tikt
   borstelen: { schoon: 35, blij: 5 },
   spelen: { blij: 25, buik: -5, schoon: -5 },
+}
+
+// 14 dec 2026 (Marcel): 🎾 Spelen = een penaltyspel (geomonpenalty.js), in de woonkamer of in de achtertuin.
+// In de achtertuin wordt je geomon blijer dan binnen, maar ook viezer (gras en modder). Na het spel (of als je
+// stopt nadat je minstens één keer schoot) telt dit voor je geomon die vrij is (de actieve).
+export const PENALTY_PLEKKEN = {
+  woonkamer: { blij: 20, buik: -5 },
+  tuin: { blij: 35, buik: -8, schoon: -20 },
+}
+export function naPenalty(st, plek, nu = Date.now()) {
+  const a = PENALTY_PLEKKEN[plek]
+  if (!a) throw new Error('Onbekende plek: ' + plek)
+  const b = bijwerken(st, nu)
+  return { ...b, geomon: b.geomon.map(g => {
+    if (g.id !== b.actief) return g
+    const n = { ...g }
+    for (const [k, v] of Object.entries(a)) n[k] = perk(getal(g[k], 100) + v)
+    return zetLeeg(n, nu)
+  }) }
 }
 
 // ---- munten en de automaten ----

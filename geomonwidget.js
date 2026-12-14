@@ -1,4 +1,5 @@
 // geomonwidget.js (v13, 4 dec 2026, Marcel) - de widget 🥚 Geomon op Home: je geomon woont hier.
+// 14 dec 2026 (Marcel): 🎾 Spelen = penalty's schieten in de woonkamer of de achtertuin (geomonpenalty.js, speelPenalty).
 // 13 dec 2026 (Marcel): de radarknop is Marcels ronde radar (assets/geomon/radarknop.webp); aan = hij gloeit cyaan.
 // v59 (11 dec 2026, Marcel): ⚔️ Oefenen via de radar (oefenGevecht): in een park of de stad twee van je eigen geomon tegen
 // elkaar, zonder ervaring en zonder schade; wel blijer, hongeriger en viezer (G.naOefenen).
@@ -95,10 +96,10 @@
 //   - Testmodus (binnen "lopen"): open Home met ?geomontest=1 (uit: ?geomontest=0); dan staat er een knop 🚶 +100 m.
 // Hij beweegt met een eenvoudige animatie (ademen en wiebelen); met honger, vies of verdrietig beweegt hij trager.
 // Alles staat op dit toestel (geomon.js); persoonlijk, dus alleen op je eigen Home.
-import * as G from './geomon.js?v=24'
+import * as G from './geomon.js?v=25'
 import * as V from './geomongevecht.js?v=13'
 import * as D from './geomondubbel.js?v=4'
-import * as K from './geomonkist.js?v=21'
+import * as K from './geomonkist.js?v=22'
 import { maakLevensbalk, maakSchildbalk } from './levensbalk.js?v=3'
 import { BRON } from './geomongebied.js?v=3'
 import { maakWereld } from './geomonwereld.js?v=6'
@@ -2833,6 +2834,25 @@ export function tekenGeomonWidget(c, { uid = '', T = globalThis.T || vul, storag
     if (g.schoon < HEEL_VIES) effectGeluid('vliegjes', { luid: 0.35 })
     else if (g.buik < HEEL_HONGER) effectGeluid('maag')
   }, 25000)
+  // ---- 🎾 Spelen: penalty's schieten (14 dec 2026, Marcel; geomonpenalty.js) ----
+  // Eerst kies je de woonkamer of de achtertuin; dan schiet jij vijf keer en duikt je geomon. Na afloop (of als je stopt
+  // na minstens één schot): G.naPenalty (de tuin = blijer, maar viezer).
+  function speelPenalty() {
+    if (open && open.isConnected) return
+    const g = G.actieve(st); if (!g) return
+    const s = G.soort(g.soort), naam = g.naam || soortNaam(s)
+    laadGeluidAlvast?.()
+    import('./geomonpenalty.js?v=1').then(P => {
+      const dicht = () => { open = null; teken() }
+      open = P.kiesPlek({ tt, opDicht: dicht, opKies: plek => {
+        klank('tik')
+        open = P.openPenalty({ plek, mon: s, naam, tt, klank, tril: trilNu, dierGeluid: () => dierGeluid(g.soort),
+          opKlaar: pl => { st = G.naPenalty(st, pl, nu()); bewaar() },
+          opDicht: dicht, opNieuw: l => { open = l },
+          snel: Boolean(window.__geomonSnel), rnd: () => (window.__geomonPenaltyKeeper || Math.random)() })   // proef435: vaste keuzes
+      } })
+    }).catch(() => {})
+  }
   function verzorgMenu(veld, sprong) {
     const m = el('div', 'gmw-menu'); m.setAttribute('role', 'menu')
     const vraag = el('div', 'gmw-menuvraag'); vraag.textContent = tt('Wat wil je doen?')
@@ -2844,6 +2864,7 @@ export function tekenGeomonWidget(c, { uid = '', T = globalThis.T || vul, storag
         if (actie === 'tas') { openTas(false); return }         // je tas: kijken wat erin zit (je geomon blijft waar hij is)
         if (!st.vrij) { st = G.zetVrij(st, true, nu()); bewaar(); teken() }
         if (actie === 'voeren') { openTas(true); return }
+        if (actie === 'spelen') { speelPenalty(); return }   // 14 dec 2026 (Marcel): 🎾 Spelen = penalty's schieten
         st = G.verzorg(st, actie === 'opruimen' ? 'borstelen' : actie, nu()); bewaar()
         const v = doos.querySelector('.gmw-veld'), sp = doos.querySelector('.gmw-sprong')
         if (sp) hop(sp)
@@ -2988,7 +3009,7 @@ export function tekenGeomonWidget(c, { uid = '', T = globalThis.T || vul, storag
     zetLopen()
     const arenaB = keuze('arena', '\u2694\uFE0F', tt('Geomon Arena'), tt('Laat je geomon vechten tegen die van een vriend, of ruil geomon met elkaar.'), () => {
       v?.sluit()
-      import('./titelscherm.js?v=102').then(m => m.openSpelMetTitel('geomonarena', 'spel.html?spel=geomonarena')).catch(() => { location.href = 'spel.html?spel=geomonarena' })
+      import('./titelscherm.js?v=103').then(m => m.openSpelMetTitel('geomonarena', 'spel.html?spel=geomonarena')).catch(() => { location.href = 'spel.html?spel=geomonarena' })
     })
     inhoud.append(intro, lopen, arenaB)
     v = drGeoVenster('samen', '\u{1F465} ' + tt('Samen spelen'), inhoud)

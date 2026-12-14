@@ -802,7 +802,7 @@ export function start({ spelKanaal, benIkSpeler1, vriendNaam }) {
     tafel.sluitEinde()
     let nieuw = null, loungeFout = false
     try {
-      if (casino && !kinderen.aan) {
+      if (casino && !kinderen.aan && !zonderInzetOnthouden) {
         try {
           pot = await casino.kiesInzet(tafel.element, { T, onthoudZonderInzet: true, zonderInzetOnthouden,
             onOpen: inzetVensterGeluid, onSelect: inzetKeuzeGeluid })

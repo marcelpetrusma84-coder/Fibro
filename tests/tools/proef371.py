@@ -106,7 +106,7 @@ with sync_playwright() as p:
     check(uit == 'verloren', 'D: verloren (%s)' % uit)
     check('is uitgeput' in pg.evaluate(TEKST) and '+5 ervaring' in pg.evaluate(TEKST), 'D: uitgeput, +5 ervaring')
     st = pg.evaluate(ST)['geomon'][0]
-    check(st['leven'] == 0 and st['blij'] == 75 and st['xp'] == 5, 'D: leven 0, 15 minder blij, 5 xp (%s)' % {k: st[k] for k in ('leven', 'blij', 'xp')})
+    check(st['leven'] == 0 and st['blij'] == 82 and st['xp'] == 5, 'D: leven 0, 8 minder blij (14 dec 2026: was 15), 5 xp (%s)' % {k: st[k] for k in ('leven', 'blij', 'xp')})
     pg.click('.gmg-knop[data-knop=klaar]')
 
     # ── E ── te moe

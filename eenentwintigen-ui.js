@@ -6,13 +6,13 @@
 // 27 nov 2026 (Marcel): tegen de computer zet je tokens in (casino.js). spel.html zet window.fibroCasino klaar;
 // in de chat (tegen een vriend) bestaat het niet en speel je zonder inzet.
 import * as P from './eenentwintigen.js?v=1'
-import { maakKaartTafel, REACTIES } from './kaartspel-hulp.js?v=41'
+import { maakKaartTafel, REACTIES } from './kaartspel-hulp.js?v=42'
 import { meldGeslagen } from './beurtspel-hulp.js?v=1'
-import { verschil, uitbetaling } from './casino.js?v=8'
+import { verschil, uitbetaling } from './casino.js?v=9'
 import { maakGilded, gildedOpties } from './gilded-tafel.js?v=3'
 import { kiesSalonSpelers, salonPlaatje } from './salonspelers.js?v=1'   // 1 dec 2026 (Marcel): de Gilded Age-tafel, zoals Poker
 import { benIkVolwassen } from './leeftijd.js?v=1'
-import { maakBlackjackLounge } from './blackjack-lounge.js?v=1'
+import { maakBlackjackLounge } from './blackjack-lounge.js?v=2'
 import { kinderKaart, rekenHand } from './blackjack-kinderen.js?v=1'
 import { leesScorestem, maakScorestem, STEM_SLEUTEL } from './blackjack-stem.js?v=2'
 import { verliesBom, nieuweRondeGeluid, inzetVensterGeluid, inzetKeuzeGeluid, blijfGeluid, eenentwintigGeluid } from './blackjack-geluid.js?v=3'
@@ -115,6 +115,13 @@ export function start({ spelKanaal, benIkSpeler1, vriendNaam }) {
     if (tafel.element.isConnected) { teken(); if (staat?.klaar) controleerEinde() }
   }); return rij }
 
+  const tafelStijlOpties = gildedOpties('blackjack')
+  tafelStijlOpties.ondergronden = { ...tafelStijlOpties.ondergronden, pokertafel: { naam: 'Pokertafel', klasse: 'pk-pokertafel' } }
+  tafelStijlOpties.onOndergrond = (id, el, { info, midden, onder } = {}) => {
+    if (id === 'pokertafel') onder?.append(info)
+    else midden?.prepend(info)
+    window.dispatchEvent(new Event('resize'))
+  }
   const tafel = maakKaartTafel(inhoud, {
     solo, naamAnder: naam, plaatjeAnder: dealer ? salonPlaatje(dealer.id) : '',
     magSpelen: () => false,                          // je speelt geen kaarten uit je hand
@@ -132,10 +139,11 @@ export function start({ spelKanaal, benIkSpeler1, vriendNaam }) {
     stijlknopBijVasteKaarten: true,
     kaartWeergave: id => kinderen.aan ? kinderKaart(id) : null,
     aflegWaaier: solo,
-    ...gildedOpties('blackjack'),   // de achtergrond kiezen in 🎴: Gilded Age (standaard), groen casino of hout
+    ...tafelStijlOpties,   // de achtergrond kiezen in 🎴: Gilded Age, groen casino, hout of Pokertafel
     stijl: blackjackDeck,
   })
   maakGilded(tafel)
+  tafel.element.classList.add('pk-blackjack')
   tafel.element.classList.add('bj-tafel')
   let stemGepauzeerd = false
   const scorestem = maakScorestem({ instelling: () => scorestemKeuze, magSpreken: () => {
@@ -211,6 +219,14 @@ export function start({ spelKanaal, benIkSpeler1, vriendNaam }) {
 .bj-tafel.bj-wacht .kt-hand{filter:brightness(.88)}
 .bj-dealer-beurt{align-self:flex-start;padding:2px 6px;border-radius:8px;font:800 11px/1.2 system-ui,sans-serif;color:#d8e6ed;background:#112030a8}
 .bj-dealer-beurt.bj-actief{color:#28180b;background:#ffdc6b;box-shadow:0 0 12px #ffd65ba0}
+.kt-tafel.pk-pokertafel{background:#403329 url(kaarten/pokertafel.png?v=1) center/cover no-repeat}
+.bj-tafel.pk-pokertafel{--bj-poker-x:calc(50vw - 36dvh);--bj-poker-y:14dvh;padding:var(--bj-poker-y) var(--bj-poker-x)!important;background-color:#403329;background-image:linear-gradient(180deg,#00000008,#0000001c),url(kaarten/pokertafel.png?v=1);background-position:center,center;background-size:100% 100%,auto 100%;background-repeat:no-repeat,no-repeat}
+@media(orientation:portrait){.bj-tafel.pk-pokertafel{--bj-poker-x:0px;--bj-poker-y:14dvh}}
+.bj-tafel.pk-pokertafel .kt-ander,.bj-tafel.pk-pokertafel .kt-onder{margin-inline:calc(0px - var(--bj-poker-x))}
+.bj-tafel.pk-pokertafel .kt-ander{margin-top:calc(9dvh - var(--bj-poker-y))}
+.bj-tafel.pk-pokertafel .kt-midden{transform:translateY(10dvh)}
+.bj-tafel.pk-pokertafel .kt-onder{margin-bottom:calc(0px - var(--bj-poker-y))}
+.bj-tafel.pk-pokertafel .kt-info{position:relative;inset:auto;left:auto;bottom:auto;transform:none;display:flex;flex:1 0 100%;order:-1;justify-content:center;max-width:100%;margin-bottom:2px}
 @media(max-width:420px){.bj-kinder-teller{font-size:12px;padding:5px 8px}}`
     document.head.appendChild(stijl)
   }
@@ -624,7 +640,7 @@ export function start({ spelKanaal, benIkSpeler1, vriendNaam }) {
       sub.append(delen[deel] ?? deel)
     }
     sub.append(tokens)
-    tafel.einde({ gewonnen, gelijk: !staat.winnaar, regels, tikOpnieuw: true, geluid: a !== 21,
+    tafel.einde({ gewonnen, gelijk: !staat.winnaar, regels, tikOpnieuw: true, geluid: a !== 21, duimbereik: true,
       titel: gewonnen ? T('🎉 Jij wint!') : staat.winnaar ? T('😔 {naam} wint!', { naam }) : T('🤝 Gelijkspel!'),
       sub,
       opnieuw: nieuwSpelStarten })
@@ -786,14 +802,14 @@ export function start({ spelKanaal, benIkSpeler1, vriendNaam }) {
     tafel.sluitEinde()
     let nieuw = null, loungeFout = false
     try {
-      if (casino && !kinderen.aan && !zonderInzetOnthouden) {
+      if (casino && !kinderen.aan) {
         try {
-          pot = await casino.kiesInzet(tafel.element, { T, onthoudZonderInzet: true,
+          pot = await casino.kiesInzet(tafel.element, { T, onthoudZonderInzet: true, zonderInzetOnthouden,
             onOpen: inzetVensterGeluid, onSelect: inzetKeuzeGeluid })
           if (pot.zonderInzetOnthouden === true) {
             zonderInzetOnthouden = true
             try { sessionStorage.setItem(SESSIE_ZONDER_INZET, '1') } catch {}
-          } else if (pot.inzet) {
+          } else {
             zonderInzetOnthouden = false
             try { sessionStorage.removeItem(SESSIE_ZONDER_INZET) } catch {}
           }

@@ -13,7 +13,7 @@
 //   wachtspelKnoppen(houder, { vriend, groep, supabase })   zet de knoppen in houder; geeft { el }
 //       el = het hele blok: zet het na het opnieuw tekenen gewoon weer terug (een lopend spelletje gaat mee)
 import { casinoMagHier } from './leeftijd.js?v=1'
-import { maakCasino } from './casino.js?v=8'
+import { maakCasino } from './casino.js?v=9'
 
 export const CASINO_WACHT = ['eenentwintigen', 'pokertexasholdem']
 export const isCasinoSpel = id => CASINO_WACHT.includes(id)

@@ -8,10 +8,10 @@
 // Raise (kies hoeveel) en All-in. Bovenin de anderen met hun fiches en wat ze deden. Na een hand zie je wie wat had en
 // wie de pot krijgt; de gastheer deelt dan vanzelf de volgende hand.
 import * as P from './pokertexasholdem.js?v=2'
-import { maakKaartTafel, kaartSvg, kaartNaam, REACTIES } from './kaartspel-hulp.js?v=41'
+import { maakKaartTafel, kaartSvg, kaartNaam, REACTIES } from './kaartspel-hulp.js?v=42'
 import { meldGeslagen } from './beurtspel-hulp.js?v=1'
 import { maakGroepSpel } from './groepspel.js?v=2'
-import { verschil, uitbetaling } from './casino.js?v=8'
+import { verschil, uitbetaling } from './casino.js?v=9'
 import { benIkVolwassen } from './leeftijd.js?v=1'   // 28 nov 2026: onder de 18 niets over tokens
 const volwassen = benIkVolwassen() !== false
 import { kiesSalonSpelers, salonPlaatje } from './salonspelers.js?v=1'   // 1 dec 2026: de tegenspelers tegen de computer

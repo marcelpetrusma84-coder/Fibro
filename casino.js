@@ -142,12 +142,15 @@ function zetStijl() {
 ${ficheCss('.cas-fiche')}
 .cas-zonder{width:100%;padding:11px 0;border-radius:12px;border:1px solid #c084fc88;background:transparent;color:#c084fc;font:inherit;font-weight:700;cursor:pointer}
 .cas-onthoud{display:flex;justify-content:center;align-items:center;gap:8px;margin-top:8px;min-height:44px;font-size:13px;cursor:pointer}
-.cas-melding{min-height:18px;font-size:12px;color:#ff8fa3;margin-top:8px}`
+.cas-melding{min-height:18px;font-size:12px;color:#ff8fa3;margin-top:8px}
+@media(max-width:640px){.cas-inzet{align-items:flex-end;padding:12px 12px calc(5vh + env(safe-area-inset-bottom,0px))}.cas-kaart{width:min(100%,400px);padding:18px 16px}.cas-rij{gap:8px}}
+@media(max-height:560px) and (max-width:640px){.cas-inzet{padding-bottom:8px}.cas-kaart{max-height:calc(100% - 16px);overflow:auto}}
+@media(hover:hover){.cas-fiche:not(:disabled):hover{outline:3px solid #f5c542;outline-offset:3px;box-shadow:0 0 14px #f5c542aa,0 6px 12px #0006;transform:translateY(-2px)}}`
   document.head.append(s)
 }
 
 // Het inzetscherm. Zonder internet of account: meteen { inzet: 0 } (dan speel je zonder inzet).
-async function kiesInzet(dienst, host, { T = globalThis.T || (s => s), onthoudZonderInzet = false, onOpen, onSelect } = {}) {
+async function kiesInzet(dienst, host, { T = globalThis.T || (s => s), onthoudZonderInzet = false, zonderInzetOnthouden = false, onOpen, onSelect } = {}) {
   const tt = (s, w) => { try { return T(s, w) } catch { return s } }
   const ov = await dienst.overzicht()
   if (!ov || !host) return { inzet: 0 }
@@ -163,19 +166,28 @@ async function kiesInzet(dienst, host, { T = globalThis.T || (s => s), onthoudZo
     d.querySelector('.cas-zonder').textContent = tt('Zonder inzet spelen')
     let saldo = ov.saldo, bezig = false
     const rij = d.querySelector('.cas-rij')
+    const sessieKeuze = 'stekky-casino-inzet-' + dienst.spel
+    let vorigeInzet = null
+    try { vorigeInzet = Number(sessionStorage.getItem(sessieKeuze)) || null } catch {}
     function teken() {
       saldoEl.textContent = '🪙 ' + saldo
       saldoEl.classList.toggle('min', saldo < 0)
       saldoEl.setAttribute('aria-label', tt('Saldo: {n} tokens', { n: saldo }))
-      for (const b of rij.children) b.disabled = bezig || !magInzetten(saldo, Number(b.dataset.inzet))
+      for (const b of rij.children) {
+        b.disabled = bezig || !magInzetten(saldo, Number(b.dataset.inzet))
+        const gekozen = Number(b.dataset.inzet) === vorigeInzet
+        b.classList.toggle('gekozen', gekozen)
+        b.setAttribute('aria-pressed', String(gekozen))
+      }
     }
     for (const n of INZETTEN) {
       const b = document.createElement('button'); b.type = 'button'; b.className = 'cas-fiche'; b.dataset.inzet = n; b.textContent = n
       b.setAttribute('aria-label', tt('{n} tokens inzetten', { n }))
       b.onclick = async () => {
         if (bezig) return
+        vorigeInzet = n
         bezig = true; melding.textContent = ''; teken()
-        try { const r = await dienst.zetIn(n); onSelect?.(); d.remove(); klaar(r) }
+        try { const r = await dienst.zetIn(n); try { sessionStorage.setItem(sessieKeuze, String(n)) } catch {}; onSelect?.(); d.remove(); klaar(r) }
         catch (e) {
           bezig = false
           if (e.reden === 'te-weinig') { melding.textContent = tt('Zoveel tokens heb je niet. Je kunt tot {min} staan.', { min: MINIMUM }); const o = await dienst.overzicht(); if (o) saldo = o.saldo }
@@ -192,6 +204,7 @@ async function kiesInzet(dienst, host, { T = globalThis.T || (s => s), onthoudZo
       label.className = 'cas-onthoud'
       onthoud = document.createElement('input')
       onthoud.type = 'checkbox'
+      onthoud.checked = Boolean(zonderInzetOnthouden)
       label.append(onthoud, tt('Onthoud mijn keuze voor deze sessie'))
       zonder.after(label)
     }

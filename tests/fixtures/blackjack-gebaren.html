@@ -14,11 +14,14 @@
   </div>
   <script type="module">
     import * as regels from './eenentwintigen.js'
-    import { start } from './eenentwintigen-ui.js?v=49'
-    import { maakCasino } from './casino.js?v=8'
+    import { start } from './eenentwintigen-ui.js?v=54'
+    import { maakCasino } from './casino.js?v=9'
     import { eenentwintigenBot, maakSoloKanaal } from './solo.js?v=402'
 
     const opties = new URLSearchParams(location.search)
+    if (opties.get('table') === 'poker') {
+      try { localStorage.setItem('fibro_kaartondergrond_blackjack', 'pokertafel') } catch {}
+    }
     if (opties.has('solo')) {
       const id = 'aaaaaaaa-0000-4000-8000-000000000376'
       let gewonnen = 0, inzetvragen = 0

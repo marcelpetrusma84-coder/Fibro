@@ -2820,8 +2820,8 @@ export function tekenGeomonWidget(c, { uid = '', T = globalThis.T || vul, storag
 
   // Het wolkje met de verzorging (Marcels ontwerp): ❤️ Liefde, 💩 Opruimen, 🍗 Voeren, 🎾 Spelen. Zit je geomon in zijn
   // verblijf, dan laat je hem eerst vrij (verzorgen kan alleen als hij vrij is).
-  const dierGeluid = (soort, opties) => { import('./geomongeluid.js?v=2').then(m => m.speelDier(soort, opties)).catch(() => {}) }
-  const effectGeluid = (naam, opties) => { import('./geomongeluid.js?v=2').then(m => m.speelEffect(naam, opties)).catch(() => {}) }
+  const dierGeluid = (soort, opties) => { import('./geomongeluid.js?v=3').then(m => m.speelDier(soort, opties)).catch(() => {}) }
+  const effectGeluid = (naam, opties) => { import('./geomongeluid.js?v=3').then(m => m.speelEffect(naam, opties)).catch(() => {}) }
   // 10 dec 2026 (Marcel): heel vies = vliegjes om hem heen (en je hoort ze); heel erge honger = zijn maag knort;
   // schoonmaken = water en bubbels over hem heen
   const HEEL_VIES = 20, HEEL_HONGER = 15

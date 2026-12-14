@@ -115,7 +115,7 @@ async function laadDemos() {
   lijst.dataset.klaar = '1'
   try {
     const [demo, solo, titel, icoon] = await Promise.all([
-      import('./speldemo.js?v=35'), import('./solo.js?v=407'), import('./titelscherm.js?v=106'), import('./spelicoon.js?v=95')])
+      import('./speldemo.js?v=36'), import('./solo.js?v=408'), import('./titelscherm.js?v=107'), import('./spelicoon.js?v=96')])
     demoModule = demo
     const spellen = demo.demoSpellen(solo.SOLO_SPELLEN, { naamVan: id => nlNaam(id) || titel.titelNaam(id), icoonVan: icoon.spelIcoonSrc })
     const tijd = demo.klokTekst(demo.DEMO_SECONDEN)

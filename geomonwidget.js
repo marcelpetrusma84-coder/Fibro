@@ -1,4 +1,5 @@
 // geomonwidget.js (v13, 4 dec 2026, Marcel) - de widget 🥚 Geomon op Home: je geomon woont hier.
+// 14 dec 2026 (Marcel): onder 🎾 Spelen ook ⚔️ Oefengevecht (oefenGevecht('park'), overal te kiezen).
 // 14 dec 2026 (Marcel): 🎾 Spelen = penalty's schieten in de woonkamer of de achtertuin (geomonpenalty.js, speelPenalty).
 // 13 dec 2026 (Marcel): de radarknop is Marcels ronde radar (assets/geomon/radarknop.webp); aan = hij gloeit cyaan.
 // v59 (11 dec 2026, Marcel): ⚔️ Oefenen via de radar (oefenGevecht): in een park of de stad twee van je eigen geomon tegen
@@ -1091,11 +1092,12 @@ export function tekenGeomonWidget(c, { uid = '', T = globalThis.T || vul, storag
   // van, en hongeriger en viezer (G.naOefenen). Met te veel honger wil een geomon niet (G.kanOefenen).
   const oefenGebied = () => veldGebied(gebied)
   const magOefenenHier = () => G.magOefenen(st, oefenGebied())
-  function oefenGevecht() {
+  // vast (14 dec 2026): vanuit 🎾 Spelen thuis: dan altijd in het park, waar je ook bent
+  function oefenGevecht(vast = null) {
     if (open && open.isConnected) return
     st = G.bijwerken(st, nu())
-    const waar = oefenGebied()
-    if (!G.OEFEN_GEBIEDEN.includes(waar)) return
+    const waar = vast || oefenGebied()
+    if (!vast && !G.OEFEN_GEBIEDEN.includes(waar)) return
     const laag = el('div', 'gmo boven'); laag.dataset.geluidAfspelen = '1'; laag.dataset.modus = 'oefen-kies'
     const kaartEl = el('div', 'gmo-kaart')
     const titel = el('div', 'gmo-titel'); titel.textContent = '\u2694\uFE0F ' + tt('Oefengevecht')
@@ -2842,9 +2844,14 @@ export function tekenGeomonWidget(c, { uid = '', T = globalThis.T || vul, storag
     const g = G.actieve(st); if (!g) return
     const s = G.soort(g.soort), naam = g.naam || soortNaam(s)
     laadGeluidAlvast?.()
-    import('./geomonpenalty.js?v=1').then(P => {
+    import('./geomonpenalty.js?v=2').then(P => {
       const dicht = () => { open = null; teken() }
-      open = P.kiesPlek({ tt, opDicht: dicht, opKies: plek => {
+      // 14 dec 2026 (Marcel): onder Spelen ook ⚔️ Oefengevecht (twee van je eigen geomon, in het park; ze worden er blij van)
+      const kunnen = G.teamGeomon(st).filter(x => G.kanOefenen(st, x)).length
+      const oefen = { data: 'oefenen', tekst: '\u2694\uFE0F ' + tt('Oefengevecht'), uitleg: tt('Twee van je geomon tegen elkaar, in het park'),
+        uit: kunnen >= 2 ? null : tt('Daarvoor heb je twee geomon nodig die geen honger hebben.'),
+        op: () => { open = null; oefenGevecht('park') } }
+      open = P.kiesPlek({ tt, opDicht: dicht, titel: '\u{1F3BE} ' + tt('Spelen'), extra: [oefen], opKies: plek => {
         klank('tik')
         open = P.openPenalty({ plek, mon: s, naam, tt, klank, tril: trilNu, dierGeluid: () => dierGeluid(g.soort),
           opKlaar: pl => { st = G.naPenalty(st, pl, nu()); bewaar() },

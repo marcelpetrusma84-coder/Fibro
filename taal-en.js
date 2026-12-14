@@ -3666,4 +3666,7 @@ window.FIBRO_EN = {
   "Nog {n} over. Waar schiet je heen?": "{n} left. Where will you shoot?",
   "Jij scoorde {g} van de 5. {naam} hield er {n} tegen.": "You scored {g} out of 5. {naam} saved {n}.",
   "Heel blij": "Very happy",
+  // 14 dec 2026: Oefengevecht onder Spelen
+  "Twee van je geomon tegen elkaar, in het park": "Two of your geomon against each other, in the park",
+  "Daarvoor heb je twee geomon nodig die geen honger hebben.": "You need two geomon that aren't hungry for that.",
 }

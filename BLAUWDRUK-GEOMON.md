@@ -21,8 +21,8 @@
 - **Belonen:** winnen geeft ervaring en vlees (welk vlees hangt af van het type), vangen geeft een nieuwe geomon, een kist geeft buit, een ei broedt uit.
 - **Uitgeven:** munten bij de automaten (bij supermarkt, drogist, tankstation, of een wilde automaat), voor eten en zorgspullen. Staan er meer bij elkaar, dan kies je er een uit een lijstje; kopen kan ook vanaf de radar als je ervoor staat.
 - **Samen:** Geomon Arena: vechten en ruilen met een vriend, of oefenen tegen de computer. In de Arena kun je niet levelen (geen ervaring, 13 dec 2026); de winnaar krijgt alleen munten.
-- **Spelen** (14 dec 2026): 🎾 Spelen in het wolkje = penalty's schieten in de woonkamer of de achtertuin. Jij schiet vijf keer links, midden of rechts; je geomon duikt zelf. Geen ervaring; wel blijer en wat hongeriger, en in de achtertuin nog blijer maar ook viezer.
-- **Oefenen** (11 dec 2026): in een park of de stad via de radar (⚔️ Oefenen) twee van je eigen geomon tegen elkaar. Geen ervaring, munten of schade; wel blijer, hongeriger en viezer. In een park vecht je op Marcels stadspark.
+- **Spelen** (14 dec 2026): 🎾 Spelen in het wolkje = penalty's schieten in de woonkamer of de achtertuin, of ⚔️ Oefengevecht (twee van je eigen geomon, in het park; overal te kiezen). Jij schiet vijf keer links, midden of rechts; je geomon duikt zelf. Geen ervaring; wel blijer en wat hongeriger, en in de achtertuin nog blijer maar ook viezer.
+- **Oefenen** (11 dec 2026): in een park of de stad via de radar (⚔️ Oefenen), en sinds 14 dec 2026 overal via 🎾 Spelen (dan in het park) twee van je eigen geomon tegen elkaar. Geen ervaring, munten of schade; wel blijer, hongeriger en viezer. In een park vecht je op Marcels stadspark.
 
 ## 2. De onderdelen (wie praat met wie)
 

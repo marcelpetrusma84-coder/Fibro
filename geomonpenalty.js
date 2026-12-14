@@ -1,4 +1,4 @@
-// geomonpenalty.js (v1, 14 dec 2026, Marcel) - 🎾 Spelen met je geomon: een penaltyspel.
+// geomonpenalty.js (v2, 14 dec 2026, Marcel) - 🎾 Spelen met je geomon: een penaltyspel.
 // Als je bij je geomon "Spelen" kiest, kies je eerst waar: 🛋️ de woonkamer of 🌳 de achtertuin (Marcels plaatjes,
 // assets/geomon/penalty/). Daarna schiet jij vijf penalty's: links, midden of rechts. Je geomon staat op doel en duikt
 // zelf (willekeurig) naar links, midden of rechts. Duikt hij dezelfde kant op, dan houdt hij hem tegen; anders: goal.
@@ -11,7 +11,8 @@
 //   nieuwSpel(plek) · schiet(spel, richting, rnd) -> { spel, schot: { richting, duik, raak } } · klaar(spel) · stand(spel)
 //   doelPunt(plek, richting) -> waar de bal heen gaat (deel van het plaatje)
 // Scherm:
-//   kiesPlek({ tt, opKies(plek), opDicht }) · openPenalty({ plek, mon, naam, tt, klank, tril, dierGeluid, opKlaar, opDicht })
+//   kiesPlek({ tt, opKies(plek), opDicht, titel, extra })   extra (v2): knoppen eronder, zoals ⚔️ Oefengevecht
+//     ([{ data, tekst, uitleg, uit (waarom het niet kan, of null), op }]) · openPenalty({ plek, mon, naam, tt, klank, tril, dierGeluid, opKlaar, opDicht })
 
 export const RICHTINGEN = ['links', 'midden', 'rechts']
 export const SCHOTEN = 5
@@ -65,6 +66,10 @@ const CSS = `
 .gmp-knop:disabled{opacity:.45;cursor:default}
 .gmp-knop.rustig{background:#ffffff1a}
 .gmp-kies>.gmp-knop{width:100%;margin-top:12px}
+.gmp-extra{width:100%;margin-top:10px;display:flex;flex-direction:column;gap:2px;padding:10px;border:2px solid #c084fc55;border-radius:16px;
+  background:#166534;color:#fff;font:inherit;cursor:pointer;text-align:center}
+.gmp-extra b{font-size:16px}.gmp-extra small{font-size:12px;opacity:.9}
+.gmp-extra:disabled{background:#ffffff12;cursor:default;opacity:.75}
 .gmp-spel{position:fixed;inset:0;display:flex;flex-direction:column;background:#1a0a2e}
 .gmp-kop{display:flex;align-items:center;justify-content:space-between;gap:8px;padding:10px 12px calc(6px);padding-top:max(10px,env(safe-area-inset-top))}
 .gmp-kop b{font-size:17px}
@@ -101,12 +106,12 @@ const knop = (klasse, tekst, data) => { const b = el('button', klasse, tekst); b
 const wacht = ms => new Promise(r => setTimeout(r, ms))
 
 // Waar gaan jullie spelen?
-export function kiesPlek({ tt = s => s, opKies, opDicht } = {}) {
+export function kiesPlek({ tt = s => s, opKies, opDicht, titel: kopTekst = null, extra = [] } = {}) {
   stijl()
   const laag = el('div', 'gmp'); laag.dataset.scherm = 'penalty-kies'
   const kaart = el('div', 'gmp-kies')
-  const titel = el('div', 'gmp-titel', '⚽ ' + tt('Penalty\'s schieten'))
-  const uitleg = el('p', 'gmp-uitleg', tt('Waar gaan jullie spelen?'))
+  const titel = el('div', 'gmp-titel', kopTekst || '⚽ ' + tt('Penalty\'s schieten'))
+  const uitleg = el('p', 'gmp-uitleg', kopTekst ? '⚽ ' + tt('Penalty\'s schieten') : tt('Waar gaan jullie spelen?'))   // v2: onder Spelen staat er meer
   const rij = el('div', 'gmp-plekken')
   const sluit = () => { laag.remove(); opDicht?.() }
   for (const [id, p] of Object.entries(PLEKKEN)) {
@@ -118,8 +123,15 @@ export function kiesPlek({ tt = s => s, opKies, opDicht } = {}) {
     b.onclick = () => { laag.remove(); opKies?.(id) }
     rij.append(b)
   }
+  const meer = extra.map(x => {
+    const b = knop('gmp-extra', null, x.data)
+    const t = el('b', null, x.tekst), u = el('small', null, x.uit || x.uitleg || '')
+    b.append(t, u); b.disabled = Boolean(x.uit)
+    b.onclick = () => { laag.remove(); x.op?.() }
+    return b
+  })
   const terug = knop('gmp-knop rustig', tt('Terug'), 'terug'); terug.onclick = sluit
-  kaart.append(titel, uitleg, rij, terug)
+  kaart.append(titel, uitleg, rij, ...meer, terug)
   laag.append(kaart)
   laag.onclick = e => { if (e.target === laag) sluit() }
   document.body.append(laag)

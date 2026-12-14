@@ -10,34 +10,37 @@ const G = await import(new URL('../../geomon.js', import.meta.url))
 const W = await import(new URL('../../geomonwinkels.js', import.meta.url))
 const UUR = 3600000, T0 = Date.UTC(2026, 11, 1, 12)
 
-// vrij: buik 80, 6 per uur -> leeg na 13u20m; dood een week (168 uur) later
+// vrij: buik 80, ZAKT_PER_UUR.buik per uur -> leeg na L uur; dood een week (168 uur) later
+// (v23, 14 dec 2026: 2,5 per uur -> leeg na 32 uur; was 6 per uur -> 13u20)
+const Z = G.ZAKT_PER_UUR.buik, L = 80 / Z, NA = L + 10
 let st = G.zetVrij(G.kiesEerste(G.legeStand(), 'kikker', T0), true, T0)
 const id = st.actief
-let b = G.bijwerken(st, T0 + 20 * UUR)
+let b = G.bijwerken(st, T0 + NA * UUR)
 const g = G.actieve(b)
 assert.equal(g.buik, 0)
-assert.equal(g.leegSinds, T0 + 80 / 6 * UUR, 'precies wanneer de buik leeg werd')
-assert.ok(Math.abs(G.urenTotOverlijden(g, T0 + 20 * UUR) - (168 - (20 - 80 / 6))) < 1e-9)
+assert.equal(g.leegSinds, T0 + L * UUR, 'precies wanneer de buik leeg werd')
+assert.ok(Math.abs(G.urenTotOverlijden(g, T0 + NA * UUR) - (168 - (NA - L))) < 1e-9)
 assert.equal(G.urenTotOverlijden({ buik: 50 }, T0), null)
 // net op tijd: eten geven redt hem
-b = G.bijwerken(st, T0 + 181 * UUR)
-assert.ok(G.actieve(b), 'na 181 uur leeft hij nog (leeg sinds 13u20, dood om 181u20)')
-let r = G.gebruik(b, 'appel', T0 + 181 * UUR)
+const DOOD = L + 168
+b = G.bijwerken(st, T0 + (DOOD - 0.5) * UUR)
+assert.ok(G.actieve(b), 'een half uur voor het einde leeft hij nog')
+let r = G.gebruik(b, 'appel', T0 + (DOOD - 0.5) * UUR)
 assert.equal(r.gelukt, true); assert.equal(G.actieve(r.st).leegSinds, undefined, 'eten = niet meer leeg')
-assert.ok(G.actieve(G.bijwerken(r.st, T0 + 190 * UUR)), 'gered')
+assert.ok(G.actieve(G.bijwerken(r.st, T0 + (DOOD + 5) * UUR)), 'gered')
 // te laat
-b = G.bijwerken(st, T0 + 182 * UUR)
+b = G.bijwerken(st, T0 + (DOOD + 0.5) * UUR)
 assert.equal(G.actieve(b), null); assert.equal(b.actief, ''); assert.equal(b.vrij, false)
 assert.equal(b.overleden.length, 1); assert.equal(b.overleden[0].soort, 'kikker'); assert.equal(b.laatsteOverleden, id)
-assert.equal(b.overleden[0].overleden, T0 + (80 / 6 + 168) * UUR, 'het tijdstip van overlijden')
-// in het verblijf gaat het langzamer: buik 3 per uur -> leeg na 26u40, dood na 194u40
-const hok = G.kiesEerste(G.legeStand(), 'beer', T0)
-assert.ok(G.actieve(G.bijwerken(hok, T0 + 194 * UUR)))
-assert.equal(G.actieve(G.bijwerken(hok, T0 + 195 * UUR)), null)
+assert.equal(b.overleden[0].overleden, T0 + DOOD * UUR, 'het tijdstip van overlijden')
+// in het verblijf gaat het half zo snel: leeg na 2L, dood een week later
+const hok = G.kiesEerste(G.legeStand(), 'beer', T0), HOK_DOOD = 80 / (Z * G.RUST_FACTOR) + 168
+assert.ok(G.actieve(G.bijwerken(hok, T0 + (HOK_DOOD - 0.5) * UUR)))
+assert.equal(G.actieve(G.bijwerken(hok, T0 + (HOK_DOOD + 0.5) * UUR)), null)
 assert.ok(G.actieve(G.bijwerken(hok, T0 + 5 * 24 * UUR)), '5 dagen niet gekeken: hij leeft nog')
 // spelen kan de buik op 0 zetten: dan begint de dag ook
 let s2 = G.zetVrij(G.kiesEerste(G.legeStand(), 'haan', T0), true, T0)
-s2 = { ...s2, geomon: [{ ...s2.geomon[0], buik: 3 }] }
+s2 = { ...s2, geomon: [{ ...s2.geomon[0], buik: 2 }] }
 s2 = G.verzorg(s2, 'spelen', T0)
 assert.equal(G.actieve(s2).buik, 0); assert.equal(G.actieve(s2).leegSinds, T0)
 

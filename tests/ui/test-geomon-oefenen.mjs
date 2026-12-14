@@ -32,7 +32,7 @@ assert.equal(c.buik, 10, 'wie niet meedeed, verandert niet'); assert.equal(c.bli
 assert.equal(na.munten, 7, 'geen munten')
 
 // grenzen
-const rand = G.naOefenen({ ...st, geomon: [mon('a', { blij: 95, buik: 15, schoon: 5 }), mon('b')] }, ['a', 'b'], NU).geomon[0]
+const rand = G.naOefenen({ ...st, geomon: [mon('a', { blij: 95, buik: 3, schoon: 2 }), mon('b')] }, ['a', 'b'], NU).geomon[0]
 assert.equal(rand.blij, 100); assert.equal(rand.buik, 0); assert.equal(rand.schoon, 0)
 assert.equal(rand.leegSinds, NU, 'buik leeg: vanaf nu')
 console.log('test-geomon-oefenen: goed')

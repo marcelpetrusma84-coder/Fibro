@@ -10,7 +10,7 @@
 //   SYMBOLEN[naam]             de tekening (svg)
 //   zetSymbool(el, naam)       zet het tekeningetje in een element (alleen als het verandert, zodat het blijft bewegen)
 //   SYMBOOL_CSS                de stijl (één keer in de pagina)
-import { stemming } from './geomon.js?v=26'
+import { stemming } from './geomon.js?v=27'
 
 const RAND = 'stroke="#fff" stroke-width="3.2" stroke-linejoin="round" paint-order="stroke"'
 const ster = (x, y, r, kl) => {

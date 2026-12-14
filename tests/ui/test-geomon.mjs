@@ -15,13 +15,17 @@ const g0 = G.actieve(st)
 assert.equal(g0.soort, 'kikker'); assert.equal(st.vrij, false); assert.equal(g0.buik, 80)
 assert.throws(() => G.kiesEerste(G.legeStand(), 'draak', T0))
 
-// in het verblijf: 10 uur = buik -30 (6 per uur, half zo snel)
+// in het verblijf: half zo snel (v23, 14 dec 2026: ZAKT_PER_UUR buik 2,5 / blij 2 / schoon 1,5; was 6 / 4 / 3)
+const Z = G.ZAKT_PER_UUR, F = G.RUST_FACTOR
 let b = G.actieve(G.bijwerken(st, T0 + 10 * UUR))
-assert.equal(b.buik, 50); assert.equal(b.blij, 60); assert.equal(b.schoon, 65)
+assert.deepEqual([b.buik, b.blij, b.schoon], [80 - 10 * Z.buik * F, 80 - 10 * Z.blij * F, 80 - 10 * Z.schoon * F])
 // vrij: twee keer zo snel
 const vrij = G.zetVrij(st, true, T0)
 b = G.actieve(G.bijwerken(vrij, T0 + 10 * UUR))
-assert.equal(b.buik, 20); assert.equal(b.blij, 40); assert.equal(b.schoon, 50)
+assert.deepEqual([b.buik, b.blij, b.schoon], [80 - 10 * Z.buik, 80 - 10 * Z.blij, 80 - 10 * Z.schoon])
+// v23: de balans - vol tot honger (25) duurt vrij minstens een dag, in het hok minstens twee
+assert.ok(75 / Z.buik >= 24 && 75 / (Z.buik * F) >= 48, 'niet te snel honger')
+assert.ok(75 / Z.blij >= 24 && 75 / Z.schoon >= 24, 'niet te snel verdrietig of vies')
 // nooit onder 0, ook niet na een maand weg
 b = G.verval(G.actieve(vrij), T0 + 30 * 24 * UUR)
 assert.deepEqual([b.buik, b.blij, b.schoon], [0, 0, 0])
@@ -38,7 +42,9 @@ let v = G.gebruik(vrij, 'appel', T0).st
 assert.equal(G.actieve(v).buik, 100); assert.equal(v.tas.appel, 2)
 assert.throws(() => G.verzorg(vrij, 'voeren', T0), 'voeren is geen gratis verzorging meer')
 v = G.verzorg(v, 'spelen', T0)
-assert.equal(G.actieve(v).blij, 100); assert.equal(G.actieve(v).buik, 95); assert.equal(G.actieve(v).schoon, 75)
+assert.equal(G.actieve(v).blij, 100); assert.equal(G.actieve(v).buik, 100 + G.ACTIES.spelen.buik); assert.equal(G.actieve(v).schoon, 80 + G.ACTIES.spelen.schoon)
+// v23: spelen = maar een klein beetje honger en vies
+assert.ok(G.ACTIES.spelen.buik >= -5 && G.ACTIES.spelen.schoon >= -5)
 v = G.verzorg(v, 'borstelen', T0)
 assert.equal(G.actieve(v).schoon, 100)
 assert.equal(G.stemming(G.actieve(v)), 'blij')
@@ -56,7 +62,7 @@ const storage = { getItem: k => opslag.get(k) ?? null, setItem: (k, w) => opslag
 const metRadar = G.zetRadar(v, true)
 assert.equal(G.bewaar(storage, 'u1', metRadar), true)
 const terug = G.laad(storage, 'u1', T0)
-assert.equal(terug.radar, true); assert.equal(terug.vrij, true); assert.equal(G.actieve(terug).buik, 95)
+assert.equal(terug.radar, true); assert.equal(terug.vrij, true); assert.equal(G.actieve(terug).buik, 100 + G.ACTIES.spelen.buik)
 assert.deepEqual(G.laad(storage, 'iemand-anders', T0).geomon, [], 'per account')
 for (const rommel of ['{kapot', 'null', '[]', '{"geomon":[{"soort":"draak","id":"x"},{"soort":"beer"}],"vrij":true,"radar":"ja"}']) {
   const s2 = G.leesStand(rommel, T0)

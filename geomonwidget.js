@@ -100,10 +100,10 @@
 //   - Testmodus (binnen "lopen"): open Home met ?geomontest=1 (uit: ?geomontest=0); dan staat er een knop 🚶 +100 m.
 // Hij beweegt met een eenvoudige animatie (ademen en wiebelen); met honger, vies of verdrietig beweegt hij trager.
 // Alles staat op dit toestel (geomon.js); persoonlijk, dus alleen op je eigen Home.
-import * as G from './geomon.js?v=26'
+import * as G from './geomon.js?v=27'
 import * as V from './geomongevecht.js?v=13'
 import * as D from './geomondubbel.js?v=4'
-import * as K from './geomonkist.js?v=23'
+import * as K from './geomonkist.js?v=24'
 import { maakLevensbalk, maakSchildbalk } from './levensbalk.js?v=3'
 import { BRON } from './geomongebied.js?v=3'
 import { maakWereld } from './geomonwereld.js?v=6'
@@ -117,7 +117,7 @@ import { wildeAutomaat, WILD_BINNEN, BINNEN } from './geomonwinkels.js?v=6'
 import { mediteer } from './geomonmediteer.js?v=1'
 import { kleedAan, zetProefWeer, WEERTYPES, VELD_CSS } from './geomonveld.js?v=7'
 import { maakVoorlezer, KARAKTERS } from './voorlezer.js?v=1'
-import { symboolVoor, zetSymbool, SYMBOOL_CSS } from './geomonsymbool.js?v=1'
+import { symboolVoor, zetSymbool, SYMBOOL_CSS } from './geomonsymbool.js?v=2'
 
 const vul = (s, w) => String(s).replace(/\{(\w+)\}/g, (m, k) => (w && k in w ? w[k] : m))
 const STEM_WOORD = { blij: 'Blij', honger: 'Honger', vies: 'Vies', verdrietig: 'Verdrietig', moe: 'Moe' }   // 10 dec 2026: het statusbord
@@ -3075,7 +3075,7 @@ export function tekenGeomonWidget(c, { uid = '', T = globalThis.T || vul, storag
     zetLopen()
     const arenaB = keuze('arena', '\u2694\uFE0F', tt('Geomon Arena'), tt('Laat je geomon vechten tegen die van een vriend, of ruil geomon met elkaar.'), () => {
       v?.sluit()
-      import('./titelscherm.js?v=108').then(m => m.openSpelMetTitel('geomonarena', 'spel.html?spel=geomonarena')).catch(() => { location.href = 'spel.html?spel=geomonarena' })
+      import('./titelscherm.js?v=109').then(m => m.openSpelMetTitel('geomonarena', 'spel.html?spel=geomonarena')).catch(() => { location.href = 'spel.html?spel=geomonarena' })
     })
     inhoud.append(intro, lopen, arenaB)
     v = drGeoVenster('samen', '\u{1F465} ' + tt('Samen spelen'), inhoud)

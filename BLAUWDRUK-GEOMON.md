@@ -153,9 +153,10 @@
 | Kist open te maken onder | `geomongevecht.js` `OPEN_GRENS` | 20% van de balk |
 | Overlijden na lege buik | `geomon.js` `STERF_NA_UREN` | 168 uur (een week) |
 | Evolueren (de schildpad) | `geomon.js` `SOORTEN[].evolueert` | Schildvuist op level 16, Schildridder op level 32 |
-| Moe: per uur vrij / in het hok / moe vanaf / na een gevecht | `geomon.js` `MOE_PER_UUR` / `MOE_GRENS` / `MOE_NA_GEVECHT` | +4 / -12 / 75 / +6 (spelen +10, penalty +8 of +12, oefenen +15) |
-| Penalty: wat het doet per plek | `geomon.js` `PENALTY_PLEKKEN` | woonkamer blij +20, buik -5 / achtertuin blij +35, buik -8, schoon -20 |
-| Oefenen: wat het doet / waar / te veel honger onder | `geomon.js` `OEFEN` / `OEFEN_GEBIEDEN` / `OEFEN_MIN_BUIK` | blij +20, buik -15, schoon -15 / park en stad / buik 15 |
+| Moe: per uur vrij / in het hok / moe vanaf / na een gevecht | `geomon.js` `MOE_PER_UUR` / `MOE_GRENS` / `MOE_NA_GEVECHT` | +2 / -10 / 75 / +3 (spelen +4, penalty +4 of +6, oefenen +6) |
+| Penalty: wat het doet per plek | `geomon.js` `PENALTY_PLEKKEN` | woonkamer blij +15, buik -3, moe +4 / achtertuin blij +25, buik -4, schoon -8, moe +6 |
+| Oefenen: wat het doet / waar / te veel honger onder | `geomon.js` `OEFEN` / `OEFEN_GEBIEDEN` / `OEFEN_MIN_BUIK` | blij +15, buik -5, schoon -5, moe +6 / park en stad / buik 15 |
+| Zakken per uur (vrij; in het hok de helft) / verliezen | `ZAKT_PER_UUR` / `BLIJ_NA_VERLIES` | buik 2,5, blij 2, schoon 1,5 (14 dec 2026: de balans; vol tot honger ~30 uur vrij, ~60 uur in het hok) / blij -8 |
 | Meters Buik, Blij, Schoon / maximaal level / tas | `MAX` / `MAX_LEVEL` / `MAX_IN_TAS` | 100 / 50 / 99 |
 
 ## 7. Ideeën voor later (nog niet gebouwd)

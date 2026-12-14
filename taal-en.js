@@ -3672,4 +3672,6 @@ window.FIBRO_EN = {
   // 14 dec 2026: Dr. Geo leest voor
   "Lees voor": "Read aloud",
   "Stop": "Stop",
+  // 14 dec 2026: Geomon moe
+  "Moe": "Tired",
 }

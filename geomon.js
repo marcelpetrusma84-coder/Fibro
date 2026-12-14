@@ -1,4 +1,5 @@
-// geomon.js (v21, 14 dec 2026, Marcel) - de regels van Geomon: welke geomon er zijn, en hoe je geomon zich voelt.
+// geomon.js (v22, 14 dec 2026, Marcel) - de regels van Geomon: welke geomon er zijn, en hoe je geomon zich voelt.
+// v22 (14 dec 2026): 😴 Moe (moe 0..100; vrij langzaam moe, in het hok slaapt hij bij; stemming 'moe'; MOE_*).
 // v21 (14 dec 2026): 🎾 Spelen = penalty (PENALTY_PLEKKEN, naPenalty): woonkamer blij; achtertuin blijer maar viezer.
 // v20 (11 dec 2026): oefenen (OEFEN, OEFEN_GEBIEDEN, magOefenen, naOefenen): in een park of de stad twee van je eigen geomon
 //   tegen elkaar. Geen ervaring en geen schade; ze worden er wel blijer van, en hongeriger en viezer.
@@ -115,6 +116,12 @@ export function plaatjeVan(s, houding = 'voor') {
 
 // Hoeveel punten per uur een meter zakt (buiten het verblijf); in het verblijf de helft.
 export const ZAKT_PER_UUR = { buik: 6, blij: 4, schoon: 3 }
+// v22 (14 dec 2026, Marcel): 😴 Moe. 0 = uitgerust, 100 = doodmoe (dit balkje loopt dus andersom: vol = moe).
+// Vrij (buiten het hok) wordt hij langzaam moe; in het hok slaapt hij bij. Spelen, oefenen en vechten maken extra moe.
+// Vanaf MOE_GRENS is hij moe (stemming 'moe'): dan is hij zwakker in een gevecht, net als met honger.
+export const MOE_PER_UUR = { vrij: 4, verblijf: -12 }
+export const MOE_GRENS = 75
+export const MOE_NA_GEVECHT = 6
 export const RUST_FACTOR = 0.5
 export const HERSTEL_PER_UUR = { verblijf: 15, vrij: 8 }
 export const MAX_LEVEL = 50
@@ -127,15 +134,15 @@ const MAX_UREN = 24 * 14   // langer weg dan twee weken telt niet extra
 export const ACTIES = {
   liefde: { blij: 15 },          // 10 dec 2026: ❤️ Liefde (aaien) uit het menu als je op je geomon tikt
   borstelen: { schoon: 35, blij: 5 },
-  spelen: { blij: 25, buik: -5, schoon: -5 },
+  spelen: { blij: 25, buik: -5, schoon: -5, moe: 10 },
 }
 
 // 14 dec 2026 (Marcel): 🎾 Spelen = een penaltyspel (geomonpenalty.js), in de woonkamer of in de achtertuin.
 // In de achtertuin wordt je geomon blijer dan binnen, maar ook viezer (gras en modder). Na het spel (of als je
 // stopt nadat je minstens één keer schoot) telt dit voor je geomon die vrij is (de actieve).
 export const PENALTY_PLEKKEN = {
-  woonkamer: { blij: 20, buik: -5 },
-  tuin: { blij: 35, buik: -8, schoon: -20 },
+  woonkamer: { blij: 20, buik: -5, moe: 8 },
+  tuin: { blij: 35, buik: -8, schoon: -20, moe: 12 },
 }
 export function naPenalty(st, plek, nu = Date.now()) {
   const a = PENALTY_PLEKKEN[plek]
@@ -144,7 +151,7 @@ export function naPenalty(st, plek, nu = Date.now()) {
   return { ...b, geomon: b.geomon.map(g => {
     if (g.id !== b.actief) return g
     const n = { ...g }
-    for (const [k, v] of Object.entries(a)) n[k] = perk(getal(g[k], 100) + v)
+    for (const [k, v] of Object.entries(a)) n[k] = perk(getal(g[k], k === 'moe' ? 0 : 100) + v)
     return zetLeeg(n, nu)
   }) }
 }
@@ -222,7 +229,7 @@ const perk = v => Math.max(0, Math.min(MAX, Math.round(getal(v, MAX) * 10) / 10)
 export function nieuweGeomon(soortId, nu = Date.now(), id = '') {
   const s = soort(soortId)
   if (!s) throw new Error('Onbekende geomon: ' + soortId)
-  return { id: id || s.id + '-' + nu.toString(36), soort: s.id, naam: '', buik: 80, blij: 80, schoon: 80, leven: 100, level: 1, xp: 0, sinds: nu, bijgewerkt: nu }
+  return { id: id || s.id + '-' + nu.toString(36), soort: s.id, naam: '', buik: 80, blij: 80, schoon: 80, leven: 100, moe: 0, level: 1, xp: 0, sinds: nu, bijgewerkt: nu }
 }
 
 export function legeStand() {
@@ -241,7 +248,7 @@ export function leesStand(tekst, nu = Date.now()) {
     if (st.geomon.some(x => x.id === g.id)) continue
     const bij = Math.min(getal(g.bijgewerkt, nu), nu)
     st.geomon.push({ id: g.id, soort: vormOpLevel(g.soort, Math.floor(getal(g.level, 1))), naam: typeof g.naam === 'string' ? g.naam.trim().slice(0, 20) : '',
-      buik: perk(g.buik), blij: perk(g.blij), schoon: perk(g.schoon), leven: perk(g.leven),
+      buik: perk(g.buik), blij: perk(g.blij), schoon: perk(g.schoon), leven: perk(g.leven), moe: perk(getal(g.moe, 0)),
       level: Math.max(1, Math.min(MAX_LEVEL, Math.floor(getal(g.level, 1)))), xp: Math.max(0, Math.floor(getal(g.xp, 0))),
       sinds: Math.min(getal(g.sinds, bij), bij), bijgewerkt: bij,
       ...(Number.isFinite(g.leegSinds) ? { leegSinds: Math.min(g.leegSinds, bij) } : {}) })
@@ -308,6 +315,7 @@ export function verval(g, nu = Date.now(), inVerblijf = false) {
   const n = { ...g, bijgewerkt: Math.max(nu, getal(g.bijgewerkt, nu)) }
   for (const [k, per] of Object.entries(ZAKT_PER_UUR)) n[k] = perk(g[k] - per * f * uren)
   n.leven = perk(getal(g.leven, MAX) + (inVerblijf ? HERSTEL_PER_UUR.verblijf : HERSTEL_PER_UUR.vrij) * uren)
+  n.moe = perk(getal(g.moe, 0) + (inVerblijf ? MOE_PER_UUR.verblijf : MOE_PER_UUR.vrij) * uren)   // v22
   // wanneer werd de buik leeg? (precies uitgerekend, ook als de app dicht was)
   const snelheid = ZAKT_PER_UUR.buik * f
   if (n.buik > 0) delete n.leegSinds
@@ -358,7 +366,7 @@ export function verzorg(st, actie, nu = Date.now()) {
   return { ...b, geomon: b.geomon.map(g => {
     if (g.id !== b.actief) return g
     const n = { ...g }
-    for (const [k, v] of Object.entries(a)) n[k] = perk(g[k] + v)
+    for (const [k, v] of Object.entries(a)) n[k] = perk(getal(g[k], k === 'moe' ? 0 : 100) + v)
     return zetLeeg(n, nu)
   }) }
 }
@@ -438,7 +446,7 @@ export function naGevecht(st, id, { leven, xp = 0, verloren = false }, nu = Date
   let omhoog = 0, evolutie = null
   const geomon = b.geomon.map(g => {
     if (g.id !== id) return g
-    const r = verdienXp({ ...g, leven: perk(leven), blij: perk(g.blij - (verloren ? 15 : 0)) }, xp)
+    const r = verdienXp({ ...g, leven: perk(leven), blij: perk(g.blij - (verloren ? 15 : 0)), moe: perk(getal(g.moe, 0) + MOE_NA_GEVECHT) }, xp)
     omhoog = r.omhoog; evolutie = r.evolutie
     return r.g
   })
@@ -447,7 +455,7 @@ export function naGevecht(st, id, { leven, xp = 0, verloren = false }, nu = Date
 
 // v20 (11 dec 2026): oefenen met je eigen geomon (in een park of de stad, via de radar). Geen ervaring, geen munten en hun
 // leven blijft zoals het was; wel blijer (samen spelen), hongeriger en viezer. Met te veel honger wil een geomon niet.
-export const OEFEN = { blij: 20, buik: -15, schoon: -15 }
+export const OEFEN = { blij: 20, buik: -15, schoon: -15, moe: 15 }
 export const OEFEN_GEBIEDEN = ['park', 'stad']
 export const OEFEN_MIN_BUIK = 15
 // Wie mag er oefenen? Iemand uit je team met genoeg in zijn buik.
@@ -458,7 +466,7 @@ export function naOefenen(st, ids, nu = Date.now()) {
   return { ...b, geomon: b.geomon.map(g => {
     if (!ids.includes(g.id)) return g
     const n = { ...g }
-    for (const [k, v] of Object.entries(OEFEN)) n[k] = perk(getal(g[k], 100) + v)
+    for (const [k, v] of Object.entries(OEFEN)) n[k] = perk(getal(g[k], k === 'moe' ? 0 : 100) + v)
     return zetLeeg(n, nu)
   }) }
 }
@@ -555,8 +563,9 @@ export function stemming(g) {
   if (!g) return 'leeg'
   if (g.buik < 25) return 'honger'
   if (g.schoon < 25) return 'vies'
+  if ((g.moe ?? 0) >= MOE_GRENS) return 'moe'          // v22: doodmoe
   if (g.blij < 25) return 'verdrietig'
-  if (g.buik >= 70 && g.blij >= 70 && g.schoon >= 70) return 'blij'
+  if (g.buik >= 70 && g.blij >= 70 && g.schoon >= 70 && (g.moe ?? 0) < 50) return 'blij'
   return 'gewoon'
 }
 

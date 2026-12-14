@@ -53,7 +53,7 @@ assert.ok(binnen[0].blij > 50 && binnen[0].schoon === 70 && binnen[0].buik < 60,
 assert.ok(buiten[0].blij > binnen[0].blij, 'achtertuin: blijer dan binnen')
 assert.ok(buiten[0].schoon < binnen[0].schoon, 'achtertuin: viezer dan binnen')
 assert.ok(buiten[0].buik < 60)
-assert.deepEqual(binnen[1], st.geomon[1], 'alleen je actieve geomon')
+assert.deepEqual(binnen[1], { ...st.geomon[1], moe: 0 }, 'alleen je actieve geomon (de ander krijgt alleen een moe-waarde erbij: 0)')
 assert.equal(binnen[0].xp, 4, 'geen ervaring'); assert.equal(binnen[0].leven, 80)
 assert.throws(() => G.naPenalty(st, 'zolder', NU))
 const vol = G.naPenalty({ ...st, geomon: [mon('a', { blij: 95, schoon: 10 })] }, 'tuin', NU).geomon[0]

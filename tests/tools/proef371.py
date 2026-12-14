@@ -72,7 +72,8 @@ with sync_playwright() as p:
     # ── A ── vier meters en het level   (10 dec 2026: het statusbord: Blij, Buik, Schoon, Leven)
     pg = open_home(b, 'A', stand())
     meters = pg.evaluate("() => [...document.querySelectorAll('.gmw-meter')].map(m => m.dataset.meter)")
-    check(meters == ['blij', 'buik', 'schoon', 'leven'], 'A: vier meters, ❤️ Leven erbij (%s)' % meters)
+    # 14 dec 2026 (Marcel): er kwam een vijfde balkje bij, Moe (proef438)
+    check(meters == ['blij', 'buik', 'schoon', 'moe', 'leven'], 'A: de meters, ❤️ Leven erbij (%s)' % meters)
     check(pg.evaluate("() => document.querySelector('.gmw-lv')?.textContent") == 'Lv 12', 'A: Lv 12')
 
     # ── B ── een wilde geomon, vechten

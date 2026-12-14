@@ -1,4 +1,5 @@
 // geomonwidget.js (v13, 4 dec 2026, Marcel) - de widget 🥚 Geomon op Home: je geomon woont hier.
+// 14 dec 2026 (Marcel): 😴 het balkje Moe, en tekeningetjes bij zijn hoofd die laten zien hoe hij zich voelt (geomonsymbool.js).
 // 14 dec 2026 (Marcel): Dr. Geo leest zijn tips voor met een passende stem (voorlezer.js, openTips).
 // 14 dec 2026 (Marcel): onder 🎾 Spelen ook ⚔️ Oefengevecht (oefenGevecht('park'), overal te kiezen).
 // 14 dec 2026 (Marcel): 🎾 Spelen = penalty's schieten in de woonkamer of de achtertuin (geomonpenalty.js, speelPenalty).
@@ -98,10 +99,10 @@
 //   - Testmodus (binnen "lopen"): open Home met ?geomontest=1 (uit: ?geomontest=0); dan staat er een knop 🚶 +100 m.
 // Hij beweegt met een eenvoudige animatie (ademen en wiebelen); met honger, vies of verdrietig beweegt hij trager.
 // Alles staat op dit toestel (geomon.js); persoonlijk, dus alleen op je eigen Home.
-import * as G from './geomon.js?v=25'
+import * as G from './geomon.js?v=26'
 import * as V from './geomongevecht.js?v=13'
 import * as D from './geomondubbel.js?v=4'
-import * as K from './geomonkist.js?v=22'
+import * as K from './geomonkist.js?v=23'
 import { maakLevensbalk, maakSchildbalk } from './levensbalk.js?v=3'
 import { BRON } from './geomongebied.js?v=3'
 import { maakWereld } from './geomonwereld.js?v=6'
@@ -115,10 +116,10 @@ import { wildeAutomaat, WILD_BINNEN, BINNEN } from './geomonwinkels.js?v=6'
 import { mediteer } from './geomonmediteer.js?v=1'
 import { kleedAan, zetProefWeer, WEERTYPES, VELD_CSS } from './geomonveld.js?v=7'
 import { maakVoorlezer, KARAKTERS } from './voorlezer.js?v=1'
+import { symboolVoor, zetSymbool, SYMBOOL_CSS } from './geomonsymbool.js?v=1'
 
 const vul = (s, w) => String(s).replace(/\{(\w+)\}/g, (m, k) => (w && k in w ? w[k] : m))
-const STEM_WOORD = { blij: 'Blij', honger: 'Honger', vies: 'Vies', verdrietig: 'Verdrietig' }   // 10 dec 2026: het statusbord
-const STEM_ICOON = { blij: '\u{1F60A}', honger: '\u{1F37D}️', vies: '\u{1FAE7}', verdrietig: '\u{1F4A7}', gewoon: '' }
+const STEM_WOORD = { blij: 'Blij', honger: 'Honger', vies: 'Vies', verdrietig: 'Verdrietig', moe: 'Moe' }   // 10 dec 2026: het statusbord
 const ACTIE_ICOON = { voeren: '\u{1F34E}', borstelen: '\u{1FAA5}', spelen: '⚽' }
 const GEBIED_ICOON = { water: '\u{1F30A}', stad: '\u{1F3D9}\uFE0F', bos: '\u{1F333}', platteland: '\u{1F33E}', onbekend: '\u{1F9ED}' }
 // 12 dec 2026 (Marcel): de opslag als kartonnen doos en Dr. Geo (zijn plaatjes)
@@ -174,12 +175,15 @@ function zetStijl() {
 .gmw-mon{width:100%;height:100%;object-fit:contain;transform-origin:50% 100%;animation:gmw-adem 2.2s ease-in-out infinite;pointer-events:none;user-select:none}
 .gmw-mon.blij{animation-duration:1.5s}
 .gmw-mon.honger,.gmw-mon.vies,.gmw-mon.verdrietig{animation-duration:3.6s;filter:saturate(.7)}
+.gmw-mon.moe{animation-duration:4.6s;filter:brightness(.85) saturate(.8)}
 .gmw-veld.hok .gmw-mon{animation-duration:3.2s}
 .gmw-sprong.hop{animation:gmw-hop .55s ease-out}
 .gmw-tralies{position:absolute;inset:6px 6px 24px;z-index:2;pointer-events:none;
   background:repeating-linear-gradient(90deg,transparent 0 30px,#4a2a14 30px 37px,#8a5a32 37px 38px,transparent 38px 44px)}
 .gmw-bak{position:absolute;left:12px;bottom:8px;z-index:3;font-size:20px}
-.gmw-stem{position:absolute;right:10px;top:8px;z-index:3;font-size:22px;filter:drop-shadow(0 1px 2px #0006)}
+/* 14 dec 2026 (Marcel): het tekeningetje bij zijn hoofd (geomonsymbool.js) */
+.gmw-stem{position:absolute;left:63%;top:9%;z-index:3;width:min(30%,84px);pointer-events:none}
+.gmw-stem[data-symbool=blij]{left:62%;top:6%}
 .gmw-zweef{position:absolute;z-index:4;left:50%;bottom:55%;font-size:24px;pointer-events:none;animation:gmw-zweef 1s ease-out forwards}
 .gmw-meters{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:5px}
 /* 10 dec 2026 (Marcel): het statusbord, met een naam bij elke balk */
@@ -197,6 +201,7 @@ function zetStijl() {
 .gmw-status [data-meter=buik] .gmw-vul{background:linear-gradient(#f87171,#dc2626)}
 .gmw-status [data-meter=schoon] .gmw-vul{background:linear-gradient(#60a5fa,#2563eb)}
 .gmw-status [data-meter=leven] .gmw-vul{background:linear-gradient(#fcd34d,#d97706)}
+.gmw-status [data-meter=moe] .gmw-vul{background:linear-gradient(#c4b5fd,#7c3aed)}   /* 14 dec 2026: vol = moe */
 .gmw-status .gmw-vul.laag{animation:gmw-laag 1.2s ease-in-out infinite}
 @keyframes gmw-laag{50%{filter:brightness(1.5)}}
 .gmw-meter{display:flex;align-items:center;gap:4px;min-width:0}
@@ -673,7 +678,7 @@ function zetStijl() {
 @keyframes gmw-zweef{from{transform:translate(-50%,0);opacity:1}to{transform:translate(-50%,-60px);opacity:0}}
 @keyframes gmw-wiebel{0%,70%,100%{transform:rotate(0)}78%{transform:rotate(-8deg)}86%{transform:rotate(8deg)}94%{transform:rotate(-4deg)}}
 @keyframes gmw-kraak{0%{transform:rotate(0)}20%{transform:rotate(-14deg)}40%{transform:rotate(14deg)}60%{transform:rotate(-10deg) scale(1.08)}100%{transform:scale(1.4);opacity:0}}
-@media (prefers-reduced-motion:reduce){.gmw-mon,.gmw-ei,.gmw-sprong.hop,.gmo-mon,.gmo-veld.digi .gmo-mon{animation:none}}` + VELD_CSS
+@media (prefers-reduced-motion:reduce){.gmw-mon,.gmw-ei,.gmw-sprong.hop,.gmo-mon,.gmo-veld.digi .gmo-mon{animation:none}}` + VELD_CSS + SYMBOOL_CSS
   document.head.append(s)
 }
 
@@ -1263,7 +1268,7 @@ export function tekenGeomonWidget(c, { uid = '', T = globalThis.T || vul, storag
 
   // v59 (11 dec 2026): oefen = je eigen geomon als tegenstander (oefenGevecht); ikG = met wie jij vecht
   function gevecht({ s, wl, waar, kaartEl, laag, sluit, kist = null, naast = null, oefen = null, ikG = null }) {
-    const zwakVan = g => ['honger', 'vies', 'verdrietig'].includes(G.stemming(g))
+    const zwakVan = g => ['honger', 'vies', 'verdrietig', 'moe'].includes(G.stemming(g))
     let ik = ikG || G.actieve(st), ms = G.soort(ik.soort), zwak = zwakVan(ik), naamM = ik.naam || soortNaam(ms)
     const mijnStart = { soort: ik.soort, level: ik.level, leven: oefen ? 100 : ik.leven, zwak }   // oefenen: allebei vol
     let gv = kist ? V.kistGevecht(mijnStart, K.kistVechter(kist, wl)) : V.nieuwGevecht(mijnStart, { soort: s.id, level: wl }, naast ? K.kistVechter(naast, wl) : null)
@@ -1952,7 +1957,7 @@ export function tekenGeomonWidget(c, { uid = '', T = globalThis.T || vul, storag
   // Plek 0 = de baas, plek 1 = de gast. Ieder kiest alleen voor zijn eigen geomon; de baas rekent uit (speelDubbel met
   // samen: true) en stuurt elke ronde wat er gebeurde ('geomon-ronde'); de gast stuurt zijn keuze ('geomon-keuze').
   function dubbelGevecht({ tegen, waar, kaartEl, laag, sluit, samen: sm = null }) {
-    const zwakVan = g => ['honger', 'vies', 'verdrietig'].includes(G.stemming(g))
+    const zwakVan = g => ['honger', 'vies', 'verdrietig', 'moe'].includes(G.stemming(g))
     const fit = g => g.leven >= V.MIN_LEVEN_OM_TE_VECHTEN
     const eerste = G.actieve(st)
     const team = [eerste, ...G.teamGeomon(st).filter(g => g.id !== eerste.id && fit(g))].filter(Boolean)   // alleen je team van 6
@@ -2686,13 +2691,14 @@ export function tekenGeomonWidget(c, { uid = '', T = globalThis.T || vul, storag
     const g = G.actieve(st)
     if (!g || !meterEls) return
     for (const [k, el] of Object.entries(meterEls)) {
-      el.style.width = Math.round(g[k]) + '%'
-      el.classList.toggle('laag', g[k] < 25)
-      el.parentElement.title = Math.round(g[k]) + '%'
+      const w = Math.round(g[k] ?? 0)
+      el.style.width = w + '%'
+      el.classList.toggle('laag', k === 'moe' ? w >= G.MOE_GRENS : w < 25)   // Moe loopt andersom: vol = moe
+      el.parentElement.title = w + '%'
     }
     const stem = G.stemming(g)
     monEl.className = 'gmw-mon ' + stem
-    stemEl.textContent = STEM_ICOON[stem] || ''
+    zetSymbool(stemEl, symboolVoor(g, { inHok: !st.vrij }))   // 14 dec 2026: een tekeningetje bij zijn hoofd
     zetVliegjes(doos.querySelector('.gmw-veld:not(.gmw-opslag)'), g)
     if (statusStemEl) { statusStemEl.textContent = stem === 'gewoon' ? '' : tt(STEM_WOORD[stem] || ''); statusStemEl.dataset.stem = stem }
     doos.dataset.stemming = stem
@@ -3060,7 +3066,7 @@ export function tekenGeomonWidget(c, { uid = '', T = globalThis.T || vul, storag
     zetLopen()
     const arenaB = keuze('arena', '\u2694\uFE0F', tt('Geomon Arena'), tt('Laat je geomon vechten tegen die van een vriend, of ruil geomon met elkaar.'), () => {
       v?.sluit()
-      import('./titelscherm.js?v=105').then(m => m.openSpelMetTitel('geomonarena', 'spel.html?spel=geomonarena')).catch(() => { location.href = 'spel.html?spel=geomonarena' })
+      import('./titelscherm.js?v=106').then(m => m.openSpelMetTitel('geomonarena', 'spel.html?spel=geomonarena')).catch(() => { location.href = 'spel.html?spel=geomonarena' })
     })
     inhoud.append(intro, lopen, arenaB)
     v = drGeoVenster('samen', '\u{1F465} ' + tt('Samen spelen'), inhoud)
@@ -3080,7 +3086,7 @@ export function tekenGeomonWidget(c, { uid = '', T = globalThis.T || vul, storag
     monEl = document.createElement('img'); monEl.alt = g.naam || soortNaam(s); monEl.src = G.plaatjeVan(s, 'voor'); monEl.draggable = false
     if (G.zweeftIn(s, 'voor')) { const b = document.createElement('div'); b.className = 'gmw-ballon zweeft'; b.append(monEl); sprong.append(b); mediteer(monEl, b, s) }   // de kip zweeft; Yogi mediteert (6 dec 2026)
     else sprong.append(monEl)
-    stemEl = document.createElement('div'); stemEl.className = 'gmw-stem'
+    stemEl = document.createElement('div'); stemEl.className = 'gmw-stem gms-vak'
     const lv = document.createElement('div'); lv.className = 'gmw-lv'; lv.textContent = 'Lv ' + (g.level || 1)
     lv.title = tt('{xp} van {nodig} ervaring naar level {n}', { xp: g.xp || 0, nodig: G.xpNodig(g.level || 1), n: (g.level || 1) + 1 })
     const evo = G.volgendeEvolutie(g.soort)          // 9 dec 2026: wanneer hij evolueert
@@ -3125,7 +3131,7 @@ export function tekenGeomonWidget(c, { uid = '', T = globalThis.T || vul, storag
     statusStemEl = el('span', 'gmw-statusstem')
     kop.append(kNaam, kLv, statusStemEl); meters.append(kop)
     meterEls = {}
-    for (const [k, naam] of [['blij', 'Blij'], ['buik', 'Buik'], ['schoon', 'Schoon'], ['leven', 'Leven']]) {
+    for (const [k, naam] of [['blij', 'Blij'], ['buik', 'Buik'], ['schoon', 'Schoon'], ['moe', 'Moe'], ['leven', 'Leven']]) {   // 14 dec 2026: Moe
       const m = document.createElement('div'); m.className = 'gmw-meter'; m.dataset.meter = k
       const i = document.createElement('span'); i.className = 'gmw-meternaam'; i.textContent = tt(naam)
       const balk = document.createElement('div'); balk.className = 'gmw-balk'

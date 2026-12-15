@@ -3675,4 +3675,7 @@ window.FIBRO_EN = {
   "Stop": "Stop",
   // 14 dec 2026: Geomon moe
   "Moe": "Tired",
+  // 15 dec 2026: Geomon inklappen
+  "Inklappen": "Collapse",
+  "Uitklappen": "Expand",
 }

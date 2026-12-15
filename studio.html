@@ -213,6 +213,13 @@ textarea#promptTekst { width:100%; min-height:300px; margin-top:12px; line-heigh
     <p class="uitleg" style="margin-top:8px">Beschrijf een nieuw spel: de naam, het icoon, de spelregels en wat erin moet zitten. De Studio maakt er een spelbestand van. Geef dat aan Claude: dan staat het spel meteen overal in de app (Store, spelmenu, Home) met een werkend beginspel, en bouwt Claude daarna de echte regels.</p>
   </details>
 
+  <!-- 16 dec 2026 (Marcel): levels maken voor de platformspellen (studio-level-ui.js, leveleditor.js, levelbewerk.js) -->
+  <details class="promptblok" id="levelBlok">
+    <summary>🧱 Leveleditor (platformspellen)</summary>
+    <p class="uitleg" style="margin-top:8px">Maak en verander de levels van een platformspel, zoals Sprongbot. Kies een steen of object en tik of sleep op het rooster (op de computer: rechtermuisknop = gum). Met ▶ Uitproberen speel je het level meteen. Maak er daarna een levelbestand van en geef dat aan Claude: dan staan de levels in het spel.</p>
+    <div id="lvStudio"></div>
+  </details>
+
   <!-- 26 nov 2026 (Marcel): de scoreborden van de spellen (studio-scorebord-ui.js, scoreborden.js) -->
   <details class="promptblok" id="scoreBlok">
     <summary>🏆 Scoreborden</summary>
@@ -236,6 +243,7 @@ import './studio-spel-ui.js?v=94'
 import './studio-kaarten-ui.js?v=2'
 import './studio-scorebord-ui.js?v=89'
 import './studio-skin-ui.js?v=4'
+import './studio-level-ui.js?v=1'
 </script>
 </body>
 </html>

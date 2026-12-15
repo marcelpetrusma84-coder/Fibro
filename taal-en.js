@@ -3788,6 +3788,10 @@ window.FIBRO_EN = {
   "Loop {m} m met het ei, dan komt het uit.": "Walk {m} m with the egg and it will hatch.",
 // ---- Sprongbot (sprongbot-ui.js, 15 dec 2026) ----
   "Sprongbot": "Jumpbot",
+  "Bouw je eigen level": "Build your own level",
+  "Verder bouwen": "Keep building",
+  "Gehaald!": "You made it!",
+  "Nog een keer": "Once more",
   "Au!": "Ouch!",
   "Blokken neerzetten": "Place blocks",
   "Klaar met bouwen": "Done building",

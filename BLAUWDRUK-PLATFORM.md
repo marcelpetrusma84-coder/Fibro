@@ -15,6 +15,9 @@ bouwstenen; bouw ze niet opnieuw:
 | `platformvinger.js` | Besturen met je vinger. Soort `'schuif'`: schuiven = lopen, tik = springen, 2× tik = dubbele sprong. Soort `'helften'`: links vasthouden = springen, rechts tikken = actie (schieten), links snel omlaag vegen = glijden | Sprongbot en Runner & Gunner |
 | `platformatlas.js` | Alle tegels en poppetjes uit één plaatje (`maakAtlas`), een achtergrond die langzamer meeschuift (`maakAchtergrond`). Zolang een plaatje er niet is, teken je zelf iets eenvoudigs | Sprongbot |
 | `platformsamen.js` | Samen spelen: de stand van een speler als klein bericht (`spelerStand`, `leesSpelerStand`, met controle) en de "geest" van je vriend die vloeiend meebeweegt (`maakGeest`) | Sprongbot |
+| `levelbewerk.js`, `leveleditor.js` | De leveleditor (16 dec 2026): stenen en objecten op een rooster zetten, op de telefoon en de computer, met ongedaan maken, maat, controle ("is de deur te halen?") en ▶ Uitproberen | nieuw |
+| `levelmaker.js` | 🛠️ Bouw je eigen level in het spel zelf: je eigen levels, bewaard op je toestel | nieuw (eerst in Sprongbot) |
+| `levelproef.js`, `studio-level-ui.js` | De 🧱 Leveleditor in Stekky Studio: de levels van een spel maken, uitproberen en als bestand aan Claude geven | nieuw |
 | `zaadje.js` | Dezelfde "toevallige" baan voor iedereen met hetzelfde zaadje (`seedUit`, `rng`, `kies`) | Runner & Gunner |
 | `schermstand.js` | Liggend of rechtop spelen, ook als de telefoon anders staat (`draaiVoor`, `zetDraai`, `inVeld`) | Runner & Gunner |
 | `spelnet.js` | Snelle berichten tussen twee telefoons (WebRTC, met het spelkanaal als reserve) | beide |
@@ -54,6 +57,23 @@ bouwstenen; bouw ze niet opnieuw:
 - Wil je liggend spelen op een telefoon die rechtop staat: `schermstand.js` (`STANDEN`: vanzelf, liggend, rechtop).
 - Runner & Gunner staat op een eigen pagina (`spellen/runner-gunner.html`) met `data-spelrust`; een nieuw spel kan
   gewoon in spel.html.
+
+## Levels maken (de leveleditor)
+
+Een platformspel met levels heeft zijn levels in een eigen bestand: `<id>-levels.js` (zoals `sprongbot-levels.js`),
+elk level `{ naam: [nl, en], kaart: [rijen] }`, en `platform: true` in `studio-spellen.js`. Dan:
+
+- **In Stekky Studio (Marcel):** 🧱 *Leveleditor*: kies het spel, verander of maak levels, ▶ uitproberen, en
+  🧱 *Levelbestand maken*. Geef dat bestand aan Claude: `node tests/tools/studio-level-installeer.mjs
+  <id>.stekkylevels.json` zet de levels in `<id>-levels.js` (en kijkt na of elke deur te halen is).
+- **In het spel zelf (spelers):** een knop 🛠️ *Bouw je eigen level* met `openLevelMaker` uit `levelmaker.js` (zie
+  Sprongbot: `openMaker` in `sprongbot-ui.js`). Kies welke stenen en objecten erbij horen (`palet`), en speel het level
+  met de regels van het spel (`nieuwSpel({ eigen })` in `sprongbot.js`). Een eigen level telt niet voor het scorebord.
+- **Eigen plaatjes in de editor:** zet in `<id>-ui.js` een `export function editorTegel(ctx, teken, x, y, p, { tx, ty,
+  raster })` die met de atlas tekent (en `false` geeft als hij het niet tekent), en eventueel `export const
+  EDITOR_PALET`. Studio en het spel gebruiken ze dan allebei.
+- **Een nieuw platformspel uit Studio** krijgt dit vanzelf (`<id>-levels.js` uit `sjabloon-platform-levels.js`).
+- Een level als korte code (om later te delen): `naarCode` en `uitCode` in `levelbewerk.js`.
 
 ## Besturen
 
@@ -112,5 +132,5 @@ spelen telt niet mee voor het scorebord.
   Voorbeelden: `tests/sprongbot/test-sprongbot.mjs` en `tests/platform/test-platform-bouwstenen.mjs`.
 - **Browser:** een `tests/tools/proefNNN.py` met `proefhulp.py`: starten, schuiven = lopen, tik = springen, ❓, game
   over naar het scorebord, de pc met toetsen. Voorbeelden: `proef447.py` (het sjabloon), `proef444.py` (Sprongbot),
-  `proef445.py` (samen). Zet een regel in `tests/tools/browsertests.txt`.
+  `proef445.py` (samen), `proef448.py` (zelf een level bouwen in het spel) en `proef449.py` (de Leveleditor in Studio). Zet een regel in `tests/tools/browsertests.txt`.
 - Handig in de browsertest: geef het spel een haakje om de stand te lezen (`doos.sjpStand = () => spel`).

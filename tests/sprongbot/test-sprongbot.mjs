@@ -316,3 +316,17 @@ console.log('Sprongbot: stilstaan en het begin van level 1 goed')
   lopen(r, 2, { rechts: true }); assert.equal(r.dood, false, 'niet door de blokken gevallen'); assert.ok(r.speler.x > 7)
 }
 console.log('Sprongbot: lopen en springen op je eigen blokken goed')
+
+// 16 dec 2026: een eigen level (🛠️ Bouw je eigen level): één level, de deur = gewonnen
+{
+  const L = await import('../../levelbewerk.js')
+  const kaart = L.leegLevel(20, 10)
+  const spel = S.nieuwSpel({ eigen: { naam: 'Mijn level', kaart } })
+  assert.equal(S.levelNaam(spel), 'Mijn level'); assert.equal(spel.w.lv.b, 20)
+  Object.assign(spel.w.speler, { x: spel.w.lv.deur.x, y: spel.w.lv.deur.y }); S.stap(spel, 1 / 60)
+  assert.equal(spel.fase, 'over'); assert.equal(spel.gewonnen, true); assert.ok(spel.punten >= S.DEUR)
+  const af = S.nieuwSpel({ eigen: { naam: 'x', kaart } })
+  for (let i = 0; i < S.LEVENS; i++) { af.w.speler.y = 99; S.stap(af, 1 / 60); S.stap(af, S.WACHT + 0.1) }
+  assert.equal(af.fase, 'over'); assert.equal(af.gewonnen, false); assert.equal(af.w.lv.b, 20, 'opnieuw in je eigen level')
+  console.log('Sprongbot: een eigen level spelen goed')
+}

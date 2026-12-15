@@ -20,7 +20,9 @@
 //   - Geluid via geluidmaker.js (uit via het ☰-spelmenu), trillen via tril (kaartspel-hulp.js). Pauze: het ☰-menu zet
 //     requestAnimationFrame stil; de stap is begrensd, dus geen sprong na een pauze.
 import * as S from './sprongbot.js?v=1'
-import { camera, SPELER, VIJAND, tegel, MAX_BLOKKEN } from './platformmotor.js?v=1'
+import { camera, SPELER, VIJAND, tegel, MAX_BLOKKEN, leesLevel, uitTeSpelen } from './platformmotor.js?v=1'
+import { openLevelMaker } from './levelmaker.js?v=1'
+import { PALET } from './leveleditor.js?v=1'
 import { toon, ruis, ontgrendel } from './geluidmaker.js?v=1'
 import { maakAtlas, maakAchtergrond } from './platformatlas.js?v=1'
 import { maakGeest } from './platformsamen.js?v=1'
@@ -112,6 +114,27 @@ const GELUID = {
   over: () => [392, 330, 262, 196].forEach((f, i) => toon(f, 0.22, { type: 'triangle', luid: 0.07, wacht: i * 0.16 })),
 }
 
+// De leveleditor (leveleditor.js) met Sprongbots eigen plaatjes: in het spel (🛠️ Bouw je eigen level) en in Stekky
+// Studio (🧱 Leveleditor, studio-level-ui.js). Alle stenen en objecten van de platformmotor.
+export const EDITOR_PALET = PALET
+export function editorTegel(c2, c, x, y, p, { tx, ty, raster }) {
+  laadPlaatjes()
+  if (!geladen()) return false
+  const leeg = (a, b) => !raster[b] || raster[b][a] !== '#'
+  if (c === '#') return ATLAS_PL.teken(c2, leeg(tx, ty - 1) ? 'muurBoven' : 'muurBinnen', x, y, p + 1, p + 1)
+  if (c === '-') return ATLAS_PL.teken(c2, 'plank', x, y, p + 1, p)
+  if (c === '^') {   // zoals leesLevel: de punt wijst van de muur af
+    const vast = (a, b) => raster[b] && raster[b][a] === '#'
+    const r = vast(tx, ty + 1) ? 'op' : vast(tx - 1, ty) ? 'rechts' : vast(tx + 1, ty) ? 'links' : vast(tx, ty - 1) ? 'neer' : 'op'
+    return ATLAS_PL.teken(c2, 'stekel_' + r, x, y, p, p)
+  }
+  if (c === 'o') return ATLAS_PL.teken(c2, 'munt0', x + p * 0.14, y + p * 0.14, p * 0.72, p * 0.72)
+  if (c === 'x') return ATLAS_PL.teken(c2, 'vijand_loop1', x, y, p, p)
+  if (c === 'S') return ATLAS_PL.teken(c2, 'held_staat', x, y, p, p)
+  if (c === 'D') return ATLAS_PL.teken(c2, 'deur', x, y - p, p, p * 2)
+  return false
+}
+
 export function start({ solo, spelKanaal, benIkSpeler1 = true, vriendNaam } = {}) {
   // samen met een vriend: gestart vanuit de chat (een spelkanaal, en geen solo van spel.html)
   const samen = !!spelKanaal && !solo
@@ -131,12 +154,12 @@ export function start({ solo, spelKanaal, benIkSpeler1 = true, vriendNaam } = {}
     + '<button type="button" class="spb-knop spb-hulp" aria-label=""></button>'
     + '<button type="button" class="spb-knop spb-bouw" aria-pressed="false"></button>'
     + '<div class="spb-bord"><h2></h2><p class="spb-sub"></p><p class="spb-uitleg"></p>'
-    + '<button type="button" class="spb-start"></button><button type="button" class="spb-regels"></button></div>'
+    + '<button type="button" class="spb-start"></button><button type="button" class="spb-regels"></button><button type="button" class="spb-regels spb-maak"></button></div>'
     + '</div>'
   const doos = inhoud.querySelector('.spb'), canvas = doos.querySelector('canvas'), ctx = canvas.getContext('2d')
   const puntenEl = doos.querySelector('.spb-punten'), levelEl = doos.querySelector('.spb-level'), levensEl = doos.querySelector('.spb-levens')
   const melding = doos.querySelector('.spb-melding'), bord = doos.querySelector('.spb-bord')
-  const bouwKnop = doos.querySelector('.spb-bouw'), hulpKnop = doos.querySelector('.spb-hulp')
+  const bouwKnop = doos.querySelector('.spb-bouw'), hulpKnop = doos.querySelector('.spb-hulp'), maakKnop = doos.querySelector('.spb-maak')
   bord.style.setProperty('--spb-start', 'url("' + START_URL() + '")'); bord.classList.add('met-plaatje')
   // een plaatje uit de atlas tekenen (false = nog niet geladen: dan tekent de functie het zelf)
   const sprite = (naam, x, y, b, h, spiegel = false) => ATLAS_PL.teken(ctx, naam, x, y, b, h, spiegel)
@@ -146,6 +169,7 @@ export function start({ solo, spelKanaal, benIkSpeler1 = true, vriendNaam } = {}
   let spel = samen ? S.nieuwSamen({ host: !!benIkSpeler1 }) : S.nieuwSpel(), speelt = false, vorige = 0, raf = 0, tegelPx = 32, dpr = 1, meldTot = 0, wijs = null
   const vingers = maakVingers()
   doos.spbStand = () => spel   // voor de browsertest (proef444)
+  let maker = null, eigenLevel = null   // 🛠️ Bouw je eigen level (openMaker)
   const toetsen = { links: false, rechts: false, spring: false, springTik: false }
 
   function maat() {
@@ -362,7 +386,7 @@ export function start({ solo, spelKanaal, benIkSpeler1 = true, vriendNaam } = {}
   }
   function hud() {
     zet(puntenEl, 'p', String(S.zichtbarePunten(spel)))
-    zet(levelEl, 'l', (samen ? '👥 ' : '') + T('Level {n}', { n: spel.levelNr + 1 + spel.ronde * S.LEVELS.length }) + ' · ' + S.levelNaam(spel, ENGELS() ? 1 : 0))
+    zet(levelEl, 'l', spel.eigen ? '🛠️ ' + spel.eigen.naam : (samen ? '👥 ' : '') + T('Level {n}', { n: spel.levelNr + 1 + spel.ronde * S.LEVELS.length }) + ' · ' + S.levelNaam(spel, ENGELS() ? 1 : 0))
     zet(levensEl, 'h', '❤'.repeat(Math.max(0, spel.levens)) + '♡'.repeat(Math.max(0, S.LEVENS - spel.levens)))
     const over = MAX_BLOKKEN - spel.w.blokken
     zet(bouwKnop, 'b', (spel.bouwen ? '✓' : '🧱') + '<small>' + (spel.bouwen ? T('Klaar') : over) + '</small>', true)
@@ -475,7 +499,7 @@ export function start({ solo, spelKanaal, benIkSpeler1 = true, vriendNaam } = {}
     if (speelt) return
     if (samen) { if (spel.samen.anderKlaar) { ontgrendel(); S.samenStart(spel) } return }
     ontgrendel()
-    spel = S.nieuwSpel(); speelt = true; vorige = 0
+    spel = eigenLevel ? S.nieuwSpel({ eigen: eigenLevel }) : S.nieuwSpel(); speelt = true; vorige = 0
     vingers.allesLos()
     bord.hidden = true
     meld(S.levelNaam(spel, ENGELS() ? 1 : 0), '', 1500)
@@ -484,6 +508,12 @@ export function start({ solo, spelKanaal, benIkSpeler1 = true, vriendNaam } = {}
   function gameOver() {
     speelt = false
     const score = S.punten(spel)
+    if (spel.eigen) {   // een eigen level: telt niet voor het scorebord
+      if (!spel.gewonnen) { GELUID.over(); tril([40, 60, 40]) }
+      melding.style.opacity = '0'
+      toonBord(spel.gewonnen ? '🎉 ' + T('Gehaald!') : T('Game over'), '🛠️ ' + spel.eigen.naam + ' · ' + T('Score {n}', { n: score }), '', '↻ ' + T('Nog een keer'))
+      return
+    }
     const nieuw = solo && typeof solo.nieuweScore === 'function' ? solo.nieuweScore(score) : false   // ook naar het scorebord
     GELUID.over(); tril([40, 60, 40])
     melding.style.opacity = '0'
@@ -499,6 +529,8 @@ export function start({ solo, spelKanaal, benIkSpeler1 = true, vriendNaam } = {}
     bord.querySelector('.spb-uitleg').textContent = uitleg
     bord.querySelector('.spb-start').textContent = knop
     bord.querySelector('.spb-regels').textContent = '❓ ' + T('Spelregels')
+    maakKnop.hidden = samen
+    maakKnop.textContent = '🛠️ ' + (eigenLevel && spel.eigen && spel.fase === 'over' ? T('Verder bouwen') : T('Bouw je eigen level'))
     bord.hidden = false
   }
   let wasBezig = false
@@ -527,10 +559,12 @@ export function start({ solo, spelKanaal, benIkSpeler1 = true, vriendNaam } = {}
     bord.querySelector('.spb-start').hidden = false; bord.querySelector('.spb-start').disabled = false
     bord.querySelector('.spb-regels').textContent = ''
     bord.querySelector('.spb-regels').hidden = true
+    maakKnop.hidden = true
     bord.hidden = false
   }
   function startKnop() {
     bord.querySelector('.spb-regels').hidden = false
+    maakKnop.hidden = samen
     const regels = !!bord.querySelector('.spb-regeltekst')
     if (regels) bord.querySelector('.spb-uitleg').textContent = ''
     if (wasBezig) { wasBezig = false; bord.hidden = true; speelt = true; if (!samen) { vorige = 0; raf = requestAnimationFrame(lus) } return }
@@ -583,6 +617,21 @@ export function start({ solo, spelKanaal, benIkSpeler1 = true, vriendNaam } = {}
   hulpKnop.addEventListener('click', e => { e.stopPropagation(); toonRegels() })
   bord.querySelector('.spb-start').onclick = e => { e.stopPropagation(); startKnop() }
   bord.querySelector('.spb-regels').onclick = e => { e.stopPropagation(); toonRegels() }
+  maakKnop.onclick = e => { e.stopPropagation(); openMaker() }
+
+  // ---- 🛠️ Bouw je eigen level (16 dec 2026, Marcel): levelmaker.js + leveleditor.js, met Sprongbots eigen plaatjes ----
+  function openMaker() {
+    if (samen || maker) return
+    speelt = false; cancelAnimationFrame(raf); vingers.allesLos()
+    bord.hidden = true; melding.style.opacity = '0'
+    maker = openLevelMaker(doos, {
+      sleutel: 'fibro_sprongbot_eigen', palet: EDITOR_PALET, T, tekenTegel: editorTegel, kies: eigenLevel && eigenLevel.id,
+      kanGehaald: kaart => uitTeSpelen(leesLevel(kaart), { max: 4e5 }),
+      opSpelen: level => { eigenLevel = level; const m = maker; maker = null; m.dicht(); begin() },
+      opDicht: () => { if (!maker) return; maker = null; eigenLevel = null; spel = S.nieuwSpel(); teken(performance.now()); hud(); beginBord() },
+    })
+    doos.spbMaker = maker   // voor de browsertest (proef448)
+  }
   // even weg (andere app, scherm uit): alles loslaten, zodat hij niet doorloopt
   const zichtbaar = () => { if (document.hidden) { vingers.allesLos(); toetsen.links = toetsen.rechts = toetsen.spring = false; vorige = 0 } }
   document.addEventListener('visibilitychange', zichtbaar)
@@ -601,5 +650,6 @@ export function start({ solo, spelKanaal, benIkSpeler1 = true, vriendNaam } = {}
     samenBord(true)
     verbind().catch(e => { console.warn('[sprongbot] verbinden', e); meld(T('Verbinden lukt niet'), '', 4000) })
     raf = requestAnimationFrame(lus)   // samen loopt de lus altijd (berichten, de vriend tekenen)
-  } else toonBord('🤖 ' + T('Sprongbot'), T('Record {n}', { n: record() }), uitlegTekst(), '▶ ' + T('Start'))
+  } else beginBord()
+  function beginBord() { toonBord('🤖 ' + T('Sprongbot'), T('Record {n}', { n: record() }), uitlegTekst(), '▶ ' + T('Start')) }
 }

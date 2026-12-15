@@ -18,88 +18,27 @@
 //   spel.fase: 'speel' | 'af' (even wachten na een leven kwijt) | 'gehaald' (even wachten na de deur) | 'over'
 //   Samen spelen met een vriend (onderaan): nieuwSamen, samenStart, samenStap, samenOntvang, samenStand.
 import { leesLevel, maakWereld, stap as motorStap, wisselBlok, nieuweSpeler } from './platformmotor.js?v=1'
+import { LEVELS } from './sprongbot-levels.js?v=1'
 
 export const LEVENS = 3, MUNT = 10, STOMP = 50, DEUR = 100, TIJD_BONUS = 120, RONDE_TEMPO = 0.12, WACHT = 1.1
 
-export const LEVELS = [
-  { naam: ["Fabriekshal", "Factory hall"], kaart: [
-    "##############################################",
-    "#............................................#",
-    "#............................................#",
-    "#...........................ooo..............#",
-    "#............................................#",
-    "#....................o.o...#####..oo.........#",
-    "#............................................#",
-    "#.......o......o.o..#####........----........#",
-    "#............................................#",
-    "#......---....#####.....................o....#",
-    "#.S.........oo............x................D.#",
-    "#######################################...####",
-    "#######################################^^^####",
-    "##############################################",
-  ] },
-  { naam: ["Stekelput", "Spike pit"], kaart: [
-    "####################################################",
-    "#..................................................#",
-    "#..................................................#",
-    "#..................................................#",
-    "#....................o.............................#",
-    "#.........................................o........#",
-    "#..............oo...---............................#",
-    "#.........................o...........o..###.......#",
-    "#.........o...####.......###.......................#",
-    "#........---...................o.o...---...........#",
-    "#.S.............................x.............x.D..#",
-    "#######.......................#####..........#######",
-    "#######^^^^^^^^^^^^^^^^^^^^^^^#####^^^^^^^^^^#######",
-    "####################################################",
-  ] },
-  { naam: ["Pijpenzolder", "Pipe loft"], kaart: [
-    "########################################################",
-    "#......................................................#",
-    "#......................................................#",
-    "#......................................................#",
-    "#......................................................#",
-    "#......................................................#",
-    "#.............................o........................#",
-    "#........o.........................................o...#",
-    "#......................o.o.o.---....o.o.............D..#",
-    "#.......---........................#####..........####.#",
-    "#............--.......#######.................---.####.#",
-    "#.S..ooo..........oox.oo..................o.x.oo.x####.#",
-    "############....##############....######################",
-    "############^^^^##############^^^^######################",
-    "########################################################",
-  ] },
-  { naam: ["Ketelhuis", "Boiler house"], kaart: [
-    "##############################################################",
-    "#............................................................#",
-    "#............................................................#",
-    "#............................................................#",
-    "#............................................................#",
-    "#............................................................#",
-    "#.......................o....................................#",
-    "#............................................................#",
-    "#........oo......o.o..-----...............oo....oo...........#",
-    "#............................................................#",
-    "#........--.....#####.....--...#####......--...####..........#",
-    "#.S...........ooo.x............oo.x..x.............x.^^...D..#",
-    "########....#############....############....#################",
-    "########^^^^#############^^^^############^^^^#################",
-    "##############################################################",
-  ] },
-]
+// De levels staan in sprongbot-levels.js (16 dec 2026: dan kan de 🧱 Leveleditor in Stekky Studio ze aanvullen).
+export { LEVELS }
 const GELEZEN = LEVELS.map(l => leesLevel(l.kaart))
 export const level = i => GELEZEN[((i % GELEZEN.length) + GELEZEN.length) % GELEZEN.length]
 
-export function nieuwSpel() {
+// eigen: een zelfgebouwd level ({ naam, kaart }, 🛠️ Bouw je eigen level): één level; de deur = gewonnen (fase 'over',
+// spel.gewonnen). Telt niet voor het scorebord.
+export function nieuwSpel({ eigen } = {}) {
   const spel = { bouwen: false, levelNr: 0, ronde: 0, levens: LEVENS, punten: 0, poging: 0, fase: 'speel', wacht: 0, gebeurt: [] }
-  spel.w = maakWereld(level(0), { tempo: 1 })
+  if (eigen) { spel.eigen = { naam: String(eigen.naam || '').slice(0, 30), lv: leesLevel(eigen.kaart) }; spel.gewonnen = false }
+  spel.w = maakWereld(levelVan(spel), { tempo: 1 })
   return spel
 }
+const levelVan = spel => spel.eigen ? spel.eigen.lv : level(spel.levelNr)
 export const tempoVan = ronde => 1 + ronde * RONDE_TEMPO
 export const punten = spel => spel.punten
-export const levelNaam = (spel, taal = 0) => LEVELS[spel.levelNr % LEVELS.length].naam[taal]
+export const levelNaam = (spel, taal = 0) => spel.eigen ? spel.eigen.naam : LEVELS[spel.levelNr % LEVELS.length].naam[taal]
 export const tijdBonus = sec => Math.max(0, Math.round(TIJD_BONUS - sec * 2))
 
 export function wisselBouwen(spel) {
@@ -114,7 +53,7 @@ export function tikBlok(spel, tx, ty) {
 
 function opnieuw(spel) {
   spel.bouwen = false
-  spel.w = maakWereld(level(spel.levelNr), { tempo: tempoVan(spel.ronde) })
+  spel.w = maakWereld(levelVan(spel), { tempo: tempoVan(spel.ronde) })
   spel.poging = 0; spel.fase = 'speel'
 }
 
@@ -145,6 +84,7 @@ export function stap(spel, dt, invoer = {}) {
     spel.punten += spel.poging + DEUR + bonus
     spel.bonus = bonus
     spel.poging = 0; spel.fase = 'gehaald'; spel.wacht = WACHT
+    if (spel.eigen) { spel.fase = 'over'; spel.gewonnen = true; spel.gebeurt.push('over') }
   } else if (w.dood) {
     spel.levens--
     spel.poging = 0

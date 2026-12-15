@@ -6,7 +6,9 @@
 #  D. allebei bij de deur = 🎉 Gehaald! bij allebei
 #  E. ↻ Opnieuw spelen = weer hetzelfde eigen level; ✕ Terug in de bouwer = weer de gewone levels
 #  F. alleen spelen via spel.html (vanaf Home of een vriendprofiel): 🛠️ staat op het startscherm en werkt
-#  G. geen paginafouten
+#  G. vanaf Home met een account: 👤 Tegen een vriend staat op het startscherm van Sprongbot (de uitnodiger kiest daarna
+#     in de chat een eigen level, zie A tot en met E)
+#  H. geen paginafouten
 # Op de oude versie mislukt alles (een eigen level kon niet samen, en er was geen 🛠️).
 # python3 -I proef450.py <map>
 import sys, os; sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
@@ -62,7 +64,17 @@ try:
         check(wacht(q, "() => document.querySelector('.lvm') && document.querySelector('.lved').dataset.status === 'goed'", 6000), 'F de bouwer werkt')
         q.click('.lved-speel')
         check(wacht(q, "() => " + STAND + ".eigen && " + STAND + ".fase === 'speel'", 4000), 'F je eigen level alleen spelen')
-        ctx2.close(); b.close()
+        ctx2.close()
+        # ── G ── met een account (zoals vanaf Home): ook Tegen een vriend
+        ctx3 = context(b, 390, 844, has_touch=True)
+        S = sessie('aaaaaaaa-0000-4000-8000-000000000450')
+        nep_supabase(ctx3, lambda route, u, body: route.fulfill(status=200, json=S['user']) if '/auth/v1/user' in u else None)
+        inloggen(ctx3, S)
+        q = nieuwe_pagina(ctx3, 'home')
+        q.goto(BASIS + 'spel.html?spel=sprongbot&titel=1')
+        check(wacht(q, "() => document.getElementById('startKnop') && document.getElementById('vriendKnop')", 15000), 'G 👤 Tegen een vriend op het startscherm')
+        check('vriend' in (q.text_content('#vriendKnop') or '').lower(), 'G de knop heet Tegen een vriend')
+        ctx3.close(); b.close()
 except Exception as e:
     check(False, 'fout: %s' % e)
 klaar()

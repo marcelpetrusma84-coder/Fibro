@@ -1,5 +1,5 @@
 # proef369 (1 dec 2026, Marcel): de widget 🥚 Geomon op Home (geomonwidget.js, geomon.js).
-#  A. nog geen geomon: zeven eieren (9 dec 2026: + de schildpad; 15 dec 2026: + draak, stekelwasbeer, kusvis; en ze zien eruit als eieren); tik op het groene ei -> de kikker komt eruit, in zijn verblijf (tralies, geen knoppen)
+#  A. nog geen geomon: Dr. Geo (15 dec 2026: geen eieren meer om uit te kiezen, zie proef443); met een kikker: in zijn verblijf (tralies, geen knoppen)
 #  B. 🌿 Vrij: tamagotchi-modus met Voeren, Borstelen en Spelen; Voeren vult de buik tot 100%; de tralies zijn weg
 #  C. 📡 Radar aan, en na opnieuw openen staat alles er nog (vrij, radar aan)
 #  D. 40 uur niet gekeken terwijl hij vrij was: hij heeft honger (rode meter, 🍽️, trager)
@@ -49,16 +49,16 @@ with sync_playwright() as p:
     nep_supabase(ctx, supabase)
     inloggen(ctx, S, extra={'fibro_widgets_profiel_' + UID: WIDGETS})
 
-    # ── A ── eieren en uitbroeden
+    # ── A ── nog geen geomon (15 dec 2026, Marcel): Dr. Geo vraagt je een ei te zoeken (geen eieren om uit te kiezen meer;
+    # het vinden en uitbroeden zelf test proef443). Daarna: een kikker (zoals uit het ei)
     pg = open_home(ctx, 'A')
-    check(wacht(pg, "() => document.querySelectorAll('.gmw-ei').length === 7", 15000), 'A: de widget Geomon staat op Home met zeven eieren (15 dec 2026: + draak, stekelwasbeer, kusvis)')
-    check('Kies je eerste geomon' in pg.evaluate("() => document.querySelector('.gmw-kies')?.innerText || ''"), 'A: met de uitleg "Kies je eerste geomon"')
-    # 9 dec 2026: de eieren zien eruit als eieren (een stijl van het automatenlijstje maakte er grijze blokken van)
-    vorm = pg.evaluate("() => [...document.querySelectorAll('.gmw-ei')].map(e => { const c = getComputedStyle(e); return [parseFloat(c.width), c.backgroundImage !== 'none', c.borderRadius.includes('%')] })")
-    check(all(w < 70 and bg and rond for w, bg, rond in vorm), 'A: vier echte eieren (smal, gevlekt, rond: %s)' % vorm)
-    pg.click('.gmw-ei[data-soort=kikker]')
+    check(wacht(pg, "() => !!document.querySelector('.gmw-begin-wolk')", 15000), 'A: de widget Geomon staat op Home: Dr. Geo')
+    check('geomon-ei' in pg.evaluate("() => document.querySelector('.gmw-begin-wolk')?.innerText || ''") and not pg.evaluate("() => document.querySelectorAll('.gmw-ei').length"),
+          'A: hij vraagt je een geomon-ei te zoeken (geen eieren meer om uit te kiezen)')
+    pg.evaluate("k => localStorage.setItem(k, JSON.stringify({ versie: 1, geomon: [{ id: 'k1', soort: 'kikker', buik: 80, blij: 80, schoon: 80, sinds: Date.now(), bijgewerkt: Date.now() }], actief: 'k1', vrij: false, radar: false }))", SLEUTEL)
+    pg.reload()
     check(wacht(pg, "() => !!document.querySelector('.gmw-mon') && document.querySelector('.gmw-mon').complete && document.querySelector('.gmw-mon').naturalWidth > 0", 6000),
-          'A: na het ei staat de kikker er (plaatje geladen)')
+          'A: de kikker staat er (plaatje geladen)')
     check(pg.evaluate("() => document.querySelector('.gmw-mon').src.includes('/geomon/kikker')"), 'A: het is de kikker')
     check(pg.evaluate("() => document.querySelector('.gmw').dataset.modus === 'verblijf' && !!document.querySelector('.gmw-tralies') && !document.querySelector('.gmw-knop')"),
           'A: hij woont in zijn verblijf (tralies, nog geen verzorgknoppen)')

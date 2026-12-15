@@ -130,13 +130,14 @@ assert.equal(p.st.tas.appel, G.MAX_IN_TAS); assert.equal(p.vol, 2)
 const terug = G.leesStand(JSON.stringify({ ...st, tas: { ei: 1, honingpot: 2 } }))
 assert.deepEqual(terug.tas, { ei: 1, honingpot: 2 })
 
-// een ei uitbroeden
+// een ei uit je tas (15 dec 2026, Marcel): het komt niet meteen uit, het gaat met je mee (een ei-geomon, 1 km lopen)
 st = G.kiesEerste({ ...G.legeStand(), tas: { ei: 2 } }, 'haan', 1000)
 let u = G.broedUit(st, 2000, reeks(0.99, 0.5))
-assert.equal(u.gelukt, true); assert.equal(u.soort, 'kusvis')   // 15 dec 2026: de laatste gewone is nu de kusvis; assert.equal(u.st.tas.ei, 1); assert.equal(u.st.geomon.length, 2)
+assert.equal(u.gelukt, true); assert.equal(u.soort, 'ei'); assert.equal(u.st.tas.ei, 1); assert.equal(u.st.geomon.length, 2)
+assert.equal(u.st.geomon[1].soort, 'ei'); assert.equal(u.st.geomon[1].teLopen, G.EI_METERS.nest, 'een ei uit een nest: 1 km lopen')
 assert.equal(u.st.geomon[1].level, 1); assert.equal(u.st.actief, st.actief, 'je actieve geomon blijft dezelfde')
 u = G.broedUit(u.st, 3000, reeks(0.1, 0.5))
-assert.equal(u.st.tas.ei, undefined); assert.equal(u.soort, 'haan')
+assert.equal(u.st.tas.ei, undefined); assert.equal(u.soort, 'ei')
 assert.equal(G.broedUit(u.st, 4000).gelukt, false, 'geen ei meer')
 // een ei kun je niet "geven" aan je geomon
 assert.equal(G.gebruik({ ...G.zetVrij(st, true, 1000) }, 'ei', 1000).gelukt, false)

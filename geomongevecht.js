@@ -61,6 +61,7 @@ export const BASIS = {
   draak: { leven: 48, aanval: 14, verdediging: 10, snelheid: 10 },
   stekelwasbeer: { leven: 44, aanval: 12, verdediging: 11, snelheid: 13 },
   kusvis: { leven: 48, aanval: 10, verdediging: 11, snelheid: 11 },
+  ei: { leven: 40, aanval: 8, verdediging: 13, snelheid: 7 },          // 15 dec 2026: het geomon-ei: taai, niet sterk
 }
 const STANDAARD = { leven: 46, aanval: 11, verdediging: 10, snelheid: 10 }
 
@@ -99,6 +100,10 @@ export const AANVALLEN = {
   zuigen: { naam: 'Zuigzoen', naamEn: 'Suction kiss', kracht: 40, raak: 0.95 },
   bubbelstraal: { naam: 'Bubbelstraal', naamEn: 'Bubble beam', kracht: 55, raak: 0.8, type: 'water' },
   blaadjedans: { naam: 'Blaadjedans', naamEn: 'Leaf dance', kracht: 0, raak: 1, effect: 'genezen' },
+  // 15 dec 2026: het geomon-ei
+  rollen: { naam: 'Rollen', naamEn: 'Roll', kracht: 38, raak: 0.95 },
+  wiebelen: { naam: 'Wiebelen', naamEn: 'Wobble', kracht: 0, raak: 1, effect: 'aanval-omlaag' },
+  eierschaal: { naam: 'Harde schaal', naamEn: 'Hard shell', kracht: 0, raak: 1, effect: 'genezen' },
 }
 // Types: wie wint van wie (de sterke aanval van een soort heeft het type van die soort)
 export const TYPES = {
@@ -148,6 +153,7 @@ export const AANVALLEN_VAN = {
   draak: ['staartzwiep', 'vuurstoot', 'vleugelwind'],
   stekelwasbeer: ['krabben', 'stekelregen', 'stekelsop'],
   kusvis: ['zuigen', 'bubbelstraal', 'blaadjedans'],
+  ei: ['rollen', 'wiebelen', 'eierschaal'],
 }
 const TREDE = [1, 0.75, 0.56]            // verzwakt: 0, 1 of 2 keer
 const GENEES = 0.35                      // bloemendans: 35% van je leven terug

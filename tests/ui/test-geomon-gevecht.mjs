@@ -191,7 +191,7 @@ assert.deepEqual([oud.geomon[0].level, oud.geomon[0].xp, oud.geomon[0].leven], [
   assert.equal(V.typeFactor('water', 'haan'), V.SUPER); assert.equal(V.typeFactor('veld', 'kikker'), V.NIET_ZO)
   assert.equal(V.typeFactor('veld', 'beer'), V.SUPER); assert.equal(V.typeFactor('bos', 'haan'), V.NIET_ZO); assert.equal(V.typeFactor('water', 'beer'), 1)
   assert.equal(V.typeFactor('water', 'kikker'), 0, 'immuun voor je eigen type'); assert.equal(V.typeFactor(undefined, 'kikker'), 1)
-  for (const id of Object.values(V.AANVALLEN_VAN).map(x => x[1])) assert.ok(V.TYPES[V.AANVALLEN[id].type], id + ' heeft een type')
+  for (const [s, l] of Object.entries(V.AANVALLEN_VAN)) if (s !== 'ei') assert.ok(V.TYPES[V.AANVALLEN[l[1]].type], l[1] + ' heeft een type')   // 15 dec 2026: het ei heeft geen type
   // immuun: geen schade, en de lading blijft
   let gv = V.nieuwGevecht({ soort: 'kikker', level: 5 }, { soort: 'kikker', level: 5 })
   gv = { ...gv, mijn: { ...gv.mijn, lading: 2 } }

@@ -191,7 +191,7 @@ export function tekenTeach3dWidget(c, { uid = '', T = globalThis.T || vul } = {}
 
   function openQuiz(meteenImporteren) {
     if (document.querySelector('.teach3d-scherm[open]')) return
-    let vraagStart = 0
+    let vraagStart = 0, vraagPauze = 0, pauzeVanaf = 0
     let positie = 0, goed = 0, fout = 0, timer, bezig = false, lezing = 0, gepauzeerd = false
     let ronde
     let herhaalPlan = new Map()
@@ -394,6 +394,7 @@ export function tekenTeach3dWidget(c, { uid = '', T = globalThis.T || vul } = {}
       } else {
         pauzeKnop.disabled = false
         vraagStart = Date.now()
+        vraagPauze = 0
         const huidige = ronde[positie]
         voortgang.textContent = T('Vraag {n} van {totaal}', { n: positie + 1, totaal: ronde.length })
         vraag.textContent = huidige.vraag
@@ -450,11 +451,15 @@ export function tekenTeach3dWidget(c, { uid = '', T = globalThis.T || vul } = {}
       pauzeKnop.setAttribute('aria-pressed', aan ? 'true' : 'false')
       scherm.classList.toggle('teach3d-gepauzeerd', aan)
       if (aan) {
+        pauzeVanaf = Date.now()
         clearTimeout(timer)
-      } else if (wachtActie) {
-        const fn = wachtActie
-        wachtActie = null
-        fn()
+      } else {
+        if (pauzeVanaf) { vraagPauze += Date.now() - pauzeVanaf; pauzeVanaf = 0 }
+        if (wachtActie) {
+          const fn = wachtActie
+          wachtActie = null
+          fn()
+        }
       }
     }
     pauzeKnop.addEventListener('click', () => {
@@ -517,7 +522,7 @@ export function tekenTeach3dWidget(c, { uid = '', T = globalThis.T || vul } = {}
         wacht = 1500
       } else if (juist) {
         if (relatief.checked) {
-          const antwoordTijd = (Date.now() - vraagStart) / 1000
+          const antwoordTijd = (Date.now() - vraagStart - vraagPauze) / 1000
           wacht = Math.round(Math.min(10, Math.max(1, antwoordTijd)) * 1000)
         } else {
           wacht = Math.round(goedDuur * 1000)

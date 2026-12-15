@@ -22,6 +22,9 @@
 import { benIkVolwassen } from './leeftijd.js?v=1'
 
 export const WIDGET_LIJST = [
+  { id: 'teach3d', icoon: '🎓', titel: '3Dteach', titelEn: '3Dteach', w: 4, h: 2, bestand: './teach3d.js?v=1', teken: 'tekenTeach3dWidget', persoonlijk: true,
+    uitleg: ['Oefen met vier antwoorden per vraag. Begin met 90 Tagalog-woorden of plak je eigen lijst; op een computer kun je ook een tekstbestand openen. Je lijst blijft op dit apparaat.',
+      'Practise with four answers per question. Start with 90 Tagalog words or paste your own list; on a computer you can also open a text file. Your list stays on this device.'] },
   { id: 'sharednotes', icoon: '📝', titel: 'SharedNotes', titelEn: 'SharedNotes', w: 4, h: 4, bestand: './sharednotes.js?v=6', teken: 'tekenSharedNotesWidget', persoonlijk: true,
     uitleg: ['Een genummerd lijstje voor jezelf of samen met vrienden. Zet regels omhoog of omlaag, vink af, streep door en kies Supermarkt, Scrumboard of Bouwmarkt. Alleen de gekozen deelnemers mogen je lijst lezen en bewerken.',
       'A numbered list for yourself or together with friends. Move items up or down, check them off, cross them out and choose Groceries, Scrum board or Hardware store. Only the participants you choose may read and edit your list.'] },

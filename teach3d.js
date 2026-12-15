@@ -145,6 +145,15 @@ export function tekenTeach3dWidget(c, { uid = '', T = globalThis.T || vul } = {}
   tekenDuur()
   duur.addEventListener('input', () => { goedDuur = parseFloat(duur.value); tekenDuur(); try { localStorage.setItem(duurKey, String(goedDuur)) } catch {} })
   duurRij.append(duurNaam, duur, duurWaarde)
+  const relatiefOpt = schakelaar('relatief', T('Relatief'))
+  const relatief = relatiefOpt.keuze
+  function tekenRelatief() {
+    const aan = relatief.checked
+    duur.disabled = aan
+    duurRij.classList.toggle('teach3d-uit', aan)
+  }
+  relatief.addEventListener('change', tekenRelatief)
+  tekenRelatief()
   const toonGoedOpt = schakelaar('toonGoed', T('Goede antwoord tonen na afloop'))
   const toonGoed = toonGoedOpt.keuze
   const geluidOpt = schakelaar('geluid', T('Geluid'))
@@ -152,7 +161,7 @@ export function tekenTeach3dWidget(c, { uid = '', T = globalThis.T || vul } = {}
   const rij1 = maakElement('div', 'teach3d-opties-rij')
   rij1.append(randomOpt.rij, toonGoedOpt.rij)
   const rij2 = maakElement('div', 'teach3d-opties-rij')
-  rij2.append(geluidOpt.rij, duurRij)
+  rij2.append(geluidOpt.rij, duurRij, relatiefOpt.rij)
 
   const herhaalRij = maakElement('label', 'teach3d-duur')
   const herhaalNaam = maakElement('span', '', T('Herhaling'))
@@ -182,6 +191,7 @@ export function tekenTeach3dWidget(c, { uid = '', T = globalThis.T || vul } = {}
 
   function openQuiz(meteenImporteren) {
     if (document.querySelector('.teach3d-scherm[open]')) return
+    let vraagStart = 0
     let positie = 0, goed = 0, fout = 0, timer, bezig = false, lezing = 0, gepauzeerd = false
     let ronde
     let herhaalPlan = new Map()
@@ -196,10 +206,10 @@ export function tekenTeach3dWidget(c, { uid = '', T = globalThis.T || vul } = {}
     const scoreGoed = maakElement('span', 'teach3d-score-goed')
     score.append(scoreFout, document.createTextNode('    '), scoreGoed)
     const importeer = maakKnop('teach3d-link', T('Lijst importeren'), toonImport)
-    const pauzeKnop = maakKnop('teach3d-sluit teach3d-pauze', '?', () => {})
+    const pauzeKnop = maakKnop('teach3d-sluit teach3d-pauze', '⏸', () => {})
     pauzeKnop.setAttribute('aria-label', T('Pauze'))
     pauzeKnop.setAttribute('aria-pressed', 'false')
-    const sluit = maakKnop('teach3d-sluit', '?', () => scherm.close())
+    const sluit = maakKnop('teach3d-sluit', '×', () => scherm.close())
     sluit.setAttribute('aria-label', T('Sluiten'))
     balk.append(merk, voortgang, score, importeer, pauzeKnop, sluit)
 
@@ -383,6 +393,7 @@ export function tekenTeach3dWidget(c, { uid = '', T = globalThis.T || vul } = {}
         pauzeKnop.disabled = true
       } else {
         pauzeKnop.disabled = false
+        vraagStart = Date.now()
         const huidige = ronde[positie]
         voortgang.textContent = T('Vraag {n} van {totaal}', { n: positie + 1, totaal: ronde.length })
         vraag.textContent = huidige.vraag
@@ -434,7 +445,7 @@ export function tekenTeach3dWidget(c, { uid = '', T = globalThis.T || vul } = {}
     function zetPauze(aan) {
       if (aan === gepauzeerd) return
       gepauzeerd = aan
-      pauzeKnop.textContent = aan ? '?' : '?'
+      pauzeKnop.textContent = aan ? '▶' : '⏸'
       pauzeKnop.setAttribute('aria-label', T(aan ? 'Hervatten' : 'Pauze'))
       pauzeKnop.setAttribute('aria-pressed', aan ? 'true' : 'false')
       scherm.classList.toggle('teach3d-gepauzeerd', aan)
@@ -501,7 +512,19 @@ export function tekenTeach3dWidget(c, { uid = '', T = globalThis.T || vul } = {}
       } else {
         feedback.textContent = T(juist ? 'Goed!' : 'Niet juist')
       }
-      const wacht = (!juist && toonGoed.checked) ? 1500 : juist ? Math.round(goedDuur * 1000) : 850
+      let wacht
+      if (!juist && toonGoed.checked) {
+        wacht = 1500
+      } else if (juist) {
+        if (relatief.checked) {
+          const antwoordTijd = (Date.now() - vraagStart) / 1000
+          wacht = Math.round(Math.min(10, Math.max(1, antwoordTijd)) * 1000)
+        } else {
+          wacht = Math.round(goedDuur * 1000)
+        }
+      } else {
+        wacht = 850
+      }
       const verder = () => { positie++; toonVraag() }
       if (gepauzeerd) { wachtActie = verder }
       else { timer = setTimeout(verder, wacht) }

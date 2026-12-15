@@ -88,7 +88,9 @@ function bouw() {
         onclick: () => { lees(); stand.speciaal.push({ kaart: 'aas', wat: '' }); bouw() } }))
   } else if (stand.soort === 'arcade') {
     // 27 nov 2026: een arcadespel speel je alleen (punten en een record); het beginspel komt uit sjabloon-arcade-ui.js
-    w.append(el('div', { stijl: 'margin-top:8px;font-size:12px;color:var(--muted)', tekst: 'Een arcadespel speel je alleen: met punten, een record en het scorebord (top 10). Besturen met de pijltjes, je vinger of een controller.' }))
+    w.append(el('div', { stijl: 'margin-top:8px;font-size:12px;color:var(--muted)', tekst: 'Een arcadespel speel je alleen: met punten, een record en het scorebord (top 10). Besturen met de pijltjes, je vinger of een controller.' }),
+      // 15 dec 2026: een platformspel begint uit sjabloon-platform-ui.js (lopen en springen, zoals Sprongbot)
+      el('label', { klas: 'rij', stijl: 'margin-top:8px;gap:8px;align-items:center;font-size:14px' }, [el('input', { type: 'checkbox', id: 'spPlatform', checked: !!stand.platform }), el('span', { tekst: 'Platformspel: lopen en springen (zoals Sprongbot)' })]))
   } else {
     w.append(el('div', { klas: 'rij', stijl: 'margin-top:8px' }, [veld('Het bord', el('input', { type: 'text', id: 'spBord', maxlength: 200, value: stand.bord || '', placeholder: 'bijvoorbeeld 8 bij 8 vakjes, elk 12 stukken' }), true)]))
   }
@@ -116,7 +118,7 @@ function lees() {
   const v = id => $(id) ? $(id).value : undefined
   Object.assign(stand, { naam: v('spNaam'), naamEn: v('spNaamEn'), icoon: v('spIcoon'), uitleg: v('spUitleg'), uitlegEn: v('spUitlegEn'),
     doel: v('spDoel'), regels: v('spRegels'), bord: v('spBord') ?? stand.bord, deck: v('spDeck') ?? stand.deck, perSpeler: v('spPerSpeler') ?? stand.perSpeler, spelers: v('spSpelers') ?? stand.spelers,
-    spraak: v('spSpraak'), titel: v('spTitel') })
+    spraak: v('spSpraak'), titel: v('spTitel'), platform: $('spPlatform') ? $('spPlatform').checked : stand.platform })
   stand.met = Object.fromEntries([...document.querySelectorAll('#spMet input')].map(i => [i.dataset.id, i.checked]))
   stand.extras = Object.fromEntries([...document.querySelectorAll('#spExtras input')].map(i => [i.dataset.id, i.checked]))
   const rijen = [...document.querySelectorAll('#spSpeciaal .sp-speciaal')]

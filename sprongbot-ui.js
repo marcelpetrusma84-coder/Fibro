@@ -22,64 +22,16 @@
 import * as S from './sprongbot.js?v=1'
 import { camera, SPELER, VIJAND, tegel, MAX_BLOKKEN } from './platformmotor.js?v=1'
 import { toon, ruis, ontgrendel } from './geluidmaker.js?v=1'
+import { maakAtlas, maakAchtergrond } from './platformatlas.js?v=1'
+import { maakGeest } from './platformsamen.js?v=1'
 import { tril } from './kaartspel-hulp.js?v=42'
 
 const T = (s, v) => (window.T || ((x, w) => String(x).replace(/\{(\w+)\}/g, (m, k) => (w && k in w) ? w[k] : m)))(s, v)
 const ENGELS = () => (document.documentElement.lang || '').startsWith('en')
 
-// Hoe ver je vinger moet schuiven voordat hij gaat lopen, en wat nog een tik is
-export const SCHUIF = 16, TIK_AFSTAND = 14, TIK_TIJD = 320, VEEG_OP = 42, TIK_SPRONG = 0.3
-
-// De besturing met je vinger, los van het scherm (zodat het te testen is). Geef pointer-gebeurtenissen door;
-// lees daarna invoer() ({ links, rechts, spring }) en tikken() (tikken in bouwstand, met de plek op het scherm).
-export function maakVingers({ nu = () => performance.now() } = {}) {
-  const vingers = new Map()   // id -> { x0, y0, x, y, t0, loopt, sprong }
-  let loopId = null, richting = 0, springTot = 0, springNu = false, loslaten = false
-  const tikLijst = []
-  // een nieuwe tik terwijl de vorige sprong nog 'ingedrukt' is: eerst één keer loslaten, zodat de motor een nieuwe
-  // druk ziet (zo werkt dubbel springen met twee tikken)
-  const springen = () => { if (nu() < springTot) loslaten = true; springTot = nu() + TIK_SPRONG * 1000; springNu = true }
-  return {
-    neer(id, x, y, { bouwen = false } = {}) {
-      vingers.set(id, { x0: x, y0: y, x, y, t0: nu(), loopt: false, sprong: false })
-      // loop je al met een andere vinger, dan springt een tweede vinger meteen
-      if (!bouwen && loopId !== null && loopId !== id) springen()
-    },
-    beweeg(id, x, y, { bouwen = false } = {}) {
-      const v = vingers.get(id); if (!v) return
-      v.x = x; v.y = y
-      if (bouwen) return
-      const dx = x - v.x0, dy = y - v.y0
-      if (!v.loopt && Math.abs(dx) > SCHUIF && (loopId === null || loopId === id)) { v.loopt = true; loopId = id }
-      if (v.loopt && loopId === id) {
-        richting = dx > SCHUIF ? 1 : dx < -SCHUIF ? -1 : 0
-        // verder schuiven dan nodig: het midden schuift mee, zodat een klein stukje terug meteen omdraaien is
-        if (Math.abs(dx) > SCHUIF + 1) v.x0 = x - Math.sign(dx) * (SCHUIF + 1)
-      }
-      // snel omhoog vegen = springen (één keer, tot je weer omlaag gaat)
-      if (!v.sprong && dy < -VEEG_OP) { v.sprong = true; v.y0 = y; springen() }
-      else if (v.sprong && dy > 0) { v.sprong = false; v.y0 = y }
-    },
-    op(id, { bouwen = false } = {}) {
-      const v = vingers.get(id); if (!v) return
-      vingers.delete(id)
-      const tik = !v.loopt && !v.sprong && Math.hypot(v.x - v.x0, v.y - v.y0) < TIK_AFSTAND && nu() - v.t0 < TIK_TIJD
-      if (loopId === id) { loopId = null; richting = 0 }
-      if (!tik) return
-      if (bouwen) tikLijst.push({ x: v.x, y: v.y })
-      else if (!(loopId !== null)) springen()   // (met een tweede vinger sprong je al bij het neerzetten)
-    },
-    weg(id) { vingers.delete(id); if (loopId === id) { loopId = null; richting = 0 } },
-    allesLos() { vingers.clear(); loopId = null; richting = 0; springTot = 0; springNu = false; loslaten = false },
-    invoer() {
-      let spring = springNu || nu() < springTot
-      if (loslaten) { loslaten = false; spring = false } else springNu = false
-      return { links: richting < 0, rechts: richting > 0, spring }
-    },
-    tikken() { return tikLijst.splice(0) },
-    get richting() { return richting },
-  }
-}
+// De vingerbesturing is een bouwsteen geworden (platformvinger.js, 15 dec 2026); hier ook te importeren zoals vroeger.
+export { maakVingers, SCHUIF, TIK_AFSTAND, TIK_TIJD, VEEG_OP, TIK_SPRONG } from './platformvinger.js?v=1'
+import { maakVingers } from './platformvinger.js?v=1'
 
 const KLEUR = {
   lucht1: '#1a0a2e', lucht2: '#2b1050', muur: '#2a1350', muurVlak: '#351a63', muurRand: '#8b3fd1', klink: '#c084fc',
@@ -91,15 +43,15 @@ const KLEUR = {
 // De figuren (held, vriend, slijmvijand) komen sinds 15 dec 2026 allemaal van Marcels personageblad.
 export const ATLAS = {"muurBoven":[0,0,1,1],"muurBinnen":[1,0,1,1],"blok":[2,0,1,1],"plank":[3,0,1,1],"stekel_op":[4,0,1,1],"stekel_rechts":[5,0,1,1],"stekel_neer":[6,0,1,1],"stekel_links":[7,0,1,1],"munt0":[0,1,1,1],"munt1":[1,1,1,1],"munt2":[2,1,1,1],"munt3":[3,1,1,1],"held_staat":[4,1,1,1],"held_loop1":[5,1,1,1],"held_loop2":[6,1,1,1],"held_spring":[7,1,1,1],"held_val":[0,2,1,1],"held_juich":[1,2,1,1],"held_au":[2,2,1,1],"vriend_staat":[3,2,1,1],"vriend_loop1":[4,2,1,1],"vriend_loop2":[5,2,1,1],"vriend_spring":[6,2,1,1],"vriend_val":[7,2,1,1],"vriend_juich":[0,3,1,1],"vriend_au":[1,3,1,1],"vijand_loop1":[2,3,1,1],"vijand_loop2":[3,3,1,1],"vijand_plat":[4,3,1,1],"deur":[8,0,1,2]}
 export const VAK = 128
-const laad = bron => { const i = new Image(); i.decoding = 'async'; i.src = new URL(bron, import.meta.url).href; return i }
-const geladen = i => !!(i && i.complete && i.naturalWidth > 0)
-let ATLAS_IMG = null, ACHTER_IMG = null
+// platformatlas.js laadt ze; één keer per pagina
+let ATLAS_PL = null, ACHTER = null
 const START_URL = () => new URL('./assets/sprongbot/start.webp?v=1', import.meta.url).href
 function laadPlaatjes() {
-  if (ATLAS_IMG) return
-  ATLAS_IMG = laad('./assets/sprongbot/tegels.webp?v=1')
-  ACHTER_IMG = laad('./assets/sprongbot/achtergrond.webp?v=1')
+  if (ATLAS_PL) return
+  ATLAS_PL = maakAtlas({ bron: new URL('./assets/sprongbot/tegels.webp?v=1', import.meta.url).href, plekken: ATLAS, vak: VAK })
+  ACHTER = maakAchtergrond(new URL('./assets/sprongbot/achtergrond.webp?v=1', import.meta.url).href)
 }
+const geladen = () => !!(ATLAS_PL && ATLAS_PL.klaar())
 
 function zetStijl() {
   if (document.getElementById('spb-stijl')) return
@@ -187,13 +139,7 @@ export function start({ solo, spelKanaal, benIkSpeler1 = true, vriendNaam } = {}
   const bouwKnop = doos.querySelector('.spb-bouw'), hulpKnop = doos.querySelector('.spb-hulp')
   bord.style.setProperty('--spb-start', 'url("' + START_URL() + '")'); bord.classList.add('met-plaatje')
   // een plaatje uit de atlas tekenen (false = nog niet geladen: dan tekent de functie het zelf)
-  function sprite(naam, x, y, b, h, spiegel = false) {
-    const p = ATLAS[naam]
-    if (!p || !geladen(ATLAS_IMG)) return false
-    if (spiegel) { ctx.save(); ctx.translate(x + b, y); ctx.scale(-1, 1); ctx.drawImage(ATLAS_IMG, p[0] * VAK, p[1] * VAK, p[2] * VAK, p[3] * VAK, 0, 0, b, h); ctx.restore() }
-    else ctx.drawImage(ATLAS_IMG, p[0] * VAK, p[1] * VAK, p[2] * VAK, p[3] * VAK, x, y, b, h)
-    return true
-  }
+  const sprite = (naam, x, y, b, h, spiegel = false) => ATLAS_PL.teken(ctx, naam, x, y, b, h, spiegel)
   doos.querySelector('.spb-bouwtip').textContent = T('Tik op een leeg vakje voor een blok, tik nog eens om het weg te halen.')
   hulpKnop.textContent = '❓'; hulpKnop.setAttribute('aria-label', T('Spelregels'))
 
@@ -212,14 +158,8 @@ export function start({ solo, spelKanaal, benIkSpeler1 = true, vriendNaam } = {}
 
   // ---- tekenen ----
   function tekenAchtergrond(b, h, cam) {
-    if (geladen(ACHTER_IMG)) {
-      // Marcels fabriek, schuift langzamer mee (diepte), herhaald in de breedte
-      const sch = h / ACHTER_IMG.naturalHeight, bb = ACHTER_IMG.naturalWidth * sch
-      let x0 = -((cam.x * tegelPx * 0.25) % bb); if (x0 > 0) x0 -= bb
-      for (let x = x0; x < b; x += bb) ctx.drawImage(ACHTER_IMG, Math.floor(x), 0, Math.ceil(bb) + 1, h)
-      ctx.fillStyle = 'rgba(26,10,46,0.28)'; ctx.fillRect(0, 0, b, h)
-      return
-    }
+    // Marcels fabriek, schuift langzamer mee (diepte), herhaald in de breedte
+    if (ACHTER.teken(ctx, b, h, cam.x * tegelPx * 0.25)) return
     const g = ctx.createLinearGradient(0, 0, 0, h)
     g.addColorStop(0, KLEUR.lucht2); g.addColorStop(1, KLEUR.lucht1)
     ctx.fillStyle = g; ctx.fillRect(0, 0, b, h)
@@ -273,7 +213,7 @@ export function start({ solo, spelKanaal, benIkSpeler1 = true, vriendNaam } = {}
   }
   function tekenDeur(x, y, t, tijd) {
     const gloed = 0.5 + 0.5 * Math.sin(tijd * 4)
-    if (geladen(ATLAS_IMG)) {
+    if (geladen()) {
       ctx.save(); ctx.shadowColor = KLEUR.deur; ctx.shadowBlur = t * (0.2 + 0.35 * gloed)
       sprite('deur', x - t / 2, y - t * 2, t, t * 2)
       ctx.restore(); return
@@ -288,7 +228,7 @@ export function start({ solo, spelKanaal, benIkSpeler1 = true, vriendNaam } = {}
     ctx.textAlign = 'center'; ctx.textBaseline = 'middle'; ctx.fillText('➜', x, y - t * 0.9)
   }
   function tekenMunt(x, y, t, tijd, i) {
-    if (geladen(ATLAS_IMG)) {
+    if (geladen()) {
       const yy = y + Math.sin(tijd * 2.5 + i) * t * 0.06, m = t * 0.72
       sprite('munt' + (Math.floor(tijd * 8 + i * 1.7) % 4), x - m / 2, yy - m / 2, m, m)
       return
@@ -306,7 +246,7 @@ export function start({ solo, spelKanaal, benIkSpeler1 = true, vriendNaam } = {}
     const bb = SPELER.b * t / rek, hh = SPELER.h * t * rek
     const af = knipperNu || (w && (spel.fase === 'af' || spel.fase === 'over' || (spel.samen && spel.samen.ikAf > 0)))
     const knipper = af ? (Math.floor(tijd * 12) % 2) : 0
-    if (geladen(ATLAS_IMG)) {
+    if (geladen()) {
       // Marcels robot: staan, lopen (twee standen, wipt een beetje), springen, vallen, juichen en au
       const loopt = s.opGrond && Math.abs(s.vx) > 0.5
       let stand = af ? 'au' : houding || (!s.opGrond ? (s.vy < -1 ? 'spring' : 'val') : loopt ? (Math.floor((s.t || 0) * 8) % 2 ? 'loop1' : 'loop2') : 'staat')
@@ -340,7 +280,7 @@ export function start({ solo, spelKanaal, benIkSpeler1 = true, vriendNaam } = {}
     ctx.beginPath(); ctx.arc(x + wieb, top - t * 0.22, Math.max(2, t * 0.07), 0, Math.PI * 2); ctx.fill()
   }
   function tekenVijand(v, x, y, t, tijd) {
-    if (geladen(ATLAS_IMG)) {
+    if (geladen()) {
       const S = t * 1.2
       if (v.dood) { if (v.t > 0.6) return; ctx.globalAlpha = Math.max(0, 1 - v.t / 0.6) }
       sprite(v.dood ? 'vijand_plat' : (Math.floor(v.t * 6) % 2 ? 'vijand_loop2' : 'vijand_loop1'), x - S / 2, y - S + t * 0.02, S, S, v.vx < 0)
@@ -443,19 +383,14 @@ export function start({ solo, spelKanaal, benIkSpeler1 = true, vriendNaam } = {}
 
   let cam = { x: 0, y: 0 }
   // de vriend vloeiend tekenen: schuift naar de laatst ontvangen plek
-  let anderTeken = null
+  const geest = maakGeest()   // platformsamen.js
   function anderPlek() {
     const a = samen && spel.samen.ander
-    if (!a || a.lv !== S.levelSleutel(spel) || spel.fase === 'wacht') { anderTeken = null; return null }
-    if (!anderTeken || Math.hypot(a.x - anderTeken.x, a.y - anderTeken.y) > 3) anderTeken = { x: a.x, y: a.y, t: 0 }
-    return Object.assign(anderTeken, { vx: a.vx, vy: a.vy, kijk: a.kijk, opGrond: a.opGrond, af: a.af, weg: a.weg })
+    if (!a || a.lv !== S.levelSleutel(spel) || spel.fase === 'wacht') { geest.wis(); return null }
+    geest.zet(a)
+    return geest.plek()
   }
-  function volgAnder(dt) {
-    const a = samen && spel.samen.ander
-    if (!a || !anderTeken) return
-    const f = Math.min(1, dt * 14)
-    anderTeken.x += (a.x + a.vx * 0.04 - anderTeken.x) * f; anderTeken.y += (a.y - anderTeken.y) * f; anderTeken.t += dt
-  }
+  function volgAnder(dt) { geest.stap(dt) }
   // berichten naar de vriend (spelnet.js)
   let net = null, laatsteSnel = 0, laatsteHallo = 0
   async function verbind() {

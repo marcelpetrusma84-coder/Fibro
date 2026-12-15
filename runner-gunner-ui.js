@@ -6,6 +6,8 @@
    de seed, dus jullie rennen op precies dezelfde baan. */
 
 // v147: teksten ook in het Engels (taal.js). Hier heet de vertaler 'vertaal' (T is in de tegelcode al een maat).
+import { seedUit as zaadSeedUit, rng as zaadRng } from './zaadje.js?v=1'
+import { STANDEN as SCHERM_STANDEN, draaiVoor, zetDraai as zetDraaiStijl, inVeld as veldPlek } from './schermstand.js?v=1'
 const vertaal = window.T || ((s, v) => String(s).replace(/\{(\w+)\}/g, (m, k) => (v && k in v) ? v[k] : m))
 // v124: Phaser 3.80.1 staat in de eigen repo (phaser.min.js), niet meer via cdnjs.
 // Het adres wordt bepaald vanaf dit bestand, zodat het vanaf elke pagina klopt.
@@ -118,11 +120,9 @@ function zetStijl() {
 }
 
 /* seed uit de kanaalnaam: voor beide spelers gelijk */
-function seedUit(tekst) {
-  let h = 0x811c9dc5
-  for (let i = 0; i < tekst.length; i++) { h ^= tekst.charCodeAt(i); h = Math.imul(h, 0x01000193) }
-  return h | 0
-}
+// 15 dec 2026: het zaadje (dezelfde baan voor twee spelers) en het draaien van het scherm zijn bouwstenen geworden
+// (zaadje.js, schermstand.js; BLAUWDRUK-PLATFORM.md). Precies dezelfde rekensommen als hiervoor.
+function seedUit(tekst) { return zaadSeedUit(tekst) }
 
 function typtIemand() {
   const a = document.activeElement
@@ -192,26 +192,17 @@ export async function start({ spelKanaal, benIkSpeler1, vriendNaam, isActief }) 
   /* ---------- indeling: past het veld in de ruimte die de chat overlaat ---------- */
   /* v148: schermstand kiezen in het menu (VANZELF / LIGGEND / RECHTOP). Past de gekozen stand niet bij hoe het scherm nu
      staat (bijvoorbeeld liggend gekozen, maar de telefoon draait niet mee), dan draaien we het hele spel een kwartslag. */
-  const STANDEN = ['vanzelf', 'liggend', 'rechtop']
+  const STANDEN = SCHERM_STANDEN
   let stand = 'vanzelf'
   try { const s0 = localStorage.getItem('rg-stand'); if (STANDEN.includes(s0)) stand = s0 } catch (e) {}
   let draai = 0                   // 0, 90 (met de klok mee) of -90
-  function zetDraai() {
+  function zetDraai() {   // schermstand.js
     const pb = inhoud.clientWidth, ph = inhoud.clientHeight
-    draai = (stand === 'liggend' && ph > pb) ? 90 : (stand === 'rechtop' && pb > ph) ? -90 : 0
-    const st = wrap.style
-    if (!draai) { st.inset = ''; st.top = st.left = st.width = st.height = st.transform = st.transformOrigin = ''; return }
-    st.inset = 'auto'; st.width = ph + 'px'; st.height = pb + 'px'; st.transformOrigin = '0 0'
-    if (draai === 90) { st.top = '0'; st.left = pb + 'px'; st.transform = 'rotate(90deg)' }
-    else { st.top = ph + 'px'; st.left = '0'; st.transform = 'rotate(-90deg)' }
+    draai = draaiVoor(stand, pb, ph)
+    zetDraaiStijl(wrap, draai, pb, ph)
   }
   /* een plek op het scherm (clientX/Y) omrekenen naar een plek in het (gedraaide) veld */
-  function inVeld(e) {
-    const r = veld.getBoundingClientRect()
-    if (draai === 90) return { x: e.clientY - r.top, y: r.right - e.clientX, b: r.height }
-    if (draai === -90) return { x: r.bottom - e.clientY, y: e.clientX - r.left, b: r.height }
-    return { x: e.clientX - r.left, y: e.clientY - r.top, b: r.width }
-  }
+  function inVeld(e) { return veldPlek(e, veld.getBoundingClientRect(), draai) }   // schermstand.js
   function indeling() {
     const wasDraai = draai
     zetDraai()
@@ -865,14 +856,7 @@ function tekenHarten(n,max){
 }
 tekenHarten(3,3);
 
-function rng(seed){
-  return function(){
-    seed|=0;seed=seed+0x6D2B79F5|0;
-    var t=Math.imul(seed^seed>>>15,1|seed);
-    t=t+Math.imul(t^t>>>7,61|t)^t;
-    return ((t^t>>>14)>>>0)/4294967296;
-  };
-}
+function rng(seed){ return zaadRng(seed); }   // zaadje.js
 
 /* ---------- maten ---------- */
 /* De wereld is 180 hoog en BREED breed; getekend wordt op dubbele scherpte. */

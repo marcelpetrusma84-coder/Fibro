@@ -100,6 +100,41 @@ def yogi():
     return s * env(n, 0.08, 0.3)
 
 
+def draak():
+    """15 dec 2026: een klein brulletje dat omhoog gaat, met een sissend vuurtje erachter"""
+    n = int(0.7 * SR); t = np.arange(n) / SR
+    f = 120 + 90 * np.sin(np.pi * t / 0.7) + 6 * np.sin(2 * np.pi * 9 * t)
+    s = stem(f, n, 14, 0.78) + 0.5 * bp(rng.normal(0, 1, n), 200, 1200) * (0.5 + 0.5 * np.sin(2 * np.pi * 25 * t))
+    s = formant(s, [(450, 1.0), (1100, 0.6), (2400, 0.2)]) * np.sin(np.pi * t / 0.7) ** 0.6
+    m = int(0.45 * SR)
+    vuur = bp(rng.normal(0, 1, m), 2500, 8000) * env(m, 0.04, 0.3) * 0.35
+    return np.concatenate([s, vuur])
+
+
+def stekelwasbeer():
+    """15 dec 2026: snel kwetteren en snuffelen, met een ritselend stekelgeluidje"""
+    uit = []
+    for f0 in [900, 1050, 820]:
+        n = int(0.07 * SR); t = np.arange(n) / SR
+        s = formant(stem(np.linspace(f0, f0 * 1.25, n), n, 6, 0.5), [(1800, 1.0), (3200, 0.4)])
+        uit.append(s * env(n, 0.005, 0.03)); uit.append(np.zeros(int(0.04 * SR)))
+    m = int(0.3 * SR); t = np.arange(m) / SR
+    ritsel = bp(rng.normal(0, 1, m), 3000, 9000) * (np.sin(2 * np.pi * 30 * t) > 0.6) * env(m, 0.01, 0.1) * 0.5
+    return np.concatenate(uit + [ritsel])
+
+
+def kusvis():
+    """15 dec 2026: een kusje (smak) en twee bubbeltjes"""
+    n = int(0.09 * SR); t = np.arange(n) / SR
+    smak = bp(rng.normal(0, 1, n), 600, 3000) * np.exp(-t * 60) + 0.6 * np.sin(2 * np.pi * 300 * t) * np.exp(-t * 40)
+    uit = [smak, np.zeros(int(0.08 * SR))]
+    for f0, f1 in [(500, 1400), (650, 1700)]:
+        m = int(0.08 * SR); u = np.arange(m) / SR
+        b = np.sin(2 * np.pi * np.cumsum(np.linspace(f0, f1, m)) / SR) * env(m, 0.005, 0.05)
+        uit += [b, np.zeros(int(0.06 * SR))]
+    return np.concatenate(uit)
+
+
 def vliegjes():
     n = int(1.6 * SR); t = np.arange(n) / SR
     x = np.zeros(n)
@@ -167,7 +202,7 @@ def schrijf(naam, x):
 if __name__ == '__main__':
     import sys
     alleen = sys.argv[1:]
-    for naam, f in [('haan', haan), ('kikker', kikker), ('beer', beer), ('schildpad', schildpad), ('yogi', yogi),
+    for naam, f in [('haan', haan), ('kikker', kikker), ('beer', beer), ('schildpad', schildpad), ('yogi', yogi), ('draak', draak), ('stekelwasbeer', stekelwasbeer), ('kusvis', kusvis),
                     ('vliegjes', vliegjes), ('maag', maag), ('water', water), ('snurk', snurk)]:
         if alleen and naam not in alleen: continue
         schrijf(naam, f())

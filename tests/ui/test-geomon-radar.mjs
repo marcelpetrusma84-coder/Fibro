@@ -79,10 +79,12 @@ stop(); assert.equal(gewist, 7)
 
 // ---- ontmoetingen en vangen ----
 assert.equal(G.kiesOntmoeting('water', () => 0).id, 'kikker')
-assert.equal(G.kiesOntmoeting('platteland', () => 0.99).id, 'haan')
+assert.equal(G.kiesOntmoeting('platteland', () => 0).id, 'haan')
+assert.equal(G.kiesOntmoeting('platteland', () => 0.99).id, 'draak')   // 15 dec 2026
+assert.equal(G.kiesOntmoeting('stad', () => 0.3).id, 'stekelwasbeer')
 assert.equal(G.kiesOntmoeting('bos', () => 0.5).id, 'beer')
-const alle = new Set([0, 0.4, 0.8].map(r => G.kiesOntmoeting('stad', () => r).id))
-assert.equal(alle.size, 3, 'nog geen stadsgeomon: dan kan het elke soort zijn')
+const alle = new Set([0, 0.4, 0.8].map(r => G.kiesOntmoeting('onbekend', () => r).id))
+assert.equal(alle.size, 3, 'een gebied zonder eigen geomon: dan kan het elke soort zijn (15 dec 2026: de stad heeft nu de stekelwasbeer)')
 assert.equal(G.lukt(() => 0.24), true); assert.equal(G.lukt(() => 0.25), false)
 const T0 = Date.UTC(2026, 11, 1, 12)
 let st = G.kiesEerste(G.legeStand(), 'kikker', T0)

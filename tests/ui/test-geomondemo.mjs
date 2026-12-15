@@ -12,9 +12,10 @@ assert.equal(D.plekUitAdres('#lat=abc&lon=5'), null)
 assert.equal(D.plekUitAdres('#lat=95&lon=5'), null, 'geen plek op aarde')
 assert.ok(Math.abs(D.STANDAARD.lat - 52.09) < 0.01 && Math.abs(D.STANDAARD.lon - 5.12) < 0.01, 'zonder plek: het centrum van Utrecht')
 
-// 2. welke geomon leeft waar (water = kikker, bos = beer, platteland = haan; in de stad wisselt het)
+// 2. welke geomon leeft waar (water = kikker, bos = beer, platteland = haan, stad = stekelwasbeer; elders wisselt het)
 assert.equal(D.geomonVoor('water').id, 'kikker'); assert.equal(D.geomonVoor('bos').id, 'beer'); assert.equal(D.geomonVoor('platteland').id, 'haan')
-assert.equal(new Set([0, 1, 2].map(n => D.geomonVoor('stad', n).id)).size, 3, 'in de stad: steeds een andere')
+assert.equal(D.geomonVoor('stad').id, 'stekelwasbeer', '15 dec 2026: in de stad woont nu de stekelwasbeer')
+assert.equal(new Set([0, 1, 2].map(n => D.geomonVoor('onbekend', n).id)).size, 3, 'waar niemand woont: steeds een andere')
 
 // 3. de radar staat in de demo vast met noord boven, zonder het in je eigen instellingen te bewaren; geen weer
 const radar = lees('geomonradarscherm.js'), demo = lees('geomondemo.js')

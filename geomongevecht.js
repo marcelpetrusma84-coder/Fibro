@@ -57,6 +57,10 @@ export const BASIS = {
   schildpad: { leven: 50, aanval: 10, verdediging: 13, snelheid: 7 },
   schildvuist: { leven: 54, aanval: 13, verdediging: 15, snelheid: 8 },
   schildridder: { leven: 58, aanval: 14, verdediging: 18, snelheid: 7 },
+  // 15 dec 2026: de draak (sterk, niet snel), de stekelwasbeer (snel, prikt) en de kusvis (taai, geneest)
+  draak: { leven: 48, aanval: 14, verdediging: 10, snelheid: 10 },
+  stekelwasbeer: { leven: 44, aanval: 12, verdediging: 11, snelheid: 13 },
+  kusvis: { leven: 48, aanval: 10, verdediging: 11, snelheid: 11 },
 }
 const STANDAARD = { leven: 46, aanval: 11, verdediging: 10, snelheid: 10 }
 
@@ -85,6 +89,16 @@ export const AANVALLEN = {
   schildstoot: { naam: 'Schildstoot', naamEn: 'Shield bash', kracht: 50, raak: 0.9 },
   vloedgolf: { naam: 'Vloedgolf', naamEn: 'Tidal wave', kracht: 66, raak: 0.72, type: 'water' },
   strijdkreet: { naam: 'Strijdkreet', naamEn: 'Battle cry', kracht: 0, raak: 1, effect: 'verdediging-omlaag' },
+  // 15 dec 2026: de draak, de stekelwasbeer en de kusvis
+  staartzwiep: { naam: 'Staartzwiep', naamEn: 'Tail whip', kracht: 42, raak: 0.92 },
+  vuurstoot: { naam: 'Vuurstoot', naamEn: 'Fire burst', kracht: 62, raak: 0.75, type: 'veld' },
+  vleugelwind: { naam: 'Vleugelwind', naamEn: 'Wing gust', kracht: 0, raak: 1, effect: 'verdediging-omlaag' },
+  krabben: { naam: 'Krabben', naamEn: 'Scratch', kracht: 42, raak: 0.93 },
+  stekelregen: { naam: 'Stekelregen', naamEn: 'Quill storm', kracht: 58, raak: 0.78, type: 'bos' },
+  stekelsop: { naam: 'Stekels op', naamEn: 'Bristle up', kracht: 0, raak: 1, effect: 'aanval-omlaag' },
+  zuigen: { naam: 'Zuigzoen', naamEn: 'Suction kiss', kracht: 40, raak: 0.95 },
+  bubbelstraal: { naam: 'Bubbelstraal', naamEn: 'Bubble beam', kracht: 55, raak: 0.8, type: 'water' },
+  blaadjedans: { naam: 'Blaadjedans', naamEn: 'Leaf dance', kracht: 0, raak: 1, effect: 'genezen' },
 }
 // Types: wie wint van wie (de sterke aanval van een soort heeft het type van die soort)
 export const TYPES = {
@@ -93,7 +107,8 @@ export const TYPES = {
   bos: { naam: 'Bos', naamEn: 'Forest', icoon: '\u{1F332}', sterkTegen: 'psyche' },
   psyche: { naam: 'Psyche', naamEn: 'Psychic', icoon: '\u{1F52E}', sterkTegen: 'water' },   // v11: Yogi
 }
-export const TYPE_VAN = { haan: 'veld', kikker: 'water', beer: 'bos', yogi: 'psyche', schildpad: 'water', schildvuist: 'water', schildridder: 'water' }
+export const TYPE_VAN = { haan: 'veld', kikker: 'water', beer: 'bos', yogi: 'psyche', schildpad: 'water', schildvuist: 'water', schildridder: 'water',
+  draak: 'veld', stekelwasbeer: 'bos', kusvis: 'water' }
 export const SUPER = 1.2, NIET_ZO = 0.85
 // De acties tegen een kist (v9): [van, tot] schade. Trekken is altijd precies hetzelfde.
 export const KIST_ACTIES = {
@@ -130,6 +145,9 @@ export const AANVALLEN_VAN = {
   schildpad: ['kopstoot', 'spetteren', 'intrekken'],
   schildvuist: ['vuistslag', 'golfslag', 'bozeblik'],
   schildridder: ['schildstoot', 'vloedgolf', 'strijdkreet'],
+  draak: ['staartzwiep', 'vuurstoot', 'vleugelwind'],
+  stekelwasbeer: ['krabben', 'stekelregen', 'stekelsop'],
+  kusvis: ['zuigen', 'bubbelstraal', 'blaadjedans'],
 }
 const TREDE = [1, 0.75, 0.56]            // verzwakt: 0, 1 of 2 keer
 const GENEES = 0.35                      // bloemendans: 35% van je leven terug

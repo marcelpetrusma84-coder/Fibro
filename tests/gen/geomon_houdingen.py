@@ -25,12 +25,14 @@ VAKKEN = {'achter': (21, 103, 420, 564), 'voor': (443, 103, 843, 564), 'verdedig
 
 # 5 dec 2026: alleen bij een harige geomon worden half witte randjes doorzichtig gemaakt (haalWitWeg). Bij een gladde
 # (de kikker) zou dat ook het wit van zijn grote ogen en de glimmers op zijn huid wegpoetsen.
-HARIG = {'beer'}
+HARIG = {'beer', 'stekelwasbeer'}
 # 6 dec 2026: een geomon met witte kleren (Yogi): de achtergrond van buitenaf inkleuren (snijVullen)
 VULLEN = {'yogi'}
 # 9 dec 2026: de schildpad en zijn evoluties staan op een grijze of beige achtergrond met een verloop (geen wit): de
 # achtergrond van buitenaf wegvullen met een meelopende kleur (snijKleur)
-KLEUR = {'schildpad', 'schildvuist', 'schildridder'}
+# 15 dec 2026 (de draak): kleinere en iets andere stukjes achtergrond tussen vleugel en arm ook weg: (verschil, grootte)
+GAT = {'draak': (20, 30)}
+KLEUR = {'schildpad', 'schildvuist', 'schildridder', 'draak', 'stekelwasbeer'}   # 15 dec 2026: ook de draak en de stekelwasbeer
 
 
 def zoekVakken(src):
@@ -162,7 +164,7 @@ def snij(src, boxes, map_, ontwit=False):
         Image.fromarray(rgba).save(os.path.join(map_, f'{naam}.png'))
 
 
-def snijKleur(src, boxes, map_, stap=3):
+def snijKleur(src, boxes, map_, stap=3, gatGrens=(12, 150)):
     """9 dec 2026 (de schildpad): de achtergrond is niet wit maar grijs/beige met een verloop. Vanaf de rand vullen met
     een meelopende kleur (elke buurpixel mag 'stap' verschillen): dat volgt het verloop en stopt bij de lijn van de geomon.
     Ingesloten stukken achtergrond (tussen arm en lijf) zijn stukken met de kleur van de achtergrond. De schaduw op de
@@ -188,11 +190,12 @@ def snijKleur(src, boxes, map_, stap=3):
         fg = ~bg
         fg = nd.binary_opening(fg, iterations=1)
         # ingesloten achtergrond: een flink stuk met (bijna) de kleur van de achtergrond
-        gat = fg & (ver < 12) & ((mx - mn) < 20)
+        gatVer, gatMin = gatGrens
+        gat = fg & (ver < gatVer) & ((mx - mn) < 20)
         labg, ng = nd.label(gat)
         if ng:
             grootte = nd.sum(gat, labg, range(1, ng + 1))
-            fg &= ~nd.binary_dilation(np.isin(labg, [i + 1 for i, g in enumerate(grootte) if g >= 150]), iterations=1)
+            fg &= ~nd.binary_dilation(np.isin(labg, [i + 1 for i, g in enumerate(grootte) if g >= gatMin]), iterations=1)
         # onderin (tussen de pootjes, onder het schild): ook kleine lichte grijze stukjes zijn achtergrond in de schaduw
         onder = fg & (yy > 0.68 * h) & (mn > 150) & ((mx - mn) < 18)
         labo, no = nd.label(onder)
@@ -305,7 +308,7 @@ def maak(plaatje, id_, uit, werk='/tmp/geomon_houdingen'):
     os.makedirs(werk, exist_ok=True)
     src = cv2.imread(plaatje)
     if id_ in VULLEN: snijVullen(src, zoekVakken(src) or VAKKEN, werk)
-    elif id_ in KLEUR: snijKleur(src, zoekVakken(src) or VAKKEN, werk)
+    elif id_ in KLEUR: snijKleur(src, zoekVakken(src) or VAKKEN, werk, gatGrens=GAT.get(id_, (12, 150)))
     else: snij(src, zoekVakken(src) or VAKKEN, werk, ontwit=id_ in HARIG)
     S, P = 360, 30
     vl = VLEUGELS.get(id_)

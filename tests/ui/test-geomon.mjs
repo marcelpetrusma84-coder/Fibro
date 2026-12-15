@@ -13,7 +13,7 @@ const UUR = 3600000, T0 = Date.UTC(2026, 11, 1, 12)
 let st = G.kiesEerste(G.legeStand(), 'kikker', T0)
 const g0 = G.actieve(st)
 assert.equal(g0.soort, 'kikker'); assert.equal(st.vrij, false); assert.equal(g0.buik, 80)
-assert.throws(() => G.kiesEerste(G.legeStand(), 'draak', T0))
+assert.throws(() => G.kiesEerste(G.legeStand(), 'eenhoorn', T0))
 
 // in het verblijf: half zo snel (v23, 14 dec 2026: ZAKT_PER_UUR buik 2,5 / blij 2 / schoon 1,5; was 6 / 4 / 3)
 const Z = G.ZAKT_PER_UUR, F = G.RUST_FACTOR
@@ -64,7 +64,7 @@ assert.equal(G.bewaar(storage, 'u1', metRadar), true)
 const terug = G.laad(storage, 'u1', T0)
 assert.equal(terug.radar, true); assert.equal(terug.vrij, true); assert.equal(G.actieve(terug).buik, 100 + G.ACTIES.spelen.buik)
 assert.deepEqual(G.laad(storage, 'iemand-anders', T0).geomon, [], 'per account')
-for (const rommel of ['{kapot', 'null', '[]', '{"geomon":[{"soort":"draak","id":"x"},{"soort":"beer"}],"vrij":true,"radar":"ja"}']) {
+for (const rommel of ['{kapot', 'null', '[]', '{"geomon":[{"soort":"eenhoorn","id":"x"},{"soort":"beer"}],"vrij":true,"radar":"ja"}']) {
   const s2 = G.leesStand(rommel, T0)
   assert.deepEqual(s2.geomon, []); assert.equal(s2.vrij, false); assert.equal(s2.radar, false)
 }

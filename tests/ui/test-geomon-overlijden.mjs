@@ -60,7 +60,7 @@ assert.equal(nieuw.laatsteOverleden, undefined, 'de melding is weg')
 // oude opslag zonder overleden: zoals altijd de eerste
 assert.equal(G.leesStand({ geomon: [{ id: 'a', soort: 'haan' }], actief: '' }).actief, 'a')
 // rommel in overleden wordt weggelaten
-assert.deepEqual(G.leesStand({ geomon: [], overleden: [{ id: 'x', soort: 'draak' }, 5, { id: 'y', soort: 'beer', level: 4 }] }).overleden.map(o => o.id), ['y'])
+assert.deepEqual(G.leesStand({ geomon: [], overleden: [{ id: 'x', soort: 'eenhoorn' }, 5, { id: 'y', soort: 'beer', level: 4 }] }).overleden.map(o => o.id), ['y'])
 
 // de geest
 assert.equal(G.geestVan(G.legeStand()), null)

@@ -56,7 +56,7 @@ assert.equal(G.actieve(res.st).soort, 'haan'); assert.equal(res.st.vrij, false)
 // rommel van een vriend wordt rechtgezet
 res = G.ruil(b, b.actief, { soort: 'haan', level: 999, leven: 500 }, 'ruil-4', T0)
 assert.equal(G.actieve(res.st).level, 50); assert.equal(G.actieve(res.st).leven, 100)
-assert.equal(G.ruil(b, b.actief, { soort: 'draak' }, 'ruil-5', T0).gelukt, false)
+assert.equal(G.ruil(b, b.actief, { soort: 'eenhoorn' }, 'ruil-5', T0).gelukt, false)
 // de ruilen worden onthouden
 assert.deepEqual(G.leesStand(JSON.stringify(res.st), T0).ruilen, ['ruil-4'])
 

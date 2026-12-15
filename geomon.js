@@ -79,6 +79,16 @@ export const SOORTEN = [
     van: 'schildvuist',
     houdingen: { voor: './assets/geomon/schildridder-voor.webp?v=1', achter: './assets/geomon/schildridder-achter.webp?v=1',
       verdedig: './assets/geomon/schildridder-verdedig.webp?v=1', gewond: './assets/geomon/schildridder-gewond.webp?v=1' } },
+  // 15 dec 2026 (Marcel): drie nieuwe, elk in vier houdingen: de draak (platteland), de stekelwasbeer (stad) en de kusvis (water)
+  { id: 'draak', naam: 'Draak', naamEn: 'Dragon', gebied: 'platteland', kleur: '#c0392b', plaatje: './assets/geomon/draak.webp?v=1',
+    houdingen: { voor: './assets/geomon/draak-voor.webp?v=1', achter: './assets/geomon/draak-achter.webp?v=1',
+      verdedig: './assets/geomon/draak-verdedig.webp?v=1', gewond: './assets/geomon/draak-gewond.webp?v=1' } },
+  { id: 'stekelwasbeer', naam: 'Stekelwasbeer', naamEn: 'Quillcoon', gebied: 'stad', kleur: '#a0703a', plaatje: './assets/geomon/stekelwasbeer.webp?v=1',
+    houdingen: { voor: './assets/geomon/stekelwasbeer-voor.webp?v=1', achter: './assets/geomon/stekelwasbeer-achter.webp?v=1',
+      verdedig: './assets/geomon/stekelwasbeer-verdedig.webp?v=1', gewond: './assets/geomon/stekelwasbeer-gewond.webp?v=1' } },
+  { id: 'kusvis', naam: 'Kusvis', naamEn: 'Kissfish', gebied: 'water', kleur: '#7cb342', plaatje: './assets/geomon/kusvis.webp?v=1',
+    houdingen: { voor: './assets/geomon/kusvis-voor.webp?v=1', achter: './assets/geomon/kusvis-achter.webp?v=1',
+      verdedig: './assets/geomon/kusvis-verdedig.webp?v=1', gewond: './assets/geomon/kusvis-gewond.webp?v=1' } },
   // v16 (6 dec 2026, Marcel): Yogi, psychisch. Hij zweeft in kleermakerszit (voor en achter) met zijn ogen dicht; af en toe
   // landt hij en spiekt hij met één oog (spiek). Zeldzaam, overal; vaker bij een gebedshuis of spirituele plek.
   { id: 'yogi', naam: 'Yogi', naamEn: 'Yogi', gebied: 'overal', zeldzaam: true, kleur: '#7c3aed', plaatje: './assets/geomon/yogi.webp?v=1',

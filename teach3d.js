@@ -153,11 +153,18 @@ export function tekenTeach3dWidget(c, { uid = '', T = globalThis.T || vul } = {}
     duurRij.classList.toggle('teach3d-uit', aan)
   }
   relatief.addEventListener('change', tekenRelatief)
-  tekenRelatief()
   const toonGoedOpt = schakelaar('toonGoed', T('Goede antwoord tonen na afloop'))
   const toonGoed = toonGoedOpt.keuze
   const geluidOpt = schakelaar('geluid', T('Geluid'))
   const geluid = geluidOpt.keuze
+  function tekenAntwoordOpties() {
+    const aan = toonGoed.checked
+    duurRij.hidden = !aan
+    relatiefOpt.rij.hidden = !aan
+  }
+  toonGoed.addEventListener('change', tekenAntwoordOpties)
+  tekenRelatief()
+  tekenAntwoordOpties()
   const rij1 = maakElement('div', 'teach3d-opties-rij')
   rij1.append(randomOpt.rij, toonGoedOpt.rij)
   const rij2 = maakElement('div', 'teach3d-opties-rij')

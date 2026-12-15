@@ -42,6 +42,7 @@
 .teach3d-duur input[type=range]{width:min(200px,42vw);margin:0;accent-color:#b06cff;cursor:pointer}
 .teach3d-duur-waarde{min-width:5.5em;font-variant-numeric:tabular-nums;color:#fff}
 .teach3d-duur.teach3d-uit{opacity:.45}
+.teach3d-opties [hidden],.teach3d-instel [hidden]{display:none!important}
 .teach3d-select{appearance:none;min-height:36px;padding:6px 36px 6px 12px;border-radius:10px;border:1px solid rgba(190,160,235,.35);background:rgba(255,255,255,.06) url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='12' height='8' viewBox='0 0 12 8'%3E%3Cpath fill='%23e7d8fb' d='M1 1l5 5 5-5'/%3E%3C/svg%3E") no-repeat right 12px center;color:#f3ecff;font:600 14px/1.2 system-ui;cursor:pointer}
 .teach3d-select:focus-visible{outline:2px solid #d8b0ff;outline-offset:3px}
 .teach3d-select option{color:#1a1030;background:#f6f0ff}

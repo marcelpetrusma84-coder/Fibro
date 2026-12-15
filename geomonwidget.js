@@ -194,7 +194,7 @@ function zetStijl() {
 .gmw-mon{width:100%;height:100%;object-fit:contain;transform-origin:50% 100%;animation:gmw-adem 2.2s ease-in-out infinite;pointer-events:none;user-select:none}
 .gmw-mon.blij{animation-duration:1.5s}
 .gmw-mon.honger,.gmw-mon.vies,.gmw-mon.verdrietig{animation-duration:3.6s;filter:saturate(.7)}
-.gmw-mon.moe{animation:none;filter:brightness(.85) saturate(.8)}   /* 14 dec 2026: hij slaapt: stil */
+.gmw-mon.moe,.gmw-mon.slaapt{animation:none;filter:brightness(.85) saturate(.8)}   /* 14 dec 2026: hij slaapt: stil */
 .gmw-veld.hok .gmw-mon{animation-duration:3.2s}
 .gmw-sprong.hop{animation:gmw-hop .55s ease-out}
 .gmw-tralies{position:absolute;inset:6px 6px 24px;z-index:2;pointer-events:none;
@@ -2723,6 +2723,9 @@ export function tekenGeomonWidget(c, { uid = '', T = globalThis.T || vul, storag
   }
 
   let meterEls = null, monEl = null, stemEl = null, statusStemEl = null, veegKant = 0, slaapNu = false
+  // 15 dec 2026 (Marcel): slaapt hij (de Z's bij zijn hoofd: moe, of in zijn hok aan het bijslapen), dan zie je zijn rug
+  // en staat hij stil
+  function slaaptHij(g) { const z = symboolVoor(g, { inHok: !st.vrij }); return z === 'moe' || z === 'slaapt' }
   function werkMetersBij() {
     const g = G.actieve(st)
     if (!g || !meterEls) return
@@ -2733,8 +2736,8 @@ export function tekenGeomonWidget(c, { uid = '', T = globalThis.T || vul, storag
       el.parentElement.title = w + '%'
     }
     const stem = G.stemming(g)
-    if ((stem === 'moe') !== slaapNu) { teken(); return }        // valt hij in slaap (of wordt hij wakker): opnieuw tekenen
-    monEl.className = 'gmw-mon ' + stem
+    if (slaaptHij(g) !== slaapNu) { teken(); return }        // valt hij in slaap (of wordt hij wakker): opnieuw tekenen
+    monEl.className = 'gmw-mon ' + stem + (slaapNu ? ' slaapt' : '')
     zetSymbool(stemEl, symboolVoor(g, { inHok: !st.vrij }))   // 14 dec 2026: een tekeningetje bij zijn hoofd
     zetVliegjes(doos.querySelector('.gmw-veld:not(.gmw-opslag)'), g)
     if (statusStemEl) { statusStemEl.textContent = stem === 'gewoon' ? '' : tt(STEM_WOORD[stem] || ''); statusStemEl.dataset.stem = stem }
@@ -3147,7 +3150,7 @@ export function tekenGeomonWidget(c, { uid = '', T = globalThis.T || vul, storag
     const veld = document.createElement('div'); veld.className = 'gmw-veld' + (st.vrij ? '' : ' hok')
     const sprong = document.createElement('div'); sprong.className = 'gmw-sprong'
     // 14 dec 2026 (Marcel): moe = hij slaapt: je ziet zijn rug, hij staat stil (ook de kip zweeft dan niet) en hij snurkt
-    slaapNu = G.stemming(g) === 'moe'
+    slaapNu = slaaptHij(g)
     monEl = document.createElement('img'); monEl.alt = g.naam || soortNaam(s); monEl.src = G.plaatjeVan(s, slaapNu ? 'achter' : 'voor'); monEl.draggable = false
     monEl.dataset.houding = slaapNu ? 'achter' : 'voor'
     if (slaapNu) sprong.append(monEl)
@@ -3238,7 +3241,7 @@ export function tekenGeomonWidget(c, { uid = '', T = globalThis.T || vul, storag
     const plaatje = el('img'); plaatje.alt = ''; plaatje.draggable = false
     const naam = el('span', 'gmw-kortnaam'), stem = el('span', 'gmw-kortstem')
     if (g && s) {
-      const slaapt = G.stemming(g) === 'moe'
+      const slaapt = slaaptHij(g)
       plaatje.src = G.plaatjeVan(s, slaapt ? 'achter' : 'voor')
       naam.textContent = (g.naam || soortNaam(s)) + ' · ' + tt('Lv') + ' ' + (g.level || 1)
       const w = STEM_WOORD[G.stemming(g)]; stem.textContent = w ? tt(w) : ''

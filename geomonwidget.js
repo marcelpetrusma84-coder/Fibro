@@ -1,4 +1,6 @@
 // geomonwidget.js (v13, 4 dec 2026, Marcel) - de widget 🥚 Geomon op Home: je geomon woont hier.
+// 15 dec 2026 (Marcel): de widget inklappen (knop ▴ in de kop), en je hoort je geomon alleen op Home: niet tijdens een
+// spel, niet ingeklapt en niet net nadat je een andere widget gebruikte (speeltSpel, magVanzelfGeluid).
 // 14 dec 2026 (Marcel): moe = hij slaapt: zijn rug, stil, Z's en gesnurk (geomongeluid.js 'snurk').
 // 14 dec 2026 (Marcel): 😴 het balkje Moe, en tekeningetjes bij zijn hoofd die laten zien hoe hij zich voelt (geomonsymbool.js).
 // 14 dec 2026 (Marcel): Dr. Geo leest zijn tips voor met een passende stem (voorlezer.js, openTips).
@@ -141,6 +143,22 @@ export const DR_GEO_TIPS = [
 ]
 const GEBIED_TEKST = { water: 'Bij het water', stad: 'In de stad', bos: 'In het bos of park', platteland: 'Op het platteland', onbekend: 'Ergens onderweg' }
 const ZWEEF = { voeren: '\u{1F34E}', borstelen: '✨', spelen: '\u{1F49C}', aai: '\u{1F49C}' }
+
+// 15 dec 2026 (Marcel): speel je een spel (het spelvenster of het titelscherm staat open, titelscherm.js meldt dat met
+// 'fibro-spel-open' en 'fibro-spel-dicht'), dan is je geomon stil. Tik je op een andere widget op Home (bijvoorbeeld
+// Lucky Spin), dan hoor je hem 45 seconden niet vanzelf.
+let spelBezig = false, andereWidgetTot = 0
+export function speeltSpel() {
+  try { return spelBezig || Boolean(document.querySelector('.fibro-spelvenster')) } catch (e) { return false }
+}
+if (typeof window !== 'undefined' && typeof document !== 'undefined') {
+  window.addEventListener('fibro-spel-open', () => { spelBezig = true })
+  window.addEventListener('fibro-spel-dicht', () => { spelBezig = false })
+  document.addEventListener('pointerdown', e => {
+    const blok = e.target?.closest?.('.widget-blok')
+    if (blok && !blok.querySelector('.gmw, .gmw-kort')) andereWidgetTot = Date.now() + 45000
+  }, true)
+}
 
 // Ook voor Geomon Arena (geomonarena-ui.js): dezelfde stijl voor het gevecht
 export function geomonStijl() { zetStijl() }
@@ -679,7 +697,15 @@ function zetStijl() {
 @keyframes gmw-zweef{from{transform:translate(-50%,0);opacity:1}to{transform:translate(-50%,-60px);opacity:0}}
 @keyframes gmw-wiebel{0%,70%,100%{transform:rotate(0)}78%{transform:rotate(-8deg)}86%{transform:rotate(8deg)}94%{transform:rotate(-4deg)}}
 @keyframes gmw-kraak{0%{transform:rotate(0)}20%{transform:rotate(-14deg)}40%{transform:rotate(14deg)}60%{transform:rotate(-10deg) scale(1.08)}100%{transform:scale(1.4);opacity:0}}
-@media (prefers-reduced-motion:reduce){.gmw-mon,.gmw-ei,.gmw-sprong.hop,.gmo-mon,.gmo-veld.digi .gmo-mon{animation:none}}` + VELD_CSS + SYMBOOL_CSS
+@media (prefers-reduced-motion:reduce){.gmw-mon,.gmw-ei,.gmw-sprong.hop,.gmo-mon,.gmo-veld.digi .gmo-mon{animation:none}}
+.gmw-klap{position:absolute;top:50%;right:6px;transform:translateY(-50%);width:34px;height:30px;border:0;border-radius:9px;background:rgba(139,63,209,.35);color:#fff;font-size:15px;line-height:1;cursor:pointer;display:flex;align-items:center;justify-content:center;touch-action:manipulation}
+.gmw-klap.los{top:4px;transform:none;z-index:6}
+.gmw-klap:focus-visible,.gmw-kort:focus-visible{outline:3px solid #c084fc;outline-offset:2px}
+.gmw-kort{display:flex;align-items:center;gap:10px;width:100%;min-height:52px;padding:6px 10px;border:0;border-radius:12px;background:rgba(139,63,209,.18);color:#fff;font:inherit;font-size:14px;text-align:left;cursor:pointer;touch-action:manipulation}
+.gmw-kort[hidden],.gmw[hidden]{display:none}
+.gmw-kort img{width:42px;height:42px;object-fit:contain;flex:none}
+.gmw-kort .gmw-kortnaam{flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;font-weight:700}
+.gmw-kort .gmw-kortstem{color:#c084fc;font-size:12px;font-weight:600;white-space:nowrap}` + VELD_CSS + SYMBOOL_CSS
   document.head.append(s)
 }
 
@@ -691,6 +717,15 @@ export function tekenGeomonWidget(c, { uid = '', T = globalThis.T || vul, storag
   let st = G.laad(storage, uid, nu())
   const doos = document.createElement('div'); doos.className = 'gmw'
   c.replaceChildren(doos)
+  // 15 dec 2026 (Marcel): de widget inklappen (de knop ▴ rechts in de kop). Ingeklapt zie je alleen een smal balkje met
+  // je geomon, zijn naam en hoe hij zich voelt; tik erop (of op ▾) en hij klapt weer open. Dat wordt onthouden.
+  // Ingeklapt hoor je hem niet vanzelf (gesnurk, vliegjes, maag). De radar werkt gewoon door.
+  const DICHT_SLEUTEL = 'fibro_geomon_dicht_' + uid
+  let dicht = false
+  try { dicht = storage?.getItem(DICHT_SLEUTEL) === '1' } catch (e) {}
+  let kortEl = null, klapEl = null
+  const blokEl = c.closest?.('.widget-blok') || null
+  const blokRijen = blokEl?.style.gridRow || ''
   const bewaar = () => G.bewaar(storage, uid, st)
   const testmodus = (() => {
     try {
@@ -2820,8 +2855,22 @@ export function tekenGeomonWidget(c, { uid = '', T = globalThis.T || vul, storag
 
   // Het wolkje met de verzorging (Marcels ontwerp): ❤️ Liefde, 💩 Opruimen, 🍗 Voeren, 🎾 Spelen. Zit je geomon in zijn
   // verblijf, dan laat je hem eerst vrij (verzorgen kan alleen als hij vrij is).
-  const dierGeluid = (soort, opties) => { import('./geomongeluid.js?v=3').then(m => m.speelDier(soort, opties)).catch(() => {}) }
-  const effectGeluid = (naam, opties) => { import('./geomongeluid.js?v=3').then(m => m.speelEffect(naam, opties)).catch(() => {}) }
+  // 15 dec 2026 (Marcel): je hoort je geomon alleen op Home, niet terwijl je een spel speelt (dan is hij stil)
+  const dierGeluid = (soort, opties) => { if (speeltSpel()) return; import('./geomongeluid.js?v=3').then(m => m.speelDier(soort, opties)).catch(() => {}) }
+  const effectGeluid = (naam, opties) => { if (speeltSpel()) return; import('./geomongeluid.js?v=3').then(m => m.speelEffect(naam, opties)).catch(() => {}) }
+  // De geluidjes die vanzelf komen (gesnurk, vliegjes, maag): alleen als je op Home naar je geomon kijkt. Niet als er een
+  // spel (of iets anders) over hem heen staat, niet als hij ingeklapt is en niet net nadat je een andere widget gebruikte.
+  const magVanzelfGeluid = () => {
+    if (dicht || speeltSpel() || Date.now() < andereWidgetTot) return false
+    const pagina = document.body?.dataset?.fibroPage
+    if (pagina && pagina !== 'home') return false
+    const r = doos.getBoundingClientRect()
+    if (!r.width || !r.height || r.bottom < 0 || r.top > innerHeight) return false
+    const x = Math.min(Math.max(r.left + r.width / 2, 1), innerWidth - 1)
+    const y = Math.min(Math.max(r.top + r.height / 2, 1), innerHeight - 1)
+    const bovenop = document.elementFromPoint?.(x, y)
+    return !bovenop || doos.contains(bovenop) || Boolean(bovenop.closest?.('.gmw-menu'))
+  }
   // 10 dec 2026 (Marcel): heel vies = vliegjes om hem heen (en je hoort ze); heel erge honger = zijn maag knort;
   // schoonmaken = water en bubbels over hem heen
   const HEEL_VIES = 20, HEEL_HONGER = 15
@@ -2849,7 +2898,7 @@ export function tekenGeomonWidget(c, { uid = '', T = globalThis.T || vul, storag
   const geluidKlok = setInterval(() => {
     if (!doos.isConnected) { clearInterval(geluidKlok); return }
     if (document.visibilityState === 'hidden' || (open && open.isConnected) || doos.dataset.modus === 'opslag') return
-    const r = doos.getBoundingClientRect(); if (r.bottom < 0 || r.top > innerHeight) return
+    if (!magVanzelfGeluid()) return
     const g = G.actieve(st); if (!g) return
     if (g.schoon < HEEL_VIES) effectGeluid('vliegjes', { luid: 0.35 })
     else if (g.buik < HEEL_HONGER) effectGeluid('maag')
@@ -2858,7 +2907,7 @@ export function tekenGeomonWidget(c, { uid = '', T = globalThis.T || vul, storag
   const snurkKlok = setInterval(() => {
     if (!doos.isConnected) { clearInterval(snurkKlok); return }
     if (!slaapNu || document.visibilityState === 'hidden' || (open && open.isConnected) || extra) return
-    const r = doos.getBoundingClientRect(); if (r.bottom < 0 || r.top > innerHeight) return
+    if (!magVanzelfGeluid()) return
     effectGeluid('snurk', { luid: 0.45 })
   }, 7000)
   // ---- 🎾 Spelen: penalty's schieten (14 dec 2026, Marcel; geomonpenalty.js) ----
@@ -3176,13 +3225,63 @@ export function tekenGeomonWidget(c, { uid = '', T = globalThis.T || vul, storag
     zorgRadar()
   }
 
+  // ---- inklappen (15 dec 2026, Marcel) ----
+  // Het balkje als hij ingeklapt is: je geomon, zijn naam en level, en hoe hij zich voelt
+  function werkKortBij() {
+    if (!kortEl) return
+    const g = G.actieve(st), s = g ? G.soort(g.soort) : null
+    const plaatje = el('img'); plaatje.alt = ''; plaatje.draggable = false
+    const naam = el('span', 'gmw-kortnaam'), stem = el('span', 'gmw-kortstem')
+    if (g && s) {
+      const slaapt = G.stemming(g) === 'moe'
+      plaatje.src = G.plaatjeVan(s, slaapt ? 'achter' : 'voor')
+      naam.textContent = (g.naam || soortNaam(s)) + ' · ' + tt('Lv') + ' ' + (g.level || 1)
+      const w = STEM_WOORD[G.stemming(g)]; stem.textContent = w ? tt(w) : ''
+      kortEl.replaceChildren(plaatje, naam, stem)
+    } else {
+      naam.textContent = '\u{1F95A} Geomon'
+      kortEl.replaceChildren(naam)
+    }
+    if (!blokEl?.querySelector('.widget-header')) {   // zonder kop (en dus zonder knop ▾) een pijltje in het balkje zelf
+      const kortIcoon = el('span'); kortIcoon.textContent = '▾'; kortIcoon.setAttribute('aria-hidden', 'true')
+      kortEl.append(kortIcoon)
+    }
+  }
+  function zetDicht(nieuw, bewaren = true) {
+    dicht = Boolean(nieuw)
+    if (bewaren) { try { if (dicht) storage?.setItem(DICHT_SLEUTEL, '1'); else storage?.removeItem(DICHT_SLEUTEL) } catch (e) {} }
+    doos.hidden = dicht
+    kortEl.hidden = !dicht
+    c.dataset.geomonDicht = dicht ? '1' : '0'
+    if (blokEl) { blokEl.style.gridRow = dicht ? 'span 1' : blokRijen; blokEl.classList.toggle('gmw-ingeklapt', dicht) }
+    if (klapEl) {
+      klapEl.textContent = dicht ? '▾' : '▴'
+      klapEl.setAttribute('aria-expanded', dicht ? 'false' : 'true')
+      const t = dicht ? tt('Uitklappen') : tt('Inklappen'); klapEl.title = t; klapEl.setAttribute('aria-label', 'Geomon: ' + t)
+      klapEl.hidden = dicht && !blokEl?.querySelector('.widget-header')   // zonder kop: het balkje zelf klapt open
+    }
+    if (dicht) { document.querySelector('.gmw-menu')?.sluit?.(); werkKortBij() }
+  }
+  kortEl = el('button', 'gmw-kort'); kortEl.type = 'button'; kortEl.dataset.knop = 'uitklappen'
+  kortEl.setAttribute('aria-label', 'Geomon: ' + tt('Uitklappen'))
+  kortEl.onclick = e => { e.stopPropagation(); zetDicht(false) }
+  klapEl = el('button', 'gmw-klap'); klapEl.type = 'button'; klapEl.dataset.knop = 'inklappen'
+  klapEl.onclick = e => { e.stopPropagation(); zetDicht(!dicht) }
+  klapEl.addEventListener('pointerdown', e => e.stopPropagation())
+  const kopEl = blokEl?.querySelector('.widget-header')
+  if (kopEl) { if (getComputedStyle(kopEl).position === 'static') kopEl.style.position = 'relative'; kopEl.append(klapEl) }
+  else { klapEl.classList.add('los'); c.style.position ||= 'relative'; c.append(klapEl) }
+  c.append(kortEl)
+
   teken()
+  zetDicht(dicht, false)
   // Eén keer per minuut de meters bijwerken zolang de widget op het scherm staat
   const klok = setInterval(() => {
     if (!doos.isConnected) { clearInterval(klok); stopRadar(); return }
     const had = Boolean(G.actieve(st))
     st = G.bijwerken(st, nu())
     if (had && !G.actieve(st)) { bewaar(); teken() } else werkMetersBij()
+    if (dicht) werkKortBij()
   }, 60000)
   return { stand: () => st, ontmoeting }
 }

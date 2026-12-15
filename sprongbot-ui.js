@@ -2,8 +2,10 @@
 // in platformmotor.js. Gebouwd volgens BLAUWDRUK-ARCADE.md (zoals sjabloon-arcade-ui.js).
 //
 // In gewone woorden:
-//   - Alles wordt getekend op één <canvas> (scherp op een telefoon), met de kleuren van Stekky. Geen plaatjes nodig:
-//     de muren, planken, stekels, munten, de deur, de robot en de vijanden tekenen we zelf.
+//   - Alles wordt getekend op één <canvas> (scherp op een telefoon). De plaatjes zijn van Marcel (Gemini, 15 dec 2026):
+//     assets/sprongbot/tegels.webp (alles in één atlas, zie ATLAS), achtergrond.webp (de fabriek) en start.webp (het
+//     startscherm), gemaakt door tests/gen/sprongbot_tegels.py. Zolang ze nog niet geladen zijn (of zonder internet)
+//     tekenen we alles zelf in de kleuren van Stekky.
 //   - Besturen op een telefoon (Marcel, 15 dec 2026):
 //       * schuif je vinger naar links of rechts = lopen (zolang je vasthoudt; terug naar het midden = stilstaan);
 //       * tik = springen (ook met een tweede vinger terwijl je loopt, of je vinger snel omhoog vegen);
@@ -85,6 +87,19 @@ const KLEUR = {
   deur: '#22c55e', robot: '#c084fc', vriend: '#5ee7e0', oog: '#5ee7e0', antenne: '#ff5d9e', vijand: '#ff5d7a', blok: '#f59e0b', blokDonker: '#92400e',
 }
 
+// Waar elk plaatje in de atlas staat: [kolom, rij, breed, hoog] in vakken van 128 pixels (tests/gen/sprongbot_tegels.py)
+export const ATLAS = {"muurBoven":[0,0,1,1],"muurBinnen":[1,0,1,1],"blok":[2,0,1,1],"plank":[3,0,1,1],"stekel_op":[4,0,1,1],"stekel_rechts":[5,0,1,1],"stekel_neer":[6,0,1,1],"stekel_links":[7,0,1,1],"munt0":[0,1,1,1],"munt1":[1,1,1,1],"munt2":[2,1,1,1],"munt3":[3,1,1,1],"held_staat":[4,1,1,1],"held_loop1":[5,1,1,1],"held_loop2":[6,1,1,1],"held_spring":[7,1,1,1],"held_val":[0,2,1,1],"vriend_staat":[1,2,1,1],"vriend_loop1":[2,2,1,1],"vriend_spring":[3,2,1,1],"vriend_val":[4,2,1,1],"vijand_loop1":[5,2,1,1],"vijand_loop2":[6,2,1,1],"vijand_plat":[7,2,1,1],"held_juich":[0,3,1,1],"held_au":[1,3,1,1],"vriend_juich":[2,3,1,1],"vriend_au":[3,3,1,1],"deur":[8,0,1,2]}
+export const VAK = 128
+const laad = bron => { const i = new Image(); i.decoding = 'async'; i.src = new URL(bron, import.meta.url).href; return i }
+const geladen = i => !!(i && i.complete && i.naturalWidth > 0)
+let ATLAS_IMG = null, ACHTER_IMG = null
+const START_URL = () => new URL('./assets/sprongbot/start.webp?v=1', import.meta.url).href
+function laadPlaatjes() {
+  if (ATLAS_IMG) return
+  ATLAS_IMG = laad('./assets/sprongbot/tegels.webp?v=1')
+  ACHTER_IMG = laad('./assets/sprongbot/achtergrond.webp?v=1')
+}
+
 function zetStijl() {
   if (document.getElementById('spb-stijl')) return
   const st = document.createElement('style')
@@ -115,6 +130,7 @@ function zetStijl() {
   .spb-bord{position:absolute;inset:0;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:10px;
     text-align:center;padding:24px;background:rgba(10,4,22,.72)}
   .spb-bord[hidden]{display:none}
+  .spb-bord.met-plaatje{background:linear-gradient(rgba(10,4,22,.74),rgba(10,4,22,.86)),var(--spb-start) center/cover no-repeat}
   .spb-bord h2{font-size:30px;font-weight:900;margin:0}
   .spb-bord p{margin:0;opacity:.9;max-width:34ch;line-height:1.45}
   .spb-bord .spb-uitleg{font-size:14px;opacity:.85}
@@ -148,6 +164,7 @@ export function start({ solo, spelKanaal, benIkSpeler1 = true, vriendNaam } = {}
   const samen = !!spelKanaal && !solo
   const vriend = String(vriendNaam || T('je vriend')).slice(0, 24)
   zetStijl()
+  laadPlaatjes()
   const inhoud = document.getElementById('spelInhoud')
   const titel = document.getElementById('spelTitelBar')
   if (titel) titel.textContent = '🤖 ' + T('Sprongbot')
@@ -167,6 +184,15 @@ export function start({ solo, spelKanaal, benIkSpeler1 = true, vriendNaam } = {}
   const puntenEl = doos.querySelector('.spb-punten'), levelEl = doos.querySelector('.spb-level'), levensEl = doos.querySelector('.spb-levens')
   const melding = doos.querySelector('.spb-melding'), bord = doos.querySelector('.spb-bord')
   const bouwKnop = doos.querySelector('.spb-bouw'), hulpKnop = doos.querySelector('.spb-hulp')
+  bord.style.setProperty('--spb-start', 'url("' + START_URL() + '")'); bord.classList.add('met-plaatje')
+  // een plaatje uit de atlas tekenen (false = nog niet geladen: dan tekent de functie het zelf)
+  function sprite(naam, x, y, b, h, spiegel = false) {
+    const p = ATLAS[naam]
+    if (!p || !geladen(ATLAS_IMG)) return false
+    if (spiegel) { ctx.save(); ctx.translate(x + b, y); ctx.scale(-1, 1); ctx.drawImage(ATLAS_IMG, p[0] * VAK, p[1] * VAK, p[2] * VAK, p[3] * VAK, 0, 0, b, h); ctx.restore() }
+    else ctx.drawImage(ATLAS_IMG, p[0] * VAK, p[1] * VAK, p[2] * VAK, p[3] * VAK, x, y, b, h)
+    return true
+  }
   doos.querySelector('.spb-bouwtip').textContent = T('Tik op een leeg vakje voor een blok, tik nog eens om het weg te halen.')
   hulpKnop.textContent = '❓'; hulpKnop.setAttribute('aria-label', T('Spelregels'))
 
@@ -185,6 +211,14 @@ export function start({ solo, spelKanaal, benIkSpeler1 = true, vriendNaam } = {}
 
   // ---- tekenen ----
   function tekenAchtergrond(b, h, cam) {
+    if (geladen(ACHTER_IMG)) {
+      // Marcels fabriek, schuift langzamer mee (diepte), herhaald in de breedte
+      const sch = h / ACHTER_IMG.naturalHeight, bb = ACHTER_IMG.naturalWidth * sch
+      let x0 = -((cam.x * tegelPx * 0.25) % bb); if (x0 > 0) x0 -= bb
+      for (let x = x0; x < b; x += bb) ctx.drawImage(ACHTER_IMG, Math.floor(x), 0, Math.ceil(bb) + 1, h)
+      ctx.fillStyle = 'rgba(26,10,46,0.28)'; ctx.fillRect(0, 0, b, h)
+      return
+    }
     const g = ctx.createLinearGradient(0, 0, 0, h)
     g.addColorStop(0, KLEUR.lucht2); g.addColorStop(1, KLEUR.lucht1)
     ctx.fillStyle = g; ctx.fillRect(0, 0, b, h)
@@ -200,15 +234,17 @@ export function start({ solo, spelKanaal, benIkSpeler1 = true, vriendNaam } = {}
     for (let y = ((oy % (t * 5)) + t * 5) % (t * 5); y < h; y += t * 5) ctx.fillRect(0, y, b, t * 0.25)
   }
   function tekenMuur(x, y, t, lv, tx, ty) {
+    const bovenLeeg = !['#', 'B'].includes(tegel(lv, tx, ty - 1))
+    if (sprite(bovenLeeg ? 'muurBoven' : 'muurBinnen', x, y, t + 1, t + 1)) return
     ctx.fillStyle = KLEUR.muur; ctx.fillRect(x, y, t + 1, t + 1)
     ctx.fillStyle = KLEUR.muurVlak; ctx.fillRect(x + t * 0.08, y + t * 0.08, t * 0.84, t * 0.84)
-    const bovenLeeg = !['#', 'B'].includes(tegel(lv, tx, ty - 1))
     if (bovenLeeg) { ctx.fillStyle = KLEUR.muurRand; ctx.fillRect(x, y, t + 1, t * 0.16) }
     ctx.fillStyle = KLEUR.klink
     const k = t * 0.07
     for (const [a, c] of [[0.2, 0.32], [0.8, 0.32], [0.2, 0.8], [0.8, 0.8]]) ctx.fillRect(x + t * a - k / 2, y + t * c - k / 2, k, k)
   }
   function tekenBlok(x, y, t) {
+    if (sprite('blok', x, y, t, t)) return
     ctx.fillStyle = KLEUR.blokDonker; ctx.fillRect(x, y, t, t)
     ctx.fillStyle = KLEUR.blok; ctx.fillRect(x + t * 0.08, y + t * 0.08, t * 0.84, t * 0.84)
     ctx.strokeStyle = KLEUR.blokDonker; ctx.lineWidth = Math.max(2, t * 0.08)
@@ -216,11 +252,13 @@ export function start({ solo, spelKanaal, benIkSpeler1 = true, vriendNaam } = {}
     ctx.moveTo(x + t * 0.85, y + t * 0.15); ctx.lineTo(x + t * 0.15, y + t * 0.85); ctx.stroke()
   }
   function tekenPlank(x, y, t) {
+    if (sprite('plank', x, y, t + 1, t)) return
     ctx.fillStyle = KLEUR.plankDonker; ctx.fillRect(x, y + t * 0.05, t + 1, t * 0.3)
     ctx.fillStyle = KLEUR.plank; ctx.fillRect(x, y, t + 1, t * 0.16)
     ctx.fillStyle = 'rgba(106,43,171,0.6)'; ctx.fillRect(x + t * 0.45, y + t * 0.35, t * 0.1, t * 0.25)
   }
   function tekenStekel(x, y, t, richting) {
+    if (sprite('stekel_' + richting, x, y, t, t)) return
     ctx.save(); ctx.translate(x + t / 2, y + t / 2)
     ctx.rotate({ op: 0, rechts: Math.PI / 2, neer: Math.PI, links: -Math.PI / 2 }[richting] || 0)
     for (let i = 0; i < 3; i++) {
@@ -234,6 +272,11 @@ export function start({ solo, spelKanaal, benIkSpeler1 = true, vriendNaam } = {}
   }
   function tekenDeur(x, y, t, tijd) {
     const gloed = 0.5 + 0.5 * Math.sin(tijd * 4)
+    if (geladen(ATLAS_IMG)) {
+      ctx.save(); ctx.shadowColor = KLEUR.deur; ctx.shadowBlur = t * (0.2 + 0.35 * gloed)
+      sprite('deur', x - t / 2, y - t * 2, t, t * 2)
+      ctx.restore(); return
+    }
     ctx.save()
     ctx.shadowColor = KLEUR.deur; ctx.shadowBlur = t * (0.3 + 0.4 * gloed)
     ctx.fillStyle = '#14532d'; ctx.fillRect(x - t * 0.45, y - t * 1.8, t * 0.9, t * 1.8)
@@ -244,6 +287,11 @@ export function start({ solo, spelKanaal, benIkSpeler1 = true, vriendNaam } = {}
     ctx.textAlign = 'center'; ctx.textBaseline = 'middle'; ctx.fillText('➜', x, y - t * 0.9)
   }
   function tekenMunt(x, y, t, tijd, i) {
+    if (geladen(ATLAS_IMG)) {
+      const yy = y + Math.sin(tijd * 2.5 + i) * t * 0.06, m = t * 0.72
+      sprite('munt' + (Math.floor(tijd * 8 + i * 1.7) % 4), x - m / 2, yy - m / 2, m, m)
+      return
+    }
     const draai = Math.abs(Math.cos(tijd * 3 + i)), r = t * 0.28
     const yy = y + Math.sin(tijd * 2.5 + i) * t * 0.06
     ctx.fillStyle = KLEUR.muntRand
@@ -251,11 +299,23 @@ export function start({ solo, spelKanaal, benIkSpeler1 = true, vriendNaam } = {}
     ctx.fillStyle = KLEUR.munt
     ctx.beginPath(); ctx.ellipse(x, yy, Math.max(r * 0.08, r * draai * 0.72), r * 0.72, 0, 0, Math.PI * 2); ctx.fill()
   }
-  function tekenRobot(s, x, y, t, tijd, w, kleur = KLEUR.robot, knipperNu = false) {
+  function tekenRobot(s, x, y, t, tijd, w, kleur = KLEUR.robot, knipperNu = false, wie = 'held', houding = null) {
     // x, y = midden van de voeten; rekken en pletten bij springen en landen
     const rek = s.opGrond ? 1 : Math.max(0.85, Math.min(1.15, 1 - s.vy * 0.012))
     const bb = SPELER.b * t / rek, hh = SPELER.h * t * rek
-    const knipper = (knipperNu || (w && (spel.fase === 'af' || (spel.samen && spel.samen.ikAf > 0)))) ? (Math.floor(tijd * 12) % 2) : 0
+    const af = knipperNu || (w && (spel.fase === 'af' || spel.fase === 'over' || (spel.samen && spel.samen.ikAf > 0)))
+    const knipper = af ? (Math.floor(tijd * 12) % 2) : 0
+    if (geladen(ATLAS_IMG)) {
+      // Marcels robot: staan, lopen (twee standen, wipt een beetje), springen, vallen, juichen en au
+      const loopt = s.opGrond && Math.abs(s.vx) > 0.5
+      let stand = af ? 'au' : houding || (!s.opGrond ? (s.vy < -1 ? 'spring' : 'val') : loopt ? (Math.floor((s.t || 0) * 8) % 2 ? 'loop1' : 'loop2') : 'staat')
+      if (!ATLAS[wie + '_' + stand]) stand = { loop2: 'loop1', loop1: 'staat' }[stand] || 'staat'
+      const S = t * 1.18, wip = loopt ? Math.abs(Math.sin((s.t || 0) * 16)) * t * 0.04 : 0
+      if (knipper) ctx.globalAlpha = 0.35
+      sprite(wie + '_' + stand, x - S / 2, y - S - wip + t * 0.02, S, S, (s.kijk || 1) < 0)
+      ctx.globalAlpha = 1
+      return
+    }
     if (knipper) return
     const loop = s.opGrond && Math.abs(s.vx) > 0.5 ? Math.sin(s.t * 18) : 0
     // voetjes
@@ -279,6 +339,13 @@ export function start({ solo, spelKanaal, benIkSpeler1 = true, vriendNaam } = {}
     ctx.beginPath(); ctx.arc(x + wieb, top - t * 0.22, Math.max(2, t * 0.07), 0, Math.PI * 2); ctx.fill()
   }
   function tekenVijand(v, x, y, t, tijd) {
+    if (geladen(ATLAS_IMG)) {
+      const S = t * 1.02
+      if (v.dood) { if (v.t > 0.6) return; ctx.globalAlpha = Math.max(0, 1 - v.t / 0.6) }
+      sprite(v.dood ? 'vijand_plat' : (Math.floor(v.t * 6) % 2 ? 'vijand_loop2' : 'vijand_loop1'), x - S / 2, y - S + t * 0.02, S, S, v.vx < 0)
+      ctx.globalAlpha = 1
+      return
+    }
     const bb = VIJAND.b * t, hh = VIJAND.h * t
     if (v.dood) {
       if (v.t > 0.5) return
@@ -319,13 +386,14 @@ export function start({ solo, spelKanaal, benIkSpeler1 = true, vriendNaam } = {}
     const a = anderPlek()
     if (a) {
       ctx.globalAlpha = a.weg ? 0.4 : 1
-      tekenRobot(a, px(a.x), py(a.y), t, tijd, null, KLEUR.vriend, a.af)
+      tekenRobot(a, px(a.x), py(a.y), t, tijd, null, KLEUR.vriend, a.af, 'vriend', a.bijDeur ? 'juich' : null)
       ctx.fillStyle = '#fff'; ctx.font = `800 ${Math.round(Math.max(11 * dpr, t * 0.3))}px system-ui,sans-serif`
       ctx.textAlign = 'center'; ctx.textBaseline = 'bottom'
-      ctx.fillText(vriend, px(a.x), py(a.y) - t * 1.25)
+      ctx.fillText(vriend, px(a.x), py(a.y) - t * 1.3)
       ctx.globalAlpha = 1
     }
-    tekenRobot(w.speler, px(w.speler.x), py(w.speler.y), t, tijd, w)
+    const juicht = spel.fase === 'gehaald' || (spel.samen && spel.samen.bijDeur)
+    tekenRobot(w.speler, px(w.speler.x), py(w.speler.y), t, tijd, w, KLEUR.robot, false, 'held', juicht ? 'juich' : null)
     // bouwen: een raster, en het vakje onder je vinger of muis
     if (spel.bouwen) {
       ctx.strokeStyle = 'rgba(253,230,138,0.18)'; ctx.lineWidth = 1

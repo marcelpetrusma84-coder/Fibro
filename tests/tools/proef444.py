@@ -5,7 +5,8 @@
 #  D. 🧱 bouwen: het spel staat stil, tik = een blok, nog een tik op hetzelfde vakje = weer weg; nog eens 🧱 = verder
 #  E. ❓ laat de spelregels zien en ▶ speelt verder
 #  F. game over: solo.nieuweScore krijgt de score, en ↻ Opnieuw spelen staat klaar
-#  G. geen paginafouten
+#  G. Marcels plaatjes (de atlas, de achtergrond en het startscherm) worden geladen
+#  H. geen paginafouten
 # Op de oude versie mislukt alles (Sprongbot bestond niet).
 # python3 -I proef444.py <map>
 import sys, os; sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
@@ -29,6 +30,8 @@ try:
         q.click('.spb-start')
         check(wacht(q, "() => document.querySelector('.spb-bord').hidden && document.querySelector('.spb-levens').textContent === '❤❤❤' && document.querySelector('.spb-level').textContent.includes('Fabriekshal')", 4000),
               'A gestart: 3 levens en het eerste level')
+        check(wacht(q, "() => ['tegels.webp', 'achtergrond.webp', 'start.webp'].every(n => performance.getEntriesByType('resource').some(e => e.name.includes('assets/sprongbot/' + n) && (e.responseStatus || 200) === 200))", 6000),
+              'G de plaatjes van Marcel zijn geladen')
         q.wait_for_timeout(600)
         # ── B ── schuiven
         x0 = q.evaluate("() => " + STAND + ".w.speler.x")

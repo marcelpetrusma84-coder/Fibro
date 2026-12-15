@@ -308,3 +308,37 @@ console.log('Sprongbot: dubbel springen goed')
   assert.equal(g.levelNr, 0)
 }
 console.log('Sprongbot: samen spelen goed')
+
+// 11. Stilstaan blijft stilstaan, ook met rare stapjes (snelle pc, haperende frames): altijd op de grond
+{
+  const w = lopen(M.maakWereld(vlak()), 0.5, {})
+  const stapjes = [1 / 144, 1 / 60 + 0.0002, 0.0001, 1 / 240, 0.03, 0.00001, 1 / 75, 1 / 165, 0.0169]
+  for (let i = 0; i < 400; i++) { M.stap(w, stapjes[i % stapjes.length], {}); assert.equal(w.speler.opGrond, true, 'stap ' + i + ': op de grond') }
+  assert.equal(w.speler.y, 10)
+  // en springen lukt dan altijd meteen
+  M.stap(w, 0.0001, { spring: true }); assert.ok(w.gebeurt.includes('spring'))
+  // level 1 begint zonder put: gewoon naar rechts lopen kan veilig een eind
+  const l1 = M.maakWereld(S.level(0)); lopen(l1, 1.2, { rechts: true }); assert.equal(l1.dood, false, 'niet meteen in een put')
+}
+console.log('Sprongbot: stilstaan en het begin van level 1 goed')
+
+// 12. Op je eigen blokken kun je staan, lopen en springen (Marcel, 15 dec 2026)
+{
+  const w = lopen(M.maakWereld(vlak()), 0.5, {})
+  // een trapje: een blok op de vloer, en twee hoog ernaast
+  assert.equal(M.zetBlok(w, 4, 9), true); assert.equal(M.zetBlok(w, 6, 9), true); assert.equal(M.zetBlok(w, 6, 8), true)
+  const springNaar = (doelX) => {
+    M.stap(w, 1 / 60, { spring: true, rechts: true })
+    for (let i = 0; i < 120; i++) { const s = w.speler; M.stap(w, 1 / 60, { spring: i < 20, rechts: s.x < doelX - 0.1, links: s.x > doelX + 0.1 }); if (i > 10 && w.speler.opGrond) break }
+    lopen(w, 0.3, {})
+  }
+  springNaar(4.5); assert.equal(w.speler.y, 9, 'staat op het blok'); assert.equal(w.speler.opGrond, true)
+  springNaar(6.5); assert.equal(w.speler.y, 8, 'staat op het blok van twee hoog')
+  // van het blok af springen kan ook (een nieuwe sprong vanaf het blok)
+  const y = w.speler.y; M.stap(w, 1 / 60, { spring: true }); assert.ok(w.gebeurt.includes('spring')); void y
+  // over een rij blokken lopen
+  const r = M.maakWereld(M.leesLevel(['##########', '#........#', '#........#', '#S.......#', '###....###', '..........']))
+  for (let x = 3; x <= 6; x++) assert.equal(M.zetBlok(r, x, 4), true)
+  lopen(r, 2, { rechts: true }); assert.equal(r.dood, false, 'niet door de blokken gevallen'); assert.ok(r.speler.x > 7)
+}
+console.log('Sprongbot: lopen en springen op je eigen blokken goed')

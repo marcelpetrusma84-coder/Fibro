@@ -6,7 +6,8 @@
 #  E. ❓ laat de spelregels zien en ▶ speelt verder
 #  F. game over: solo.nieuweScore krijgt de score, en ↻ Opnieuw spelen staat klaar
 #  G. Marcels plaatjes (de atlas, de achtergrond en het startscherm) worden geladen
-#  H. geen paginafouten
+#  H. op een pc met het toetsenbord: blijft netjes op de grond staan, pijltje = lopen, spatie = springen
+#  I. geen paginafouten
 # Op de oude versie mislukt alles (Sprongbot bestond niet).
 # python3 -I proef444.py <map>
 import sys, os; sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
@@ -74,6 +75,19 @@ try:
               'F game over: score naar solo.nieuweScore (%s) en Opnieuw spelen' % q.evaluate("() => JSON.stringify(window.__scores)"))
         q.click('.spb-start')
         check(wacht(q, "() => document.querySelector('.spb-bord').hidden && " + STAND + ".levens === 3", 2000), 'F opnieuw spelen')
+        # ── H ── pc met toetsenbord (15 dec 2026, Marcel: "het poppetje gedraagt zich gek" op de pc)
+        ctx = context(b, 1366, 768)
+        q = lege_spelpagina(ctx, 'pc')
+        start_spel(q, 'sprongbot-ui.js?v=1', {'solo': 'record:7'})
+        wacht(q, "() => !document.querySelector('.spb-bord').hidden", 6000); q.click('.spb-start'); q.wait_for_timeout(600)
+        grond = [q.evaluate("() => " + STAND + ".w.speler.opGrond") for _ in range(12) if not q.wait_for_timeout(40)]
+        check(all(grond), 'H stilstaan: steeds op de grond (%s)' % grond)
+        x0 = q.evaluate("() => " + STAND + ".w.speler.x")
+        q.keyboard.down('ArrowRight'); q.wait_for_timeout(500); q.keyboard.up('ArrowRight'); q.wait_for_timeout(300)
+        x1 = q.evaluate("() => " + STAND + ".w.speler.x")
+        check(x1 > x0 + 2 and q.evaluate("() => " + STAND + ".fase") == 'speel', 'H pijltje rechts = lopen (%.2f -> %.2f), niet in een put' % (x0, x1))
+        q.keyboard.press('Space')
+        check(wacht(q, "() => " + STAND + ".w.speler.vy < -3", 1500), 'H spatie = springen')
         ctx.close(); b.close()
 except Exception as e:
     check(False, 'fout: %s' % e)

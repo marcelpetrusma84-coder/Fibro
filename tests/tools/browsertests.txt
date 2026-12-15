@@ -192,3 +192,4 @@ proef221 | 60 | Runner & Gunner: samen op dezelfde baan (zaadje.js) en het scher
 proef447 | 40 | Het sjabloon voor een platformspel (sjabloon-platform-ui.js): lopen, springen, regels, game over en de pc (proef447)
 proef448 | 60 | Sprongbot: bouw je eigen level (levelmaker.js, leveleditor.js): tekenen, gum, ongedaan, twee vingers, bewaren, uitproberen (proef448)
 proef449 | 70 | Stekky Studio: 🧱 Leveleditor voor platformspellen (studio-level-ui.js): levels, tekenen, bewaren, uitproberen, levelbestand (proef449)
+proef450 | 60 | Sprongbot: een eigen level samen spelen via de chat, en alleen via spel.html (proef450)

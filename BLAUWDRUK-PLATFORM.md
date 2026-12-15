@@ -69,6 +69,9 @@ elk level `{ naam: [nl, en], kaart: [rijen] }`, en `platform: true` in `studio-s
 - **In het spel zelf (spelers):** een knop 🛠️ *Bouw je eigen level* met `openLevelMaker` uit `levelmaker.js` (zie
   Sprongbot: `openMaker` in `sprongbot-ui.js`). Kies welke stenen en objecten erbij horen (`palet`), en speel het level
   met de regels van het spel (`nieuwSpel({ eigen })` in `sprongbot.js`). Een eigen level telt niet voor het scorebord.
+- **Een eigen level samen spelen (chat):** de uitnodiger kiest het in de bouwer (▶ *Samen dit level spelen*); het gaat
+  als levelcode mee in het startbericht (`samenStart(spel, { eigen })` in `sprongbot.js`), de vriend kijkt de code na
+  (`uitCode`). Samen bij de deur = gehaald. Alleen spelen gaat via spel.html, dus ook vanaf Home en het profiel van een vriend.
 - **Eigen plaatjes in de editor:** zet in `<id>-ui.js` een `export function editorTegel(ctx, teken, x, y, p, { tx, ty,
   raster })` die met de atlas tekent (en `false` geeft als hij het niet tekent), en eventueel `export const
   EDITOR_PALET`. Studio en het spel gebruiken ze dan allebei.

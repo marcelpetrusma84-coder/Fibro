@@ -8,6 +8,7 @@
 //   - Je hebt 3 levens. Stekels, een vijand van opzij of in een put vallen = een leven kwijt, en het level begint
 //     opnieuw (de munten van die poging tellen dan niet meer).
 //   - Na het laatste level begin je weer bij level 1, in de volgende ronde: alles gaat 12% sneller.
+//   - Eigen levels (16 dec 2026): nieuwSpel({ eigen }) alleen, samenStart(spel, { eigen }) samen (de levelcode gaat mee).
 //   - Bouwen (Marcel, 15 dec 2026, zoals het tekenen van tegels in het origineel): met de knop 🧱 staat het spel stil
 //     en zet je met een tik een blok neer; tik nog eens op dat blok en het is weer weg (alleen je eigen blokken).
 //     De klok voor de tijdbonus loopt door. Bij een nieuw level of een nieuwe poging zijn de blokken weg.
@@ -19,6 +20,7 @@
 //   Samen spelen met een vriend (onderaan): nieuwSamen, samenStart, samenStap, samenOntvang, samenStand.
 import { leesLevel, maakWereld, stap as motorStap, wisselBlok, nieuweSpeler } from './platformmotor.js?v=1'
 import { LEVELS } from './sprongbot-levels.js?v=1'
+import { naarCode, uitCode, controleer, MAX_NAAM } from './levelbewerk.js?v=1'
 
 export const LEVENS = 3, MUNT = 10, STOMP = 50, DEUR = 100, TIJD_BONUS = 120, RONDE_TEMPO = 0.12, WACHT = 1.1
 
@@ -31,11 +33,17 @@ export const level = i => GELEZEN[((i % GELEZEN.length) + GELEZEN.length) % GELE
 // spel.gewonnen). Telt niet voor het scorebord.
 export function nieuwSpel({ eigen } = {}) {
   const spel = { bouwen: false, levelNr: 0, ronde: 0, levens: LEVENS, punten: 0, poging: 0, fase: 'speel', wacht: 0, gebeurt: [] }
-  if (eigen) { spel.eigen = { naam: String(eigen.naam || '').slice(0, 30), lv: leesLevel(eigen.kaart) }; spel.gewonnen = false }
+  if (eigen) zetEigen(spel, eigen)
   spel.w = maakWereld(levelVan(spel), { tempo: 1 })
   return spel
 }
 const levelVan = spel => spel.eigen ? spel.eigen.lv : level(spel.levelNr)
+const schoneNaam = n => String(n || '').replace(/[<>"`\\]/g, '').trim().slice(0, MAX_NAAM)
+function zetEigen(spel, eigen) {
+  if (!eigen) { spel.eigen = null; return }
+  spel.eigen = { naam: schoneNaam(eigen.naam), lv: leesLevel(eigen.kaart), kaart: eigen.kaart.slice() }
+  spel.gewonnen = false
+}
 export const tempoVan = ronde => 1 + ronde * RONDE_TEMPO
 export const punten = spel => spel.punten
 export const levelNaam = (spel, taal = 0) => spel.eigen ? spel.eigen.naam : LEVELS[spel.levelNr % LEVELS.length].naam[taal]
@@ -119,24 +127,27 @@ export function nieuwSamen({ host = true } = {}) {
   return spel
 }
 function samenLevel(spel) {
-  spel.w = maakWereld(level(spel.levelNr), { tempo: tempoVan(spel.ronde) })
+  spel.w = maakWereld(levelVan(spel), { tempo: tempoVan(spel.ronde) })
   spel.bouwen = false; spel.fase = 'speel'
   spel.samen.bijDeur = false; spel.samen.ikAf = 0
   if (spel.samen.ander) spel.samen.ander.bijDeur = false
 }
-// alleen de host: een nieuw spel beginnen (ook ↻ Opnieuw spelen)
-export function samenStart(spel) {
+// alleen de host: een nieuw spel beginnen (ook ↻ Opnieuw spelen). eigen = een zelfgebouwd level ({ naam, kaart },
+// 16 dec 2026): dat gaat als levelcode (levelbewerk.js) mee in het startbericht, en de deur = gewonnen.
+const startBericht = spel => spel.eigen ? { t: 'start', eigen: { naam: spel.eigen.naam, code: naarCode(spel.eigen.kaart) } } : { t: 'start' }
+export function samenStart(spel, { eigen } = {}) {
   if (!spel.samen || !spel.samen.host) return false
-  spel.levelNr = 0; spel.ronde = 0; spel.levens = LEVENS; spel.punten = 0
+  spel.levelNr = 0; spel.ronde = 0; spel.levens = LEVENS; spel.punten = 0; spel.gewonnen = false
+  zetEigen(spel, eigen)
   samenLevel(spel)
-  spel.uit.push({ t: 'start' })
+  spel.uit.push(startBericht(spel))
   spel.samen.later.push('begin')
   return true
 }
 const nieuwWeg = (oud, nu) => nu.map((x, i) => (x && !oud[i]) ? i : -1).filter(i => i >= 0)
 function afgelopen(spel) {
   spel.fase = 'over'; spel.gebeurt.push('over')
-  if (spel.samen.host) spel.uit.push({ t: 'over', pt: spel.punten })
+  if (spel.samen.host) spel.uit.push({ t: 'over', pt: spel.punten, g: spel.gewonnen ? 1 : 0 })
 }
 function leven(spel) {   // alleen de host telt de levens
   spel.levens--
@@ -186,6 +197,7 @@ export function samenStap(spel, dt, invoer = {}) {
     spel.fase = 'gehaald'; spel.wacht = WACHT
     spel.uit.push({ t: 'gehaald', bonus, pt: spel.punten, lv })
     spel.gebeurt.push('gehaald')
+    if (spel.eigen) { spel.gewonnen = true; afgelopen(spel) }   // een eigen level: samen bij de deur = gewonnen
   }
   return spel
 }
@@ -195,6 +207,7 @@ export function samenStand(spel) {
   const s = spel.w.speler, sm = spel.samen, r = n => Math.round(n * 100) / 100
   const p = { t: 'p', x: r(s.x), y: r(s.y), vx: r(s.vx), vy: r(s.vy), k: s.kijk, g: s.opGrond ? 1 : 0, af: sm.ikAf > 0 ? 1 : 0,
     d: sm.bijDeur ? 1 : 0, b: spel.bouwen ? 1 : 0, lv: levelSleutel(spel), f: spel.fase }
+  if (spel.eigen) p.e = 1
   if (sm.host) { p.l = spel.levens; p.pt = spel.punten; p.vj = spel.w.vijanden.map(v => [r(v.x), v.vx, v.dood ? 1 : 0]) }
   return p
 }
@@ -223,7 +236,7 @@ export function samenOntvang(spel, m) {
           })
         }
         // nog aan het wachten, maar de host speelt al (bijvoorbeeld na een verbroken verbinding): meedoen
-        if ((spel.fase === 'wacht' || spel.fase === 'over') && m.f === 'speel' && getal(m.lv, 0, 1e6)) {
+        if ((spel.fase === 'wacht' || spel.fase === 'over') && m.f === 'speel' && getal(m.lv, 0, 1e6) && !m.e === !spel.eigen) {
           spel.ronde = Math.floor(m.lv / 100); spel.levelNr = m.lv % 100; samenLevel(spel); sm.later.push('begin')
         }
       }
@@ -231,18 +244,26 @@ export function samenOntvang(spel, m) {
     }
     case 'hallo':   // de ander is er: zeg 'hoi' terug (dan weet hij dat wij er ook zijn)
       spel.uit.push({ t: 'hoi' })
-      if (sm.host && spel.fase === 'speel') spel.uit.push({ t: 'level', nr: spel.levelNr, r: spel.ronde })
+      if (sm.host && spel.fase === 'speel') spel.uit.push(spel.eigen ? startBericht(spel) : { t: 'level', nr: spel.levelNr, r: spel.ronde })
       // valt door
     case 'hoi':
       if (!sm.anderKlaar) { sm.anderKlaar = true; sm.later.push('hallo') }
       break
-    case 'start':
+    case 'start': {
       if (sm.host) break
+      let eigen = null
+      if (m.eigen) {   // een eigen level van de host: alleen als de code klopt
+        const kaart = uitCode(m.eigen.code)
+        if (!kaart || controleer(kaart).length) break
+        eigen = { naam: m.eigen.naam, kaart }
+      }
+      zetEigen(spel, eigen)
       spel.levelNr = 0; spel.ronde = 0; spel.levens = LEVENS; spel.punten = 0
       samenLevel(spel); sm.later.push('begin'); sm.anderKlaar = true
       break
+    }
     case 'level':
-      if (sm.host || !getal(m.nr, 0, LEVELS.length - 1) || !getal(m.r, 0, 1000)) break
+      if (sm.host || spel.eigen || !getal(m.nr, 0, LEVELS.length - 1) || !getal(m.r, 0, 1000)) break
       spel.levelNr = +m.nr; spel.ronde = +m.r; samenLevel(spel); sm.later.push('begin')
       break
     case 'gehaald':
@@ -253,6 +274,7 @@ export function samenOntvang(spel, m) {
     case 'over':
       if (sm.host) break
       if (getal(m.pt, 0, 1e9)) spel.punten = +m.pt
+      spel.gewonnen = !!m.g && !!spel.eigen
       spel.fase = 'over'; sm.later.push('over')
       break
     case 'munt': {

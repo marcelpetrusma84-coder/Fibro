@@ -18,6 +18,7 @@
 //     tekenTegel: (ctx, teken, x, y, p, { tx, ty, raster }) => true als het spel hem zelf tekende (eigen plaatjes);
 //                 anders tekent de editor een eenvoudige vorm
 //     kanGehaald: kaart => true/false (mag even duren: de editor wacht tot je stopt met tekenen)
+//     speelTekst: de tekst op de speelknop (standaard ▶ Uitproberen)
 //   ed.kaart() -> rijen   ed.zet(rijen)   ed.vernietig()   ed.el
 import * as L from './levelbewerk.js?v=1'
 
@@ -93,7 +94,7 @@ export function tekenSimpel(ctx, c, x, y, p, raster, tx, ty) {
   }
 }
 
-export function maakLevelEditor(houder, { kaart, palet = PALET, T = T0, tekenTegel = null, kanGehaald = null, opSpelen = null, opVerander = null } = {}) {
+export function maakLevelEditor(houder, { kaart, palet = PALET, T = T0, tekenTegel = null, kanGehaald = null, opSpelen = null, opVerander = null, speelTekst = '' } = {}) {
   zetStijl()
   const el = document.createElement('div'); el.className = 'lved'
   el.innerHTML = '<div class="lved-balk lved-palet" role="toolbar"></div>'
@@ -132,7 +133,7 @@ export function maakLevelEditor(houder, { kaart, palet = PALET, T = T0, tekenTeg
   }
   const breedEl = maatKnop('↔', T('Breedte'), 'b'), hoogEl = maatKnop('↕', T('Hoogte'), 'h')
   const speelKnop = el.querySelector('.lved-speel')
-  if (speelKnop) { speelKnop.textContent = T('▶ Uitproberen'); speelKnop.onclick = () => opSpelen(api.kaart()) }
+  if (speelKnop) { speelKnop.textContent = speelTekst || T('▶ Uitproberen'); speelKnop.onclick = () => opSpelen(api.kaart()) }
 
   function kies(soort, teken) {
     gereedschap = soort; if (teken) gekozen = teken

@@ -480,11 +480,13 @@ export function start({ solo, spelKanaal, benIkSpeler1 = true, vriendNaam } = {}
   function samenBord(nu = false) {
     const sm = spel.samen, over = spel.fase === 'over'
     const stand = [spel.fase, sm.anderKlaar, sm.host, spel.punten].join('|')
+    if (maker) return   // de host bouwt even een eigen level
     if (!nu && (stand === bordStand || !bord.querySelector('.spb-regels') || bord.querySelector('.spb-regeltekst'))) return
     bordStand = stand
     const knop = bord.querySelector('.spb-start')
-    const kop = over ? T('Game over') : '🤖 ' + T('Sprongbot')
-    const sub = over ? T('Samen {n} punten', { n: spel.punten }) : T('Samen met {naam}', { naam: vriend })
+    const kop = over ? (spel.gewonnen ? '🎉 ' + T('Gehaald!') : T('Game over')) : '🤖 ' + T('Sprongbot')
+    const eigen = sm.host ? eigenLevel && eigenLevel.naam : spel.eigen && spel.eigen.naam
+    const sub = (over ? T('Samen {n} punten', { n: spel.punten }) : T('Samen met {naam}', { naam: vriend })) + (eigen ? ' · 🛠️ ' + eigen : '')
     let uitleg = over ? '' : uitlegTekst()
     if (sm.host) {
       toonBord(kop, sub, uitleg, sm.anderKlaar ? (over ? '↻ ' + T('Opnieuw spelen') : '▶ ' + T('Start')) : T('Wachten op {naam}…', { naam: vriend }))
@@ -497,7 +499,7 @@ export function start({ solo, spelKanaal, benIkSpeler1 = true, vriendNaam } = {}
   }
   function begin() {
     if (speelt) return
-    if (samen) { if (spel.samen.anderKlaar) { ontgrendel(); S.samenStart(spel) } return }
+    if (samen) { if (spel.samen.anderKlaar) { ontgrendel(); S.samenStart(spel, { eigen: eigenLevel }) } return }
     ontgrendel()
     spel = eigenLevel ? S.nieuwSpel({ eigen: eigenLevel }) : S.nieuwSpel(); speelt = true; vorige = 0
     vingers.allesLos()
@@ -529,8 +531,8 @@ export function start({ solo, spelKanaal, benIkSpeler1 = true, vriendNaam } = {}
     bord.querySelector('.spb-uitleg').textContent = uitleg
     bord.querySelector('.spb-start').textContent = knop
     bord.querySelector('.spb-regels').textContent = '❓ ' + T('Spelregels')
-    maakKnop.hidden = samen
-    maakKnop.textContent = '🛠️ ' + (eigenLevel && spel.eigen && spel.fase === 'over' ? T('Verder bouwen') : T('Bouw je eigen level'))
+    maakKnop.hidden = samen && !spel.samen.host   // samen: alleen de host kiest een eigen level
+    maakKnop.textContent = '🛠️ ' + (eigenLevel && (samen || spel.eigen) && (samen || spel.fase === 'over') ? T('Verder bouwen') : T('Bouw je eigen level'))
     bord.hidden = false
   }
   let wasBezig = false
@@ -553,6 +555,7 @@ export function start({ solo, spelKanaal, benIkSpeler1 = true, vriendNaam } = {}
       T('Samen met een vriend: ieder zijn eigen robot. Munten, punten en levens zijn van jullie samen, en het level is pas gehaald als jullie allebei bij de deur staan.'),
       T('🧱 Bouwen: het spel staat stil. Tik op een leeg vakje voor een blok, tik op je blok om het weg te halen. Hoogstens {n} blokken per level. De tijd loopt wel door.', { n: MAX_BLOKKEN }),
       T('Toetsenbord: pijltjes of A en D lopen, pijltje omhoog, W of spatie springen, B bouwen.'),
+      T('🛠️ Bouw je eigen level: kies stenen en objecten, teken ze op het rooster en speel je level alleen of samen. Samen in de chat kiest wie uitnodigde het level. Een eigen level telt niet voor het scorebord.'),
     ]) { const p = document.createElement('p'); p.textContent = r; blok.append(p) }
     u.append(blok)
     bord.querySelector('.spb-start').textContent = wasBezig ? '▶ ' + T('Verder spelen') : samen ? '✓ ' + T('Terug') : '▶ ' + T('Start')
@@ -564,7 +567,7 @@ export function start({ solo, spelKanaal, benIkSpeler1 = true, vriendNaam } = {}
   }
   function startKnop() {
     bord.querySelector('.spb-regels').hidden = false
-    maakKnop.hidden = samen
+    maakKnop.hidden = samen && !spel.samen.host
     const regels = !!bord.querySelector('.spb-regeltekst')
     if (regels) bord.querySelector('.spb-uitleg').textContent = ''
     if (wasBezig) { wasBezig = false; bord.hidden = true; speelt = true; if (!samen) { vorige = 0; raf = requestAnimationFrame(lus) } return }
@@ -621,14 +624,22 @@ export function start({ solo, spelKanaal, benIkSpeler1 = true, vriendNaam } = {}
 
   // ---- 🛠️ Bouw je eigen level (16 dec 2026, Marcel): levelmaker.js + leveleditor.js, met Sprongbots eigen plaatjes ----
   function openMaker() {
-    if (samen || maker) return
-    speelt = false; cancelAnimationFrame(raf); vingers.allesLos()
+    if (maker || (samen && (!spel.samen.host || speelt))) return
+    speelt = false; vingers.allesLos()
+    if (!samen) cancelAnimationFrame(raf)   // samen loopt de lus door (berichten, de vriend)
     bord.hidden = true; melding.style.opacity = '0'
     maker = openLevelMaker(doos, {
       sleutel: 'fibro_sprongbot_eigen', palet: EDITOR_PALET, T, tekenTegel: editorTegel, kies: eigenLevel && eigenLevel.id,
       kanGehaald: kaart => uitTeSpelen(leesLevel(kaart), { max: 4e5 }),
-      opSpelen: level => { eigenLevel = level; const m = maker; maker = null; m.dicht(); begin() },
-      opDicht: () => { if (!maker) return; maker = null; eigenLevel = null; spel = S.nieuwSpel(); teken(performance.now()); hud(); beginBord() },
+      speelTekst: samen ? '▶ ' + T('Samen dit level spelen') : '',
+      // samen: ▶ = samen dit level spelen (de vriend krijgt het mee); wacht hij nog, dan staat het klaar voor Start
+      opSpelen: level => { eigenLevel = level; const m = maker; maker = null; m.dicht(); if (samen && !spel.samen.anderKlaar) { bordStand = ''; samenBord(true) } else begin() },
+      opDicht: () => {
+        if (!maker) return
+        maker = null; eigenLevel = null
+        if (samen) { bordStand = ''; samenBord(true); return }   // terug naar de gewone levels
+        spel = S.nieuwSpel(); teken(performance.now()); hud(); beginBord()
+      },
     })
     doos.spbMaker = maker   // voor de browsertest (proef448)
   }

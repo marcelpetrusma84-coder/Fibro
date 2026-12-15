@@ -330,3 +330,41 @@ console.log('Sprongbot: lopen en springen op je eigen blokken goed')
   assert.equal(af.fase, 'over'); assert.equal(af.gewonnen, false); assert.equal(af.w.lv.b, 20, 'opnieuw in je eigen level')
   console.log('Sprongbot: een eigen level spelen goed')
 }
+
+// 16 dec 2026: samen een eigen level spelen via de chat (de host kiest het; het gaat als levelcode mee)
+{
+  const L = await import('../../levelbewerk.js')
+  const kaart = L.leegLevel(22, 10)
+  const h = S.nieuwSamen({ host: true }), g = S.nieuwSamen({ host: false })
+  const bezorg = () => {
+    for (const [van, naar] of [[h, g], [g, h]]) {
+      for (const m of van.uit.splice(0)) S.samenOntvang(naar, JSON.parse(JSON.stringify(m)))
+      S.samenOntvang(naar, JSON.parse(JSON.stringify(S.samenStand(van))))
+    }
+  }
+  h.uit.push({ t: 'hallo' }); g.uit.push({ t: 'hallo' }); bezorg()
+  S.samenStart(h, { eigen: { naam: 'Onze <b>baan', kaart } })
+  const start = h.uit.find(m => m.t === 'start')
+  assert.ok(start.eigen && /^SL1\./.test(start.eigen.code), 'het level gaat als code mee')
+  bezorg(); S.samenStap(g, 1 / 60); S.samenStap(h, 1 / 60)
+  assert.equal(g.fase, 'speel'); assert.equal(g.w.lv.b, 22, 'de vriend speelt hetzelfde eigen level')
+  assert.deepEqual(g.eigen.kaart, kaart); assert.equal(g.eigen.naam, 'Onze bbaan', 'de naam zonder rare tekens')
+  assert.equal(S.levelNaam(g), S.levelNaam(h).replace(/[<>]/g, ''))
+  // allebei naar de deur: gewonnen, bij allebei
+  for (const s of [h, g]) Object.assign(s.w.speler, { x: s.w.lv.deur.x, y: s.w.lv.deur.y })
+  for (let i = 0; i < 6; i++) { S.samenStap(h, 1 / 60); S.samenStap(g, 1 / 60); bezorg() }
+  assert.equal(h.fase, 'over'); assert.equal(h.gewonnen, true)
+  assert.equal(g.fase, 'over'); assert.equal(g.gewonnen, true, 'de vriend ziet ook: gehaald')
+  // opnieuw (↻) met hetzelfde level; daarna de gewone levels
+  S.samenStart(h, { eigen: { naam: 'x', kaart } }); bezorg(); S.samenStap(g, 1 / 60)
+  assert.equal(g.fase, 'speel'); assert.equal(g.gewonnen, false)
+  S.samenStart(h); bezorg(); S.samenStap(g, 1 / 60)
+  assert.equal(g.eigen, null); assert.equal(g.w.lv.b, S.level(0).b, 'zonder eigen level: weer de gewone levels')
+  // een kapotte code doet niets
+  const g2 = S.nieuwSamen({ host: false }); S.samenOntvang(g2, { t: 'start', eigen: { naam: 'x', code: 'SL1.kapot!' } })
+  assert.equal(g2.fase, 'wacht'); assert.equal(g2.eigen, undefined)
+  // een 'level'-bericht van de host verandert een eigen level niet
+  S.samenStart(h, { eigen: { naam: 'x', kaart } }); bezorg(); S.samenStap(g, 1 / 60)
+  S.samenOntvang(g, { t: 'level', nr: 2, r: 0 }); assert.equal(g.w.lv.b, 22)
+  console.log('Sprongbot: samen een eigen level spelen goed')
+}

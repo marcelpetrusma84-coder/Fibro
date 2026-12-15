@@ -8,7 +8,7 @@
 //   - Alles wordt vanzelf bewaard. ▶ Uitproberen geeft het level aan het spel (opSpelen).
 //
 //   eigenLevels(sleutel, { max })  -> { lijst(), pak(id), bewaar(level), weg(id), nieuw(naam) }   (level = { id, naam, kaart })
-//   openLevelMaker(houder, { sleutel, palet, T, tekenTegel, kanGehaald, opSpelen, opDicht, kies, max })
+//   openLevelMaker(houder, { sleutel, palet, T, tekenTegel, kanGehaald, opSpelen, opDicht, kies, max, speelTekst })
 //     -> { dicht(), level() }   (kies = id van het level dat open moet)
 import { maakLevelEditor } from './leveleditor.js?v=1'
 import { leegLevel, controleer, MAX_NAAM } from './levelbewerk.js?v=1'
@@ -62,7 +62,7 @@ function zetStijl() {
   document.head.appendChild(st)
 }
 
-export function openLevelMaker(houder, { sleutel, palet, T = T0, tekenTegel, kanGehaald, opSpelen, opDicht, kies, max = 20 } = {}) {
+export function openLevelMaker(houder, { sleutel, palet, T = T0, tekenTegel, kanGehaald, opSpelen, opDicht, kies, max = 20, speelTekst = '' } = {}) {
   zetStijl()
   const opslag = eigenLevels(sleutel, { max })
   const el = document.createElement('div'); el.className = 'lvm'
@@ -81,7 +81,7 @@ export function openLevelMaker(houder, { sleutel, palet, T = T0, tekenTegel, kan
   let huidig = null, bewaarKlok = 0
   const bewaar = () => { if (!huidig) return; huidig.naam = naamEl.value.trim() || huidig.naam; opslag.bewaar(huidig); vulLijst() }
   const editor = maakLevelEditor(el.querySelector('.lvm-werk'), {
-    kaart: leegLevel(30, 12), palet, T, tekenTegel, kanGehaald,
+    kaart: leegLevel(30, 12), palet, T, tekenTegel, kanGehaald, speelTekst,
     opSpelen: opSpelen ? kaart => { if (huidig) { huidig.kaart = kaart; bewaar() } opSpelen({ ...huidig, kaart }) } : null,
     opVerander: kaart => { if (!huidig) return; huidig.kaart = kaart; clearTimeout(bewaarKlok); bewaarKlok = setTimeout(bewaar, 300) },
   })

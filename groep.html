@@ -329,8 +329,42 @@ button { font-family:inherit; }
 /* ledenpaneel */
 #ledenPaneel { position:fixed; inset:0; z-index:40; background:rgba(10,4,20,0.7); display:flex; align-items:flex-end; justify-content:center; }
 .paneel { width:100%; max-width:480px; max-height:86dvh; overflow-y:auto; background:#241038; border-radius:22px 22px 0 0; border:1px solid rgba(192,132,252,0.4); padding:16px 16px calc(18px + env(safe-area-inset-bottom,0px)); display:flex; flex-direction:column; gap:10px; }
+.groep-instellingen-start { display:flex; flex-direction:column; gap:10px; padding-top:4px; }
+.groep-instelling-keuze { width:100%; display:grid; grid-template-columns:42px minmax(0,1fr) 18px; align-items:center; gap:12px; text-align:left; color:#fff; padding:13px; border-radius:15px; border:1px solid rgba(192,132,252,.28); background:rgba(255,255,255,.055); cursor:pointer; }
+.groep-instelling-keuze:hover,.groep-instelling-keuze:focus-visible { background:rgba(192,132,252,.18); border-color:#c084fc; outline:none; }
+.groep-instelling-keuze strong,.groep-instelling-keuze small { display:block; }
+.groep-instelling-keuze strong { font-size:15px; }
+.groep-instelling-keuze small { margin-top:3px; color:#c8b7d8; font-size:12px; line-height:1.35; }
+.groep-instelling-icoon { width:40px;height:40px;border-radius:12px;display:grid;place-items:center;background:rgba(192,132,252,.16);font-size:20px; }
+#instellingenTerugRij { padding-top:2px; }
+.besloten-instelling h3 { margin:2px 0 0;font-size:18px; }
+.besloten-instelling p { margin:0;color:#d4c7df;font-size:13px;line-height:1.45; }
+#beslotenStatus { border-radius:12px;padding:10px 12px;background:rgba(255,255,255,.06);font-size:14px; }
+.besloten-rad { display:grid;place-items:center;min-height:180px; }
+.besloten-rad svg { width:min(190px,55vw);height:auto;overflow:visible; }
+.besloten-deel { fill:rgba(255,255,255,.08);stroke:rgba(255,255,255,.35);stroke-width:2; }
+.besloten-deel.akkoord { fill:#22c55e;stroke:#bbf7d0; }
+.besloten-midden { fill:#f3e8ff;stroke:#c084fc;stroke-width:3; }
+.besloten-midden-tekst { fill:#28143b;font-size:17px;font-weight:800; }
+.besloten-leden { display:flex;flex-direction:column;gap:6px; }
+.besloten-lid { display:flex;align-items:center;justify-content:space-between;gap:8px;padding:8px 10px;border-radius:10px;background:rgba(255,255,255,.045);font-size:13px; }
+.besloten-lid .ja { color:#86efac;font-weight:700; }.besloten-lid .wacht { color:#c8b7d8; }
+.besloten-acties { display:flex;flex-direction:column;gap:8px; }.besloten-acties button { min-height:46px;font-size:14px; }
+#beslotenPrompt { position:fixed;inset:0;z-index:60;display:grid;place-items:center;padding:18px;background:rgba(9,4,16,.76);backdrop-filter:blur(8px); }
+.besloten-prompt-kaart { width:min(460px,100%);max-height:min(88dvh,720px);overflow:auto;padding:20px;border-radius:22px;border:1px solid rgba(192,132,252,.55);background:linear-gradient(155deg,#32164e,#1b0e2b);box-shadow:0 24px 80px #08030dcc;display:flex;flex-direction:column;gap:12px; }
+.besloten-prompt-kaart h2 { margin:0;font-size:20px;line-height:1.25; }.besloten-prompt-kaart p { margin:0;color:#d4c7df;font-size:14px;line-height:1.45; }
+.alleen-lezen-melding { padding:9px 12px;border-radius:12px;background:rgba(192,132,252,.12);border:1px solid rgba(192,132,252,.28);color:#e9d5ff;font-size:13px; }
+#beslotenFrame { position:fixed;top:0;bottom:0;left:50%;width:min(100vw,480px);transform:translateX(-50%);pointer-events:none;z-index:35;overflow:hidden; }
+#beslotenFrame img { width:100%;height:123%;transform:translateY(-8.2%);object-fit:fill; }
+body.groep-besloten { padding:clamp(18px,4vw,36px) clamp(22px,6vw,48px); }
+body.groep-besloten .chatbalk { padding-right:22px; }
+.lid.met-rol { flex-wrap:wrap; }.lid.met-rol .vriend-naam { flex-basis:calc(100% - 150px); }.lid.met-rol .rol-keuze { margin-left:54px;width:calc(100% - 54px);max-width:none; }
+.rol-keuze { max-width:142px;min-width:0;padding:7px 9px;border-radius:10px;border:1px solid rgba(192,132,252,.4);background:#32164e;color:#fff;font:inherit; }
 .lid { display:flex; align-items:center; gap:12px; padding:8px 4px; }
 .lid-rol { font-size:12px; color:var(--accent); }
+/* 15 dec 2026: op een smalle telefoon (vooral in het Engels) duwden rol + knoppen de naam weg; nu schuiven de knoppen naar een volgende regel */
+#ledenLijst .lid { flex-wrap:wrap; row-gap:6px; }
+#ledenLijst .lid .vriend-naam { min-width:6em; }
 .klein-knop { min-height:40px; padding:0 12px; border-radius:12px; border:1px solid var(--border); background:rgba(255,255,255,0.08); color:#fff; font-size:14px; cursor:pointer; }
 .klein-knop.rood { border-color:rgba(248,113,113,0.6); color:#fca5a5; }
 /* 18 nov 2026: vriend worden met iemand uit de groep */
@@ -390,7 +424,7 @@ button { font-family:inherit; }
   </div>
   <div class="onder">
     <div class="melding" id="maakMelding" role="status"></div>
-    <div class="uitleg" style="justify-content:center;text-align:center" data-t>Jij bent de beheerder. Je kunt later nog vrienden toevoegen of weghalen.</div>
+    <div class="uitleg" style="justify-content:center;text-align:center" data-t>Jij bent de Owner. Je kunt later nog vrienden toevoegen of weghalen.</div>
     <button type="button" class="hoofdknop" id="maakKnop" disabled data-t>Groep maken</button>
   </div>
 </section>
@@ -454,6 +488,7 @@ button { font-family:inherit; }
   </div>
   <div id="maakVak" hidden><div class="vel" role="dialog" aria-modal="true"></div></div>
   <div class="chatbalk">
+    <div id="alleenLezenMelding" hidden role="status" class="alleen-lezen-melding" data-t>Je hebt de Reader-rol: je kunt deze groepschat lezen, maar geen berichten plaatsen.</div>
     <div id="emojiRaster" hidden></div>
     <div id="stickerRaster" hidden></div>
     <div id="extraMenu" hidden role="menu">
@@ -485,15 +520,31 @@ button { font-family:inherit; }
 <div id="ledenPaneel" hidden>
   <div class="paneel" role="dialog" aria-modal="true" aria-labelledby="paneelTitel">
     <div class="rij-kop"><div class="vraag" id="paneelTitel" data-t>Leden</div><button type="button" class="klein-knop" id="paneelDicht" data-t>Sluiten</button></div>
+    <div id="instellingenStart" class="groep-instellingen-start" hidden>
+      <button type="button" class="groep-instelling-keuze" id="openRangInstellingen"><span class="groep-instelling-icoon" aria-hidden="true">✦</span><span><strong data-t>Rangbadges instellen</strong><small data-t>Stel voor ieder groepslid een rang in</small></span><span aria-hidden="true">›</span></button>
+      <button type="button" class="groep-instelling-keuze" id="openRolInstellingen"><span class="groep-instelling-icoon" aria-hidden="true">♙</span><span><strong data-t>Rollen beheren</strong><small data-t>Kies Contributor of Reader per groepslid</small></span><span aria-hidden="true">›</span></button>
+      <button type="button" class="groep-instelling-keuze" id="openBeslotenInstellingen"><span class="groep-instelling-icoon" aria-hidden="true">🔒</span><span><strong data-t>Besloten groep</strong><small data-t>Vraag de groep om akkoord en maak haar daarna besloten</small></span><span aria-hidden="true">›</span></button>
+    </div>
+    <div id="instellingenTerugRij" hidden><button type="button" class="klein-knop" id="instellingenTerug" data-t>← Instellingen</button></div>
+    <section id="beslotenInstelling" class="besloten-instelling" hidden aria-labelledby="beslotenTitel">
+      <h3 id="beslotenTitel" data-t>Besloten groep</h3>
+      <p data-t>Iedereen in de groep moet eerst akkoord geven. Daarna kan de Owner de groep definitief besloten maken.</p>
+      <div id="beslotenStatus" role="status" aria-live="polite" data-t>Er loopt nog geen akkoordronde.</div>
+      <div id="beslotenRad" class="besloten-rad" aria-label="Akkoord van de groepsleden"></div>
+      <div id="beslotenLeden" class="besloten-leden"></div>
+      <div class="besloten-acties"><button type="button" class="hoofdknop" id="beslotenStart" data-t>Akkoord vragen</button><button type="button" class="hoofdknop" id="beslotenAkkoord" hidden data-t>Akkoord geven</button><button type="button" class="klein-knop" id="beslotenWeiger" hidden data-t>Niet akkoord</button><button type="button" class="hoofdknop" id="beslotenFinalize" hidden disabled data-t>Groep definitief besloten maken</button></div>
+      <p id="beslotenFout" class="rang-status" role="status" hidden></p>
+    </section>
     <div id="rangInstelling" class="rang-instelling" hidden>
       <label class="rang-kop"><input type="checkbox" id="rangAan"><span data-t>Rangbadges tonen</span></label>
       <p class="rang-status" id="rangStatus" role="status" hidden data-t>Laden lukte niet</p>
       <fieldset class="rang-zicht" id="rangZichtveld"><legend data-t>Zichtbaar voor</legend><div class="rang-zicht-keuze">
-        <label><input type="radio" name="rangZicht" id="rangPrive" value="prive"><span data-t>Alleen beheerder</span></label>
+        <label><input type="radio" name="rangZicht" id="rangPrive" value="prive"><span data-t>Alleen Owner</span></label>
         <label><input type="radio" name="rangZicht" id="rangPubliek" value="iedereen" checked><span data-t>Voor iedereen</span></label>
       </div></fieldset>
       <p class="rang-uitleg" data-t>Jij kiest voor ieder groepslid een rang. De gekozen zichtbaarheid geldt voor alle badges.</p>
     </div>
+    <p id="rolStatus" class="rang-status" role="status" hidden data-t>De groepsfunctie is nog niet beschikbaar op de server. Probeer het later opnieuw.</p>
     <div id="ledenLijst"></div>
     <div id="toevoegenDeel" hidden>
       <div class="veld-label" style="margin:8px 0" data-t>Vriend toevoegen</div>
@@ -501,6 +552,16 @@ button { font-family:inherit; }
     </div>
     <button type="button" class="klein-knop rood" id="verlaatKnop" style="margin-top:8px" data-t>Groep verlaten</button>
   </div>
+</div>
+<div id="beslotenFrame" hidden aria-hidden="true"><img src="assets/besloten-groep-telefoonrand.png" alt=""></div>
+<div id="beslotenPrompt" hidden role="presentation">
+  <section class="besloten-prompt-kaart" role="dialog" aria-modal="true" aria-labelledby="beslotenPromptTitel">
+    <h2 id="beslotenPromptTitel" data-t>Bent u akkoord om er een besloten groep van te maken?</h2>
+    <p data-t>Geef akkoord in het partje met jouw naam. De Owner kan de groep pas vastzetten als iedereen akkoord is.</p>
+    <div id="beslotenPromptRad" class="besloten-rad"></div>
+    <div id="beslotenPromptLeden" class="besloten-leden"></div>
+    <div class="besloten-acties"><button type="button" class="hoofdknop" id="beslotenPromptAkkoord" data-t>Akkoord geven</button><button type="button" class="klein-knop" id="beslotenPromptWeiger" data-t>Niet akkoord</button><button type="button" class="klein-knop" id="beslotenPromptDicht" data-t>Later</button></div>
+  </section>
 </div>
 
 <script type="module">
@@ -520,6 +581,7 @@ button { font-family:inherit; }
   import { maakGroepKaartspel } from './groepkaartspel.js?v=93' // 25 nov 2026: kaartspellen met de groep (multiplayer stap 2)
   import { maakGroepBord, tekenLijn, KLEUREN as BORD_KLEUREN, DIKTES as BORD_DIKTES, ACHTERGROND as BORD_ACHTERGROND } from './groepbord.js?v=2'
   import { rangLabel, maakRangBadge } from './groepsrangen.js?v=2'
+  import { maakBeslotenGroep } from './groep-besloten.js?v=1'
   import { houOpen } from './lijntjes.js?v=1'
   import { haalVriendFotos, geldigeFoto } from './vriendfotos.js?v=2'
   import { bewaardeSessieZonderInternet } from './offline.js?v=146'
@@ -534,7 +596,7 @@ button { font-family:inherit; }
   const EMOJIS = ['😊','😂','❤','🔥','👍','🎉','😍','🤔','😢','😎','🌿','🌸','✨','🎵','🙌','💬','🦋','🌙','⭐','🍀','🎮','🐱','🌈','🎨']
 
   let ik = null, mijnPriv = null, mijnPub = null
-  let groep = null, leden = [], ledenTijd = 0, lijn = null
+  let groep = null, leden = [], ledenTijd = 0, lijn = null, paneelModus = 'leden', rollenBeschikbaar = false
   let rangenAan = false, rangenAlleenBeheerder = false, rangenBeschikbaar = false
   const rangen = new Map()
   // 17 nov 2026: wie ik persoonlijk blokkeerde (mijn_geblokkeerden). In een groep blijft hij gewoon lid en merkt hij
@@ -720,8 +782,19 @@ button { font-family:inherit; }
     $('groepTitel').textContent = groep?.naam || ''
     $('groepSub').textContent = leden.length ? T('{n} leden', { n: leden.length }) : ''
     $('instellingenKnop').hidden = !leden.some(l => l.id === ik && l.rol === 'beheerder')
+    zetChatRechten()
   }
   const lidVan = id => leden.find(l => l.id === id)
+  const isOwner = id => lidVan(id)?.rol === 'beheerder'
+  const isLezer = id => lidVan(id)?.rol === 'lezer'
+  function zetChatRechten() {
+    const magSturen = !!mijnPriv && !isLezer(ik)
+    for (const id of ['bericht','verstuur','emojiKnop','stickerKnop','spelKnop','fotoKnop','spraakKnop','extraKnop']) {
+      const el = $(id); if (el) el.disabled = !magSturen
+    }
+    $('alleenLezenMelding').hidden = !isLezer(ik)
+  }
+  const rolTekst = rol => T(rol === 'beheerder' ? 'Owner' : rol === 'lezer' ? 'Reader' : 'Contributor')
   async function haalRangen() {
     if (!groep) return
     const [instelling, badges] = await Promise.all([
@@ -848,6 +921,7 @@ button { font-family:inherit; }
     if (!(await verstuur(marker(id, soort, duur)))) return
     try {
       await haalLeden()
+      if (isLezer(ik)) { toast(T('Je hebt de Reader-rol: je kunt deze groepschat lezen, maar geen berichten plaatsen.')); return false }
       const ontvangers = leden.map(l => l.id === ik ? { id: ik, public_key: mijnPub } : l)
       await verstuurMedia(k, { id, soort, mime: blob.type, duur, blob }, { groepId: groep.id, van: ik, mijnPriv, leden: ontvangers })
       toast(soort === 'foto' ? T('Foto verstuurd naar wie nu online is') : T('Spraakbericht verstuurd naar wie nu online is'))
@@ -1276,6 +1350,8 @@ button { font-family:inherit; }
   }
   // na een onderbreking (en net na het openen): alles wat er sinds het laatste bericht bij kwam, niet alleen de laatste 50
   async function haalGemist() {
+    haalLeden(true).catch(() => {})
+    laadBesloten().catch(() => {})
     gesprek?.track() // na een onderbreking: opnieuw laten zien dat ik in de voice chat zit
     muziek?.vraagLijsten().catch?.(() => {})
     let q = supabase.from('groep_berichten').select(KOLOMMEN).eq('groep_id', groep.id)
@@ -1300,6 +1376,7 @@ button { font-family:inherit; }
     if (!mijnPriv) { sysBericht(T('Je sleutel staat niet op dit toestel. Zet hem terug met je herstelcode (Stijl > Instellingen).')); zetInvoer(false) }
     try { await haalLeden(true) } catch (e) { sysBericht(T('Leden laden lukte niet')) }
     await haalRangen()
+    beslotenGroep.start()
     await haalGeblokt()
     haalVriendStand()
     haalFotos()
@@ -1326,6 +1403,8 @@ button { font-family:inherit; }
       .on('broadcast', { event: 'muziek' }, m => { muziek?.ontvang(m && m.payload).catch?.(e => console.warn('[groep] muziek', e)) })
       .on('broadcast', { event: 'gs' }, m => { try { kaartspel?.ontvang(m && m.payload) } catch (e) { console.warn('[groep] spel', e) } }) // 25 nov 2026: groepkaartspel.js
       .on('broadcast', { event: 'rangen' }, () => { haalRangen().catch(() => {}) })
+      .on('broadcast', { event: 'rollen' }, async () => { await haalLeden(true); if (!$('ledenPaneel').hidden) await tekenLedenPaneel() })
+      .on('broadcast', { event: 'besloten' }, () => { laadBesloten().catch(() => {}) })
       .on('broadcast', { event: 'typen' }, m => { const v = m && m.payload && m.payload.van; if (v && v !== ik && lidVan(v) && !isGeblokt(v)) { typers.set(v, Date.now()); werkTypenBij() } }), haalGemist)
     markeerGelezen()
     ruimOp(groep.id)
@@ -1526,7 +1605,7 @@ button { font-family:inherit; }
   $('belGeluid').addEventListener('click', () => gesprek?.speelAlles())
   window.addEventListener('pagehide', () => gesprek?.verlaat())
 
-  function zetInvoer(aan) { $('bericht').disabled = !aan; $('verstuur').disabled = !aan }
+  function zetInvoer(aan) { $('bericht').disabled = !aan || isLezer(ik); $('verstuur').disabled = !aan || isLezer(ik) }
 
   // een voor een versturen (een reactie vlak na een bericht mag niet verloren gaan)
   let verzendRij = Promise.resolve()
@@ -1541,6 +1620,7 @@ button { font-family:inherit; }
       // 17 nov 2026: altijd de ledenlijst van nu (eerder tot een minuut oud): een net toegevoegd lid kon die berichten
       // niet lezen ('Verstuurd voordat je lid werd'), en wie net weggehaald was kreeg ze nog wel. Lukt het niet: de oude.
       try { await haalLeden(true) } catch (e) { await haalLeden() }
+      if (isLezer(ik)) { toast(T('Je hebt de Reader-rol: je kunt deze groepschat lezen, maar geen berichten plaatsen.')); return false }
       const ontvangers = leden.map(l => l.id === ik ? { id: ik, public_key: mijnPub } : l)
       const { content, overgeslagen } = await versleutelGroepsbericht(tekst, { groepId: groep.id, van: ik, mijnPriv, leden: ontvangers })
       const rij = { groep_id: groep.id, sender_id: ik, content }
@@ -2059,12 +2139,34 @@ button { font-family:inherit; }
     knop.addEventListener('pointercancel', () => { losGelaten = true; if (opname) klaar(false) })
   }
 
+  const beslotenGroep = maakBeslotenGroep({
+    rpc: (naam, args) => supabase.rpc(naam,args),
+    context: () => ({ groepId: groep?.id, ik, leden, owner: isOwner(ik) }),
+    naamVan, meld: toast, T,
+    beschikbaar: aan => {
+      rollenBeschikbaar = aan
+      $('rolStatus').hidden = paneelModus !== 'rollen' || aan
+      for (const select of $('ledenLijst').querySelectorAll('.rol-keuze')) select.disabled = !aan
+    },
+    wijziging: () => lijn?.kanaal?.()?.send({type:'broadcast',event:'besloten',payload:{}}).catch?.(() => {}),
+  })
+  const laadBesloten = () => beslotenGroep.laad()
+  window.addEventListener('pagehide', () => beslotenGroep.stop())
+
   // ── Leden ──
   async function tekenLedenPaneel() {
     await haalLeden(true).catch(() => {})
     await haalRangen()
-    const ikBeheerder = lidVan(ik)?.rol === 'beheerder'
-    $('rangInstelling').hidden = !ikBeheerder
+    const ikBeheerder = isOwner(ik)
+    if (!ikBeheerder) paneelModus = 'leden'
+    $('instellingenStart').hidden = paneelModus !== 'start'
+    $('instellingenTerugRij').hidden = paneelModus === 'leden' || paneelModus === 'start'
+    $('beslotenInstelling').hidden = paneelModus !== 'besloten'
+    $('rangInstelling').hidden = paneelModus !== 'rangen' || !ikBeheerder
+    $('ledenLijst').hidden = !['leden', 'rangen', 'rollen'].includes(paneelModus)
+    $('toevoegenDeel').hidden = paneelModus !== 'leden' || !ikBeheerder
+    $('verlaatKnop').hidden = paneelModus !== 'leden'
+    $('rolStatus').hidden = paneelModus !== 'rollen' || rollenBeschikbaar
     $('rangStatus').hidden = rangenBeschikbaar
     $('rangAan').checked = rangenAan
     $('rangAan').disabled = !rangenBeschikbaar
@@ -2079,9 +2181,24 @@ button { font-family:inherit; }
       naam.textContent = naamVan(l) + (l.id === ik ? ' (' + T('jij') + ')' : '')
       const badge = badgeVoor(l)
       if (badge) naam.before(badge)
-      if (l.rol === 'beheerder') { const s = document.createElement('span'); s.className = 'lid-rol'; s.textContent = T('beheerder'); r.appendChild(s) }
+      const rolBadge = document.createElement('span'); rolBadge.className = 'lid-rol'; rolBadge.textContent = rolTekst(l.rol); r.appendChild(rolBadge)
       if (isGeblokt(l.id)) { const s = document.createElement('span'); s.className = 'lid-blok'; s.textContent = T('geblokkeerd'); s.title = T('Alleen jij ziet dit. Je ziet zijn berichten ingeklapt en hoort hem niet.'); r.appendChild(s) }
-      if (ikBeheerder && rangenBeschikbaar) {
+      if (ikBeheerder && l.id !== ik && paneelModus === 'rollen') {
+        r.classList.add('met-rol'); const select = document.createElement('select'); select.className = 'rol-keuze'; select.setAttribute('aria-label', T('Rol voor {naam}', { naam: naamVan(l) }))
+        for (const [value, key] of [['lid','Contributor'],['lezer','Reader']]) { const optie = document.createElement('option'); optie.value = value; optie.textContent = T(key); select.appendChild(optie) }
+        select.disabled = !rollenBeschikbaar
+        select.value = l.rol === 'lezer' ? 'lezer' : 'lid'
+        select.addEventListener('change', async () => {
+          select.disabled = true
+          const { error } = await supabase.rpc('groep_lid_rol_instellen', { p_groep: groep.id, p_lid: l.id, p_rol: select.value })
+          select.disabled = false
+          if (error) { select.value = l.rol === 'lezer' ? 'lezer' : 'lid'; toast(T('Rol wijzigen lukte niet')); return }
+          await haalLeden(true); await tekenLedenPaneel()
+          lijn?.kanaal?.()?.send({ type: 'broadcast', event: 'rollen', payload: {} }).catch?.(() => {})
+        })
+        r.appendChild(select)
+      }
+      if (ikBeheerder && paneelModus === 'rangen' && rangenBeschikbaar) {
         r.classList.add('met-rang')
         const regel = document.createElement('div'); regel.className = 'rang-regel'
         const label = document.createElement('label'); label.textContent = rangLabel(rangen.get(l.id) || 0, T)
@@ -2102,7 +2219,7 @@ button { font-family:inherit; }
         regel.append(label, slider); r.appendChild(regel)
       }
       vriendKnoppen(l, r)
-      if (ikBeheerder && l.id !== ik) {
+      if (ikBeheerder && paneelModus === 'leden' && l.id !== ik) {
         const b = document.createElement('button'); b.type = 'button'; b.className = 'klein-knop rood'; b.textContent = T('Weghalen')
         b.addEventListener('click', async () => {
           if (!confirm(T('{naam} uit de groep halen?', { naam: naamVan(l) }))) return
@@ -2113,8 +2230,7 @@ button { font-family:inherit; }
       }
       lijst.appendChild(r)
     }
-    $('toevoegenDeel').hidden = !ikBeheerder
-    if (ikBeheerder) {
+    if (ikBeheerder && paneelModus === 'leden') {
       const tl = $('toevoegenLijst'); tl.innerHTML = ''
       const max = MAX_LEDEN[groep.soort] || 50
       let vrienden = []
@@ -2155,14 +2271,19 @@ button { font-family:inherit; }
     rangenAlleenBeheerder = prive
     verversRangBadges(); meldRangWijziging()
   })
-  $('ledenKnop').addEventListener('click', async () => { $('paneelTitel').textContent = T('Leden'); $('ledenPaneel').hidden = false; await haalGeblokt(); await haalVriendStand(); await tekenLedenPaneel() })
+  $('ledenKnop').addEventListener('click', async () => { paneelModus = 'leden'; $('paneelTitel').textContent = T('Leden'); $('ledenPaneel').hidden = false; await haalGeblokt(); await haalVriendStand(); await tekenLedenPaneel() })
   $('instellingenKnop').addEventListener('click', async () => {
-    if (lidVan(ik)?.rol !== 'beheerder') return
+    if (!isOwner(ik)) return
+    paneelModus = 'start'
     $('paneelTitel').textContent = T('Instellingen')
     $('ledenPaneel').hidden = false
     await haalGeblokt(); await haalVriendStand(); await tekenLedenPaneel()
     $('ledenPaneel').querySelector('.paneel').scrollTop = 0
   })
+  $('openRangInstellingen').addEventListener('click', async () => { paneelModus = 'rangen'; $('paneelTitel').textContent = T('Rangbadges instellen'); await tekenLedenPaneel() })
+  $('openRolInstellingen').addEventListener('click', async () => { paneelModus = 'rollen'; $('paneelTitel').textContent = T('Rollen beheren'); await tekenLedenPaneel(); await laadBesloten() })
+  $('openBeslotenInstellingen').addEventListener('click', async () => { paneelModus = 'besloten'; $('paneelTitel').textContent = T('Besloten groep'); await tekenLedenPaneel(); await laadBesloten() })
+  $('instellingenTerug').addEventListener('click', async () => { paneelModus = 'start'; $('paneelTitel').textContent = T('Instellingen'); await tekenLedenPaneel() })
   $('paneelDicht').addEventListener('click', () => { $('ledenPaneel').hidden = true })
   $('ledenPaneel').addEventListener('click', e => { if (e.target.id === 'ledenPaneel') $('ledenPaneel').hidden = true })
   $('verlaatKnop').addEventListener('click', async () => {

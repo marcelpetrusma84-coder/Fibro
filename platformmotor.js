@@ -144,7 +144,7 @@ function schuif(lv, d, maat, dx, dy) {
     for (let tx = links; tx <= rechts; tx++) {
       const c = tegel(lv, tx, ty)
       // een plank houdt je alleen tegen als je er van boven op valt
-      if (c === '#' || (c === '-' && oudY <= ty + eps)) { d.y = ty; grond = true; break }
+      if (c === '#' || c === 'B' || (c === '-' && oudY <= ty + eps)) { d.y = ty; grond = true; break }   // B: je eigen blokken (15 dec 2026)
     }
   } else if (dy < 0) {
     const ty = Math.floor(d.y - maat.h + eps)

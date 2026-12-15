@@ -35,6 +35,7 @@ Grotere uitleg staat in [BLAUWDRUK-BEURTSPEL.md](BLAUWDRUK-BEURTSPEL.md), [BLAUW
 | `sjabloon-kaartspel-ui.js`, `sjabloon-kaartspel.js` | Kaartspel voor 2 tot 6 spelers ("Hoogste kaart"): `groepspel.js`, de kaarttafel, tegenstanders, computer, groep, ❓ regels, eindscherm. |
 | `sjabloon-automaat-ui.js`, `sjabloon-automaat.js` | Een automaat die je alleen speelt ("Hoger of lager"), met of zonder casino-tokens (`zonderKanaal`). |
 | `sjabloon-arcade-ui.js`, `sjabloon-arcade.js` | Arcadespel ("Ontwijk"): canvas, toetsen/vinger/controller, pauze, punten, record en scorebord. Uitleg: [BLAUWDRUK-ARCADE.md](BLAUWDRUK-ARCADE.md). |
+| `platformmotor.js` | **De platformmotor** (15 dec 2026, voor Sprongbot): een level is tekst (`#` muur, `-` plank, `^` stekels, `o` munt, `x` vijand, `D` deur, `S` begin), `leesLevel`, `maakWereld`, `stap(w, dt, { links, rechts, spring })` met lopen, springen (coyote, buffer, kort tikken = lager), botsen, stekels die van de muur af wijzen, munten, vijanden die omdraaien bij een rand (erop springen = weg), de deur en `camera`. Zelf blokken bouwen: `magBlok`, `zetBlok`, `haalBlok`, `wisselBlok` (alleen je eigen blokken weg, `MAX_BLOKKEN`). Na elke stap `w.gebeurt` (munt, spring, land, stomp, dood, deur) voor geluid. Zonder scherm en zonder Phaser, dus te testen in Node (tests/sprongbot: ook of elk level uit te spelen is). Vingerbesturing voor een platformspel: `maakVingers` in `sprongbot-ui.js` (schuiven = lopen, tik = springen). |
 | `spelicoon.js` | Het plaatje van een spel (`spelicoon/<id>.webp`), met een terugval als het ontbreekt. |
 | `titelscherm.js`, `titelscenes.js`, `titelstijl.js`, `titelmuziek.js` | Titelscherm met bewegend plaatje en eigen deuntje voor elk spel; `openSpelMetTitel` opent een spel vanaf Home (v13, 8 dec 2026: met `{ altijdVenster, bijOpen, bijDicht }` en `sluitSpel()`, voor de demo's). Een eigen plaatje als intro (met de titel er al op): een scene met `geenTitel: true`, zie Poker (`assets/poker/intro.webp`) en Koningsjacht. Een spel met een eigen scene gebruikt die, ook als het uit Studio komt (anders leent het de `titel` van een ander spel). Saloonpiano: klank `piano` in `titelmuziek.js`. Een echt muziekbestand als titelmuziek: `bestand: './assets/...mp3?v=1'` in het deuntje (speelt in een lus; de noten zijn de reserve zonder internet). Houd het kort en klein (Poker: 75 s, 1 MB). |
 | `spelmenu.js` | Het ☰-menu in elk spel: pauze, geluid, microfoon, camera, 🏆 Scores, menu, verlaten. `spelgeluidAan()` = mag een spel geluid maken. |
@@ -294,7 +295,7 @@ Hier is iets meer dan één keer gebouwd. Bij het volgende spel dat het nodig he
 
 ## Wat nog ontbreekt
 
-- **Een platformmotor** (springen, botsen, vijanden, camera, levels uit een bestand) en een leveleditor in Studio. `phaser.min.js` staat al in de app; `studio-knippen.js` kan sprites knippen.
+- **Een leveleditor in Studio** voor de platformmotor (`platformmotor.js`, sinds 15 dec 2026): levels zijn nu nog tekst in het spelbestand. `studio-knippen.js` kan sprites knippen.
 - **De gedeelde *hulp.js*** uit de lijst hierboven.
 
 ---
@@ -317,7 +318,7 @@ meestal niet nodig.
 - **Koningsjacht:** `koningsjacht-ui.js`, `koningsjacht-bier.js`, `koningsjacht-eindscene.js`, `koningsjacht-geluid.js`, `koningsjacht-kaarsen.js`, `koningsjacht-scene.js`, `koningsjacht-score-partij.js`, `koningsjacht-scoreboard.js`, `koningsjacht-scores.js`.
 - **Schaken:** `schaak.js`, `schaken-ui.js`, `schaken-drie-ui.js`, `schaak-drie.js`, `schaak-drie-artwork.js`, `schaak-hint-hold.js`, `schaak-hint-uitleg.js`, `schaak-hint-weergave.js`, `schaak-paard-hold.js`, `schaak-paardroutes.js`, `schaak-paardroutes-ui.js`, `schaak-stukken.js`, `schaak-taal.js`, `schaak-taal-en.js`, `schaak-tafelklap.js`, `schaak-testmodus.js`, `schaak-ultra.js`, `schaak-ultra-focus.js`, `schaak-ultra-historie.js`, `schaak-ultra-lichess.js`, `schaak-ultra-swipe.js`, `schaak-wallpaper.js`, `schaak-wallpaper-depth.js`.
 - **Dammen:** `dammen.js`, `dammen-ui.js`, `dammen-computer.js`, `dammen-geluid.js`, `dam-bot.js`.
-- **Arcade:** `blockit-ui.js`, `blockit-computer.js`, `flappy-ui.js`, `flappy-geluid.js`, `pong-ui.js`, `neopaddle.js`, `neopaddle-levels.js`, `swarm-ui.js`, `ecto-ui.js` (Ghost Tag), `runner-gunner-ui.js`, `twin-snakes-ui.js`, `neon-raiders-ui.js`, `neon-raiders-input.js`, `neon-raiders-scores.js`, `neon-raiders-verder.js`.
+- **Arcade:** `blockit-ui.js`, `blockit-computer.js`, `flappy-ui.js`, `flappy-geluid.js`, `pong-ui.js`, `neopaddle.js`, `neopaddle-levels.js`, `swarm-ui.js`, `ecto-ui.js` (Ghost Tag), `runner-gunner-ui.js`, `twin-snakes-ui.js`, `neon-raiders-ui.js`, `neon-raiders-input.js`, `neon-raiders-scores.js`, `neon-raiders-verder.js`, `sprongbot.js` en `sprongbot-ui.js` (Sprongbot, het platformspel: vier levels, bouwen met 🧱).
 - **Bibliotheken van anderen (niet aanpassen):** `supabase-lib.js`, `phaser.min.js`, `lame.min.js`, `qrcode.min.js`, `mediabunny.js` (zie `BIBLIOTHEKEN.txt`).
 - **Gegenereerd (niet met de hand):** `titelstijl.js` (tests/gen/maak_titelstijl.py), `scoreborden.js`, `studio-kaarten.js`, `studio-layouts.js`, `studio-pakketten.js`, `studio-spellen.js` (de installeerscripts).
 

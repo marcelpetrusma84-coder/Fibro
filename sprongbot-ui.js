@@ -1,0 +1,507 @@
+// sprongbot-ui.js (v1, 15 dec 2026) - Sprongbot 🤖, het scherm. De regels staan in sprongbot.js, het lopen en springen
+// in platformmotor.js. Gebouwd volgens BLAUWDRUK-ARCADE.md (zoals sjabloon-arcade-ui.js).
+//
+// In gewone woorden:
+//   - Alles wordt getekend op één <canvas> (scherp op een telefoon), met de kleuren van Stekky. Geen plaatjes nodig:
+//     de muren, planken, stekels, munten, de deur, de robot en de vijanden tekenen we zelf.
+//   - Besturen op een telefoon (Marcel, 15 dec 2026):
+//       * schuif je vinger naar links of rechts = lopen (zolang je vasthoudt; terug naar het midden = stilstaan);
+//       * tik = springen (ook met een tweede vinger terwijl je loopt, of je vinger snel omhoog vegen);
+//       * de knop 🧱 = bouwen: het spel staat stil, tik op een leeg vakje voor een blok, tik nog eens om het weg te halen.
+//   - Met een toetsenbord: pijltjes of A/D lopen, pijltje omhoog, W of spatie springen, B = bouwen. Een controller werkt
+//     ook (controller.js maakt er toetsen van). Op de computer klik je met de muis om te bouwen.
+//   - Punten en record via `solo` van spel.html (solo.record(), solo.nieuweScore(n): ook het scorebord, top 10).
+//   - Geluid via geluidmaker.js (uit via het ☰-spelmenu), trillen via tril (kaartspel-hulp.js). Pauze: het ☰-menu zet
+//     requestAnimationFrame stil; de stap is begrensd, dus geen sprong na een pauze.
+import * as S from './sprongbot.js?v=1'
+import { camera, SPELER, VIJAND, tegel, MAX_BLOKKEN } from './platformmotor.js?v=1'
+import { toon, ruis, ontgrendel } from './geluidmaker.js?v=1'
+import { tril } from './kaartspel-hulp.js?v=42'
+
+const T = (s, v) => (window.T || ((x, w) => String(x).replace(/\{(\w+)\}/g, (m, k) => (w && k in w) ? w[k] : m)))(s, v)
+const ENGELS = () => (document.documentElement.lang || '').startsWith('en')
+
+// Hoe ver je vinger moet schuiven voordat hij gaat lopen, en wat nog een tik is
+export const SCHUIF = 16, TIK_AFSTAND = 14, TIK_TIJD = 320, VEEG_OP = 42, TIK_SPRONG = 0.3
+
+// De besturing met je vinger, los van het scherm (zodat het te testen is). Geef pointer-gebeurtenissen door;
+// lees daarna invoer() ({ links, rechts, spring }) en tikken() (tikken in bouwstand, met de plek op het scherm).
+export function maakVingers({ nu = () => performance.now() } = {}) {
+  const vingers = new Map()   // id -> { x0, y0, x, y, t0, loopt, sprong }
+  let loopId = null, richting = 0, springTot = 0, springNu = false
+  const tikLijst = []
+  const springen = () => { springTot = nu() + TIK_SPRONG * 1000; springNu = true }
+  return {
+    neer(id, x, y, { bouwen = false } = {}) {
+      vingers.set(id, { x0: x, y0: y, x, y, t0: nu(), loopt: false, sprong: false })
+      // loop je al met een andere vinger, dan springt een tweede vinger meteen
+      if (!bouwen && loopId !== null && loopId !== id) springen()
+    },
+    beweeg(id, x, y, { bouwen = false } = {}) {
+      const v = vingers.get(id); if (!v) return
+      v.x = x; v.y = y
+      if (bouwen) return
+      const dx = x - v.x0, dy = y - v.y0
+      if (!v.loopt && Math.abs(dx) > SCHUIF && (loopId === null || loopId === id)) { v.loopt = true; loopId = id }
+      if (v.loopt && loopId === id) {
+        richting = dx > SCHUIF ? 1 : dx < -SCHUIF ? -1 : 0
+        // verder schuiven dan nodig: het midden schuift mee, zodat een klein stukje terug meteen omdraaien is
+        if (Math.abs(dx) > SCHUIF + 1) v.x0 = x - Math.sign(dx) * (SCHUIF + 1)
+      }
+      // snel omhoog vegen = springen (één keer, tot je weer omlaag gaat)
+      if (!v.sprong && dy < -VEEG_OP) { v.sprong = true; v.y0 = y; springen() }
+      else if (v.sprong && dy > 0) { v.sprong = false; v.y0 = y }
+    },
+    op(id, { bouwen = false } = {}) {
+      const v = vingers.get(id); if (!v) return
+      vingers.delete(id)
+      const tik = !v.loopt && !v.sprong && Math.hypot(v.x - v.x0, v.y - v.y0) < TIK_AFSTAND && nu() - v.t0 < TIK_TIJD
+      if (loopId === id) { loopId = null; richting = 0 }
+      if (!tik) return
+      if (bouwen) tikLijst.push({ x: v.x, y: v.y })
+      else if (!(loopId !== null)) springen()   // (met een tweede vinger sprong je al bij het neerzetten)
+    },
+    weg(id) { vingers.delete(id); if (loopId === id) { loopId = null; richting = 0 } },
+    allesLos() { vingers.clear(); loopId = null; richting = 0; springTot = 0 },
+    invoer() {
+      const spring = springNu || nu() < springTot
+      springNu = false
+      return { links: richting < 0, rechts: richting > 0, spring }
+    },
+    tikken() { return tikLijst.splice(0) },
+    get richting() { return richting },
+  }
+}
+
+const KLEUR = {
+  lucht1: '#1a0a2e', lucht2: '#2b1050', muur: '#2a1350', muurVlak: '#351a63', muurRand: '#8b3fd1', klink: '#c084fc',
+  plank: '#c084fc', plankDonker: '#6a2bab', stekel: '#e9e3ff', stekelSchaduw: '#9d8cc4', munt: '#fcd34d', muntRand: '#b7791f',
+  deur: '#22c55e', robot: '#c084fc', oog: '#5ee7e0', antenne: '#ff5d9e', vijand: '#ff5d7a', blok: '#f59e0b', blokDonker: '#92400e',
+}
+
+function zetStijl() {
+  if (document.getElementById('spb-stijl')) return
+  const st = document.createElement('style')
+  st.id = 'spb-stijl'
+  st.textContent = `
+  .spb{position:absolute;inset:0;background:${KLEUR.lucht1};touch-action:none;user-select:none;-webkit-user-select:none;
+    -webkit-touch-callout:none;-webkit-tap-highlight-color:transparent;overflow:hidden;font-family:inherit;color:#fff}
+  .spb canvas{position:absolute;inset:0;width:100%;height:100%;display:block}
+  .spb-hud{position:absolute;top:52px;left:10px;right:10px;display:flex;align-items:center;gap:8px;pointer-events:none;
+    font-weight:900;text-shadow:0 2px 6px #000;font-size:18px}
+  .spb-hud .spb-punten{flex:1}
+  .spb-hud .spb-level{font-size:12px;font-weight:700;opacity:.85;text-align:center;flex:1}
+  .spb-hud .spb-levens{flex:1;text-align:right;letter-spacing:2px;font-size:16px}
+  .spb-knop{position:absolute;border:0;border-radius:50%;width:64px;height:64px;font-size:28px;line-height:1;color:#fff;
+    background:rgba(139,63,209,.55);box-shadow:0 4px 14px rgba(0,0,0,.45);border:2px solid rgba(192,132,252,.7);
+    display:flex;align-items:center;justify-content:center;flex-direction:column;cursor:pointer;touch-action:none;padding:0}
+  .spb-knop small{font-size:10px;font-weight:800;margin-top:1px}
+  .spb-knop.aan{background:${KLEUR.blok};border-color:#fde68a;box-shadow:0 0 18px rgba(245,158,11,.75)}
+  .spb-bouw{right:14px;bottom:calc(18px + env(safe-area-inset-bottom))}
+  .spb-hulp{left:14px;bottom:calc(18px + env(safe-area-inset-bottom));width:46px;height:46px;font-size:22px}
+  .spb-melding{position:absolute;left:0;right:0;top:34%;text-align:center;font-size:26px;font-weight:900;pointer-events:none;
+    text-shadow:0 3px 10px #000;opacity:0;transition:opacity .25s}
+  .spb-melding small{display:block;font-size:15px;font-weight:700;opacity:.9;margin-top:6px}
+  .spb-bouwtip{position:absolute;left:12px;right:90px;bottom:calc(30px + env(safe-area-inset-bottom));font-size:13px;font-weight:700;
+    background:rgba(26,10,46,.85);border:1px solid ${KLEUR.blok};border-radius:12px;padding:8px 10px;pointer-events:none;display:none}
+  .spb.bouwt .spb-bouwtip{display:block}
+  .spb.bouwt .spb-hulp{display:none}
+  .spb-bord{position:absolute;inset:0;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:10px;
+    text-align:center;padding:24px;background:rgba(10,4,22,.72)}
+  .spb-bord[hidden]{display:none}
+  .spb-bord h2{font-size:30px;font-weight:900;margin:0}
+  .spb-bord p{margin:0;opacity:.9;max-width:34ch;line-height:1.45}
+  .spb-bord .spb-uitleg{font-size:14px;opacity:.85}
+  .spb-start{margin-top:8px;padding:14px 26px;border:0;border-radius:14px;background:#8b3fd1;color:#fff;font:inherit;
+    font-weight:800;font-size:18px;cursor:pointer}
+  .spb-regels{padding:10px 18px;border:1px solid rgba(192,132,252,.6);border-radius:12px;background:transparent;color:#fff;
+    font:inherit;font-weight:700;cursor:pointer}
+  .spb-regeltekst{text-align:left;font-size:14px;line-height:1.5;max-width:40ch;max-height:60vh;overflow-y:auto;
+    background:rgba(255,255,255,.06);border-radius:12px;padding:12px 14px}
+  .spb-regeltekst p{margin:0 0 8px;opacity:1}
+  `
+  document.head.appendChild(st)
+}
+
+// --- geluidjes (geluidmaker.js; uit via het ☰-menu) ---
+const GELUID = {
+  spring: () => toon(420, 0.12, { naar: 760, type: 'square', luid: 0.035 }),
+  munt: () => { toon(988, 0.07, { type: 'square', luid: 0.04 }); toon(1319, 0.12, { type: 'square', luid: 0.04, wacht: 0.07 }) },
+  stomp: () => { ruis(0.1, { van: 900, naar: 200, luid: 0.2 }); toon(220, 0.12, { naar: 110, type: 'triangle', luid: 0.08 }) },
+  land: () => ruis(0.04, { van: 500, naar: 200, luid: 0.06 }),
+  dood: () => { toon(440, 0.14, { naar: 220, type: 'sawtooth', luid: 0.05 }); toon(220, 0.3, { naar: 80, type: 'sawtooth', luid: 0.05, wacht: 0.14 }) },
+  deur: () => [523, 659, 784, 1047].forEach((f, i) => toon(f, 0.14, { type: 'triangle', luid: 0.07, wacht: i * 0.09 })),
+  blok: () => ruis(0.06, { van: 1400, naar: 600, luid: 0.14 }),
+  weg: () => ruis(0.06, { van: 600, naar: 1400, luid: 0.1 }),
+  over: () => [392, 330, 262, 196].forEach((f, i) => toon(f, 0.22, { type: 'triangle', luid: 0.07, wacht: i * 0.16 })),
+}
+
+export function start({ solo } = {}) {
+  zetStijl()
+  const inhoud = document.getElementById('spelInhoud')
+  const titel = document.getElementById('spelTitelBar')
+  if (titel) titel.textContent = '🤖 ' + T('Sprongbot')
+  const record = () => (solo && typeof solo.record === 'function' ? solo.record() : 0)
+
+  inhoud.innerHTML = '<div class="spb" data-geluid-afspelen>'
+    + '<canvas></canvas>'
+    + '<div class="spb-hud"><div class="spb-punten"></div><div class="spb-level"></div><div class="spb-levens"></div></div>'
+    + '<div class="spb-melding"></div>'
+    + '<div class="spb-bouwtip"></div>'
+    + '<button type="button" class="spb-knop spb-hulp" aria-label=""></button>'
+    + '<button type="button" class="spb-knop spb-bouw" aria-pressed="false"></button>'
+    + '<div class="spb-bord"><h2></h2><p class="spb-sub"></p><p class="spb-uitleg"></p>'
+    + '<button type="button" class="spb-start"></button><button type="button" class="spb-regels"></button></div>'
+    + '</div>'
+  const doos = inhoud.querySelector('.spb'), canvas = doos.querySelector('canvas'), ctx = canvas.getContext('2d')
+  const puntenEl = doos.querySelector('.spb-punten'), levelEl = doos.querySelector('.spb-level'), levensEl = doos.querySelector('.spb-levens')
+  const melding = doos.querySelector('.spb-melding'), bord = doos.querySelector('.spb-bord')
+  const bouwKnop = doos.querySelector('.spb-bouw'), hulpKnop = doos.querySelector('.spb-hulp')
+  doos.querySelector('.spb-bouwtip').textContent = T('Tik op een leeg vakje voor een blok, tik nog eens om het weg te halen.')
+  hulpKnop.textContent = '❓'; hulpKnop.setAttribute('aria-label', T('Spelregels'))
+
+  let spel = S.nieuwSpel(), speelt = false, vorige = 0, raf = 0, tegelPx = 32, dpr = 1, meldTot = 0, wijs = null
+  const vingers = maakVingers()
+  doos.spbStand = () => spel   // voor de browsertest (proef444)
+  const toetsen = { links: false, rechts: false, spring: false }
+
+  function maat() {
+    const r = canvas.getBoundingClientRect()
+    dpr = Math.min(2, window.devicePixelRatio || 1)
+    canvas.width = Math.max(1, Math.round(r.width * dpr)); canvas.height = Math.max(1, Math.round(r.height * dpr))
+    // staand ongeveer 9 tegels breed, liggend ongeveer 11 tegels hoog
+    tegelPx = Math.max(22, Math.min(r.width / 9, r.height / 11)) * dpr
+  }
+
+  // ---- tekenen ----
+  function tekenAchtergrond(b, h, cam) {
+    const g = ctx.createLinearGradient(0, 0, 0, h)
+    g.addColorStop(0, KLEUR.lucht2); g.addColorStop(1, KLEUR.lucht1)
+    ctx.fillStyle = g; ctx.fillRect(0, 0, b, h)
+    // pijpen en ramen achter in de fabriek (bewegen langzamer mee: diepte)
+    const t = tegelPx, ox = -cam.x * t * 0.35, oy = -cam.y * t * 0.35
+    ctx.fillStyle = 'rgba(192,132,252,0.07)'
+    const stap = t * 6
+    for (let x = ((ox % stap) + stap) % stap - stap; x < b + stap; x += stap) {
+      ctx.fillRect(x + t * 0.5, 0, t * 0.35, h)
+      ctx.fillRect(x + t * 2, oy % (t * 4) + t, t * 2.2, t * 1.4)
+    }
+    ctx.fillStyle = 'rgba(192,132,252,0.05)'
+    for (let y = ((oy % (t * 5)) + t * 5) % (t * 5); y < h; y += t * 5) ctx.fillRect(0, y, b, t * 0.25)
+  }
+  function tekenMuur(x, y, t, lv, tx, ty) {
+    ctx.fillStyle = KLEUR.muur; ctx.fillRect(x, y, t + 1, t + 1)
+    ctx.fillStyle = KLEUR.muurVlak; ctx.fillRect(x + t * 0.08, y + t * 0.08, t * 0.84, t * 0.84)
+    const bovenLeeg = !['#', 'B'].includes(tegel(lv, tx, ty - 1))
+    if (bovenLeeg) { ctx.fillStyle = KLEUR.muurRand; ctx.fillRect(x, y, t + 1, t * 0.16) }
+    ctx.fillStyle = KLEUR.klink
+    const k = t * 0.07
+    for (const [a, c] of [[0.2, 0.32], [0.8, 0.32], [0.2, 0.8], [0.8, 0.8]]) ctx.fillRect(x + t * a - k / 2, y + t * c - k / 2, k, k)
+  }
+  function tekenBlok(x, y, t) {
+    ctx.fillStyle = KLEUR.blokDonker; ctx.fillRect(x, y, t, t)
+    ctx.fillStyle = KLEUR.blok; ctx.fillRect(x + t * 0.08, y + t * 0.08, t * 0.84, t * 0.84)
+    ctx.strokeStyle = KLEUR.blokDonker; ctx.lineWidth = Math.max(2, t * 0.08)
+    ctx.beginPath(); ctx.moveTo(x + t * 0.15, y + t * 0.15); ctx.lineTo(x + t * 0.85, y + t * 0.85)
+    ctx.moveTo(x + t * 0.85, y + t * 0.15); ctx.lineTo(x + t * 0.15, y + t * 0.85); ctx.stroke()
+  }
+  function tekenPlank(x, y, t) {
+    ctx.fillStyle = KLEUR.plankDonker; ctx.fillRect(x, y + t * 0.05, t + 1, t * 0.3)
+    ctx.fillStyle = KLEUR.plank; ctx.fillRect(x, y, t + 1, t * 0.16)
+    ctx.fillStyle = 'rgba(106,43,171,0.6)'; ctx.fillRect(x + t * 0.45, y + t * 0.35, t * 0.1, t * 0.25)
+  }
+  function tekenStekel(x, y, t, richting) {
+    ctx.save(); ctx.translate(x + t / 2, y + t / 2)
+    ctx.rotate({ op: 0, rechts: Math.PI / 2, neer: Math.PI, links: -Math.PI / 2 }[richting] || 0)
+    for (let i = 0; i < 3; i++) {
+      const a = -t / 2 + i * t / 3
+      ctx.fillStyle = KLEUR.stekelSchaduw
+      ctx.beginPath(); ctx.moveTo(a, t / 2); ctx.lineTo(a + t / 6, t * 0.02); ctx.lineTo(a + t / 3, t / 2); ctx.fill()
+      ctx.fillStyle = KLEUR.stekel
+      ctx.beginPath(); ctx.moveTo(a, t / 2); ctx.lineTo(a + t / 6, t * 0.02); ctx.lineTo(a + t / 6, t / 2); ctx.fill()
+    }
+    ctx.restore()
+  }
+  function tekenDeur(x, y, t, tijd) {
+    const gloed = 0.5 + 0.5 * Math.sin(tijd * 4)
+    ctx.save()
+    ctx.shadowColor = KLEUR.deur; ctx.shadowBlur = t * (0.3 + 0.4 * gloed)
+    ctx.fillStyle = '#14532d'; ctx.fillRect(x - t * 0.45, y - t * 1.8, t * 0.9, t * 1.8)
+    ctx.restore()
+    ctx.strokeStyle = KLEUR.deur; ctx.lineWidth = Math.max(2, t * 0.1)
+    ctx.strokeRect(x - t * 0.45, y - t * 1.8, t * 0.9, t * 1.8)
+    ctx.fillStyle = KLEUR.deur; ctx.font = `900 ${Math.round(t * 0.55)}px system-ui,sans-serif`
+    ctx.textAlign = 'center'; ctx.textBaseline = 'middle'; ctx.fillText('➜', x, y - t * 0.9)
+  }
+  function tekenMunt(x, y, t, tijd, i) {
+    const draai = Math.abs(Math.cos(tijd * 3 + i)), r = t * 0.28
+    const yy = y + Math.sin(tijd * 2.5 + i) * t * 0.06
+    ctx.fillStyle = KLEUR.muntRand
+    ctx.beginPath(); ctx.ellipse(x, yy, Math.max(r * 0.15, r * draai), r, 0, 0, Math.PI * 2); ctx.fill()
+    ctx.fillStyle = KLEUR.munt
+    ctx.beginPath(); ctx.ellipse(x, yy, Math.max(r * 0.08, r * draai * 0.72), r * 0.72, 0, 0, Math.PI * 2); ctx.fill()
+  }
+  function tekenRobot(s, x, y, t, tijd, w) {
+    // x, y = midden van de voeten; rekken en pletten bij springen en landen
+    const rek = s.opGrond ? 1 : Math.max(0.85, Math.min(1.15, 1 - s.vy * 0.012))
+    const bb = SPELER.b * t / rek, hh = SPELER.h * t * rek
+    const knipper = w && (spel.fase === 'af') ? (Math.floor(tijd * 12) % 2) : 0
+    if (knipper) return
+    const loop = s.opGrond && Math.abs(s.vx) > 0.5 ? Math.sin(s.t * 18) : 0
+    // voetjes
+    ctx.fillStyle = '#6a2bab'
+    ctx.fillRect(x - bb * 0.38, y - hh * 0.16 + Math.max(0, loop) * hh * 0.06, bb * 0.28, hh * 0.16)
+    ctx.fillRect(x + bb * 0.1, y - hh * 0.16 + Math.max(0, -loop) * hh * 0.06, bb * 0.28, hh * 0.16)
+    // lijf
+    const top = y - hh, lijfH = hh * 0.84
+    ctx.fillStyle = KLEUR.robot; ctx.strokeStyle = '#fff'; ctx.lineWidth = Math.max(1.5, t * 0.05)
+    ctx.beginPath(); ctx.roundRect(x - bb / 2, top, bb, lijfH, bb * 0.3); ctx.fill(); ctx.stroke()
+    // vizier met oog (kijkt de looprichting op)
+    ctx.fillStyle = KLEUR.lucht1
+    ctx.beginPath(); ctx.roundRect(x - bb * 0.32, top + lijfH * 0.2, bb * 0.64, lijfH * 0.38, lijfH * 0.12); ctx.fill()
+    ctx.fillStyle = KLEUR.oog
+    ctx.beginPath(); ctx.arc(x + s.kijk * bb * 0.12, top + lijfH * 0.39, Math.max(2, bb * 0.11), 0, Math.PI * 2); ctx.fill()
+    // antenne
+    const wieb = Math.sin(tijd * 6) * t * 0.04 - s.vx * t * 0.006
+    ctx.strokeStyle = '#fff'; ctx.lineWidth = Math.max(1.5, t * 0.04)
+    ctx.beginPath(); ctx.moveTo(x, top); ctx.lineTo(x + wieb, top - t * 0.2); ctx.stroke()
+    ctx.fillStyle = KLEUR.antenne
+    ctx.beginPath(); ctx.arc(x + wieb, top - t * 0.22, Math.max(2, t * 0.07), 0, Math.PI * 2); ctx.fill()
+  }
+  function tekenVijand(v, x, y, t, tijd) {
+    const bb = VIJAND.b * t, hh = VIJAND.h * t
+    if (v.dood) {
+      if (v.t > 0.5) return
+      ctx.globalAlpha = 1 - v.t / 0.5
+      ctx.fillStyle = KLEUR.vijand; ctx.fillRect(x - bb / 2, y - hh * 0.22, bb, hh * 0.22)
+      ctx.globalAlpha = 1; return
+    }
+    const hup = Math.abs(Math.sin(v.t * 10)) * hh * 0.06
+    ctx.fillStyle = '#9f1239'
+    ctx.fillRect(x - bb * 0.38, y - hh * 0.14, bb * 0.22, hh * 0.14); ctx.fillRect(x + bb * 0.16, y - hh * 0.14, bb * 0.22, hh * 0.14)
+    ctx.fillStyle = KLEUR.vijand
+    ctx.beginPath(); ctx.roundRect(x - bb / 2, y - hh - hup, bb, hh * 0.9, [bb * 0.45, bb * 0.45, bb * 0.12, bb * 0.12]); ctx.fill()
+    ctx.fillStyle = '#fff'
+    for (const d of [-0.18, 0.18]) { ctx.beginPath(); ctx.arc(x + bb * d, y - hh * 0.62 - hup, bb * 0.12, 0, Math.PI * 2); ctx.fill() }
+    ctx.fillStyle = KLEUR.lucht1
+    for (const d of [-0.18, 0.18]) { ctx.beginPath(); ctx.arc(x + bb * d + v.vx * bb * 0.05, y - hh * 0.6 - hup, bb * 0.06, 0, Math.PI * 2); ctx.fill() }
+  }
+
+  function teken(nu) {
+    const b = canvas.width, h = canvas.height, w = spel.w, t = tegelPx, tijd = nu / 1000
+    const zichtB = b / t, zichtH = h / t
+    const cam = camera(w, zichtB, zichtH, { onder: 0.6 })
+    tekenAchtergrond(b, h, cam)
+    const px = gx => Math.round((gx - cam.x) * t), py = gy => Math.round((gy - cam.y) * t)
+    const lv = w.lv
+    const x0 = Math.max(0, Math.floor(cam.x)), x1 = Math.min(lv.b - 1, Math.ceil(cam.x + zichtB))
+    const y0 = Math.max(0, Math.floor(cam.y)), y1 = Math.min(lv.h - 1, Math.ceil(cam.y + zichtH))
+    for (let ty = y0; ty <= y1; ty++) for (let tx = x0; tx <= x1; tx++) {
+      const c = lv.rijen[ty][tx]
+      if (c === '#') tekenMuur(px(tx), py(ty), Math.ceil(t), lv, tx, ty)
+      else if (c === 'B') tekenBlok(px(tx), py(ty), Math.ceil(t))
+      else if (c === '-') tekenPlank(px(tx), py(ty), Math.ceil(t))
+    }
+    for (const k of lv.stekels) if (k.tx >= x0 - 1 && k.tx <= x1 + 1) tekenStekel(px(k.tx), py(k.ty), t, k.richting)
+    if (lv.deur) tekenDeur(px(lv.deur.x), py(lv.deur.y), t, tijd)
+    w.munten.forEach((m, i) => { if (!m.weg) tekenMunt(px(m.x), py(m.y), t, tijd, i) })
+    for (const v of w.vijanden) tekenVijand(v, px(v.x), py(v.y), t, tijd)
+    tekenRobot(w.speler, px(w.speler.x), py(w.speler.y), t, tijd, w)
+    // bouwen: een raster, en het vakje onder je vinger of muis
+    if (spel.bouwen) {
+      ctx.strokeStyle = 'rgba(253,230,138,0.18)'; ctx.lineWidth = 1
+      ctx.beginPath()
+      for (let tx = x0; tx <= x1 + 1; tx++) { ctx.moveTo(px(tx), 0); ctx.lineTo(px(tx), h) }
+      for (let ty = y0; ty <= y1 + 1; ty++) { ctx.moveTo(0, py(ty)); ctx.lineTo(b, py(ty)) }
+      ctx.stroke()
+      if (wijs) {
+        const tx = Math.floor(cam.x + wijs.x * dpr / t), ty = Math.floor(cam.y + wijs.y * dpr / t)
+        ctx.strokeStyle = '#fde68a'; ctx.lineWidth = Math.max(2, t * 0.08)
+        ctx.strokeRect(px(tx) + 1, py(ty) + 1, t - 2, t - 2)
+      }
+    }
+    // even rood na een leven kwijt, even groen na de deur
+    if (spel.fase === 'af' || spel.fase === 'over') { ctx.fillStyle = 'rgba(255,40,80,0.18)'; ctx.fillRect(0, 0, b, h) }
+    if (spel.fase === 'gehaald') { ctx.fillStyle = 'rgba(34,197,94,0.14)'; ctx.fillRect(0, 0, b, h) }
+    return cam
+  }
+
+  const vorigeHud = {}
+  const zet = (el, sleutel, waarde, html = false) => {
+    if (vorigeHud[sleutel] === waarde) return
+    vorigeHud[sleutel] = waarde
+    if (html) el.innerHTML = waarde; else el.textContent = waarde
+  }
+  function hud() {
+    zet(puntenEl, 'p', String(S.zichtbarePunten(spel)))
+    zet(levelEl, 'l', T('Level {n}', { n: spel.levelNr + 1 + spel.ronde * S.LEVELS.length }) + ' · ' + S.levelNaam(spel, ENGELS() ? 1 : 0))
+    zet(levensEl, 'h', '❤'.repeat(Math.max(0, spel.levens)) + '♡'.repeat(Math.max(0, S.LEVENS - spel.levens)))
+    const over = MAX_BLOKKEN - spel.w.blokken
+    zet(bouwKnop, 'b', (spel.bouwen ? '✓' : '🧱') + '<small>' + (spel.bouwen ? T('Klaar') : over) + '</small>', true)
+    if (vorigeHud.bouwen !== !!spel.bouwen) {
+      vorigeHud.bouwen = !!spel.bouwen
+      bouwKnop.classList.toggle('aan', !!spel.bouwen)
+      bouwKnop.setAttribute('aria-pressed', spel.bouwen ? 'true' : 'false')
+      bouwKnop.setAttribute('aria-label', spel.bouwen ? T('Klaar met bouwen') : T('Blokken neerzetten'))
+      doos.classList.toggle('bouwt', !!spel.bouwen)
+    }
+  }
+  function meld(tekst, klein = '', ms = 1400) {
+    melding.innerHTML = ''
+    melding.append(tekst)
+    if (klein) { const s = document.createElement('small'); s.textContent = klein; melding.append(s) }
+    melding.style.opacity = '1'; meldTot = performance.now() + ms
+  }
+
+  let cam = { x: 0, y: 0 }
+  function lus(nu) {
+    if (!doos.isConnected) return
+    const dt = vorige ? Math.min(0.05, (nu - vorige) / 1000) : 0
+    vorige = nu
+    const vinger = vingers.invoer()
+    const invoer = { links: toetsen.links || vinger.links, rechts: toetsen.rechts || vinger.rechts, spring: toetsen.spring || vinger.spring }
+    // tikken in de bouwstand: een blok neerzetten of weghalen
+    for (const p of vingers.tikken()) tikOp(p.x, p.y)
+    S.stap(spel, dt, invoer)
+    for (const g of spel.gebeurt) gebeurtenis(g)
+    cam = teken(nu)
+    hud()
+    if (meldTot && nu > meldTot) { melding.style.opacity = '0'; meldTot = 0 }
+    if (spel.fase === 'over') return gameOver()
+    raf = requestAnimationFrame(lus)
+  }
+  function tikOp(cx, cy) {
+    const tx = Math.floor(cam.x + cx * dpr / tegelPx), ty = Math.floor(cam.y + cy * dpr / tegelPx)
+    const r = S.tikBlok(spel, tx, ty)
+    if (r === 'neer') { GELUID.blok(); tril(8) }
+    else if (r === 'weg') { GELUID.weg(); tril(6) }
+  }
+  function gebeurtenis(g) {
+    if (g === 'spring') GELUID.spring()
+    else if (g === 'munt') GELUID.munt()
+    else if (g === 'land') GELUID.land()
+    else if (g === 'stomp') { GELUID.stomp(); tril(20) }
+    else if (g === 'dood') { GELUID.dood(); tril([60, 40, 60]); if (spel.levens > 0) meld(T('Au!'), T('Nog {n} levens', { n: spel.levens })) }
+    else if (g === 'deur') { GELUID.deur(); tril(30); meld(T('Level gehaald!'), T('Tijdbonus +{n}', { n: spel.bonus || 0 })) }
+    else if (g === 'begin') { vingers.allesLos(); meld(S.levelNaam(spel, ENGELS() ? 1 : 0), spel.ronde ? T('Ronde {n}: alles gaat sneller!', { n: spel.ronde + 1 }) : '', 1600) }
+  }
+
+  function begin() {
+    if (speelt) return
+    ontgrendel()
+    spel = S.nieuwSpel(); speelt = true; vorige = 0
+    vingers.allesLos()
+    bord.hidden = true
+    meld(S.levelNaam(spel, ENGELS() ? 1 : 0), '', 1500)
+    raf = requestAnimationFrame(lus)
+  }
+  function gameOver() {
+    speelt = false
+    const score = S.punten(spel)
+    const nieuw = solo && typeof solo.nieuweScore === 'function' ? solo.nieuweScore(score) : false   // ook naar het scorebord
+    GELUID.over(); tril([40, 60, 40])
+    melding.style.opacity = '0'
+    toonBord(nieuw ? T('🏆 Nieuw record: {n}!', { n: score }) : T('Game over'),
+      T('Score {n}', { n: score }) + ' · ' + T('Record {n}', { n: record() }), '', '↻ ' + T('Opnieuw spelen'))
+  }
+  function uitlegTekst() {
+    return T('Schuif je vinger naar links of rechts om te lopen. Tik om te springen. Met 🧱 zet je blokken neer.')
+  }
+  function toonBord(kop, sub, uitleg, knop) {
+    bord.querySelector('h2').textContent = kop
+    bord.querySelector('.spb-sub').textContent = sub
+    bord.querySelector('.spb-uitleg').textContent = uitleg
+    bord.querySelector('.spb-start').textContent = knop
+    bord.querySelector('.spb-regels').textContent = '❓ ' + T('Spelregels')
+    bord.hidden = false
+  }
+  let wasBezig = false
+  function toonRegels() {
+    wasBezig = speelt
+    if (speelt) { speelt = false; cancelAnimationFrame(raf) }
+    vingers.allesLos()
+    bord.querySelector('h2').textContent = '❓ ' + T('Spelregels')
+    bord.querySelector('.spb-sub').textContent = ''
+    const u = bord.querySelector('.spb-uitleg')
+    u.textContent = ''
+    const blok = document.createElement('div'); blok.className = 'spb-regeltekst'
+    for (const r of [
+      T('Loop en spring door de fabriek en ga door de groene deur.'),
+      T('Munt: 10 punten. Spring op een vijand: 50 punten. Deur: 100 punten plus een tijdbonus (hoe sneller, hoe meer).'),
+      T('Stekels, een vijand van opzij of in een put vallen kost een leven. Je hebt 3 levens.'),
+      T('Na het laatste level begin je opnieuw, maar dan gaat alles sneller.'),
+      T('Telefoon: schuif je vinger naar links of rechts om te lopen en tik om te springen (ook met een tweede vinger, of snel omhoog vegen).'),
+      T('🧱 Bouwen: het spel staat stil. Tik op een leeg vakje voor een blok, tik op je blok om het weg te halen. Hoogstens {n} blokken per level. De tijd loopt wel door.', { n: MAX_BLOKKEN }),
+      T('Toetsenbord: pijltjes of A en D lopen, pijltje omhoog, W of spatie springen, B bouwen.'),
+    ]) { const p = document.createElement('p'); p.textContent = r; blok.append(p) }
+    u.append(blok)
+    bord.querySelector('.spb-start').textContent = wasBezig ? '▶ ' + T('Verder spelen') : '▶ ' + T('Start')
+    bord.querySelector('.spb-regels').textContent = ''
+    bord.querySelector('.spb-regels').hidden = true
+    bord.hidden = false
+  }
+  function startKnop() {
+    bord.querySelector('.spb-regels').hidden = false
+    if (wasBezig) { wasBezig = false; bord.hidden = true; speelt = true; vorige = 0; raf = requestAnimationFrame(lus); return }
+    begin()
+  }
+
+  // ---- besturen ----
+  const toets = (e, aan) => {
+    if (e.target && e.target.closest && e.target.closest('input,textarea')) return
+    const k = e.key
+    if (['ArrowLeft', 'a', 'A'].includes(k)) { toetsen.links = aan; e.preventDefault() }
+    else if (['ArrowRight', 'd', 'D'].includes(k)) { toetsen.rechts = aan; e.preventDefault() }
+    else if (['ArrowUp', 'w', 'W', ' '].includes(k)) {
+      if (aan && !speelt && !bord.hidden && k === ' ') { startKnop(); e.preventDefault(); return }
+      toetsen.spring = aan; e.preventDefault()
+    } else if (aan && (k === 'b' || k === 'B') && speelt) { wisselBouw(); e.preventDefault() }
+    else if (aan && k === 'Enter' && !speelt && !bord.hidden) { startKnop(); e.preventDefault() }
+  }
+  const omlaag = e => toets(e, true), omhoog = e => toets(e, false)
+  window.addEventListener('keydown', omlaag); window.addEventListener('keyup', omhoog)
+  const opKnop = e => e.target && e.target.closest && e.target.closest('button, .spb-bord')
+  const plek = e => { const r = doos.getBoundingClientRect(); return { x: e.clientX - r.left, y: e.clientY - r.top } }
+  doos.addEventListener('pointerdown', e => {
+    if (opKnop(e) || !speelt) return
+    ontgrendel()
+    const p = plek(e)
+    try { doos.setPointerCapture(e.pointerId) } catch (x) {}
+    vingers.neer(e.pointerId, p.x, p.y, { bouwen: spel.bouwen })
+    if (spel.bouwen) wijs = p
+    e.preventDefault()
+  })
+  doos.addEventListener('pointermove', e => {
+    const p = plek(e)
+    if (spel.bouwen && (e.pointerType === 'mouse' || e.buttons)) wijs = p
+    if (!speelt) return
+    vingers.beweeg(e.pointerId, p.x, p.y, { bouwen: spel.bouwen })
+  })
+  const los = e => { if (speelt) vingers.op(e.pointerId, { bouwen: spel.bouwen }); else vingers.weg(e.pointerId) }
+  doos.addEventListener('pointerup', los)
+  doos.addEventListener('pointercancel', e => vingers.weg(e.pointerId))
+  doos.addEventListener('contextmenu', e => e.preventDefault())
+  function wisselBouw() {
+    if (!speelt) return
+    S.wisselBouwen(spel); vingers.allesLos(); wijs = null; toetsen.links = toetsen.rechts = toetsen.spring = false
+    tril(10); hud()
+  }
+  bouwKnop.addEventListener('click', e => { e.stopPropagation(); ontgrendel(); wisselBouw() })
+  hulpKnop.addEventListener('click', e => { e.stopPropagation(); toonRegels() })
+  bord.querySelector('.spb-start').onclick = e => { e.stopPropagation(); startKnop() }
+  bord.querySelector('.spb-regels').onclick = e => { e.stopPropagation(); toonRegels() }
+  // even weg (andere app, scherm uit): alles loslaten, zodat hij niet doorloopt
+  const zichtbaar = () => { if (document.hidden) { vingers.allesLos(); toetsen.links = toetsen.rechts = toetsen.spring = false; vorige = 0 } }
+  document.addEventListener('visibilitychange', zichtbaar)
+  const ro = new ResizeObserver(() => { maat(); teken(performance.now()) }); ro.observe(canvas)
+  // opruimen als het spel dichtgaat
+  const weg = setInterval(() => {
+    if (doos.isConnected) return
+    clearInterval(weg); cancelAnimationFrame(raf); ro.disconnect()
+    window.removeEventListener('keydown', omlaag); window.removeEventListener('keyup', omhoog)
+    document.removeEventListener('visibilitychange', zichtbaar)
+  }, 1000)
+
+  maat(); teken(performance.now()); hud()
+  toonBord('🤖 ' + T('Sprongbot'), T('Record {n}', { n: record() }), uitlegTekst(), '▶ ' + T('Start'))
+}

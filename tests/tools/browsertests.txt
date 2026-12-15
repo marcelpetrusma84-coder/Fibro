@@ -185,3 +185,4 @@ proef441 | 20 | Geomon: slaapt hij in zijn hok, dan ook zijn rug en stil (proef4
 proef440 | 35 | Geomon: inklappen en alleen geluid op Home (proef440)
 proef442 | 30 | Geomon: drie nieuwe geomon (draak, stekelwasbeer, kusvis) (proef442)
 proef443 | 40 | Geomon: begin met Dr. Geo en een geomon-ei (proef443)
+proef444 | 30 | Sprongbot: lopen door te schuiven, tikken = springen, blokken bouwen (proef444)

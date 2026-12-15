@@ -30,5 +30,11 @@ Flapper (`flappy-ui.js`), Block It (`blockit-ui.js`), The Swarm (`swarm-ui.js`).
 - het spel werkt met toetsen, je vinger en een controller;
 - een Node-test voor de spelwereld en een browsertest in `tests/tools/` (met een regel in `browsertests.txt`);
 - alle teksten met `T(...)` en Engels erbij;
-- nieuwe bouwstenen in BOUWSTENEN.md. Een platformmotor (springen, levels uit een bestand) staat daar op de lijst
-  "Wat nog ontbreekt": die maak je als bouwsteen, zodat elk volgend platformspel hem kan gebruiken.
+- nieuwe bouwstenen in BOUWSTENEN.md.
+
+## Een platformspel
+
+Gebruik de platformmotor (`platformmotor.js`, 15 dec 2026): een level is gewoon tekst, en lopen, springen, stekels,
+munten, vijanden en de deur zitten er al in. Voorbeeld: Sprongbot (`sprongbot.js` voor de regels en levels,
+`sprongbot-ui.js` voor het scherm, met `maakVingers`: schuiven = lopen, tik = springen). De test
+(`tests/sprongbot/test-sprongbot.mjs`) rekent ook na of elk level echt uit te spelen is.

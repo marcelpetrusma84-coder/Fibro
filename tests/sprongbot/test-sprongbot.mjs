@@ -1,0 +1,205 @@
+// Sprongbot (15 dec 2026): de platformmotor (platformmotor.js), de regels (sprongbot.js) en de vingerbesturing
+// (maakVingers in sprongbot-ui.js). Ook: is elk level met de echte natuurkunde uit te spelen?
+import assert from 'node:assert/strict'
+import * as M from '../../platformmotor.js'
+import * as S from '../../sprongbot.js'
+import { maakVingers, SCHUIF } from '../../sprongbot-ui.js'
+
+const lopen = (w, sec, inv) => { for (let t = 0; t < sec; t += 1 / 60) { M.stap(w, 1 / 60, inv); if (w.dood || w.klaar) break } return w }
+// een lege hal; de vloer is rij 10 (je staat op y = 10); in `midden` (rij 9, op de vloer) zet je dingen neer
+const vlak = (midden = '.'.repeat(28)) => M.leesLevel(['#'.repeat(30), ...Array(8).fill('#' + '.'.repeat(28) + '#'), '#' + midden + '#', '#'.repeat(30)])
+
+// 1. Een level lezen
+{
+  const lv = M.leesLevel(['#######', '#..o.D#', '#S.x..#', '###^###', '#######'])
+  assert.equal(lv.b, 7); assert.equal(lv.h, 5)
+  assert.deepEqual(lv.start, { x: 1.5, y: 3 })
+  assert.equal(lv.munten.length, 1); assert.equal(lv.vijanden.length, 1); assert.deepEqual(lv.deur, { x: 5.5, y: 2 })
+  assert.equal(lv.stekels.length, 1); assert.equal(lv.stekels[0].richting, 'op')
+  assert.equal(lv.rijen[1][3], '.', 'munten, vijanden, deur en start worden lege vakjes')
+  // stekels wijzen van de muur af
+  const z = M.leesLevel(['#####', '#^.^#', '#...#', '#####'])
+  assert.deepEqual(z.stekels.map(k => k.richting), ['rechts', 'links'])
+  assert.equal(M.isVast(lv, -1, 2), true, 'links van het level is muur'); assert.equal(M.isVast(lv, 2, 99), false, 'onder het level is niks')
+}
+
+// 2. Lopen, springen en vallen
+{
+  const w = M.maakWereld(vlak())
+  assert.equal(w.speler.opGrond, true)
+  lopen(w, 1, { rechts: true })
+  assert.ok(w.speler.x > 5, 'naar rechts gelopen'); assert.ok(Math.abs(w.speler.vx - M.NATUUR.loop) < 0.01, 'op topsnelheid')
+  assert.equal(w.speler.y, 10, 'blijft op de vloer staan')
+  lopen(w, 2, {}); assert.equal(w.speler.vx, 0, 'loslaten = stoppen')
+  // een volle sprong is bijna 3 tegels hoog
+  const y0 = w.speler.y; let hoogst = 0
+  M.stap(w, 1 / 60, { spring: true })
+  assert.ok(w.gebeurt.includes('spring'))
+  for (let i = 0; i < 60; i++) { M.stap(w, 1 / 60, { spring: true }); hoogst = Math.max(hoogst, y0 - w.speler.y) }
+  assert.ok(hoogst > 2.5 && hoogst < 3, 'sprong ' + hoogst)
+  lopen(w, 2, {}); assert.equal(w.speler.opGrond, true)
+  // kort tikken = lager springen
+  const k = lopen(M.maakWereld(vlak()), 0.5, {}); let kort = 0
+  M.stap(k, 1 / 60, { spring: true })
+  for (let i = 0; i < 60; i++) { M.stap(k, 1 / 60, {}); kort = Math.max(kort, 10 - k.speler.y) }
+  assert.ok(kort < hoogst * 0.6, 'kort springen ' + kort)
+  // net van de rand af mag je nog springen (coyote), en te vroeg drukken telt bij het landen (buffer)
+  const r = M.maakWereld(M.leesLevel(['##########', '#........#', '#........#', '#........#', '#S..#....#', '#####....#', '..........']))
+  lopen(r, 0.5, { rechts: true })
+  let wasVanRand = false
+  for (let i = 0; i < 30 && !wasVanRand; i++) { M.stap(r, 1 / 60, { rechts: true }); if (!r.speler.opGrond) wasVanRand = true }
+  M.stap(r, 1 / 60, { rechts: true, spring: true })
+  assert.ok(r.gebeurt.includes('spring'), 'net van de rand nog springen')
+}
+
+// 3. Muren, planken, stekels, munten, vijanden, de deur
+{
+  const w = M.maakWereld(M.leesLevel(['########', '#......#', '#S..#..#', '########']))
+  lopen(w, 2, { rechts: true }); assert.ok(w.speler.x < 4, 'een muur houdt je tegen'); assert.equal(w.dood, false)
+  // plank: van onderen erdoorheen, van boven erop
+  const p = M.maakWereld(M.leesLevel(['#####', '#...#', '#...#', '#...#', '#---#', '#S..#', '#####']))
+  M.stap(p, 1 / 60, { spring: true }); for (let i = 0; i < 40; i++) M.stap(p, 1 / 60, { spring: true })
+  lopen(p, 2, {}); assert.equal(p.speler.y, 4, 'na de sprong staat hij op de plank')
+  const st = M.maakWereld(vlak('....^^' + '.'.repeat(22)))
+  lopen(st, 3, { rechts: true }); assert.equal(st.dood, 'stekel')
+  const mu = M.maakWereld(vlak('...o' + '.'.repeat(24)))
+  lopen(mu, 1, { rechts: true }); assert.ok(mu.munten[0].weg); assert.ok(mu.gebeurt.includes('munt') || mu.munten[0].weg)
+  const vi = M.maakWereld(vlak('......x' + '.'.repeat(21)))
+  lopen(vi, 3, { rechts: true }); assert.equal(vi.dood, 'vijand', 'een vijand van opzij = af')
+  // erop springen = de vijand is af en je veert op
+  const op = M.maakWereld(M.leesLevel(['#########', '#.......#', '#.......#', '#S.....x#', '#########']))
+  let gestompt = false
+  for (let i = 0; i < 300 && !op.dood && !gestompt; i++) {
+    const v = op.vijanden[0], s = op.speler
+    M.stap(op, 1 / 60, { spring: Math.abs(v.x - s.x) < 2.4 && s.opGrond, rechts: v.x > s.x + 0.2, links: v.x < s.x - 0.2 })
+    gestompt = op.gebeurt.includes('stomp')
+  }
+  assert.ok(gestompt, 'op de vijand gesprongen'); assert.equal(op.vijanden[0].dood, true); assert.ok(op.speler.vy < 0, 'opgeveerd')
+  // vijanden draaien om bij een rand
+  const rand = M.maakWereld(M.leesLevel(['##########', '#........#', '#S....x..#', '####..####', '..........']))
+  const vx0 = rand.vijanden[0].vx; lopen(rand, 2, {})
+  for (let i = 0; i < 6; i++) { lopen(rand, 0.5, {}); const x = rand.vijanden[0].x; assert.ok(x > 6.3 && x < 8.7, 'blijft boven zijn stukje vloer: ' + x) }; assert.equal(rand.vijanden[0].y, 3); void vx0
+  const d = M.maakWereld(vlak('....D' + '.'.repeat(23)))
+  lopen(d, 2, { rechts: true }); assert.equal(d.klaar, true)
+  const val = M.maakWereld(M.leesLevel(['######', '#S...#', '##...#', '#.....']))
+  lopen(val, 3, { rechts: true }); assert.equal(val.dood, 'val', 'onder uit het level = af')
+}
+
+// 4. Blokken bouwen en weer weghalen
+{
+  const lv = vlak('...o......D' + '.'.repeat(17))
+  const w = M.maakWereld(lv)
+  assert.equal(M.wisselBlok(w, 5, 9), 'neer'); assert.equal(w.lv.rijen[9][5], 'B'); assert.equal(lv.rijen[9][5], '.', 'het level zelf blijft heel')
+  assert.equal(M.wisselBlok(w, 5, 9), 'weg'); assert.equal(w.lv.rijen[9][5], '.')
+  assert.equal(M.wisselBlok(w, 0, 3), '', 'een muur van het level haal je niet weg')
+  assert.equal(M.wisselBlok(w, 1, Math.floor(w.speler.y - 0.5)), '', 'niet op jezelf'); assert.equal(M.wisselBlok(w, 4, 9), '', 'niet op een munt')
+  assert.equal(M.wisselBlok(w, 11, 9), '', 'niet in de deur')
+  M.wisselBlok(w, 3, 8); M.wisselBlok(w, 5, 9)
+  assert.equal(w.blokken, 2)
+  lopen(w, 2, { rechts: true }); assert.ok(w.speler.x < 5, 'een blok houdt je tegen')
+  for (let i = 0; i < M.MAX_BLOKKEN + 5; i++) M.wisselBlok(w, 6 + (i % 20), 2 + Math.floor(i / 20))
+  assert.equal(w.blokken, M.MAX_BLOKKEN, 'hoogstens ' + M.MAX_BLOKKEN)
+  assert.equal(M.maakWereld(lv).blokken, 0)
+}
+
+// 5. Camera: binnen het level, de speler in beeld
+{
+  const w = M.maakWereld(S.level(0)); const c = M.camera(w, 9, 12)
+  assert.ok(c.x >= 0 && c.y >= 0 && c.x + 9 <= w.lv.b && c.y + 12 <= w.lv.h + 1e-9)
+  assert.ok(w.speler.x >= c.x && w.speler.x <= c.x + 9)
+}
+
+// 6. De regels: punten, levens, levels, rondes, bouwen
+{
+  assert.equal(S.LEVELS.length, 4)
+  const g = S.nieuwSpel()
+  assert.equal(g.levens, S.LEVENS); assert.equal(S.punten(g), 0); assert.equal(S.levelNaam(g), 'Fabriekshal'); assert.equal(S.levelNaam(g, 1), 'Factory hall')
+  // munt en dood: de munten van die poging tellen niet meer
+  g.w.munten[0].weg = false; g.w.gebeurt = []
+  const m = g.w.munten[0]; g.w.speler.x = m.x; g.w.speler.y = m.y + 0.4
+  S.stap(g, 1 / 60, {}); assert.equal(S.zichtbarePunten(g), S.MUNT)
+  g.w.speler.y = 99; S.stap(g, 1 / 60, {})
+  assert.equal(g.fase, 'af'); assert.equal(g.levens, S.LEVENS - 1); assert.equal(S.punten(g), 0)
+  S.stap(g, S.WACHT + 0.1, {}); assert.equal(g.fase, 'speel'); assert.ok(g.gebeurt.includes('begin')); assert.equal(g.w.munten[0].weg, false)
+  // de deur: 100 plus de tijdbonus, dan het volgende level
+  g.w.speler.x = g.w.lv.deur.x; g.w.speler.y = g.w.lv.deur.y; S.stap(g, 1 / 60, {})
+  assert.equal(g.fase, 'gehaald'); assert.equal(S.punten(g), S.DEUR + S.tijdBonus(g.w.tijd))
+  S.stap(g, S.WACHT + 0.1, {}); assert.equal(g.levelNr, 1)
+  // na het laatste level: ronde 2, sneller
+  g.levelNr = S.LEVELS.length - 1; g.fase = 'gehaald'; g.wacht = 0; S.stap(g, 0.01, {})
+  assert.equal(g.levelNr, 0); assert.equal(g.ronde, 1); assert.ok(g.w.tempo > 1)
+  // game over
+  g.levens = 1; g.w.speler.y = 99; S.stap(g, 1 / 60, {}); assert.equal(g.fase, 'over'); assert.ok(g.gebeurt.includes('over'))
+  // bouwen: het spel staat stil, de klok loopt door
+  const b = S.nieuwSpel(); const x0 = b.w.speler.x
+  assert.equal(S.wisselBouwen(b), true)
+  const t0 = b.w.tijd; S.stap(b, 0.05, { rechts: true }); assert.equal(b.w.speler.x, x0); assert.ok(b.w.tijd > t0)
+  assert.equal(S.tikBlok(b, 3, 5), 'neer'); assert.equal(S.tikBlok(b, 3, 5), 'weg')
+  assert.equal(S.wisselBouwen(b), false); assert.equal(S.tikBlok(b, 3, 5), '', 'niet bouwen tijdens het spelen')
+  assert.equal(S.tijdBonus(0), S.TIJD_BONUS); assert.equal(S.tijdBonus(999), 0)
+}
+
+// 7. Elk level is uit te spelen (zonder vijanden), met de echte natuurkunde: zoeken met korte stukjes besturen
+function oplosbaar(lv) {
+  const begin = M.maakWereld({ ...lv, vijanden: [] })
+  const kopie = w => ({ ...w, speler: { ...w.speler }, vijanden: [] })
+  const sleutel = s => Math.round(s.x * 4) + ',' + Math.round(s.y * 4)
+  const acties = []
+  for (const r of [-1, 0, 1]) for (const sp of [0, 0.08, 0.2, 0.5]) for (const duur of [0.15, 0.4, 0.8]) acties.push({ r, sp, duur })
+  const gezien = new Set([sleutel(begin.speler)]); let rij = [begin], n = 0
+  while (rij.length && n < 5e6) {
+    const volgende = []
+    for (const w0 of rij) for (const a of acties) {
+      const w = kopie(w0); let t = 0
+      while (t < 3) {
+        const inv = { links: a.r < 0 && t < a.duur + 1, rechts: a.r > 0 && t < a.duur + 1, spring: a.sp > 0 && t < a.sp }
+        if (t >= a.duur && a.sp === 0 && w.speler.opGrond) break
+        M.stap(w, 1 / 60, inv); t += 1 / 60; n++
+        if (w.dood || w.klaar) break
+        if (t > a.duur && w.speler.opGrond && t > a.sp + 0.05) break
+      }
+      if (w.klaar) return true
+      if (w.dood || !w.speler.opGrond) continue
+      const k = sleutel(w.speler); if (gezien.has(k)) continue
+      gezien.add(k); volgende.push(w)
+    }
+    rij = volgende
+  }
+  return false
+}
+for (let i = 0; i < S.LEVELS.length; i++) {
+  const lv = S.level(i)
+  assert.ok(lv.deur, S.LEVELS[i].naam[0] + ': heeft een deur')
+  assert.equal(new Set(S.LEVELS[i].kaart.map(r => r.length)).size, 1, S.LEVELS[i].naam[0] + ': alle rijen even lang')
+  assert.ok(oplosbaar(lv), S.LEVELS[i].naam[0] + ': is uit te spelen')
+}
+
+// 8. De vinger: schuiven = lopen, tikken = springen, bouwen = tikken doorgeven
+{
+  let klok = 0
+  const v = maakVingers({ nu: () => klok })
+  v.neer(1, 100, 300); v.beweeg(1, 100 + SCHUIF + 5, 300)
+  assert.deepEqual(v.invoer(), { links: false, rechts: true, spring: false })
+  v.beweeg(1, 100 - SCHUIF - 5, 300); assert.equal(v.invoer().links, true, 'terug schuiven = andere kant op')
+  v.beweeg(1, 100, 300); assert.equal(v.richting, 0, 'in het midden = stilstaan')
+  v.op(1); assert.equal(v.invoer().rechts, false)
+  // ver doorschuiven en dan een klein stukje terug: meteen omdraaien
+  v.neer(5, 100, 300); v.beweeg(5, 300, 300); v.beweeg(5, 300 - SCHUIF * 2 - 2, 300)
+  assert.equal(v.richting, -1, 'een klein stukje terug na ver schuiven = meteen omdraaien'); v.op(5)
+  // tik = springen
+  v.neer(2, 50, 50); klok = 100; v.op(2)
+  assert.equal(v.invoer().spring, true); klok = 1000; assert.equal(v.invoer().spring, false, 'de sprong duurt even')
+  // te lang vasthouden is geen tik
+  v.neer(3, 50, 50); klok = 2000; v.op(3); assert.equal(v.invoer().spring, false)
+  // tweede vinger tijdens lopen = meteen springen
+  v.neer(1, 100, 300); v.beweeg(1, 160, 300); v.neer(9, 300, 200)
+  const inv = v.invoer(); assert.equal(inv.rechts, true); assert.equal(inv.spring, true)
+  v.op(9); v.op(1)
+  // snel omhoog vegen = springen
+  klok = 5000; v.neer(4, 100, 300); v.beweeg(4, 100, 240); assert.equal(v.invoer().spring, true); v.op(4)
+  // bouwen: een tik wordt een plek, geen sprong
+  klok = 9000; v.neer(6, 70, 80, { bouwen: true }); klok = 9050; v.op(6, { bouwen: true })
+  assert.deepEqual(v.tikken(), [{ x: 70, y: 80 }]); klok = 9600; assert.equal(v.invoer().spring, false)
+  v.neer(7, 1, 1); v.allesLos(); assert.equal(v.invoer().spring, false)
+}
+console.log('Sprongbot: alles goed')

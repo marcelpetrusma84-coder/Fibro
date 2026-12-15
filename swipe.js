@@ -37,8 +37,14 @@ document.addEventListener('touchstart', (e) => {
   negeer = !!(e.target.closest && e.target.closest(NIET_SWIPEN))
 }, { passive: true })
 
+// 15 dec 2026 (Marcel): niet naar een andere pagina vegen zolang er een spel open is (ook het spelvenster op Home,
+// waar je onderin net naast het spel kunt komen). spelrust.js zet window.fibroSpelOpen klaar; zonder: zelf kijken.
+const spelOpen = () => (typeof window.fibroSpelOpen === 'function' ? window.fibroSpelOpen()
+  : !!document.querySelector('.fibro-spelvenster, #spelOverlay.open:not([hidden])'))
+
 document.addEventListener('touchmove', (e) => {
   if (negeer) return
+  if (spelOpen()) return
   if (bezig) return
   const dx = e.touches[0].clientX - startX
   const dy = e.touches[0].clientY - startY

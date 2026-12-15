@@ -145,14 +145,14 @@ export function tekenTeach3dWidget(c, { uid = '', T = globalThis.T || vul } = {}
   tekenDuur()
   duur.addEventListener('input', () => { goedDuur = parseFloat(duur.value); tekenDuur(); try { localStorage.setItem(duurKey, String(goedDuur)) } catch {} })
   duurRij.append(duurNaam, duur, duurWaarde)
-  const rij1 = maakElement('div', 'teach3d-opties-rij')
-  rij1.append(randomOpt.rij, duurRij)
   const toonGoedOpt = schakelaar('toonGoed', T('Goede antwoord tonen na afloop'))
   const toonGoed = toonGoedOpt.keuze
   const geluidOpt = schakelaar('geluid', T('Geluid'))
   const geluid = geluidOpt.keuze
+  const rij1 = maakElement('div', 'teach3d-opties-rij')
+  rij1.append(randomOpt.rij, toonGoedOpt.rij)
   const rij2 = maakElement('div', 'teach3d-opties-rij')
-  rij2.append(toonGoedOpt.rij, geluidOpt.rij)
+  rij2.append(geluidOpt.rij, duurRij)
 
   const herhaalRij = maakElement('label', 'teach3d-duur')
   const herhaalNaam = maakElement('span', '', T('Herhaling'))

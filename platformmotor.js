@@ -13,6 +13,8 @@
 //   - Alles is rekenen, zonder scherm, zodat het in een Node-test na te lopen is. De eenheid is één tegel.
 //   - Fijn springen op een telefoon: je mag nog net springen als je al van een rand af bent (COYOTE), een sprong die je
 //     iets te vroeg indrukt telt nog als je landt (BUFFER), en loslaten = minder hoog (KORT).
+//   - Dubbel springen (Marcel, 15 dec 2026): in de lucht mag je één keer opnieuw springen (DUBBEL, iets minder hoog);
+//     weer op de grond mag het weer. maakWereld(lv, { dubbel: false }) zet het uit.
 //   - Het spel leest na elke stap `w.gebeurt` (munt, spring, land, stomp, dood, deur) voor geluid en trillen.
 //
 //   leesLevel(tekst | regels)              -> level { b, h, rijen, start, munten, vijanden, deur, stekels }
@@ -37,7 +39,7 @@ export const NATUUR = {
   versnel: 60,        // op de grond
   versnelLucht: 34,   // in de lucht
   rem: 55,            // stoppen als je loslaat
-  COYOTE: 0.1, BUFFER: 0.13, KORT: 0.5,
+  COYOTE: 0.1, BUFFER: 0.13, KORT: 0.5, DUBBEL: 0.85,
   vijandLoop: 2,
 }
 export const SPELER = { b: 0.68, h: 0.86 }
@@ -75,12 +77,12 @@ export function leesLevel(bron) {
 export const tegel = (lv, tx, ty) => (ty < 0 || ty >= lv.h || tx < 0 || tx >= lv.b) ? (ty >= lv.h ? '.' : '#') : lv.rijen[ty][tx]
 export const isVast = (lv, tx, ty) => { const c = tegel(lv, tx, ty); return c === '#' || c === 'B' }   // links, rechts en boven = muur; onder = niks
 
-export function maakWereld(lv0, { tempo = 1 } = {}) {
+export function maakWereld(lv0, { tempo = 1, dubbel = true } = {}) {
   const lv = { ...lv0, rijen: lv0.rijen.map(r => r.slice()) }   // eigen kopie: blokken neerzetten raakt het level zelf niet
   return {
-    lv, tempo, blokken: 0, tijd: 0, klaar: false, dood: false, gebeurt: [], munten: lv.munten.map(m => ({ ...m, weg: false })),
+    lv, tempo, dubbel, blokken: 0, tijd: 0, klaar: false, dood: false, gebeurt: [], munten: lv.munten.map(m => ({ ...m, weg: false })),
     vijanden: lv.vijanden.map(v => ({ x: v.x, y: v.y, vx: -1, dood: false, t: 0 })),
-    speler: { x: lv.start.x, y: lv.start.y, vx: 0, vy: 0, opGrond: true, kijk: 1, coyote: 0, buffer: 0, wasSpring: false, kort: false, t: 0 },
+    speler: nieuweSpeler(lv),
   }
 }
 
@@ -110,6 +112,10 @@ export function wisselBlok(w, tx, ty) {
   if (haalBlok(w, tx, ty)) return 'weg'
   return zetBlok(w, tx, ty) ? 'neer' : ''
 }
+
+// een speler op de beginplek (ook om opnieuw te beginnen na een val, bij samen spelen)
+export const nieuweSpeler = lv => ({ x: lv.start.x, y: lv.start.y, vx: 0, vy: 0, opGrond: true, kijk: 1, coyote: 0, buffer: 0,
+  wasSpring: false, kort: false, dubbel: 1, t: 0 })
 
 const raakt = (a, b) => a.x < b.x + b.b && a.x + a.b > b.x && a.y < b.y + b.h && a.y + a.h > b.y
 const vakSpeler = s => ({ x: s.x - SPELER.b / 2, y: s.y - SPELER.h, b: SPELER.b, h: SPELER.h })
@@ -166,6 +172,10 @@ function stapSpeler(w, dt, inv) {
   if (s.buffer > 0 && s.coyote > 0) {
     s.vy = -N.sprong * Math.sqrt(t); s.buffer = 0; s.coyote = 0; s.opGrond = false; s.kort = false
     w.gebeurt.push('spring')
+  } else if (s.buffer > 0 && nieuw && !s.opGrond && w.dubbel && s.dubbel > 0) {
+    // dubbel springen: in de lucht nog één keer
+    s.vy = -N.sprong * N.DUBBEL * Math.sqrt(t); s.buffer = 0; s.dubbel = 0; s.kort = false
+    w.gebeurt.push('dubbel')
   }
   if (!inv.spring && s.vy < 0 && !s.kort) { s.vy *= N.KORT; s.kort = true }   // loslaten = minder hoog
   s.vy = Math.min(N.maxVal * Math.sqrt(t), s.vy + N.zwaarte * t * dt)
@@ -173,7 +183,7 @@ function stapSpeler(w, dt, inv) {
   const r = schuif(w.lv, s, SPELER, s.vx * dt, s.vy * dt)
   if (r.blokX) s.vx = 0
   if (r.plafond) s.vy = 0
-  if (r.grond) { s.vy = 0; s.opGrond = true; if (!wasGrond) w.gebeurt.push('land') }
+  if (r.grond) { s.vy = 0; s.opGrond = true; s.dubbel = 1; if (!wasGrond) w.gebeurt.push('land') }
   else s.opGrond = false
   // nog steeds op de grond als we stilstaan? (schuif ziet dat alleen bij een beetje vallen; dat doet de zwaarte al)
 }
@@ -203,7 +213,7 @@ function botsingen(w) {
     if (v.dood || !raakt(vs, vakVijand(v))) continue
     // erop springen: je valt en je voeten zitten in de bovenste helft van de vijand
     if (s.vy > 0 && s.y <= v.y - VIJAND.h * 0.45) {
-      v.dood = true; v.t = 0; s.vy = -NATUURSPRONG(w); s.kort = true; w.gebeurt.push('stomp')
+      v.dood = true; v.t = 0; s.vy = -NATUURSPRONG(w); s.kort = true; s.dubbel = 1; w.gebeurt.push('stomp')
     } else { w.dood = 'vijand'; return }
   }
   const d = w.lv.deur

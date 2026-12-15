@@ -203,3 +203,108 @@ for (let i = 0; i < S.LEVELS.length; i++) {
   v.neer(7, 1, 1); v.allesLos(); assert.equal(v.invoer().spring, false)
 }
 console.log('Sprongbot: alles goed')
+
+// 9. Dubbel springen: in de lucht nog één keer, met twee tikken
+{
+  const w = lopen(M.maakWereld(vlak()), 0.5, {})
+  const hoog = (wereld, tweede) => {
+    let h = 0
+    M.stap(wereld, 1 / 60, { spring: true })
+    for (let i = 0; i < 90; i++) {
+      const t = i / 60
+      // eerste druk vasthouden, even los, dan (eventueel) een tweede druk
+      const inv = { spring: t < 0.25 || (tweede && t > 0.3 && t < 0.55) }
+      M.stap(wereld, 1 / 60, inv); h = Math.max(h, 10 - wereld.speler.y)
+    }
+    return h
+  }
+  const een = hoog(w, false); lopen(w, 2, {})
+  const twee = hoog(w, true)
+  assert.ok(twee > een + 1.2, 'dubbel springen gaat hoger: ' + een.toFixed(2) + ' -> ' + twee.toFixed(2))
+  lopen(w, 2, {})
+  // een derde keer in de lucht kan niet
+  const g = []; M.stap(w, 1 / 60, { spring: true }); g.push(...w.gebeurt)
+  for (let i = 0; i < 40; i++) { M.stap(w, 1 / 60, { spring: i % 10 < 3 }); g.push(...w.gebeurt) }   // korter dan één sprong in de lucht
+  assert.equal(g.filter(x => x === 'spring').length, 1); assert.equal(g.filter(x => x === 'dubbel').length, 1, 'maar één keer dubbel')
+  // uit te zetten
+  const zonder = lopen(M.maakWereld(vlak(), { dubbel: false }), 0.5, {})
+  assert.ok(Math.abs(hoog(zonder, true) - een) < 0.05, 'zonder dubbel: net zo hoog als één sprong')
+  // de vinger: twee tikken vlak na elkaar geven twee keer een nieuwe druk
+  let klok = 0
+  const v = maakVingers({ nu: () => klok })
+  v.neer(1, 10, 10); klok = 50; v.op(1)
+  const r = []
+  for (let i = 0; i < 6; i++) { klok += 16; if (i === 2) { v.neer(2, 10, 10); klok += 30; v.op(2) } r.push(v.invoer().spring) }
+  assert.deepEqual(r.slice(0, 2), [true, true]); assert.ok(r.includes(false) && r.lastIndexOf(true) > r.indexOf(false), 'eerst even los, dan weer ingedrukt: ' + r)
+}
+console.log('Sprongbot: dubbel springen goed')
+
+// 10. Samen spelen: twee spellen die berichten uitwisselen (zoals via spelnet.js)
+{
+  const h = S.nieuwSamen({ host: true }), g = S.nieuwSamen({ host: false })
+  const bezorg = () => {   // alles wat de een wil versturen komt bij de ander aan (ook de stand, 'p')
+    for (const [van, naar] of [[h, g], [g, h]]) {
+      for (const m of van.uit.splice(0)) S.samenOntvang(naar, JSON.parse(JSON.stringify(m)))
+      if (van.fase !== 'wacht') S.samenOntvang(naar, JSON.parse(JSON.stringify(S.samenStand(van))))
+    }
+  }
+  const stap = (dt = 1 / 60, ih = {}, ig = {}) => { S.samenStap(h, dt, ih); S.samenStap(g, dt, ig); bezorg() }
+  assert.equal(h.fase, 'wacht'); assert.equal(S.samenStart(g), false, 'alleen de host start')
+  assert.equal(S.samenStart(h), true); assert.equal(h.fase, 'speel')
+  // wachten op elkaar: hallo
+  S.samenStap(h, 0, {}); h.uit.length = 0; h.fase = 'wacht'
+  g.uit.push({ t: 'hallo' }); h.uit.push({ t: 'hallo' }); bezorg()
+  assert.ok(h.samen.anderKlaar && g.samen.anderKlaar)
+  S.samenStart(h); bezorg(); stap()
+  assert.equal(g.fase, 'speel'); assert.equal(g.levelNr, 0); assert.ok(g.gebeurt.includes('begin') || g.fase === 'speel')
+  assert.ok(h.samen.ander && g.samen.ander, 'ze zien elkaar')
+  // de gast pakt een munt: bij de host is hij ook weg en de punten gaan omhoog (de host telt)
+  const m = g.w.munten[0]; g.w.speler.x = m.x; g.w.speler.y = m.y + 0.4
+  stap(); stap()
+  assert.equal(h.w.munten[0].weg, true, 'munt ook weg bij de host'); assert.equal(h.punten, S.MUNT); assert.equal(g.punten, S.MUNT, 'de gast ziet de punten van de host')
+  // dezelfde munt nog een keer melden telt niet dubbel
+  S.samenOntvang(h, { t: 'munt', i: 0, lv: 0 }); assert.equal(h.punten, S.MUNT)
+  // de gast springt op een vijand
+  const v = g.w.vijanden[0]
+  g.w.vijanden[0].dood = true; g.uit.push({ t: 'stomp', i: 0, lv: S.levelSleutel(g) }); bezorg(); void v
+  assert.equal(h.w.vijanden[0].dood, true); assert.equal(h.punten, S.MUNT + S.STOMP)
+  // de gast valt af: een leven minder (de host telt), de gast begint opnieuw bij het begin
+  g.w.speler.y = 99; stap(); stap()
+  assert.equal(h.levens, S.LEVENS - 1); assert.equal(g.levens, S.LEVENS - 1)
+  assert.equal(g.w.speler.x, g.w.lv.start.x); assert.ok(g.samen.ikAf > 0); assert.equal(g.fase, 'speel'); assert.equal(h.w.munten[0].weg, true, 'het level gaat gewoon door')
+  // een blok bouwen: de ander ziet het ook, en kan het weghalen
+  S.wisselBouwen(g); assert.equal(S.samenTikBlok(g, 5, 3), 'neer'); bezorg()
+  assert.equal(h.w.lv.rijen[3][5], 'B'); S.wisselBouwen(h); assert.equal(S.samenTikBlok(h, 5, 3), 'weg'); bezorg()
+  assert.equal(g.w.lv.rijen[3][5], '.'); S.wisselBouwen(g); S.wisselBouwen(h)
+  // bouwen zet het spel niet stil: de vijanden lopen door, alleen jouw robot staat stil
+  S.wisselBouwen(h); h.w.vijanden[0].dood = false; const vx0 = h.w.vijanden[0].x, sx0 = h.w.speler.x
+  stap(0.05, { rechts: true }); stap(0.05, { rechts: true })
+  assert.notEqual(h.w.vijanden[0].x, vx0, 'de vijanden lopen door'); assert.equal(h.w.speler.x, sx0, 'jouw robot staat stil'); S.wisselBouwen(h)
+  h.w.vijanden[0].dood = true
+  // allebei bij de deur = gehaald; eerst één: wachten
+  const d = h.w.lv.deur
+  h.w.speler.x = d.x; h.w.speler.y = d.y; stap()
+  assert.equal(h.samen.bijDeur, true); assert.equal(h.fase, 'speel', 'de ander is er nog niet')
+  g.samen.ikAf = 0; g.w.speler.x = d.x; g.w.speler.y = d.y; stap(); stap()
+  assert.equal(h.fase, 'gehaald'); assert.equal(g.fase, 'gehaald')
+  const pt = h.punten; assert.ok(pt >= S.MUNT + S.STOMP + S.DEUR)
+  for (let i = 0; i < 80; i++) stap(0.05)
+  assert.equal(h.levelNr, 1); assert.equal(g.levelNr, 1); assert.equal(h.fase, 'speel'); assert.equal(g.fase, 'speel')
+  assert.equal(g.w.munten[0].weg, false, 'een nieuw level'); assert.equal(g.punten, pt)
+  // een oud bericht van het vorige level doet niets
+  S.samenOntvang(h, { t: 'munt', i: 0, lv: 0 }); assert.equal(h.w.munten[0].weg, false)
+  // levens op = game over, bij allebei
+  h.levens = 1; h.w.speler.y = 99; stap(); stap()
+  assert.equal(h.fase, 'over'); assert.equal(g.fase, 'over'); assert.equal(g.punten, h.punten)
+  // ↻ opnieuw: de host start, de gast doet mee
+  S.samenStart(h); bezorg(); stap()
+  assert.equal(g.fase, 'speel'); assert.equal(g.levelNr, 0); assert.equal(g.levens, S.LEVENS)
+  // de ander is weg (geen berichten meer): na LOS_NA seconden een seintje
+  const alleen = S.nieuwSamen({ host: true }); S.samenOntvang(alleen, S.samenStand(g)); S.samenStart(alleen)
+  let weg = false; for (let i = 0; i < (S.LOS_NA + 1) * 20; i++) { S.samenStap(alleen, 0.05, {}); if (alleen.gebeurt.includes('weg')) weg = true }
+  assert.ok(weg && alleen.samen.ander.weg)
+  // rare berichten breken niets
+  for (const raar of [null, 5, { t: 'p', x: 'a' }, { t: 'blok', tx: -1, ty: 2, wat: 'neer', lv: 0 }, { t: 'level', nr: 99, r: 0 }, { t: 'munt', i: 999, lv: 0 }]) S.samenOntvang(g, raar)
+  assert.equal(g.levelNr, 0)
+}
+console.log('Sprongbot: samen spelen goed')

@@ -7,8 +7,8 @@
 - Soort: Arcadespel
 - Id: `sprongbot`
 - Naam: Sprongbot (Engels: Jumpbot)
-- Store, Nederlands: Een platformspel: spring als kleine robot door een fabriek vol stekels, munten en vijanden. Schuif je vinger om te lopen, tik om te springen en bouw zelf blokken.
-- Store, Engels: A platformer: jump as a little robot through a factory full of spikes, coins and enemies. Slide your finger to walk, tap to jump and build your own blocks.
+- Store, Nederlands: Een platformspel: spring als kleine robot door een fabriek vol stekels, munten en vijanden. Alleen of samen met een vriend. Schuif om te lopen, tik om te springen (2x = dubbel) en bouw blokken.
+- Store, Engels: A platformer: jump as a little robot through a factory full of spikes, coins and enemies. Alone or together with a friend. Slide to walk, tap to jump (twice = double) and build blocks.
 - Doel: Zoveel mogelijk punten halen voordat je levens op zijn.
 
 ## Spelregels
@@ -19,19 +19,21 @@ Loop en spring door het level. Pak de munten (10 punten) en ga door de groene de
 Spring boven op een vijand om hem te verslaan (50 punten). Raak je een vijand van opzij, of de stekels, of val je in een put, dan ben je een leven kwijt. Je hebt 3 levens.
 Na het laatste level begin je opnieuw bij level 1, maar dan gaat alles sneller.
 
-Besturen op de telefoon: schuif je vinger naar links of rechts om te lopen (zolang je vasthoudt). Tik om te springen, ook met een tweede vinger terwijl je loopt, of veeg snel omhoog.
+Besturen op de telefoon: schuif je vinger naar links of rechts om te lopen (zolang je vasthoudt). Tik om te springen, ook met een tweede vinger terwijl je loopt, of veeg snel omhoog. Tik nog een keer in de lucht om dubbel te springen.
 Bouwen: druk op 🧱. Het spel staat dan stil. Tik op een leeg vakje om er een blok neer te zetten; tik nog een keer op dat blok en het is weer weg. Hoogstens 20 blokken per level; de klok loopt door. Druk nog eens op de knop om verder te spelen.
 Met een toetsenbord: pijltjes of A en D om te lopen, pijltje omhoog, W of spatie om te springen, B om te bouwen. Een controller werkt ook.
 
+Samen met een vriend (in de chat): ieder speelt op zijn eigen telefoon met zijn eigen robot, in hetzelfde level. De munten, de vijanden, de blokken, de punten en de 3 levens zijn van jullie samen. Val je af, dan begin je opnieuw bij het begin van het level (een leven minder) en speelt de ander gewoon door. Het level is pas gehaald als jullie allebei bij de groene deur staan. Bouwen zet het spel dan niet stil.
+
 ## Arcade
 
-- Alleen spelen, met punten en een record (`solo.nieuweScore`, ook naar het scorebord).
+- Alleen spelen, met punten en een record (`solo.nieuweScore`, ook naar het scorebord). Ook samen met een vriend in de chat: start krijgt dan een `spelKanaal` en geen `solo` (zie Sprongbot: spelnet.js, samenStap/samenOntvang).
 - Besturen met toetsen, je vinger en een controller (controller.js). Pauze gaat vanzelf via het ☰-menu (requestAnimationFrame).
 
 ## Wat erin zit
 
 - Spelmenu ☰ (pauze, geluid, microfoon, camera, menu, verlaten): ja
-- Met een vriend spelen in de chat: nee
+- Met een vriend spelen in de chat: ja
 - Tegen de computer (op Home, makkelijk, normaal of moeilijk): ja
 - Chatbalk in het spel: stickers 🎨, emoji 😊 en berichten: nee
 - Webcamrondjes bovenin (met 📹-knop): nee

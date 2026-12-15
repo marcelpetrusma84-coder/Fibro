@@ -38,3 +38,10 @@ Gebruik de platformmotor (`platformmotor.js`, 15 dec 2026): een level is gewoon 
 munten, vijanden en de deur zitten er al in. Voorbeeld: Sprongbot (`sprongbot.js` voor de regels en levels,
 `sprongbot-ui.js` voor het scherm, met `maakVingers`: schuiven = lopen, tik = springen). De test
 (`tests/sprongbot/test-sprongbot.mjs`) rekent ook na of elk level echt uit te spelen is.
+
+## Samen met een vriend
+
+Een arcadespel mag ook samen met een vriend in de chat (15 dec 2026, Sprongbot): zet `"vriend": true` bij het spel in
+`studio-spellen.js` (zonder chatbalk en webcam). In de chat krijgt `start` dan een `spelKanaal` (en `benIkSpeler1`,
+`vriendNaam`) maar geen `solo`. Snelle berichten gaan via `spelnet.js`; de uitnodiger (host) houdt de stand bij.
+Kijk hoe Sprongbot het doet (`samenStap`, `samenOntvang` in `sprongbot.js`; test: `proef445.py`).

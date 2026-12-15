@@ -7,9 +7,13 @@
 //   - Besturen op een telefoon (Marcel, 15 dec 2026):
 //       * schuif je vinger naar links of rechts = lopen (zolang je vasthoudt; terug naar het midden = stilstaan);
 //       * tik = springen (ook met een tweede vinger terwijl je loopt, of je vinger snel omhoog vegen);
+//       * nog een tik in de lucht = dubbel springen;
 //       * de knop 🧱 = bouwen: het spel staat stil, tik op een leeg vakje voor een blok, tik nog eens om het weg te halen.
 //   - Met een toetsenbord: pijltjes of A/D lopen, pijltje omhoog, W of spatie springen, B = bouwen. Een controller werkt
 //     ook (controller.js maakt er toetsen van). Op de computer klik je met de muis om te bouwen.
+//   - Samen met een vriend (chat): start({ spelKanaal, benIkSpeler1, vriendNaam }) zonder `solo`. Ieder zijn eigen robot
+//     (de vriend is de blauwgroene), gedeelde munten, punten en levens; de berichten gaan via spelnet.js (rechtstreeks
+//     tussen de telefoons, anders via het spelkanaal). De regels: samenStap en samenOntvang in sprongbot.js.
 //   - Punten en record via `solo` van spel.html (solo.record(), solo.nieuweScore(n): ook het scorebord, top 10).
 //   - Geluid via geluidmaker.js (uit via het ☰-spelmenu), trillen via tril (kaartspel-hulp.js). Pauze: het ☰-menu zet
 //     requestAnimationFrame stil; de stap is begrensd, dus geen sprong na een pauze.
@@ -28,9 +32,11 @@ export const SCHUIF = 16, TIK_AFSTAND = 14, TIK_TIJD = 320, VEEG_OP = 42, TIK_SP
 // lees daarna invoer() ({ links, rechts, spring }) en tikken() (tikken in bouwstand, met de plek op het scherm).
 export function maakVingers({ nu = () => performance.now() } = {}) {
   const vingers = new Map()   // id -> { x0, y0, x, y, t0, loopt, sprong }
-  let loopId = null, richting = 0, springTot = 0, springNu = false
+  let loopId = null, richting = 0, springTot = 0, springNu = false, loslaten = false
   const tikLijst = []
-  const springen = () => { springTot = nu() + TIK_SPRONG * 1000; springNu = true }
+  // een nieuwe tik terwijl de vorige sprong nog 'ingedrukt' is: eerst één keer loslaten, zodat de motor een nieuwe
+  // druk ziet (zo werkt dubbel springen met twee tikken)
+  const springen = () => { if (nu() < springTot) loslaten = true; springTot = nu() + TIK_SPRONG * 1000; springNu = true }
   return {
     neer(id, x, y, { bouwen = false } = {}) {
       vingers.set(id, { x0: x, y0: y, x, y, t0: nu(), loopt: false, sprong: false })
@@ -62,10 +68,10 @@ export function maakVingers({ nu = () => performance.now() } = {}) {
       else if (!(loopId !== null)) springen()   // (met een tweede vinger sprong je al bij het neerzetten)
     },
     weg(id) { vingers.delete(id); if (loopId === id) { loopId = null; richting = 0 } },
-    allesLos() { vingers.clear(); loopId = null; richting = 0; springTot = 0 },
+    allesLos() { vingers.clear(); loopId = null; richting = 0; springTot = 0; springNu = false; loslaten = false },
     invoer() {
-      const spring = springNu || nu() < springTot
-      springNu = false
+      let spring = springNu || nu() < springTot
+      if (loslaten) { loslaten = false; spring = false } else springNu = false
       return { links: richting < 0, rechts: richting > 0, spring }
     },
     tikken() { return tikLijst.splice(0) },
@@ -76,7 +82,7 @@ export function maakVingers({ nu = () => performance.now() } = {}) {
 const KLEUR = {
   lucht1: '#1a0a2e', lucht2: '#2b1050', muur: '#2a1350', muurVlak: '#351a63', muurRand: '#8b3fd1', klink: '#c084fc',
   plank: '#c084fc', plankDonker: '#6a2bab', stekel: '#e9e3ff', stekelSchaduw: '#9d8cc4', munt: '#fcd34d', muntRand: '#b7791f',
-  deur: '#22c55e', robot: '#c084fc', oog: '#5ee7e0', antenne: '#ff5d9e', vijand: '#ff5d7a', blok: '#f59e0b', blokDonker: '#92400e',
+  deur: '#22c55e', robot: '#c084fc', vriend: '#5ee7e0', oog: '#5ee7e0', antenne: '#ff5d9e', vijand: '#ff5d7a', blok: '#f59e0b', blokDonker: '#92400e',
 }
 
 function zetStijl() {
@@ -126,6 +132,7 @@ function zetStijl() {
 // --- geluidjes (geluidmaker.js; uit via het ☰-menu) ---
 const GELUID = {
   spring: () => toon(420, 0.12, { naar: 760, type: 'square', luid: 0.035 }),
+  dubbel: () => toon(620, 0.12, { naar: 1180, type: 'square', luid: 0.035 }),
   munt: () => { toon(988, 0.07, { type: 'square', luid: 0.04 }); toon(1319, 0.12, { type: 'square', luid: 0.04, wacht: 0.07 }) },
   stomp: () => { ruis(0.1, { van: 900, naar: 200, luid: 0.2 }); toon(220, 0.12, { naar: 110, type: 'triangle', luid: 0.08 }) },
   land: () => ruis(0.04, { van: 500, naar: 200, luid: 0.06 }),
@@ -136,7 +143,10 @@ const GELUID = {
   over: () => [392, 330, 262, 196].forEach((f, i) => toon(f, 0.22, { type: 'triangle', luid: 0.07, wacht: i * 0.16 })),
 }
 
-export function start({ solo } = {}) {
+export function start({ solo, spelKanaal, benIkSpeler1 = true, vriendNaam } = {}) {
+  // samen met een vriend: gestart vanuit de chat (een spelkanaal, en geen solo van spel.html)
+  const samen = !!spelKanaal && !solo
+  const vriend = String(vriendNaam || T('je vriend')).slice(0, 24)
   zetStijl()
   const inhoud = document.getElementById('spelInhoud')
   const titel = document.getElementById('spelTitelBar')
@@ -160,7 +170,7 @@ export function start({ solo } = {}) {
   doos.querySelector('.spb-bouwtip').textContent = T('Tik op een leeg vakje voor een blok, tik nog eens om het weg te halen.')
   hulpKnop.textContent = '❓'; hulpKnop.setAttribute('aria-label', T('Spelregels'))
 
-  let spel = S.nieuwSpel(), speelt = false, vorige = 0, raf = 0, tegelPx = 32, dpr = 1, meldTot = 0, wijs = null
+  let spel = samen ? S.nieuwSamen({ host: !!benIkSpeler1 }) : S.nieuwSpel(), speelt = false, vorige = 0, raf = 0, tegelPx = 32, dpr = 1, meldTot = 0, wijs = null
   const vingers = maakVingers()
   doos.spbStand = () => spel   // voor de browsertest (proef444)
   const toetsen = { links: false, rechts: false, spring: false }
@@ -241,11 +251,11 @@ export function start({ solo } = {}) {
     ctx.fillStyle = KLEUR.munt
     ctx.beginPath(); ctx.ellipse(x, yy, Math.max(r * 0.08, r * draai * 0.72), r * 0.72, 0, 0, Math.PI * 2); ctx.fill()
   }
-  function tekenRobot(s, x, y, t, tijd, w) {
+  function tekenRobot(s, x, y, t, tijd, w, kleur = KLEUR.robot, knipperNu = false) {
     // x, y = midden van de voeten; rekken en pletten bij springen en landen
     const rek = s.opGrond ? 1 : Math.max(0.85, Math.min(1.15, 1 - s.vy * 0.012))
     const bb = SPELER.b * t / rek, hh = SPELER.h * t * rek
-    const knipper = w && (spel.fase === 'af') ? (Math.floor(tijd * 12) % 2) : 0
+    const knipper = (knipperNu || (w && (spel.fase === 'af' || (spel.samen && spel.samen.ikAf > 0)))) ? (Math.floor(tijd * 12) % 2) : 0
     if (knipper) return
     const loop = s.opGrond && Math.abs(s.vx) > 0.5 ? Math.sin(s.t * 18) : 0
     // voetjes
@@ -254,7 +264,7 @@ export function start({ solo } = {}) {
     ctx.fillRect(x + bb * 0.1, y - hh * 0.16 + Math.max(0, -loop) * hh * 0.06, bb * 0.28, hh * 0.16)
     // lijf
     const top = y - hh, lijfH = hh * 0.84
-    ctx.fillStyle = KLEUR.robot; ctx.strokeStyle = '#fff'; ctx.lineWidth = Math.max(1.5, t * 0.05)
+    ctx.fillStyle = kleur; ctx.strokeStyle = '#fff'; ctx.lineWidth = Math.max(1.5, t * 0.05)
     ctx.beginPath(); ctx.roundRect(x - bb / 2, top, bb, lijfH, bb * 0.3); ctx.fill(); ctx.stroke()
     // vizier met oog (kijkt de looprichting op)
     ctx.fillStyle = KLEUR.lucht1
@@ -306,6 +316,15 @@ export function start({ solo } = {}) {
     if (lv.deur) tekenDeur(px(lv.deur.x), py(lv.deur.y), t, tijd)
     w.munten.forEach((m, i) => { if (!m.weg) tekenMunt(px(m.x), py(m.y), t, tijd, i) })
     for (const v of w.vijanden) tekenVijand(v, px(v.x), py(v.y), t, tijd)
+    const a = anderPlek()
+    if (a) {
+      ctx.globalAlpha = a.weg ? 0.4 : 1
+      tekenRobot(a, px(a.x), py(a.y), t, tijd, null, KLEUR.vriend, a.af)
+      ctx.fillStyle = '#fff'; ctx.font = `800 ${Math.round(Math.max(11 * dpr, t * 0.3))}px system-ui,sans-serif`
+      ctx.textAlign = 'center'; ctx.textBaseline = 'bottom'
+      ctx.fillText(vriend, px(a.x), py(a.y) - t * 1.25)
+      ctx.globalAlpha = 1
+    }
     tekenRobot(w.speler, px(w.speler.x), py(w.speler.y), t, tijd, w)
     // bouwen: een raster, en het vakje onder je vinger of muis
     if (spel.bouwen) {
@@ -334,7 +353,7 @@ export function start({ solo } = {}) {
   }
   function hud() {
     zet(puntenEl, 'p', String(S.zichtbarePunten(spel)))
-    zet(levelEl, 'l', T('Level {n}', { n: spel.levelNr + 1 + spel.ronde * S.LEVELS.length }) + ' · ' + S.levelNaam(spel, ENGELS() ? 1 : 0))
+    zet(levelEl, 'l', (samen ? '👥 ' : '') + T('Level {n}', { n: spel.levelNr + 1 + spel.ronde * S.LEVELS.length }) + ' · ' + S.levelNaam(spel, ENGELS() ? 1 : 0))
     zet(levensEl, 'h', '❤'.repeat(Math.max(0, spel.levens)) + '♡'.repeat(Math.max(0, S.LEVENS - spel.levens)))
     const over = MAX_BLOKKEN - spel.w.blokken
     zet(bouwKnop, 'b', (spel.bouwen ? '✓' : '🧱') + '<small>' + (spel.bouwen ? T('Klaar') : over) + '</small>', true)
@@ -354,40 +373,102 @@ export function start({ solo } = {}) {
   }
 
   let cam = { x: 0, y: 0 }
+  // de vriend vloeiend tekenen: schuift naar de laatst ontvangen plek
+  let anderTeken = null
+  function anderPlek() {
+    const a = samen && spel.samen.ander
+    if (!a || a.lv !== S.levelSleutel(spel) || spel.fase === 'wacht') { anderTeken = null; return null }
+    if (!anderTeken || Math.hypot(a.x - anderTeken.x, a.y - anderTeken.y) > 3) anderTeken = { x: a.x, y: a.y, t: 0 }
+    return Object.assign(anderTeken, { vx: a.vx, vy: a.vy, kijk: a.kijk, opGrond: a.opGrond, af: a.af, weg: a.weg })
+  }
+  function volgAnder(dt) {
+    const a = samen && spel.samen.ander
+    if (!a || !anderTeken) return
+    const f = Math.min(1, dt * 14)
+    anderTeken.x += (a.x + a.vx * 0.04 - anderTeken.x) * f; anderTeken.y += (a.y - anderTeken.y) * f; anderTeken.t += dt
+  }
+  // berichten naar de vriend (spelnet.js)
+  let net = null, laatsteSnel = 0, laatsteHallo = 0
+  async function verbind() {
+    const { maakSpelNet } = await import('./spelnet.js?v=1')
+    net = maakSpelNet({ spelKanaal, host: !!benIkSpeler1, naam: 'spb', isActief: () => doos.isConnected,
+      opBericht: m => S.samenOntvang(spel, m) })
+    if (benIkSpeler1) net.verbind()
+  }
+  function stuurBerichten(nu) {
+    if (!net) return
+    for (const m of spel.uit.splice(0)) net.stuurZeker(m)
+    if (!spel.samen.anderKlaar && nu - laatsteHallo > 1500) { laatsteHallo = nu; net.stuurZeker({ t: 'hallo' }) }
+    if (spel.fase !== 'wacht' && nu - laatsteSnel > 66) { laatsteSnel = nu; net.stuurSnel(S.samenStand(spel)) }
+  }
+
   function lus(nu) {
     if (!doos.isConnected) return
     const dt = vorige ? Math.min(0.05, (nu - vorige) / 1000) : 0
     vorige = nu
     const vinger = vingers.invoer()
-    const invoer = { links: toetsen.links || vinger.links, rechts: toetsen.rechts || vinger.rechts, spring: toetsen.spring || vinger.spring }
+    const invoer = speelt ? { links: toetsen.links || vinger.links, rechts: toetsen.rechts || vinger.rechts, spring: toetsen.spring || vinger.spring } : {}
     // tikken in de bouwstand: een blok neerzetten of weghalen
     for (const p of vingers.tikken()) tikOp(p.x, p.y)
-    S.stap(spel, dt, invoer)
+    if (samen) S.samenStap(spel, dt, invoer); else S.stap(spel, dt, invoer)
     for (const g of spel.gebeurt) gebeurtenis(g)
+    if (samen) { volgAnder(dt); stuurBerichten(nu); if (!speelt) samenBord() }
     cam = teken(nu)
     hud()
     if (meldTot && nu > meldTot) { melding.style.opacity = '0'; meldTot = 0 }
-    if (spel.fase === 'over') return gameOver()
+    if (!samen && spel.fase === 'over') return gameOver()
     raf = requestAnimationFrame(lus)
   }
   function tikOp(cx, cy) {
     const tx = Math.floor(cam.x + cx * dpr / tegelPx), ty = Math.floor(cam.y + cy * dpr / tegelPx)
-    const r = S.tikBlok(spel, tx, ty)
+    const r = samen ? S.samenTikBlok(spel, tx, ty) : S.tikBlok(spel, tx, ty)
     if (r === 'neer') { GELUID.blok(); tril(8) }
     else if (r === 'weg') { GELUID.weg(); tril(6) }
   }
   function gebeurtenis(g) {
+    const levens = () => T('Nog {n} levens', { n: spel.levens })
     if (g === 'spring') GELUID.spring()
-    else if (g === 'munt') GELUID.munt()
+    else if (g === 'dubbel') { GELUID.dubbel(); tril(6) }
+    else if (g === 'munt' || g === 'muntAnder') GELUID.munt()
     else if (g === 'land') GELUID.land()
-    else if (g === 'stomp') { GELUID.stomp(); tril(20) }
-    else if (g === 'dood') { GELUID.dood(); tril([60, 40, 60]); if (spel.levens > 0) meld(T('Au!'), T('Nog {n} levens', { n: spel.levens })) }
-    else if (g === 'deur') { GELUID.deur(); tril(30); meld(T('Level gehaald!'), T('Tijdbonus +{n}', { n: spel.bonus || 0 })) }
-    else if (g === 'begin') { vingers.allesLos(); meld(S.levelNaam(spel, ENGELS() ? 1 : 0), spel.ronde ? T('Ronde {n}: alles gaat sneller!', { n: spel.ronde + 1 }) : '', 1600) }
+    else if (g === 'stomp' || g === 'stompAnder') { GELUID.stomp(); if (g === 'stomp') tril(20) }
+    else if (g === 'blokAnder') GELUID.blok()
+    else if (g === 'dood') { GELUID.dood(); tril([60, 40, 60]); if (samen || spel.levens > 0) meld(T('Au!'), samen ? T('Terug naar het begin') : levens()) }
+    else if (g === 'doodAnder') meld(T('{naam}: au!', { naam: vriend }), levens())
+    else if (g === 'deur' && samen) { GELUID.deur(); meld(T('Bij de deur!'), T('Wachten op {naam}…', { naam: vriend }), 2500) }
+    else if (g === 'deur' || g === 'gehaald') { GELUID.deur(); tril(30); meld(T('Level gehaald!'), T('Tijdbonus +{n}', { n: spel.bonus || 0 })) }
+    else if (g === 'begin') {
+      vingers.allesLos()
+      if (samen && !speelt) { speelt = true; bord.hidden = true; bord.querySelector('.spb-regels').hidden = false; ontgrendel() }
+      meld(S.levelNaam(spel, ENGELS() ? 1 : 0), spel.ronde ? T('Ronde {n}: alles gaat sneller!', { n: spel.ronde + 1 }) : '', 1600)
+    }
+    else if (g === 'over' && samen) { speelt = false; GELUID.over(); tril([40, 60, 40]); melding.style.opacity = '0'; samenBord(true) }
+    else if (g === 'weg') meld(T('{naam} is weg…', { naam: vriend }), '', 3000)
+    else if (g === 'terug') meld(T('{naam} is er weer', { naam: vriend }), '', 1500)
   }
-
+  // het bord bij samen spelen: wachten, starten, game over
+  let bordStand = ''
+  function samenBord(nu = false) {
+    const sm = spel.samen, over = spel.fase === 'over'
+    const stand = [spel.fase, sm.anderKlaar, sm.host, spel.punten].join('|')
+    if (!nu && (stand === bordStand || !bord.querySelector('.spb-regels') || bord.querySelector('.spb-regeltekst'))) return
+    bordStand = stand
+    const knop = bord.querySelector('.spb-start')
+    const kop = over ? T('Game over') : '🤖 ' + T('Sprongbot')
+    const sub = over ? T('Samen {n} punten', { n: spel.punten }) : T('Samen met {naam}', { naam: vriend })
+    let uitleg = over ? '' : uitlegTekst()
+    if (sm.host) {
+      toonBord(kop, sub, uitleg, sm.anderKlaar ? (over ? '↻ ' + T('Opnieuw spelen') : '▶ ' + T('Start')) : T('Wachten op {naam}…', { naam: vriend }))
+      knop.disabled = !sm.anderKlaar
+    } else {
+      uitleg = (uitleg ? uitleg + ' ' : '') + (over ? T('Wachten tot {naam} opnieuw start…', { naam: vriend }) : T('Wachten tot {naam} op Start drukt…', { naam: vriend }))
+      toonBord(kop, sub, uitleg, '')
+    }
+    knop.hidden = !sm.host
+  }
   function begin() {
     if (speelt) return
+    if (samen) { if (spel.samen.anderKlaar) { ontgrendel(); S.samenStart(spel) } return }
     ontgrendel()
     spel = S.nieuwSpel(); speelt = true; vorige = 0
     vingers.allesLos()
@@ -405,7 +486,7 @@ export function start({ solo } = {}) {
       T('Score {n}', { n: score }) + ' · ' + T('Record {n}', { n: record() }), '', '↻ ' + T('Opnieuw spelen'))
   }
   function uitlegTekst() {
-    return T('Schuif je vinger naar links of rechts om te lopen. Tik om te springen. Met 🧱 zet je blokken neer.')
+    return T('Schuif je vinger naar links of rechts om te lopen. Tik om te springen, nog een tik in de lucht = dubbel springen. Met 🧱 zet je blokken neer.')
   }
   function toonBord(kop, sub, uitleg, knop) {
     bord.querySelector('h2').textContent = kop
@@ -418,7 +499,7 @@ export function start({ solo } = {}) {
   let wasBezig = false
   function toonRegels() {
     wasBezig = speelt
-    if (speelt) { speelt = false; cancelAnimationFrame(raf) }
+    if (speelt) { speelt = false; if (!samen) cancelAnimationFrame(raf) }
     vingers.allesLos()
     bord.querySelector('h2').textContent = '❓ ' + T('Spelregels')
     bord.querySelector('.spb-sub').textContent = ''
@@ -431,18 +512,24 @@ export function start({ solo } = {}) {
       T('Stekels, een vijand van opzij of in een put vallen kost een leven. Je hebt 3 levens.'),
       T('Na het laatste level begin je opnieuw, maar dan gaat alles sneller.'),
       T('Telefoon: schuif je vinger naar links of rechts om te lopen en tik om te springen (ook met een tweede vinger, of snel omhoog vegen).'),
+      T('Tik nog een keer terwijl je in de lucht bent om dubbel te springen.'),
+      T('Samen met een vriend: ieder zijn eigen robot. Munten, punten en levens zijn van jullie samen, en het level is pas gehaald als jullie allebei bij de deur staan.'),
       T('🧱 Bouwen: het spel staat stil. Tik op een leeg vakje voor een blok, tik op je blok om het weg te halen. Hoogstens {n} blokken per level. De tijd loopt wel door.', { n: MAX_BLOKKEN }),
       T('Toetsenbord: pijltjes of A en D lopen, pijltje omhoog, W of spatie springen, B bouwen.'),
     ]) { const p = document.createElement('p'); p.textContent = r; blok.append(p) }
     u.append(blok)
-    bord.querySelector('.spb-start').textContent = wasBezig ? '▶ ' + T('Verder spelen') : '▶ ' + T('Start')
+    bord.querySelector('.spb-start').textContent = wasBezig ? '▶ ' + T('Verder spelen') : samen ? '✓ ' + T('Terug') : '▶ ' + T('Start')
+    bord.querySelector('.spb-start').hidden = false; bord.querySelector('.spb-start').disabled = false
     bord.querySelector('.spb-regels').textContent = ''
     bord.querySelector('.spb-regels').hidden = true
     bord.hidden = false
   }
   function startKnop() {
     bord.querySelector('.spb-regels').hidden = false
-    if (wasBezig) { wasBezig = false; bord.hidden = true; speelt = true; vorige = 0; raf = requestAnimationFrame(lus); return }
+    const regels = !!bord.querySelector('.spb-regeltekst')
+    if (regels) bord.querySelector('.spb-uitleg').textContent = ''
+    if (wasBezig) { wasBezig = false; bord.hidden = true; speelt = true; if (!samen) { vorige = 0; raf = requestAnimationFrame(lus) } return }
+    if (samen && regels) { bordStand = ''; samenBord(true); return }
     begin()
   }
 
@@ -500,8 +587,13 @@ export function start({ solo } = {}) {
     clearInterval(weg); cancelAnimationFrame(raf); ro.disconnect()
     window.removeEventListener('keydown', omlaag); window.removeEventListener('keyup', omhoog)
     document.removeEventListener('visibilitychange', zichtbaar)
+    if (net) try { net.sluit() } catch (e) {}
   }, 1000)
 
   maat(); teken(performance.now()); hud()
-  toonBord('🤖 ' + T('Sprongbot'), T('Record {n}', { n: record() }), uitlegTekst(), '▶ ' + T('Start'))
+  if (samen) {
+    samenBord(true)
+    verbind().catch(e => { console.warn('[sprongbot] verbinden', e); meld(T('Verbinden lukt niet'), '', 4000) })
+    raf = requestAnimationFrame(lus)   // samen loopt de lus altijd (berichten, de vriend tekenen)
+  } else toonBord('🤖 ' + T('Sprongbot'), T('Record {n}', { n: record() }), uitlegTekst(), '▶ ' + T('Start'))
 }

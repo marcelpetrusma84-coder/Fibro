@@ -36,6 +36,11 @@ assert.equal(S.maakSpel({ ...invul, spraak: 'knop' }).spraak, 'uit', 'spraak met
 const beurt = S.maakSpel({ ...invul, soort: 'beurt', bord: '8 bij 8 vakjes', met: { vriend: true, chatbalk: true, webcam: true }, spraak: 'knop' })
 assert.ok(!beurt.kaarten && beurt.bord === '8 bij 8 vakjes' && beurt.spraak === 'knop')
 assert.deepEqual(S.valideerSpel(beurt), [])
+// 15 dec 2026 (Sprongbot): een arcadespel mag ook samen met een vriend, maar zonder chatbalk en webcam
+const arcadeSamen = S.maakSpel({ ...invul, soort: 'arcade', met: { vriend: true, chatbalk: true, webcam: true }, spraak: 'vanzelf' })
+assert.deepEqual([arcadeSamen.met.vriend, arcadeSamen.met.chatbalk, arcadeSamen.met.webcam, arcadeSamen.spraak], [true, false, false, 'vanzelf'])
+assert.ok(S.valideerSpel({ ...arcadeSamen, spraak: 'uit' }).length === 0, 'arcade samen met een vriend is goed')
+assert.ok(S.valideerSpel({ ...arcadeSamen, spraak: 'uit', met: { ...arcadeSamen.met, chatbalk: true } }).some(x => x.includes('geen chatbalk')), 'arcade met chatbalk niet')
 console.log('PASS: maakSpel maakt een net spel uit wat in de Studio is ingevuld')
 
 const fout = (wijzig, tekst) => { const f = S.valideerSpel({ ...spel, ...wijzig }); assert.ok(f.some(x => x.includes(tekst)), tekst + ' (' + f.join(' | ') + ')') }

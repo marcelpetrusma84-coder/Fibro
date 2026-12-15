@@ -362,6 +362,9 @@ body.groep-besloten .chatbalk { padding-right:22px; }
 .rol-keuze { max-width:142px;min-width:0;padding:7px 9px;border-radius:10px;border:1px solid rgba(192,132,252,.4);background:#32164e;color:#fff;font:inherit; }
 .lid { display:flex; align-items:center; gap:12px; padding:8px 4px; }
 .lid-rol { font-size:12px; color:var(--accent); }
+/* 15 dec 2026: op een smalle telefoon (vooral in het Engels) duwden rol + knoppen de naam weg; nu schuiven de knoppen naar een volgende regel */
+#ledenLijst .lid { flex-wrap:wrap; row-gap:6px; }
+#ledenLijst .lid .vriend-naam { min-width:6em; }
 .klein-knop { min-height:40px; padding:0 12px; border-radius:12px; border:1px solid var(--border); background:rgba(255,255,255,0.08); color:#fff; font-size:14px; cursor:pointer; }
 .klein-knop.rood { border-color:rgba(248,113,113,0.6); color:#fca5a5; }
 /* 18 nov 2026: vriend worden met iemand uit de groep */

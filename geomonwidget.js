@@ -2866,10 +2866,15 @@ export function tekenGeomonWidget(c, { uid = '', T = globalThis.T || vul, storag
     if (pagina && pagina !== 'home') return false
     const r = doos.getBoundingClientRect()
     if (!r.width || !r.height || r.bottom < 0 || r.top > innerHeight) return false
-    const x = Math.min(Math.max(r.left + r.width / 2, 1), innerWidth - 1)
-    const y = Math.min(Math.max(r.top + r.height / 2, 1), innerHeight - 1)
-    const bovenop = document.elementFromPoint?.(x, y)
-    return !bovenop || doos.contains(bovenop) || Boolean(bovenop.closest?.('.gmw-menu'))
+    if (!document.elementFromPoint) return true
+    // een paar punten in het stuk van de widget dat op het scherm staat (de menubalk onderaan mag een stukje bedekken)
+    const boven = Math.max(r.top, 0), onder = Math.min(r.bottom, innerHeight)
+    const links = Math.max(r.left, 0), rechts = Math.min(r.right, innerWidth)
+    for (const fy of [0.25, 0.5, 0.75]) for (const fx of [0.3, 0.7]) {
+      const e = document.elementFromPoint(links + (rechts - links) * fx, boven + (onder - boven) * fy)
+      if (e && (doos.contains(e) || e.closest?.('.gmw-menu'))) return true
+    }
+    return false
   }
   // 10 dec 2026 (Marcel): heel vies = vliegjes om hem heen (en je hoort ze); heel erge honger = zijn maag knort;
   // schoonmaken = water en bubbels over hem heen

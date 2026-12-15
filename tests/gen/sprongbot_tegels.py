@@ -1,7 +1,7 @@
 # sprongbot_tegels.py (15 dec 2026) - maakt de plaatjes van Sprongbot uit Marcels Gemini-plaatjes in tests/gen/sprongbot-bronnen/:
 #   tegelset.webp     het raster van tests (zelfde plek per vak als de mal uit de chat): muren, plank, blok, stekels, munt,
 #                     de robot, de vriend, de vijand en de deur
-#   personages.webp   het personageblad: hieruit komen juichen en au (held en vriend)
+#   personages.webp   het personageblad: de held, de vriend en de slijmvijand in al hun houdingen
 #   achtergrond.webp  de fabriek zonder figuren (de achtergrond van het spel)
 #   voorbeeld.webp    een voorbeeld van een level (de achtergrond van het startscherm)
 # Uit: assets/sprongbot/tegels.webp (één atlas, 128 x 128 per vak; de plekken staan in ATLAS in sprongbot-ui.js en
@@ -62,31 +62,37 @@ for i, r in enumerate(['op', 'rechts', 'neer', 'links']): uit['stekel_' + r] = t
 for i in range(4): uit['munt%d' % i] = tegel(zonderAchtergrond(vak(2, i)))
 deur = vak(0, 5, 2)
 uit['deur'] = deur.convert('RGBA').resize((128, 256), Image.LANCZOS)
-# figuren: per figuur één schaal (van de eerste stand), zodat springen en vallen echt langer/korter blijven
-held = [zonderAchtergrond(vak(3, i)) for i in range(5)]
-vriend = [zonderAchtergrond(vak(4, i)) for i in range(4)]
-vijand = [zonderAchtergrond(vak(5, i)) for i in range(3)]
-def figuren(lijst, namen, doelHoog):
-    s = doelHoog / (bbox(lijst[0])[3] - bbox(lijst[0])[1])
-    for img, n in zip(lijst, namen): uit[n] = plaats(img, s)
-    return s
-figuren(held, ['held_staat', 'held_loop1', 'held_loop2', 'held_spring', 'held_val'], 118)
-figuren(vriend, ['vriend_staat', 'vriend_loop1', 'vriend_spring', 'vriend_val'], 118)
-figuren(vijand, ['vijand_loop1', 'vijand_loop2', 'vijand_plat'], 96)
-# uit het personageblad: juichen en au (zelfde hoogte als staan, zonder de streepjes eromheen)
-def blad(box, tol=30):
+# figuren uit het personageblad (Marcel, 15 dec 2026: "ik wil deze characters in het spel"): per figuur één schaal
+# (van de eerste stand), zodat springen en vallen echt anders blijven. Alleen het grootste stuk blijft (geen losse
+# streepjes, sterretjes of krullen eromheen).
+def blad(box, tol=30, dunWeg=False):
     img = zonderAchtergrond(BLAD.crop(box), tol=tol)
     a = np.array(img); alfa = a[..., 3] > 40
+    if dunWeg:   # dunne lijntjes (van de uitleg op het blad) eraf: een dik figuur blijft heel
+        alfa = ndimage.binary_opening(alfa, iterations=3)
+        a[..., 3] = np.where(ndimage.binary_dilation(alfa, iterations=1), a[..., 3], 0)
     lab, n = ndimage.label(alfa)
-    if n > 1:   # alleen het grootste stuk houden (geen losse streepjes of sterretjes)
+    if n > 1:
         groot = np.argmax(ndimage.sum(alfa, lab, range(1, n + 1))) + 1
         hou = ndimage.binary_dilation(lab == groot, iterations=2)
         a[..., 3] = np.where(hou, a[..., 3], 0)
     return Image.fromarray(a, 'RGBA')
-for n, box in {'held_juich': (255, 545, 395, 685), 'held_au': (420, 545, 560, 685), 'vriend_juich': (1080, 365, 1190, 475), 'vriend_au': (1180, 365, 1290, 475)}.items():
-    img = blad(box)
-    s = 118 / (bbox(img)[3] - bbox(img)[1])
-    uit[n] = plaats(img, s)
+FIGUREN = {   # naam in de atlas: vak op het personageblad (links, boven, rechts, onder)
+  'held': [('held_staat', (100, 385, 215, 515)), ('held_loop1', (265, 385, 380, 515)), ('held_loop2', (100, 385, 215, 515)),
+           ('held_spring', (430, 375, 545, 515)), ('held_val', (100, 560, 215, 680)), ('held_juich', (255, 545, 395, 685)),
+           ('held_au', (420, 545, 560, 685))],
+  'vriend': [('vriend_staat', (700, 370, 800, 475)), ('vriend_loop1', (795, 370, 895, 475)), ('vriend_loop2', (700, 370, 800, 475)),
+             ('vriend_spring', (895, 365, 990, 475)), ('vriend_val', (995, 365, 1085, 475)), ('vriend_juich', (1085, 365, 1185, 475)),
+             ('vriend_au', (1180, 365, 1290, 475))],
+  # de slijmvijand: lopen = om de beurt "patrol" en "hop" (hij huppelt), plat = verslagen
+  'vijand': [('vijand_loop1', (990, 600, 1075, 672)), ('vijand_loop2', (1085, 590, 1170, 668)), ('vijand_plat', (1175, 610, 1280, 672))],
+}
+HOOG = {'held': 118, 'vriend': 118, 'vijand': 92}
+for wie, lijst in FIGUREN.items():
+    dun = wie == 'vijand'
+    eerste = blad(lijst[0][1], dunWeg=dun); bb = bbox(eerste)
+    schaal = HOOG[wie] / (bb[3] - bb[1])
+    for naam, box in lijst: uit[naam] = plaats(blad(box, dunWeg=dun), schaal)
 
 # de atlas: 8 kolommen, vakken van 128; de deur is 1 breed en 2 hoog
 namen = [n for n in uit if n != 'deur']

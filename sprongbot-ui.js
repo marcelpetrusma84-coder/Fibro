@@ -87,8 +87,9 @@ const KLEUR = {
   deur: '#22c55e', robot: '#c084fc', vriend: '#5ee7e0', oog: '#5ee7e0', antenne: '#ff5d9e', vijand: '#ff5d7a', blok: '#f59e0b', blokDonker: '#92400e',
 }
 
-// Waar elk plaatje in de atlas staat: [kolom, rij, breed, hoog] in vakken van 128 pixels (tests/gen/sprongbot_tegels.py)
-export const ATLAS = {"muurBoven":[0,0,1,1],"muurBinnen":[1,0,1,1],"blok":[2,0,1,1],"plank":[3,0,1,1],"stekel_op":[4,0,1,1],"stekel_rechts":[5,0,1,1],"stekel_neer":[6,0,1,1],"stekel_links":[7,0,1,1],"munt0":[0,1,1,1],"munt1":[1,1,1,1],"munt2":[2,1,1,1],"munt3":[3,1,1,1],"held_staat":[4,1,1,1],"held_loop1":[5,1,1,1],"held_loop2":[6,1,1,1],"held_spring":[7,1,1,1],"held_val":[0,2,1,1],"vriend_staat":[1,2,1,1],"vriend_loop1":[2,2,1,1],"vriend_spring":[3,2,1,1],"vriend_val":[4,2,1,1],"vijand_loop1":[5,2,1,1],"vijand_loop2":[6,2,1,1],"vijand_plat":[7,2,1,1],"held_juich":[0,3,1,1],"held_au":[1,3,1,1],"vriend_juich":[2,3,1,1],"vriend_au":[3,3,1,1],"deur":[8,0,1,2]}
+// Waar elk plaatje in de atlas staat: [kolom, rij, breed, hoog] in vakken van 128 pixels (tests/gen/sprongbot_tegels.py).
+// De figuren (held, vriend, slijmvijand) komen sinds 15 dec 2026 allemaal van Marcels personageblad.
+export const ATLAS = {"muurBoven":[0,0,1,1],"muurBinnen":[1,0,1,1],"blok":[2,0,1,1],"plank":[3,0,1,1],"stekel_op":[4,0,1,1],"stekel_rechts":[5,0,1,1],"stekel_neer":[6,0,1,1],"stekel_links":[7,0,1,1],"munt0":[0,1,1,1],"munt1":[1,1,1,1],"munt2":[2,1,1,1],"munt3":[3,1,1,1],"held_staat":[4,1,1,1],"held_loop1":[5,1,1,1],"held_loop2":[6,1,1,1],"held_spring":[7,1,1,1],"held_val":[0,2,1,1],"held_juich":[1,2,1,1],"held_au":[2,2,1,1],"vriend_staat":[3,2,1,1],"vriend_loop1":[4,2,1,1],"vriend_loop2":[5,2,1,1],"vriend_spring":[6,2,1,1],"vriend_val":[7,2,1,1],"vriend_juich":[0,3,1,1],"vriend_au":[1,3,1,1],"vijand_loop1":[2,3,1,1],"vijand_loop2":[3,3,1,1],"vijand_plat":[4,3,1,1],"deur":[8,0,1,2]}
 export const VAK = 128
 const laad = bron => { const i = new Image(); i.decoding = 'async'; i.src = new URL(bron, import.meta.url).href; return i }
 const geladen = i => !!(i && i.complete && i.naturalWidth > 0)
@@ -310,7 +311,7 @@ export function start({ solo, spelKanaal, benIkSpeler1 = true, vriendNaam } = {}
       const loopt = s.opGrond && Math.abs(s.vx) > 0.5
       let stand = af ? 'au' : houding || (!s.opGrond ? (s.vy < -1 ? 'spring' : 'val') : loopt ? (Math.floor((s.t || 0) * 8) % 2 ? 'loop1' : 'loop2') : 'staat')
       if (!ATLAS[wie + '_' + stand]) stand = { loop2: 'loop1', loop1: 'staat' }[stand] || 'staat'
-      const S = t * 1.18, wip = loopt ? Math.abs(Math.sin((s.t || 0) * 16)) * t * 0.04 : 0
+      const S = t * 1.38, wip = loopt ? Math.abs(Math.sin((s.t || 0) * 16)) * t * 0.04 : 0
       if (knipper) ctx.globalAlpha = 0.35
       sprite(wie + '_' + stand, x - S / 2, y - S - wip + t * 0.02, S, S, (s.kijk || 1) < 0)
       ctx.globalAlpha = 1
@@ -340,7 +341,7 @@ export function start({ solo, spelKanaal, benIkSpeler1 = true, vriendNaam } = {}
   }
   function tekenVijand(v, x, y, t, tijd) {
     if (geladen(ATLAS_IMG)) {
-      const S = t * 1.02
+      const S = t * 1.2
       if (v.dood) { if (v.t > 0.6) return; ctx.globalAlpha = Math.max(0, 1 - v.t / 0.6) }
       sprite(v.dood ? 'vijand_plat' : (Math.floor(v.t * 6) % 2 ? 'vijand_loop2' : 'vijand_loop1'), x - S / 2, y - S + t * 0.02, S, S, v.vx < 0)
       ctx.globalAlpha = 1

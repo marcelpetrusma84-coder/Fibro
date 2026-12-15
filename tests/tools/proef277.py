@@ -20,7 +20,7 @@ def check(ok, wat):
 MARCEL = 'aaaaaaaa-0000-4000-8000-000000000001'; BRAM = 'bbbb0001-0000-4000-8000-000000000002'; LOTTE = 'cccc0002-0000-4000-8000-000000000003'
 NAAM = {MARCEL: 'Marcel', BRAM: 'Bram', LOTTE: 'Lotte'}
 VRIENDEN = {MARCEL: [BRAM, LOTTE], BRAM: [MARCEL], LOTTE: [MARCEL]}
-DB = {'sleutels': {}, 'groepen': [], 'leden': [], 'berichten': [], 'rpc': []}
+DB = {'sleutels': {}, 'groepen': [], 'leden': [], 'berichten': [], 'rpc': [], 'besloten': None, 'stemmen': {}}
 def token(uid): return json.dumps({"access_token": "tok-" + uid[:4], "refresh_token": "y", "token_type": "bearer", "expires_in": 3600, "expires_at": int(time.time()) + 3600, "user": {"id": uid}})
 def nu(): return time.strftime('%Y-%m-%dT%H:%M:%S.000Z', time.gmtime())
 
@@ -34,6 +34,17 @@ def server(uid):
         lid = lambda g: any(l['groep_id'] == g and l['user_id'] == uid for l in DB['leden'])
         if '/rest/v1/rpc/' in u:
             naam = u.split('/rpc/')[1].split('?')[0]; DB['rpc'].append((uid, naam, body))
+            if naam == 'groep_lid_rol_instellen':
+                for l in DB['leden']:
+                    if l['groep_id'] == body['p_groep'] and l['user_id'] == body['p_lid']: l['rol'] = body['p_rol']
+                return route.fulfill(status=204, body='')
+            if naam.startswith('groep_besloten_'):
+                if naam == 'groep_besloten_start': DB['besloten'] = {'actief': True, 'besloten': False, 'gestart_op': nu()}; DB['stemmen'] = {}
+                if naam == 'groep_besloten_stem': DB['stemmen'][uid] = body['p_akkoord']
+                if naam == 'groep_besloten_finaliseer': DB['besloten']['besloten'] = True; DB['besloten']['actief'] = False
+                staat = dict(DB['besloten'] or {'actief':False,'besloten':False})
+                staat['stemmen'] = [{'user_id':u,'akkoord':ja} for u,ja in DB['stemmen'].items()]
+                return route.fulfill(status=200, json=staat)
             if naam == 'mijn_groepen':
                 rij = [{'id': g['id'], 'naam': g['naam'], 'soort': g['soort'], 'leden': sum(1 for l in DB['leden'] if l['groep_id'] == g['id']), 'laatste': g['created_at']} for g in DB['groepen'] if lid(g['id'])]
                 return route.fulfill(status=200, json=rij)
@@ -142,8 +153,10 @@ try:
         check(m.get_attribute('#nieuweGroep', 'href') == 'groep.html', 'A: knop + Groep')
         # F
         m.goto(BASIS + 'groep.html?id=' + gid); m.wait_for_selector('.b-rij')
-        m.click('#instellingenKnop'); m.wait_for_selector('#rangInstelling:not([hidden])')
-        check('beheerder' in m.inner_text('#ledenLijst'), 'F: Marcel is beheerder')
+        m.click('#instellingenKnop'); m.wait_for_selector('#instellingenStart:not([hidden])')
+        check(m.locator('#openRangInstellingen').is_visible() and m.locator('#openBeslotenInstellingen').is_visible() and m.locator('#openRolInstellingen').is_visible(), 'F: echte instellingen tonen rangen, besloten groep en rollen')
+        m.click('#openRangInstellingen'); m.wait_for_selector('#rangInstelling:not([hidden])')
+        check('Owner' in m.inner_text('#ledenLijst'), 'F: Marcel is Owner')
         check(m.locator('#ledenLijst input[type=range]').count() == 2,
               'F: Instellingen opent de rangschuiven voor deze bestaande groep')
         m.click('#paneelDicht')
@@ -152,6 +165,25 @@ try:
         m.click('#toevoegenLijst .klein-knop'); m.wait_for_timeout(600)
         check(any(x[1] == 'groep_lid_toevoegen' and x[2] == {'p_groep': gid, 'p_lid': LOTTE} for x in DB['rpc']), 'F: Lotte toegevoegd')
         check(m.locator('#ledenLijst .lid').count() == 3, 'F: nu drie leden')
+        m.click('#paneelDicht'); m.click('#instellingenKnop'); m.click('#openRolInstellingen')
+        m.select_option('#ledenLijst .lid[data-lid="%s"] select' % BRAM,'lezer')
+        m.wait_for_function("() => document.querySelector('#ledenLijst .lid[data-lid=\"%s\"] .lid-rol').textContent === 'Reader'" % BRAM)
+        bp.reload(); bp.wait_for_selector('#alleenLezenMelding:not([hidden])')
+        check(bp.is_disabled('#bericht') and bp.is_disabled('#verstuur') and bp.is_disabled('#fotoKnop'), 'F: Reader ziet de berichten en kan niet schrijven of media plaatsen')
+        check(bp.locator('.b-rij').count() == 2, 'F: Reader kan de bestaande versleutelde berichten lezen')
+        check(bp.locator('#instellingenKnop').is_hidden(), 'F: Reader heeft geen ownerinstellingen')
+        m.click('#instellingenTerug'); m.click('#openBeslotenInstellingen'); m.click('#beslotenStart')
+        m.wait_for_selector('#beslotenPrompt:not([hidden])'); m.click('#beslotenPromptAkkoord')
+        check(m.is_disabled('#beslotenFinalize'), 'F: Owner kan niet vastzetten met alleen eigen akkoord')
+        bp.reload(); bp.wait_for_selector('#beslotenPrompt:not([hidden])'); bp.click('#beslotenPromptAkkoord')
+        lc, lp, lf = toestel(b, LOTTE); lp.goto(BASIS + 'groep.html?id=' + gid)
+        lp.wait_for_selector('#beslotenPrompt:not([hidden])'); lp.click('#beslotenPromptAkkoord')
+        m.click('#instellingenTerug'); m.click('#openBeslotenInstellingen')
+        m.wait_for_function("() => !document.getElementById('beslotenFinalize').disabled")
+        check(m.locator('#beslotenRad .besloten-deel.akkoord').count() == 3, 'F: alle drie de partjes zijn groen')
+        m.click('#beslotenFinalize'); m.wait_for_selector('#beslotenFrame:not([hidden])')
+        check('definitief besloten' in m.inner_text('#beslotenStatus'), 'F: finaliseren toont het echte kader')
+        check(not lf, 'F: geen paginafouten bij derde deelnemer'); lc.close()
         check(not mf and not bf, 'G: geen paginafouten (%s %s)' % (mf[:2], bf[:2]))
         mc.close(); bc.close()
         # G Engels

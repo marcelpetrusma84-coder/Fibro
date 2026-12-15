@@ -330,3 +330,10 @@ Elk bestand in `sql/` hoort bij één onderdeel; de naam zegt waarbij.
 - **Meldingen:** `pushmeldingen.sql`, `push-vanaf-server.sql`, `contact-push.sql`.
 - **Spellen en Store:** `spel-scores.sql`, `spel-afspraken.sql` (speltijd afspreken, melding op de tijd), `koningsjacht-scores.sql`, `neon-raiders-scores.sql`, `schaken-drie-spelers.sql`, `casino-tokens.sql`, `videopoker.sql`, `casino-volwassen.sql`, `stekky-store.sql`, `stekky-store-iedereen.sql`.
 - **Beheer en veiligheid:** `foutmeldingen.sql`, `terugmeldingen.sql`, `controle-alles.sql`, `database-groei.sql`, `fibro-plus-afschermen.sql`, `functies-afgeschermd.sql`, `rechten-ronde2.sql`, `rechten-ronde3.sql`.
+
+### Groepsinstellingen en besloten groepen
+
+| Bouwsteen | Wat het doet |
+|---|---|
+| `groep-besloten.js` | Echte akkoordronde in groepschat: alleen eigen stem, gedeeld voortgangsrad, owner-finalisatie na unanimiteit. Hergebruikt het bestaande groepskanaal. |
+| `sql/groep-rollen-besloten.sql` | Owner beheert Contributor/Reader, RLS verbiedt Reader-berichten; blijvende akkoordrondes en besloten ledenlijst. Na groepen.sql en groep-rangen.sql uitvoeren. |

@@ -165,12 +165,8 @@ export function tekenTeach3dWidget(c, { uid = '', T = globalThis.T || vul } = {}
   toonGoed.addEventListener('change', tekenAntwoordOpties)
   tekenRelatief()
   tekenAntwoordOpties()
-  const rij1 = maakElement('div', 'teach3d-opties-rij')
-  rij1.append(randomOpt.rij, toonGoedOpt.rij)
-  const rij2 = maakElement('div', 'teach3d-opties-rij')
-  rij2.append(geluidOpt.rij, duurRij, relatiefOpt.rij)
 
-  const herhaalRij = maakElement('label', 'teach3d-duur')
+  const herhaalRij = maakElement('label', 'teach3d-duur teach3d-herhaal')
   const herhaalNaam = maakElement('span', '', T('Herhaling'))
   const herhaal = maakElement('select', 'teach3d-select')
   ;[
@@ -188,9 +184,20 @@ export function tekenTeach3dWidget(c, { uid = '', T = globalThis.T || vul } = {}
   if (!herhaal.value) herhaal.value = 'geen'
   herhaal.addEventListener('change', () => { try { localStorage.setItem(herhaalKey, herhaal.value) } catch {} })
   herhaalRij.append(herhaalNaam, herhaal)
-  const rij3 = maakElement('div', 'teach3d-opties-rij')
-  rij3.append(herhaalRij)
-  opties.append(rij1, rij2, rij3)
+
+  const groepA = maakElement('div', 'teach3d-groep teach3d-groep-a')
+  const rijA = maakElement('div', 'teach3d-opties-rij')
+  rijA.append(randomOpt.rij, herhaalRij)
+  groepA.append(rijA)
+
+  const groepB = maakElement('div', 'teach3d-groep teach3d-groep-b')
+  const rijB1 = maakElement('div', 'teach3d-opties-rij')
+  rijB1.append(toonGoedOpt.rij, geluidOpt.rij)
+  const rijB2 = maakElement('div', 'teach3d-opties-rij')
+  rijB2.append(duurRij, relatiefOpt.rij)
+  groepB.append(rijB1, rijB2)
+
+  opties.append(groepA, groepB)
   widget.append(tabs, kaart, acties, opties)
   c.replaceChildren(widget)
   tekenTabs()

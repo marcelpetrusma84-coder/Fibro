@@ -22,6 +22,8 @@
 //   stap(w, dt, { links, rechts, spring }) -> dezelfde wereld, dt seconden verder (dt hoogstens 0,05 s)
 //   camera(w, breed, hoog)                 -> { x, y } linksboven van wat je ziet (in tegels), binnen het level
 //   isVast(level, tx, ty), tegel(level, tx, ty)
+//   uitTeSpelen(level, { max })           -> true als je met de echte natuurkunde bij de deur kunt komen (zonder vijanden;
+//                                            zoekt met korte stukjes lopen en springen). Voor de test van elk level.
 //   magBlok(w, tx, ty) / zetBlok(w, tx, ty) / haalBlok(w, tx, ty) / wisselBlok(w, tx, ty)
 //                                          -> zelf een blok neerzetten op een leeg vakje (niet op jezelf, een vijand,
 //                                             een munt of de deur) en je eigen blok weer weghalen. Elke wereld heeft
@@ -247,4 +249,35 @@ export function camera(w, breed, hoog, { onder = 0.62 } = {}) {
   x = breed >= lv.b ? (lv.b - breed) / 2 : Math.max(0, Math.min(lv.b - breed, x))
   y = hoog >= lv.h ? (lv.h - hoog) / 2 : Math.max(0, Math.min(lv.h - hoog, y))
   return { x, y }
+}
+
+// Kan een speler (zonder vijanden) bij de deur komen? Zoeken met korte stukjes besturen: lopen (links, stil, rechts),
+// springen (niet, kort, half, lang) en hoe lang. Elke plek op de grond waar je komt is een nieuw beginpunt.
+export function uitTeSpelen(lv, { max = 5e6, dubbel = true } = {}) {
+  if (!lv || !lv.deur) return false
+  const begin = maakWereld({ ...lv, vijanden: [] }, { dubbel })
+  const kopie = w => ({ ...w, speler: { ...w.speler }, vijanden: [] })
+  const sleutel = s => Math.round(s.x * 4) + ',' + Math.round(s.y * 4)
+  const acties = []
+  for (const r of [-1, 0, 1]) for (const sp of [0, 0.08, 0.2, 0.5]) for (const duur of [0.15, 0.4, 0.8]) acties.push({ r, sp, duur })
+  const gezien = new Set([sleutel(begin.speler)]); let rij = [begin], n = 0
+  while (rij.length && n < max) {
+    const volgende = []
+    for (const w0 of rij) for (const a of acties) {
+      const w = kopie(w0); let t = 0
+      while (t < 3) {
+        const inv = { links: a.r < 0 && t < a.duur + 1, rechts: a.r > 0 && t < a.duur + 1, spring: a.sp > 0 && t < a.sp }
+        if (t >= a.duur && a.sp === 0 && w.speler.opGrond) break
+        stap(w, 1 / 60, inv); t += 1 / 60; n++
+        if (w.dood || w.klaar) break
+        if (t > a.duur && w.speler.opGrond && t > a.sp + 0.05) break
+      }
+      if (w.klaar) return true
+      if (w.dood || !w.speler.opGrond) continue
+      const k = sleutel(w.speler); if (gezien.has(k)) continue
+      gezien.add(k); volgende.push(w)
+    }
+    rij = volgende
+  }
+  return false
 }

@@ -24,10 +24,12 @@ export const SOORTEN = {
 }
 // Welk sjabloon het beginspel krijgt (tests/tools/studio-spel-installeer.mjs)
 export function sjabloonVoor(s) {
-  if (s.soort === 'arcade') return 'arcade'
+  if (s.soort === 'arcade') return s.platform ? 'platform' : 'arcade'   // 15 dec 2026: platformspel (sjabloon-platform-ui.js)
   if (s.soort === 'kaart') return s.met && s.met.vriend ? 'kaartspel' : 'automaat'
   return 'beurtspel'
 }
+// Welke blauwdruk erbij hoort (de bouwopdracht en het installatiescript)
+export const blauwdrukVoor = s => s.soort === 'arcade' && s.platform ? 'BLAUWDRUK-PLATFORM.md' : SOORTEN[s.soort].blauwdruk
 
 // Wat erin zit. vast = zit altijd in elk spel (alleen ter info in de Studio).
 export const ONDERDELEN = [
@@ -102,6 +104,7 @@ export function maakSpel(v) {
       .map(s => ({ kaart: KAARTEN.includes(s.kaart) ? s.kaart : 'aas', wat: tekst(s.wat, MAX_REGEL) })),
   }
   else if (!arcade) spel.bord = tekst(v.bord, MAX_REGEL)
+  if (arcade && v.platform) spel.platform = true   // lopen en springen, zoals Sprongbot (BLAUWDRUK-PLATFORM.md)
   if (isTekst(v.plaatje) && v.plaatje) spel.plaatje = v.plaatje
   return spel
 }
@@ -116,6 +119,7 @@ export function valideerSpel(s, { bestaand = [] } = {}) {
   else if (naamGoed && (GERESERVEERD.includes(s.id) || bestaand.includes(s.id))) f.push('Er is al een spel met deze naam (' + s.id + ').')
   if (!SOORTEN[s.soort]) f.push('Kies beurtspel, kaartspel of arcadespel.')
   if (s.soort === 'arcade' && s.met && (s.met.chatbalk || s.met.webcam)) f.push('Een arcadespel heeft geen chatbalk en geen webcam (zet die uit).')   // 15 dec 2026: samen spelen mag wel
+  if (s.platform !== undefined && (s.platform !== true || s.soort !== 'arcade')) f.push('Alleen een arcadespel kan een platformspel zijn.')
   if (!naamGoed) f.push('De naam van het spel ontbreekt.')
   else if (s.naam.some(n => !isTekst(n) || n.length > MAX_NAAM || /[<>"`\\]/.test(n))) f.push('De naam is te lang of heeft rare tekens.')
   if (!isTekst(s.icoon) || !s.icoon.trim() || s.icoon.length > 8) f.push('Kies een icoon (één emoji).')
@@ -161,7 +165,7 @@ export function bouwopdracht(s) {
   const ja = b => b ? 'ja' : 'nee'
   const r = []
   r.push('# Bouwopdracht: ' + s.naam[0] + ' (' + s.icoon + ')', '')
-  r.push('*Gemaakt in Stekky Studio. Bouw dit spel volgens ' + SOORTEN[s.soort].blauwdruk + ' en kijk eerst in BOUWSTENEN.md wat er al is. Het spel staat al overal aangemeld (studio-spellen.js) en heeft een werkend beginspel uit `sjabloon-' + sjabloonVoor(s) + '-ui.js` in `' + s.id + '-ui.js` (en `' + s.id + '.js`). Vervang dat beginspel door de echte regels hieronder.*', '')
+  r.push('*Gemaakt in Stekky Studio. Bouw dit spel volgens ' + blauwdrukVoor(s) + ' en kijk eerst in BOUWSTENEN.md wat er al is. Het spel staat al overal aangemeld (studio-spellen.js) en heeft een werkend beginspel uit `sjabloon-' + sjabloonVoor(s) + '-ui.js` in `' + s.id + '-ui.js` (en `' + s.id + '.js`). Vervang dat beginspel door de echte regels hieronder.*', '')
   r.push('## Wat', '', '- Soort: ' + SOORTEN[s.soort].naam, '- Id: `' + s.id + '`', '- Naam: ' + s.naam[0] + ' (Engels: ' + s.naam[1] + ')',
     '- Store, Nederlands: ' + s.uitleg[0], '- Store, Engels: ' + s.uitleg[1])
   if (s.doel) r.push('- Doel: ' + s.doel)

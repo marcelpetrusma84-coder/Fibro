@@ -139,34 +139,8 @@ const vlak = (midden = '.'.repeat(28)) => M.leesLevel(['#'.repeat(30), ...Array(
   assert.equal(S.tijdBonus(0), S.TIJD_BONUS); assert.equal(S.tijdBonus(999), 0)
 }
 
-// 7. Elk level is uit te spelen (zonder vijanden), met de echte natuurkunde: zoeken met korte stukjes besturen
-function oplosbaar(lv) {
-  const begin = M.maakWereld({ ...lv, vijanden: [] })
-  const kopie = w => ({ ...w, speler: { ...w.speler }, vijanden: [] })
-  const sleutel = s => Math.round(s.x * 4) + ',' + Math.round(s.y * 4)
-  const acties = []
-  for (const r of [-1, 0, 1]) for (const sp of [0, 0.08, 0.2, 0.5]) for (const duur of [0.15, 0.4, 0.8]) acties.push({ r, sp, duur })
-  const gezien = new Set([sleutel(begin.speler)]); let rij = [begin], n = 0
-  while (rij.length && n < 5e6) {
-    const volgende = []
-    for (const w0 of rij) for (const a of acties) {
-      const w = kopie(w0); let t = 0
-      while (t < 3) {
-        const inv = { links: a.r < 0 && t < a.duur + 1, rechts: a.r > 0 && t < a.duur + 1, spring: a.sp > 0 && t < a.sp }
-        if (t >= a.duur && a.sp === 0 && w.speler.opGrond) break
-        M.stap(w, 1 / 60, inv); t += 1 / 60; n++
-        if (w.dood || w.klaar) break
-        if (t > a.duur && w.speler.opGrond && t > a.sp + 0.05) break
-      }
-      if (w.klaar) return true
-      if (w.dood || !w.speler.opGrond) continue
-      const k = sleutel(w.speler); if (gezien.has(k)) continue
-      gezien.add(k); volgende.push(w)
-    }
-    rij = volgende
-  }
-  return false
-}
+// 7. Elk level is uit te spelen (zonder vijanden), met de echte natuurkunde (uitTeSpelen in platformmotor.js)
+const oplosbaar = lv => M.uitTeSpelen(lv)
 for (let i = 0; i < S.LEVELS.length; i++) {
   const lv = S.level(i)
   assert.ok(lv.deur, S.LEVELS[i].naam[0] + ': heeft een deur')
@@ -179,7 +153,7 @@ for (let i = 0; i < S.LEVELS.length; i++) {
   let klok = 0
   const v = maakVingers({ nu: () => klok })
   v.neer(1, 100, 300); v.beweeg(1, 100 + SCHUIF + 5, 300)
-  assert.deepEqual(v.invoer(), { links: false, rechts: true, spring: false })
+  assert.deepEqual(v.invoer(), { links: false, rechts: true, spring: false, actie: false, glij: false })
   v.beweeg(1, 100 - SCHUIF - 5, 300); assert.equal(v.invoer().links, true, 'terug schuiven = andere kant op')
   v.beweeg(1, 100, 300); assert.equal(v.richting, 0, 'in het midden = stilstaan')
   v.op(1); assert.equal(v.invoer().rechts, false)

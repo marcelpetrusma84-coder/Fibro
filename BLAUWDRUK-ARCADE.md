@@ -34,6 +34,9 @@ Flapper (`flappy-ui.js`), Block It (`blockit-ui.js`), The Swarm (`swarm-ui.js`).
 
 ## Een platformspel
 
+**Zie [BLAUWDRUK-PLATFORM.md](BLAUWDRUK-PLATFORM.md)** (15 dec 2026): de blauwdruk met alle bouwstenen, het sjabloon
+(`sjabloon-platform-ui.js`) en de twee smaken (levels zoals Sprongbot, eindeloos zoals Runner & Gunner).
+
 Gebruik de platformmotor (`platformmotor.js`, 15 dec 2026): een level is gewoon tekst, en lopen, springen, stekels,
 munten, vijanden en de deur zitten er al in. Voorbeeld: Sprongbot (`sprongbot.js` voor de regels en levels,
 `sprongbot-ui.js` voor het scherm, met `maakVingers`: schuiven = lopen, tik = springen). De test

@@ -11,7 +11,7 @@
 import { audio } from './geluidmaker.js?v=2'
 
 export const GELUID_VERSIE = 1
-export const GELUIDEN = ['haan', 'kikker', 'beer', 'schildpad', 'yogi']
+export const GELUIDEN = ['haan', 'kikker', 'beer', 'schildpad', 'yogi', 'draak', 'stekelwasbeer', 'kusvis']   // 15 dec 2026: + 3
 const FAMILIE = { schildvuist: 'schildpad', schildridder: 'schildpad' }
 export const geluidVan = soort => (GELUIDEN.includes(soort) ? soort : FAMILIE[soort] || null)
 export const geluidAdres = naam => new URL('./assets/geomon/geluid/' + naam + '.mp3?v=' + GELUID_VERSIE, import.meta.url).href

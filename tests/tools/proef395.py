@@ -40,8 +40,12 @@ def open_home(b, wie, st, taal='nl'):
     return pg
 
 
+KIP = 'kip'   # 15 dec 2026: op het platteland wonen nu de haan en de draak: 0,8 = het platteland, en bij de derde keer 0,3 = de haan
+
+
 def ontmoet(pg, toeval):
-    pg.evaluate('r => { Math.random = () => r }', toeval)
+    if toeval == KIP: pg.evaluate("() => { let i = 0; Math.random = () => (i++ === 2 ? 0.3 : 0.8) }")
+    else: pg.evaluate('r => { Math.random = () => r }', toeval)
     pg.click('.gmw-test')
     return wacht(pg, "() => !!document.querySelector('.gmo [data-knop=vecht]')", 4000)
 
@@ -72,7 +76,7 @@ with sync_playwright() as p:
     # ── A ── van achteren en van voren
     pg = open_home(b, 'A', stand())
     check(wacht(pg, "() => !!document.querySelector('.gmw-ballon.zweeft img[src*=haan-voor]')", 3000), 'E: op Home zweeft je kip (van voren, flapperend)')
-    ontmoet(pg, 0.8)
+    ontmoet(pg, KIP)
     check('haan-voor' in pg.evaluate(SRC, '.gmo-mon'), 'A: de wilde kip verschijnt van voren')
     pg.click('.gmo [data-knop=vecht]')
     wacht(pg, KLAAR_VOOR_BEURT, 5000)
@@ -94,7 +98,7 @@ with sync_playwright() as p:
 
     # ── C + D ── met een beer tegen een wilde kip: gewond, dan poef en een kippenpoot
     pg = open_home(b, 'C', stand(soort='beer'))
-    ontmoet(pg, 0.8)
+    ontmoet(pg, KIP)
     pg.click('.gmo [data-knop=vecht]')
     wacht(pg, KLAAR_VOOR_BEURT, 5000)
     pg.evaluate(VOLG)
@@ -110,7 +114,7 @@ with sync_playwright() as p:
 
     # ── E ── Engels
     pg = open_home(b, 'E2', stand(soort='beer'), taal='en')
-    ontmoet(pg, 0.8)
+    ontmoet(pg, KIP)
     pg.click('.gmo [data-knop=vecht]')
     vecht_tot_einde(pg, AANVAL_BEER)
     check('is defeated! Poof!' in pg.evaluate(TEKST), 'E: Engels: is defeated! Poof!')

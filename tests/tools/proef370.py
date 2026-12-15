@@ -1,7 +1,7 @@
 # proef370 (1 dec 2026, Marcel): Geomon buiten - de radar, wilde geomon en vangen (geomonwidget.js, geomonradar.js,
 # geomongebied.js). De GPS is nagemaakt; de gebiedskaart is het kleine testkaartje (tests/fixtures/geomon-mini-gebieden.bin.gz).
 #  A. radar aan: de GPS gaat aan en de widget toont het gebied en de signalen (4 dec 2026: signalen, geomonsignalen.js)
-#  B. naar een signaal lopen in het weiland: binnen 40 m verschijnt een wilde Haan (platteland); zomaar 140 m lopen niet
+#  B. naar een signaal lopen in het weiland: binnen 40 m verschijnt een wilde Draak (platteland; 15 dec 2026, was de Haan); zomaar 140 m lopen niet
 #  C. vangen lukt: de doos blijft dicht (12 dec 2026: geen digitaliseren meer, bewust: Marcel), "Gevangen!", daarna twee geomon in de widget (◀ 1/2 ▶) en wisselen werkt
 #  D. naar het volgende signaal: drie keer mis, dan loopt hij weg; stilstaan met een verspringende GPS geeft geen geomon
 #  E. radar uit: de GPS gaat uit
@@ -108,8 +108,8 @@ with sync_playwright() as p:
     check(gelukt, 'B: bij het signaal verschijnt een wilde geomon (%s)' % (sig,))
     titel = pg.evaluate("() => document.querySelector('.gmo-titel')?.textContent || ''")
     plek = pg.evaluate("() => document.querySelector('.gmo-gebied')?.textContent || ''")
-    check(sig and sig[2] == 'geomon' and 'Een wilde Haan!' in titel and GEBIED_NL.get(sig[3], '?') in plek and 'Op het platteland' in plek,
-          'B: een wilde Haan, op het platteland, net als het signaal (%s / %s)' % (titel, plek))
+    check(sig and sig[2] == 'geomon' and 'Een wilde Draak!' in titel and GEBIED_NL.get(sig[3], '?') in plek and 'Op het platteland' in plek,
+          'B: een wilde Draak (15 dec 2026: 0,5 = de tweede op het platteland), op het platteland, net als het signaal (%s / %s)' % (titel, plek))
     check(pg.evaluate("() => document.querySelector('.gmo-veld').dataset.gebied") == 'platteland', 'B: met een weiland erachter')
 
     # ── C ── vangen lukt
@@ -117,13 +117,13 @@ with sync_playwright() as p:
     pg.click('.gmo-knop[data-knop=vang]')
     check(wacht(pg, "() => document.querySelector('.gmo-veld .gm-doos')?.dataset.dicht === '1'", 4000), 'C: de doos blijft dicht op de geomon')
     check(wacht(pg, "() => document.querySelector('.gmo')?.dataset.uitslag === 'gevangen'", 4000), 'C: gevangen')
-    check('Gevangen! Haan woont nu in je verblijf.' in pg.evaluate("() => document.querySelector('.gmo-tekst').textContent"), 'C: "Gevangen! Haan woont nu in je verblijf."')
+    check('Gevangen! Draak woont nu in je verblijf.' in pg.evaluate("() => document.querySelector('.gmo-tekst').textContent"), 'C: "Gevangen! Draak woont nu in je verblijf."')
     pg.click('.gmo-knop[data-knop=klaar]')
     st = pg.evaluate(STAND)
-    check(len(st['geomon']) == 2 and st['geomon'][1]['soort'] == 'haan' and st['actief'] == 'k1', 'C: twee geomon bewaard, de kikker blijft actief')
+    check(len(st['geomon']) == 2 and st['geomon'][1]['soort'] == 'draak' and st['actief'] == 'k1', 'C: twee geomon bewaard, de kikker blijft actief')
     check(wacht(pg, "() => document.querySelector('.gmw-pijlen span')?.textContent === '1/2'", 3000), 'C: ◀ 1/2 ▶ in de widget')
     pg.click('.gmw-pijlen button[data-pijl=verder]')
-    check(wacht(pg, "() => document.querySelector('.gmw-mon')?.src.includes('haan-voor.webp')", 3000), 'C: ▶ toont de haan')
+    check(wacht(pg, "() => document.querySelector('.gmw-mon')?.src.includes('draak-voor.webp')", 3000), 'C: ▶ toont de draak')
     check(pg.evaluate("() => __gpsOpen()") == 1, 'C: nog steeds één GPS-kanaal (niet dubbel)')
 
     # ── D ── naar het volgende signaal: mis, mis, mis -> weg; stilstaan geeft niets

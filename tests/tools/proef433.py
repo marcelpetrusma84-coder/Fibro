@@ -6,7 +6,7 @@
 #  B. vangen lukt: de doos valt, klik, en blijft dicht op de geomon (geen digitaliseren meer), "Gevangen!"; de Geopedia weet dat je hem ving
 #  C. de opslag (achter je team): de kartonnen doos met het briefje "Opslag: 2 geomon"; het briefje staat op het papier van de doos
 #  D. daarna de pagina van Dr. Geo: zijn foto, het bordje DR. GEO en drie knoppen naast elkaar
-#  E. Geopedia: alle 7 soorten, gevangen in kleur, gezien in grijs, onbekend als schaduw met ???; Handige tips (10);
+#  E. Geopedia: alle 10 soorten (15 dec 2026: + draak, stekelwasbeer, kusvis), gevangen in kleur, gezien in grijs, onbekend als schaduw met ???; Handige tips (10);
 #     Samen spelen: Samen lopen aan/uit (bewaard) en de Geomon Arena
 #  F. in het Engels: "Storage: 2 geomon", "Playing together", "Too strong! It threw the box away."
 # Op de oude versie mislukt alles (geen doos, geen Dr. Geo).
@@ -111,11 +111,11 @@ try:
         check(wacht(pg, "() => !!document.querySelector('.gmo[data-scherm=geopedia]')", 3000), 'E: de Geopedia')
         kaarten = pg.evaluate("[...document.querySelectorAll('.gmo-pedia-kaart')].map(k => [k.dataset.soort, k.dataset.stand, k.querySelector('b').textContent])")
         stand = {k[0]: k[1] for k in kaarten}
-        check(len(kaarten) == 7, 'E: alle 7 soorten (%d)' % len(kaarten))
+        check(len(kaarten) == 10, 'E: alle 10 soorten (%d)' % len(kaarten))
         check(stand.get('beer') == 'gevangen' and stand.get('schildpad') == 'gezien' and stand.get('yogi') == 'onbekend' and stand.get('schildvuist') == 'onbekend', 'E: gevangen / gezien / onbekend (%s)' % stand)
         check(any(k[0] == 'yogi' and k[2] == '???' for k in kaarten), 'E: onbekend = ???')
         t = pg.inner_text('.gmo[data-scherm=geopedia]')
-        check('van de 7 soorten gevangen' in t and 'Psyche' not in t, 'E: de teller, en niets verraden over onbekende soorten')
+        check('van de 10 soorten gevangen' in t and 'Psyche' not in t, 'E: de teller, en niets verraden over onbekende soorten')
         pg.wait_for_timeout(600); pg.screenshot(path='/tmp/geopedia.png')
         pg.click('.gmo[data-scherm=geopedia] [data-knop=sluit]')
         pg.click('.gmw-drgeo-knop[data-knop=tips]')

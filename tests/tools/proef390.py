@@ -6,7 +6,7 @@
 #  C. te hard (3x gooien): de kist is kapot, je krijgt niks
 #  C2. alleen schudden (te langzaam): de kist telt af (⏳ 8, 7, ...) en zakt na 8 beurten weg; niets erbij
 #  D. lopen met de radar: een kist onderweg (zorgkist); in de testmodus alleen met fibro_geomon_kist = 'altijd'
-#  E. een geomon-ei in je tas: tik = uitbroeden, er komt een geomon bij in je verblijf
+#  E. een geomon-ei in je tas: tik = het ei gaat met je mee (15 dec 2026: het komt uit als je er 1 km mee loopt)
 #  F. in het Engels: Break open, Leave it; geen paginafouten
 # Op de oude versie mislukt A al (geen knop 🧰, geen kisten).
 # python3 -I proef390.py <map>
@@ -165,11 +165,11 @@ with sync_playwright() as p:
     pg.click('.gmw-munt')
     wacht(pg, "() => !!document.querySelector('.gmt-item[data-item=ei]')", 3000)
     check(not pg.evaluate("() => document.querySelector('.gmt-item[data-item=ei]').disabled"), 'E: het ei kun je aantikken (ook als je geomon in zijn verblijf is)')
-    pg.evaluate('() => { Math.random = () => 0.35 }')     # 15 dec 2026: zeven soorten in een ei; 0,35 = de beer (de derde)
+    # 15 dec 2026 (Marcel): het ei komt niet meteen uit: het gaat met je mee (1 km lopen; zie proef443)
     pg.click('.gmt-item[data-item=ei]')
-    check(wacht(pg, "() => document.querySelector('.gmo').dataset.uitgebroed === 'beer'", 3000), 'E: er komt een beer uit')
+    check(wacht(pg, "() => document.querySelector('.gmo').dataset.uitgebroed === 'ei'", 3000), 'E: het ei gaat met je mee')
     st = pg.evaluate(ST)
-    check(len(st['geomon']) == 2 and st['geomon'][1]['soort'] == 'beer' and 'ei' not in st['tas'], 'E: de beer woont in je verblijf, het ei is op')
+    check(len(st['geomon']) == 2 and st['geomon'][1]['soort'] == 'ei' and st['geomon'][1]['teLopen'] == 1000 and 'ei' not in st['tas'], 'E: het ei is nu van jou (1 km lopen), het ei in je tas is op')
     check(st['actief'] == 'k1', 'E: je kikker blijft in de widget')
     pg.click('.gmo [data-knop=sluit]')
     check(wacht(pg, "() => (document.querySelector('.gmw-pijlen span')?.textContent || '') === '1/2'", 3000), 'E: de widget telt nu 2 geomon')

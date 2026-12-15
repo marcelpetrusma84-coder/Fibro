@@ -27,7 +27,23 @@ export const ZWAK_WEG = 260
 export const RAAK = 40                 // zo dichtbij: je bent er (bij een kist, nest, kruiden, zorgkoffer)
 // v4 (9 dec 2026, Marcel): een wilde geomon kom je pas tegen als je echt bij de pootafdruk staat, niet al op 40 m
 export const RAAK_GEOMON = 15
-export const raakAfstand = s => (s?.soort === 'geomon' ? RAAK_GEOMON : RAAK)
+export const raakAfstand = s => (s?.soort === 'geomon' || s?.beginEi ? RAAK_GEOMON : RAAK)
+// 15 dec 2026 (Marcel): heb je geen geomon (nog niet, of ze zijn overleden), dan ligt er altijd een nest met een
+// geomon-ei vlak bij je (EI_MIN..EI_MAX m), op een veilige plek en niet in het water. Het signaal heeft beginEi: true.
+export const EI_MIN = 45, EI_MAX = 70
+export function beginNest(pos, wereld, rnd = Math.random, nu = Date.now(), id = 1) {
+  let reserve = null
+  for (let i = 0; i < POGINGEN * 2; i++) {
+    const p = verplaats(pos, EI_MIN + rnd() * (EI_MAX - EI_MIN), rnd() * 360)
+    const klaar = wereld.klaar(p.lat, p.lon)
+    const gebied = klaar ? wereld.gebied(p.lat, p.lon) : 'onbekend'
+    if (klaar && (!wereld.veilig(p.lat, p.lon) || gebied === 'water')) continue
+    const s = { id, soort: 'nest', beginEi: true, zwak: false, gebied: gebied === 'onbekend' ? 'platteland' : gebied, lat: p.lat, lon: p.lon, sinds: nu }
+    if (klaar && gebied !== 'onbekend') return s
+    reserve ||= s                                     // nog geen kaart hier: liever een ei dan geen ei
+  }
+  return reserve
+}
 export const AANTAL = 3                // zoveel signalen probeert de radar er steeds te hebben (2 tot 4)
 export const MAX_AANTAL = 4
 export const LEVEN = 20 * 60e3         // na 20 minuten verdwijnt een signaal dat je liet liggen
@@ -119,9 +135,9 @@ export function bijGebouw(p, wereld, binnen = 40) {
 }
 
 // Na een nieuwe plek: oude signalen weg, nieuwe erbij, en ben je ergens? Verandert staat niet (geeft een nieuwe terug).
-export function bijwerken(staat, pos, wereld, rnd = Math.random, nu = Date.now()) {
+export function bijwerken(staat, pos, wereld, rnd = Math.random, nu = Date.now(), { eiNodig = false } = {}) {
   if (!pos || !Number.isFinite(pos.lat) || !Number.isFinite(pos.lon)) return { staat, raak: null, nieuw: [] }
-  let lijst = staat.lijst.filter(s => nu - s.sinds < LEVEN && afstandTot(pos, s) <= (s.zwak ? ZWAK_WEG : WEG))
+  let lijst = staat.lijst.filter(s => (s.beginEi ? eiNodig : nu - s.sinds < LEVEN) && afstandTot(pos, s) <= (s.zwak ? ZWAK_WEG : WEG))
   // ben je ergens? (het dichtstbijzijnde binnen RAAK; bij een geomon RAAK_GEOMON)
   let raak = null
   for (const s of lijst) if (afstandTot(pos, s) <= raakAfstand(s) && (!raak || afstandTot(pos, s) < afstandTot(pos, raak))) raak = s
@@ -129,6 +145,10 @@ export function bijwerken(staat, pos, wereld, rnd = Math.random, nu = Date.now()
   // aanvullen tot AANTAL (soms een extra, tot MAX_AANTAL)
   let teller = staat.teller
   const nieuw = []
+  if (eiNodig && !raak?.beginEi && !lijst.some(s => s.beginEi)) {      // 15 dec 2026: het nest met je (nieuwe) ei
+    const s = beginNest(pos, wereld, rnd, nu, teller + 1)
+    if (s) { teller++; lijst.push(s); nieuw.push(s) }
+  }
   const doel = Math.min(MAX_AANTAL, AANTAL + (rnd() < 0.25 ? 1 : 0))
   for (let i = lijst.length; i < doel; i++) {
     const s = maakSignaal(pos, wereld, rnd, nu, teller + 1)
@@ -141,6 +161,7 @@ export function bijwerken(staat, pos, wereld, rnd = Math.random, nu = Date.now()
 // De vage hint bij een signaal (Nederlandse zin = sleutel voor taal.js)
 export function hint(s) {
   if (s.soort === 'kist') return 'Er glinstert iets...'
+  if (s.beginEi) return 'Hier vlakbij ligt een nest met een geomon-ei!'
   if (s.soort === 'nest') return 'Een warm plekje... een nest?'
   if (s.soort === 'kruiden') return 'Het ruikt hier naar kruiden...'
   if (s.soort === 'koffer') return 'Er ligt iets roods bij een gebouw...'

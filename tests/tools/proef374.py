@@ -83,7 +83,7 @@ with sync_playwright() as p:
     check(pg.evaluate(MODUS) == 'leeg', 'B: een leeg hok (%s)' % pg.evaluate(MODUS))
     check(pg.evaluate("() => !!document.querySelector('.gmw-graf') && !document.querySelector('.gmw-ei') && !document.querySelector('.gmw-mon')"),
           'B: met een grafje, zonder eieren en zonder geomon')
-    check('Kikker is overleden' in pg.evaluate("() => document.querySelector('.gmw-leegtekst')?.textContent || ''"), 'B: "Kikker is overleden"')
+    check('Kikker is overleden' in pg.evaluate("() => document.querySelector('.gmw-begin-wolk')?.textContent || ''"), 'B: "Kikker is overleden" (15 dec 2026: in de tekstwolk van Dr. Geo)')
     st = pg.evaluate(ST)
     check(st['actief'] == '' and len(st['overleden']) == 1 and st['overleden'][0]['soort'] == 'kikker', 'B: bewaard bij de overleden geomon')
 
@@ -95,7 +95,7 @@ with sync_playwright() as p:
     # ── D ── een andere kiezen
     pg = open_home(b, 'D', stand([kikker(169), {'id': 'b1', 'soort': 'beer', 'level': 4, 'bijgewerkt': NU}]))
     check(pg.evaluate(MODUS) == 'leeg', 'D: leeg hok, ook met een beer in je verzameling')
-    pg.click('.gmw-knop[data-actie=kies-ander]')
+    pg.click('[data-actie=kies-ander]')                # 15 dec 2026: een knop onder Dr. Geo
     check(wacht(pg, "() => document.querySelector('.gmw-mon')?.src.includes('/geomon/beer')", 3000), 'D: "Kies een andere geomon": de beer woont nu in het hok')
     pg.context.close()
 

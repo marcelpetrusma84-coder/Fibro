@@ -173,9 +173,32 @@ export function tekenTeach3dWidget(c, { uid = '', T = globalThis.T || vul } = {}
     const scoreGoed = maakElement('span', 'teach3d-score-goed')
     score.append(scoreFout, document.createTextNode('    '), scoreGoed)
     const importeer = maakKnop('teach3d-link', T('Lijst importeren'), toonImport)
-    const sluit = maakKnop('teach3d-sluit', '×', () => scherm.close())
+    const sluit = maakKnop('teach3d-sluit', '?', () => scherm.close())
     sluit.setAttribute('aria-label', T('Sluiten'))
     balk.append(merk, voortgang, score, importeer, sluit)
+
+    const instelPaneel = maakElement('div', 'teach3d-instel')
+    instelPaneel.hidden = true
+    const instelTitel = maakElement('p', 'teach3d-instel-titel', T('Opties'))
+    const instelSluit = maakKnop('teach3d-link teach3d-instel-sluit', T('Gereed'), () => sluitInstel())
+    const instelKop = maakElement('div', 'teach3d-instel-kop')
+    instelKop.append(instelTitel, instelSluit)
+    instelPaneel.append(instelKop)
+    function openInstel() {
+      instelPaneel.hidden = false
+      instelPaneel.insertBefore(opties, instelPaneel.firstChild.nextSibling)
+      opties.classList.add('teach3d-opties-open')
+    }
+    function sluitInstel() {
+      instelPaneel.hidden = true
+      opties.classList.remove('teach3d-opties-open')
+      widget.append(opties)
+    }
+    balk.addEventListener('dblclick', (e) => {
+      if (e.target.closest('button, a, input, label')) return
+      if (instelPaneel.hidden) openInstel(); else sluitInstel()
+    })
+    balk.title = T('Dubbelklik voor opties')
 
     const quiz = maakElement('section', 'teach3d-quiz')
     const vraagvak = maakElement('div', 'teach3d-vraagvak')
@@ -382,9 +405,10 @@ export function tekenTeach3dWidget(c, { uid = '', T = globalThis.T || vul } = {}
     scherm.addEventListener('close', () => {
       lezing++
       clearTimeout(timer)
+      sluitInstel()
       scherm.remove()
     }, { once: true })
-    scherm.append(balk, quiz, formulier)
+    scherm.append(balk, instelPaneel, quiz, formulier)
     document.body.append(scherm)
     scherm.showModal()
     startOpnieuw(meteenImporteren)

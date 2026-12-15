@@ -138,11 +138,13 @@ function schuif(lv, d, maat, dx, dy) {
   d.y += dy
   const links = Math.floor(d.x - half + eps), rechts = Math.floor(d.x + half - eps)
   if (dy > 0) {
-    const ty = Math.floor(d.y - eps)
+    // de rij waar je voeten nu in zitten. Niet met eps: bij een heel klein stapje omlaag (een snelle pc, of het restje
+    // van een frame) viel de vloer anders weg en ging 'op de grond' steeds aan en uit (15 dec 2026, Marcel: "gek")
+    const ty = Math.floor(d.y - 1e-9)
     for (let tx = links; tx <= rechts; tx++) {
       const c = tegel(lv, tx, ty)
       // een plank houdt je alleen tegen als je er van boven op valt
-      if (c === '#' || (c === '-' && oudY <= ty + eps)) { d.y = ty; grond = true; break }
+      if (c === '#' || c === 'B' || (c === '-' && oudY <= ty + eps)) { d.y = ty; grond = true; break }   // B: je eigen blokken (15 dec 2026)
     }
   } else if (dy < 0) {
     const ty = Math.floor(d.y - maat.h + eps)

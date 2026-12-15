@@ -153,7 +153,28 @@ export function tekenTeach3dWidget(c, { uid = '', T = globalThis.T || vul } = {}
   const geluid = geluidOpt.keuze
   const rij2 = maakElement('div', 'teach3d-opties-rij')
   rij2.append(toonGoedOpt.rij, geluidOpt.rij)
-  opties.append(rij1, rij2)
+
+  const herhaalRij = maakElement('label', 'teach3d-duur')
+  const herhaalNaam = maakElement('span', '', T('Herhaling'))
+  const herhaal = maakElement('select', 'teach3d-select')
+  ;[
+    ['geen', T('Geen herhaling')],
+    ['interval', T('Intervaltraining')],
+    ['fouten', T('Herhaal fouten')],
+    ['1x', T('Herhaal 1x')],
+  ].forEach(([val, label]) => {
+    const o = maakElement('option', '', label)
+    o.value = val
+    herhaal.append(o)
+  })
+  const herhaalKey = baseSleutel + '_herhaal'
+  try { const v = localStorage.getItem(herhaalKey); if (v) herhaal.value = v } catch {}
+  if (!herhaal.value) herhaal.value = 'geen'
+  herhaal.addEventListener('change', () => { try { localStorage.setItem(herhaalKey, herhaal.value) } catch {} })
+  herhaalRij.append(herhaalNaam, herhaal)
+  const rij3 = maakElement('div', 'teach3d-opties-rij')
+  rij3.append(herhaalRij)
+  opties.append(rij1, rij2, rij3)
   widget.append(tabs, kaart, acties, opties)
   c.replaceChildren(widget)
   tekenTabs()
@@ -161,8 +182,10 @@ export function tekenTeach3dWidget(c, { uid = '', T = globalThis.T || vul } = {}
 
   function openQuiz(meteenImporteren) {
     if (document.querySelector('.teach3d-scherm[open]')) return
-    let positie = 0, goed = 0, fout = 0, timer, bezig = false, lezing = 0
+    let positie = 0, goed = 0, fout = 0, timer, bezig = false, lezing = 0, gepauzeerd = false
     let ronde
+    let herhaalPlan = new Map()
+    const keyVraag = (q) => q.vraag + '\0' + q.goed + '\0' + q.antwoorden.join('\0')
     const scherm = maakElement('dialog', 'teach3d-scherm')
     scherm.setAttribute('aria-label', '3Dteach')
     const balk = maakElement('header', 'teach3d-balk')
@@ -173,9 +196,12 @@ export function tekenTeach3dWidget(c, { uid = '', T = globalThis.T || vul } = {}
     const scoreGoed = maakElement('span', 'teach3d-score-goed')
     score.append(scoreFout, document.createTextNode('    '), scoreGoed)
     const importeer = maakKnop('teach3d-link', T('Lijst importeren'), toonImport)
+    const pauzeKnop = maakKnop('teach3d-sluit teach3d-pauze', '?', () => {})
+    pauzeKnop.setAttribute('aria-label', T('Pauze'))
+    pauzeKnop.setAttribute('aria-pressed', 'false')
     const sluit = maakKnop('teach3d-sluit', '?', () => scherm.close())
     sluit.setAttribute('aria-label', T('Sluiten'))
-    balk.append(merk, voortgang, score, importeer, sluit)
+    balk.append(merk, voortgang, score, importeer, pauzeKnop, sluit)
 
     const instelPaneel = maakElement('div', 'teach3d-instel')
     instelPaneel.hidden = true
@@ -288,8 +314,13 @@ export function tekenTeach3dWidget(c, { uid = '', T = globalThis.T || vul } = {}
 
     function toonImport() {
       if (bezig) return
+      if (gepauzeerd) zetPauze(false)
+      clearTimeout(timer)
+      wachtActie = null
+      bezig = false
       quiz.hidden = true
       importeer.hidden = true
+      pauzeKnop.hidden = true
       voortgang.hidden = true
       formulier.hidden = false
       tekst.value = eigenTekst
@@ -303,6 +334,11 @@ export function tekenTeach3dWidget(c, { uid = '', T = globalThis.T || vul } = {}
     }
 
     function startOpnieuw(importOpen = false) {
+      clearTimeout(timer)
+      bezig = false
+      wachtActie = null
+      if (gepauzeerd) zetPauze(false)
+      pauzeKnop.disabled = false
       ronde = [...(eigenVragen || STANDAARD_VRAGEN)]
       if (random.checked) {
         for (let i = ronde.length - 1; i > 0; i--) {
@@ -310,6 +346,14 @@ export function tekenTeach3dWidget(c, { uid = '', T = globalThis.T || vul } = {}
           ;[ronde[i], ronde[j]] = [ronde[j], ronde[i]]
         }
       }
+      herhaalPlan = new Map()
+      const mode = herhaal.value
+      if (mode === '1x') ronde.forEach(q => herhaalPlan.set(keyVraag(q), [0]))
+      else if (mode === 'interval') ronde.forEach((q, i) => {
+        const gaps = [2, 5, 10, 22].map(g => g + (i % 2))
+        herhaalPlan.set(keyVraag(q), gaps)
+      })
+      // 'fouten' en 'geen' starten leeg
       positie = 0
       goed = 0
       fout = 0
@@ -321,12 +365,14 @@ export function tekenTeach3dWidget(c, { uid = '', T = globalThis.T || vul } = {}
     function toonVraag() {
       lezing++
       bezig = false
+      wachtActie = null
       quiz.hidden = false
       importeer.hidden = false
-      importeer.disabled = false
+      pauzeKnop.hidden = false
+      importeer.disabled = gepauzeerd
       voortgang.hidden = false
       formulier.hidden = true
-      feedback.textContent = ''
+      feedback.textContent = gepauzeerd ? T('Gepauzeerd') : ''
       antwoorden.classList.toggle('teach3d-klaar', positie >= ronde.length)
       antwoorden.replaceChildren()
       if (positie >= ronde.length) {
@@ -334,7 +380,9 @@ export function tekenTeach3dWidget(c, { uid = '', T = globalThis.T || vul } = {}
         vraag.textContent = T('Ronde klaar')
         feedback.textContent = T('{goed} van {totaal} goed', { goed, totaal: ronde.length })
         antwoorden.append(maakKnop('teach3d-antwoord', T('Opnieuw oefenen'), () => startOpnieuw()))
+        pauzeKnop.disabled = true
       } else {
+        pauzeKnop.disabled = false
         const huidige = ronde[positie]
         voortgang.textContent = T('Vraag {n} van {totaal}', { n: positie + 1, totaal: ronde.length })
         vraag.textContent = huidige.vraag
@@ -382,8 +430,31 @@ export function tekenTeach3dWidget(c, { uid = '', T = globalThis.T || vul } = {}
       } catch {}
     }
 
+    let wachtActie = null
+    function zetPauze(aan) {
+      if (aan === gepauzeerd) return
+      gepauzeerd = aan
+      pauzeKnop.textContent = aan ? '?' : '?'
+      pauzeKnop.setAttribute('aria-label', T(aan ? 'Hervatten' : 'Pauze'))
+      pauzeKnop.setAttribute('aria-pressed', aan ? 'true' : 'false')
+      scherm.classList.toggle('teach3d-gepauzeerd', aan)
+      if (aan) {
+        clearTimeout(timer)
+      } else if (wachtActie) {
+        const fn = wachtActie
+        wachtActie = null
+        fn()
+      }
+    }
+    pauzeKnop.addEventListener('click', () => {
+      // niet pauzeren op import/afrondingsscherm zonder actieve vraagflow
+      if (positie >= (ronde ? ronde.length : 0) && !bezig) return
+      if (formulier && !formulier.hidden) return
+      zetPauze(!gepauzeerd)
+    })
+
     function geefAntwoord(knop, juist) {
-      if (bezig) return
+      if (bezig || gepauzeerd) return
       bezig = true
       importeer.disabled = true
       for (const antwoord of antwoorden.children) antwoord.setAttribute('aria-disabled', 'true')
@@ -392,6 +463,38 @@ export function tekenTeach3dWidget(c, { uid = '', T = globalThis.T || vul } = {}
       else fout++
       tekenScore()
       speelGeluid(juist)
+
+      // herhaling plannen
+      const huidige = ronde[positie]
+      const hk = keyVraag(huidige)
+      const mode = herhaal.value
+      if (mode === 'fouten') {
+        if (!juist) {
+          const plek = Math.min(ronde.length, positie + 1 + 2 + Math.floor(Math.random() * 2))
+          ronde.splice(plek, 0, huidige)
+        }
+      } else if (mode === '1x') {
+        const rest = herhaalPlan.get(hk)
+        if (rest && rest.length) {
+          rest.shift()
+          const plek = Math.min(ronde.length, positie + 1 + 3 + Math.floor(Math.random() * 3))
+          ronde.splice(plek, 0, huidige)
+          if (!rest.length) herhaalPlan.delete(hk)
+        }
+      } else if (mode === 'interval') {
+        const rest = herhaalPlan.get(hk)
+        if (!juist) {
+          // fout: snel terug, behoud verdere planning
+          const plek = Math.min(ronde.length, positie + 1 + 2)
+          ronde.splice(plek, 0, huidige)
+        } else if (rest && rest.length) {
+          const gap = rest.shift()
+          const plek = Math.min(ronde.length, positie + 1 + gap)
+          ronde.splice(plek, 0, huidige)
+          if (!rest.length) herhaalPlan.delete(hk)
+        }
+      }
+
       if (!juist && toonGoed.checked) {
         const correct = antwoorden.children[ronde[positie].goed]
         feedback.textContent = T('Juiste antwoord was: {antwoord}', { antwoord: correct.textContent })
@@ -399,7 +502,9 @@ export function tekenTeach3dWidget(c, { uid = '', T = globalThis.T || vul } = {}
         feedback.textContent = T(juist ? 'Goed!' : 'Niet juist')
       }
       const wacht = (!juist && toonGoed.checked) ? 1500 : juist ? Math.round(goedDuur * 1000) : 850
-      timer = setTimeout(() => { positie++; toonVraag() }, wacht)
+      const verder = () => { positie++; toonVraag() }
+      if (gepauzeerd) { wachtActie = verder }
+      else { timer = setTimeout(verder, wacht) }
     }
 
     scherm.addEventListener('close', () => {

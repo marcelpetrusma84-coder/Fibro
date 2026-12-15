@@ -187,3 +187,4 @@ proef442 | 30 | Geomon: drie nieuwe geomon (draak, stekelwasbeer, kusvis) (proef
 proef443 | 40 | Geomon: begin met Dr. Geo en een geomon-ei (proef443)
 proef444 | 30 | Sprongbot: lopen door te schuiven, tikken = springen, blokken bouwen (proef444)
 proef445 | 45 | Sprongbot samen met een vriend: elkaar zien, munten, blokken, samen naar het volgende level, dubbel springen (proef445)
+proef446 | 30 | Rust in een spel: geen tekst selecteren, niet naar een andere pagina vegen (proef446)

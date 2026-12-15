@@ -97,7 +97,16 @@ export const SOORTEN = [
       verdedig: './assets/geomon/yogi-verdedig.webp?v=1', gewond: './assets/geomon/yogi-gewond.webp?v=1',
       spiek: './assets/geomon/yogi-spiek.webp?v=1' } },
 ]
-export const soort = id => SOORTEN.find(s => s.id === id) || null
+// 15 dec 2026 (Marcel): het geomon-ei. Hij staat niet in SOORTEN (niet in de Geopedia, niet in het wild): je vindt hem in
+// een nest. Hij heeft eigen (zwakke) aanvallen, je vangt hem altijd, hij hoeft niet verzorgd te worden en kan niet
+// overlijden. Loop je met hem (hij in je team), dan komt hij uit (teLopen m; EI_METERS): een verrassing uit GEWONE.
+// Win je een gevecht met het ei, dan telt dat als EI_WINST m.
+export const EI = { id: 'ei', naam: 'Geomon-ei', naamEn: 'Geomon egg', gebied: 'overal', isEi: true, kleur: '#efe7da',
+  plaatje: './assets/geomon/ei.webp?v=1' }
+export const EI_METERS = { eerste: 300, nest: 1000 }
+export const EI_WINST = 50
+export const isEiGeomon = g => g?.soort === 'ei'
+export const soort = id => (id === 'ei' ? EI : SOORTEN.find(s => s.id === id) || null)
 // v16: de gewone soorten (niet zeldzaam): daaruit kies je je eerste geomon, en daar komt een ei uit.
 // v18: alleen de eerste vorm (niet een geëvolueerde: die heeft van).
 export const GEWONE = SOORTEN.filter(s => !s.zeldzaam && !s.van)
@@ -266,7 +275,9 @@ export function leesStand(tekst, nu = Date.now()) {
       buik: perk(g.buik), blij: perk(g.blij), schoon: perk(g.schoon), leven: perk(g.leven), moe: perk(getal(g.moe, 0)),
       level: Math.max(1, Math.min(MAX_LEVEL, Math.floor(getal(g.level, 1)))), xp: Math.max(0, Math.floor(getal(g.xp, 0))),
       sinds: Math.min(getal(g.sinds, bij), bij), bijgewerkt: bij,
-      ...(Number.isFinite(g.leegSinds) ? { leegSinds: Math.min(g.leegSinds, bij) } : {}) })
+      ...(Number.isFinite(g.leegSinds) ? { leegSinds: Math.min(g.leegSinds, bij) } : {}),
+      ...(g.soort === 'ei' ? { teLopen: Math.max(0, Math.min(EI_METERS.nest, getal(g.teLopen, EI_METERS.nest))),
+        eiTotaal: getal(g.eiTotaal, 0) === EI_METERS.eerste ? EI_METERS.eerste : EI_METERS.nest } : {}) })
   }
   const overleden = (Array.isArray(d.overleden) ? d.overleden : []).filter(o => o && soort(o.soort) && typeof o.id === 'string' && o.id.length < 60)
     .slice(-MAX_OVERLEDEN).map(o => ({ id: o.id, soort: o.soort, naam: typeof o.naam === 'string' ? o.naam.slice(0, 20) : '',
@@ -328,6 +339,10 @@ export function verval(g, nu = Date.now(), inVerblijf = false) {
   const uren = Math.min(MAX_UREN, Math.max(0, (nu - getal(g.bijgewerkt, nu)) / 3600000))
   const f = inVerblijf ? RUST_FACTOR : 1
   const n = { ...g, bijgewerkt: Math.max(nu, getal(g.bijgewerkt, nu)) }
+  if (isEiGeomon(g)) {                                  // 15 dec 2026: een ei hoeft niet verzorgd te worden
+    delete n.leegSinds
+    return { ...n, buik: MAX, blij: MAX, schoon: MAX, moe: 0, leven: perk(getal(g.leven, MAX) + HERSTEL_PER_UUR.verblijf * uren) }
+  }
   for (const [k, per] of Object.entries(ZAKT_PER_UUR)) n[k] = perk(g[k] - per * f * uren)
   n.leven = perk(getal(g.leven, MAX) + (inVerblijf ? HERSTEL_PER_UUR.verblijf : HERSTEL_PER_UUR.vrij) * uren)
   n.moe = perk(getal(g.moe, 0) + (inVerblijf ? MOE_PER_UUR.verblijf : MOE_PER_UUR.vrij) * uren)   // v22
@@ -420,9 +435,33 @@ export function vang(st, soortId, nu = Date.now(), rnd = Math.random, { level = 
   const g = { ...nieuweGeomon(vormOpLevel(soortId, lv), nu, soortId + '-' + nu.toString(36) + Math.floor(rnd() * 1296).toString(36)),
     level: lv, leven: perk(leven) }
   if (st.geomon.length >= 200) return st
-  const b = zag(zagOverlijden(bijwerken(st, nu)), g.soort, true)
+  const b0 = zagOverlijden(bijwerken(st, nu))
+  if (isEiGeomon(g)) g.teLopen = g.eiTotaal = b0.geomon.length ? EI_METERS.nest : EI_METERS.eerste   // 15 dec 2026: je eerste ei komt sneller uit
+  const b = isEiGeomon(g) ? b0 : zag(b0, g.soort, true)
   return { ...b, geomon: [...b.geomon, g], actief: b.actief || g.id }
 }
+
+// 15 dec 2026 (Marcel): lopen met een ei. Elk ei in je team telt de meters af; op 0 komt hij uit: een verrassing uit
+// GEWONE (geen zeldzame, geen evolutie). Hij houdt zijn naam en level. -> { st, uitgekomen: [{ id, van: 'ei', naar }] }
+export function loopMetEieren(st, meters, rnd = Math.random, { alleen = null } = {}) {
+  if (!(meters > 0)) return { st, uitgekomen: [] }
+  const team = teamVan(st), uitgekomen = []
+  let b = st
+  const geomon = st.geomon.map(g => {
+    if (!isEiGeomon(g) || !team.includes(g.id) || (alleen && g.id !== alleen)) return g
+    const over = Math.max(0, getal(g.teLopen, EI_METERS.nest) - meters)
+    if (over > 0) return { ...g, teLopen: over }
+    const s = GEWONE[Math.min(GEWONE.length - 1, Math.floor(rnd() * GEWONE.length))]
+    const n = { ...g, soort: s.id, buik: 80, blij: 90, schoon: 80, moe: 0 }
+    delete n.teLopen; delete n.eiTotaal
+    uitgekomen.push({ id: g.id, van: 'ei', naar: s.id })
+    b = zag(b, s.id, true)
+    return n
+  })
+  return { st: { ...b, geomon }, uitgekomen }
+}
+// een gevecht gewonnen met het ei: EI_WINST m dichter bij uitkomen
+export const eiWint = (st, id, rnd = Math.random) => loopMetEieren(st, EI_WINST, rnd, { alleen: id })
 
 // ---- De Geopedia (12 dec 2026, Marcel: "Dr. Geo met een Geopedia") ----
 // Welke soorten heb je gezien (een wilde tegengekomen) en welke heb je (ooit) gehad? Wat je nu hebt of had (ook een
@@ -437,8 +476,8 @@ export function zag(st, soortId, gevangen = false) {
   return { ...st, pedia: { gezien: metG, gevangen: metV } }
 }
 export function pediaVan(st) {
-  const gevangen = new Set([...(st.pedia?.gevangen || []), ...st.geomon.map(g => g.soort), ...(st.overleden || []).map(o => o.soort)].filter(id => soort(id)))
-  const gezien = new Set([...(st.pedia?.gezien || []).filter(id => soort(id)), ...gevangen])
+  const gevangen = new Set([...(st.pedia?.gevangen || []), ...st.geomon.map(g => g.soort), ...(st.overleden || []).map(o => o.soort)].filter(id => soort(id) && id !== 'ei'))   // 15 dec 2026: het ei is geen soort in de Geopedia
+  const gezien = new Set([...(st.pedia?.gezien || []).filter(id => soort(id) && id !== 'ei'), ...gevangen])
   return { gezien, gevangen }
 }
 
@@ -521,10 +560,10 @@ export function stopInTas(st, id, n = 1) {
 // Een ei uit je tas uitbroeden: er komt een willekeurige geomon (level 1) uit. Geeft { st, gelukt, soort }.
 export function broedUit(st, nu = Date.now(), rnd = Math.random) {
   if (!(st.tas?.ei > 0) || st.geomon.length >= 200) return { st, gelukt: false }
-  const s = GEWONE[Math.min(GEWONE.length - 1, Math.floor(rnd() * GEWONE.length))]   // v16: geen zeldzame uit een ei
+  // 15 dec 2026 (Marcel): het ei komt niet meteen uit: het gaat met je mee en komt uit als je ermee loopt (loopMetEieren)
   const tas = { ...st.tas, ei: st.tas.ei - 1 }
   if (!tas.ei) delete tas.ei
-  return { st: vang({ ...st, tas }, s.id, nu, rnd), gelukt: true, soort: s.id }
+  return { st: vang({ ...st, tas }, 'ei', nu, rnd), gelukt: true, soort: 'ei' }
 }
 
 // Iets uit je tas geven aan je actieve geomon (alleen als hij vrij is, zoals verzorgen)
@@ -576,6 +615,7 @@ export const zetSamen = (st, aan) => { const n = { ...st }; if (aan) n.samen = t
 // Hoe voelt hij zich? Het laagste probleem eerst.
 export function stemming(g) {
   if (!g) return 'leeg'
+  if (isEiGeomon(g)) return 'gewoon'                   // 15 dec 2026: een ei voelt niets
   if (g.buik < 25) return 'honger'
   if (g.schoon < 25) return 'vies'
   if ((g.moe ?? 0) >= MOE_GRENS) return 'moe'          // v22: doodmoe

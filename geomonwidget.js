@@ -245,15 +245,21 @@ function zetStijl() {
 .gmw-radar.aan .gmw-radarrond{filter:none}
 @keyframes gmw-radargloed{50%{box-shadow:0 0 0 2px #67e8f9,0 0 22px #22d3eecc}}
 @media (prefers-reduced-motion:reduce){.gmw-radar.aan{animation:none}}
-.gmw-kies{display:flex;flex-direction:column;align-items:center;justify-content:center;gap:10px;height:100%;text-align:center}
-.gmw-kies-titel{font-size:15px;font-weight:900}
-.gmw-eieren{display:flex;gap:10px;justify-content:center;align-items:flex-end;flex-wrap:wrap}
-.gmw-ei{flex:none;width:52px;height:68px;border:3px solid #1d1622;border-radius:50% 50% 50% 50%/60% 60% 40% 40%;cursor:pointer;
-  background:radial-gradient(circle at 30% 30%,#fff9 0 12%,transparent 13%),radial-gradient(circle at 65% 62%,var(--vlek) 0 14%,transparent 15%),
-  radial-gradient(circle at 35% 70%,var(--vlek) 0 9%,transparent 10%),radial-gradient(circle at 70% 30%,var(--vlek) 0 8%,transparent 9%),#f4ecd8;
-  animation:gmw-wiebel 2.4s ease-in-out infinite;transform-origin:50% 90%}
-.gmw-ei:nth-child(2){animation-delay:.4s}.gmw-ei:nth-child(3){animation-delay:.8s}.gmw-ei:nth-child(4){animation-delay:1.2s}
-.gmw-ei.kraak{animation:gmw-kraak .9s ease-in-out forwards}
+/* 15 dec 2026 (Marcel): het begin. Dr. Geo vraagt je een geomon-ei te zoeken (leegHok) */
+.gmw-veld.begin{min-height:170px}
+.gmw-veld.begin .gmw-graf{left:auto;right:10px;transform:none;font-size:44px}
+.gmw-begin-wolk{position:relative;margin:10px 6px 0;padding:10px 12px;border-radius:14px;background:#fff;color:#2b1748;
+  font-size:12.5px;font-weight:700;line-height:1.45;white-space:pre-line;box-shadow:0 3px 10px #0006}
+.gmw-begin-wolk::before{content:'';position:absolute;left:46%;top:-9px;border:9px solid transparent;border-bottom-color:#fff;border-top:0}
+.gmw-begin-knoppen{display:flex;gap:8px;justify-content:center;flex-wrap:wrap;padding:8px}
+.gmw-begin-knoppen button{min-height:42px;padding:8px 14px;border:0;border-radius:12px;background:#8b3fd1;color:#fff;font-weight:800;font-size:13px}
+.gmw-begin-knoppen button.licht{background:#ffffff1f}
+/* het ei: een balkje hoe ver je nog moet lopen; tik = hij wiebelt */
+.gmw-eibalk .gmw-vul{background:linear-gradient(90deg,#fde68a,#f59e0b)}
+.gmw-status .gmw-eibalk .gmw-meternaam{width:auto;white-space:nowrap}
+.gmw-mon.ei{box-sizing:border-box;padding:20% 24% 3%}   /* het ei is kleiner dan een geomon */
+.gmw-sprong.wiebel{animation:gmw-wiebel .7s ease-in-out 2;transform-origin:50% 90%}
+.gmo-ei{width:46%;max-width:180px;margin:auto;filter:drop-shadow(0 8px 10px #0009);animation:gmw-wiebel 2.4s ease-in-out infinite;transform-origin:50% 90%}
 .gmw-uitleg{font-size:11px;opacity:.75;line-height:1.4}
 .gmw-info{position:absolute;right:8px;bottom:8px;z-index:3;padding:3px 8px;border-radius:10px;background:#0e7490e6;color:#fff;font-size:11px;font-weight:700}
 .gmw-veld.veegbaar{touch-action:pan-y;user-select:none;-webkit-user-select:none}
@@ -834,7 +840,8 @@ export function tekenGeomonWidget(c, { uid = '', T = globalThis.T || vul, storag
     if (gevolgd === x.id) gevolgd = null
     if (open && open.isConnected) return
     if (radarScherm) radarScherm.sluit()
-    if (x.soort === 'kist') kistOntmoeting(x.gebied, K.kiesKist(x.gebied))
+    if (x.beginEi) eiOntmoeting(x.gebied)              // 15 dec 2026: het nest met je (nieuwe) geomon-ei
+    else if (x.soort === 'kist') kistOntmoeting(x.gebied, K.kiesKist(x.gebied))
     else if (x.soort === 'nest') {
       const r = G.stopInTas(st, 'ei'); st = r.st; bewaar(); klank('speciaal'); trilNu([40, 40, 90])
       meld(r.erbij ? '\u{1F95A} ' + tt('Je vond een nest met een geomon-ei! Broed het uit in je tas.') : tt('Je vond een nest, maar je tas zit vol.'))
@@ -925,7 +932,7 @@ export function tekenGeomonWidget(c, { uid = '', T = globalThis.T || vul, storag
       if (radarScherm) Promise.all([wereld.bijWegen(p.lat, p.lon, 160), wereld.bijGebouwen(p.lat, p.lon, 160)]).then(werkRadarBij)
       else wereld.bijWegen?.(p.lat, p.lon, 40)?.catch?.(() => {})   // v58: de parken hier (voor het gevechtsveld 'park'); één keer per wegtegel
       const n = teller.punt(p)                            // lopen geeft nog steeds munten
-      if (n > 0) { st = G.verdien(st, n * G.MUNTEN.lopen); bewaar(); werkMuntBij() }
+      if (n > 0) { st = G.verdien(st, n * G.MUNTEN.lopen); bewaar(); werkMuntBij(); loopEieren(n * 100) }   // 15 dec 2026: een ei komt uit door te lopen
       // de signalen: oude weg, nieuwe erbij, en ben je ergens? (niet tijdens een gevecht of automaat)
       const bezig = open && open.isConnected
       samen?.positie(laatstePos)                         // 👥 samen lopen (10 dec 2026)
@@ -942,7 +949,7 @@ export function tekenGeomonWidget(c, { uid = '', T = globalThis.T || vul, storag
         volgPiep(); werkInfoBij(); werkRadarBij()
         return
       }
-      const r = SG.bijwerken(signalen, laatstePos, wereld)
+      const r = SG.bijwerken(signalen, laatstePos, wereld, Math.random, nu(), { eiNodig: !st.geomon.length })   // 15 dec 2026: geen geomon: een nest vlakbij
       if (!(bezig && r.raak)) signalen = r.staat
       deelSignalen()
       if (gevolgd && !signalen.lijst.some(x => x.id === gevolgd) && r.raak?.id !== gevolgd) gevolgd = null
@@ -1279,7 +1286,8 @@ export function tekenGeomonWidget(c, { uid = '', T = globalThis.T || vul, storag
     const laag = el('div', 'gmo gme'); laag.dataset.geluidAfspelen = '1'; laag.dataset.scherm = 'evolutie'; laag.dataset.van = e.van; laag.dataset.naar = e.naar
     const kaart = el('div', 'gmo-kaart')
     const naamOud = g.naam || soortNaam(van)
-    const titel = el('div', 'gmo-titel'); titel.textContent = tt('Wat? {naam} verandert!', { naam: naamOud })
+    const titel = el('div', 'gmo-titel'); titel.textContent = e.uitkomen ? '\u{1F95A} ' + tt('Het ei beweegt... hij komt uit!') : tt('Wat? {naam} verandert!', { naam: naamOud })
+    if (e.uitkomen) laag.dataset.uitkomen = '1'
     const veld = el('div', 'gme-veld')
     const oud = el('img', 'gme-mon oud'); oud.src = G.plaatjeVan(van, 'voor'); oud.alt = soortNaam(van); oud.draggable = false
     const nieuw = el('img', 'gme-mon nieuw'); nieuw.src = G.plaatjeVan(naar, 'voor'); nieuw.alt = soortNaam(naar); nieuw.draggable = false
@@ -1296,8 +1304,8 @@ export function tekenGeomonWidget(c, { uid = '', T = globalThis.T || vul, storag
     setTimeout(() => {
       if (!laag.isConnected) return
       laag.classList.remove('bezig'); laag.classList.add('klaar')
-      titel.textContent = '✨ ' + tt('{oud} is geëvolueerd!', { oud: naamOud })
-      tekst.textContent = tt('{oud} is nu een {nieuw}!', { oud: naamOud, nieuw: soortNaam(naar) })
+      titel.textContent = e.uitkomen ? '✨ ' + tt('Een {nieuw}!', { nieuw: soortNaam(naar) }) : '✨ ' + tt('{oud} is geëvolueerd!', { oud: naamOud })
+      tekst.textContent = e.uitkomen ? tt('Uit je ei kwam een {nieuw}! Zorg goed voor hem.', { nieuw: soortNaam(naar) }) : tt('{oud} is nu een {nieuw}!', { oud: naamOud, nieuw: soortNaam(naar) })
       ok.hidden = false; klank('win'); trilNu([90, 40, 160])
     }, 2600)
   }
@@ -1760,6 +1768,10 @@ export function tekenGeomonWidget(c, { uid = '', T = globalThis.T || vul, storag
       if (klaar === 'gevangen') { st = G.vang(st, s.id, nu(), Math.random, { level: gv.wild.level, leven: V.levenProcent(gv.wild) }); st = G.tel(st, 'gevangen'); bewaarScore('gevangen', true) }
       if (klaar === 'gewonnen') { st = G.tel(st, 'verslagen'); bewaarScore('verslagen', true) }
       if (klaar === 'verloren') bewaarScore('verslagen', false)
+      if ((klaar === 'gewonnen' || klaar === 'gevangen') && G.isEiGeomon(st.geomon.find(x => x.id === ik.id))) {   // 15 dec 2026: het ei won
+        const r = G.eiWint(st, ik.id); st = r.st
+        evoluties.push(...r.uitgekomen.map(u => ({ ...u, uitkomen: true })))
+      }
       const munten = klaar === 'gewonnen' ? G.MUNTEN.winnen(gv.wild.level) : klaar === 'gevangen' ? G.MUNTEN.vangen : 0
       st = G.verdien(st, munten)
       let vlees = null                                   // verslagen: een stuk vlees, per type (4 dec 2026)
@@ -2386,28 +2398,6 @@ export function tekenGeomonWidget(c, { uid = '', T = globalThis.T || vul, storag
   }
   const hop = sprong => { sprong.classList.remove('hop'); void sprong.offsetWidth; sprong.classList.add('hop') }
 
-  function kiesScherm() {
-    const k = document.createElement('div'); k.className = 'gmw-kies'
-    const titel = document.createElement('div'); titel.className = 'gmw-kies-titel'; titel.textContent = tt('Kies je eerste geomon')
-    const uitleg = document.createElement('div'); uitleg.className = 'gmw-uitleg'; uitleg.textContent = tt('Tik op een ei. Wat komt eruit?')
-    const rij = document.createElement('div'); rij.className = 'gmw-eieren'
-    let bezig = false
-    for (const s of G.GEWONE) {                       // 6 dec 2026: geen zeldzame (Yogi) als eerste geomon
-      const ei = knop('gmw-ei', '', b => {
-        if (bezig) return
-        bezig = true
-        b.classList.add('kraak')
-        setTimeout(() => { st = G.kiesEerste(st, s.id, nu()); bewaar(); teken(true) }, 900)
-      })
-      ei.dataset.soort = s.id
-      ei.style.setProperty('--vlek', s.kleur)
-      ei.setAttribute('aria-label', tt('Ei'))
-      rij.append(ei)
-    }
-    k.append(titel, rij, uitleg)
-    doos.replaceChildren(k)
-  }
-
   // ---- de tas en de automaten (fase 4) ----
   const itemNaam = id => (isEn() ? G.ITEMS[id].naamEn : G.ITEMS[id].naam)
   // Het icoon van een spul: Marcels plaatje als het er een heeft (vlees), anders de emoji
@@ -2441,7 +2431,7 @@ export function tekenGeomonWidget(c, { uid = '', T = globalThis.T || vul, storag
       const ic = itemIcoon(id, 'gma-icoon')
       const t = el('span')
       const n1 = el('div', 'gma-naam'); n1.textContent = itemNaam(id)
-      const n2 = el('div', 'gma-doet'); n2.textContent = G.isEi(id) ? tt('Tik om uit te broeden') : doetTekst(id) + (G.ITEMS[id].zeldzaam ? '  ✨ ' + tt('zeldzaam') : '')
+      const n2 = el('div', 'gma-doet'); n2.textContent = G.isEi(id) ? tt('Tik: neem het ei mee') : doetTekst(id) + (G.ITEMS[id].zeldzaam ? '  ✨ ' + tt('zeldzaam') : '')
       t.append(n1, n2)
       const aantal = el('span', 'gmt-aantal'); aantal.textContent = '×' + st.tas[id]
       b.append(ic, t, aantal)
@@ -2452,7 +2442,8 @@ export function tekenGeomonWidget(c, { uid = '', T = globalThis.T || vul, storag
         st = r.st; bewaar(); klank('speciaal'); trilNu([40, 40, 90])
         const s = G.soort(r.soort)
         b.disabled = true; ic.classList.add('gmt-kraak')
-        n1.textContent = tt('Het ei komt uit!'); n2.textContent = tt('Een {naam}! Hij woont nu in je verblijf.', { naam: soortNaam(s) })
+        // 15 dec 2026 (Marcel): het ei komt niet meteen uit: het gaat met je mee en komt uit als je ermee loopt
+        n1.textContent = tt('Het ei gaat met je mee!'); n2.textContent = tt('Loop {m} m met het ei, dan komt het uit.', { m: st.geomon.at(-1)?.teLopen || G.EI_METERS.nest })
         laag.dataset.uitgebroed = r.soort
         setTimeout(() => { if (laag.isConnected) { ic.textContent = ''; const im = el('img'); im.src = s.plaatje; im.alt = soortNaam(s); im.style.cssText = 'width:34px;height:34px;object-fit:contain'; ic.append(im) } }, 500)
       }
@@ -2603,7 +2594,7 @@ export function tekenGeomonWidget(c, { uid = '', T = globalThis.T || vul, storag
         rij.append(knop('gmw-test', '\u{1F6B6} +100 m', () => {
           const lijst = ['water', 'stad', 'bos', 'platteland']
           const n = teller.loop(100)
-          if (n > 0) { st = G.verdien(st, n * G.MUNTEN.lopen); bewaar(); werkMuntBij(); ontmoeting(gebied !== 'onbekend' ? gebied : lijst[Math.floor(Math.random() * lijst.length)]) }
+          if (n > 0) { st = G.verdien(st, n * G.MUNTEN.lopen); bewaar(); werkMuntBij(); if (loopEieren(n * 100)) return; ontmoeting(gebied !== 'onbekend' ? gebied : lijst[Math.floor(Math.random() * lijst.length)]) }
           werkInfoBij()
         }))
         for (const [w, ic] of [['supermarkt', '\u{1F6D2}'], ['drogist', '\u{1F48A}']]) {
@@ -2659,35 +2650,91 @@ export function tekenGeomonWidget(c, { uid = '', T = globalThis.T || vul, storag
     return radar
   }
 
-  // ---- een leeg hok: je geomon is overleden ----
+  // ---- het begin, of een leeg hok (15 dec 2026, Marcel) ----
+  // Nog geen geomon, of ze zijn allemaal overleden: Dr. Geo vraagt je een geomon-ei te zoeken voor zijn onderzoek. Met de
+  // radar aan ligt er een nest vlak bij je (geomonsignalen.js beginNest). Het ei vang je altijd (eiOntmoeting); het komt
+  // uit als je ermee loopt (G.loopMetEieren). 🔊 = Dr. Geo leest het voor.
   function leegHok() {
     bewaar()   // het overlijden vastleggen
-    doos.dataset.modus = 'leeg'
-    meterEls = null
     const lijst = st.overleden || []
     const laatste = lijst.find(o => o.id === st.laatsteOverleden)
-    const veld = el('div', 'gmw-veld hok leeg')
-    const graf = el('div', 'gmw-graf'); graf.textContent = '\u{1FAA6}'
-    veld.append(graf, el('div', 'gmw-tralies'))
+    doos.dataset.modus = lijst.length || st.geomon.length ? 'leeg' : 'begin'
+    meterEls = null; eiEl = null
+    const veld = el('div', 'gmw-veld begin leeg')
+    const foto = el('img', 'gmw-drgeo-foto gmw-begin-foto'); foto.src = DR_GEO; foto.alt = 'Dr. Geo'; foto.draggable = false
+    veld.append(foto)
+    if (lijst.length) { const graf = el('div', 'gmw-graf'); graf.textContent = '\u{1FAA6}'; veld.append(graf) }
     radarDelen(veld)
-    const tekst = el('div', 'gmw-leegtekst')
+    const wolk = el('div', 'gmw-begin-wolk')
     const regels = []
     if (laatste) regels.push(tt('{naam} is overleden. Hij had te lang geen eten.', { naam: laatste.naam || soortNaam(G.soort(laatste.soort)) }))
-    regels.push(st.radar ? tt('Vang een nieuwe geomon: loop met de radar aan.') : tt('Zet de radar aan en vang een nieuwe geomon.'))
-    tekst.textContent = regels.join('\n')
-    const delen = [veld, tekst]
+    if (st.geomon.length) regels.push(tt('Je hebt nog andere geomon. Kies er een, of vang een nieuwe met de radar.'))
+    else if (lijst.length) regels.push(tt('Niet opgeven! Vlak bij je ligt een nest met een nieuw geomon-ei. Open de radar en zoek het.'))
+    else regels.push(tt('Hallo! Ik ben Dr. Geo. Ik onderzoek geomon, maar ik heb je hulp nodig.'),
+      tt('Vlak bij je ligt een nest met een geomon-ei. Open de radar en zoek het. Loop je met het ei, dan komt het uit!'))
+    wolk.textContent = regels.join('\n')
+    const knoppen = el('div', 'gmw-begin-knoppen')
+    const zoek = knop('', '\u{1F5FA}\uFE0F ' + tt('Open de radar'), () => {
+      if (!st.radar) { st = G.zetRadar(st, true); bewaar(); teken() }
+      openRadar()
+    })
+    zoek.dataset.actie = 'zoek-ei'
+    const lees = knop('licht', '\u{1F50A}', () => { klank('tik'); const stem = stemDrGeo(); stem.stop(); stem.leesLijst(regels) })
+    lees.dataset.actie = 'lees-voor'; lees.setAttribute('aria-label', tt('Lees voor'))
+    knoppen.append(zoek, lees)
     if (st.geomon.length) {
-      const b = knop('gmw-knop', tt('Kies een andere geomon'), () => { st = G.zagOverlijden(G.kiesActief(st, st.geomon[0].id, nu())); bewaar(); teken() })
+      const b = knop('licht', tt('Kies een andere geomon'), () => { st = G.zagOverlijden(G.kiesActief(st, st.geomon[0].id, nu())); bewaar(); teken() })
       b.dataset.actie = 'kies-ander'
-      delen.push(b)
+      knoppen.append(b)
     }
     const onder = el('div', 'gmw-onder')
     const munt = knop('gmw-munt', '\u{1FA99} ' + (st.munten || 0), () => openTas(false))
     onder.append(munt, maakRadarKnop())
-    delen.push(onder)
-    doos.replaceChildren(...delen)
+    doos.replaceChildren(veld, wolk, knoppen, onder)
     werkInfoBij()
     zorgRadar()
+  }
+
+  // Het nest met het geomon-ei (15 dec 2026, Marcel): vangen lukt altijd
+  function eiOntmoeting(waar) {
+    if (open && open.isConnected) return
+    trilNu([60, 40, 60]); klank('speciaal')
+    const laag = el('div', 'gmo'); laag.dataset.geluidAfspelen = '1'; laag.dataset.scherm = 'ei'; laag.dataset.soort = 'ei'
+    const kaartEl = el('div', 'gmo-kaart')
+    const titel = el('div', 'gmo-titel'); titel.textContent = '\u{1F95A} ' + tt('Je vond een geomon-ei!')
+    const plek = el('div', 'gmo-gebied'); plek.textContent = tt('In een nest') + ' · ' + tt(GEBIED_TEKST[waar] || GEBIED_TEKST.onbekend)
+    const veld = el('div', 'gmo-veld'); veld.dataset.gebied = GEBIED_ICOON[waar] ? waar : 'onbekend'
+    kleedAan(veld, veldGebied(waar), { pos: laatstePos })
+    const mon = el('img', 'gmo-mon gmo-ei'); mon.src = G.EI.plaatje; mon.alt = tt('Geomon-ei'); mon.draggable = false
+    veld.append(mon)
+    const tekst = el('div', 'gmo-tekst'); tekst.textContent = tt('Er zit iets in... het wiebelt! Neem het ei mee.')
+    const knoppen = el('div', 'gmo-knoppen een')
+    const sluit = () => { laag.remove(); open = null; teken() }
+    const vang = knopEl('gmo-knop', '\u{1F3AF} ' + tt('Vangen'), 'vang')
+    vang.onclick = async () => {
+      vang.disabled = true
+      await vangDoos(veld, mon, true)
+      st = G.vang(st, 'ei', nu()); bewaar()
+      const e = st.geomon.at(-1)
+      laag.dataset.uitslag = 'gevangen'; epic('win')
+      tekst.textContent = tt('Gevangen! Loop {m} m met het ei, dan komt het uit.', { m: e?.teLopen || G.EI_METERS.eerste })
+      const ok = knopEl('gmo-knop', '\u2714 ' + tt('Mooi!'), 'klaar'); ok.onclick = sluit
+      knoppen.replaceChildren(ok)
+    }
+    knoppen.append(vang)
+    kaartEl.append(titel, plek, veld, tekst, knoppen)
+    laag.append(kaartEl); laag.onclick = e => e.stopPropagation()
+    document.body.append(laag); open = laag
+  }
+
+  // Lopen met een ei (15 dec 2026): de meters gaan eraf; komt er een uit, dan zie je dat meteen. true = er kwam er een uit
+  function loopEieren(meters) {
+    if (!st.geomon.some(G.isEiGeomon)) return false
+    const r = G.loopMetEieren(st, meters)
+    st = r.st; bewaar()
+    if (r.uitgekomen.length) { teken(); speelEvoluties(r.uitgekomen.map(u => ({ ...u, uitkomen: true }))); return true }
+    werkMetersBij()
+    return false
   }
 
   // ---- de geest van een overleden geomon (bij een kerkhof) ----
@@ -2722,13 +2769,19 @@ export function tekenGeomonWidget(c, { uid = '', T = globalThis.T || vul, storag
     return true
   }
 
-  let meterEls = null, monEl = null, stemEl = null, statusStemEl = null, veegKant = 0, slaapNu = false
+  let meterEls = null, monEl = null, stemEl = null, statusStemEl = null, veegKant = 0, slaapNu = false, eiEl = null
   // 15 dec 2026 (Marcel): slaapt hij (de Z's bij zijn hoofd: moe, of in zijn hok aan het bijslapen), dan zie je zijn rug
   // en staat hij stil
   function slaaptHij(g) { const z = symboolVoor(g, { inHok: !st.vrij }); return z === 'moe' || z === 'slaapt' }
   function werkMetersBij() {
     const g = G.actieve(st)
     if (!g || !meterEls) return
+    if (eiEl && G.isEiGeomon(g)) {                     // 15 dec 2026: het ei: hoe ver nog lopen
+      const totaal = g.eiTotaal || G.EI_METERS.nest
+      eiEl.vul.style.width = Math.round(100 * (1 - (g.teLopen || 0) / totaal)) + '%'
+      eiEl.naam.textContent = '\u{1F95A} ' + tt('Nog {m} m lopen', { m: Math.ceil(g.teLopen || 0) })
+      eiEl.vak.dataset.teLopen = String(Math.ceil(g.teLopen || 0))
+    }
     for (const [k, el] of Object.entries(meterEls)) {
       const w = Math.round(g[k] ?? 0)
       el.style.width = w + '%'
@@ -2737,7 +2790,7 @@ export function tekenGeomonWidget(c, { uid = '', T = globalThis.T || vul, storag
     }
     const stem = G.stemming(g)
     if (slaaptHij(g) !== slaapNu) { teken(); return }        // valt hij in slaap (of wordt hij wakker): opnieuw tekenen
-    monEl.className = 'gmw-mon ' + stem + (slaapNu ? ' slaapt' : '')
+    monEl.className = 'gmw-mon ' + stem + (slaapNu ? ' slaapt' : '') + (G.isEiGeomon(g) ? ' ei' : '')
     zetSymbool(stemEl, symboolVoor(g, { inHok: !st.vrij }))   // 14 dec 2026: een tekeningetje bij zijn hoofd
     zetVliegjes(doos.querySelector('.gmw-veld:not(.gmw-opslag)'), g)
     if (statusStemEl) { statusStemEl.textContent = stem === 'gewoon' ? '' : tt(STEM_WOORD[stem] || ''); statusStemEl.dataset.stem = stem }
@@ -3141,7 +3194,7 @@ export function tekenGeomonWidget(c, { uid = '', T = globalThis.T || vul, storag
   function teken(net = false) {
     laadGeluidAlvast()
     const g = G.actieve(st)
-    if (!g) { if (st.overleden?.length) leegHok(); else kiesScherm(); return }
+    if (!g) { leegHok(); return }                    // 15 dec 2026: nog geen (of geen levende) geomon: Dr. Geo en het nest
     if (extra === 'opslag' && G.opslagVan(st).length) { tekenOpslagPagina(); return }   // 10 dec 2026: het zevende vakje
     if (extra === 'drgeo') { tekenDrGeoPagina(); return }                              // 12 dec 2026: Dr. Geo
     extra = null
@@ -3153,6 +3206,7 @@ export function tekenGeomonWidget(c, { uid = '', T = globalThis.T || vul, storag
     slaapNu = slaaptHij(g)
     monEl = document.createElement('img'); monEl.alt = g.naam || soortNaam(s); monEl.src = G.plaatjeVan(s, slaapNu ? 'achter' : 'voor'); monEl.draggable = false
     monEl.dataset.houding = slaapNu ? 'achter' : 'voor'
+    if (G.isEiGeomon(g)) monEl.classList.add('ei')
     if (slaapNu) sprong.append(monEl)
     else if (G.zweeftIn(s, 'voor')) { const b = document.createElement('div'); b.className = 'gmw-ballon zweeft'; b.append(monEl); sprong.append(b); mediteer(monEl, b, s) }   // de kip zweeft; Yogi mediteert (6 dec 2026)
     else sprong.append(monEl)
@@ -3183,6 +3237,11 @@ export function tekenGeomonWidget(c, { uid = '', T = globalThis.T || vul, storag
     // 10 dec 2026 (Marcel): tik op je geomon = zijn geluidje, en een wolkje "Wat wil je doen?" met de verzorging
     sprong.onclick = e => {
       e.stopPropagation()
+      if (G.isEiGeomon(g)) {                                    // 15 dec 2026: het ei wiebelt; geen verzorging nodig
+        sprong.classList.remove('wiebel'); void sprong.offsetWidth; sprong.classList.add('wiebel'); trilNu(30)
+        meld('\u{1F95A} ' + tt('Loop nog {m} m, dan komt het ei uit!', { m: Math.ceil(g.teLopen || 0) }))
+        return
+      }
       if (slaapNu) effectGeluid('snurk')                       // hij slaapt: geen sprongetje, wel gesnurk
       else {
         hop(sprong); dierGeluid(g.soort)
@@ -3202,8 +3261,14 @@ export function tekenGeomonWidget(c, { uid = '', T = globalThis.T || vul, storag
     const kLv = el('span', 'gmw-statuslv'); kLv.textContent = tt('Lv') + ' ' + (g.level || 1)
     statusStemEl = el('span', 'gmw-statusstem')
     kop.append(kNaam, kLv, statusStemEl); meters.append(kop)
-    meterEls = {}
-    for (const [k, naam] of [['blij', 'Blij'], ['buik', 'Buik'], ['schoon', 'Schoon'], ['moe', 'Moe'], ['leven', 'Leven']]) {   // 14 dec 2026: Moe
+    meterEls = {}; eiEl = null
+    if (G.isEiGeomon(g)) {                             // 15 dec 2026: een ei heeft maar één balkje: hoe ver nog lopen
+      const m = el('div', 'gmw-meter gmw-eibalk'); m.dataset.meter = 'ei'
+      const i = el('span', 'gmw-meternaam'), balk = el('div', 'gmw-balk'), v = el('div', 'gmw-vul')
+      balk.append(v); m.append(i, balk); meters.append(m)
+      eiEl = { vak: m, vul: v, naam: i }
+    }
+    for (const [k, naam] of (G.isEiGeomon(g) ? [] : [['blij', 'Blij'], ['buik', 'Buik'], ['schoon', 'Schoon'], ['moe', 'Moe'], ['leven', 'Leven']])) {   // 14 dec 2026: Moe
       const m = document.createElement('div'); m.className = 'gmw-meter'; m.dataset.meter = k
       const i = document.createElement('span'); i.className = 'gmw-meternaam'; i.textContent = tt(naam)
       const balk = document.createElement('div'); balk.className = 'gmw-balk'

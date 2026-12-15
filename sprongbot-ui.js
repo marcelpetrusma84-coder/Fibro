@@ -200,7 +200,7 @@ export function start({ solo, spelKanaal, benIkSpeler1 = true, vriendNaam } = {}
   let spel = samen ? S.nieuwSamen({ host: !!benIkSpeler1 }) : S.nieuwSpel(), speelt = false, vorige = 0, raf = 0, tegelPx = 32, dpr = 1, meldTot = 0, wijs = null
   const vingers = maakVingers()
   doos.spbStand = () => spel   // voor de browsertest (proef444)
-  const toetsen = { links: false, rechts: false, spring: false }
+  const toetsen = { links: false, rechts: false, spring: false, springTik: false }
 
   function maat() {
     const r = canvas.getBoundingClientRect()
@@ -476,7 +476,8 @@ export function start({ solo, spelKanaal, benIkSpeler1 = true, vriendNaam } = {}
     const dt = vorige ? Math.min(0.05, (nu - vorige) / 1000) : 0
     vorige = nu
     const vinger = vingers.invoer()
-    const invoer = speelt ? { links: toetsen.links || vinger.links, rechts: toetsen.rechts || vinger.rechts, spring: toetsen.spring || vinger.spring } : {}
+    const invoer = speelt ? { links: toetsen.links || vinger.links, rechts: toetsen.rechts || vinger.rechts, spring: toetsen.spring || toetsen.springTik || vinger.spring } : {}
+    toetsen.springTik = false
     // tikken in de bouwstand: een blok neerzetten of weghalen
     for (const p of vingers.tikken()) tikOp(p.x, p.y)
     if (samen) S.samenStap(spel, dt, invoer); else S.stap(spel, dt, invoer)
@@ -610,6 +611,7 @@ export function start({ solo, spelKanaal, benIkSpeler1 = true, vriendNaam } = {}
     else if (['ArrowRight', 'd', 'D'].includes(k)) { toetsen.rechts = aan; e.preventDefault() }
     else if (['ArrowUp', 'w', 'W', ' '].includes(k)) {
       if (aan && !speelt && !bord.hidden && k === ' ') { startKnop(); e.preventDefault(); return }
+      if (aan && !toetsen.spring) toetsen.springTik = true   // ook een heel korte druk telt (los voor het volgende beeld)
       toetsen.spring = aan; e.preventDefault()
     } else if (aan && (k === 'b' || k === 'B') && speelt) { wisselBouw(); e.preventDefault() }
     else if (aan && k === 'Enter' && !speelt && !bord.hidden) { startKnop(); e.preventDefault() }

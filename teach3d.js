@@ -4,6 +4,7 @@ import { leesVragen, MAX_LIJST, STANDAARD_LIJST, STANDAARD_LIJST_2 } from './tea
 // 16 dec 2026: de Engelse teksten van 3Dteach staan hier (taal-en.js zit aan zijn grens van 260 KB, test-groottes)
 if (globalThis.window) window.FIBRO_EN = Object.assign(window.FIBRO_EN || {}, {
   "Alleen de fouten": "Incorrect answers only",
+  "Volume": "Volume",
   "Je hebt nog geen fouten om te oefenen.": "You have no incorrect answers to practise yet.",
   "Statistieken per vraag": "Question stats",
   "Alle dagen": "All days",
@@ -170,6 +171,7 @@ export function tekenTeach3dWidget(c, { uid = '', T = globalThis.T || vul, teach
   laadActief()
 
   const widget = maakElement('div', 'teach3d-widget')
+  widget.setAttribute('data-geen-swipe', '')
   const tabs = maakElement('div', 'teach3d-tabs')
   tabs.setAttribute('role', 'tablist')
   tabs.setAttribute('aria-label', T('Vragenlijsten'))
@@ -264,6 +266,29 @@ export function tekenTeach3dWidget(c, { uid = '', T = globalThis.T || vul, teach
   const toonGoed = toonGoedOpt.keuze
   const geluidOpt = schakelaar('geluid', T('Geluid'))
   const geluid = geluidOpt.keuze
+  const volumeRij = maakElement('label', 'teach3d-duur teach3d-volume')
+  const volumeNaam = maakElement('span', '', T('Volume'))
+  const volume = maakElement('input')
+  volume.type = 'range'
+  volume.min = '0'
+  volume.max = '200'
+  volume.step = '5'
+  const volumeKey = baseSleutel + '_volume'
+  const opgeslagenVolume = parseFloat(lees(volumeKey))
+  volume.value = String(Number.isFinite(opgeslagenVolume) ? Math.min(200, Math.max(0, opgeslagenVolume)) : 100)
+  const volumeWaarde = maakElement('span', 'teach3d-duur-waarde')
+  function tekenVolume() {
+    volumeWaarde.textContent = volume.value + '%'
+    volume.disabled = !geluid.checked
+    volumeRij.classList.toggle('teach3d-uit', !geluid.checked)
+  }
+  volume.addEventListener('input', () => {
+    schrijf(volumeKey, volume.value)
+    tekenVolume()
+  })
+  geluid.addEventListener('change', tekenVolume)
+  tekenVolume()
+  volumeRij.append(volumeNaam, volume, volumeWaarde)
   function tekenAntwoordOpties() {
     const aan = toonGoed.checked
     duurRij.hidden = !aan
@@ -461,7 +486,7 @@ export function tekenTeach3dWidget(c, { uid = '', T = globalThis.T || vul, teach
 
   const groepB = maakElement('div', 'teach3d-groep teach3d-groep-b')
   const rijB1 = maakElement('div', 'teach3d-opties-rij')
-  rijB1.append(toonGoedOpt.rij, geluidOpt.rij)
+  rijB1.append(toonGoedOpt.rij, geluidOpt.rij, volumeRij)
   const rijB2 = maakElement('div', 'teach3d-opties-rij')
   rijB2.append(duurRij, relatiefOpt.rij)
   groepB.append(rijB1, rijB2)
@@ -491,6 +516,7 @@ export function tekenTeach3dWidget(c, { uid = '', T = globalThis.T || vul, teach
     herstartNaWijziging = () => startOpnieuw(false)
     const keyVraag = keyVraagGlobaal
     const scherm = maakElement('dialog', 'teach3d-scherm')
+    scherm.setAttribute('data-geen-swipe', '')
     scherm.setAttribute('aria-label', teach3dPlus ? '3Dteach plus' : '3Dteach')
     const balk = maakElement('header', 'teach3d-balk')
     const merk = maakElement('strong', 'teach3d-merk', teach3dPlus ? '3Dteach plus' : '3Dteach')
@@ -722,7 +748,7 @@ export function tekenTeach3dWidget(c, { uid = '', T = globalThis.T || vul, teach
 
     let audioCtx
     function speelGeluid(juist) {
-      if (!geluid.checked) return
+      if (!geluid.checked || Number(volume.value) === 0) return
       try {
         const Ctx = window.AudioContext || window.webkitAudioContext
         if (!Ctx) return
@@ -732,7 +758,7 @@ export function tekenTeach3dWidget(c, { uid = '', T = globalThis.T || vul, teach
         const master = audioCtx.createGain()
         master.connect(audioCtx.destination)
         master.gain.setValueAtTime(0.0001, now)
-        master.gain.exponentialRampToValueAtTime(0.18, now + 0.015)
+        master.gain.exponentialRampToValueAtTime(0.18 * Number(volume.value) / 100, now + 0.015)
         master.gain.exponentialRampToValueAtTime(0.0001, now + (juist ? 0.38 : 0.46))
         const notes = juist ? [659.25, 880, 1318.5] : [220, 174.61, 130.81]
         notes.forEach((freq, i) => {

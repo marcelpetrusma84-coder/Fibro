@@ -182,5 +182,38 @@ with sync_playwright() as p:
           'H: plus toont alle instellingen')
     check(pg.get_by_role('switch', name='Alleen de fouten', exact=True).is_checked(),
           'H: basis overschrijft de opgeslagen Plus-voorkeur niet')
+    pg.get_by_role('switch', name='Geluid', exact=True).check()
+    pg.locator('.teach3d-volume input').press('End')
+    check(pg.locator('.teach3d-volume input').input_value() == '200',
+          'I: het volume kan harder dan de standaardsterkte')
+    pg.reload()
+    pg.locator('.teach3d-widget .teach3d-actie').wait_for()
+    check(pg.locator('.teach3d-volume input').input_value() == '200',
+          'I: de volumekeuze is na herladen bewaard')
+    pg.get_by_role('switch', name='Geluid', exact=True).uncheck()
+    check(pg.locator('.teach3d-volume input').is_disabled(),
+          'I: de volumeschuif grijst uit als geluid uit staat')
+    # Beide mobiele schermen moeten binnen 360 px blijven, ook met open Plus-opties.
+    pg.set_viewport_size({'width': 360, 'height': 640})
+    for versie in ('basis', 'plus'):
+        pg.goto(BASIS + 'tests/fixtures/teach3d-preview.html?versie=' + versie)
+        pg.locator('.teach3d-widget .teach3d-actie').wait_for()
+        pg.get_by_role('switch', name='Alleen de fouten', exact=True).uncheck() if versie == 'plus' else None
+        pg.click('.teach3d-widget .teach3d-actie')
+        check(wacht(pg, "() => document.querySelectorAll('.teach3d-antwoord').length === 4", 3000),
+              'I: vier antwoorden in ' + versie)
+        check(pg.evaluate("""() => [...document.querySelectorAll('.teach3d-balk button,.teach3d-antwoord')].every(e => {
+            const r=e.getBoundingClientRect(); return r.left >= 0 && r.right <= innerWidth && r.top >= 0 && r.bottom <= innerHeight;
+        })"""), 'I: alle quizknoppen passen in 360x640 bij ' + versie)
+        check(pg.locator('.teach3d-scherm').get_attribute('data-geen-swipe') is not None,
+              'I: de quiz houdt de veeg binnen het scherm bij ' + versie)
+        pg.click('.teach3d-balk .teach3d-sluit:not(.teach3d-pauze)')
+    check(pg.evaluate("""() => {
+        const e = document.querySelector('.teach3d-stats-lijst');
+        return e.clientWidth <= innerWidth && e.scrollWidth > e.clientWidth
+            && getComputedStyle(e).overflowX === 'scroll'
+            && getComputedStyle(e).overscrollBehaviorX === 'contain'
+            && document.documentElement.scrollWidth <= innerWidth;
+    }"""), 'I: de brede statistiektabel schuift intern zonder de hele pagina te verbreden')
     ctx.close()
 klaar()

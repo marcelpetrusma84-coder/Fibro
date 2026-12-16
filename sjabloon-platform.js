@@ -19,11 +19,15 @@ export { LEVELS }
 const GELEZEN = LEVELS.map(l => leesLevel(l.kaart))
 export const level = i => GELEZEN[i % GELEZEN.length]
 
-export function nieuwSpel() {
+// eigen: een zelfgebouwd level ({ naam, kaart }, 🛠️ of ▶ Uitproberen in Studio): één level; de deur = gewonnen
+// (fase 'over', spel.gewonnen). Telt niet voor het scorebord.
+export function nieuwSpel({ eigen } = {}) {
   const spel = { levelNr: 0, ronde: 0, levens: LEVENS, punten: 0, poging: 0, fase: 'speel', wacht: 0, gebeurt: [] }
-  spel.w = maakWereld(level(0))
+  if (eigen) { spel.eigen = { naam: String(eigen.naam || '').slice(0, 30), lv: leesLevel(eigen.kaart) }; spel.gewonnen = false }
+  spel.w = maakWereld(levelVan(spel))
   return spel
 }
+const levelVan = spel => spel.eigen ? spel.eigen.lv : level(spel.levelNr)
 export const punten = spel => spel.punten + (spel.fase === 'speel' ? spel.poging : 0)
 
 export function stap(spel, dt, invoer = {}) {
@@ -33,13 +37,16 @@ export function stap(spel, dt, invoer = {}) {
     spel.wacht -= Math.max(0, Number(dt) || 0)
     if (spel.wacht > 0) return spel
     if (spel.fase === 'gehaald' && ++spel.levelNr >= LEVELS.length) { spel.levelNr = 0; spel.ronde++ }
-    spel.w = maakWereld(level(spel.levelNr), { tempo: 1 + spel.ronde * 0.12 })
+    spel.w = maakWereld(levelVan(spel), { tempo: 1 + spel.ronde * 0.12 })
     spel.poging = 0; spel.fase = 'speel'; spel.gebeurt.push('begin')
     return spel
   }
   const w = motorStap(spel.w, dt, invoer)
   for (const g of w.gebeurt) { if (g === 'munt') spel.poging += MUNT; spel.gebeurt.push(g) }
-  if (w.klaar) { spel.punten += spel.poging + DEUR; spel.poging = 0; spel.fase = 'gehaald'; spel.wacht = WACHT }
+  if (w.klaar) {
+    spel.punten += spel.poging + DEUR; spel.poging = 0; spel.fase = 'gehaald'; spel.wacht = WACHT
+    if (spel.eigen) { spel.fase = 'over'; spel.gewonnen = true; spel.gebeurt.push('over') }
+  }
   else if (w.dood) {
     spel.poging = 0
     if (--spel.levens <= 0) { spel.fase = 'over'; spel.gebeurt.push('over') } else { spel.fase = 'af'; spel.wacht = WACHT }

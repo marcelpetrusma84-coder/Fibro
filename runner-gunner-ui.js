@@ -13,6 +13,7 @@ import { leegLevel, naarCode, uitCode, controleer, tekensVan } from './levelbewe
 import { leesLevel, uitTeSpelen } from './platformmotor.js?v=1'
 import { openLevelMaker, eigenLevels } from './levelmaker.js?v=1'
 import { maakVingers } from './platformvinger.js?v=1'
+import { openProefVenster } from './proefvenster.js?v=1'
 import { LEVELS as VASTE_LEVELS } from './runner-gunner-levels.js?v=1'
 const vertaal = window.T || ((s, v) => String(s).replace(/\{(\w+)\}/g, (m, k) => (v && k in v) ? v[k] : m))
 // v124: Phaser 3.80.1 staat in de eigen repo (phaser.min.js), niet meer via cdnjs.
@@ -871,18 +872,9 @@ export function editorAchtergrond(ctx, b, h, schuif, thema) {
 // Een level uitproberen met het échte spel (Studio, ▶ Uitproberen): dezelfde tegels, vijanden, bewegingen en achtergrond.
 // Een scherm over alles heen met ✕; je kiest RUNNER of GUNNER niet, je speelt met de laatst gekozen held.
 export function speelLevelProef(houder, level, { opDicht = null } = {}) {
-  var el = document.createElement('div'), actief = true
-  el.className = 'rg-proef'
-  el.style.cssText = 'position:fixed;inset:0;z-index:9000;background:#07051a;display:flex;flex-direction:column'
-  el.innerHTML = '<div style="display:flex;justify-content:flex-end;padding:8px"><button type="button" class="rg-proef-dicht" style="height:44px;padding:0 16px;border:0;border-radius:12px;background:#8b3fd1;color:#fff;font:700 15px system-ui,sans-serif"></button></div>'
-    + '<div class="rg-proef-vak" style="flex:1;position:relative;min-height:0"></div>'
-  houder.append(el)
-  var knop = el.querySelector('.rg-proef-dicht'); knop.textContent = '✕ ' + vertaal('Terug')
-  var toets = function (e) { if (e.key === 'Escape') dicht() }
-  function dicht() { if (!actief) return; actief = false; window.removeEventListener('keydown', toets); el.remove(); if (opDicht) opDicht() }
-  knop.addEventListener('click', dicht); window.addEventListener('keydown', toets)
-  start({ spelKanaal: null, benIkSpeler1: true, vriendNaam: '', isActief: function () { return actief && el.isConnected }, inhoud: el.querySelector('.rg-proef-vak'), proefLevel: level })
-  return { dicht: dicht, el: el }
+  return openProefVenster(houder, { opDicht: opDicht, start: function (vak, isActief) {   // proefvenster.js
+    start({ spelKanaal: null, benIkSpeler1: true, vriendNaam: '', isActief: isActief, inhoud: vak, proefLevel: level })
+  } })
 }
 
 // inhoud/proefLevel (18 dec 2026): het echte spel in een eigen vak met meteen één level (speelLevelProef, Studio)

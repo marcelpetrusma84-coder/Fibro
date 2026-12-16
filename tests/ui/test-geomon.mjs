@@ -108,3 +108,25 @@ console.log('test-geomon: regels en widget kloppen')
   assert.ok(!G.soort('beer').zweeft, 'een beer zweeft niet')
   console.log('test-geomon: houdingen goed')
 }
+
+// 16 dec 2026 (Marcel): soorten verblijf. Elke geomon kan in elk verblijf; niets gekozen = het eerste; wordt onthouden.
+{
+  const { existsSync } = await import('node:fs')
+  assert.ok(G.VERBLIJVEN.length >= 2, 'minstens twee verblijven')
+  for (const v of G.VERBLIJVEN) for (const laag of ['achter', 'voor']) {
+    const pad = G.verblijfPlaatje(v, laag).replace(/^\.\//, '').replace(/\?.*$/, '')
+    assert.ok(existsSync(new URL('../../' + pad, import.meta.url)), 'plaatje bestaat: ' + pad)
+  }
+  let st = G.kiesEerste(G.legeStand(), 'kikker', T0)
+  const id = st.actief
+  assert.equal(G.verblijfVan(G.actieve(st)).id, G.VERBLIJVEN[0].id, 'eerst het eerste verblijf')
+  st = G.zetVerblijf(st, id, 'doos')
+  assert.equal(G.verblijfVan(G.actieve(st)).id, 'doos')
+  assert.equal(G.zetVerblijf(st, id, 'bestaat-niet'), st, 'een onbekend verblijf verandert niets')
+  const terug = G.leesStand(JSON.stringify(st), T0)
+  assert.equal(G.actieve(terug).verblijf, 'doos', 'het verblijf wordt onthouden')
+  const kapot = G.leesStand(JSON.stringify({ ...st, geomon: st.geomon.map(g => ({ ...g, verblijf: '<script>' })) }), T0)
+  assert.equal(G.actieve(kapot).verblijf, undefined, 'een raar verblijf wordt weggelaten')
+  assert.equal(G.verblijfVan(G.actieve(G.verzorg(G.zetVrij(st, true, T0), 'liefde', T0))).id, 'doos', 'verzorgen laat het verblijf staan')
+  console.log('test-geomon: verblijven goed')
+}

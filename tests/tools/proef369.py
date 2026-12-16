@@ -1,6 +1,6 @@
 # proef369 (1 dec 2026, Marcel): de widget 🥚 Geomon op Home (geomonwidget.js, geomon.js).
-#  A. nog geen geomon: Dr. Geo (15 dec 2026: geen eieren meer om uit te kiezen, zie proef443); met een kikker: in zijn verblijf (tralies, geen knoppen)
-#  B. 🌿 Vrij: tamagotchi-modus met Voeren, Borstelen en Spelen; Voeren vult de buik tot 100%; de tralies zijn weg
+#  A. nog geen geomon: Dr. Geo (15 dec 2026: geen eieren meer om uit te kiezen, zie proef443); met een kikker: in zijn verblijf (erin, met het voorstukje; geen knoppen)
+#  B. 🌿 Vrij: tamagotchi-modus met Voeren, Borstelen en Spelen; Voeren vult de buik tot 100%; hij zit niet meer in zijn verblijf
 #  C. 📡 Radar aan, en na opnieuw openen staat alles er nog (vrij, radar aan)
 #  D. 40 uur niet gekeken terwijl hij vrij was: hij heeft honger (rode meter, 🍽️, trager)
 #  E. in het Engels: Feed, Brush, Play
@@ -60,15 +60,15 @@ with sync_playwright() as p:
     check(wacht(pg, "() => !!document.querySelector('.gmw-mon') && document.querySelector('.gmw-mon').complete && document.querySelector('.gmw-mon').naturalWidth > 0", 6000),
           'A: de kikker staat er (plaatje geladen)')
     check(pg.evaluate("() => document.querySelector('.gmw-mon').src.includes('/geomon/kikker')"), 'A: het is de kikker')
-    check(pg.evaluate("() => document.querySelector('.gmw').dataset.modus === 'verblijf' && !!document.querySelector('.gmw-tralies') && !document.querySelector('.gmw-knop')"),
-          'A: hij woont in zijn verblijf (tralies, nog geen verzorgknoppen)')
+    check(pg.evaluate("() => document.querySelector('.gmw').dataset.modus === 'verblijf' && !!document.querySelector('.gmw-thuis .gmw-voorstuk') && !document.querySelector('.gmw-knop')"),
+          'A: hij woont in zijn verblijf (erin, met het voorstukje; nog geen verzorgknoppen)')   # 16 dec 2026: verblijven i.p.v. tralies
     st = pg.evaluate(STAND)
     check(st and st['geomon'][0]['soort'] == 'kikker' and st['vrij'] is False, 'A: bewaard op dit toestel (%s)' % (st and st.get('actief')))
 
     # ── B ── vrij laten en voeren
     pg.click('.gmw-wissel button[data-modus=vrij]')
-    check(wacht(pg, "() => !document.querySelector('.gmw-knop') && !document.querySelector('.gmw-tralies')", 4000),
-          'B: vrij: geen tralies meer (en geen knoppen: die zitten in het wolkje)')
+    check(wacht(pg, "() => !document.querySelector('.gmw-knop') && !document.querySelector('.gmw-voorstuk')", 4000),
+          'B: vrij: hij zit niet meer in zijn verblijf (en geen knoppen: die zitten in het wolkje)')
     voor = pg.evaluate(BREEDTE, 'buik')
     wolkje(pg, 'voeren')   # 1 dec 2026 (fase 4): voeren = eten uit je tas
     wacht(pg, "() => !!document.querySelector('.gmt-item[data-item=appel]')", 3000)

@@ -77,6 +77,13 @@ elk level `{ naam: [nl, en], kaart: [rijen] }`, en `platform: true` in `studio-s
   EDITOR_PALET`. Studio en het spel gebruiken ze dan allebei.
 - **Een nieuw platformspel uit Studio** krijgt dit vanzelf (`<id>-levels.js` uit `sjabloon-platform-levels.js`).
 - Een level als korte code (om later te delen): `naarCode` en `uitCode` in `levelbewerk.js`.
+- **Een spel met eigen tegels (Runner & Gunner, 17 dec 2026):** het spel geeft zijn eigen `EDITOR_PALET` (de tegels),
+  `editorTegel` (zijn eigen tekeningen), `EDITOR_THEMAS` (een gebied per level), `LEVEL_HOOGTE` (altijd 11 rijen) en
+  `kanGehaald` (de controle, met `naarMotor`: zijn tegels omgezet naar die van de platformmotor; een blok dat je kapot
+  kunt schieten telt als muur én als leeg). Zet het spel in `levelspellen.js`, dan werkt de Leveleditor in Studio ook.
+  Runner & Gunner speelt een level in een eigen scène (`LevelSpel`): lopen zoals Sprongbot (`platformvinger.js`
+  'schuif' op het hele spel), tik op je speler = schieten naar waar hij kijkt, samen: de uitnodiger kiest het level
+  (gaat als levelcode mee in `rg-start`) en de vriend ziet je als geest.
 
 ## Besturen
 

@@ -7,22 +7,24 @@
 //   - Daaronder de editor met de vaste stenen en objecten van het spel (palet).
 //   - Alles wordt vanzelf bewaard. ▶ Uitproberen geeft het level aan het spel (opSpelen).
 //
-//   eigenLevels(sleutel, { max })  -> { lijst(), pak(id), bewaar(level), weg(id), nieuw(naam) }   (level = { id, naam, kaart })
-//   openLevelMaker(houder, { sleutel, palet, T, tekenTegel, kanGehaald, opSpelen, opDicht, kies, max, speelTekst })
+//   eigenLevels(sleutel, { max, tekens, nieuweKaart, thema }) -> { lijst(), pak(id), bewaar(level), weg(id), nieuw(naam) }
+//     (level = { id, naam, kaart, thema? })
+//   openLevelMaker(houder, { sleutel, palet, T, tekenTegel, kanGehaald, opSpelen, opDicht, kies, max, speelTekst,
+//                            themas: [{ id, naam }], nieuweKaart: () => rijen, vasteHoogte })
 //     -> { dicht(), level() }   (kies = id van het level dat open moet)
 import { maakLevelEditor } from './leveleditor.js?v=1'
-import { leegLevel, controleer, MAX_NAAM } from './levelbewerk.js?v=1'
+import { leegLevel, controleer, MAX_NAAM, TEKENS, tekensVan, goedThema } from './levelbewerk.js?v=1'
 
 const T0 = (s, v) => (window.T || ((x, w) => String(x).replace(/\{(\w+)\}/g, (m, k) => (w && k in w) ? w[k] : m)))(s, v)
 if (typeof window !== 'undefined') Object.assign(window.FIBRO_EN ||= {}, {
-  'Mijn level {n}': 'My level {n}', 'Nieuw level': 'New level', 'Weggooien': 'Delete', 'Terug': 'Back',
+  'Mijn level {n}': 'My level {n}', 'Thema': 'Theme', 'Nieuw level': 'New level', 'Weggooien': 'Delete', 'Terug': 'Back',
   'Naam van je level': 'Name of your level', 'Dit level weggooien?': 'Delete this level?', 'Je eigen levels': 'Your own levels',
   'Hoogstens {n} levels: gooi er eerst een weg.': 'At most {n} levels: delete one first.',
 })
 
-export function eigenLevels(sleutel, { max = 20 } = {}) {
+export function eigenLevels(sleutel, { max = 20, tekens = TEKENS, nieuweKaart = () => leegLevel(30, 12), thema = undefined } = {}) {
   const lees = () => {
-    try { const x = JSON.parse(localStorage.getItem(sleutel) || '[]'); return Array.isArray(x) ? x.filter(l => l && l.id && Array.isArray(l.kaart) && !controleer(l.kaart).some(f => /geen level|even lang|te klein|Onbekende/.test(f))) : [] }
+    try { const x = JSON.parse(localStorage.getItem(sleutel) || '[]'); return Array.isArray(x) ? x.filter(l => l && l.id && Array.isArray(l.kaart) && goedThema(l.thema) && !controleer(l.kaart, { tekens }).some(f => /geen level|even lang|te klein|Onbekende/.test(f))) : [] }
     catch (e) { return [] }
   }
   const schrijf = lijst => { try { localStorage.setItem(sleutel, JSON.stringify(lijst)) } catch (e) {} }
@@ -33,13 +35,15 @@ export function eigenLevels(sleutel, { max = 20 } = {}) {
     bewaar(level) {
       const lijst = lees(), i = lijst.findIndex(l => l.id === level.id)
       const schoon = { id: level.id, naam: String(level.naam || '').slice(0, MAX_NAAM), kaart: level.kaart.slice(), tijd: Date.now() }
+      if (goedThema(level.thema) && level.thema) schoon.thema = level.thema
       if (i >= 0) lijst[i] = schoon; else if (lijst.length < max) lijst.push(schoon); else return false
       schrijf(lijst); return true
     },
     weg(id) { schrijf(lees().filter(l => l.id !== id)) },
     nieuw(naam) {
       const lijst = lees(); if (lijst.length >= max) return null
-      const level = { id: 'l' + Date.now().toString(36) + Math.random().toString(36).slice(2, 6), naam: String(naam || '').slice(0, MAX_NAAM), kaart: leegLevel(30, 12) }
+      const level = { id: 'l' + Date.now().toString(36) + Math.random().toString(36).slice(2, 6), naam: String(naam || '').slice(0, MAX_NAAM), kaart: nieuweKaart() }
+      if (thema) level.thema = thema
       this.bewaar(level); return level
     },
   }
@@ -62,13 +66,13 @@ function zetStijl() {
   document.head.appendChild(st)
 }
 
-export function openLevelMaker(houder, { sleutel, palet, T = T0, tekenTegel, kanGehaald, opSpelen, opDicht, kies, max = 20, speelTekst = '' } = {}) {
+export function openLevelMaker(houder, { sleutel, palet, T = T0, tekenTegel, kanGehaald, opSpelen, opDicht, kies, max = 20, speelTekst = '', themas = null, nieuweKaart, vasteHoogte = 0 } = {}) {
   zetStijl()
-  const opslag = eigenLevels(sleutel, { max })
+  const opslag = eigenLevels(sleutel, { max, tekens: palet ? tekensVan(palet) : TEKENS, nieuweKaart, thema: themas && themas[0] && themas[0].id })
   const el = document.createElement('div'); el.className = 'lvm'
   el.innerHTML = '<div class="lvm-kop"><button type="button" class="lvm-dicht"></button><select class="lvm-lijst"></select>'
     + '<button type="button" class="lvm-nieuw">➕</button><button type="button" class="lvm-weg">🗑</button></div>'
-    + '<div class="lvm-kop"><input type="text" class="lvm-naam" maxlength="' + MAX_NAAM + '"></div>'
+    + '<div class="lvm-kop"><input type="text" class="lvm-naam" maxlength="' + MAX_NAAM + '">' + (themas ? '<select class="lvm-thema"></select>' : '') + '</div>'
     + '<div class="lvm-melding" aria-live="polite"></div><div class="lvm-werk"></div>'
   houder.append(el)
   const lijstEl = el.querySelector('.lvm-lijst'), naamEl = el.querySelector('.lvm-naam'), melding = el.querySelector('.lvm-melding')
@@ -77,11 +81,18 @@ export function openLevelMaker(houder, { sleutel, palet, T = T0, tekenTegel, kan
   el.querySelector('.lvm-weg').title = T('Weggooien'); el.querySelector('.lvm-weg').setAttribute('aria-label', T('Weggooien'))
   lijstEl.setAttribute('aria-label', T('Je eigen levels'))
   naamEl.placeholder = T('Naam van je level'); naamEl.setAttribute('aria-label', T('Naam van je level'))
+  // een thema per level (Runner & Gunner: het gebied)
+  const themaEl = el.querySelector('.lvm-thema')
+  if (themaEl) {
+    themaEl.setAttribute('aria-label', T('Thema'))
+    for (const t of themas) { const o = document.createElement('option'); o.value = t.id; o.textContent = t.naam; themaEl.append(o) }
+    themaEl.addEventListener('change', () => { if (!huidig) return; huidig.thema = themaEl.value; editor.zetThema(huidig.thema); bewaar() })
+  }
 
   let huidig = null, bewaarKlok = 0
   const bewaar = () => { if (!huidig) return; huidig.naam = naamEl.value.trim() || huidig.naam; opslag.bewaar(huidig); vulLijst() }
   const editor = maakLevelEditor(el.querySelector('.lvm-werk'), {
-    kaart: leegLevel(30, 12), palet, T, tekenTegel, kanGehaald, speelTekst,
+    kaart: nieuweKaart ? nieuweKaart() : leegLevel(30, 12), palet, T, tekenTegel, kanGehaald, speelTekst, vasteHoogte, thema: themas && themas[0] ? themas[0].id : '',
     opSpelen: opSpelen ? kaart => { if (huidig) { huidig.kaart = kaart; bewaar() } opSpelen({ ...huidig, kaart }) } : null,
     opVerander: kaart => { if (!huidig) return; huidig.kaart = kaart; clearTimeout(bewaarKlok); bewaarKlok = setTimeout(bewaar, 300) },
   })
@@ -93,6 +104,7 @@ export function openLevelMaker(houder, { sleutel, palet, T = T0, tekenTegel, kan
   function open(level) {
     clearTimeout(bewaarKlok); if (huidig) bewaar()
     huidig = { ...level }; naamEl.value = huidig.naam || ''; melding.textContent = ''
+    if (themaEl) { if (!themas.some(t => t.id === huidig.thema)) huidig.thema = themas[0].id; themaEl.value = huidig.thema; editor.zetThema(huidig.thema) }
     editor.zet(huidig.kaart); vulLijst()
   }
   function nieuw() {

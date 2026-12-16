@@ -8,6 +8,12 @@
 // v147: teksten ook in het Engels (taal.js). Hier heet de vertaler 'vertaal' (T is in de tegelcode al een maat).
 import { seedUit as zaadSeedUit, rng as zaadRng } from './zaadje.js?v=1'
 import { STANDEN as SCHERM_STANDEN, draaiVoor, zetDraai as zetDraaiStijl, inVeld as veldPlek } from './schermstand.js?v=1'
+// 17 dec 2026 (Marcel): levels bouwen en spelen (leveleditor), lopen zoals Sprongbot, tik op jezelf = schieten
+import { leegLevel, naarCode, uitCode, controleer, tekensVan } from './levelbewerk.js?v=1'
+import { leesLevel, uitTeSpelen } from './platformmotor.js?v=1'
+import { openLevelMaker, eigenLevels } from './levelmaker.js?v=1'
+import { maakVingers } from './platformvinger.js?v=1'
+import { LEVELS as VASTE_LEVELS } from './runner-gunner-levels.js?v=1'
 const vertaal = window.T || ((s, v) => String(s).replace(/\{(\w+)\}/g, (m, k) => (v && k in v) ? v[k] : m))
 // v124: Phaser 3.80.1 staat in de eigen repo (phaser.min.js), niet meer via cdnjs.
 // Het adres wordt bepaald vanaf dit bestand, zodat het vanaf elke pagina klopt.
@@ -57,6 +63,16 @@ function zetStijl() {
   .rg .laag{position:absolute;inset:0;display:grid;place-items:center;text-align:center;
     background:rgba(8,12,26,.9);padding:16px;overflow-y:auto;z-index:3}
   .rg .laag[hidden]{display:none}
+  .rg .levelLijst{position:absolute;inset:0;z-index:3;overflow:auto;display:flex;flex-direction:column;align-items:center;gap:6px;padding:12px;background:rgba(7,5,26,.96)}
+  .rg .levelLijst[hidden]{display:none}
+  .rg .levelLijst h2{margin:4px 0 6px;font-size:12px;color:var(--cyaan);font-weight:400}
+  .rg .levelLijst button{font-family:inherit;font-size:9px;line-height:1.6;color:#fff;background:#141a33;border:2px solid #34406a;border-radius:6px;padding:8px 12px;min-height:40px;width:min(100%,320px);cursor:pointer;text-align:left}
+  .rg .levelLijst button.eigen{border-color:#8b3fd1}
+  .rg .levelLijst button.bouw{border-color:var(--cyaan);text-align:center}
+  .rg .levelUitleg{display:none}
+  .rg.levels .bediening .zone{display:none}
+  .rg.levels .levelUitleg{display:grid;place-items:center;text-align:center;flex:1;border:2px dashed #34406a;border-radius:10px;color:var(--zacht);font-size:8px;line-height:2;padding:8px}
+  .rg.levels .levelUitleg b{color:var(--cyaan);font-weight:400;font-size:10px}
   .rg .laag h1{margin:0 0 10px;font-size:15px;color:var(--cyaan);text-shadow:2px 2px 0 #0b1020;line-height:1.6;font-weight:400}
   .rg .laag p{margin:0 0 14px;color:var(--zacht);max-width:34ch;font-size:9px;line-height:2}
   .rg .keuze{display:flex;gap:8px;justify-content:center;margin-bottom:14px}
@@ -129,109 +145,8 @@ function typtIemand() {
   return !!(a && /^(INPUT|TEXTAREA)$/.test(a.tagName))
 }
 
-export async function start({ spelKanaal, benIkSpeler1, vriendNaam, isActief }) {
-  const inhoud = document.getElementById('spelInhoud')
-  const titel = document.getElementById('spelTitelBar')
-  if (!inhoud) return
-  if (titel) titel.textContent = '🏃 Runner & Gunner'
-  if (getComputedStyle(inhoud).position === 'static') inhoud.style.position = 'relative'
-  zetStijl()
-
-  const naamVriend = String(vriendNaam || vertaal('je vriend')).replace(/[<>&"]/g, '')
-  const wrap = document.createElement('div')
-  wrap.className = 'rg'
-  wrap.innerHTML = `
-    <div class="veld">
-      <div class="hud" aria-hidden="true">
-        <div><div class="score">0000000</div><div class="meters">0M</div><div class="ander"></div></div>
-        <div class="harten"></div>
-      </div>
-      <div class="laag">
-        <div>
-          <h1>RUNNER &amp; GUNNER</h1>
-          <p>${spelKanaal ? vertaal('Jij en {naam} rennen op dezelfde baan. Wie komt het verst?', { naam: naamVriend }) : vertaal('Hoe ver kom jij?')}</p>
-          <div class="rol"></div>
-          <div class="keuze">
-            <button class="kRunner" aria-pressed="true"><canvas class="pop"></canvas><b>RUNNER</b><small>${vertaal('Springt hoger.')}</small></button>
-            <button class="kGunner" aria-pressed="false"><canvas class="pop"></canvas><b>GUNNER</b><small>${vertaal('Sterker kanon.')}</small></button>
-          </div>
-          <button class="knop">START</button>
-          <div><button class="geluidKnop" type="button">${vertaal('GELUID: AAN')}</button> <button class="geluidKnop standKnop" type="button"></button></div>
-        </div>
-      </div>
-    </div>
-    <div class="bediening" aria-hidden="true">
-      <div class="zone zSpring"><b>${vertaal('SPRING')}</b><small>${vertaal('tik = springen<br>nog eens = dubbel<br>omlaag vegen = glijden')}</small></div>
-      <div class="zone zSchiet"><b>${vertaal('SCHIET')}</b><small>${vertaal('tik = schieten')}</small></div>
-    </div>`
-  inhoud.appendChild(wrap)
-
-  const veld = wrap.querySelector('.veld')
-  const laag = wrap.querySelector('.laag')
-  const startKnop = wrap.querySelector('.knop')
-  const kRunner = wrap.querySelector('.kRunner')
-  const kGunner = wrap.querySelector('.kGunner')
-  const metersVak = wrap.querySelector('.meters')
-  const hartenVak = wrap.querySelector('.harten')
-  const scoreVak = wrap.querySelector('.score')
-  const zS = wrap.querySelector('.zSpring')
-  const zX = wrap.querySelector('.zSchiet')
-
-  try { await laadPhaser() } catch (e) {
-    wrap.innerHTML = '<p class="fout">' + vertaal('Het spel kon niet laden.<br>Controleer je verbinding en probeer opnieuw.') + '</p>'
-    return
-  }
-  if (!isActief() || !wrap.isConnected) { wrap.remove(); return }
-
-  const Phaser = window.Phaser
-  const SEED = seedUit((spelKanaal && (spelKanaal.topic || spelKanaal.subTopic)) || String(Date.now()))
-  const aanraak = window.matchMedia && window.matchMedia('(pointer:coarse)').matches
-  let huidige = null
-  let spel = null
-
-  /* ---------- indeling: past het veld in de ruimte die de chat overlaat ---------- */
-  /* v148: schermstand kiezen in het menu (VANZELF / LIGGEND / RECHTOP). Past de gekozen stand niet bij hoe het scherm nu
-     staat (bijvoorbeeld liggend gekozen, maar de telefoon draait niet mee), dan draaien we het hele spel een kwartslag. */
-  const STANDEN = SCHERM_STANDEN
-  let stand = 'vanzelf'
-  try { const s0 = localStorage.getItem('rg-stand'); if (STANDEN.includes(s0)) stand = s0 } catch (e) {}
-  let draai = 0                   // 0, 90 (met de klok mee) of -90
-  function zetDraai() {   // schermstand.js
-    const pb = inhoud.clientWidth, ph = inhoud.clientHeight
-    draai = draaiVoor(stand, pb, ph)
-    zetDraaiStijl(wrap, draai, pb, ph)
-  }
-  /* een plek op het scherm (clientX/Y) omrekenen naar een plek in het (gedraaide) veld */
-  function inVeld(e) { return veldPlek(e, veld.getBoundingClientRect(), draai) }   // schermstand.js
-  function indeling() {
-    const wasDraai = draai
-    zetDraai()
-    if (wasDraai !== draai && spel) setTimeout(() => { try { spel.scale.refresh() } catch (e) {} }, 0)
-    const volB = wrap.clientWidth, volH = wrap.clientHeight
-    const liggend = volB > volH
-    const W = volB - 20, H = volH - 52 - 64
-    const staand = aanraak && !liggend
-    wrap.classList.toggle('liggend', liggend)
-    wrap.classList.toggle('staand', staand)
-    let vb, vh
-    if (liggend) {
-      vh = volH; vb = Math.min(volB, Math.round(vh * 640 / 180))
-    } else if (staand) {
-      vb = W; vh = Math.round(vb * 180 / 320)
-      const rest = H - vh - 10
-      wrap.querySelector('.bediening').style.height = Math.max(110, rest) + 'px'
-    } else {
-      vh = H; vb = Math.min(W, Math.round(vh * 640 / 180))
-      if (vb < vh * 320 / 180) vh = Math.round(vb * 180 / 320)
-    }
-    veld.style.width = vb + 'px'
-    veld.style.height = vh + 'px'
-    wrap.classList.toggle('klein', vh < 260)
-  }
-  indeling()
-  window.addEventListener('resize', indeling)
-  window.addEventListener('orientationchange', indeling)
-
+/* ---------- 17 dec 2026: tekenen zonder het spel (figuren, gebieden, tegels, munten) staat buiten start(), zodat de
+   leveleditor (editorTegel, ook in Stekky Studio) dezelfde tekeningen kan gebruiken. Ongewijzigd verplaatst. ---------- */
 var FIG = (function(){
 /* Runner & Gunner — figuren in code.
    Geen plaatjes: elk beeldje is een rooster van kleurnummers. */
@@ -823,45 +738,7 @@ var P={
   roze:0xff5d9e, goud:0xffc94a, steenL:0x8fa3bd
 };
 function int(hex){ return parseInt(String(hex).slice(1),16); }
-
-var held="runner";
-/* romp en mond in beeldpunten van de figuurtekening (dubbele scherpte);
-   romp = [x, y, breed, hoog] vanaf linksboven van het figuur */
-var HELDEN={
-  runner:{sprong:300,tweede:250,loop:92,glijtijd:600,herlaad:300,levens:3,kracht:1,
-    romp:[8,10,16,42], rompGlij:[8,24,26,28], mond:[16,4], mondGlij:[16,20], kogelKleur:P.cyaan},
-  gunner:{sprong:285,tweede:235,loop:92,glijtijd:600,herlaad:300,levens:3,kracht:2,
-    romp:[9,8,20,44], rompGlij:[9,20,28,32], mond:[24,3], mondGlij:[24,18], kogelKleur:P.oranje}
-};
-function kies(w){
-  held=w;
-  naKeuze(w);
-  kRunner.setAttribute("aria-pressed",w==="runner");
-  kGunner.setAttribute("aria-pressed",w==="gunner");
-}
-kRunner.addEventListener("click",function(){kies("runner");});
-kGunner.addEventListener("click",function(){kies("gunner");});
-
-function tekenHarten(n,max){
-  var vorm=[[1,0],[2,0],[5,0],[6,0],[0,1],[1,1],[2,1],[3,1],[4,1],[5,1],[6,1],[7,1],
-    [0,2],[1,2],[2,2],[3,2],[4,2],[5,2],[6,2],[7,2],[1,3],[2,3],[3,3],[4,3],[5,3],[6,3],
-    [2,4],[3,4],[4,4],[5,4],[3,5],[4,5]];
-  var uit="";
-  for(var i=0;i<max;i++){
-    var k=i<n?"#ff5d9e":"#3a4c6e",r="";
-    for(var v=0;v<vorm.length;v++)r+='<rect x="'+vorm[v][0]+'" y="'+vorm[v][1]+'" width="1" height="1"/>';
-    uit+='<svg viewBox="0 0 8 6" fill="'+k+'">'+r+'</svg>';
-  }
-  hartenVak.innerHTML=uit;
-}
-tekenHarten(3,3);
-
 function rng(seed){ return zaadRng(seed); }   // zaadje.js
-
-/* ---------- maten ---------- */
-/* De wereld is 180 hoog en BREED breed; getekend wordt op dubbele scherpte. */
-var BREED=320,HOOG=180,TEGEL=16,ZWAARTE=900,CHUNK=10*TEGEL,SCHERP=2;
-
 /* ---------- figuren naar texturen ---------- */
 var HUIDEN = {
   runner: FIG.RUNNER,
@@ -909,6 +786,278 @@ function maakMunten(scene){
   var k2=nieuwDoek(scene,'kogel_gunner',10,10), b=k2.g;
   vlak(b,'#5a1e06',2,0,6,10); vlak(b,'#5a1e06',0,2,10,6); vlak(b,'#e8892f',2,2,6,6); vlak(b,'#ffe08a',3,3,3,3); k2.t.refresh();
 }
+
+
+/* ---------- 17 dec 2026 (Marcel): levels voor Runner & Gunner ----------
+   Een level is tekst (zoals bij Sprongbot, levelbewerk.js), 11 rijen hoog (de hoogte van het spel, 16 pixels per rij),
+   met een gebied als thema. De tegels:
+     #  grond              b  blok (kapot te schieten)     v  vat (ontploft)       -  richel (van onder door te springen)
+     ~  vloeistof (val je in, dan ben je een leven kwijt)    o  munt (10)            O  grote munt (50)
+     l  loper (vijand)     f  vlieger (vijand)               S  begin                 D  finish
+   Bouwen: 🛠️ in het spel (levelmaker.js) en de 🧱 Leveleditor in Stekky Studio (vaste levels in runner-gunner-levels.js).
+   Spelen: schuif met je vinger = lopen, tik = springen (2x = dubbel), snel omlaag vegen = glijden, tik op je speler =
+   schieten (naar waar hij kijkt). Toetsen: pijltjes of A/D, spatie/W, pijltje omlaag, X. */
+export const LEVEL_HOOGTE = 11
+export const EDITOR_PALET = [
+  { teken: '#', naam: 'Grond', icoon: '🟫' }, { teken: 'b', naam: 'Blok (kapot te schieten)', icoon: '🧱' },
+  { teken: 'v', naam: 'Vat (ontploft)', icoon: '🛢️' }, { teken: '-', naam: 'Richel', icoon: '➖' },
+  { teken: '~', naam: 'Vloeistof', icoon: '🌊' }, { teken: 'o', naam: 'Munt', icoon: '🪙' }, { teken: 'O', naam: 'Grote munt', icoon: '💰' },
+  { teken: 'l', naam: 'Loper', icoon: '👾' }, { teken: 'f', naam: 'Vlieger', icoon: '🛸' },
+  { teken: 'S', naam: 'Begin', icoon: '🏃' }, { teken: 'D', naam: 'Finish', icoon: '🏁' },
+]
+export const LEVEL_TEKENS = tekensVan(EDITOR_PALET)
+export const EDITOR_THEMAS = BIOMEN.map(B => ({ id: B.id, naam: B.naam }))
+export const nieuweLevelKaart = () => leegLevel(40, LEVEL_HOOGTE)
+// Voor uitproberen in Studio en de controle "is de finish te halen?": de tegels omzetten naar die van de platformmotor.
+// Een blok of vat kun je kapotschieten: dan telt het level als te halen als het lukt met die blokken als muur, of zonder.
+export const NAAR_MOTOR = { b: '#', v: '#', '~': '.', O: 'o', l: 'x', f: '.' }
+export const naarMotor = (kaart, extra = {}) => kaart.map(r => [...r].map(c => (c in extra ? extra[c] : c in NAAR_MOTOR ? NAAR_MOTOR[c] : c)).join(''))
+export function kanGehaald(kaart, max = 4e5) {
+  try { return uitTeSpelen(leesLevel(naarMotor(kaart)), { max }) || uitTeSpelen(leesLevel(naarMotor(kaart, { b: '.', v: '.' })), { max }) } catch (e) { return false }
+}
+// de finish: een neon poort met een geblokte vlag (16 x 32 in de wereld)
+function tekenFinish(scene, B) {
+  var d = nieuwDoek(scene, 'finish_' + B.id, 32, 64), g = d.g
+  gloed(g, B.neon, 2, 2, 28, 62, 2)
+  vlak(g, '#07050f', 2, 2, 4, 62); vlak(g, '#07050f', 26, 2, 4, 62)
+  vlak(g, B.neon, 3, 3, 2, 61); vlak(g, B.neon, 27, 3, 2, 61); vlak(g, B.neon, 2, 2, 28, 3)
+  for (var y = 0; y < 3; y++) for (var x = 0; x < 5; x++) vlak(g, (x + y) % 2 ? '#ffffff' : '#0d1326', 6 + x * 4, 7 + y * 4, 4, 4)
+  vlak(g, B.neon2, 6, 20, 20, 2)
+  d.t.refresh()
+}
+// De tekeningen van het spel voor de leveleditor (zonder Phaser): dezelfde tekenfuncties op gewone doeken.
+var editorDoeken = {}
+function doekenVoor(id) {
+  if (editorDoeken[id]) return editorDoeken[id]
+  if (typeof document === 'undefined') return null
+  var map = {}
+  var nep = { textures: { exists: function (k) { return k in map }, remove: function (k) { delete map[k] },
+    createCanvas: function (k, b, h) { var c = document.createElement('canvas'); c.width = b; c.height = h; map[k] = c; return { getContext: function () { return c.getContext('2d') }, refresh: function () {} } } } }
+  var B = BIOMEN.find(function (x) { return x.id === id }) || BIOMEN[0]
+  tekenTegels(nep, B); maakMunten(nep); figuurTexturen(nep); tekenFinish(nep, B)
+  return (editorDoeken[id] = { map: map, B: B })
+}
+export function editorTegel(ctx, c, x, y, p, info) {
+  var D = doekenVoor((info && info.thema) || BIOMEN[0].id); if (!D) return false
+  var m = D.map, id = D.B.id, raster = info && info.raster, tx = info ? info.tx : 0, ty = info ? info.ty : 0
+  var teken = function (k, dx, dy, b, h) { var c2 = m[k]; if (!c2) return false; ctx.imageSmoothingEnabled = false; ctx.drawImage(c2, x + dx, y + dy, b, h); return true }
+  if (c === '#') return teken(raster && raster[ty - 1] && raster[ty - 1][tx] === '#' ? 'grondB_' + id : 'grondT_' + id, 0, 0, p + 1, p + 1)
+  if (c === 'b') return teken('blok_' + id, 0, 0, p, p)
+  if (c === 'v') return teken('vat', 0, 0, p, p)
+  if (c === '-') return teken('plat_' + id, 0, 0, p, p * 12 / 32)
+  if (c === '~') return teken('vloei_' + id, 0, p / 4, p, p * 0.75)
+  if (c === 'o') return teken('munt0', p / 4, p / 4, p / 2, p / 2)
+  if (c === 'O') return teken('muntD0', p / 8, p / 8, p * 0.75, p * 0.75)
+  if (c === 'l') return teken('loper_' + id + '_0', -p / 16, 0, p * 1.125, p)
+  if (c === 'f') return teken('vlieger_' + id + '_0', -p / 16, p / 16, p * 1.125, p * 30 / 32)
+  if (c === 'S') { var f = m.fig_runner_0; return !!f && teken('fig_runner_0', p / 2 - f.width * p / 64, p - f.height * p / 32, f.width * p / 32, f.height * p / 32) }
+  if (c === 'D') return teken('finish_' + id, 0, -p, p, p * 2)
+  return false
+}
+
+export async function start({ spelKanaal, benIkSpeler1, vriendNaam, isActief }) {
+  const inhoud = document.getElementById('spelInhoud')
+  const titel = document.getElementById('spelTitelBar')
+  if (!inhoud) return
+  if (titel) titel.textContent = '🏃 Runner & Gunner'
+  if (getComputedStyle(inhoud).position === 'static') inhoud.style.position = 'relative'
+  zetStijl()
+
+  const naamVriend = String(vriendNaam || vertaal('je vriend')).replace(/[<>&"]/g, '')
+  const wrap = document.createElement('div')
+  wrap.className = 'rg'
+  wrap.innerHTML = `
+    <div class="veld">
+      <div class="hud" aria-hidden="true">
+        <div><div class="score">0000000</div><div class="meters">0M</div><div class="ander"></div></div>
+        <div class="harten"></div>
+      </div>
+      <div class="laag">
+        <div class="levelLijst" hidden></div>
+        <div>
+          <h1>RUNNER &amp; GUNNER</h1>
+          <p>${spelKanaal ? vertaal('Jij en {naam} rennen op dezelfde baan. Wie komt het verst?', { naam: naamVriend }) : vertaal('Hoe ver kom jij?')}</p>
+          <div class="rol"></div>
+          <div class="keuze">
+            <button class="kRunner" aria-pressed="true"><canvas class="pop"></canvas><b>RUNNER</b><small>${vertaal('Springt hoger.')}</small></button>
+            <button class="kGunner" aria-pressed="false"><canvas class="pop"></canvas><b>GUNNER</b><small>${vertaal('Sterker kanon.')}</small></button>
+          </div>
+          <button class="knop">START</button>
+          <div><button class="geluidKnop levelKnop" type="button">🏁 LEVELS</button></div>
+          <div><button class="geluidKnop" type="button">${vertaal('GELUID: AAN')}</button> <button class="geluidKnop standKnop" type="button"></button></div>
+        </div>
+      </div>
+    </div>
+    <div class="bediening" aria-hidden="true">
+      <div class="zone zSpring"><b>${vertaal('SPRING')}</b><small>${vertaal('tik = springen<br>nog eens = dubbel<br>omlaag vegen = glijden')}</small></div>
+      <div class="zone zSchiet"><b>${vertaal('SCHIET')}</b><small>${vertaal('tik = schieten')}</small></div>
+      <div class="levelUitleg"><b>${vertaal('LEVEL')}</b><small>${vertaal('schuif = lopen<br>tik = springen, 2x = dubbel<br>tik op je speler = schieten<br>omlaag vegen = glijden')}</small></div>
+    </div>`
+  inhoud.appendChild(wrap)
+
+  const veld = wrap.querySelector('.veld')
+  const laag = wrap.querySelector('.laag')
+  const startKnop = wrap.querySelector('.knop')
+  const kRunner = wrap.querySelector('.kRunner')
+  const kGunner = wrap.querySelector('.kGunner')
+  const metersVak = wrap.querySelector('.meters')
+  const hartenVak = wrap.querySelector('.harten')
+  const scoreVak = wrap.querySelector('.score')
+  const zS = wrap.querySelector('.zSpring')
+  const zX = wrap.querySelector('.zSchiet')
+
+  /* ---------- 17 dec 2026 (Marcel): levels kiezen, bouwen en besturen ---------- */
+  let modus = 'baan', gekozenLevel = null, levelSpringTik = false, maker = null
+  const levelVingers = maakVingers({ soort: 'schuif' })          // platformvinger.js: zoals Sprongbot
+  const levelKnop = wrap.querySelector('.levelKnop'), levelLijst = wrap.querySelector('.levelLijst')
+  const EIGEN_SLEUTEL = 'fibro_rg_eigen'
+  const eigen = () => eigenLevels(EIGEN_SLEUTEL, { tekens: LEVEL_TEKENS, nieuweKaart: nieuweLevelKaart })
+  const Engels = () => /^en/i.test(document.documentElement.lang || '')
+  const schoneNaam = n => String(n || '').replace(/[<>"`\\]/g, '').trim().slice(0, 30) || 'LEVEL'
+  function kiesLevel(l) {
+    gekozenLevel = { naam: schoneNaam(Array.isArray(l.naam) ? l.naam[Engels() ? 1 : 0] : l.naam), kaart: l.kaart.slice(),
+      thema: EDITOR_THEMAS.some(t => t.id === l.thema) ? l.thema : BIOMEN[0].id }
+    modus = 'level'
+    levelLijst.hidden = true
+    werkStartscherm()
+  }
+  function knopje(tekst, klas, klik) {
+    const b = document.createElement('button'); b.type = 'button'; b.textContent = tekst; if (klas) b.className = klas
+    b.addEventListener('click', e => { e.stopPropagation(); GELUID.wek(); klik() }); levelLijst.append(b); return b
+  }
+  function toonLevelLijst() {
+    levelLijst.innerHTML = ''
+    const kop = document.createElement('h2'); kop.textContent = '🏁 LEVELS'; levelLijst.append(kop)
+    VASTE_LEVELS.forEach((l, i) => knopje((i + 1) + '. ' + l.naam[Engels() ? 1 : 0].toUpperCase(), '', () => kiesLevel(l)))
+    for (const l of eigen().lijst()) knopje('🛠️ ' + String(l.naam || 'LEVEL').toUpperCase(), 'eigen', () => kiesLevel(l))
+    knopje('🛠️ ' + vertaal('BOUW JE EIGEN LEVEL'), 'bouw', openBouwer)
+    if (modus === 'level') knopje('🏃 ' + vertaal('GEWOON RENNEN'), '', () => { modus = 'baan'; gekozenLevel = null; levelLijst.hidden = true; werkStartscherm() })
+    knopje(vertaal('TERUG'), '', () => { levelLijst.hidden = true })
+    levelLijst.hidden = false
+  }
+  levelKnop.addEventListener('click', e => { e.stopPropagation(); GELUID.wek(); if (leider) toonLevelLijst() })
+  function openBouwer() {
+    if (maker) return
+    levelLijst.hidden = true
+    maker = openLevelMaker(wrap, {
+      sleutel: EIGEN_SLEUTEL, palet: EDITOR_PALET, T: vertaal, tekenTegel: editorTegel, themas: EDITOR_THEMAS,
+      nieuweKaart: nieuweLevelKaart, vasteHoogte: LEVEL_HOOGTE, kanGehaald: kaart => kanGehaald(kaart),
+      speelTekst: kanaalOk ? '▶ ' + vertaal('Samen dit level spelen') : '▶ ' + vertaal('Spelen'),
+      opSpelen: level => { const m = maker; maker = null; m.dicht(); kiesLevel(level); startKnop.click() },
+      opDicht: () => { if (!maker) return; maker = null; toonLevelLijst() },
+    })
+    wrap.rgMaker = maker   // voor de browsertest (proef451)
+  }
+  // besturen in een level: het hele spel (veld en de ruimte eronder) is je "touchpad"
+  function levelScene() { return huidige && huidige.levelModus && !huidige.af && speeltNu() ? huidige : null }
+  wrap.addEventListener('pointerdown', e => {
+    const sc = levelScene()
+    if (!sc || e.target.closest('.laag, button, .lvm')) return
+    e.preventDefault()
+    const p = inVeld(e), schaal = BREED / Math.max(1, p.b)
+    const wx = sc.camX + p.x * schaal, wy = p.y * schaal, s = sc.speler
+    // tik op je speler = schieten (naar waar hij kijkt)
+    if (p.x >= 0 && p.x <= p.b && Math.abs(wx - s.x) < 16 && Math.abs(wy - s.y) < 22) { sc.schiet(); return }
+    levelVingers.neer(e.pointerId, p.x, p.y)
+    try { wrap.setPointerCapture(e.pointerId) } catch (x) {}
+  })
+  wrap.addEventListener('pointermove', e => { if (!levelScene()) return; const p = inVeld(e); levelVingers.beweeg(e.pointerId, p.x, p.y) })
+  wrap.addEventListener('pointerup', e => levelVingers.op(e.pointerId))
+  wrap.addEventListener('pointercancel', e => levelVingers.weg(e.pointerId))
+
+  try { await laadPhaser() } catch (e) {
+    wrap.innerHTML = '<p class="fout">' + vertaal('Het spel kon niet laden.<br>Controleer je verbinding en probeer opnieuw.') + '</p>'
+    return
+  }
+  if (!isActief() || !wrap.isConnected) { wrap.remove(); return }
+
+  const Phaser = window.Phaser
+  const SEED = seedUit((spelKanaal && (spelKanaal.topic || spelKanaal.subTopic)) || String(Date.now()))
+  const aanraak = window.matchMedia && window.matchMedia('(pointer:coarse)').matches
+  let huidige = null
+  let spel = null
+
+  /* ---------- indeling: past het veld in de ruimte die de chat overlaat ---------- */
+  /* v148: schermstand kiezen in het menu (VANZELF / LIGGEND / RECHTOP). Past de gekozen stand niet bij hoe het scherm nu
+     staat (bijvoorbeeld liggend gekozen, maar de telefoon draait niet mee), dan draaien we het hele spel een kwartslag. */
+  const STANDEN = SCHERM_STANDEN
+  let stand = 'vanzelf'
+  try { const s0 = localStorage.getItem('rg-stand'); if (STANDEN.includes(s0)) stand = s0 } catch (e) {}
+  let draai = 0                   // 0, 90 (met de klok mee) of -90
+  function zetDraai() {   // schermstand.js
+    const pb = inhoud.clientWidth, ph = inhoud.clientHeight
+    draai = draaiVoor(stand, pb, ph)
+    zetDraaiStijl(wrap, draai, pb, ph)
+  }
+  /* een plek op het scherm (clientX/Y) omrekenen naar een plek in het (gedraaide) veld */
+  function inVeld(e) { return veldPlek(e, veld.getBoundingClientRect(), draai) }   // schermstand.js
+  function indeling() {
+    const wasDraai = draai
+    zetDraai()
+    if (wasDraai !== draai && spel) setTimeout(() => { try { spel.scale.refresh() } catch (e) {} }, 0)
+    const volB = wrap.clientWidth, volH = wrap.clientHeight
+    const liggend = volB > volH
+    const W = volB - 20, H = volH - 52 - 64
+    const staand = aanraak && !liggend
+    wrap.classList.toggle('liggend', liggend)
+    wrap.classList.toggle('staand', staand)
+    let vb, vh
+    if (liggend) {
+      vh = volH; vb = Math.min(volB, Math.round(vh * 640 / 180))
+    } else if (staand) {
+      vb = W; vh = Math.round(vb * 180 / 320)
+      const rest = H - vh - 10
+      wrap.querySelector('.bediening').style.height = Math.max(110, rest) + 'px'
+    } else {
+      vh = H; vb = Math.min(W, Math.round(vh * 640 / 180))
+      if (vb < vh * 320 / 180) vh = Math.round(vb * 180 / 320)
+    }
+    veld.style.width = vb + 'px'
+    veld.style.height = vh + 'px'
+    wrap.classList.toggle('klein', vh < 260)
+  }
+  indeling()
+  window.addEventListener('resize', indeling)
+  window.addEventListener('orientationchange', indeling)
+
+
+var held="runner";
+/* romp en mond in beeldpunten van de figuurtekening (dubbele scherpte);
+   romp = [x, y, breed, hoog] vanaf linksboven van het figuur */
+var HELDEN={
+  runner:{sprong:300,tweede:250,loop:92,glijtijd:600,herlaad:300,levens:3,kracht:1,
+    romp:[8,10,16,42], rompGlij:[8,24,26,28], mond:[16,4], mondGlij:[16,20], kogelKleur:P.cyaan},
+  gunner:{sprong:285,tweede:235,loop:92,glijtijd:600,herlaad:300,levens:3,kracht:2,
+    romp:[9,8,20,44], rompGlij:[9,20,28,32], mond:[24,3], mondGlij:[24,18], kogelKleur:P.oranje}
+};
+function kies(w){
+  held=w;
+  naKeuze(w);
+  kRunner.setAttribute("aria-pressed",w==="runner");
+  kGunner.setAttribute("aria-pressed",w==="gunner");
+}
+kRunner.addEventListener("click",function(){kies("runner");});
+kGunner.addEventListener("click",function(){kies("gunner");});
+
+function tekenHarten(n,max){
+  var vorm=[[1,0],[2,0],[5,0],[6,0],[0,1],[1,1],[2,1],[3,1],[4,1],[5,1],[6,1],[7,1],
+    [0,2],[1,2],[2,2],[3,2],[4,2],[5,2],[6,2],[7,2],[1,3],[2,3],[3,3],[4,3],[5,3],[6,3],
+    [2,4],[3,4],[4,4],[5,4],[3,5],[4,5]];
+  var uit="";
+  for(var i=0;i<max;i++){
+    var k=i<n?"#ff5d9e":"#3a4c6e",r="";
+    for(var v=0;v<vorm.length;v++)r+='<rect x="'+vorm[v][0]+'" y="'+vorm[v][1]+'" width="1" height="1"/>';
+    uit+='<svg viewBox="0 0 8 6" fill="'+k+'">'+r+'</svg>';
+  }
+  hartenVak.innerHTML=uit;
+}
+tekenHarten(3,3);
+
+
+/* ---------- maten ---------- */
+/* De wereld is 180 hoog en BREED breed; getekend wordt op dubbele scherpte. */
+var BREED=320,HOOG=180,TEGEL=16,ZWAARTE=900,CHUNK=10*TEGEL,SCHERP=2;
+
 
 /* ---------- scene ---------- */
 var Spel=new Phaser.Class({
@@ -1398,6 +1547,179 @@ Spel.prototype.terug=function(){
   toonBord(vertaal('{naam} HEEFT JE GERED!',{naam:NAAM}),'#5ee7e0');
 };
 
+/* ---------- 17 dec 2026 (Marcel): een level spelen (LevelSpel) ----------
+   Dezelfde wereld, figuren, vijanden, kogels en munten als het rennen (Spel), maar: de baan komt uit een level (tekst),
+   je loopt zelf (zoals Sprongbot) en de camera volgt jou. Tik op je speler = schieten, naar waar hij kijkt. Val je in een
+   gat of verlies je je levens, dan begin je weer bij het begin. Bij de finish: GEHAALD!. Telt niet voor het scorebord. */
+var LevelSpel=new Phaser.Class({
+  Extends:Spel,
+  initialize:function LevelSpel(){Phaser.Scene.call(this,{key:"level"});},
+  create:function(){
+    var h=HELDEN[held];this.h=h;this.huid=mijnHuid();
+    huidige=this;this.levelModus=true;
+    var lv=gekozenLevel, rijen=lv.kaart;
+    this.lv=lv;this.camX=0;this.levens=h.levens;this.kijk=1;
+    this.onraakbaar=0;this.glijdt=0;this.sprongen=0;this.wacht=0;
+    this.coyote=0;this.herlaad=0;this.loper=0;this.brokken=[];this.bevries=0;
+    this.score=0;this.getoond=0;this.muntTal=0;this.muntKlok=0;this.muntStand=0;this.klaarTijd=0;
+    var B=BIOMEN.find(function(b){return b.id===lv.thema;})||BIOMEN[0];this.B=B;
+    figuurTexturen(this);maakMunten(this);tekenTegels(this,B);tekenLucht(this,B);tekenLagen(this,B);tekenFinish(this,B);
+    var cam=this.cameras.main;cam.setZoom(SCHERP).setOrigin(0,0);cam.roundPixels=true;
+    this.lucht=this.add.tileSprite(0,0,BREED*SCHERP,LAAG_H,'lucht_'+B.id).setOrigin(0,0).setScale(0.5).setScrollFactor(0).setDepth(-40);
+    this.maan=this.add.image(0,0,B.maan?'maan_'+B.id:'__WHITE').setOrigin(0.5).setScrollFactor(0).setDepth(-35).setScale(0.5).setVisible(!!B.maan);
+    if(B.maan)this.maan.setPosition(Math.round(BREED*B.maan.x),B.maan.y);
+    this.laagVer=this.add.tileSprite(0,0,BREED*SCHERP,LAAG_H,'ver_'+B.id).setOrigin(0,0).setScale(0.5).setScrollFactor(0).setDepth(-20);
+    this.laagDicht=this.add.tileSprite(0,0,BREED*SCHERP,LAAG_H,'dicht_'+B.id).setOrigin(0,0).setScale(0.5).setScrollFactor(0).setDepth(-10);
+    this.vast=this.physics.add.staticGroup();
+    this.kogels=this.physics.add.group({allowGravity:false});
+    this.munten=this.physics.add.group({allowGravity:false,immovable:true});
+    this.vijanden=this.physics.add.group();
+    var sc=this,start={x:24,y:120};this.finish=null;
+    this.levelBreed=rijen[0].length*TEGEL;
+    for(var ty=0;ty<rijen.length;ty++)for(var tx=0;tx<rijen[ty].length;tx++){
+      var c=rijen[ty][tx],x=tx*TEGEL,y=ty*TEGEL;
+      if(c==='#'||c==='b'||c==='v'||c==='-'){
+        var boven=ty>0&&rijen[ty-1][tx]==='#';
+        var key=c==='b'?'blok_'+B.id:c==='v'?'vat':c==='-'?'plat_'+B.id:(boven?'grondB_'+B.id:'grondT_'+B.id);
+        var t=sc.vast.create(x,y,key).setOrigin(0,0).setScale(0.5);t.refreshBody();
+        t.stuk=(c==='b'||c==='v');t.vat=(c==='v');t.leven=c==='v'?1:2;t.bioom=B;
+        if(c==='-'){t.body.checkCollision.down=false;t.body.checkCollision.left=false;t.body.checkCollision.right=false;t.setDepth(2);}
+      }
+      else if(c==='~')sc.add.image(x,y+4,'vloei_'+B.id).setOrigin(0,0).setScale(0.5).setDepth(1);
+      else if(c==='o'||c==='O')sc.maakMunt(x+8,y+8,c==='O');
+      else if(c==='l')sc.maakVijand('loper',x+8,y+2,B);
+      else if(c==='f'){var v=sc.maakVijand('vlieger',x+8,y+8,B);v.basisX=x+8;v.richting=1;}
+      else if(c==='S')start={x:x+8,y:y+2};
+      else if(c==='D'){this.finish={x:x+8,y:y+16};sc.add.image(x,y-TEGEL,'finish_'+B.id).setOrigin(0,0).setScale(0.5).setDepth(2);}
+    }
+    this.start=start;
+    this.speler=this.physics.add.sprite(start.x,start.y,'fig_'+this.huid+'_0').setScale(0.5);
+    this.zetRomp(false);this.speler.setDepth(5);
+    this.physics.add.collider(this.speler,this.vast);
+    this.physics.add.overlap(this.kogels,this.vast,this.raakBlok,null,this);
+    this.physics.add.overlap(this.speler,this.munten,this.pak,null,this);
+    this.physics.add.collider(this.vijanden,this.vast);
+    this.physics.add.overlap(this.kogels,this.vijanden,this.raakVijand,null,this);
+    this.physics.add.overlap(this.speler,this.vijanden,this.botsVijand,null,this);
+    this.fx=this.add.graphics().setDepth(6);
+    this.toetsen=this.input.keyboard.addKeys("SPACE,UP,DOWN,X,LEFT,RIGHT,A,D,W",false);
+    this.vinger=false;levelVingers.allesLos();
+    this.input.keyboard.on('keydown',function(e){ if([' ','ArrowUp','w','W'].indexOf(e.key)>=0&&!e.repeat&&!typtIemand())levelSpringTik=true; });
+    maakGeest(this);
+    tekenHarten(this.levens,h.levens);
+    GELUID.grondtoon(GRONDTOON[B.id]||0);
+    toonBord(lv.naam,B.neon);
+  },
+  schiet:function(){
+    if(this.herlaad>0||this.bevries>0)return;
+    this.herlaad=this.h.herlaad;
+    var M=this.glijdt>0?this.h.mondGlij:this.h.mond, r=this.kijk||1;
+    var x=this.speler.x+r*M[0]/2, y=this.speler.y+M[1]/2;
+    var k=this.kogels.create(x,y,'kogel_'+held).setScale(0.5).setFlipX(r<0);
+    k.body.setAllowGravity(false);k.body.setSize(10,6);
+    k.setVelocityX(260*r);k.setDepth(4);k.geboren=this.time.now;
+    this.spat(x+2*r,y,[this.h.kogelKleur,P.wit],3);
+    GELUID.speel(held==='gunner'?'schietG':'schietR');
+  },
+  update:function(tijd,dt){
+    dt=Math.min(dt,50);var d=dt/1000;
+    if(this.bevries>0){this.bevries-=dt;this.tekenBrokken(d*0.35);if(this.bevries<=0)this.physics.world.resume();return;}
+    var s=this.speler,h=this.h,T=this.toetsen,typt=typtIemand();
+    var v=levelVingers.invoer();
+    var links=!typt&&(T.LEFT.isDown||T.A.isDown)||v.links, rechts=!typt&&(T.RIGHT.isDown||T.D.isDown)||v.rechts;
+    var r=rechts&&!links?1:links&&!rechts?-1:0;
+    if(r)this.kijk=r;
+    s.setFlipX(this.kijk<0);
+    s.setVelocityX(this.glijdt>0?this.kijk*h.loop*1.25:r*h.loop);
+    if(s.body.blocked.down){this.sprongen=0;this.coyote=110;} else if(this.coyote>0)this.coyote-=dt;
+    var springToets=!typt&&(T.SPACE.isDown||T.UP.isDown||T.W.isDown);
+    var spring=springToets||levelSpringTik||v.spring;levelSpringTik=false;
+    if(spring){if(!this.sVast){this.sVast=true;this.spring();}} else this.sVast=false;
+    this.vinger=v.spring;
+    if((!typt&&T.DOWN.isDown)||v.glij)this.glij();
+    if(!typt&&T.X.isDown){if(!this.xVast){this.xVast=true;this.schiet();}} else this.xVast=false;
+    if(this.wacht>0){
+      this.wacht-=dt;
+      var eerste=s.body.blocked.down||this.coyote>0;
+      if(eerste&&this.sprongen===0){s.setVelocityY(-h.sprong);this.sprongen=1;this.wacht=0;this.coyote=0;GELUID.speel('spring');this.stopGlijden();}
+      else if(!eerste&&this.sprongen===1){s.setVelocityY(-h.tweede);this.sprongen=2;this.wacht=0;GELUID.speel('dubbel');ring(this,s.x,s.y+10);}
+    }
+    if(s.body.velocity.y<0&&!(springToets||this.vinger))s.body.velocity.y+=ZWAARTE*0.5*d;
+    if(this.glijdt>0){this.glijdt-=dt;if(this.glijdt<=0)this.stopGlijden();}
+    if(this.herlaad>0)this.herlaad-=dt;
+    if(this.onraakbaar>0){this.onraakbaar-=dt;s.setVisible(Math.floor(this.onraakbaar/80)%2===0);if(this.onraakbaar<=0)s.setVisible(true);}
+    // niet van het level af lopen
+    if(s.x<6){s.x=6;if(s.body.velocity.x<0)s.setVelocityX(0);}
+    if(s.x>this.levelBreed-6){s.x=this.levelBreed-6;if(s.body.velocity.x>0)s.setVelocityX(0);}
+    this.loper+=d*(s.body.blocked.down&&this.glijdt<=0&&r!==0?15:0);
+    var nr=this.glijdt>0?9:(!s.body.blocked.down?8:(r!==0?Math.floor(this.loper)%8:0));
+    var key='fig_'+this.huid+'_'+nr;if(s.texture.key!==key)s.setTexture(key);
+    // de camera volgt je
+    var doel=Math.max(0,Math.min(this.levelBreed-BREED,s.x-BREED*0.4));
+    this.camX+=(doel-this.camX)*Math.min(1,d*8);
+    if(this.levelBreed<=BREED)this.camX=(this.levelBreed-BREED)/2;
+    this.cameras.main.scrollX=Math.round(this.camX*SCHERP)/SCHERP;
+    this.laagDicht.tilePositionX=this.camX*0.4*SCHERP;this.laagVer.tilePositionX=this.camX*0.15*SCHERP;this.lucht.tilePositionX=this.camX*0.03*SCHERP;
+    var cx=this.camX;
+    this.kogels.children.each(function(k){ if(k.active&&(k.x>cx+BREED+20||k.x<cx-20||tijd-k.geboren>2200))k.destroy(); },this);
+    var tNu=tijd/1000;
+    this.vijanden.children.each(function(e){
+      if(!e.active)return;
+      if(e.y>HOOG+40){e.destroy();return;}
+      var k2=e.soort+'_'+e.B.id+'_'+(Math.floor(tNu*6+e.fase)%2);if(e.texture.key!==k2)e.setTexture(k2);
+      if(e.soort==='loper'){
+        if(e.body.blocked.left)e.richting=1; else if(e.body.blocked.right)e.richting=-1;
+        e.setVelocityX(28*e.richting);e.setFlipX(e.richting>0);
+      } else {
+        if(e.x>e.basisX+40)e.richting=-1; else if(e.x<e.basisX-40)e.richting=1;
+        e.setVelocityX(18*e.richting);e.setFlipX(e.richting>0);e.setVelocityY(Math.cos(tNu*2.5+e.fase)*20);
+      }
+    },this);
+    this.tekenBrokken(d);
+    this.muntKlok+=dt;
+    if(this.muntKlok>110){this.muntKlok=0;this.muntStand=(this.muntStand+1)%4;var st=[0,1,2,1][this.muntStand];
+      this.munten.children.each(function(m){if(m.active)m.setTexture((m.dik?"muntD":"munt")+st);});}
+    if(this.getoond<this.score){this.getoond+=Math.max(1,Math.ceil((this.score-this.getoond)*0.18));if(this.getoond>this.score)this.getoond=this.score;scoreVak.textContent=String(this.getoond).padStart(7,"0");}
+    metersVak.textContent=this.lv.naam.toUpperCase().slice(0,18)+'  '+vertaal('{n} MUNTEN',{n:this.muntTal});
+    if(s.y>HOOG+40)this.verliesLeven();
+    var f=this.finish;
+    if(f&&!this.af&&Math.abs(s.x-f.x)<10&&s.y<f.y+4&&s.y>f.y-40)this.gehaald();
+    netwerkStap(this,tijd,dt);
+  },
+  verliesLeven:function(){
+    this.levens--;
+    tekenHarten(Math.max(0,this.levens),this.h.levens);
+    this.cameras.main.shake(140,0.006);
+    GELUID.speel('val');
+    if(this.levens<=0){this.einde();return;}
+    this.speler.setPosition(this.start.x,this.start.y);this.speler.setVelocity(0,0);
+    this.stopGlijden();this.onraakbaar=1500;
+  },
+  gehaald:function(){
+    this.af=true;this.gewonnen=true;
+    this.score+=500+this.levens*100;
+    this.spat(this.speler.x,this.speler.y-10,[P.goud,P.wit,int(this.B.neon)],30);
+    GELUID.speel('dikke');
+    this.scene.pause();GELUID.muziek(false);
+    stuurEinde(this);levelVingers.allesLos();
+    laag.querySelector("h1").textContent=vertaal('GEHAALD!');
+    scoreVak.textContent=String(this.score).padStart(7,"0");
+    this.eindTekst=vertaal('{level}: SCORE {score}, {n} munten.',{level:this.lv.naam,score:String(this.score).padStart(7,"0"),n:this.muntTal});
+    laag.querySelector("p").textContent=this.eindTekst;
+    laag.hidden=false;naEinde();
+  },
+  einde:function(){
+    this.af=true;
+    this.scene.pause();GELUID.muziek(false);GELUID.speel('einde');
+    stuurEinde(this);levelVingers.allesLos();   // een eigen level telt niet voor het scorebord
+    laag.querySelector("h1").textContent="GAME OVER";
+    scoreVak.textContent=String(this.score).padStart(7,"0");
+    this.eindTekst=vertaal('{level}: SCORE {score}, {n} munten.',{level:this.lv.naam,score:String(this.score).padStart(7,"0"),n:this.muntTal});
+    laag.querySelector("p").textContent=this.eindTekst;
+    laag.hidden=false;naEinde();
+  }
+});
+
 function ring(scene,x,y){
   var c=scene.add.circle(x,y,4).setStrokeStyle(1,P.cyaan,1).setDepth(4);
   scene.tweens.add({targets:c,scale:3,alpha:0,duration:260,
@@ -1441,7 +1763,7 @@ function zetAanraking(scene){
     if (!spelKanaal) { anderVak.hidden = true; return }   // v128: alleen spelen, geen medespeler
     if (!ander) { anderVak.textContent = vertaal('{naam}: NOG NIET GESTART', { naam: NAAM }); return }
     const sc = String(ander.s || 0).padStart(7, '0')
-    anderVak.textContent = ander.d ? NAAM + ': GAME OVER ' + sc
+    anderVak.textContent = ander.k ? NAAM + ': ' + vertaal('GEHAALD!') + ' ' + sc : ander.d ? NAAM + ': GAME OVER ' + sc
       : NAAM + ' ' + sc + '  ' + '\u2665'.repeat(Math.max(0, ander.l || 0))
   }
   toonAnder()
@@ -1449,7 +1771,7 @@ function zetAanraking(scene){
     const p = msg && msg.payload
     if (!p || typeof p.x !== 'number') return
     ander = { x: p.x, y: p.y, f: p.f | 0, h: ['runner','gunner','runnerB','gunnerB'].indexOf(p.h) >= 0 ? p.h : 'runner',
-              s: p.s | 0, l: p.l | 0, d: !!p.d, v: +p.v || 92, tijd: performance.now() }
+              s: p.s | 0, l: p.l | 0, d: !!p.d, k: !!p.k, v: Number.isFinite(+p.v) ? Math.max(-300, Math.min(300, +p.v)) : 92, tijd: performance.now() }
     toonAnder(); toonEindTekst()
   })
 
@@ -1476,9 +1798,9 @@ function zetAanraking(scene){
     if (stuurKlok >= 160) {                         // zes keer per seconde
       stuurKlok = 0
       stuur({ x: Math.round(s.x), y: Math.round(s.y), f: +s.texture.key.split('_').pop() || 0,
-              h: scene.huid || held, s: scene.score, l: scene.levens, v: scene.h.loop, d: 0 })
+              h: scene.huid || held, s: scene.score, l: scene.levens, v: scene.levelModus ? Math.round(s.body.velocity.x) : scene.h.loop, d: 0 })
     }
-    hartStap(scene, dt)
+    if (!scene.levelModus) hartStap(scene, dt)   // 17 dec 2026: in een level is er geen hart om je vriend terug te halen
     const g = scene.geest, nm = scene.geestNaam, pijl = scene.pijl
     const oud = ander ? performance.now() - ander.tijd : 1e9
     if (!ander || ander.d || oud > 3000) { g.setVisible(false); nm.setVisible(false); pijl.setVisible(false); return }
@@ -1554,13 +1876,13 @@ function zetAanraking(scene){
   /* de tekst onder GAME OVER: zolang de ander nog rent, kan hij je terughalen */
   function toonEindTekst() {
     if (!huidige || !huidige.af || aftellen || kiezen || laag.hidden) return
-    const t = huidige.eindTekst + (anderRentNog() ? ' ' + vertaal('{naam} kan je nog terughalen door het hart te pakken.', { naam: NAAM }) : '')
+    const t = huidige.eindTekst + (anderRentNog() && !huidige.levelModus ? ' ' + vertaal('{naam} kan je nog terughalen door het hart te pakken.', { naam: NAAM }) : '')
     const p = laag.querySelector('p'); if (p.textContent !== t) p.textContent = t
   }
 
   function stuurEinde(scene) {
     stuur({ x: Math.round(scene.speler.x), y: Math.round(scene.speler.y), f: 0, h: scene.huid || held,
-            s: scene.score, l: 0, v: 0, d: 1 })
+            s: scene.score, l: 0, v: 0, d: 1, k: scene.gewonnen ? 1 : 0 })
   }
 
   /* ---------- bediening buiten het veld ---------- */
@@ -1571,12 +1893,12 @@ function zetAanraking(scene){
   zS.addEventListener('pointerdown', e => {
     e.preventDefault(); zS.classList.add('in')
     begin = { y: e.clientY, t: performance.now(), geveegd: false, id: e.pointerId }
-    if (speeltNu()) { huidige.vinger = true; huidige.spring() }
+    if (speeltNu() && !huidige.levelModus) { huidige.vinger = true; huidige.spring() }
   })
   zS.addEventListener('pointermove', e => {
     if (!begin || begin.geveegd || e.pointerId !== begin.id) return
     if (e.clientY - begin.y > 30 && performance.now() - begin.t < 450) {
-      begin.geveegd = true; if (speeltNu()) huidige.glij()
+      begin.geveegd = true; if (speeltNu() && !huidige.levelModus) huidige.glij()
     }
   })
   const losS = () => { zS.classList.remove('in'); begin = null; if (huidige) huidige.vinger = false }
@@ -1585,7 +1907,7 @@ function zetAanraking(scene){
   zS.addEventListener('pointerleave', losS)
   zX.addEventListener('pointerdown', e => {
     e.preventDefault(); zX.classList.add('in')
-    if (speeltNu()) huidige.schiet()
+    if (speeltNu() && !huidige.levelModus) huidige.schiet()
   })
   ;['pointerup', 'pointercancel', 'pointerleave'].forEach(n => zX.addEventListener(n, () => zX.classList.remove('in')))
 
@@ -1593,7 +1915,7 @@ function zetAanraking(scene){
      Linkerhelft van het veld = springen (omlaag vegen = glijden), rechterhelft = schieten. */
   const draaiVingers = new Map()
   veld.addEventListener('pointerdown', e => {
-    if (!draai || !speeltNu() || e.target.closest('.laag')) return
+    if (!draai || !speeltNu() || huidige.levelModus || e.target.closest('.laag')) return
     const p = inVeld(e), links = p.x < p.b / 2
     draaiVingers.set(e.pointerId, { y: p.y, t: performance.now(), geveegd: false, links })
     if (links) { huidige.vinger = true; huidige.spring() } else huidige.schiet()
@@ -1638,6 +1960,8 @@ function zetAanraking(scene){
   }
   function werkStartscherm() {
     let regel = ''
+    levelKnop.hidden = !leider
+    levelKnop.textContent = modus === 'level' && gekozenLevel ? '🏁 ' + gekozenLevel.naam.toUpperCase().slice(0, 20) : '🏁 LEVELS'
     if (kiezen) { tekenPops(); return }   // v148: tijdens de kiestijd alleen de plaatjes bijwerken
     if (leider) {
       startKnop.hidden = false
@@ -1763,6 +2087,14 @@ function zetAanraking(scene){
       if (leider || aftellen || laag.hidden) return
       const h = geldig(msg && msg.payload && msg.payload.h)
       if (!h) return
+      // 17 dec 2026: een level van de uitnodiger (als levelcode); klopt die niet, dan niet starten
+      const lv = msg.payload.lv
+      if (lv) {
+        const kaart = uitCode(lv.code, { tekens: LEVEL_TEKENS })
+        if (!kaart || controleer(kaart, { tekens: LEVEL_TEKENS }).length) return
+        gekozenLevel = { naam: schoneNaam(lv.naam), kaart, thema: EDITOR_THEMAS.some(t => t.id === lv.thema) ? lv.thema : BIOMEN[0].id }
+        modus = 'level'
+      } else modus = 'baan'
       anderHeld = h
       if (kiezen) { clearInterval(kiesKlok); kiezen = false; wrap.classList.remove('kiest') }
       aftel(startRonde)
@@ -1793,10 +2125,12 @@ function zetAanraking(scene){
     partnerKlaar = !kanaalOk
     const echtStarten = () => {
       const h = held
-      ;[0, 250, 500].forEach(ms => setTimeout(() => stuurBericht('rg-start', { h }), ms))
+      const bericht = { h }
+      if (modus === 'level' && gekozenLevel) bericht.lv = { naam: gekozenLevel.naam, code: naarCode(gekozenLevel.kaart), thema: gekozenLevel.thema }
+      ;[0, 250, 500].forEach(ms => setTimeout(() => stuurBericht('rg-start', bericht), ms))
       aftel(startRonde)
     }
-    if (kanaalOk && ronde > 0) {   // v148: nieuw spel samen: eerst allebei 5 seconden om je speler te kiezen
+    if (kanaalOk && ronde > 0 && modus !== 'level') {   // v148: nieuw spel samen: eerst allebei 5 seconden om je speler te kiezen
       ;[0, 250, 500].forEach(ms => setTimeout(() => stuurBericht('rg-kies', { n: KIESTIJD, r: ronde }), ms))
       kiesFase(echtStarten)
     } else echtStarten()
@@ -1810,6 +2144,8 @@ function zetAanraking(scene){
     const verh = veld.clientWidth / Math.max(1, veld.clientHeight)
     BREED = Math.round(Math.min(640, Math.max(320, HOOG * verh)) / 2) * 2
     laag.hidden = true
+    wrap.classList.toggle('levels', modus === 'level' && !!gekozenLevel)
+    levelVingers.allesLos()
     scoreVak.textContent = '0000000'; metersVak.textContent = '0M'
     tekenHarten(HELDEN[held].levens, HELDEN[held].levens)
     huidige = null
@@ -1820,7 +2156,7 @@ function zetAanraking(scene){
       input: { activePointers: 3 },
       scale: { mode: Phaser.Scale.FIT, autoCenter: Phaser.Scale.NO_CENTER },   // v148: centreren doet de stijl (.veld is flex): Phaser rekent bij een gedraaid spel verkeerd
       physics: { default: 'arcade', arcade: { gravity: { y: ZWAARTE } } },
-      scene: [Spel]
+      scene: [modus === 'level' && gekozenLevel ? LevelSpel : Spel]
     })
     // v148: Phaser meet de ruimte met getBoundingClientRect; bij een gedraaid spel is dat de gedraaide maat.
     // Daarom de maat zonder draaien (clientWidth/clientHeight) gebruiken: die klopt altijd.
@@ -1860,5 +2196,5 @@ function zetAanraking(scene){
     if (spel) { try { spel.destroy(true) } catch (e) {} spel = null }
     if (wrap.isConnected) wrap.remove()
   }, 300)
-  return { _proef: { maakGeest, netwerkStap, stuurEinde, ander: () => ander, held: () => held, huid: mijnHuid, naEinde, scene: () => huidige, spel: () => spel } }
+  return { _proef: { vingers: levelVingers, maakGeest, netwerkStap, stuurEinde, ander: () => ander, held: () => held, huid: mijnHuid, naEinde, scene: () => huidige, spel: () => spel } }
 }

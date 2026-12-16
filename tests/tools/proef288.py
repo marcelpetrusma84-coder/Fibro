@@ -143,6 +143,7 @@ try:
         pg.evaluate("""() => { const uid = 'aaaaaaaa-0000-4000-8000-000000000001'
             localStorage.setItem('fibro_widgets_profiel_' + uid, JSON.stringify([{ id: 'mood', aan: true, volgorde: 0 }, { id: 'spel_pesten', aan: true, volgorde: 1 }])) }""")
         pg.click('#tab-widgets')
+        pg.click('[data-groepknop="games"]')  # 16 dec 2026: spellen staan bij de knop Games (widgetgroepen.js)
         pg.click('#widgetRij-spel_pesten .store-verwijder')
         i4 = wacht(pg, "() => getComputedStyle(document.getElementById('widgetRij-spel_pesten')).display === 'none'", 5000)
         layout = pg.evaluate("() => JSON.parse(localStorage.getItem('fibro_widgets_profiel_aaaaaaaa-0000-4000-8000-000000000001')).map(w => w.id)")

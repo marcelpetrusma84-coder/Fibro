@@ -40,7 +40,8 @@ assert.equal(W.meedoenAdres(B, { spel: 'dammen', sessie: 's1' }), 'chat.html?spe
 // Home zet hem neer, de chat kent speelNu en doet mee als je vriend al uitnodigde; Engelse teksten
 const idx = lees('index.html'), c = lees('chat.html'), en = lees('taal-en.js'), m = lees('speltijdwidget.js')
 assert.ok(idx.indexOf('<div id="speltijd-slot"></div>') < idx.indexOf('<div id="start-kaart-slot"></div>'))
-assert.match(idx, /import\('\.\/speltijdwidget\.js\?v=\d+'\)\.then\(m => m\.startSpeltijdWidget\(/)
+// 16 dec 2026 (sneller opstarten): samen met het titelscherm (de namen van de spellen), als de pagina rustig is
+assert.match(idx, /laadRustig\(\(\) => Promise\.all\(\[import\('\.\/speltijdwidget\.js\?v=\d+'\), laadTitelscherm\(\)\]\)\.then\(\(\[m, ts\]\) => m\.startSpeltijdWidget\(/)
 assert.match(c, /const speelNu = urlParams\.get\('speelNu'\)/)
 assert.match(c, /afspraakNu\(supabase, huidigeUser\.id, directVriend, speelNu\)/)
 assert.match(c, /if \(u\) return window\.speelMee\(spel, u\.sessie, vriend\)/)

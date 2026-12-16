@@ -30,5 +30,21 @@ Flapper (`flappy-ui.js`), Block It (`blockit-ui.js`), The Swarm (`swarm-ui.js`).
 - het spel werkt met toetsen, je vinger en een controller;
 - een Node-test voor de spelwereld en een browsertest in `tests/tools/` (met een regel in `browsertests.txt`);
 - alle teksten met `T(...)` en Engels erbij;
-- nieuwe bouwstenen in BOUWSTENEN.md. Een platformmotor (springen, levels uit een bestand) staat daar op de lijst
-  "Wat nog ontbreekt": die maak je als bouwsteen, zodat elk volgend platformspel hem kan gebruiken.
+- nieuwe bouwstenen in BOUWSTENEN.md.
+
+## Een platformspel
+
+**Zie [BLAUWDRUK-PLATFORM.md](BLAUWDRUK-PLATFORM.md)** (15 dec 2026): de blauwdruk met alle bouwstenen, het sjabloon
+(`sjabloon-platform-ui.js`) en de twee smaken (levels zoals Sprongbot, eindeloos zoals Runner & Gunner).
+
+Gebruik de platformmotor (`platformmotor.js`, 15 dec 2026): een level is gewoon tekst, en lopen, springen, stekels,
+munten, vijanden en de deur zitten er al in. Voorbeeld: Sprongbot (`sprongbot.js` voor de regels en levels,
+`sprongbot-ui.js` voor het scherm, met `maakVingers`: schuiven = lopen, tik = springen). De test
+(`tests/sprongbot/test-sprongbot.mjs`) rekent ook na of elk level echt uit te spelen is.
+
+## Samen met een vriend
+
+Een arcadespel mag ook samen met een vriend in de chat (15 dec 2026, Sprongbot): zet `"vriend": true` bij het spel in
+`studio-spellen.js` (zonder chatbalk en webcam). In de chat krijgt `start` dan een `spelKanaal` (en `benIkSpeler1`,
+`vriendNaam`) maar geen `solo`. Snelle berichten gaan via `spelnet.js`; de uitnodiger (host) houdt de stand bij.
+Kijk hoe Sprongbot het doet (`samenStap`, `samenOntvang` in `sprongbot.js`; test: `proef445.py`).

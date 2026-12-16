@@ -106,7 +106,13 @@ for (const [f, patroon] of [['index.html', /blok\.onclick = openGame/],
                             ['vriend-profiel.html', /el\.onclick = \(\) => openSpelMetTitel\(spel, 'spel\.html\?spel=' \+ encodeURIComponent\(spel\)\)/],
                             ['invite.html', /knop\.onclick = \(e\) => \{ e\.preventDefault\(\); openSpelMetTitel\(id, knop\.getAttribute\('href'\)\) \}/]]) {
   const bron = lees(f)
-  assert.match(bron, /import \{ openSpelMetTitel \} from '\.\/titelscherm\.js\?v=\d+'/, f + ': laadt het titelscherm meteen (dan telt je tik voor het geluid)')
+  // 16 dec 2026 (sneller opstarten): Home laadt het titelscherm zelf als de pagina rustig is, maar de muziek
+  // (titelmuziek.js, die bij elke tik het geluid aanzet) meteen; zo telt je tik voor het geluid nog steeds
+  if (f === 'index.html') {
+    assert.match(bron, /^import '\.\/titelmuziek\.js\?v=\d+'/m, f + ': de muziek meteen (dan telt je tik voor het geluid)')
+    assert.match(bron, /const laadTitelscherm = \(\) => titelModule \? Promise\.resolve\(titelModule\)\s+: import\('\.\/titelscherm\.js\?v=\d+'\)/, f + ': het titelscherm als het rustig is')
+    assert.match(bron, /laadRustig\(\(\) => laadTitelscherm\(\)\.catch/, f + ': alvast laden zodra de pagina rustig is')
+  } else assert.match(bron, /import \{ openSpelMetTitel \} from '\.\/titelscherm\.js\?v=\d+'/, f + ': laadt het titelscherm meteen (dan telt je tik voor het geluid)')
   assert.match(bron, patroon, f)
 }
 const muziek = lees('titelmuziek.js')

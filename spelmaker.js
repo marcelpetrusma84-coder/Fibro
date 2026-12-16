@@ -20,14 +20,16 @@ export const SOORTEN = {
   beurt: { naam: 'Beurtspel', uitleg: 'Om de beurt een zet, op een bord (zoals Vier op een rij of Dammen).', blauwdruk: 'BLAUWDRUK-BEURTSPEL.md' },
   kaart: { naam: 'Kaartspel', uitleg: 'Met speelkaarten, op de kaarttafel (zoals Pesten of Toepen).', blauwdruk: 'BLAUWDRUK-KAARTSPEL.md' },
   // 27 nov 2026: arcadespellen (sjabloon-arcade-ui.js): alleen, met punten en een record
-  arcade: { naam: 'Arcadespel', uitleg: 'Snel en in je eentje, met punten en een record (zoals Flapper of Block It).', blauwdruk: 'BLAUWDRUK-ARCADE.md' },
+  arcade: { naam: 'Arcadespel', uitleg: 'Snel, met punten en een record (zoals Flapper of Block It); alleen, of samen met een vriend (zoals Sprongbot).', blauwdruk: 'BLAUWDRUK-ARCADE.md' },
 }
 // Welk sjabloon het beginspel krijgt (tests/tools/studio-spel-installeer.mjs)
 export function sjabloonVoor(s) {
-  if (s.soort === 'arcade') return 'arcade'
+  if (s.soort === 'arcade') return s.platform ? 'platform' : 'arcade'   // 15 dec 2026: platformspel (sjabloon-platform-ui.js)
   if (s.soort === 'kaart') return s.met && s.met.vriend ? 'kaartspel' : 'automaat'
   return 'beurtspel'
 }
+// Welke blauwdruk erbij hoort (de bouwopdracht en het installatiescript)
+export const blauwdrukVoor = s => s.soort === 'arcade' && s.platform ? 'BLAUWDRUK-PLATFORM.md' : SOORTEN[s.soort].blauwdruk
 
 // Wat erin zit. vast = zit altijd in elk spel (alleen ter info in de Studio).
 export const ONDERDELEN = [
@@ -79,7 +81,8 @@ export function maakSpel(v) {
   const kaart = v.soort === 'kaart', arcade = v.soort === 'arcade'
   const met = {}
   for (const o of ONDERDELEN) met[o.id] = o.vast ? true : Boolean(v.met && v.met[o.id])
-  if (arcade) met.vriend = false   // een arcadespel speel je alleen
+  // een arcadespel speel je alleen, of samen met een vriend in de chat (15 dec 2026, Sprongbot): dan zonder chatbalk en webcam
+  if (arcade) { met.chatbalk = false; met.webcam = false }
   if (!met.vriend) { met.chatbalk = false; met.webcam = false }
   const spraak0 = SPRAAK[v.spraak] ? v.spraak : 'knop'
   const spel = {
@@ -101,6 +104,7 @@ export function maakSpel(v) {
       .map(s => ({ kaart: KAARTEN.includes(s.kaart) ? s.kaart : 'aas', wat: tekst(s.wat, MAX_REGEL) })),
   }
   else if (!arcade) spel.bord = tekst(v.bord, MAX_REGEL)
+  if (arcade && v.platform) spel.platform = true   // lopen en springen, zoals Sprongbot (BLAUWDRUK-PLATFORM.md)
   if (isTekst(v.plaatje) && v.plaatje) spel.plaatje = v.plaatje
   return spel
 }
@@ -114,7 +118,8 @@ export function valideerSpel(s, { bestaand = [] } = {}) {
   if (naamGoed && !/^[a-z][a-z0-9]{2,19}$/.test(String(s.id || ''))) f.push('De naam moet minstens 3 letters hebben (alleen letters en cijfers, begint met een letter).')
   else if (naamGoed && (GERESERVEERD.includes(s.id) || bestaand.includes(s.id))) f.push('Er is al een spel met deze naam (' + s.id + ').')
   if (!SOORTEN[s.soort]) f.push('Kies beurtspel, kaartspel of arcadespel.')
-  if (s.soort === 'arcade' && s.met && s.met.vriend) f.push('Een arcadespel speel je alleen (zet "Met een vriend spelen" uit).')
+  if (s.soort === 'arcade' && s.met && (s.met.chatbalk || s.met.webcam)) f.push('Een arcadespel heeft geen chatbalk en geen webcam (zet die uit).')   // 15 dec 2026: samen spelen mag wel
+  if (s.platform !== undefined && (s.platform !== true || s.soort !== 'arcade')) f.push('Alleen een arcadespel kan een platformspel zijn.')
   if (!naamGoed) f.push('De naam van het spel ontbreekt.')
   else if (s.naam.some(n => !isTekst(n) || n.length > MAX_NAAM || /[<>"`\\]/.test(n))) f.push('De naam is te lang of heeft rare tekens.')
   if (!isTekst(s.icoon) || !s.icoon.trim() || s.icoon.length > 8) f.push('Kies een icoon (één emoji).')
@@ -160,7 +165,7 @@ export function bouwopdracht(s) {
   const ja = b => b ? 'ja' : 'nee'
   const r = []
   r.push('# Bouwopdracht: ' + s.naam[0] + ' (' + s.icoon + ')', '')
-  r.push('*Gemaakt in Stekky Studio. Bouw dit spel volgens ' + SOORTEN[s.soort].blauwdruk + ' en kijk eerst in BOUWSTENEN.md wat er al is. Het spel staat al overal aangemeld (studio-spellen.js) en heeft een werkend beginspel uit `sjabloon-' + sjabloonVoor(s) + '-ui.js` in `' + s.id + '-ui.js` (en `' + s.id + '.js`). Vervang dat beginspel door de echte regels hieronder.*', '')
+  r.push('*Gemaakt in Stekky Studio. Bouw dit spel volgens ' + blauwdrukVoor(s) + ' en kijk eerst in BOUWSTENEN.md wat er al is. Het spel staat al overal aangemeld (studio-spellen.js) en heeft een werkend beginspel uit `sjabloon-' + sjabloonVoor(s) + '-ui.js` in `' + s.id + '-ui.js` (en `' + s.id + '.js`). Vervang dat beginspel door de echte regels hieronder.*', '')
   r.push('## Wat', '', '- Soort: ' + SOORTEN[s.soort].naam, '- Id: `' + s.id + '`', '- Naam: ' + s.naam[0] + ' (Engels: ' + s.naam[1] + ')',
     '- Store, Nederlands: ' + s.uitleg[0], '- Store, Engels: ' + s.uitleg[1])
   if (s.doel) r.push('- Doel: ' + s.doel)
@@ -179,7 +184,8 @@ export function bouwopdracht(s) {
       '- `"max": ' + n + '` staat al bij dit spel in studio-spellen.js (het beginspel uit sjabloon-kaartspel kan al met de groep): het staat in de groepschat onder 🎲 (met pushmelding). Zorg dat de echte regels ook met ' + n + ' spelers werken.', '')
     if (!s.met.vriend) r.push('## Alleen spelen (een automaat)', '', '- Je speelt alleen: geen niveaus, geen computerspeler, niet in de chat (`zonderKanaal` in studio-spellen.js).',
       '- Met casino-tokens? Zet het spel in `CASINO_SPELLEN` (casino.js) en in de lijst van `casino_inzet` (sql/casino-tokens.sql). Betaalt het meer dan 2× uit, laat dan de server delen en uitbetalen zoals Video Poker (sql/videopoker.sql).', '')
-  } else if (s.soort === 'arcade') r.push('## Arcade', '', '- Alleen spelen, met punten en een record (`solo.nieuweScore`, ook naar het scorebord).',
+  } else if (s.soort === 'arcade') r.push('## Arcade', '', '- Alleen spelen, met punten en een record (`solo.nieuweScore`, ook naar het scorebord).' +
+      (s.met.vriend ? ' Ook samen met een vriend in de chat: start krijgt dan een `spelKanaal` en geen `solo` (zie Sprongbot: spelnet.js, samenStap/samenOntvang).' : ''),
       '- Besturen met toetsen, je vinger en een controller (controller.js). Pauze gaat vanzelf via het ☰-menu (requestAnimationFrame).', '')
   else if (s.bord) r.push('## Bord', '', s.bord, '')
   r.push('## Wat erin zit', '')

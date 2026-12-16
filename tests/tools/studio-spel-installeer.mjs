@@ -8,6 +8,7 @@
 //        kaartspel met een vriend      sjabloon-kaartspel(-ui).js  (2 tot 6 spelers, groepspel.js; "max" komt er vanzelf bij)
 //        kaartspel zonder vriend       sjabloon-automaat(-ui).js   (alleen spelen, zoals Video Poker; "zonderKanaal")
 //        arcadespel                    sjabloon-arcade(-ui).js     (alleen, punten en record; "arcade")
+//        arcadespel met "platform"     sjabloon-platform(-ui).js   (lopen en springen, zoals Sprongbot; BLAUWDRUK-PLATFORM.md)
 //      Zo staat het spel meteen overal en kun je het al spelen.
 //   4. Zet het spel in studio-spellen.js. Daarmee staat het vanzelf in de Store, het spelmenu van de chat, spel.html,
 //      Home, Profiel > Widgets, uitnodigingen en (als gekozen) met een titelscherm.
@@ -55,7 +56,7 @@ else {
 
 // 3. Het beginspel uit het passende sjabloon
 const sjabloon = sjabloonVoor(spel)
-const BLAUWDRUK = { beurtspel: 'BLAUWDRUK-BEURTSPEL.md', kaartspel: 'BLAUWDRUK-KAARTSPEL.md', automaat: 'BLAUWDRUK-KAARTSPEL.md', arcade: 'BLAUWDRUK-ARCADE.md' }
+const BLAUWDRUK = { beurtspel: 'BLAUWDRUK-BEURTSPEL.md', kaartspel: 'BLAUWDRUK-KAARTSPEL.md', automaat: 'BLAUWDRUK-KAARTSPEL.md', arcade: 'BLAUWDRUK-ARCADE.md', platform: 'BLAUWDRUK-PLATFORM.md' }
 const kop = (wat) => '// ' + id + wat + ' (uit Stekky Studio, sjabloon ' + sjabloon + ') - ' + spel.naam[0] + ' ' + spel.icoon + '.\n' +
   '// BEGINSPEL uit het sjabloon. De echte regels staan in spellen/' + id + '.md: bouw die hier (zie ' + BLAUWDRUK[sjabloon] + ' en BOUWSTENEN.md).\n//\n'
 let ui = readFileSync(path.join(HOOFD, 'sjabloon-' + sjabloon + '-ui.js'), 'utf8')
@@ -66,14 +67,21 @@ ui = ui.replace(titelRegel, inspring + 'if (titel) titel.textContent = ' + JSON.
 // de regels van het sjabloon worden de regels van dit spel
 ui = ui.replace(new RegExp("\\./sjabloon-" + sjabloon + "\\.js\\?v=\\d+", 'g'), './' + id + '.js?v=1')
 writeFileSync(path.join(HOOFD, id + '-ui.js'), kop('-ui.js') + ui)
-writeFileSync(path.join(HOOFD, id + '.js'), kop('.js') + readFileSync(path.join(HOOFD, 'sjabloon-' + sjabloon + '.js'), 'utf8'))
+let regels = readFileSync(path.join(HOOFD, 'sjabloon-' + sjabloon + '.js'), 'utf8')
+// een platformspel: de levels in een eigen bestand (<id>-levels.js), voor de 🧱 Leveleditor in Studio (16 dec 2026)
+if (sjabloon === 'platform') {
+  regels = regels.replace(/\.\/sjabloon-platform-levels\.js\?v=\d+/g, './' + id + '-levels.js?v=1')
+  writeFileSync(path.join(HOOFD, id + '-levels.js'), kop('-levels.js') + readFileSync(path.join(HOOFD, 'sjabloon-platform-levels.js'), 'utf8'))
+}
+writeFileSync(path.join(HOOFD, id + '.js'), kop('.js') + regels)
 
 // 4. In studio-spellen.js
 const nieuw = { id, soort: spel.soort, naam: spel.naam, icoon: spel.icoon, uitleg: spel.uitleg, v: 1,
   met: { vriend: spel.met.vriend, computer: true, chatbalk: spel.met.chatbalk, webcam: spel.met.webcam }, spraak: spel.spraak, titel: spel.titel }
 if (sjabloon === 'kaartspel' && (spel.kaarten.spelers || 2) > 2) nieuw.max = Math.min(6, spel.kaarten.spelers)
 if (sjabloon === 'automaat') nieuw.zonderKanaal = true
-if (sjabloon === 'arcade') nieuw.arcade = true
+if (sjabloon === 'arcade' || sjabloon === 'platform') nieuw.arcade = true
+if (sjabloon === 'platform') nieuw.platform = true
 const bron = readFileSync(dataPad, 'utf8')
 const lijst = /export const STUDIO_SPELLEN = \[[\s\S]*?\]\n/
 if (!lijst.test(bron)) stop('studio-spellen.js is veranderd: de lijst staat er niet meer zoals verwacht.')

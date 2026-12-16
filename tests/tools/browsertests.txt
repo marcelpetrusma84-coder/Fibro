@@ -201,3 +201,4 @@ proef455 | 5 | Gemiste (video)oproep: kaart met Terugbellen en Tijd instellen, b
 proef456 | 15 | 3Dteach basis en plus: tellingen, lijsten, instellingen en filter alleen fouten (proef456)
 proef457 | 90 | Runner & Gunner: levels kiezen, bouwen en spelen (lopen zoals Sprongbot, tik op je speler = schieten), alleen en samen (proef457)
 proef458 | 5 | Geomon: soorten verblijf (mand, doos): erin zitten, ervoor zitten, kiezen en bewaren (proef458)
+proef459 | 5 | Geomon: de widget blijft even groot bij je geomon, een ei, de doos (opslag) en Dr. Geo (proef459)

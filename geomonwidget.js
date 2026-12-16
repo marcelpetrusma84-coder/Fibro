@@ -2825,6 +2825,19 @@ export function tekenGeomonWidget(c, { uid = '', T = globalThis.T || vul, storag
   // van je geomon als een lijst. Die slapen: ze hoeven niet verzorgd te worden. Met ⇄ wissel je er een met je team.
   // 12 dec 2026 (Marcel): na de opslag nog een pagina: Dr. Geo (tips, Geopedia, samen spelen). extra = null | 'opslag' | 'drgeo'
   let extra = null
+  // 17 dec 2026 (Marcel): de widget blijft even groot, ook bij de doos (opslag) en bij Dr. Geo. We meten hoe hoog hij is
+  // bij je geomon en houden die hoogte vast op de andere pagina's (het veld rekt dan mee).
+  // Hij wordt nooit kleiner (ook niet bij een ei met één balkje); alleen als het scherm een andere maat krijgt (draaien)
+  // meten we opnieuw.
+  let vasteHoogte = 0, schermBreed = window.innerWidth
+  const houdHoogte = () => {
+    if (window.innerWidth !== schermBreed) { schermBreed = window.innerWidth; vasteHoogte = 0; doos.style.minHeight = '' }
+    if (vasteHoogte) doos.style.minHeight = vasteHoogte + 'px'
+  }
+  const meetHoogte = () => {
+    houdHoogte()
+    requestAnimationFrame(() => { const h = Math.round(doos.getBoundingClientRect().height); if (h > vasteHoogte) { vasteHoogte = h; houdHoogte() } })
+  }
   // Vegen in een gevecht (10 dec 2026): veeg over jouw geomon (de onderste helft van het veld) naar links of rechts
   const veegInGevecht = (veld, op) => {
     veld.setAttribute('data-geen-swipe', ''); veld.classList.add('veegbaar')
@@ -3235,9 +3248,9 @@ export function tekenGeomonWidget(c, { uid = '', T = globalThis.T || vul, storag
   function teken(net = false) {
     laadGeluidAlvast()
     const g = G.actieve(st)
-    if (!g) { leegHok(); return }                    // 15 dec 2026: nog geen (of geen levende) geomon: Dr. Geo en het nest
-    if (extra === 'opslag' && G.opslagVan(st).length) { tekenOpslagPagina(); return }   // 10 dec 2026: het zevende vakje
-    if (extra === 'drgeo') { tekenDrGeoPagina(); return }                              // 12 dec 2026: Dr. Geo
+    if (!g) { houdHoogte(); leegHok(); return }                    // 15 dec 2026: nog geen (of geen levende) geomon: Dr. Geo en het nest
+    if (extra === 'opslag' && G.opslagVan(st).length) { houdHoogte(); tekenOpslagPagina(); return }   // 10 dec 2026: het zevende vakje
+    if (extra === 'drgeo') { houdHoogte(); tekenDrGeoPagina(); return }                              // 12 dec 2026: Dr. Geo
     extra = null
     const s = G.soort(g.soort)
     doos.dataset.modus = st.vrij ? 'vrij' : 'verblijf'
@@ -3348,6 +3361,7 @@ export function tekenGeomonWidget(c, { uid = '', T = globalThis.T || vul, storag
     werkMetersBij()
     werkInfoBij()
     if (net) { hop(sprong); zweef(veld, '✨') }
+    meetHoogte()
     zorgRadar()
   }
 

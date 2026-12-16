@@ -1,6 +1,42 @@
 // Persoonlijke oefenwidget, opgezet zoals sjabloon-widget.js en geopend in een schermvullend dialoogvenster.
 import { leesVragen, MAX_LIJST, STANDAARD_LIJST, STANDAARD_LIJST_2 } from './teach3d-data.js?v=1'
 
+// 16 dec 2026: de Engelse teksten van 3Dteach staan hier (taal-en.js zit aan zijn grens van 260 KB, test-groottes)
+if (globalThis.window) window.FIBRO_EN = Object.assign(window.FIBRO_EN || {}, {
+  "Alleen de fouten": "Incorrect answers only",
+  "Je hebt nog geen fouten om te oefenen.": "You have no incorrect answers to practise yet.",
+  "Statistieken per vraag": "Question stats",
+  "Alle dagen": "All days",
+  "Deze sessie": "This session",
+  "Bereik tellingen": "Count period",
+  "Vraag verwijderen": "Remove question",
+  "Vraag uit lijst verwijderen": "Remove from list",
+  "Alle vragen": "All",
+  "Met fouten": "With errors",
+  "Goed beantwoord": "Answered right",
+  "Nog niet beantwoord": "Unanswered",
+  "Meer fout dan goed": "More wrong",
+  "Meer goed dan fout": "More right",
+  "Filter vragen": "Filter",
+  "Vaakst fout": "Most wrong",
+  "Vaakst goed": "Most right",
+  "Meest beantwoord": "Most tried",
+  "Best percentage": "Best %",
+  "Vraag (alfabetisch)": "Question A-Z",
+  "Sorteren op": "Sort",
+  "Volgorde": "Order",
+  "Aflopend": "Desc",
+  "Oplopend": "Asc",
+  "Zoek vraag of antwoord": "Search",
+  "Tellingen wissen": "Clear counts",
+  "Weet je zeker dat je alle tellingen wilt wissen?": "Clear all counts?",
+  "Goed": "Right",
+  "Fout": "Wrong",
+  "Totaal": "Total",
+  "Percentage": "%",
+  "Juist: {antwoord}": "Right: {antwoord}",
+})
+
 const STANDAARD_VRAGEN = leesVragen(STANDAARD_LIJST).vragen
 const STANDAARD_2_VRAGEN = leesVragen(STANDAARD_LIJST_2).vragen
 const STANDAARD = {

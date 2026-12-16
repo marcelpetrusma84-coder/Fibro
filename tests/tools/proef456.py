@@ -183,4 +183,4 @@ with sync_playwright() as p:
     check(pg.get_by_role('switch', name='Alleen de fouten', exact=True).is_checked(),
           'H: basis overschrijft de opgeslagen Plus-voorkeur niet')
     ctx.close()
-    klaar()
+klaar()

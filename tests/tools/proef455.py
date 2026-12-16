@@ -1,208 +1,146 @@
-# proef455 (16 dec 2026, Marcel): 3Dteach telt per vraag hoe vaak die goed en fout is, en toont dat in een
-# uitklapbare tabel in de opties. Sorteren op fout/goed/totaal/percentage/vraag, oplopend of aflopend,
-# filteren (fouten, goed, open, meer fout/goed), zoeken op vraag of antwoord, n/a bij nog-niet-beantwoord,
-# en een keuze tussen deze sessie (geheugen) en alle dagen (localStorage).
-# Op de oude versie is er geen .teach3d-stats en geen telling na een antwoord.
+# proef455 (16 dec 2026, Marcel): na een gemiste (video)oproep een beltijd afspreken, net als na een gemiste
+# spel-uitnodiging (spelafspraak.js, maakBelGemistKaart).
+#  A. Bram belde Marcel, Marcel nam niet op: in de chat staat "Je hebt een oproep gemist!" met 📞 Terugbellen en
+#     ⏰ Tijd instellen; bij een gemiste video-oproep "Je hebt een video-oproep gemist!". Een oude gemiste oproep (meer
+#     dan een week) blijft een rode regel, en een oproep van Marcel zelf ("niet opgenomen") ook gewoon een regel.
+#  B. ⏰ Tijd instellen: de tijdkiezer vraagt "Wanneer kun je bellen?", Morgen 20:00 -> spel_tijd_voorstellen(Bram,
+#     'bellen', morgen 20:00); bij de video-oproep met 'videobellen'
+#  C. Bram stelde een beltijd voor: "Bram wil met je bellen" met ✅ Bevestigen -> spel_tijd_bevestigen(id)
+#  D. Een afgesproken videobeltijd die nu is: "Het is tijd!" en 📹 Nu bellen -> het belscherm met Bram
+#  E. 📞 Terugbellen -> het belscherm met Bram
+#  F. Engels
+# Op de oude versie mislukt A t/m F: een gemiste oproep is daar alleen een rode regel, zonder knoppen.
 # python3 -I proef455.py <map>
 import sys, os; sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 from proefhulp import *
 from playwright.sync_api import sync_playwright
+from datetime import datetime, timedelta, timezone
 
-UID = 'aaaaaaaa-0000-4000-8000-000000000444'
+MARCEL = 'aaaaaaaa-0000-4000-8000-000000000001'; BRAM = 'bbbb0001-0000-4000-8000-000000000002'
+AF1 = '11111111-0000-4000-8000-000000000001'   # beltijd voorgesteld door Bram (Marcel moet bevestigen)
+AF2 = '22222222-0000-4000-8000-000000000002'   # videobeltijd, bevestigd, nu
+nu = datetime.now(timezone.utc)
+z = lambda d: d.strftime('%Y-%m-%dT%H:%M:%S.000Z')
+rpc = []
+bericht = lambda n, van, naar, inhoud, wanneer: {"id": "m0000000-0000-4000-8000-00000000000%d" % n, "sender_id": van,
+                                                 "receiver_id": naar, "content": inhoud, "created_at": z(wanneer)}
+BERICHTEN = [  # nieuwste eerst (zoals de app vraagt)
+    bericht(6, BRAM, MARCEL, "spelafspraak:" + AF2, nu - timedelta(minutes=1)),
+    bericht(5, BRAM, MARCEL, "spelafspraak:" + AF1, nu - timedelta(minutes=2)),
+    bericht(4, MARCEL, BRAM, "oproep:gemist:a:0", nu - timedelta(minutes=3)),
+    bericht(3, BRAM, MARCEL, "oproep:gemist:v:0", nu - timedelta(minutes=5)),
+    bericht(2, BRAM, MARCEL, "oproep:gemist:a:0", nu - timedelta(minutes=8)),
+    bericht(1, BRAM, MARCEL, "oproep:gemist:a:0", nu - timedelta(days=9)),
+]
+AFSPRAKEN = {
+    AF1: {"id": AF1, "spel": "bellen", "speler_a": BRAM, "speler_b": MARCEL, "tijd": z(nu + timedelta(hours=3)), "voorgesteld_door": BRAM, "status": "voorgesteld"},
+    AF2: {"id": AF2, "spel": "videobellen", "speler_a": BRAM, "speler_b": MARCEL, "tijd": z(nu + timedelta(minutes=2)), "voorgesteld_door": BRAM, "status": "bevestigd"},
+}
 
 
-def rijen(pg):
-    return pg.evaluate("""() => [...document.querySelectorAll('.teach3d-stats-tabel tbody tr')]
-        .map(tr => [...tr.children].slice(0, 5).map(td => td.textContent.trim()))""")
+def supa(route, u, body):
+    m = route.request.method
+    vr = {"id": BRAM, "username": "Bram", "display_name": None, "avatar_url": "\U0001F438", "online_status": True,
+          "laatst_gezien": z(nu), "public_key": None, "avatar_data": None}
+    ik = {"id": MARCEL, "username": "Marcel", "display_name": None, "avatar_url": "\U0001F419"}
+    enkel = 'vnd.pgrst.object' in (route.request.headers.get('accept') or '')
+    if '/rest/v1/rpc/spel_tijd_' in u:
+        rpc.append([u.split('/rpc/')[1].split('?')[0], body]); return route.fulfill(status=200, json=AF1)
+    if '/rest/v1/spel_afspraken' in u:
+        rij = next((a for k, a in AFSPRAKEN.items() if k in u), None)
+        return route.fulfill(status=200, json=rij) if rij or not enkel else route.fulfill(status=406, json={"code": "PGRST116", "message": "0 rows"})
+    if '/rest/v1/messages' in u and m == 'GET' and 'or=' in u:
+        return route.fulfill(status=200, json=BERICHTEN)
+    if '/rest/v1/friendships' in u:
+        return route.fulfill(status=200, json=[{"user_id": MARCEL, "friend_id": BRAM, "status": "accepted", "profiles": vr}])
+    if '/rest/v1/profiles' in u and m == 'GET':
+        if enkel: return route.fulfill(status=200, json=vr if BRAM in u else ik)
+        return route.fulfill(status=200, json=[vr] if ('in.' in u or BRAM in u) else [ik])
+    if '/auth/v1/user' in u: return route.fulfill(status=200, json={"id": MARCEL, "aud": "authenticated"})
+    if '/functions/v1/' in u: return route.fulfill(status=200, json={})
+    return None
+
+
+KAARTEN = "[...document.querySelectorAll('#messages .spelkaart-belgemist')]"
+AFSPRAAK = lambda id: "document.querySelector('#messages .spelkaart-rij[data-afspraak=\"" + id + "\"]')"
+
+
+def open_chat(ctx, taal='nl'):
+    inloggen(ctx, sessie(MARCEL), taal=taal)
+    q = nieuwe_pagina(ctx, 'chat-' + taal)
+    q.goto(BASIS + 'chat.html?vriend=' + BRAM)
+    wacht(q, "() => " + KAARTEN + ".length >= 2 && document.querySelectorAll('#messages .spelkaart').length >= 4", 15000)
+    return q
 
 
 with sync_playwright() as p:
     b = browser(p)
-    ctx = context(b, breed=1000, hoog=900)
-    inloggen(ctx, None, extra={'fibro_teach3d_goedDuur': '0'})
-    pg = nieuwe_pagina(ctx, 'A')
-    pg.goto(BASIS + 'tests/fixtures/teach3d-preview.html')
+    ctx = context(b)
+    nep_supabase(ctx, supa)
+    q = open_chat(ctx)
 
-    check(wacht(pg, "() => !!document.querySelector('.teach3d-widget .teach3d-stats')", 5000),
-          'A: de sectie Statistieken per vraag staat bij de widget')
-    check(pg.evaluate("() => document.querySelectorAll('.teach3d-stats-tabel tbody tr').length") == 90,
-          'A: de tabel laat alle 90 vragen zien')
+    # A
+    k = q.evaluate("() => " + KAARTEN + ".map(r => r.innerText)")
+    check(len(k) == 2, 'A. twee kaarten voor de twee gemiste oproepen van deze week (%d)' % len(k))
+    check(len(k) == 2 and 'Je hebt een oproep gemist!' in k[0] and 'Bram' in k[0] and 'Terugbellen' in k[0] and 'Tijd instellen' in k[0],
+          'A. kaart "oproep gemist" met Terugbellen en Tijd instellen (%r)' % (k[0][:120] if k else ''))
+    check(len(k) == 2 and 'Je hebt een video-oproep gemist!' in k[1], 'A. kaart "video-oproep gemist" (%r)' % (k[1][:80] if len(k) > 1 else ''))
+    regels = q.evaluate("() => [...document.querySelectorAll('#messages .belregel')].map(r => [r.className, r.innerText])")
+    check(any('gemist' in c and 'Gemiste oproep' in t for c, t in regels), 'A. een oude gemiste oproep blijft een rode regel (%s)' % regels)
+    check(any('niet opgenomen' in t for c, t in regels), 'A. mijn eigen oproep blijft een regel "niet opgenomen"')
+    check(not q.evaluate("() => document.getElementById('messages').innerText.includes('oproep:')"), 'A. geen code in de chat')
 
-    pg.click('.teach3d-actie')
-    check(wacht(pg, "() => !!document.querySelector('.teach3d-scherm[open]')", 3000), 'A: het oefenscherm is open')
+    # B
+    q.click('.spelkaart-belgemist >> nth=0 >> .spelkaart-tijdknop')
+    check(wacht(q, "() => !!document.getElementById('speltijdKiezer')", 4000), 'B. tijdkiezer open')
+    titel = q.evaluate("() => document.querySelector('#speltijdKiezer h3').innerText")
+    check('Wanneer kun je bellen?' in titel, 'B. de kiezer vraagt naar bellen (%r)' % titel)
+    q.click("#speltijdKiezer .speltijd-snel button:has-text('Morgen 20:00')")
+    q.click('#speltijdKiezer .speltijd-ok')
+    wacht(q, "() => !document.getElementById('speltijdKiezer')", 4000)
+    q.wait_for_timeout(500)
+    v = [r for r in rpc if r[0] == 'spel_tijd_voorstellen']
+    verwacht = q.evaluate("() => { const d = new Date(); d.setDate(d.getDate() + 1); d.setHours(20, 0, 0, 0); return d.toISOString() }")
+    check(v and v[-1][1].get('p_vriend') == BRAM and v[-1][1].get('p_spel') == 'bellen' and v[-1][1].get('p_tijd') == verwacht and v[-1][1].get('p_afspraak') is None,
+          'B. spel_tijd_voorstellen(Bram, bellen, morgen 20:00) (%s)' % (v[-1] if v else None))
+    q.click('.spelkaart-belgemist >> nth=1 >> .spelkaart-tijdknop')
+    wacht(q, "() => !!document.getElementById('speltijdKiezer')", 4000)
+    q.click('#speltijdKiezer .speltijd-ok')
+    q.wait_for_timeout(500)
+    v = [r for r in rpc if r[0] == 'spel_tijd_voorstellen']
+    check(len(v) == 2 and v[-1][1].get('p_spel') == 'videobellen', 'B. bij een video-oproep: videobellen (%s)' % (v[-1] if v else None))
 
-    # Eerste vraag fout: "Oo" -> het eerste antwoord is "Nee", niet de ster.
-    pg.evaluate("() => document.querySelectorAll('.teach3d-antwoord')[0].click()")
-    check(wacht(pg, "() => (document.querySelector('.teach3d-vraag')?.textContent || '') === 'Hindi'", 3000),
-          'A: na een fout gaat hij door')
+    # C
+    t = q.evaluate("() => " + AFSPRAAK(AF1) + ".innerText")
+    check('Bram wil met je bellen' in t and 'Bevestigen' in t and 'Andere tijd' in t, 'C. "Bram wil met je bellen" met Bevestigen (%r)' % t[:120])
+    q.click('.spelkaart-rij[data-afspraak="%s"] .spelkaart-bevestig' % AF1)
+    q.wait_for_timeout(500)
+    check(['spel_tijd_bevestigen', {'p_afspraak': AF1}] in rpc, 'C. Bevestigen -> spel_tijd_bevestigen(id)')
 
-    # Tweede vraag goed: "Hindi" -> het derde antwoord heeft de ster.
-    pg.evaluate("() => document.querySelectorAll('.teach3d-antwoord')[2].click()")
-    check(wacht(pg, "() => (document.querySelector('.teach3d-vraag')?.textContent || '') === 'Siguro'", 3000),
-          'A: na een goed antwoord gaat hij door')
+    # D
+    t = q.evaluate("() => " + AFSPRAAK(AF2) + ".innerText")
+    check('Het is tijd!' in t and 'Nu bellen' in t and 'Videobellen' in t, 'D. videobeltijd nu: Het is tijd! en Nu bellen (%r)' % t[:120])
+    q.click('.spelkaart-rij[data-afspraak="%s"] .spelkaart-nu' % AF2)
+    try: q.wait_for_url('**/bellen.html?vriend=' + BRAM + '*', timeout=6000); ok = True
+    except Exception: ok = False
+    check(ok, 'D. Nu bellen -> het belscherm met Bram (%s)' % q.url)
 
-    # Tijdens het oefenen: dubbelklik op de balk, klap de sectie uit.
-    pg.eval_on_selector('.teach3d-balk', "e => e.dispatchEvent(new MouseEvent('dblclick', { bubbles: true }))")
-    check(wacht(pg, "() => !document.querySelector('.teach3d-instel')?.hidden && !!document.querySelector('.teach3d-instel .teach3d-stats')", 3000),
-          'A: na starten zijn de opties open met de statistieken erin')
-    pg.click('.teach3d-instel .teach3d-stats > summary')
-    check(pg.evaluate("() => document.querySelector('.teach3d-instel .teach3d-stats').open"), 'A: de sectie klapt uit')
-    check(pg.evaluate("() => [...getComputedStyle(document.querySelector('.teach3d-stats > summary'), '::before').content].some(c => c.codePointAt(0) === 0x25BE)"),
-          'A: het pijltje is één teken, geen gekke tekens')
-    check(pg.evaluate("() => [...document.querySelectorAll('.teach3d-stats-tabel tbody tr td:nth-last-child(2)')].filter(td => td.textContent === 'n/a').length") == 88,
-          'A: de 88 nog-niet-beantwoorde vragen tonen n/a, zonder gekke tekens')
-
-    r = rijen(pg)
-    check(len(r) == 90 and r[0][0].startswith('Oo') and r[0][2] == '1',
-          'A: standaard gesorteerd op vaakst fout staat Oo bovenaan met 1 fout (%s)' % (r[0] if r else None))
-    check(len(r) > 1 and r[1][0].startswith('Hindi') and r[1][1] == '1',
-          'A: Hindi staat erna met 1 goed (%s)' % (r[1] if len(r) > 1 else None))
-
-    pg.select_option('.teach3d-stats-filter', 'fouten')
-    check(len(rijen(pg)) == 1, 'B: filter "Met fouten" geeft 1 vraag')
-    pg.select_option('.teach3d-stats-filter', 'goed')
-    check(len(rijen(pg)) == 1, 'B: filter "Goed beantwoord" geeft 1 vraag')
-    pg.select_option('.teach3d-stats-filter', 'meer-fout')
-    check(rijen(pg)[0][0].startswith('Oo'), 'B: filter "Meer fout dan goed" geeft Oo')
-    pg.select_option('.teach3d-stats-filter', 'meer-goed')
-    check(rijen(pg)[0][0].startswith('Hindi'), 'B: filter "Meer goed dan fout" geeft Hindi')
-    pg.select_option('.teach3d-stats-filter', 'open')
-    check(len(rijen(pg)) == 88, 'B: filter "Nog niet beantwoord" geeft 88 vragen')
-
-    pg.select_option('.teach3d-stats-filter', 'alles')
-    pg.select_option('.teach3d-stats-sorteer', 'percentage')
-    check(rijen(pg)[0][0].startswith('Hindi'), 'C: sorteren op percentage zet Hindi bovenaan')
-    pg.select_option('.teach3d-stats-sorteer', 'vraag')
-    pg.select_option('.teach3d-stats-richting', 'asc')
-    check(rijen(pg)[0][0].startswith('Ako rin'), 'C: alfabetisch oplopend begint bij Ako rin')
-
-    pg.fill('.teach3d-stats-zoek', 'Salamat')
-    z = rijen(pg)
-    check(len(z) == 1 and z[0][0].startswith('Salamat') and z[0][1] == '0',
-          'C: zoeken op "Salamat" geeft één vraag, nog niet geteld')
-
-    # D: na het kruisje moet de sectie gewoon in de widget blijven staan.
-    pg.click('.teach3d-balk .teach3d-sluit:not(.teach3d-pauze)')
-    check(wacht(pg, "() => !document.querySelector('.teach3d-scherm')", 3000), 'D: het kruisje sluit het scherm')
-    check(pg.evaluate("""() => { const s = document.querySelector('.teach3d-widget .teach3d-stats')
-        return !!s && s.open && s.getBoundingClientRect().height > 0 }"""),
-          'D: de uitklapsectie staat na sluiten open in de widget')
-
-    # E: deze sessie versus alle dagen (localStorage).
-    pg.fill('.teach3d-stats-zoek', '')
-    pg.select_option('.teach3d-stats-sorteer', 'fout')
-    pg.select_option('.teach3d-stats-richting', 'desc')
-    pg.select_option('.teach3d-stats-bereik', 'sessie')
-    s = rijen(pg)
-    check(s[0][0].startswith('Oo') and s[0][2] == '1', 'E: deze sessie laat 1 fout voor Oo zien')
-    check(s[1][0].startswith('Hindi') and s[1][1] == '1', 'E: deze sessie laat 1 goed voor Hindi zien')
-    pg.select_option('.teach3d-stats-bereik', 'alles')
-    a = rijen(pg)
-    check(a[0][0].startswith('Oo') and a[0][2] == '1' and a[1][0].startswith('Hindi') and a[1][1] == '1',
-          'E: alle dagen laat dezelfde telling zien direct na het antwoorden')
-
-    pg.reload()
-    check(wacht(pg, "() => !!document.querySelector('.teach3d-widget .teach3d-stats')", 5000),
-          'E: na herladen staat de sectie er nog')
-    pg.click('.teach3d-widget .teach3d-stats > summary')
-    pg.select_option('.teach3d-stats-bereik', 'sessie')
-    n = rijen(pg)
-    check(n[0][0].startswith('Oo') and n[0][2] == '0', 'E: na herladen is deze sessie leeg')
-    pg.select_option('.teach3d-stats-bereik', 'alles')
-    o = rijen(pg)
-    check(o[0][0].startswith('Oo') and o[0][2] == '1' and o[1][0].startswith('Hindi') and o[1][1] == '1',
-          'E: na herladen zijn de tellingen van alle dagen bewaard')
-
-    # F: een eigen lijst heeft eigen tellingen; de standaardlijst blijft ongewijzigd.
-    pg.click('.teach3d-tab-add')
-    pg.click('.teach3d-actie')
-    pg.click('.teach3d-balk .teach3d-link')
-    pg.fill('.teach3d-import textarea', 'Test = (A)(B*)(C)(D)\nTwee = (X*)(Y)(Z)(W)')
-    pg.click('.teach3d-import button[type=submit]')
-    check(wacht(pg, "() => (document.querySelector('.teach3d-vraag')?.textContent || '') === 'Test'", 3000),
-          'F: de eigen lijst wordt gebruikt')
-    pg.evaluate("() => document.querySelectorAll('.teach3d-antwoord')[0].click()")
-    pg.wait_for_timeout(1300)
-    pg.click('.teach3d-balk .teach3d-sluit:not(.teach3d-pauze)')
-    check(wacht(pg, "() => !document.querySelector('.teach3d-scherm')", 3000), 'F: het scherm sluit')
-    f = rijen(pg)
-    check(len(f) == 2 and f[0][0].startswith('Test') and f[0][2] == '1' and f[1][0].startswith('Twee') and f[1][4] == 'n/a',
-          'F: de eigen lijst heeft 2 rijen met eigen telling (%s)' % (f[:2] if f else None))
-    pg.locator('.teach3d-tab:not(.teach3d-tab-add)').nth(0).click()
-    d = rijen(pg)
-    check(len(d) == 90 and d[0][0].startswith('Oo') and d[0][2] == '1',
-          'F: de standaardlijst heeft nog 90 rijen met de oude telling (%s)' % (d[0] if d else None))
-    pg.select_option('.teach3d-stats-bereik', 'sessie')
-    check(rijen(pg)[0][2] == '0', 'F: de sessie van de standaardlijst is leeg gebleven')
-
-    # G: een regel klikken laat hem naar voren komen; het rode kruis haalt de vraag uit de lijst.
-    pg.select_option('.teach3d-stats-bereik', 'alles')
-    pg.select_option('.teach3d-stats-sorteer', 'fout')
-    pg.select_option('.teach3d-stats-richting', 'desc')
-    pg.locator('.teach3d-stats-tabel tbody tr').nth(0).click()
-    check(pg.evaluate("""() => { const tr = document.querySelector('.teach3d-stats-tabel tbody tr')
-        const b = tr.querySelector('.teach3d-stats-verwijderknop')
-        return tr.classList.contains('is-geselecteerd') && !!b && getComputedStyle(b).display !== 'none'
-          && getComputedStyle(b).backgroundColor === 'rgb(211, 33, 69)' }"""),
-          'G: de regel springt naar voren met een zichtbaar rood kruisje')
-    pg.locator('.teach3d-stats-tabel tbody tr').nth(0).locator('.teach3d-stats-verwijderknop').click()
-    check(wacht(pg, "() => document.querySelectorAll('.teach3d-stats-tabel tbody tr').length === 89", 3000),
-          'G: de tabel heeft nu 89 regels')
-    check(pg.evaluate("() => ![...document.querySelectorAll('.teach3d-stats-tabel tbody tr td:first-child')].some(td => td.textContent.startsWith('Oo'))"),
-          'G: Oo staat niet meer in de tabel')
-    check(pg.evaluate("""() => { const t = localStorage.getItem('fibro_teach3d_lijst_lokaal_t_1') || ''
-        return t.split(/\\r?\\n/).length === 89 && !t.includes('Oo =') }"""),
-          'G: de opgeslagen lijst heeft 89 regels zonder Oo')
-    pg.click('.teach3d-actie')
-    check(wacht(pg, "() => (document.querySelector('.teach3d-vraag')?.textContent || '') !== 'Oo'", 3000),
-          'G: Oo komt niet meer terug bij het oefenen')
-    check(pg.evaluate("() => (document.querySelector('.teach3d-voortgang')?.textContent || '').includes('89')"),
-          'G: het oefenscherm toont 89 vragen')
-    pg.click('.teach3d-balk .teach3d-sluit:not(.teach3d-pauze)')
-
-    # Beide varianten lopen via de echte widgetregistratie, ook na opgeslagen Plus-keuzes.
-    pg.evaluate("""() => {
-        localStorage.setItem('fibro_teach3d_lijst_lokaal_alleenFouten', '1')
-        localStorage.setItem('fibro_teach3d_lijst_lokaal_random', '1')
-    }""")
-    pg.goto(BASIS + 'tests/fixtures/teach3d-preview.html?versie=basis')
-    pg.locator('.teach3d-widget .teach3d-actie').wait_for()
-    check(not pg.locator('.teach3d-widget .teach3d-opties').is_visible(),
-          'H: basis heeft geen statistieken of oefenopties')
-    pg.click('.teach3d-actie')
-    check(wacht(pg, "() => document.querySelectorAll('.teach3d-antwoord').length === 4", 3000),
-          'H: basis oefent de volledige lijst ondanks opgeslagen Plus-filter')
-    pg.eval_on_selector('.teach3d-balk', "e => e.dispatchEvent(new MouseEvent('dblclick', { bubbles: true }))")
-    check(not pg.locator('.teach3d-instel').is_visible(),
-          'H: basis opent ook via dubbelklik geen Plus-opties')
-    pg.click('.teach3d-balk .teach3d-sluit:not(.teach3d-pauze)')
-    pg.goto(BASIS + 'tests/fixtures/teach3d-preview.html?versie=plus')
-    pg.locator('.teach3d-widget .teach3d-actie').wait_for()
-    check(pg.locator('.teach3d-widget .teach3d-opties').is_visible(),
-          'H: plus toont alle instellingen')
-    check(pg.get_by_role('switch', name='Alleen de fouten', exact=True).is_checked(),
-          'H: basis overschrijft de opgeslagen Plus-voorkeur niet')
-    # Beide mobiele schermen moeten binnen 360 px blijven, ook met open Plus-opties.
-    pg.set_viewport_size({'width': 360, 'height': 640})
-    for versie in ('basis', 'plus'):
-        pg.goto(BASIS + 'tests/fixtures/teach3d-preview.html?versie=' + versie)
-        pg.locator('.teach3d-widget .teach3d-actie').wait_for()
-        pg.get_by_role('switch', name='Alleen de fouten', exact=True).uncheck() if versie == 'plus' else None
-        pg.click('.teach3d-widget .teach3d-actie')
-        check(wacht(pg, "() => document.querySelectorAll('.teach3d-antwoord').length === 4", 3000),
-              'I: vier antwoorden in ' + versie)
-        check(pg.evaluate("""() => [...document.querySelectorAll('.teach3d-balk button,.teach3d-antwoord')].every(e => {
-            const r=e.getBoundingClientRect(); return r.left >= 0 && r.right <= innerWidth && r.top >= 0 && r.bottom <= innerHeight;
-        })"""), 'I: alle quizknoppen passen in 360x640 bij ' + versie)
-        check(pg.locator('.teach3d-scherm').get_attribute('data-geen-swipe') is not None,
-              'I: de quiz houdt de veeg binnen het scherm bij ' + versie)
-        pg.click('.teach3d-balk .teach3d-sluit:not(.teach3d-pauze)')
-    check(pg.evaluate("""() => {
-        const e = document.querySelector('.teach3d-stats-lijst');
-        return e.clientWidth <= innerWidth && e.scrollWidth > e.clientWidth
-            && getComputedStyle(e).overflowX === 'scroll'
-            && getComputedStyle(e).overscrollBehaviorX === 'contain'
-            && document.documentElement.scrollWidth <= innerWidth;
-    }"""), 'I: de brede statistiektabel schuift intern zonder de hele pagina te verbreden')
+    # E
+    q.goto(BASIS + 'chat.html?vriend=' + BRAM)
+    wacht(q, "() => " + KAARTEN + ".length >= 2", 15000)
+    q.click('.spelkaart-belgemist >> nth=0 >> .spelkaart-terugbel')
+    try: q.wait_for_url('**/bellen.html?vriend=' + BRAM + '*', timeout=6000); ok = True
+    except Exception: ok = False
+    check(ok, 'E. Terugbellen -> het belscherm met Bram (%s)' % q.url)
     ctx.close()
-    klaar()
+
+    # F
+    ctx = context(b, locale='en-GB')
+    nep_supabase(ctx, supa)
+    q = open_chat(ctx, 'en')
+    k = q.evaluate("() => " + KAARTEN + ".map(r => r.innerText)")
+    check(k and 'You missed a call!' in k[0] and 'Call back' in k[0] and 'Set a time' in k[0], 'F. Engels (%r)' % (k[0][:80] if k else ''))
+    t = q.evaluate("() => " + AFSPRAAK(AF1) + ".innerText")
+    check('Bram wants to call you' in t, 'F. Engels: beltijd (%r)' % t[:80])
+    b.close()
+klaar()

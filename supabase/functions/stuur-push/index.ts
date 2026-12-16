@@ -58,6 +58,8 @@
 //    ("🕒 Bram wil Draughts spelen: vandaag om 20:00"); bevestigd -> 'spel-afgesproken' naar allebei.
 //  - { afspraak_nu } (elke minuut, speltijd_meldingen): 'spel-nu' naar allebei ("🎮 Het is tijd voor Draughts met Bram!").
 //    Alles komt uit de rij zelf; elke stap hoogstens een melding (push_log). Een tik opent de chat met de ander.
+// 16 dec 2026 (Marcel): ook een beltijd na een gemiste oproep. Dat is een afspraak met als spel 'bellen' of 'videobellen';
+//    dan heten de meldingen 'bel-tijd' ("🕒 Bram wil met je bellen: vandaag om 20:00"), 'bel-afgesproken' en 'bel-nu'.
 import { createClient } from "npm:@supabase/supabase-js@2";
 import webpush from "npm:web-push@3.6.7"; // vaste versie: een nieuwere geeft geen 'default' (boot error 10 nov 2026)
 
@@ -120,6 +122,19 @@ const TEKSTEN: Record<string, Record<string, Tekst>> = {
     nl: { title: "Stekky", body: "🎮 Het is tijd voor {spel} met {naam}!" },
     en: { title: "Stekky", body: "🎮 Time for {spel} with {naam}!" },
   },
+  // 16 dec 2026: een beltijd na een gemiste oproep ({spel} is hier "bellen" of "videobellen")
+  "bel-tijd": {
+    nl: { title: "Stekky", body: "🕒 {naam} wil met je {spel}: {tijd}. Kun je dan?" },
+    en: { title: "Stekky", body: "🕒 {naam} wants to {spel} you: {tijd}. Can you make it?" },
+  },
+  "bel-afgesproken": {
+    nl: { title: "Stekky", body: "📅 Afgesproken: {spel} met {naam}, {tijd}" },
+    en: { title: "Stekky", body: "📅 It's a date: {spel} with {naam}, {tijd}" },
+  },
+  "bel-nu": {
+    nl: { title: "Stekky", body: "📞 Het is tijd om {naam} te bellen!" },
+    en: { title: "Stekky", body: "📞 Time to call {naam}!" },
+  },
   "vriend-nieuw": {
     nl: { title: "Stekky", body: "🎉 {naam} heeft je uitnodiging aangenomen! Zeg hoi 👋" },
     en: { title: "Stekky", body: "🎉 {naam} accepted your invite! Say hi 👋" },
@@ -151,11 +166,18 @@ const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i
 // Hoe lang de pushdienst een melding bewaart als de telefoon even onbereikbaar is (seconden)
 const LEVENSDUUR: Record<string, number> = { oproep: 45, "oproep-video": 45, gemist: 24 * 60 * 60, spel: 120, "spel-gemist": 24 * 60 * 60, "spel-verlaten": 60 * 60,
   "spel-tijd": 24 * 60 * 60, "spel-afgesproken": 24 * 60 * 60, "spel-nu": 15 * 60,
+  "bel-tijd": 24 * 60 * 60, "bel-afgesproken": 24 * 60 * 60, "bel-nu": 15 * 60, // 16 dec 2026
   "vriend-nieuw": 3 * 24 * 60 * 60, gastenboek: 3 * 24 * 60 * 60, like: 24 * 60 * 60 };
 const GASTENBOEK_RUST_MS = 10 * 60 * 1000; // v258: zelfde vriend, zelfde gastenboek: hoogstens een melding per 10 minuten
 // v258: deze meldingen komen alleen van de server (met een id), nooit van een app met receiver_id + type
 const ALLEEN_SERVER = new Set(["spel", "vriend-nieuw", "gastenboek", "like", "online", "groep", "vriendverzoek"]);
 ALLEEN_SERVER.add("spel-tijd").add("spel-afgesproken").add("spel-nu"); // 2 dec 2026: spelafspraken
+ALLEEN_SERVER.add("bel-tijd").add("bel-afgesproken").add("bel-nu"); // 16 dec 2026: beltijden
+// 16 dec 2026: een beltijd is een afspraak met dit als spel (spelafspraak.js, BEL_SPELLEN)
+const BEL_NAMEN: Record<string, { nl: string; en: string }> = {
+  bellen: { nl: "bellen", en: "call" }, videobellen: { nl: "videobellen", en: "video call" },
+};
+const isBelAfspraak = (spel: unknown) => typeof spel === "string" && Object.hasOwn(BEL_NAMEN, spel);
 // v258: likes onder een foto, nummer of video (zelfde lijst als in sql/profiel-likes.sql en profielreacties.js)
 const LIKE_EMOJI = new Set(["❤️", "😂", "🔥", "😍", "😮", "👏"]);
 const LIKE_WAT: Record<string, { nl: string; en: string }> = {
@@ -681,19 +703,20 @@ async function meldAfspraak(supabase: any, id: string, nu: boolean) {
   if (fa) throw fa;
   if (!a) return antwoord({ ok: false, reden: "geen afspraak" }, 404);
   if (!spelBekend(a.spel)) return antwoord({ ok: false, reden: "onbekend spel" }, 400);
+  const pre = isBelAfspraak(a.spel) ? "bel-" : "spel-"; // 16 dec 2026: beltijd of speltijd
   const tijd = new Date(a.tijd).getTime();
   let soort: string, paren: [string, string][];
   if (nu) {
     if (a.status !== "bevestigd") return antwoord({ ok: false, reden: "niet bevestigd" });
     if (Date.now() < tijd - 60 * 1000 || Date.now() - tijd > SPELTIJD_RUIM_MS) return antwoord({ ok: false, reden: "niet nu" });
-    soort = "spel-nu";
+    soort = pre + "nu";
     paren = [[a.speler_a, a.speler_b], [a.speler_b, a.speler_a]];
   } else {
     if (Date.now() - new Date(a.updated_at).getTime() > AFSPRAAK_VERS_MS) return antwoord({ ok: false, reden: "te oud" });
     if (tijd < Date.now()) return antwoord({ ok: false, reden: "voorbij" });
     const ander = a.voorgesteld_door === a.speler_a ? a.speler_b : a.speler_a;
-    if (a.status === "bevestigd") { soort = "spel-afgesproken"; paren = [[a.speler_a, a.speler_b], [a.speler_b, a.speler_a]]; }
-    else { soort = "spel-tijd"; paren = [[a.voorgesteld_door, ander]]; }
+    if (a.status === "bevestigd") { soort = pre + "afgesproken"; paren = [[a.speler_a, a.speler_b], [a.speler_b, a.speler_a]]; }
+    else { soort = pre + "tijd"; paren = [[a.voorgesteld_door, ander]]; }
   }
   const slot = await slotId("afspraak:" + soort + ":" + a.id + ":" + a.tijd + ":" + a.voorgesteld_door);
   if (!(await pakSlot(supabase, slot))) return antwoord({ ok: true, verstuurd: 0, reden: "al verstuurd" });
@@ -822,9 +845,11 @@ async function stuurVriendMelding(supabase: any, afzender: string, receiver_id: 
     const tekst = TEKSTEN[soort][taal];
     const naam = String(ik.username || IEMAND[taal]).slice(0, 40);
     const bellen = soort === "oproep" || soort === "oproep-video";
-    const naamVanSpel = uitn && spelBekend(uitn.spel) ? spelNaam(uitn.spel, taal) : "";
-    const isAfspraak = soort === "spel-tijd" || soort === "spel-afgesproken" || soort === "spel-nu"; // 2 dec 2026
-    const isSpel = soort === "spel" || soort === "spel-gemist" || soort === "spel-verlaten" || isAfspraak;
+    const isBelTijd = soort === "bel-tijd" || soort === "bel-afgesproken" || soort === "bel-nu"; // 16 dec 2026
+    if (isBelTijd && !(uitn && isBelAfspraak(uitn.spel))) return antwoord({ ok: false, reden: "geen beltijd" }, 400);
+    const naamVanSpel = isBelTijd ? BEL_NAMEN[uitn!.spel][taal] : uitn && spelBekend(uitn.spel) ? spelNaam(uitn.spel, taal) : "";
+    const isAfspraak = soort === "spel-tijd" || soort === "spel-afgesproken" || soort === "spel-nu" || isBelTijd; // 2 dec 2026
+    const isSpel = soort === "spel" || soort === "spel-gemist" || soort === "spel-verlaten" || isAfspraak; // ook een beltijd: opent de chat
     if (isSpel && !naamVanSpel) return antwoord({ ok: false, reden: "onbekend spel" }, 400);
     const chat = soort === "bericht" ? await chatMeldingData(supabase, receiver_id, taal, berichtId) : null;
     if (chat?.chatTeller?.aantal === 0) return antwoord({ ok: true });
@@ -851,7 +876,7 @@ async function stuurVriendMelding(supabase: any, afzender: string, receiver_id: 
     if (soort === "gastenboek") melding.tag = "gastenboek-" + afzender;
     if (soort === "like") melding.tag = "like-" + afzender;
     const payload = JSON.stringify({ ...melding, ...chat });
-    const opties = LEVENSDUUR[soort] ? { TTL: LEVENSDUUR[soort], urgency: bellen || soort === "spel" || soort === "spel-nu" ? "high" : "normal" } : undefined;
+    const opties = LEVENSDUUR[soort] ? { TTL: LEVENSDUUR[soort], urgency: bellen || soort === "spel" || soort === "spel-nu" || soort === "bel-nu" ? "high" : "normal" } : undefined;
 
     webpush.setVapidDetails(
       "mailto:fibro.contact@proton.me",

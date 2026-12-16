@@ -5,7 +5,7 @@ import { readFileSync } from 'node:fs'
 const lees = f => readFileSync(new URL('../../' + f, import.meta.url), 'utf8')
 const js = lees('teach3d.js')
 const css = lees('teach3d.css')
-const en = lees('taal-en.js')
+const en = lees('taal-en.js') + lees('teach3d.js') // 16 dec 2026: het Engels van 3Dteach staat in teach3d.js zelf
 const { leesVragen, STANDAARD_LIJST } = await import('../../teach3d-data.js')
 
 const { vragen } = leesVragen(STANDAARD_LIJST)

@@ -197,4 +197,5 @@ proef451 | 30 | Nieuwe versie online: de app (iPhone-beginscherm) herlaadt één
 proef452 | 15 | Geomon: de radar is lichter: de wereld alleen opnieuw als je echt verder bent, kompas per beeld, lichte stand voor zwakke telefoons (proef452)
 proef453 | 20 | Sneller opstarten: Home laadt het titelscherm als het rustig is (muziek meteen), de chat de wachtspelletjes pas bij het wachtscherm (proef453)
 proef454 | 15 | Stijl > Widgets in drie groepen: Sociaal, Widgets en Games, keuze bewaard, past op 360 px (proef454)
+proef455 | 5 | Gemiste (video)oproep: kaart met Terugbellen en Tijd instellen, beltijd voorstellen en bevestigen, Nu bellen, Engels (proef455)
 proef456 | 15 | 3Dteach basis en plus: tellingen, lijsten, instellingen en filter alleen fouten (proef456)

@@ -7,7 +7,19 @@
 //    niet allebei een eigen spel.
 //  - Een kwartier na de tijd verdwijnt de widget weer.
 // Alleen jij en je vriend zien hem (spel_afspraken: lezen mag alleen wie meedoet).
+// 16 dec 2026 (Marcel): ook voor een beltijd (spel 'bellen' of 'videobellen', na een gemiste oproep): "📞 Bellen met Bram",
+// en op de tijd 📞 Nu bellen (naar het belscherm, belAdres). Geen 👋 Meedoen: wie het eerst belt, belt de ander op.
 const T = (s, v) => (globalThis.window?.T ? window.T(s, v) : String(s).replace(/\{(\w+)\}/g, (m, k) => (v && k in v) ? v[k] : m))
+
+// 16 dec 2026: de Engelse teksten voor een beltijd staan hier (taal-en.js zit aan zijn grens van 260 KB, test-groottes)
+if (globalThis.window) window.FIBRO_EN = Object.assign(window.FIBRO_EN || {}, {
+  'Videobellen': 'Video call',
+  '📞 Nu bellen': '📞 Call now',
+  '📹 Nu bellen': '📹 Call now',
+  '📞 Bellen met {naam}': '📞 Call with {naam}',
+  '📹 Videobellen met {naam}': '📹 Video call with {naam}',
+  'Jullie beltijd begint zo': 'Your call starts soon',
+})
 
 export const VOOR_MS = 15 * 60 * 1000          // zo lang van tevoren verschijnt hij
 export const NA_MS = 15 * 60 * 1000            // zo lang na de tijd blijft de knop
@@ -40,6 +52,8 @@ export function leesUitnodiging(inhoud) {
   return SPEL.test(spel || '') && UUID.test(van || '') && SESSIE.test(sessie || '') ? { spel, van, sessie } : null
 }
 
+const isBel = spel => spel === 'bellen' || spel === 'videobellen'
+export const belAdres = (vriend, naam) => 'bellen.html?' + new URLSearchParams({ vriend, naam: naam || '' }).toString()
 export const nuSpelenAdres = (vriend, spel) => 'chat.html?' + new URLSearchParams({ vriend, speelNu: spel }).toString()
 export const meedoenAdres = (vriend, u) => 'chat.html?' + new URLSearchParams({ spelVriend: vriend, spelType: u.spel, sessieId: u.sessie, starterId: vriend }).toString()
 
@@ -138,7 +152,7 @@ export function startSpeltijdWidget(opties) {
   }
   async function haalUitnodiging() {
     uitnodiging = null
-    if (!afspraak) return
+    if (!afspraak || isBel(afspraak.spel)) return
     const tijd = new Date(afspraak.tijd).getTime()
     if (nu() < tijd - VOOR_MS) return
     uitnodiging = await verseUitnodiging(supabase, uid, vriend, afspraak.spel, Math.max(tijd - VOOR_MS, nu() - UITNODIGING_VERS_MS))
@@ -150,7 +164,8 @@ export function startSpeltijdWidget(opties) {
     if (!staat) { if (laatsteStaat !== null) slot.replaceChildren(); laatsteStaat = null; return }
     const tijd = new Date(afspraak.tijd).getTime()
     const naam = namen.get(vriend) || T('je vriend')
-    const spel = spelNaam(afspraak.spel)
+    const bel = isBel(afspraak.spel), video = afspraak.spel === 'videobellen'
+    const spel = bel ? (video ? T('Videobellen') : T('Bellen')) : spelNaam(afspraak.spel)
     if (staat === laatsteStaat && staat === 'aftellen') {
       const klok = slot.querySelector('.speltijd-klok')
       if (klok) { klok.textContent = aftelTekst(tijd - nu()); return }
@@ -160,20 +175,21 @@ export function startSpeltijdWidget(opties) {
     const w = el('div', 'speltijd-widget')
     w.dataset.staat = staat
     w.setAttribute('role', 'status')
-    const icoon = el('div', 'speltijd-icoon', '🎮')
-    const src = spelIcoonSrc(afspraak.spel)
+    const icoon = el('div', 'speltijd-icoon', bel ? (video ? '📹' : '📞') : '🎮')
+    const src = bel ? null : spelIcoonSrc(afspraak.spel)
     if (src) { const img = el('img'); img.src = src; img.alt = ''; img.width = img.height = 44; img.onerror = () => img.replaceWith('🎮'); icoon.replaceChildren(img) }
     const midden = el('div', 'speltijd-midden')
-    midden.append(el('div', 'speltijd-titel', T('🎮 {spel} met {naam}', { spel, naam })))
+    midden.append(el('div', 'speltijd-titel', bel ? (video ? T('📹 Videobellen met {naam}', { naam }) : T('📞 Bellen met {naam}', { naam }))
+      : T('🎮 {spel} met {naam}', { spel, naam })))
     if (staat === 'aftellen') {
-      midden.append(el('div', 'speltijd-klok', aftelTekst(tijd - nu())), el('div', 'speltijd-sub', T('Jullie speltijd begint zo')))
+      midden.append(el('div', 'speltijd-klok', aftelTekst(tijd - nu())), el('div', 'speltijd-sub', bel ? T('Jullie beltijd begint zo') : T('Jullie speltijd begint zo')))
       w.append(icoon, midden)
     } else {
       const meedoen = staat === 'meedoen'
       midden.append(el('div', 'speltijd-sub', meedoen ? T('{naam} wacht op je!', { naam }) : T('Het is tijd!')))
-      const knop = el('button', 'speltijd-knop', meedoen ? T('👋 Meedoen') : T('🎮 Nu spelen'))
+      const knop = el('button', 'speltijd-knop', meedoen ? T('👋 Meedoen') : bel ? (video ? T('📹 Nu bellen') : T('📞 Nu bellen')) : T('🎮 Nu spelen'))
       knop.type = 'button'
-      knop.onclick = () => naar(meedoen ? meedoenAdres(vriend, uitnodiging) : nuSpelenAdres(vriend, afspraak.spel))
+      knop.onclick = () => naar(meedoen ? meedoenAdres(vriend, uitnodiging) : bel ? belAdres(vriend, naam) : nuSpelenAdres(vriend, afspraak.spel))
       w.append(icoon, midden, knop)
     }
     slot.replaceChildren(w)

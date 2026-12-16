@@ -9,12 +9,46 @@
 //    bevestigen (✅ Bevestigen / ⏰ Andere tijd), wachten op de ander, of afgesproken (🎮 Nu spelen rond de tijd).
 //    Alleen de nieuwste kaart van een afspraak heeft knoppen; oudere worden een korte regel.
 // De pushmeldingen (voorstel, afgesproken, het is tijd) komen van de server (stuur-push), niet van hier.
+//
+// 16 dec 2026 (Marcel): hetzelfde na een gemiste (video)oproep. De rode regel "📵 Gemiste oproep" ('oproep:gemist:a|v:0',
+// belregel.js) wordt bij de ontvanger een kaart "Je hebt een oproep gemist!" met 📞 Terugbellen en ⏰ Tijd instellen
+// (maakBelGemistKaart). Een beltijd is een gewone afspraak in spel_afspraken met als "spel" 'bellen' of 'videobellen'
+// (BEL_SPELLEN): dezelfde SQL, dezelfde kaarten; alleen de teksten en de knop (📞 Nu bellen) zijn anders.
 const T = (s, v) => (globalThis.window?.T ? window.T(s, v) : String(s).replace(/\{(\w+)\}/g, (m, k) => (v && k in v) ? v[k] : m))
+
+// 16 dec 2026: de Engelse teksten voor een beltijd staan hier (taal-en.js zit aan zijn grens van 260 KB, test-groottes)
+if (globalThis.window) window.FIBRO_EN = Object.assign(window.FIBRO_EN || {}, {
+  '🕒 Afspraak': '🕒 Appointment',
+  'Videobellen': 'Video call',
+  '⏰ Wanneer kun je bellen?': '⏰ When can you call?',
+  'van:': 'from:',
+  '📞 Terugbellen': '📞 Call back',
+  '📹 Terugbellen': '📹 Call back',
+  'Je hebt een oproep gemist!': 'You missed a call!',
+  'Je hebt een video-oproep gemist!': 'You missed a video call!',
+  '🕒 Deze afspraak is voorbij': '🕒 This appointment has passed',
+  '🕒 Deze beltijd is voorbij': '🕒 This call time has passed',
+  '🕒 Beltijd voorgesteld (aangepast)': '🕒 Call time suggested (changed)',
+  '{naam} wil met je bellen': '{naam} wants to call you',
+  '{naam} wil met je videobellen': '{naam} wants to video call you',
+  'Bel {naam} nu op': 'Call {naam} now',
+  '📞 Nu bellen': '📞 Call now',
+  '📹 Nu bellen': '📹 Call now',
+})
 
 const SPEL = /^[a-z][a-z0-9]{1,39}$/
 const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i
 export const NU_SPELEN_VOOR_MS = 5 * 60 * 1000     // 🎮 Nu spelen: vanaf 5 minuten voor de tijd
 export const NU_SPELEN_NA_MS = 60 * 60 * 1000      // ... tot een uur erna
+export const BEL_SPELLEN = ['bellen', 'videobellen'] // 16 dec 2026: een beltijd in plaats van een speltijd
+export const isBelAfspraak = spel => BEL_SPELLEN.includes(spel)
+export const BEL_GEMIST_KAART_MS = 7 * 24 * 60 * 60 * 1000 // zo lang is een gemiste oproep een kaart, daarna weer een regel
+// Naam en icoon van een beltijd ('bellen' -> 📞 Bellen, 'videobellen' -> 📹 Videobellen), anders null
+export function belInfo(spel) {
+  if (spel === 'bellen') return { icon: '📞', naam: T('Bellen') }
+  if (spel === 'videobellen') return { icon: '📹', naam: T('Videobellen') }
+  return null
+}
 
 // 'spelgemist:dammen:<uuid>' -> { soort: 'gemist', spel, van }; 'spelafspraak:<uuid>' -> { soort: 'afspraak', id }
 export function leesSpelKaart(inhoud) {
@@ -35,7 +69,7 @@ export const isSpelKaart = inhoud => !!leesSpelKaart(inhoud)
 export function spelKaartKort(inhoud) {
   const k = leesSpelKaart(inhoud)
   if (!k) return null
-  return k.soort === 'gemist' ? T('🎮 Gemiste spel-uitnodiging') : T('🕒 Speltijd')
+  return k.soort === 'gemist' ? T('🎮 Gemiste spel-uitnodiging') : T('🕒 Afspraak') // 16 dec 2026: ook voor een beltijd
 }
 
 // "vandaag om 20:00", "morgen om 19:30", "wo 9 dec om 20:00" (in de tijd van dit toestel)
@@ -145,7 +179,7 @@ function lokaal(d) {
 }
 
 // ─── De tijdkiezer (een vel onderin). Geeft een Date terug, of null bij Annuleren. ───
-export function kiesSpeltijd({ spelNaam = '', naam = '', begin = null } = {}) {
+export function kiesSpeltijd({ spelNaam = '', naam = '', begin = null, titel = '' } = {}) {
   zetStijl()
   document.getElementById('speltijdKiezer')?.remove()
   return new Promise(klaar => {
@@ -153,7 +187,7 @@ export function kiesSpeltijd({ spelNaam = '', naam = '', begin = null } = {}) {
     const achter = el('div', 'speltijd-kiezer'); achter.id = 'speltijdKiezer'
     const vel = el('div', 'speltijd-vel')
     vel.setAttribute('role', 'dialog')
-    vel.append(el('h3', null, T('⏰ Wanneer kun je?')),
+    vel.append(el('h3', null, titel || T('⏰ Wanneer kun je?')),
       el('p', null, naam ? T('{naam} krijgt een melding en kan de tijd bevestigen of aanpassen.', { naam }) : spelNaam))
     const snel = el('div', 'speltijd-snel')
     const invoer = el('input'); invoer.type = 'datetime-local'; invoer.className = 'speltijd-invoer'
@@ -188,7 +222,7 @@ export function kiesSpeltijd({ spelNaam = '', naam = '', begin = null } = {}) {
 }
 
 // ─── De kaarten ───
-// ctx: { supabase, ik, vriend: { id, naam }, spelInfo(spel) -> { icon, naam }, startSpel(spel), tijd (HH:MM van het bericht) }
+// ctx: { supabase, ik, vriend: { id, naam }, spelInfo(spel) -> { icon, naam }, startSpel(spel), bel(video), tijd (HH:MM van het bericht) }
 const afspraken = new Map() // id -> rij (of null als hij weg is)
 
 function knop(klasse, tekst, doe) {
@@ -201,9 +235,12 @@ function knop(klasse, tekst, doe) {
   return b
 }
 
+const infoVan = (ctx, spel) => belInfo(spel) || ctx.spelInfo(spel)
+
 async function stelTijdVoor(ctx, spel, afspraakId, begin) {
-  const info = ctx.spelInfo(spel)
-  const d = await kiesSpeltijd({ spelNaam: info.naam, naam: ctx.vriend.naam, begin })
+  const info = infoVan(ctx, spel)
+  const d = await kiesSpeltijd({ spelNaam: info.naam, naam: ctx.vriend.naam, begin,
+    titel: isBelAfspraak(spel) ? T('⏰ Wanneer kun je bellen?') : '' })
   if (!d) return
   const { error } = await ctx.supabase.rpc('spel_tijd_voorstellen', {
     p_vriend: ctx.vriend.id, p_spel: spel, p_tijd: d.toISOString(), p_afspraak: afspraakId || null,
@@ -236,13 +273,35 @@ export function maakGemistKaart(kaart, isMijn, ctx) {
   return rij
 }
 
+// 16 dec 2026: gemiste (video)oproep, alleen bij wie hem miste. kaart = { video }.
+// 📞 Terugbellen opent het belscherm (ctx.bel), ⏰ Tijd instellen stelt een beltijd voor ('bellen' of 'videobellen').
+export function maakBelGemistKaart(kaart, ctx) {
+  zetStijl()
+  const video = !!kaart.video
+  const spel = video ? 'videobellen' : 'bellen'
+  const rij = el('div', 'spelkaart-rij spelkaart-belgemist')
+  const k = el('div', 'spelkaart')
+  const bel = el('div', 'spelkaart-bel', '🔔'); bel.append(el('b', null, '!'))
+  const vanRegel = el('div', 'spelkaart-spel'); vanRegel.append(T('van:') + ' ', el('strong', null, ctx.vriend.naam))
+  const knoppen = el('div', 'spelkaart-knoppen')
+  knoppen.append(
+    knop('spelkaart-blauw spelkaart-terugbel', video ? T('📹 Terugbellen') : T('📞 Terugbellen'), async () => { ctx.bel(video) }),
+    knop('spelkaart-oranje spelkaart-tijdknop', T('⏰ Tijd instellen'), () => stelTijdVoor(ctx, spel, null, null)),
+  )
+  k.append(bel, el('div', 'spelkaart-titel', video ? T('Je hebt een video-oproep gemist!') : T('Je hebt een oproep gemist!')), vanRegel,
+    el('div', 'spelkaart-sub', T('Laat weten wanneer je kunt!')), el('div', 'spelkaart-icoon', video ? '📹' : '📞'), knoppen,
+    el('div', 'spelkaart-tijdstip', ctx.tijd || ''))
+  rij.append(k)
+  return rij
+}
+
 // Afspraak: eerst een lege kaart, die vult zichzelf (en alle andere kaarten van dezelfde afspraak)
 export function maakAfspraakKaart(kaart, ctx) {
   zetStijl()
   const rij = el('div', 'spelkaart-rij')
   rij.dataset.afspraak = kaart.id
   rij.dataset.tijd = ctx.tijd || ''
-  rij.append(el('div', 'spelkaart-regel', T('🕒 Speltijd') + '…'))
+  rij.append(el('div', 'spelkaart-regel', T('🕒 Afspraak') + '…'))
   rij._ctx = ctx
   return rij
 }
@@ -265,18 +324,22 @@ function tekenAfspraak(rij, a, nieuwste) {
   const ctx = rij._ctx
   const staat = kaartStaat(a, ctx.ik)
   rij.replaceChildren()
+  const isBel = !!a && isBelAfspraak(a.spel) // 16 dec 2026: een beltijd
   if (!a || !nieuwste || staat === 'voorbij') {
-    const tekst = !a || staat === 'voorbij' ? T('🕒 Deze speltijd is voorbij')
-      : T('🕒 Speltijd voorgesteld (aangepast)')
+    const tekst = !a ? T('🕒 Deze afspraak is voorbij')
+      : staat === 'voorbij' ? (isBel ? T('🕒 Deze beltijd is voorbij') : T('🕒 Deze speltijd is voorbij'))
+      : isBel ? T('🕒 Beltijd voorgesteld (aangepast)') : T('🕒 Speltijd voorgesteld (aangepast)')
     rij.append(el('div', 'spelkaart-regel', tekst))
     return
   }
-  const info = ctx.spelInfo(a.spel)
+  const info = infoVan(ctx, a.spel)
+  const video = a.spel === 'videobellen'
   const k = el('div', 'spelkaart')
   const bel = el('div', 'spelkaart-bel', staat === 'afgesproken' || staat === 'nu' ? '📅' : '🕒')
   const tijd = speltijdTekst(a.tijd)
   const titel = {
-    bevestigen: T('{naam} wil {spel} spelen', { naam: ctx.vriend.naam, spel: info.naam }),
+    bevestigen: isBel ? (video ? T('{naam} wil met je videobellen', { naam: ctx.vriend.naam }) : T('{naam} wil met je bellen', { naam: ctx.vriend.naam }))
+      : T('{naam} wil {spel} spelen', { naam: ctx.vriend.naam, spel: info.naam }),
     wacht: T('Jij stelde een tijd voor'),
     afgesproken: T('Afgesproken!'),
     nu: T('Het is tijd!'),
@@ -285,7 +348,7 @@ function tekenAfspraak(rij, a, nieuwste) {
     bevestigen: T('Kun je dan?'),
     wacht: T('Wacht op {naam}…', { naam: ctx.vriend.naam }),
     afgesproken: T('Jullie krijgen allebei een melding als het tijd is.'),
-    nu: T('Start het spel en nodig {naam} uit', { naam: ctx.vriend.naam }),
+    nu: isBel ? T('Bel {naam} nu op', { naam: ctx.vriend.naam }) : T('Start het spel en nodig {naam} uit', { naam: ctx.vriend.naam }),
   }[staat]
   const spelRegel = el('div', 'spelkaart-spel'); spelRegel.append(el('strong', null, (info.icon ? info.icon + ' ' : '') + info.naam))
   const knoppen = el('div', 'spelkaart-knoppen')
@@ -296,7 +359,9 @@ function tekenAfspraak(rij, a, nieuwste) {
       if (error) throw error
     }), andere())
   } else if (staat === 'nu') {
-    knoppen.append(knop('spelkaart-blauw spelkaart-nu', T('🎮 Nu spelen'), async () => { ctx.startSpel(a.spel) }))
+    knoppen.append(isBel
+      ? knop('spelkaart-blauw spelkaart-nu', video ? T('📹 Nu bellen') : T('📞 Nu bellen'), async () => { ctx.bel(video) })
+      : knop('spelkaart-blauw spelkaart-nu', T('🎮 Nu spelen'), async () => { ctx.startSpel(a.spel) }))
   } else {
     knoppen.append(andere())
   }

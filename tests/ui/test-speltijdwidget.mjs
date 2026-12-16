@@ -35,10 +35,11 @@ assert.deepEqual(W.leesUitnodiging('spelinvite:dammen:' + B + ':ab12'), { spel: 
 for (const x of ['spelinvite:Dammen:' + B + ':s', 'spelinvite:dammen:x:s', 'spelinvite:dammen:' + B + ':<b>', 'e2e:x', null])
   assert.equal(W.leesUitnodiging(x), null, String(x))
 assert.equal(W.nuSpelenAdres(B, 'dammen'), 'chat.html?vriend=' + B + '&speelNu=dammen')
+assert.equal(W.belAdres(B, 'Bram'), 'bellen.html?vriend=' + B + '&naam=Bram') // 16 dec 2026: beltijd
 assert.equal(W.meedoenAdres(B, { spel: 'dammen', sessie: 's1' }), 'chat.html?spelVriend=' + B + '&spelType=dammen&sessieId=s1&starterId=' + B)
 
 // Home zet hem neer, de chat kent speelNu en doet mee als je vriend al uitnodigde; Engelse teksten
-const idx = lees('index.html'), c = lees('chat.html'), en = lees('taal-en.js'), m = lees('speltijdwidget.js')
+const idx = lees('index.html'), c = lees('chat.html'), en = lees('taal-en.js') + lees('speltijdwidget.js') /* 16 dec 2026: eigen Engels in de module */, m = lees('speltijdwidget.js')
 assert.ok(idx.indexOf('<div id="speltijd-slot"></div>') < idx.indexOf('<div id="start-kaart-slot"></div>'))
 // 16 dec 2026 (sneller opstarten): samen met het titelscherm (de namen van de spellen), als de pagina rustig is
 assert.match(idx, /laadRustig\(\(\) => Promise\.all\(\[import\('\.\/speltijdwidget\.js\?v=\d+'\), laadTitelscherm\(\)\]\)\.then\(\(\[m, ts\]\) => m\.startSpeltijdWidget\(/)
@@ -46,5 +47,5 @@ assert.match(c, /const speelNu = urlParams\.get\('speelNu'\)/)
 assert.match(c, /afspraakNu\(supabase, huidigeUser\.id, directVriend, speelNu\)/)
 assert.match(c, /if \(u\) return window\.speelMee\(spel, u\.sessie, vriend\)/)
 assert.match(c, /startSpel: spel => speelOfDoeMee\(spel\)/)
-for (const [, zin] of m.matchAll(/T\('([^']+)'/g)) assert.ok(en.includes(JSON.stringify(zin) + ':'), 'Engels voor: ' + zin)
+for (const [, zin] of m.matchAll(/T\('([^']+)'/g)) assert.ok(en.includes(JSON.stringify(zin) + ':') || en.includes("'" + zin + "':"), 'Engels voor: ' + zin)
 console.log('speltijdwidget: ok')

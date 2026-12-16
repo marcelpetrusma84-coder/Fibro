@@ -11,6 +11,11 @@
 // de neerslag altijd van boven naar beneden over het scherm, waar je ook heen kijkt. De wind blaast hem een beetje
 // scheef, gedraaid met het scherm mee (s.zet({ hoek })).
 // Zonder beweging (prefers-reduced-motion) of als de radar dicht is: geen animatie, alleen het licht van het dagdeel.
+// v5 (16 dec 2026, Marcel: "geomon kan zwaar zijn voor sommige telefoons, zoals de radar"): lichter, zonder dat het er
+// anders uitziet. Wolkenschaduwen en mist zijn kant-en-klare zachte vlekjes (één keer gemaakt, daarna alleen drawImage)
+// in plaats van elk beeld nieuwe verlopen uit te rekenen. Draaien (het kompas, tientallen keren per seconde) rekent niets
+// meer opnieuw uit. En de laag let op zichzelf: duurt een beeld te lang (een zwakke telefoon), dan tekent hij minder vaak
+// (20 of 12 keer per seconde) en met minder regen en sneeuw (zuinigStap; maakSfeer(.., { licht: true }) begint meteen zuinig).
 // v4: het weer komt van het KNMI (zie "het weer" hieronder). Je plek gaat nergens heen: dit toestel kiest zelf het
 // dichtstbijzijnde weerstation. Bron: KNMI (CC BY 4.0).
 //
@@ -29,6 +34,14 @@ const DATA = 'fibro_weerdata'                       // hetzelfde lijstje als de 
 const NOG_GOED = 2 * 60 * 60e3                     // lukt ophalen niet: het laatste lijstje tot 2 uur oud
 export const MAX_KM = 50                            // verder van een KNMI-station: geen weer
 export const BEELD_MS = 1000 / 30                 // hooguit 30 beelden per seconde (batterij)
+// v5: zuiniger op een zwakke telefoon. stap 0 = 30 beelden per seconde, 1 = 20, 2 = 12 (en de helft van de regen en sneeuw).
+export const ZUINIG_MS = [1000 / 30, 1000 / 20, 1000 / 12]
+// Hoe zuinig, uit hoe lang een beeld gemiddeld duurt (ms): boven 8 ms een stapje zuiniger, onder 3 ms weer een stapje terug
+export function zuinigStap(stap, gemiddeld) {
+  if (gemiddeld > 8 && stap < 2) return stap + 1
+  if (gemiddeld < 3 && stap > 0) return stap - 1
+  return stap
+}
 
 // ---- de zon ----
 // Een eenvoudige berekening (NOAA): goed tot op een halve graad, genoeg voor licht en donker.
@@ -123,13 +136,25 @@ function gloeiBol(kleur, r = 32) {                       // een zacht lichtje (�
   return c
 }
 
-export function maakSfeer(doek, { nu = () => new Date(), beweging = true, weerDoek = null } = {}) {
+// v5: een zacht vlekje (midden vol, naar de rand doorzichtig), één keer gemaakt; met globalAlpha hoe donker
+function zachteVlek(rgb, r = 48) {
+  const c = document.createElement('canvas'); c.width = c.height = r * 2
+  const x = c.getContext('2d'), g = x.createRadialGradient(r, r, 0, r, r, r)
+  g.addColorStop(0, 'rgba(' + rgb + ',1)'); g.addColorStop(1, 'rgba(' + rgb + ',0)')
+  x.fillStyle = g; x.fillRect(0, 0, r * 2, r * 2)
+  return c
+}
+
+export function maakSfeer(doek, { nu = () => new Date(), beweging = true, weerDoek = null, licht = false } = {}) {
   const ctx = doek.getContext('2d'), wctx = weerDoek ? weerDoek.getContext('2d') : ctx
   let schermHoek = 0                                               // v3: hoe ver het scherm gedraaid is (graden, 0 = noord boven)
   let n = doek.width || 300, plekken = { water: [], groen: [], lampen: [], huizen: [] }, weer = null, pos = null
   let wolken = [], vogels = [], eenden = [], vlinders = [], deeltjes = [], flits = 0, raf = 0, vorige = 0, volgendeVogel = 0
   const lamp = typeof document !== 'undefined' ? gloeiBol('rgba(255,214,140,1)') : null
   const raam = typeof document !== 'undefined' ? gloeiBol('rgba(255,190,90,1)', 24) : null
+  const wolkVlek = typeof document !== 'undefined' ? zachteVlek('20,30,50') : null       // v5
+  const mistVlek = typeof document !== 'undefined' ? zachteVlek('235,240,245') : null
+  let zuinig = licht ? 1 : 0, duur = licht ? 6 : 0                // v5: hoe zuinig (zie zuinigStap) en hoe lang een beeld duurt
 
   function stand() {
     const h = pos ? zonHoogte(nu(), pos.lat, pos.lon) : 30
@@ -149,7 +174,7 @@ export function maakSfeer(doek, { nu = () => new Date(), beweging = true, weerDo
     while (vlinders.length < wilVlinders) { const [x, y] = plekken.groen[Math.floor(Math.random() * plekken.groen.length)]; vlinders.push({ x, y, thuis: [x, y], fase: kans(0, 6.28), kleur: ['#fde047', '#f9a8d4', '#ffffff', '#93c5fd'][Math.floor(Math.random() * 4)] }) }
     vlinders.length = Math.min(vlinders.length, wilVlinders)
     const regen = w === 'regen' ? 90 : w === 'onweer' ? 140 : 0, sneeuw = w === 'sneeuw' ? 110 : 0
-    const wil = regen || sneeuw
+    const wil = Math.round((regen || sneeuw) * (zuinig >= 2 ? 0.5 : 1))      // v5: heel zuinig: de helft
     while (deeltjes.length < wil) deeltjes.push({ x: Math.random() * n, y: Math.random() * n, v: kans(0.7, 1.3), z: Math.random() })
     deeltjes.length = Math.min(deeltjes.length, wil)
   }
@@ -167,12 +192,12 @@ export function maakSfeer(doek, { nu = () => new Date(), beweging = true, weerDo
       c.x += wx * (6 + wind * 2) * k * dt; c.y += wy * (6 + wind * 2) * k * dt
       if (c.x < -c.r * 2 || c.x > n + c.r * 2 || c.y < -c.r * 2 || c.y > n + c.r * 2) { c.x = n / 2 - wx * (n * 0.8 + c.r); c.y = n / 2 - wy * (n * 0.8 + c.r) + kans(-0.4, 0.4) * n; c.x += kans(-0.4, 0.4) * n * Math.abs(wy) }
       if (s.nacht > 0.8) continue
+      ctx.globalAlpha = donker * (1 - s.nacht)                    // v5: het kant-en-klare vlekje, niet elk beeld een nieuw verloop
       for (let i = 0; i < 3; i++) {
-        const ox = Math.cos(c.vorm * 9 + i * 2.1) * c.r * 0.45, oy = Math.sin(c.vorm * 7 + i * 2.6) * c.r * 0.3
-        const g = ctx.createRadialGradient(c.x + ox, c.y + oy, 0, c.x + ox, c.y + oy, c.r * 0.75)
-        g.addColorStop(0, 'rgba(20,30,50,' + (donker * (1 - s.nacht)) + ')'); g.addColorStop(1, 'rgba(20,30,50,0)')
-        ctx.fillStyle = g; ctx.fillRect(c.x + ox - c.r, c.y + oy - c.r, c.r * 2, c.r * 2)
+        const ox = Math.cos(c.vorm * 9 + i * 2.1) * c.r * 0.45, oy = Math.sin(c.vorm * 7 + i * 2.6) * c.r * 0.3, rr = c.r * 0.75
+        ctx.drawImage(wolkVlek, c.x + ox - rr, c.y + oy - rr, rr * 2, rr * 2)
       }
+      ctx.globalAlpha = 1
     }
     // 2. glinsteringen op het water bij zon
     if (w === 'zon' && s.nacht < 0.3) {
@@ -237,8 +262,7 @@ export function maakSfeer(doek, { nu = () => new Date(), beweging = true, weerDo
     if (w === 'mist') {
       for (let i = 0; i < 4; i++) {
         const x = (n * (i * 0.33 + t / 90000 * (1 + i * 0.3))) % (n * 1.4) - n * 0.2, y = n * (0.15 + i * 0.23)
-        const g = wctx.createRadialGradient(x, y, 0, x, y, n * 0.45); g.addColorStop(0, 'rgba(235,240,245,.45)'); g.addColorStop(1, 'rgba(235,240,245,0)')
-        wctx.fillStyle = g; wctx.fillRect(x - n * 0.45, y - n * 0.45, n * 0.9, n * 0.9)
+        wctx.globalAlpha = 0.45; wctx.drawImage(mistVlek, x - n * 0.45, y - n * 0.45, n * 0.9, n * 0.9); wctx.globalAlpha = 1   // v5
       }
       wctx.fillStyle = 'rgba(235,240,245,.18)'; wctx.fillRect(0, 0, n, n)
     }
@@ -271,19 +295,27 @@ export function maakSfeer(doek, { nu = () => new Date(), beweging = true, weerDo
     doek.dataset.beelden = String((Number(doek.dataset.beelden) || 0) + 1)
     doek.dataset.dagdeel = s.naam; doek.dataset.weer = w
     doek.dataset.leven = [vogels.length, eenden.length, vlinders.length, wolken.length, deeltjes.length].join(',')
+    doek.dataset.zuinig = String(zuinig)
   }
 
   // v2 (5 dec 2026): zuiniger: hooguit 30 keer per seconde tekenen (een telefoon wil 60); op het oog bijna hetzelfde,
   // maar de helft van het werk voor de batterij
-  let laatst = 0
+  let laatst = 0, getekend = 0
   const stap = t => {
     raf = 0
     if (!doek.isConnected) return
-    if ((typeof document === 'undefined' || !document.hidden) && t - laatst >= BEELD_MS - 2) { laatst = t; teken(t) }
+    if ((typeof document === 'undefined' || !document.hidden) && t - laatst >= ZUINIG_MS[zuinig] - 2) {
+      laatst = t
+      const t0 = performance.now(); teken(t); const d = performance.now() - t0
+      duur = duur ? duur * 0.9 + d * 0.1 : d                       // v5: het gemiddelde van de laatste beelden
+      if (++getekend % 30 === 0) { const z = zuinigStap(zuinig, duur); if (z !== zuinig) { zuinig = z; vulAan() } }
+    }
     if (beweging) raf = requestAnimationFrame(stap)
   }
   return {
     zet(nieuw = {}) {
+      // v5: alleen gedraaid (het kompas, heel vaak): niets opnieuw uitrekenen, het volgende beeld neemt de hoek mee
+      if (Number.isFinite(nieuw.hoek) && Object.keys(nieuw).length === 1) { schermHoek = nieuw.hoek; return }
       if (nieuw.n && nieuw.n !== n) { const f = nieuw.n / n; n = nieuw.n; for (const a of [...wolken, ...deeltjes, ...vogels]) { a.x *= f; a.y *= f; if (a.r) a.r *= f } }
       if (nieuw.n && doek.width !== n) { doek.width = doek.height = n }
       if (nieuw.n && weerDoek && weerDoek.width !== n) { weerDoek.width = weerDoek.height = n }
@@ -296,6 +328,7 @@ export function maakSfeer(doek, { nu = () => new Date(), beweging = true, weerDo
     },
     teken: (t = performance.now()) => teken(t),
     stand,
+    zuinig: () => zuinig,
     stop() { if (raf) cancelAnimationFrame(raf); raf = 0 },
   }
 }

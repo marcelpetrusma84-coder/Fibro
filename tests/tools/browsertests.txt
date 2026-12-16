@@ -194,3 +194,4 @@ proef448 | 60 | Sprongbot: bouw je eigen level (levelmaker.js, leveleditor.js): 
 proef449 | 70 | Stekky Studio: 🧱 Leveleditor voor platformspellen (studio-level-ui.js): levels, tekenen, bewaren, uitproberen, levelbestand (proef449)
 proef450 | 60 | Sprongbot: een eigen level samen spelen via de chat, en alleen via spel.html (proef450)
 proef451 | 30 | Nieuwe versie online: de app (iPhone-beginscherm) herlaadt één keer of toont een balkje (nieuweversie.js, bouw-site.mjs-stempel) (proef451)
+proef452 | 15 | Geomon: de radar is lichter: de wereld alleen opnieuw als je echt verder bent, kompas per beeld, lichte stand voor zwakke telefoons (proef452)

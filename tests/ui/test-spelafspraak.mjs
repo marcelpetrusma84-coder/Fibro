@@ -12,7 +12,8 @@ assert.deepEqual(M.leesSpelKaart('spelafspraak:' + ID), { soort: 'afspraak', id:
 for (const x of ['spelgemist:Dammen:' + B, 'spelgemist:dammen:x', 'spelafspraak:<b>', 'e2e:v2:abc', 'spelinvite:dammen:' + B + ':s', null, 42])
   assert.equal(M.leesSpelKaart(x), null, String(x))
 assert.equal(M.spelKaartKort('spelgemist:dammen:' + B), '🎮 Gemiste spel-uitnodiging')
-assert.equal(M.spelKaartKort('spelafspraak:' + ID), '🕒 Speltijd')
+// 16 dec 2026: "Afspraak" in plaats van "Speltijd", want het kan nu ook een beltijd zijn
+assert.equal(M.spelKaartKort('spelafspraak:' + ID), '🕒 Afspraak')
 assert.equal(M.spelKaartKort('hallo'), null)
 
 // tijd in woorden
@@ -45,12 +46,12 @@ assert.equal(M.kaartStaat(rij('bevestigd', B, new Date(nu.getTime() - 30 * 60 * 
 assert.equal(M.kaartStaat(rij('bevestigd', B, new Date(nu.getTime() - 2 * 3600 * 1000)), A, nu), 'voorbij')
 
 // de chat gebruikt het; het overzicht van chats ook; Engelse teksten bestaan
-const c = lees('chat.html'), idx = lees('index.html'), en = lees('taal-en.js'), m = lees('spelafspraak.js')
+const c = lees('chat.html'), idx = lees('index.html'), en = lees('taal-en.js') + lees('spelafspraak.js') /* 16 dec 2026: eigen Engels in de module */, m = lees('spelafspraak.js')
 assert.match(c, /from '\.\/spelafspraak\.js\?v=\d+'/)
 assert.match(c, /!isBelregel\(content\) && !isSpelKaart\(content\)\)/)   // geen 'niet versleuteld' bij een kaart
 assert.match(c, /if \(spelKaart\) \{/)
 assert.match(idx, /spelKaartKort\(inh\)\?spelKaartKort\(inh\)/)
-for (const [, zin] of m.matchAll(/T\('([^']+)'/g)) assert.ok(en.includes(JSON.stringify(zin) + ':'), 'Engels voor: ' + zin)
+for (const [, zin] of m.matchAll(/T\('([^']+)'/g)) assert.ok(en.includes(JSON.stringify(zin) + ':') || en.includes("'" + zin + "':"), 'Engels voor: ' + zin)
 
 // server: de SQL zet kaarten in de chat en roept stuur-push aan; stuur-push kent de soorten
 const sql = lees('sql/spel-afspraken.sql'), f = lees('supabase/functions/stuur-push/index.ts')
@@ -62,4 +63,17 @@ assert.match(sql, /cron\.schedule\('stekky-speltijd', '\* \* \* \* \*'/)
 assert.match(sql, /revoke all on public\.spel_afspraken from public, anon, authenticated;\ngrant select on public\.spel_afspraken to authenticated;/)
 for (const soort of ['"spel-tijd"', '"spel-afgesproken"', '"spel-nu"']) assert.ok(f.includes('  ' + soort + ': {'), soort)
 assert.match(f, /if \(gemist\) await zetGemistKaart\(supabase, afzender, receiver_id, spel\)/)
+// 16 dec 2026: beltijd na een gemiste oproep (proef455)
+assert.deepEqual(M.BEL_SPELLEN, ['bellen', 'videobellen'])
+assert.ok(M.isBelAfspraak('bellen') && M.isBelAfspraak('videobellen') && !M.isBelAfspraak('dammen'))
+for (const spel of M.BEL_SPELLEN) assert.match(spel, /^[a-z][a-z0-9]{1,39}$/) // past in spel_afspraken (geen nieuwe SQL)
+assert.deepEqual(M.belInfo('bellen'), { icon: '📞', naam: 'Bellen' })
+assert.deepEqual(M.belInfo('videobellen'), { icon: '📹', naam: 'Videobellen' })
+assert.equal(M.belInfo('dammen'), null)
+assert.match(c, /if \(belGemist && !belOud\) \{/)
+assert.match(c, /maakBelGemistKaart\(\{ video: bericht\.content\.startsWith\('oproep:gemist:v'\) \}, spelKaartCtx\(tijd\)\)/)
+assert.match(c, /bel: \(\) => \{ const v = geselecteerdeVriend; if \(v\) window\.location\.href = 'bellen\.html\?vriend='/)
+for (const soort of ['"bel-tijd"', '"bel-afgesproken"', '"bel-nu"']) assert.ok(f.includes('  ' + soort + ': {'), soort)
+assert.match(f, /const pre = isBelAfspraak\(a\.spel\) \? "bel-" : "spel-"/)
+assert.match(f, /ALLEEN_SERVER\.add\("bel-tijd"\)\.add\("bel-afgesproken"\)\.add\("bel-nu"\)/)
 console.log('spelafspraak: ok')

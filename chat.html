@@ -502,7 +502,7 @@ window.veiligeUrl = function(v){
   import { initP2pFoto, stuurFotoP2P, isVriendOnline, sluitAlleP2pVerbindingen } from './p2pfoto.js?v=149'
   import { initBellen, belOp, weigerooproep, accepteerOproep, hangOp, toggleMic, zetMic, toggleCamera, schakelVideo, isVideoActiefLokaal, getMediaStatus, hervatGeluid, activeerMicrofoon, bouwFilterKnop, zetGesprekInfo } from './bellen.js?v=166'
   import { isBelregel, isGemist, belregelTekst } from './belregel.js?v=152'
-  import { leesSpelKaart, isSpelKaart, spelKaartKort, maakGemistKaart, maakAfspraakKaart, werkAfspraakBij, startKaartKlok } from './spelafspraak.js?v=2' // 2 dec 2026: gemiste uitnodiging, speltijd afspreken
+  import { leesSpelKaart, isSpelKaart, spelKaartKort, maakGemistKaart, maakAfspraakKaart, werkAfspraakBij, startKaartKlok, maakBelGemistKaart, BEL_GEMIST_KAART_MS } from './spelafspraak.js?v=2' // 2 dec 2026: gemiste uitnodiging, speltijd afspreken; 16 dec 2026: ook na een gemiste oproep
   import { verseUitnodiging, afspraakNu, UITNODIGING_VERS_MS } from './speltijdwidget.js?v=1' // 2 dec 2026: Nu spelen op de afgesproken tijd
   import { maakStickerkeuze } from './stickerkeuze.js?v=245'
   import { isCode as isEigenCode, zoekEigenSticker, zoekVriendSticker, vriendStickerSleutel, fxCode, leesFx, stickerPakket, bewaarVriendSticker, zoekWeg } from './eigenstickers.js?v=162'
@@ -1434,7 +1434,7 @@ console.timeLog('[chat] berichten', 'opgehaald')
       if (verborgen.has(bericht.id)) continue
       await voegBerichtToe(bericht)
     }
-    const leeg = !container.querySelector('.msg-row, .belregel')
+    const leeg = !container.querySelector('.msg-row, .belregel, .spelkaart-bericht')
     if (leeg) voegSysBericht(T('Stuur je eerste bericht! 👋'))
     if (uitGeheugen) {
       voegSysBericht(navigator.onLine
@@ -1670,6 +1670,8 @@ console.timeLog('[chat] berichten', 'opgehaald')
         return info || { icon: '🎲', naam: T('een spel') }
       },
       startSpel: spel => speelOfDoeMee(spel),
+      // 16 dec 2026: 📞 Terugbellen / 📞 Nu bellen: naar het belscherm (daar kies je bellen of videobellen)
+      bel: () => { const v = geselecteerdeVriend; if (v) window.location.href = 'bellen.html?vriend=' + encodeURIComponent(v.id) + '&naam=' + encodeURIComponent(v.naam || '') },
     }
   }
   // 2 dec 2026: nodigde je vriend je net uit voor dit spel (de laatste 3 minuten)? Dan doe je mee in zijn spel, anders
@@ -1773,6 +1775,16 @@ console.timeLog('[chat] berichten', 'opgehaald')
       container.appendChild(row)
       werkAfspraakBij(spelKaart.id, container).catch(e => console.warn('[spelafspraak]', e))
       return
+    }
+
+    // 16 dec 2026 (Marcel): een gemiste (video)oproep van de laatste week wordt een kaart met 📞 Terugbellen en
+    // ⏰ Tijd instellen (spelafspraak.js), net als een gemiste spel-uitnodiging. Oudere blijven een rode regel.
+    const belOud = !bericht.created_at || Date.now() - new Date(bericht.created_at).getTime() > BEL_GEMIST_KAART_MS
+    if (belGemist && !belOud) {
+      row.className = 'spelkaart-bericht belgemist-bericht'
+      delete row.dataset.meldbaar
+      row.appendChild(maakBelGemistKaart({ video: bericht.content.startsWith('oproep:gemist:v') }, spelKaartCtx(tijd)))
+      container.appendChild(row); return
     }
 
     if (isBel) {

@@ -20,6 +20,8 @@
 //   - Stekky Studio (studio-spellen.js): het "v" van elk spel wordt de vingerafdruk van <id>-ui.js, <id>.js en
 //     spelicoon/<id>.webp (spelBestand/regelBestand/spelIcoon plakken dat achter het pad)
 //   - bestanden die elkaar over en weer gebruiken (een kringetje) krijgen samen één afdruk
+//   - elke html-pagina krijgt direct na <head> een stempel <meta name="stekky-versie" content="<afdruk>"> (16 dec 2026,
+//     voor nieuweversie.js: zo ziet de app dat er online een nieuwere versie van de pagina staat)
 //   - en schrijft _site/vingerafdrukken.json: { bestand: afdruk } (voor de browsertests, zie proefhulp.py)
 // Gebruik:
 //   node tests/tools/bouw-site.mjs                 bouwt _site/ (zo doen GitHub Pages, Netlify en de browsertests het)
@@ -43,6 +45,11 @@ const NIET_HERSCHRIJVEN = /\.min\.js$/i
 export const VERWIJZING = /(?<=['"`(\s=])((?:\.{1,2}\/|\/)?[A-Za-z0-9_\-.%/]*[A-Za-z0-9_\-%]\.[A-Za-z0-9]{1,10})\?v=(\d+)(?![\w.])/g
 const AFDRUK = 10
 export const LIJSTJE = 'vingerafdrukken.json'
+
+export const STEMPEL = 'stekky-versie'
+// <meta name="stekky-versie" content="<afdruk>"> direct na de eerste <head>; een pagina zonder <head> blijft zoals ze is
+export const metStempel = (html, afdruk) =>
+  html.replace(/<head(?=[\s>])[^>]*>/i, kop => kop + '\n<meta name="' + STEMPEL + '" content="' + afdruk + '">')
 
 const sha = (...delen) => { const h = crypto.createHash('sha256'); for (const d of delen) h.update(d); return h.digest('hex') }
 
@@ -157,6 +164,10 @@ export function bouw({ bron = REPO, uit = path.join(REPO, '_site'), schrijf = tr
     for (const f of groep) afdruk.set(f, sha(samen, f).slice(0, AFDRUK))
     for (const f of groep) nieuw.set(f, herschrijf(f, tekst.get(f)))
   }
+
+  // 16 dec 2026: elke html-pagina krijgt een stempel met haar eigen vingerafdruk, direct na <head>. nieuweversie.js
+  // vergelijkt die met de pagina online: anders, dan toont de app (iPhone-beginscherm) nog een oude kopie.
+  for (const [f, t] of nieuw) if (/\.html$/i.test(f)) nieuw.set(f, metStempel(t, afdruk.get(f)))
 
   // controle: is er nog een verwijzing naar een bestand met een getal (dan klopt er iets niet)?
   const vergeten = []

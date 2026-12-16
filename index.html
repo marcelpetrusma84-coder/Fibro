@@ -362,12 +362,24 @@ import { testMeldingenpaneel } from './meldingen-aan.js?v=8'
 import { haalPrivateKeyOp } from './crypto.js?v=183'
 import { isBelregel, belregelTekst } from './belregel.js?v=152'
 import { spelKaartKort } from './spelafspraak.js?v=2' // 2 dec 2026
-import { titelNaam } from './titelscherm.js?v=109' // 2 dec 2026: naam van het spel op de speltijd-widget
 import { spelIcoonSrc } from './spelicoon.js?v=98' // 2 dec 2026: plaatje op de speltijd-widget
 import { maakSpelVersieLangDruk } from './spelversie-langdruk.js?v=1'
 import { koppelSpelIcoonFallback } from './spelicoon.js?v=98'
 koppelSpelIcoonFallback()
-import { openSpelMetTitel } from './titelscherm.js?v=109' // v252: titelscherm met muziek meteen bij je tik
+// 16 dec 2026 (sneller opstarten): het titelscherm (plaatjes en muziek, ~140 kB) zit niet meer in het eerste laden van
+// Home. Het komt binnen zodra de pagina rustig is, ruim voordat iemand een spel start (zoals in de chat); is het er bij
+// je tik nog niet, dan wacht het spel er even op. Zo staat Home sneller op het scherm, vooral op een zwakke telefoon.
+// De muziek (titelmuziek.js, klein) laadt wél meteen: die zet bij elke tik het geluid aan, ook bij een tik voordat het
+// titelscherm binnen is. Zo begint de muziek ook op de iPhone (daar mag geluid alleen aan tijdens een tik).
+import './titelmuziek.js?v=13'
+let titelModule = null
+const laadTitelscherm = () => titelModule ? Promise.resolve(titelModule)
+  : import('./titelscherm.js?v=109').then(m => (titelModule = m))
+const laadRustig = f => ('requestIdleCallback' in window ? requestIdleCallback(f, { timeout: 4000 }) : setTimeout(f, 2500))
+laadRustig(() => laadTitelscherm().catch(() => {}))
+// v252: titelscherm met muziek meteen bij je tik
+const openSpelMetTitel = (spel, adres, opties) => titelModule ? titelModule.openSpelMetTitel(spel, adres, opties)
+  : laadTitelscherm().then(m => m.openSpelMetTitel(spel, adres, opties)).catch(() => { location.href = adres })
 import { maakStartKaart } from './startkaart.js?v=1' // 26 nov 2026: de kaart 'Speel met een vriend' voor wie nog niet samen speelde
 import { PUSH_SOORTEN, pushAan, haalPushKeuzes, wisselPush, uitlegPush } from './pushmeldingen.js?v=9' // v266
 pasBlokstijlToe()
@@ -3097,8 +3109,9 @@ init().then(() => {
   // (standaardwidgets.js). Wie al een indeling heeft (of alles uitzette) houdt die.
   try { if (zetStandaardWidgets(localStorage, _widgetUid())) console.log('[widgets] standaard-widgets klaargezet') } catch (e) {}
   // 2 dec 2026: aftellen naar een afgesproken speltijd (speltijdwidget.js), vanzelf 15 minuten van tevoren
-  import('./speltijdwidget.js?v=1').then(m => m.startSpeltijdWidget({ supabase, uid: window._uid, slot: document.getElementById('speltijd-slot'),
-    spelNaam: titelNaam, spelIcoonSrc })).catch(e => console.warn('[speltijd]', e))
+  // 16 dec 2026: als de pagina rustig is (de widget heeft de namen van de spellen uit het titelscherm nodig)
+  laadRustig(() => Promise.all([import('./speltijdwidget.js?v=1'), laadTitelscherm()]).then(([m, ts]) => m.startSpeltijdWidget({ supabase, uid: window._uid, slot: document.getElementById('speltijd-slot'),
+    spelNaam: ts.titelNaam, spelIcoonSrc })).catch(e => console.warn('[speltijd]', e)))
   // 26 nov 2026: de kaart 'Speel met een vriend' (startkaart.js): alleen tot je een uitnodiging voor een spel verstuurde
   ;(async () => {
     try {

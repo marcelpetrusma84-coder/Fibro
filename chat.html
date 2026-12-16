@@ -515,8 +515,9 @@ window.veiligeUrl = function(v){
   import { STUDIO_SPELLEN, studioSpel, spelBestand as studioBestand, spelIcoon as studioIcoon } from './studio-spellen.js?v=92' // 25 nov 2026: spellen uit Stekky Studio
   import { kanMetVriend } from './samenspelen.js?v=88' // 26 nov 2026: uitdaging na een uitnodiging met een spel
   import { kanSpelMeesturen } from './uitnodigen.js?v=89' // 26 nov 2026: welke spellen ook tegen de computer kunnen (spel.html)
-  import { molKnop } from './mollenmeppen.js?v=4' // 26 nov 2026: Mollen meppen op het wachtscherm, tot je vriend er is
-  import { isCasinoSpel, wachtspelKnoppen } from './wachtspellen.js?v=16' // 28 nov 2026: bij Black Jack en Poker een gokje terwijl je wacht
+  // 16 dec 2026 (sneller opstarten): Mollen meppen (26 nov) en het gokje bij Black Jack en Poker (28 nov) op het
+  // wachtscherm laden pas als het wachtscherm er is, niet meer bij het openen van de chat
+  const laadWachtspel = () => Promise.all([import('./mollenmeppen.js?v=4'), import('./wachtspellen.js?v=16')])
   import { gameAan, mijnDownloads } from './store.js?v=138' // 11 nov 2026: spellen uit de Store // 11 nov 2026: berichten van andere vrienden linksboven in het spel
   import * as Bordgeluid from './bordgeluid.js?v=203'
   import { initReacties, startLangIndrukken, tekenReacties } from './reacties.js?v=181'
@@ -3719,8 +3720,12 @@ console.timeLog('[chat] berichten', 'opgehaald')
     scherm.append(draai, tekst, extra, knop)
     // 26 nov 2026: Mollen meppen terwijl je wacht (stopt vanzelf als het wachtscherm weggaat); Annuleren onderaan.
     // 28 nov 2026 (Marcel): bij een casinospel Hoger of lager en de Fruitautomaat; met tokens alleen als jullie allebei 18+ zijn.
-    if (isCasinoSpel(spelActief)) { scherm.style.maxHeight = '88vh'; scherm.style.overflow = 'auto'; wachtspelKnoppen(scherm, { vriend: spelTegenstander?.id || null, supabase }) }
-    else molKnop(scherm)
+    laadWachtspel().then(([{ molKnop }, { isCasinoSpel, wachtspelKnoppen }]) => {
+      if (!scherm.isConnected) return
+      if (isCasinoSpel(spelActief)) { scherm.style.maxHeight = '88vh'; scherm.style.overflow = 'auto'; wachtspelKnoppen(scherm, { vriend: spelTegenstander?.id || null, supabase }) }
+      else molKnop(scherm)
+      scherm.append(knop)                      // Annuleren blijft onderaan
+    }).catch(e => console.warn('[wachtspel]', e))
     scherm.append(knop)
     inhoud.appendChild(scherm)
     // v242: na twee minuten zeggen dat de vriend er nog niet is. Het wachten gaat door: komt hij alsnog, dan begint het spel.

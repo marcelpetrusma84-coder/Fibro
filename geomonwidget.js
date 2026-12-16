@@ -205,6 +205,7 @@ function zetStijl() {
 .gmw-veld.hok.met-verblijf{background:linear-gradient(#7cc7ef,#bfe6f7 75%);box-shadow:none}
 .gmw-thuis{position:absolute;left:50%;bottom:0;height:100%;aspect-ratio:1;transform:translateX(-50%);pointer-events:none}
 .gmw-thuis>img{position:absolute;inset:0;width:100%;height:100%;object-fit:contain;user-select:none;-webkit-user-drag:none}
+.gmw .gmw-thuis>img,.gmw .gmw-maat>img{pointer-events:none!important}   /* fotoviewer.js zet widgetplaatjes op auto */
 .gmw-thuis>.gmw-voorstuk{z-index:2}
 .gmw-maat{height:88%;aspect-ratio:1;visibility:hidden;pointer-events:none}
 .gmw-maat>img{width:100%;height:100%;object-fit:contain}

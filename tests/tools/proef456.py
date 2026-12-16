@@ -182,6 +182,17 @@ with sync_playwright() as p:
           'H: plus toont alle instellingen')
     check(pg.get_by_role('switch', name='Alleen de fouten', exact=True).is_checked(),
           'H: basis overschrijft de opgeslagen Plus-voorkeur niet')
+    pg.get_by_role('switch', name='Geluid', exact=True).check()
+    pg.locator('.teach3d-volume input').press('End')
+    check(pg.locator('.teach3d-volume input').input_value() == '200',
+          'I: het volume kan harder dan de standaardsterkte')
+    pg.reload()
+    pg.locator('.teach3d-widget .teach3d-actie').wait_for()
+    check(pg.locator('.teach3d-volume input').input_value() == '200',
+          'I: de volumekeuze is na herladen bewaard')
+    pg.get_by_role('switch', name='Geluid', exact=True).uncheck()
+    check(pg.locator('.teach3d-volume input').is_disabled(),
+          'I: de volumeschuif grijst uit als geluid uit staat')
     # Beide mobiele schermen moeten binnen 360 px blijven, ook met open Plus-opties.
     pg.set_viewport_size({'width': 360, 'height': 640})
     for versie in ('basis', 'plus'):

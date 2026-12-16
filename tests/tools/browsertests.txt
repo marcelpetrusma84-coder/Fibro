@@ -196,3 +196,4 @@ proef450 | 60 | Sprongbot: een eigen level samen spelen via de chat, en alleen v
 proef451 | 30 | Nieuwe versie online: de app (iPhone-beginscherm) herlaadt één keer of toont een balkje (nieuweversie.js, bouw-site.mjs-stempel) (proef451)
 proef452 | 15 | Geomon: de radar is lichter: de wereld alleen opnieuw als je echt verder bent, kompas per beeld, lichte stand voor zwakke telefoons (proef452)
 proef453 | 20 | Sneller opstarten: Home laadt het titelscherm als het rustig is (muziek meteen), de chat de wachtspelletjes pas bij het wachtscherm (proef453)
+proef454 | 15 | Stijl > Widgets in drie groepen: Sociaal, Widgets en Games, keuze bewaard, past op 360 px (proef454)

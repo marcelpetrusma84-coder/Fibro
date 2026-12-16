@@ -3822,4 +3822,5 @@ window.FIBRO_EN = {
   "Tik op een leeg vakje voor een blok, tik nog eens om het weg te halen.": "Tap an empty square for a block, tap again to remove it.",
   "Toetsenbord: pijltjes of A en D lopen, pijltje omhoog, W of spatie springen, B bouwen.": "Keyboard: arrows or A and D to walk, up arrow, W or space to jump, B to build.",
   "🧱 Bouwen: het spel staat stil. Tik op een leeg vakje voor een blok, tik op je blok om het weg te halen. Hoogstens {n} blokken per level. De tijd loopt wel door.": "🧱 Build: the game pauses. Tap an empty square for a block, tap your block to remove it. At most {n} blocks per level. The clock keeps running.",
+  "Sociaal": "Social",
 }

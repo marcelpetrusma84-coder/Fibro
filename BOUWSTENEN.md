@@ -148,6 +148,7 @@ Grotere uitleg staat in [BLAUWDRUK-BEURTSPEL.md](BLAUWDRUK-BEURTSPEL.md), [BLAUW
 | `store.js` | De Stekky Store: games, widgets, stickers, lettertypes; downloaden, verwijderen, `gameAan`. |
 | `layouts.js`, `studio-layouts.js` | Een widget die een paar andere widgets samen laat zien (uit Studio). |
 | `standaardwidgets.js` | Welke widgets een nieuw account meteen krijgt. |
+| `widgetgroepen.js` | **Stijl > Widgets in drie groepen** (16 dec 2026): knoppen 👥 Sociaal, 🧩 Widgets en 🎮 Games; je ziet alleen de lijst van de gekozen groep (bewaard in `fibro_widgetgroep`). `groepVan(id, w)`: `spel_...` en widgets met `ookBijGames` (of Casino) = Games, de ids in `SOCIAAL` = Sociaal, de rest = Widgets. `zetInGroep(paneel, rij, id, w)` zet een rij uit de Store in de goede lijst. Een nieuwe widget die je met vrienden deelt: zet zijn id in `SOCIAAL`. |
 | `volgorde.js` | Blokken verslepen door ze vast te houden. |
 | `rsswidget.js` | Ophalen via de server (`maakOphaler`, edge function `rss-ophalen`), en een **fotosprite**: veel kleine plaatjes in één plaatje dat naar vrienden gaat (`maakFotos`, `spriteDelen`, `tekenSprite`). |
 | `voorbeeldplaatje.js` | Titel en plaatje van een link ophalen en verkleinen. |

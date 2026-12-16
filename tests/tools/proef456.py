@@ -1,9 +1,9 @@
-# proef455 (16 dec 2026, Marcel): 3Dteach telt per vraag hoe vaak die goed en fout is, en toont dat in een
+# proef456 (16 dec 2026, Marcel): 3Dteach telt per vraag hoe vaak die goed en fout is, en toont dat in een
 # uitklapbare tabel in de opties. Sorteren op fout/goed/totaal/percentage/vraag, oplopend of aflopend,
 # filteren (fouten, goed, open, meer fout/goed), zoeken op vraag of antwoord, n/a bij nog-niet-beantwoord,
 # en een keuze tussen deze sessie (geheugen) en alle dagen (localStorage).
 # Op de oude versie is er geen .teach3d-stats en geen telling na een antwoord.
-# python3 -I proef455.py <map>
+# python3 -I proef456.py <map>
 import sys, os; sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 from proefhulp import *
 from playwright.sync_api import sync_playwright

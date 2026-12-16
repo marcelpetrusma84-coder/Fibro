@@ -1,1 +1,14 @@
-<!doctype html><html lang="nl"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>3Dteach test</title><body style="margin:0;background:#1a0a2e;font:16px system-ui;color:white"><main id="demo" style="padding:16px"></main><script type="module">import {tekenTeach3dWidget} from '../../teach3d.js?v=1'; tekenTeach3dWidget(document.querySelector('#demo'))</script></body></html>
+<!doctype html>
+<html lang="nl"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>3Dteach en 3Dteach plus</title>
+<body style="margin:0;background:#1a0a2e;font:16px system-ui;color:white">
+<nav style="display:flex;gap:20px;padding:16px"><a style="color:#fff" href="?versie=basis">3Dteach</a><a style="color:#fff" href="?versie=plus">3Dteach plus</a></nav>
+<main id="demo" style="padding:16px"></main>
+<script type="module">
+import {tekenLijstWidget} from '../../widgets.js?v=1'
+const basis = new URLSearchParams(location.search).get('versie') === 'basis'
+const titel = document.createElement('h1')
+titel.textContent = basis ? '3Dteach' : '3Dteach plus'
+document.querySelector('#demo').before(titel)
+await tekenLijstWidget(basis ? 'teach3d' : 'teach3dplus', document.querySelector('#demo'))
+</script></body></html>

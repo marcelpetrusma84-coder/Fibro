@@ -1,7 +1,48 @@
 // Persoonlijke oefenwidget, opgezet zoals sjabloon-widget.js en geopend in een schermvullend dialoogvenster.
-import { leesVragen, MAX_LIJST, STANDAARD_LIJST } from './teach3d-data.js?v=1'
+import { leesVragen, MAX_LIJST, STANDAARD_LIJST, STANDAARD_LIJST_2 } from './teach3d-data.js?v=1'
+
+// 16 dec 2026: de Engelse teksten van 3Dteach staan hier (taal-en.js zit aan zijn grens van 260 KB, test-groottes)
+if (globalThis.window) window.FIBRO_EN = Object.assign(window.FIBRO_EN || {}, {
+  "Alleen de fouten": "Incorrect answers only",
+  "Je hebt nog geen fouten om te oefenen.": "You have no incorrect answers to practise yet.",
+  "Statistieken per vraag": "Question stats",
+  "Alle dagen": "All days",
+  "Deze sessie": "This session",
+  "Bereik tellingen": "Count period",
+  "Vraag verwijderen": "Remove question",
+  "Vraag uit lijst verwijderen": "Remove from list",
+  "Alle vragen": "All",
+  "Met fouten": "With errors",
+  "Goed beantwoord": "Answered right",
+  "Nog niet beantwoord": "Unanswered",
+  "Meer fout dan goed": "More wrong",
+  "Meer goed dan fout": "More right",
+  "Filter vragen": "Filter",
+  "Vaakst fout": "Most wrong",
+  "Vaakst goed": "Most right",
+  "Meest beantwoord": "Most tried",
+  "Best percentage": "Best %",
+  "Vraag (alfabetisch)": "Question A-Z",
+  "Sorteren op": "Sort",
+  "Volgorde": "Order",
+  "Aflopend": "Desc",
+  "Oplopend": "Asc",
+  "Zoek vraag of antwoord": "Search",
+  "Tellingen wissen": "Clear counts",
+  "Weet je zeker dat je alle tellingen wilt wissen?": "Clear all counts?",
+  "Goed": "Right",
+  "Fout": "Wrong",
+  "Totaal": "Total",
+  "Percentage": "%",
+  "Juist: {antwoord}": "Right: {antwoord}",
+})
 
 const STANDAARD_VRAGEN = leesVragen(STANDAARD_LIJST).vragen
+const STANDAARD_2_VRAGEN = leesVragen(STANDAARD_LIJST_2).vragen
+const STANDAARD = {
+  1: { tekst: STANDAARD_LIJST, vragen: STANDAARD_VRAGEN, naam: 'Tagalog → Nederlands' },
+  2: { tekst: STANDAARD_LIJST_2, vragen: STANDAARD_2_VRAGEN, naam: 'Tagalog → Nederlands 2' },
+}
 const vul = (zin, waarden = {}) => zin.replace(/\{(\w+)\}/g, (match, naam) => waarden[naam] ?? match)
 
 function maakElement(tag, klasse, tekst) {
@@ -27,42 +68,102 @@ function laadStijl() {
   document.head.append(link)
 }
 
-export function tekenTeach3dWidget(c, { uid = '', T = globalThis.T || vul } = {}) {
+const keyVraagGlobaal = (q) => q.vraag + '\0' + q.goed + '\0' + q.antwoorden.join('\0')
+// Terug naar de tekstvorm van een lijst, zodat een verwijderde vraag ook echt uit de opslag verdwijnt.
+const vragenNaarTekst = (vragen) => vragen.map(q =>
+  q.vraag + ' = ' + q.antwoorden.map((a, i) => '(' + a.replace(/\*/g, '\\*') + (i === q.goed ? '*' : '') + ')').join('')
+).join('\n')
+// Tellingen van deze pagina-bezoek (sessie) blijven in het geheugen; die van alle dagen staan in localStorage.
+const SESSIE_STATS = new Map()
+
+export function tekenTeach3dWidget(c, { uid = '', T = globalThis.T || vul, teach3dPlus = false } = {}) {
   laadStijl()
   const baseSleutel = 'fibro_teach3d_lijst_' + (uid || 'lokaal')
   const metaSleutel = 'fibro_teach3d_meta_' + (uid || 'lokaal')
+  const statsSleutelBasis = 'fibro_teach3d_stats_' + (uid || 'lokaal')
+  // Iedere vragenlijst (tab) heeft eigen tellingen; vroegere tellingen zonder lijstnummer gaan naar lijst 1.
+  function statsSleutel() { return statsSleutelBasis + '_' + tabId(actief) }
   const MAX_TABS = 10
   const lees = (k) => { try { return localStorage.getItem(k) || '' } catch { return '' } }
   const schrijf = (k, v) => { try { v ? localStorage.setItem(k, v) : localStorage.removeItem(k) } catch {} }
+  function tekstKey(id) { return id === 1 ? baseSleutel + '_t_1' : baseSleutel + '_t_' + id }
+  // Oude tellingen (zonder lijstnummer) horen bij de eerste lijst.
+  ;(() => {
+    const oud = lees(statsSleutelBasis)
+    if (!oud) return
+    const doel = statsSleutelBasis + '_1'
+    if (!lees(doel)) schrijf(doel, oud)
+    try { localStorage.removeItem(statsSleutelBasis) } catch {}
+  })()
 
   function laadMeta() {
-    try {
-      const m = JSON.parse(localStorage.getItem(metaSleutel) || 'null')
-      if (m && Array.isArray(m.tabs) && m.tabs.length) return m
-    } catch {}
-    // migratie: oude enkele lijst -> tab 1
-    const oud = lees(baseSleutel)
-    const m = { active: 0, tabs: [{ id: 1 }] }
-    if (oud) schrijf(baseSleutel + '_t_1', oud)
+    let m
+    try { m = JSON.parse(localStorage.getItem(metaSleutel) || 'null') } catch {}
+    if (!m || !Array.isArray(m.tabs) || !m.tabs.length) {
+      // migratie: oude enkele lijst -> tab 1; nieuwe gebruikers krijgen meteen tab 2
+      const oud = lees(baseSleutel)
+      m = { active: 0, tabs: [{ id: 1, standaard: 1 }, { id: 2, standaard: 2 }] }
+      if (oud) schrijf(baseSleutel + '_t_1', oud)
+    } else if (m.tabs.length < MAX_TABS && !m.tabs.some(t =>
+      t.standaard === 2 || (t.id === 2 && !lees(tekstKey(t.id))) || lees(tekstKey(t.id)) === STANDAARD_LIJST_2)) {
+      // bestaande gebruikers krijgen de tweede standaardlijst erbij, zonder eigen lijsten te overschrijven
+      const id = Math.max(0, ...m.tabs.map(t => t.id)) + 1
+      m.tabs.push({ id, standaard: 2 })
+    }
     schrijf(metaSleutel, JSON.stringify(m))
     return m
   }
   let meta = laadMeta()
   let actief = Math.min(meta.active || 0, meta.tabs.length - 1)
   function tabId(i) { return meta.tabs[i].id }
-  function tekstKey(id) { return id === 1 ? baseSleutel + '_t_1' : baseSleutel + '_t_' + id }
-  function leesTekst(id) {
+  function standaardNr(i = actief) { return meta.tabs[i]?.standaard || (tabId(i) === 1 ? 1 : 0) }
+  function standaardVragen() { return STANDAARD[standaardNr()]?.vragen || STANDAARD_VRAGEN }
+  function leesTekst(i) {
+    const id = tabId(i)
     const t = lees(tekstKey(id))
     if (t) return t
-    if (id === 1) return lees(baseSleutel) // oude sleutel
-    return ''
+    if (id === 1) {
+      const oud = lees(baseSleutel) // oude sleutel
+      if (oud) return oud
+    }
+    return STANDAARD[standaardNr(i)]?.tekst || ''
   }
   function bewaarMeta() { meta.active = actief; schrijf(metaSleutel, JSON.stringify(meta)) }
 
+  function leesStats() {
+    try {
+      const s = JSON.parse(localStorage.getItem(statsSleutel()) || '{}')
+      return s && typeof s === 'object' && !Array.isArray(s) ? s : {}
+    } catch { return {} }
+  }
+  function leesSessieStats() { return SESSIE_STATS.get(statsSleutel()) || {} }
+  function telBij(q, juist) {
+    const sleutel = statsSleutel()
+    const alles = leesStats()
+    const sessie = leesSessieStats()
+    const k = keyVraagGlobaal(q)
+    const vorig = alles[k] || {}
+    const nieuw = { goed: (vorig.goed || 0) + (juist ? 1 : 0), fout: (vorig.fout || 0) + (juist ? 0 : 1) }
+    alles[k] = nieuw
+    const vorigSessie = sessie[k] || {}
+    sessie[k] = {
+      goed: (vorigSessie.goed || 0) + (juist ? 1 : 0),
+      fout: (vorigSessie.fout || 0) + (juist ? 0 : 1),
+    }
+    SESSIE_STATS.set(sleutel, sessie)
+    schrijf(sleutel, JSON.stringify(alles))
+    return nieuw
+  }
+  function wisStats() {
+    SESSIE_STATS.delete(statsSleutel())
+    try { localStorage.removeItem(statsSleutel()) } catch {}
+  }
+
   let eigenTekst = ''
   let eigenVragen = null
+  let herstartNaWijziging = () => {}
   function laadActief() {
-    eigenTekst = leesTekst(tabId(actief))
+    eigenTekst = leesTekst(actief)
     eigenVragen = leesVragen(eigenTekst).vragen
     if (!eigenVragen) eigenTekst = ''
   }
@@ -77,8 +178,10 @@ export function tekenTeach3dWidget(c, { uid = '', T = globalThis.T || vul } = {}
   const aantal = maakElement('p', 'teach3d-aantal')
   const acties = maakElement('div', 'teach3d-widget-acties')
   function tekenKaart() {
-    naam.textContent = T(eigenVragen ? 'Eigen vragenlijst' : 'Tagalog → Nederlands')
-    aantal.textContent = T('{n} vragen', { n: (eigenVragen || STANDAARD_VRAGEN).length })
+    const nr = standaardNr()
+    const aangepast = !!lees(tekstKey(tabId(actief))) || (tabId(actief) === 1 && !!lees(baseSleutel))
+    naam.textContent = T(STANDAARD[nr] && !aangepast ? STANDAARD[nr].naam : 'Eigen vragenlijst')
+    aantal.textContent = T('{n} vragen', { n: (eigenVragen || standaardVragen()).length })
   }
   function tekenTabs() {
     tabs.replaceChildren()
@@ -88,7 +191,7 @@ export function tekenTeach3dWidget(c, { uid = '', T = globalThis.T || vul } = {}
       b.setAttribute('role', 'tab')
       b.setAttribute('aria-selected', i === actief ? 'true' : 'false')
       b.textContent = T('Lijst {n}', { n: i + 1 })
-      b.addEventListener('click', e => { e.stopPropagation(); actief = i; laadActief(); bewaarMeta(); tekenTabs(); tekenKaart() })
+      b.addEventListener('click', e => { e.stopPropagation(); actief = i; laadActief(); bewaarMeta(); tekenTabs(); tekenKaart(); tekenStatistieken() })
       tabs.append(b)
     })
     const plus = maakKnop('teach3d-tab teach3d-tab-add', '+', e => {
@@ -101,6 +204,7 @@ export function tekenTeach3dWidget(c, { uid = '', T = globalThis.T || vul } = {}
       bewaarMeta()
       tekenTabs()
       tekenKaart()
+      tekenStatistieken()
     })
     plus.title = T('Nieuwe lijst')
     plus.setAttribute('aria-label', T('Nieuwe lijst'))
@@ -129,6 +233,9 @@ export function tekenTeach3dWidget(c, { uid = '', T = globalThis.T || vul } = {}
   opties.addEventListener('click', e => e.stopPropagation())
   const randomOpt = schakelaar('random', T('Random'))
   const random = randomOpt.keuze
+  const alleenFoutenOpt = schakelaar('alleenFouten', T('Alleen de fouten'))
+  const alleenFouten = alleenFoutenOpt.keuze
+  alleenFouten.addEventListener('change', () => herstartNaWijziging())
   const duurRij = maakElement('label', 'teach3d-duur')
   const duurNaam = maakElement('span', '', T('Antwoord zichtbaar'))
   const duur = maakElement('input')
@@ -185,9 +292,171 @@ export function tekenTeach3dWidget(c, { uid = '', T = globalThis.T || vul } = {}
   herhaal.addEventListener('change', () => { try { localStorage.setItem(herhaalKey, herhaal.value) } catch {} })
   herhaalRij.append(herhaalNaam, herhaal)
 
+  const stats = maakElement('details', 'teach3d-stats')
+  const statsSamenvatting = maakElement('summary', '', T('Statistieken per vraag'))
+  const statsKop = maakElement('div', 'teach3d-stats-kop')
+  const statsBereik = maakElement('select', 'teach3d-select teach3d-stats-select teach3d-stats-bereik')
+  ;[['alles', T('Alle dagen')], ['sessie', T('Deze sessie')]].forEach(([waarde, label]) => {
+    const o = maakElement('option', '', label)
+    o.value = waarde
+    statsBereik.append(o)
+  })
+  statsBereik.setAttribute('aria-label', T('Bereik tellingen'))
+  const statsFilter = maakElement('select', 'teach3d-select teach3d-stats-select teach3d-stats-filter')
+  ;[
+    ['alles', T('Alle vragen')],
+    ['fouten', T('Met fouten')],
+    ['goed', T('Goed beantwoord')],
+    ['open', T('Nog niet beantwoord')],
+    ['meer-fout', T('Meer fout dan goed')],
+    ['meer-goed', T('Meer goed dan fout')],
+  ].forEach(([waarde, label]) => {
+    const o = maakElement('option', '', label)
+    o.value = waarde
+    statsFilter.append(o)
+  })
+  statsFilter.setAttribute('aria-label', T('Filter vragen'))
+  const statsSorteer = maakElement('select', 'teach3d-select teach3d-stats-select teach3d-stats-sorteer')
+  ;[
+    ['fout', T('Vaakst fout')],
+    ['goed', T('Vaakst goed')],
+    ['totaal', T('Meest beantwoord')],
+    ['percentage', T('Best percentage')],
+    ['vraag', T('Vraag (alfabetisch)')],
+  ].forEach(([waarde, label]) => {
+    const o = maakElement('option', '', label)
+    o.value = waarde
+    statsSorteer.append(o)
+  })
+  statsSorteer.setAttribute('aria-label', T('Sorteren op'))
+  const statsRichting = maakElement('select', 'teach3d-select teach3d-stats-select teach3d-stats-richting')
+  ;[['desc', T('Aflopend')], ['asc', T('Oplopend')]].forEach(([waarde, label]) => {
+    const o = maakElement('option', '', label)
+    o.value = waarde
+    statsRichting.append(o)
+  })
+  statsRichting.setAttribute('aria-label', T('Volgorde'))
+  const statsZoek = maakElement('input', 'teach3d-stats-zoek')
+  statsZoek.type = 'search'
+  statsZoek.placeholder = T('Zoek vraag of antwoord')
+  statsZoek.setAttribute('aria-label', T('Zoek vraag of antwoord'))
+  const statsWis = maakKnop('teach3d-link teach3d-stats-wis', T('Tellingen wissen'), () => {
+    if (window.confirm(T('Weet je zeker dat je alle tellingen wilt wissen?'))) {
+      wisStats()
+      tekenStatistieken()
+    }
+  })
+  const statsAantal = maakElement('span', 'teach3d-stats-aantal')
+  statsKop.append(statsBereik, statsFilter, statsSorteer, statsRichting, statsZoek, statsWis, statsAantal)
+
+  const statsTabel = maakElement('table', 'teach3d-stats-tabel')
+  const statsKopRij = maakElement('tr')
+  ;[T('Vraag'), T('Goed'), T('Fout'), T('Totaal'), T('Percentage')].forEach(tekst => {
+    const th = maakElement('th', '', tekst)
+    th.scope = 'col'
+    statsKopRij.append(th)
+  })
+  const statsVerwijderKop = maakElement('th')
+  statsVerwijderKop.scope = 'col'
+  statsVerwijderKop.setAttribute('aria-label', T('Vraag verwijderen'))
+  statsKopRij.append(statsVerwijderKop)
+  const statsThead = maakElement('thead')
+  statsThead.append(statsKopRij)
+  const statsBody = maakElement('tbody')
+  statsTabel.append(statsThead, statsBody)
+  const statsLijst = maakElement('div', 'teach3d-stats-lijst')
+  statsLijst.append(statsTabel)
+  stats.append(statsSamenvatting, statsKop, statsLijst)
+
+  let geselecteerdeIndex = -1
+  function verwijderVraag(index) {
+    const bron = eigenVragen || STANDAARD_VRAGEN
+    if (bron.length <= 1 || !bron[index]) return
+    eigenVragen = bron.filter((_, i) => i !== index)
+    eigenTekst = vragenNaarTekst(eigenVragen)
+    schrijf(tekstKey(tabId(actief)), eigenTekst)
+    geselecteerdeIndex = -1
+    tekenKaart()
+    tekenStatistieken()
+    herstartNaWijziging()
+  }
+  statsBody.addEventListener('click', e => {
+    const knop = e.target.closest('.teach3d-stats-verwijderknop')
+    if (knop) {
+      e.stopPropagation()
+      verwijderVraag(Number(knop.closest('tr').dataset.index))
+      return
+    }
+    const tr = e.target.closest('tr')
+    if (!tr) return
+    statsBody.querySelectorAll('tr.is-geselecteerd').forEach(r => r.classList.remove('is-geselecteerd'))
+    tr.classList.add('is-geselecteerd')
+  })
+
+  function tekenStatistieken() {
+    const tellingen = statsBereik.value === 'sessie' ? leesSessieStats() : leesStats()
+    const vragen = eigenVragen || STANDAARD_VRAGEN
+    const zoek = statsZoek.value.trim().toLocaleLowerCase('nl')
+    const rijen = vragen.map((q, i) => {
+      const t = tellingen[keyVraagGlobaal(q)] || {}
+      const goedAantal = t.goed || 0
+      const foutAantal = t.fout || 0
+      return {
+        q, i, goed: goedAantal, fout: foutAantal, totaal: goedAantal + foutAantal,
+        percentage: goedAantal + foutAantal ? Math.round(goedAantal / (goedAantal + foutAantal) * 100) : -1,
+      }
+    }).filter(r => {
+      const filter = statsFilter.value
+      if (filter === 'fouten' && !r.fout) return false
+      if (filter === 'goed' && !r.goed) return false
+      if (filter === 'open' && r.totaal) return false
+      if (filter === 'meer-fout' && r.fout <= r.goed) return false
+      if (filter === 'meer-goed' && r.goed <= r.fout) return false
+      if (!zoek) return true
+      return [r.q.vraag, r.q.goed, ...r.q.antwoorden].join(' ').toLocaleLowerCase('nl').includes(zoek)
+    })
+    const veld = statsSorteer.value
+    const richting = statsRichting.value === 'asc' ? 1 : -1
+    rijen.sort((a, b) => {
+      const verschil = veld === 'vraag'
+        ? a.q.vraag.localeCompare(b.q.vraag, 'nl')
+        : a[veld] - b[veld]
+      return verschil ? verschil * richting : a.i - b.i
+    })
+    statsBody.replaceChildren()
+    for (const r of rijen) {
+      const tr = maakElement('tr')
+      tr.dataset.index = String(r.i)
+      if (r.i === geselecteerdeIndex) tr.classList.add('is-geselecteerd')
+      const vraagCel = maakElement('td', 'teach3d-stats-vraag', r.q.vraag)
+      const antwoord = maakElement('small', 'teach3d-stats-antwoord', T('Juist: {antwoord}', { antwoord: r.q.antwoorden[r.q.goed] }))
+      vraagCel.append(antwoord)
+      tr.append(
+        vraagCel,
+        maakElement('td', 'teach3d-stats-goed', String(r.goed)),
+        maakElement('td', 'teach3d-stats-fout', String(r.fout)),
+        maakElement('td', '', String(r.totaal)),
+        maakElement('td', '', r.percentage < 0 ? 'n/a' : r.percentage + '%'),
+      )
+      const verwijderCel = maakElement('td', 'teach3d-stats-verwijder')
+      if (vragen.length > 1) {
+        const knop = maakElement('button', 'teach3d-stats-verwijderknop', '×')
+        knop.type = 'button'
+        knop.setAttribute('aria-label', T('Vraag uit lijst verwijderen'))
+        verwijderCel.append(knop)
+      }
+      tr.append(verwijderCel)
+      statsBody.append(tr)
+    }
+    statsAantal.textContent = T('{n} vragen', { n: rijen.length })
+  }
+  ;[statsBereik, statsFilter, statsSorteer, statsRichting].forEach(s => s.addEventListener('change', tekenStatistieken))
+  statsZoek.addEventListener('input', tekenStatistieken)
+  tekenStatistieken()
+
   const groepA = maakElement('div', 'teach3d-groep teach3d-groep-a')
   const rijA = maakElement('div', 'teach3d-opties-rij')
-  rijA.append(randomOpt.rij, herhaalRij)
+  rijA.append(randomOpt.rij, alleenFoutenOpt.rij, herhaalRij)
   groepA.append(rijA)
 
   const groepB = maakElement('div', 'teach3d-groep teach3d-groep-b')
@@ -197,7 +466,17 @@ export function tekenTeach3dWidget(c, { uid = '', T = globalThis.T || vul } = {}
   rijB2.append(duurRij, relatiefOpt.rij)
   groepB.append(rijB1, rijB2)
 
-  opties.append(groepA, groepB)
+  opties.append(stats, groepA, groepB)
+  if (!teach3dPlus) {
+    opties.hidden = true
+    random.checked = false
+    alleenFouten.checked = false
+    toonGoed.checked = false
+    relatief.checked = false
+    geluid.checked = false
+    herhaal.value = 'geen'
+    goedDuur = 0.65
+  }
   widget.append(tabs, kaart, acties, opties)
   c.replaceChildren(widget)
   tekenTabs()
@@ -209,11 +488,12 @@ export function tekenTeach3dWidget(c, { uid = '', T = globalThis.T || vul } = {}
     let positie = 0, goed = 0, fout = 0, timer, bezig = false, lezing = 0, gepauzeerd = false
     let ronde
     let herhaalPlan = new Map()
-    const keyVraag = (q) => q.vraag + '\0' + q.goed + '\0' + q.antwoorden.join('\0')
+    herstartNaWijziging = () => startOpnieuw(false)
+    const keyVraag = keyVraagGlobaal
     const scherm = maakElement('dialog', 'teach3d-scherm')
-    scherm.setAttribute('aria-label', '3Dteach')
+    scherm.setAttribute('aria-label', teach3dPlus ? '3Dteach plus' : '3Dteach')
     const balk = maakElement('header', 'teach3d-balk')
-    const merk = maakElement('strong', 'teach3d-merk', '3Dteach')
+    const merk = maakElement('strong', 'teach3d-merk', teach3dPlus ? '3Dteach plus' : '3Dteach')
     const voortgang = maakElement('span', 'teach3d-voortgang')
     const score = maakElement('span', 'teach3d-score')
     const scoreFout = maakElement('span', 'teach3d-score-fout')
@@ -235,6 +515,7 @@ export function tekenTeach3dWidget(c, { uid = '', T = globalThis.T || vul } = {}
     instelKop.append(instelTitel, instelSluit)
     instelPaneel.append(instelKop)
     function openInstel() {
+      if (!teach3dPlus) return
       instelPaneel.hidden = false
       instelPaneel.insertBefore(opties, instelPaneel.firstChild.nextSibling)
       opties.classList.add('teach3d-opties-open')
@@ -248,7 +529,7 @@ export function tekenTeach3dWidget(c, { uid = '', T = globalThis.T || vul } = {}
       if (e.target.closest('button, a, input, label')) return
       if (instelPaneel.hidden) openInstel(); else sluitInstel()
     })
-    balk.title = T('Dubbelklik voor opties')
+    if (teach3dPlus) balk.title = T('Dubbelklik voor opties')
 
     const quiz = maakElement('section', 'teach3d-quiz')
     const vraagvak = maakElement('div', 'teach3d-vraagvak')
@@ -295,6 +576,7 @@ export function tekenTeach3dWidget(c, { uid = '', T = globalThis.T || vul } = {}
       schrijf(tekstKey(tabId(actief)), invoer)
       tekenKaart()
       tekenTabs()
+      tekenStatistieken()
       startOpnieuw(false)
     }
 
@@ -363,7 +645,24 @@ export function tekenTeach3dWidget(c, { uid = '', T = globalThis.T || vul } = {}
       wachtActie = null
       if (gepauzeerd) zetPauze(false)
       pauzeKnop.disabled = false
-      ronde = [...(eigenVragen || STANDAARD_VRAGEN)]
+      const bronvragen = eigenVragen || STANDAARD_VRAGEN
+      const tellings = leesStats()
+      ronde = alleenFouten.checked
+        ? bronvragen.filter(q => (tellings[keyVraagGlobaal(q)]?.fout || 0) > 0)
+        : [...bronvragen]
+      if (!ronde.length) {
+        feedback.textContent = T('Je hebt nog geen fouten om te oefenen.')
+        positie = 0
+        goed = 0
+        fout = 0
+        tekenScore()
+        quiz.hidden = false
+        formulier.hidden = true
+        antwoorden.replaceChildren()
+        voortgang.textContent = ''
+        vraag.textContent = T('Alleen de fouten')
+        return
+      }
       if (random.checked) {
         for (let i = ronde.length - 1; i > 0; i--) {
           const j = Math.floor(Math.random() * (i + 1))
@@ -382,6 +681,7 @@ export function tekenTeach3dWidget(c, { uid = '', T = globalThis.T || vul } = {}
       goed = 0
       fout = 0
       tekenScore()
+      tekenStatistieken()
       if (importOpen) toonImport()
       else toonVraag()
     }
@@ -489,13 +789,15 @@ export function tekenTeach3dWidget(c, { uid = '', T = globalThis.T || vul } = {}
       importeer.disabled = true
       for (const antwoord of antwoorden.children) antwoord.setAttribute('aria-disabled', 'true')
       knop.dataset.uitslag = juist ? 'goed' : 'fout'
+      const huidige = ronde[positie]
+      telBij(huidige, juist)
+      tekenStatistieken()
       if (juist) goed++
       else fout++
       tekenScore()
       speelGeluid(juist)
 
       // herhaling plannen
-      const huidige = ronde[positie]
       const hk = keyVraag(huidige)
       const mode = herhaal.value
       if (mode === 'fouten') {
@@ -528,6 +830,9 @@ export function tekenTeach3dWidget(c, { uid = '', T = globalThis.T || vul } = {}
       if (!juist && toonGoed.checked) {
         const correct = antwoorden.children[ronde[positie].goed]
         feedback.textContent = T('Juiste antwoord was: {antwoord}', { antwoord: correct.textContent })
+        const pijl = maakElement('span', 'teach3d-pijl', '➜')
+        pijl.setAttribute('aria-hidden', 'true')
+        correct.prepend(pijl)
       } else {
         feedback.textContent = T(juist ? 'Goed!' : 'Niet juist')
       }
@@ -537,7 +842,7 @@ export function tekenTeach3dWidget(c, { uid = '', T = globalThis.T || vul } = {}
       } else if (juist) {
         if (relatief.checked) {
           const antwoordTijd = (Date.now() - vraagStart - vraagPauze) / 1000
-          wacht = Math.round(Math.min(10, Math.max(1, antwoordTijd)) * 1000)
+          wacht = Math.round(Math.min(4, Math.max(1, antwoordTijd)) * 1000)
         } else {
           wacht = Math.round(goedDuur * 1000)
         }
@@ -553,6 +858,8 @@ export function tekenTeach3dWidget(c, { uid = '', T = globalThis.T || vul } = {}
       lezing++
       clearTimeout(timer)
       sluitInstel()
+      stats.open = true // de tellingen zijn meteen zichtbaar na sluiten
+      herstartNaWijziging = () => {}
       scherm.remove()
     }, { once: true })
     scherm.append(balk, instelPaneel, quiz, formulier)

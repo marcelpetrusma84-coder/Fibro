@@ -37,6 +37,7 @@
 @media(max-width:500px){.teach3d-balk{gap:7px}.teach3d-balk .teach3d-link{font-size:.77rem;padding:6px 8px}.teach3d-merk{font-size:1rem}.teach3d-voortgang{font-size:.75rem}.teach3d-sluit{padding:5px 8px}.teach3d-quiz{gap:10px;padding:10px;padding-bottom:max(12px,env(safe-area-inset-bottom))}.teach3d-antwoord{font-size:clamp(1rem,5vw,1.55rem)}.teach3d-vraag{font-size:clamp(1.7rem,8vw,3rem)}}
 @media(prefers-reduced-motion:reduce){.teach3d-antwoord{transition:none}}
 .teach3d-opties{display:grid;gap:10px}
+.teach3d-widget [hidden]{display:none!important}
 .teach3d-opties-rij{display:flex;flex-wrap:wrap;align-items:center;gap:8px 24px}
 .teach3d-groep{display:grid;gap:8px;padding:10px 12px;border-radius:14px;border:1px solid transparent}
 .teach3d-groep-a{background:rgba(74,170,255,.08);border-color:rgba(120,190,255,.28)}
@@ -62,3 +63,32 @@
 .teach3d-opties input:checked::before{transform:translateX(16px)}
 .teach3d-opties input:focus-visible{outline:2px solid #ffe46d;outline-offset:2px}
 .teach3d-pijl{display:inline-block;margin-right:.32em;vertical-align:middle;font:900 1.35em/1 system-ui;color:#84ff85;text-shadow:0 2px 3px #002211;-webkit-text-stroke:1px #003819}
+.teach3d-stats{border:1px solid rgba(140,210,255,.3);border-radius:14px;background:rgba(18,40,70,.55);padding:10px 12px;color:#e9f4ff}
+.teach3d-stats>summary{cursor:pointer;min-height:36px;display:flex;align-items:center;font:800 14px/1.3 system-ui;color:#d9efff;list-style:none}
+.teach3d-stats>summary::-webkit-details-marker{display:none}
+.teach3d-stats>summary::before{content:"\25B8";margin-right:8px;color:#8fd0ff}
+.teach3d-stats[open]>summary::before{content:"\25BE"}
+.teach3d-stats-kop{display:flex;flex-wrap:wrap;align-items:center;gap:8px 12px;padding:8px 0 10px}
+.teach3d-stats .teach3d-stats-select{min-height:36px;max-width:min(210px,44vw)}
+.teach3d-stats .teach3d-stats-zoek{appearance:auto;flex:1 1 180px;min-width:140px;max-width:280px;min-height:36px;padding:7px 10px;border:1px solid rgba(140,210,255,.4);border-radius:10px;background:#f9fbff;color:#152949;font:600 14px/1.2 system-ui;box-shadow:none}
+.teach3d-stats .teach3d-stats-zoek::before,.teach3d-stats .teach3d-stats-zoek::after{content:none}
+.teach3d-stats-wis{white-space:nowrap;font-size:.82rem;padding:7px 10px;min-height:36px}
+.teach3d-stats-aantal{font:700 13px/1.2 system-ui;color:#bcdcff;margin-left:auto}
+.teach3d-stats-lijst{max-height:min(50vh,420px);overflow:auto;border:1px solid rgba(140,210,255,.22);border-radius:10px;background:rgba(8,20,40,.7)}
+.teach3d-stats-tabel{width:100%;border-collapse:collapse;font:14px/1.35 system-ui}
+.teach3d-stats-tabel th,.teach3d-stats-tabel td{padding:7px 10px;border-bottom:1px solid rgba(140,210,255,.14);text-align:left;vertical-align:top}
+.teach3d-stats-tabel th{position:sticky;top:0;z-index:1;background:#1a345d;color:#eaf4ff;font-weight:800;white-space:nowrap}
+.teach3d-stats-tabel th:not(:first-child),.teach3d-stats-tabel td:not(:first-child){text-align:center;width:80px;font-variant-numeric:tabular-nums}
+.teach3d-stats-tabel td:first-child{min-width:240px}
+.teach3d-stats-tabel tbody tr:nth-child(even){background:rgba(255,255,255,.035)}
+.teach3d-stats-antwoord{display:block;margin-top:2px;color:#a8c6e8;font-size:12px;font-weight:600}
+.teach3d-stats-goed{color:#8dff9f;font-weight:800}
+.teach3d-stats-fout{color:#ff97a2;font-weight:800}
+.teach3d-stats-tabel tbody tr.is-geselecteerd{position:relative;z-index:2;background:linear-gradient(90deg,rgba(255,90,120,.35),rgba(140,200,255,.28));outline:2px solid #ff8aa0;outline-offset:-2px;box-shadow:inset 0 0 22px rgba(255,110,140,.45),0 4px 16px #0008;filter:brightness(1.22)}
+.teach3d-stats-tabel tbody tr.is-geselecteerd td{color:#fff;font-weight:800}
+.teach3d-stats-tabel tbody tr.is-geselecteerd td:first-child{border-left:5px solid #ff6b83;padding-left:5px}
+.teach3d-stats-verwijder{width:44px;text-align:center!important}
+.teach3d-stats-verwijderknop{display:none;appearance:none;width:34px;height:34px;margin:auto;border:1px solid #ffb3c0;border-radius:10px;background:#d32145;color:#fff;font:900 22px/1 system-ui;cursor:pointer;box-shadow:0 4px 12px #0007}
+.teach3d-stats-verwijderknop:hover{background:#ff4566}
+.teach3d-stats-tabel tbody tr.is-geselecteerd .teach3d-stats-verwijderknop{display:inline-flex;align-items:center;justify-content:center}
+@media(max-width:500px){.teach3d-stats-kop{gap:6px}.teach3d-stats .teach3d-stats-select{max-width:calc(50vw - 18px)}.teach3d-stats-aantal{margin-left:0;width:100%}.teach3d-stats-tabel td:first-child{min-width:190px}}

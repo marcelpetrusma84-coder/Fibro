@@ -4,7 +4,7 @@
 #  B. het eerste level klopt: ✅ de deur is te halen
 #  C. ➕ Nieuw level: een vijfde level, met een naam in het Nederlands en Engels
 #  D. tekenen met de muis (linkerknop) en ↶; de stand blijft bewaard op deze computer (na opnieuw laden staat het er nog)
-#  E. ▶ Uitproberen: je speelt het level (pijltje rechts = lopen), ✕ Terug = weer de editor
+#  E. ▶ Uitproberen: het échte Sprongbot met jouw level (pijltje rechts = lopen, bij de deur Gehaald!), ✕ Terug = weer de editor
 #  F. 🧱 Levelbestand maken: een goed bestand (valideerLevelbestand) met 5 levels, dat het installatiescript slikt
 #  G. op een telefoon (390 breed): tekenen met je vinger werkt ook; geen paginafouten
 #  H. (17 dec 2026) ook Runner & Gunner: zijn levels, zijn stenen (11), een gebied per level, geen ↕ (vaste hoogte),
@@ -62,18 +62,19 @@ try:
         q = open_studio(ctx)
         check(wacht(q, "() => document.querySelectorAll('.lv-kies').length === 5 && document.querySelector('.lv-kies.gekozen').textContent === '2. Proefhal' && " + ED + " && " + ED + ".kaart().join('').split('#').length === " + str(nu), 10000),
               'D na opnieuw laden staat je werk er nog')
-        # ── E ──
+        # ── E ── (17 dec 2026) het échte Sprongbot, meteen in jouw level
         q.click('#lvStudio .lved-speel')
-        check(wacht(q, "() => document.querySelector('.lvp canvas')", 3000), 'E ▶ Uitproberen opent het level')
+        ST = "document.querySelector('.proefvenster .spb').spbStand()"
+        check(wacht(q, "() => document.querySelector('.proefvenster .spb') && " + ST + ".eigen && " + ST + ".fase === 'speel' && document.querySelector('.proefvenster .spb-bord').hidden", 6000), 'E ▶ Uitproberen = het echte Sprongbot, meteen in het level')
+        check(q.evaluate("() => " + ST + ".eigen.lv.b") == q.evaluate("() => " + ED + ".kaart()[0].length"), 'E precies het level uit de editor')
         q.wait_for_timeout(400)
-        W = "document.querySelector('.lvp').lvpProef.wereld()"
-        x0 = q.evaluate("() => " + W + ".speler.x")
+        x0 = q.evaluate("() => " + ST + ".w.speler.x")
         q.keyboard.down('ArrowRight'); q.wait_for_timeout(500); q.keyboard.up('ArrowRight')
-        check(q.evaluate("() => " + W + ".speler.x") > x0 + 1, 'E je speelt: pijltje rechts = lopen')
-        q.evaluate("() => { const w = " + W + "; Object.assign(w.speler, { x: w.lv.deur.x, y: w.lv.deur.y }) }")
-        check(wacht(q, "() => getComputedStyle(document.querySelector('.lvp-bord')).display === 'flex'", 2000), 'E bij de deur: Gehaald!')
-        q.click('.lvp-dicht')
-        check(wacht(q, "() => !document.querySelector('.lvp')", 2000), 'E ✕ Terug = weer de editor')
+        check(q.evaluate("() => " + ST + ".w.speler.x") > x0 + 1, 'E je speelt: pijltje rechts = lopen')
+        q.evaluate("() => { const w = " + ST + ".w; Object.assign(w.speler, { x: w.lv.deur.x, y: w.lv.deur.y }) }")
+        check(wacht(q, "() => !document.querySelector('.proefvenster .spb-bord').hidden && document.querySelector('.proefvenster .spb-bord h2').textContent.includes('Gehaald') && document.querySelector('.proefvenster .spb-maak').hidden", 4000), 'E bij de deur: Gehaald! (en geen bouwknop in de proef)')
+        q.click('.proefvenster-dicht')
+        check(wacht(q, "() => !document.querySelector('.proefvenster') && !document.querySelector('.spb')", 3000), 'E ✕ Terug = weer de editor')
         # ── F ──
         with q.expect_download() as dl: q.click('#lvMaak')
         pad = dl.value.path()
@@ -105,11 +106,11 @@ try:
         # ── I ── uitproberen met het echte spel
         q.evaluate("() => document.getElementById('lvWerk').scrollIntoView({ block: 'center' })")
         q.click('#lvStudio .lved-speel')
-        check(wacht(q, "() => { const r = document.querySelector('.rg-proef .rg'); return r && r.classList.contains('levels') && document.querySelector('.rg-proef .rg .laag').hidden && /EERSTE SPRINT/.test(document.querySelector('.rg-proef .rg .meters').textContent) }", 20000), 'I ▶ Uitproberen = het echte spel, meteen in het level')
+        check(wacht(q, "() => { const r = document.querySelector('.proefvenster .rg'); return r && r.classList.contains('levels') && document.querySelector('.proefvenster .rg .laag').hidden && /EERSTE SPRINT/.test(document.querySelector('.proefvenster .rg .meters').textContent) }", 20000), 'I ▶ Uitproberen = het echte spel, meteen in het level')
         q.wait_for_timeout(1500)
         if len(sys.argv) > 2: q.screenshot(path=sys.argv[2] + '/studio-rg-proef.png')
         q.keyboard.press('Escape')
-        check(wacht(q, "() => !document.querySelector('.rg-proef') && !document.querySelector('.rg')", 4000), 'I ✕ / Esc = weer de editor (het spel is opgeruimd)')
+        check(wacht(q, "() => !document.querySelector('.proefvenster') && !document.querySelector('.rg')", 4000), 'I ✕ / Esc = weer de editor (het spel is opgeruimd)')
         q.select_option('#lvThema', 'jungle')
         with q.expect_download() as dl: q.click('#lvMaak')
         best = json.load(open(dl.value.path()))

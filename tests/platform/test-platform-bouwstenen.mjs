@@ -7,6 +7,7 @@ import { maakVingers, SCHUIF, VEEG_OMLAAG } from '../../platformvinger.js'
 import { maakGeest, spelerStand, leesSpelerStand } from '../../platformsamen.js'
 import { maakAtlas, maakAchtergrond } from '../../platformatlas.js'
 import * as M from '../../platformmotor.js'
+import * as L8 from '../../levelbewerk.js'
 
 // 1. zaadje: hetzelfde zaadje = dezelfde reeks; precies dezelfde getallen als Runner & Gunner altijd gaf
 {
@@ -106,3 +107,17 @@ console.log('Platform-bouwstenen: alles goed')
   assert.deepEqual([spel.levelNr, spel.ronde, spel.w.tempo > 1], [0, 1, true], 'na het laatste level opnieuw, sneller')
 }
 console.log('Sjabloon platform: alles goed')
+
+// 8. het sjabloon met een eigen level (🛠️ en ▶ Uitproberen in Studio, 17 dec 2026): één level, de deur = gewonnen
+{
+  const P = await import('../../sjabloon-platform.js')
+  const kaart = L8.leegLevel(20, 10)
+  const spel = P.nieuwSpel({ eigen: { naam: 'Mijn baan', kaart } })
+  assert.equal(spel.w.lv.b, 20); assert.equal(spel.eigen.naam, 'Mijn baan')
+  Object.assign(spel.w.speler, { x: spel.w.lv.deur.x, y: spel.w.lv.deur.y }); P.stap(spel, 1 / 60)
+  assert.equal(spel.fase, 'over'); assert.equal(spel.gewonnen, true)
+  const af = P.nieuwSpel({ eigen: { naam: 'x', kaart } })
+  for (let i = 0; i < P.LEVENS; i++) { af.w.speler.y = 99; P.stap(af, 1 / 60); P.stap(af, P.WACHT + 0.1) }
+  assert.equal(af.fase, 'over'); assert.equal(af.gewonnen, false); assert.equal(af.w.lv.b, 20, 'opnieuw in je eigen level')
+  console.log('Sjabloon platform met een eigen level: alles goed')
+}

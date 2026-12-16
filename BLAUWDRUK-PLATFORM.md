@@ -87,6 +87,8 @@ elk level `{ naam: [nl, en], kaart: [rijen] }`, en `platform: true` in `studio-s
   In de editor zie je de achtergrond van het gekozen gebied (`editorAchtergrond`), en ▶ Uitproberen in Studio start het
   échte spel met dat level (`speelLevelProef`: `start({ inhoud, proefLevel })`), met zijn eigen tegels, vijanden en
   bewegingen. Heeft een spel geen `speelLevelProef`, dan probeert Studio het met `levelproef.js`.
+- **Altijd het echte spel (17 dec 2026):** Sprongbot, Runner & Gunner en het sjabloon (dus elk nieuw platformspel)
+  hebben `speelLevelProef` (met `proefvenster.js`) en `start({ inhoud, proefLevel })`, en een 🛠️-bouwer in het spel zelf.
 
 ## Besturen
 

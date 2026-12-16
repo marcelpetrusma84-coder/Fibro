@@ -7,6 +7,9 @@
 #  E. game over: de score gaat naar solo.nieuweScore (scorebord) en ↻ Opnieuw spelen werkt
 #  F. pc: pijltje = lopen, een korte druk op spatie = springen
 #  G. zonder plaatje tekent het zelf (er komt iets op het doek), en geen paginafouten
+#  H. (17 dec 2026) 🛠️ Bouw je eigen level: de bouwer, ▶ Spelen = je eigen level met dit échte spel, bij de deur Gehaald!
+#     en het telt niet voor het scorebord
+#  I. ▶ Uitproberen in Studio (speelLevelProef): het échte spel, meteen in het level; ✕ Terug ruimt het op
 # Op de oude versie mislukt alles (het sjabloon bestond niet).
 # python3 -I proef447.py <map>
 import sys, os; sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
@@ -58,6 +61,24 @@ try:
               'E game over: score naar het scorebord (%s) en ↻ Opnieuw spelen' % q.evaluate("() => JSON.stringify(window.__scores)"))
         q.click('.sjp-start')
         check(wacht(q, "() => getComputedStyle(document.querySelector('.sjp-bord')).display === 'none' && " + STAND + ".levens === 3 && " + STAND + ".punten === 0", 2000), 'E opnieuw spelen')
+        # ── H ── zelf een level bouwen (eerst dit spel uitspelen: game over)
+        q.evaluate("() => { const s = " + STAND + "; s.levens = 1; s.w.speler.y = 99 }")
+        wacht(q, "() => getComputedStyle(document.querySelector('.sjp-bord')).display !== 'none'", 4000)
+        n0 = q.evaluate("() => (window.__scores || []).length")
+        check(q.evaluate("() => !document.querySelector('.sjp-maak').hidden && document.querySelector('.sjp-maak').textContent.includes('🛠')"), 'H 🛠️ op het bord')
+        q.click('.sjp-maak')
+        check(wacht(q, "() => document.querySelector('.sjp .lvm') && document.querySelector('.sjp .lved').dataset.status === 'goed'", 6000), 'H de bouwer, en een nieuw level klopt')
+        q.wait_for_timeout(400)
+        q.click('.sjp .lved-speel')
+        check(wacht(q, "() => !document.querySelector('.sjp .lvm') && " + STAND + ".eigen && " + STAND + ".fase === 'speel'", 4000), 'H ▶ Spelen = je eigen level')
+        q.evaluate("() => { const w = " + STAND + ".w; Object.assign(w.speler, { x: w.lv.deur.x, y: w.lv.deur.y }) }")
+        check(wacht(q, "() => getComputedStyle(document.querySelector('.sjp-bord')).display !== 'none' && document.querySelector('.sjp-titel').textContent.includes('Gehaald')", 4000), 'H bij de deur: Gehaald!')
+        check(q.evaluate("() => (window.__scores || []).length") == n0, 'H telt niet voor het scorebord')
+        # ── I ── uitproberen in Studio met het echte spel
+        fout = q.evaluate("() => Promise.all([import('./sjabloon-platform-ui.js?v=1'), import('./levelbewerk.js?v=1')]).then(([m, L]) => { window.__proefV = m.speelLevelProef(document.body, { naam: 'Proef', kaart: L.leegLevel(24, 10) }); return '' }).catch(e => String(e))")
+        check(wacht(q, "() => { const d = document.querySelector('.proefvenster .sjp'); return d && d.sjpStand().eigen && d.sjpStand().fase === 'speel' && getComputedStyle(d.querySelector('.sjp-bord')).display === 'none' }", 5000), 'I ▶ Uitproberen = het echte spel, meteen in het level ' + fout)
+        q.click('.proefvenster-dicht')
+        check(wacht(q, "() => !document.querySelector('.proefvenster')", 3000), 'I ✕ Terug ruimt het op')
         # ── F ── pc
         ctx2 = context(b, 1366, 768)
         q2 = lege_spelpagina(ctx2, 'pc')

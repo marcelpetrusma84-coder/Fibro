@@ -15,9 +15,14 @@ import * as S from './sjabloon-platform.js?v=1'
 import { camera, SPELER, VIJAND, tegel } from './platformmotor.js?v=1'
 import { maakVingers } from './platformvinger.js?v=1'
 import { maakAtlas } from './platformatlas.js?v=1'
+import { leesLevel, uitTeSpelen } from './platformmotor.js?v=1'
+import { openLevelMaker } from './levelmaker.js?v=1'
+import { PALET } from './leveleditor.js?v=1'
+import { openProefVenster } from './proefvenster.js?v=1'
 import { toon, ontgrendel } from './geluidmaker.js?v=1'
 import { tril } from './kaartspel-hulp.js?v=42'
 
+const SPEL_ID = 'sjabloonplatform'   // STUDIO-ID: de installer zet hier het id van het spel (voor de eigen levels op je toestel)
 const SOORT = 'schuif'                 // of 'helften'
 const ATLAS_BRON = null                // bijvoorbeeld './assets/<id>/tegels.webp?v=1' (zie BLAUWDRUK-PLATFORM.md)
 const ATLAS = { muur: [0, 0, 1, 1], plank: [1, 0, 1, 1], stekels: [2, 0, 1, 1], munt: [3, 0, 1, 1], deur: [4, 0, 1, 2], speler: [5, 0, 1, 1], vijand: [6, 0, 1, 1] }
@@ -41,9 +46,16 @@ Object.assign(window.FIBRO_EN ||= {}, {
     'Slide your finger left or right to walk. Tap to jump, tap twice for a double jump. On a computer: arrow keys and space. Coin = 10 points, door = 50. Watch out for spikes and pits: you have 3 lives.',
 })
 
-export function start({ solo } = {}) {
-  const inhoud = document.getElementById('spelInhoud')
-  const titel = document.getElementById('spelTitelBar')
+// 🛠️ Bouw je eigen level (levelmaker.js) en ▶ Uitproberen in Stekky Studio met dit échte spel (proefvenster.js), 17 dec 2026.
+// Wil je andere stenen in de bouwer? Zet ze in EDITOR_PALET (alles wat de platformmotor kent: PALET uit leveleditor.js).
+export const EDITOR_PALET = PALET
+export function speelLevelProef(houder, level, { opDicht = null } = {}) {
+  return openProefVenster(houder, { opDicht, start: vak => start({ inhoud: vak, proefLevel: level }) })
+}
+
+export function start({ solo, inhoud: eigenVak = null, proefLevel = null } = {}) {
+  const inhoud = eigenVak || document.getElementById('spelInhoud')
+  const titel = eigenVak ? null : document.getElementById('spelTitelBar')
   if (titel) titel.textContent = '🕹️ ' + T('Springer') // STUDIO-TITEL
   const record = () => (solo && typeof solo.record === 'function' ? solo.record() : 0)
 
@@ -53,9 +65,10 @@ export function start({ solo } = {}) {
     + '<button type="button" class="sjp-hulp" style="position:absolute;left:12px;bottom:16px;width:52px;height:52px;border:0;border-radius:50%;background:#8b3fd1;color:#fff;font-size:24px">❓</button>'
     + '<div class="sjp-bord" style="position:absolute;inset:0;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:10px;color:#fff;text-align:center;padding:20px;background:rgba(26,10,46,.78)">'
     + '<div class="sjp-titel" style="font-size:28px;font-weight:900"></div><div class="sjp-sub" style="opacity:.9;max-width:420px;line-height:1.4"></div>'
+    + '<button type="button" class="sjp-maak" style="padding:10px 18px;border:1px solid #c084fc;border-radius:14px;background:transparent;color:#fff;font:inherit;font-weight:700"></button>'
     + '<button type="button" class="sjp-start" style="margin-top:8px;padding:14px 24px;border:0;border-radius:14px;background:#8b3fd1;color:#fff;font:inherit;font-weight:800;font-size:17px"></button></div></div>'
   const doos = inhoud.querySelector('.sjp'), canvas = doos.querySelector('canvas'), ctx = canvas.getContext('2d')
-  const bord = doos.querySelector('.sjp-bord'), hulpKnop = doos.querySelector('.sjp-hulp')
+  const bord = doos.querySelector('.sjp-bord'), hulpKnop = doos.querySelector('.sjp-hulp'), maakKnop = doos.querySelector('.sjp-maak')
   const atlas = ATLAS_BRON ? maakAtlas({ bron: new URL(ATLAS_BRON, import.meta.url).href, plekken: ATLAS, vak: 128 }) : null
 
   let spel = S.nieuwSpel(), speelt = false, vorige = 0, raf = 0, tegelPx = 32
@@ -115,16 +128,21 @@ export function start({ solo } = {}) {
     if (spel.fase === 'over') return gameOver()
     raf = requestAnimationFrame(lus)
   }
+  let eigenLevel = null, maker = null   // een eigen level (🛠️) of het level uit Studio (proefLevel)
   function begin() {
     if (speelt) return
     ontgrendel()
-    spel = S.nieuwSpel(); speelt = true; vorige = 0
+    spel = eigenLevel ? S.nieuwSpel({ eigen: eigenLevel }) : S.nieuwSpel(); speelt = true; vorige = 0
     bord.style.display = 'none'; vingers.allesLos()
     raf = requestAnimationFrame(lus)
   }
   function gameOver() {
     speelt = false
     const score = S.punten(spel)
+    if (spel.eigen) {   // een eigen level telt niet voor het scorebord
+      toonBord(spel.gewonnen ? '🎉 ' + T('Gehaald!') : T('Game over'), '🛠️ ' + spel.eigen.naam + ' · ' + T('Score {n}', { n: score }), '↻ ' + T('Nog een keer'))
+      return
+    }
     const nieuw = solo && typeof solo.nieuweScore === 'function' ? solo.nieuweScore(score) : false   // ook naar het scorebord (top 10)
     toonBord(nieuw ? T('🏆 Nieuw record: {n}!', { n: score }) : T('Game over'), T('Score {n}', { n: score }) + ' · ' + T('Record {n}', { n: record() }), T('↻ Opnieuw spelen'))
   }
@@ -132,7 +150,20 @@ export function start({ solo } = {}) {
     doos.querySelector('.sjp-titel').textContent = t
     doos.querySelector('.sjp-sub').textContent = sub
     doos.querySelector('.sjp-start').textContent = knop
+    maakKnop.hidden = !!proefLevel || regelsOpen
+    maakKnop.textContent = '🛠️ ' + (eigenLevel ? T('Verder bouwen') : T('Bouw je eigen level'))
     bord.style.display = 'flex'
+  }
+  function openMaker() {
+    if (maker || proefLevel) return
+    speelt = false; cancelAnimationFrame(raf); vingers.allesLos(); bord.style.display = 'none'
+    maker = openLevelMaker(doos, {
+      sleutel: 'fibro_' + SPEL_ID + '_eigen', palet: EDITOR_PALET, T, kies: eigenLevel && eigenLevel.id,
+      kanGehaald: kaart => uitTeSpelen(leesLevel(kaart), { max: 4e5 }),
+      opSpelen: level => { eigenLevel = level; const m = maker; maker = null; m.dicht(); begin() },
+      opDicht: () => { if (!maker) return; maker = null; eigenLevel = null; spel = S.nieuwSpel(); teken(); toonBord(T('Springer'), T('Pak de munten en ga door de deur!') + ' · ' + T('Record {n}', { n: record() }), T('Tik om te beginnen')) },
+    })
+    doos.sjpMaker = maker   // voor de browsertest
   }
   let regelsOpen = false
   function toonRegels() {
@@ -157,6 +188,7 @@ export function start({ solo } = {}) {
   doos.addEventListener('pointercancel', e => vingers.weg(e.pointerId))
   function startKnop() { if (regelsOpen) { regelsOpen = false; toonBord(T('Springer'), T('Pak de munten en ga door de deur!') + ' · ' + T('Record {n}', { n: record() }), T('Tik om te beginnen')) } else begin() }
   doos.querySelector('.sjp-start').onclick = e => { e.stopPropagation(); startKnop() }
+  maakKnop.onclick = e => { e.stopPropagation(); openMaker() }
   hulpKnop.onclick = e => { e.stopPropagation(); toonRegels() }
   const ro = new ResizeObserver(() => { maat(); teken() }); ro.observe(canvas)
   const weg = setInterval(() => {   // opruimen als het spel dichtgaat
@@ -166,5 +198,6 @@ export function start({ solo } = {}) {
   }, 1000)
 
   maat(); teken()
+  if (proefLevel) { eigenLevel = { naam: proefLevel.naam || 'Level', kaart: proefLevel.kaart }; begin(); return }
   toonBord(T('Springer'), T('Pak de munten en ga door de deur!') + ' · ' + T('Record {n}', { n: record() }), T('Tik om te beginnen'))
 }

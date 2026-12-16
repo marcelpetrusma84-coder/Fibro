@@ -19,14 +19,16 @@
 //                 anders tekent de editor een eenvoudige vorm
 //     kanGehaald: kaart => true/false (mag even duren: de editor wacht tot je stopt met tekenen)
 //     speelTekst: de tekst op de speelknop (standaard ▶ Uitproberen)
+//     vasteHoogte: het level is altijd zo hoog (geen ↕); thema: gaat mee naar tekenTegel (ed.zetThema(t) verandert het)
+//     De tegels die je mag zetten komen uit het palet (plus leeg).
 //   ed.kaart() -> rijen   ed.zet(rijen)   ed.vernietig()   ed.el
 import * as L from './levelbewerk.js?v=1'
 
 const T0 = (s, v) => (window.T || ((x, w) => String(x).replace(/\{(\w+)\}/g, (m, k) => (w && k in w) ? w[k] : m)))(s, v)
 if (typeof window !== 'undefined') Object.assign(window.FIBRO_EN ||= {}, {
   'Gum': 'Eraser', 'Schuiven': 'Move', 'Ongedaan maken': 'Undo', 'Opnieuw': 'Redo', 'Breedte': 'Width', 'Hoogte': 'Height',
-  '▶ Uitproberen': '▶ Try it', '✅ Klopt: de deur is te halen': '✅ All good: the door can be reached',
-  '⚠️ De deur is (nog) niet te halen': '⚠️ The door cannot be reached (yet)', 'Even kijken…': 'Checking…',
+  '▶ Uitproberen': '▶ Try it', '✅ Klopt: het einde is te halen': '✅ All good: the end can be reached',
+  '⚠️ Het einde is (nog) niet te halen': '⚠️ The end cannot be reached (yet)', 'Even kijken…': 'Checking…',
   'Zet een begin neer.': 'Place a start.', 'Zet een deur neer.': 'Place a door.', 'Er is meer dan één begin.': 'There is more than one start.',
   'Er is meer dan één deur.': 'There is more than one door.', 'Het level is te klein of te groot.': 'The level is too small or too big.',
   'Muur': 'Wall', 'Plank': 'Platform', 'Stekels': 'Spikes', 'Munt': 'Coin', 'Vijand': 'Enemy', 'Deur': 'Door', 'Begin': 'Start',
@@ -94,7 +96,8 @@ export function tekenSimpel(ctx, c, x, y, p, raster, tx, ty) {
   }
 }
 
-export function maakLevelEditor(houder, { kaart, palet = PALET, T = T0, tekenTegel = null, kanGehaald = null, opSpelen = null, opVerander = null, speelTekst = '' } = {}) {
+export function maakLevelEditor(houder, { kaart, palet = PALET, T = T0, tekenTegel = null, kanGehaald = null, opSpelen = null, opVerander = null, speelTekst = '', vasteHoogte = 0, thema = '' } = {}) {
+  const tekens = L.tekensVan(palet)
   zetStijl()
   const el = document.createElement('div'); el.className = 'lved'
   el.innerHTML = '<div class="lved-balk lved-palet" role="toolbar"></div>'
@@ -132,6 +135,7 @@ export function maakLevelEditor(houder, { kaart, palet = PALET, T = T0, tekenTeg
     doos.title = titel; actieEl.append(doos); return s
   }
   const breedEl = maatKnop('↔', T('Breedte'), 'b'), hoogEl = maatKnop('↕', T('Hoogte'), 'h')
+  if (vasteHoogte) hoogEl.parentElement.style.display = 'none'   // een spel met een vaste hoogte (Runner & Gunner)
   const speelKnop = el.querySelector('.lved-speel')
   if (speelKnop) { speelKnop.textContent = speelTekst || T('▶ Uitproberen'); speelKnop.onclick = () => opSpelen(api.kaart()) }
 
@@ -152,13 +156,13 @@ export function maakLevelEditor(houder, { kaart, palet = PALET, T = T0, tekenTeg
     knoppen(); teken()
     const rijen = api.kaart()
     if (opVerander) opVerander(rijen)
-    const fouten = L.controleer(rijen)
+    const fouten = L.controleer(rijen, { tekens })
     clearTimeout(controleKlok)
     if (fouten.length) { status(fouten.map(f => T(f)).join(' '), true); return }
     if (!kanGehaald) { status('✅', false); return }
     status(T('Even kijken…'), false)
     const nr = ++controleNr
-    controleKlok = setTimeout(() => { if (nr !== controleNr) return; const ok = kanGehaald(rijen); status(ok ? T('✅ Klopt: de deur is te halen') : T('⚠️ De deur is (nog) niet te halen'), !ok) }, 450)
+    controleKlok = setTimeout(() => { if (nr !== controleNr) return; const ok = kanGehaald(rijen); status(ok ? T('✅ Klopt: het einde is te halen') : T('⚠️ Het einde is (nog) niet te halen'), !ok) }, 450)
   }
   function status(t, fout) { statusEl.textContent = t; statusEl.classList.toggle('fout', !!fout); el.dataset.status = fout ? 'fout' : 'goed' }
   function ongedaan() { const r = gesch.ongedaan(api.kaart()); if (r) { raster = L.naarRaster(r); veranderd() } }
@@ -190,11 +194,11 @@ export function maakLevelEditor(houder, { kaart, palet = PALET, T = T0, tekenTeg
       const c = raster[ty][tx]; if (c === L.LEEG) continue
       if (c === 'D' || c === 'S' || c === 'x') { later.push([c, tx, ty]); continue }   // die steken uit: als laatste
       const x = Math.floor(x0 + tx * p), y = Math.floor(y0 + ty * p)
-      if (!(tekenTegel && tekenTegel(ctx, c, x, y, Math.ceil(p), { tx, ty, raster }))) tekenSimpel(ctx, c, x, y, Math.ceil(p), raster, tx, ty)
+      if (!(tekenTegel && tekenTegel(ctx, c, x, y, Math.ceil(p), { tx, ty, raster, thema }))) tekenSimpel(ctx, c, x, y, Math.ceil(p), raster, tx, ty)
     }
     for (const [c, tx, ty] of later) {
       const x = Math.floor(x0 + tx * p), y = Math.floor(y0 + ty * p)
-      if (!(tekenTegel && tekenTegel(ctx, c, x, y, Math.ceil(p), { tx, ty, raster }))) tekenSimpel(ctx, c, x, y, Math.ceil(p), raster, tx, ty)
+      if (!(tekenTegel && tekenTegel(ctx, c, x, y, Math.ceil(p), { tx, ty, raster, thema }))) tekenSimpel(ctx, c, x, y, Math.ceil(p), raster, tx, ty)
     }
     // de onderkant: daar val je eruit
     ctx.fillStyle = 'rgba(255,93,122,.35)'; ctx.fillRect(x0, y0 + H() * p, B() * p, Math.max(2, p * 0.08))
@@ -234,7 +238,7 @@ export function maakLevelEditor(houder, { kaart, palet = PALET, T = T0, tekenTeg
       if (!raster[ty] || tx < 0 || tx >= B()) continue
       if (raster[ty][tx] === wat) continue
       if (!streek.bewaard) { gesch.bewaar(api.kaart()); streek.bewaard = true }
-      if (L.zet(raster, tx, ty, wat)) ander = true
+      if (L.zet(raster, tx, ty, wat, tekens)) ander = true
       if (L.UNIEK.includes(wat)) break   // een begin of deur: één vakje
     }
     if (ander) veranderd(); else teken()
@@ -312,6 +316,7 @@ export function maakLevelEditor(houder, { kaart, palet = PALET, T = T0, tekenTeg
       camX = 0; camY = H() * p - canvas.height + p; houdBinnen(); veranderd()
     },
     kies: teken => kies('teken', teken),
+    zetThema(t) { thema = t || ''; teken() },
     // waar een vakje op het scherm staat (css-pixels in het veld; voor tests)
     plekVan: (tx, ty) => ({ x: ((tx + 0.5) * p - camX) / dpr, y: ((ty + 0.5) * p - camY) / dpr }),
     vernietig() { ro.disconnect(); clearTimeout(controleKlok); window.removeEventListener('keydown', toets); window.removeEventListener('keyup', toets); el.remove() },

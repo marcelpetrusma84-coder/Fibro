@@ -7,6 +7,8 @@
 #  E. ▶ Uitproberen: je speelt het level (pijltje rechts = lopen), ✕ Terug = weer de editor
 #  F. 🧱 Levelbestand maken: een goed bestand (valideerLevelbestand) met 5 levels, dat het installatiescript slikt
 #  G. op een telefoon (390 breed): tekenen met je vinger werkt ook; geen paginafouten
+#  H. (17 dec 2026) ook Runner & Gunner: zijn levels, zijn stenen (11), een gebied per level, geen ↕ (vaste hoogte),
+#     en het levelbestand heeft het gebied erbij
 # Op de oude versie mislukt A (geen Leveleditor).
 # python3 -I proef449.py <map>
 import sys, os, json, subprocess, tempfile; sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
@@ -92,6 +94,18 @@ try:
             const s = (t, x, y) => v.dispatchEvent(new PointerEvent(t, { pointerId: 9, pointerType: 'touch', clientX: r.left + x, clientY: r.top + y, bubbles: true, cancelable: true, buttons: 1 }))
             s('pointerdown', a.x, a.y); for (let i = 1; i <= 8; i++) s('pointermove', a.x + (z.x - a.x) * i / 8, a.y); s('pointerup', z.x, z.y) }""")
         check(q2.evaluate("() => " + ED + ".kaart().join('')") != voor, 'G tekenen met je vinger op een telefoon')
+        # ── H ── Runner & Gunner
+        q.select_option('#lvSpel', 'endlessrunner')
+        check(wacht(q, "() => document.querySelectorAll('.lv-kies').length >= 2 && document.querySelectorAll('#lvStudio .lved-palet button').length === 13", 10000), 'H Runner & Gunner: zijn levels en zijn 11 stenen')
+        check(q.evaluate("() => !document.getElementById('lvThema').parentElement.hidden && document.getElementById('lvThema').options.length === 8 && document.getElementById('lvThema').value === 'stad'"), 'H een gebied per level (8 gebieden)')
+        check(q.evaluate("() => document.querySelectorAll('#lvStudio .lved-maat')[1].offsetParent === null"), 'H geen ↕: vaste hoogte')
+        check(wacht(q, "() => document.querySelector('#lvStudio .lved').dataset.status === 'goed'", 8000), 'H het eerste level klopt')
+        q.select_option('#lvThema', 'jungle')
+        with q.expect_download() as dl: q.click('#lvMaak')
+        best = json.load(open(dl.value.path()))
+        check(dl.value.suggested_filename == 'endlessrunner.stekkylevels.json' and best['levels'][0]['thema'] == 'jungle' and best['spel'] == 'endlessrunner', 'H het levelbestand met het gebied (%s)' % best['levels'][0].get('thema'))
+        q.select_option('#lvSpel', 'sprongbot')
+        check(wacht(q, "() => document.querySelectorAll('#lvStudio .lved-palet button').length === 9 && document.getElementById('lvThema').parentElement.hidden", 8000), 'H terug naar Sprongbot: zijn eigen stenen, geen gebied')
         ctx.close(); ctx2.close(); b.close()
 except Exception as e:
     check(False, 'fout: %s' % e)

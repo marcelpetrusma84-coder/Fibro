@@ -18,7 +18,8 @@
 //   controleer(rijen, { tekens })   -> lijst met wat er mis is (leeg = goed)
 //   maakGeschiedenis(max)           -> { bewaar, ongedaan, opnieuw, kanOngedaan, kanOpnieuw, wis }
 //   naarCode(rijen) / uitCode(code) -> korte tekst en terug (null als de code niet klopt)
-//   valideerLevelbestand(bestand)   -> lijst met wat er mis is (leeg = goed)
+//   valideerLevelbestand(bestand, { tekens, themas }) -> lijst met wat er mis is (leeg = goed)
+//   Elk spel kan eigen tegels hebben (tekens; tekensVan(palet)) en een thema per level (zoals het gebied in Runner & Gunner).
 
 export const LEEG = '.'
 export const TEKENS = ['#', '-', '^', 'o', 'x', 'D', 'S', LEEG]   // zie de kop van platformmotor.js
@@ -38,8 +39,9 @@ export function leegLevel(b = 30, h = 12) {
   return naarRijen(raster)
 }
 
-export function zet(raster, x, y, teken) {
-  if (!raster[y] || x < 0 || x >= raster[y].length || !TEKENS.includes(teken)) return false
+// tekens: welke tegels dit spel kent (17 dec 2026: Runner & Gunner heeft er andere dan de platformmotor)
+export function zet(raster, x, y, teken, tekens = TEKENS) {
+  if (!raster[y] || x < 0 || x >= raster[y].length || !tekens.includes(teken)) return false
   if (raster[y][x] === teken) return false
   if (UNIEK.includes(teken)) for (const rij of raster) for (let i = 0; i < rij.length; i++) if (rij[i] === teken) rij[i] = LEEG
   raster[y][x] = teken
@@ -104,19 +106,23 @@ export function naarCode(rijen) {
   const kort = rijen.map(r => r.replace(/(.)\1*/g, m => (m.length > 2 ? m.length : m.length === 2 ? m[0] : '') + m[0])).join('/')
   return 'SL1.' + b64(kort)
 }
-export function uitCode(code) {
+const veiligeTekens = tekens => tekens.every(t => typeof t === 'string' && t.length === 1 && !/[0-9/]/.test(t))
+export const tekensVan = palet => [...new Set([...palet.map(x => x.teken), LEEG])]
+export function uitCode(code, { tekens = TEKENS } = {}) {
   try {
     const m = /^SL1\.([A-Za-z0-9_-]{1,20000})$/.exec(String(code || '').trim())
     if (!m) return null
     const kort = unb64(m[1])
-    if (!/^[0-9#\-^oxDS./]+$/.test(kort)) return null
+    if (!veiligeTekens(tekens) || ![...kort].every(c => /[0-9/]/.test(c) || tekens.includes(c))) return null
     const rijen = kort.split('/').map(r => r.replace(/(\d+)(\D)/g, (x, n, c) => c.repeat(Math.min(MAX_B, +n))))
-    return controleer(rijen).some(f => /geen level|even lang|te klein|Onbekende/.test(f)) ? null : rijen
+    return controleer(rijen, { tekens }).some(f => /geen level|even lang|te klein|Onbekende/.test(f)) ? null : rijen
   } catch (e) { return null }
 }
 
 // ---- het levelbestand uit Stekky Studio (tests/tools/studio-level-installeer.mjs) ----
-export function valideerLevelbestand(s) {
+// een thema (bijvoorbeeld het gebied van Runner & Gunner): een kort woord, of niets
+export const goedThema = t => t === undefined || (typeof t === 'string' && /^[a-z]{2,12}$/.test(t))
+export function valideerLevelbestand(s, { tekens = TEKENS, themas = null } = {}) {
   const f = []
   if (!s || typeof s !== 'object') return ['Dit is geen levelbestand.']
   if (s.formaat !== FORMAAT || s.versie !== 1) f.push('Dit is geen levelbestand van Stekky Studio.')
@@ -127,7 +133,8 @@ export function valideerLevelbestand(s) {
     const wie = 'Level ' + (i + 1) + ': '
     if (!l || !Array.isArray(l.naam) || l.naam.length !== 2 || l.naam.some(n => typeof n !== 'string' || !n.trim() || n.length > MAX_NAAM || /[<>"`\\]/.test(n)))
       f.push(wie + 'de naam (Nederlands en Engels) ontbreekt of heeft rare tekens.')
-    for (const x of controleer(l && l.kaart)) f.push(wie + x.charAt(0).toLowerCase() + x.slice(1))
+    for (const x of controleer(l && l.kaart, { tekens })) f.push(wie + x.charAt(0).toLowerCase() + x.slice(1))
+    if (l && (!goedThema(l.thema) || (l.thema !== undefined && themas && !themas.includes(l.thema)))) f.push(wie + 'onbekend thema.')
   })
   return f
 }

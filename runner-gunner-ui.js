@@ -946,7 +946,7 @@ export async function start({ spelKanaal, benIkSpeler1, vriendNaam, isActief }) 
       opSpelen: level => { const m = maker; maker = null; m.dicht(); kiesLevel(level); startKnop.click() },
       opDicht: () => { if (!maker) return; maker = null; toonLevelLijst() },
     })
-    wrap.rgMaker = maker   // voor de browsertest (proef451)
+    wrap.rgMaker = maker   // voor de browsertest (proef457)
   }
   // besturen in een level: het hele spel (veld en de ruimte eronder) is je "touchpad"
   function levelScene() { return huidige && huidige.levelModus && !huidige.af && speeltNu() ? huidige : null }

@@ -834,7 +834,7 @@ function doekenVoor(id) {
   var nep = { textures: { exists: function (k) { return k in map }, remove: function (k) { delete map[k] },
     createCanvas: function (k, b, h) { var c = document.createElement('canvas'); c.width = b; c.height = h; map[k] = c; return { getContext: function () { return c.getContext('2d') }, refresh: function () {} } } } }
   var B = BIOMEN.find(function (x) { return x.id === id }) || BIOMEN[0]
-  tekenTegels(nep, B); maakMunten(nep); figuurTexturen(nep); tekenFinish(nep, B)
+  tekenTegels(nep, B); maakMunten(nep); figuurTexturen(nep); tekenFinish(nep, B); tekenLucht(nep, B); tekenLagen(nep, B)
   return (editorDoeken[id] = { map: map, B: B })
 }
 export function editorTegel(ctx, c, x, y, p, info) {
@@ -855,9 +855,40 @@ export function editorTegel(ctx, c, x, y, p, info) {
   return false
 }
 
-export async function start({ spelKanaal, benIkSpeler1, vriendNaam, isActief }) {
-  const inhoud = document.getElementById('spelInhoud')
-  const titel = document.getElementById('spelTitelBar')
+// De achtergrond van het gebied in de leveleditor (lucht, verre en dichte laag, die langzamer meeschuiven), zoals in het spel.
+export function editorAchtergrond(ctx, b, h, schuif, thema) {
+  var D = doekenVoor(thema || BIOMEN[0].id); if (!D) return false
+  var m = D.map, id = D.B.id
+  ctx.imageSmoothingEnabled = false
+  ;[['lucht_' + id, 0.03], ['ver_' + id, 0.15], ['dicht_' + id, 0.4]].forEach(function (laag) {
+    var c = m[laag[0]]; if (!c) return
+    var sch = h / c.height, bb = c.width * sch
+    var x0 = -((schuif * laag[1]) % bb); if (x0 > 0) x0 -= bb
+    for (var x = x0; x < b; x += bb) ctx.drawImage(c, Math.floor(x), 0, Math.ceil(bb) + 1, h)
+  })
+  return true
+}
+// Een level uitproberen met het échte spel (Studio, ▶ Uitproberen): dezelfde tegels, vijanden, bewegingen en achtergrond.
+// Een scherm over alles heen met ✕; je kiest RUNNER of GUNNER niet, je speelt met de laatst gekozen held.
+export function speelLevelProef(houder, level, { opDicht = null } = {}) {
+  var el = document.createElement('div'), actief = true
+  el.className = 'rg-proef'
+  el.style.cssText = 'position:fixed;inset:0;z-index:9000;background:#07051a;display:flex;flex-direction:column'
+  el.innerHTML = '<div style="display:flex;justify-content:flex-end;padding:8px"><button type="button" class="rg-proef-dicht" style="height:44px;padding:0 16px;border:0;border-radius:12px;background:#8b3fd1;color:#fff;font:700 15px system-ui,sans-serif"></button></div>'
+    + '<div class="rg-proef-vak" style="flex:1;position:relative;min-height:0"></div>'
+  houder.append(el)
+  var knop = el.querySelector('.rg-proef-dicht'); knop.textContent = '✕ ' + vertaal('Terug')
+  var toets = function (e) { if (e.key === 'Escape') dicht() }
+  function dicht() { if (!actief) return; actief = false; window.removeEventListener('keydown', toets); el.remove(); if (opDicht) opDicht() }
+  knop.addEventListener('click', dicht); window.addEventListener('keydown', toets)
+  start({ spelKanaal: null, benIkSpeler1: true, vriendNaam: '', isActief: function () { return actief && el.isConnected }, inhoud: el.querySelector('.rg-proef-vak'), proefLevel: level })
+  return { dicht: dicht, el: el }
+}
+
+// inhoud/proefLevel (18 dec 2026): het echte spel in een eigen vak met meteen één level (speelLevelProef, Studio)
+export async function start({ spelKanaal, benIkSpeler1, vriendNaam, isActief, inhoud: eigenVak = null, proefLevel = null }) {
+  const inhoud = eigenVak || document.getElementById('spelInhoud')
+  const titel = eigenVak ? null : document.getElementById('spelTitelBar')
   if (!inhoud) return
   if (titel) titel.textContent = '🏃 Runner & Gunner'
   if (getComputedStyle(inhoud).position === 'static') inhoud.style.position = 'relative'
@@ -940,7 +971,7 @@ export async function start({ spelKanaal, benIkSpeler1, vriendNaam, isActief }) 
     if (maker) return
     levelLijst.hidden = true
     maker = openLevelMaker(wrap, {
-      sleutel: EIGEN_SLEUTEL, palet: EDITOR_PALET, T: vertaal, tekenTegel: editorTegel, themas: EDITOR_THEMAS,
+      sleutel: EIGEN_SLEUTEL, palet: EDITOR_PALET, T: vertaal, tekenTegel: editorTegel, achtergrond: editorAchtergrond, themas: EDITOR_THEMAS,
       nieuweKaart: nieuweLevelKaart, vasteHoogte: LEVEL_HOOGTE, kanGehaald: kaart => kanGehaald(kaart),
       speelTekst: kanaalOk ? '▶ ' + vertaal('Samen dit level spelen') : '▶ ' + vertaal('Spelen'),
       opSpelen: level => { const m = maker; maker = null; m.dicht(); kiesLevel(level); startKnop.click() },
@@ -2136,6 +2167,7 @@ function zetAanraking(scene){
     } else echtStarten()
   })
   werkStartscherm()
+  if (proefLevel) { kiesLevel(proefLevel); startRonde() }   // uitproberen (Studio): meteen spelen, zonder aftellen
 
   function startRonde() {
     try { window.dispatchEvent(new Event('fibro-spel-begint')) } catch (e) {}   // titelmuziek stopt (titelmuziek.js)

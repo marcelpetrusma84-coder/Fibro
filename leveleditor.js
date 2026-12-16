@@ -20,6 +20,7 @@
 //     kanGehaald: kaart => true/false (mag even duren: de editor wacht tot je stopt met tekenen)
 //     speelTekst: de tekst op de speelknop (standaard ▶ Uitproberen)
 //     vasteHoogte: het level is altijd zo hoog (geen ↕); thema: gaat mee naar tekenTegel (ed.zetThema(t) verandert het)
+//     achtergrond: (ctx, b, h, schuif, thema) tekent de achtergrond van het spel achter het level
 //     De tegels die je mag zetten komen uit het palet (plus leeg).
 //   ed.kaart() -> rijen   ed.zet(rijen)   ed.vernietig()   ed.el
 import * as L from './levelbewerk.js?v=1'
@@ -96,7 +97,7 @@ export function tekenSimpel(ctx, c, x, y, p, raster, tx, ty) {
   }
 }
 
-export function maakLevelEditor(houder, { kaart, palet = PALET, T = T0, tekenTegel = null, kanGehaald = null, opSpelen = null, opVerander = null, speelTekst = '', vasteHoogte = 0, thema = '' } = {}) {
+export function maakLevelEditor(houder, { kaart, palet = PALET, T = T0, tekenTegel = null, kanGehaald = null, opSpelen = null, opVerander = null, speelTekst = '', vasteHoogte = 0, thema = '', achtergrond = null } = {}) {
   const tekens = L.tekensVan(palet)
   zetStijl()
   const el = document.createElement('div'); el.className = 'lved'
@@ -182,6 +183,11 @@ export function maakLevelEditor(houder, { kaart, palet = PALET, T = T0, tekenTeg
     ctx.fillStyle = '#12061f'; ctx.fillRect(0, 0, b, h)
     const x0 = -camX, y0 = -camY
     ctx.fillStyle = '#1a0a2e'; ctx.fillRect(x0, y0, B() * p, H() * p)
+    if (achtergrond) {   // de achtergrond van het spel (bijvoorbeeld het gebied van Runner & Gunner), alleen achter het level
+      ctx.save(); ctx.beginPath(); ctx.rect(x0, y0, B() * p, H() * p); ctx.clip(); ctx.translate(x0, y0)
+      try { achtergrond(ctx, B() * p, H() * p, 0, thema) } catch (e) {}
+      ctx.restore()
+    }
     // rooster
     ctx.strokeStyle = 'rgba(192,132,252,.12)'; ctx.lineWidth = 1; ctx.beginPath()
     for (let x = 0; x <= B(); x++) { const sx = Math.round(x0 + x * p) + 0.5; ctx.moveTo(sx, y0); ctx.lineTo(sx, y0 + H() * p) }

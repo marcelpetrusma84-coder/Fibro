@@ -9,6 +9,8 @@
 #  G. op een telefoon (390 breed): tekenen met je vinger werkt ook; geen paginafouten
 #  H. (17 dec 2026) ook Runner & Gunner: zijn levels, zijn stenen (11), een gebied per level, geen ↕ (vaste hoogte),
 #     en het levelbestand heeft het gebied erbij
+#  I. (18 dec 2026) ▶ Uitproberen bij Runner & Gunner = het échte spel: zijn tegels, vijanden, bewegingen en achtergrond
+#     (de level-stand van het spel zelf); ✕ Terug = weer de editor
 # Op de oude versie mislukt A (geen Leveleditor).
 # python3 -I proef449.py <map>
 import sys, os, json, subprocess, tempfile; sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
@@ -100,6 +102,14 @@ try:
         check(q.evaluate("() => !document.getElementById('lvThema').parentElement.hidden && document.getElementById('lvThema').options.length === 8 && document.getElementById('lvThema').value === 'stad'"), 'H een gebied per level (8 gebieden)')
         check(q.evaluate("() => document.querySelectorAll('#lvStudio .lved-maat')[1].offsetParent === null"), 'H geen ↕: vaste hoogte')
         check(wacht(q, "() => document.querySelector('#lvStudio .lved').dataset.status === 'goed'", 8000), 'H het eerste level klopt')
+        # ── I ── uitproberen met het echte spel
+        q.evaluate("() => document.getElementById('lvWerk').scrollIntoView({ block: 'center' })")
+        q.click('#lvStudio .lved-speel')
+        check(wacht(q, "() => { const r = document.querySelector('.rg-proef .rg'); return r && r.classList.contains('levels') && document.querySelector('.rg-proef .rg .laag').hidden && /EERSTE SPRINT/.test(document.querySelector('.rg-proef .rg .meters').textContent) }", 20000), 'I ▶ Uitproberen = het echte spel, meteen in het level')
+        q.wait_for_timeout(1500)
+        if len(sys.argv) > 2: q.screenshot(path=sys.argv[2] + '/studio-rg-proef.png')
+        q.keyboard.press('Escape')
+        check(wacht(q, "() => !document.querySelector('.rg-proef') && !document.querySelector('.rg')", 4000), 'I ✕ / Esc = weer de editor (het spel is opgeruimd)')
         q.select_option('#lvThema', 'jungle')
         with q.expect_download() as dl: q.click('#lvMaak')
         best = json.load(open(dl.value.path()))

@@ -84,6 +84,9 @@ elk level `{ naam: [nl, en], kaart: [rijen] }`, en `platform: true` in `studio-s
   Runner & Gunner speelt een level in een eigen scène (`LevelSpel`): lopen zoals Sprongbot (`platformvinger.js`
   'schuif' op het hele spel), tik op je speler = schieten naar waar hij kijkt, samen: de uitnodiger kiest het level
   (gaat als levelcode mee in `rg-start`) en de vriend ziet je als geest.
+  In de editor zie je de achtergrond van het gekozen gebied (`editorAchtergrond`), en ▶ Uitproberen in Studio start het
+  échte spel met dat level (`speelLevelProef`: `start({ inhoud, proefLevel })`), met zijn eigen tegels, vijanden en
+  bewegingen. Heeft een spel geen `speelLevelProef`, dan probeert Studio het met `levelproef.js`.
 
 ## Besturen
 

@@ -66,7 +66,7 @@ function zetStijl() {
   document.head.appendChild(st)
 }
 
-export function openLevelMaker(houder, { sleutel, palet, T = T0, tekenTegel, kanGehaald, opSpelen, opDicht, kies, max = 20, speelTekst = '', themas = null, nieuweKaart, vasteHoogte = 0 } = {}) {
+export function openLevelMaker(houder, { sleutel, palet, T = T0, tekenTegel, kanGehaald, opSpelen, opDicht, kies, max = 20, speelTekst = '', themas = null, nieuweKaart, vasteHoogte = 0, achtergrond = null } = {}) {
   zetStijl()
   const opslag = eigenLevels(sleutel, { max, tekens: palet ? tekensVan(palet) : TEKENS, nieuweKaart, thema: themas && themas[0] && themas[0].id })
   const el = document.createElement('div'); el.className = 'lvm'
@@ -92,7 +92,7 @@ export function openLevelMaker(houder, { sleutel, palet, T = T0, tekenTegel, kan
   let huidig = null, bewaarKlok = 0
   const bewaar = () => { if (!huidig) return; huidig.naam = naamEl.value.trim() || huidig.naam; opslag.bewaar(huidig); vulLijst() }
   const editor = maakLevelEditor(el.querySelector('.lvm-werk'), {
-    kaart: nieuweKaart ? nieuweKaart() : leegLevel(30, 12), palet, T, tekenTegel, kanGehaald, speelTekst, vasteHoogte, thema: themas && themas[0] ? themas[0].id : '',
+    kaart: nieuweKaart ? nieuweKaart() : leegLevel(30, 12), palet, T, tekenTegel, kanGehaald, speelTekst, vasteHoogte, achtergrond, thema: themas && themas[0] ? themas[0].id : '',
     opSpelen: opSpelen ? kaart => { if (huidig) { huidig.kaart = kaart; bewaar() } opSpelen({ ...huidig, kaart }) } : null,
     opVerander: kaart => { if (!huidig) return; huidig.kaart = kaart; clearTimeout(bewaarKlok); bewaarKlok = setTimeout(bewaar, 300) },
   })

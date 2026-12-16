@@ -71,6 +71,9 @@ const hulp = () => {
     kanGehaald: typeof m.kanGehaald === 'function' ? kaart => m.kanGehaald(kaart, 6e5) : kaart => uitTeSpelen(leesLevel(kaart), { max: 6e5 }),
     // uitproberen gaat met de platformmotor: een spel met andere tegels zet ze om (Runner & Gunner: naarMotor)
     proefKaart: typeof m.naarMotor === 'function' ? m.naarMotor : kaart => kaart,
+    achtergrond: typeof m.editorAchtergrond === 'function' ? m.editorAchtergrond : null,
+    // 18 dec 2026: een spel kan zelf uitproberen met het échte spel (Runner & Gunner: speelLevelProef)
+    echtSpel: typeof m.speelLevelProef === 'function' ? m.speelLevelProef : null,
   }
 }
 function bouw() {
@@ -92,9 +95,9 @@ function bouw() {
   if (!editor || editor.spel !== s.id) {
     if (editor) editor.vernietig()
     editor = maakLevelEditor($('lvWerk'), {
-      kaart: lv.kaart, palet: H.palet, T: window.T || (x => x), tekenTegel: H.tekenTegel, vasteHoogte: H.hoogte, thema: lv.thema || '',
+      kaart: lv.kaart, palet: H.palet, T: window.T || (x => x), tekenTegel: H.tekenTegel, vasteHoogte: H.hoogte, thema: lv.thema || '', achtergrond: H.achtergrond,
       kanGehaald: H.kanGehaald,
-      opSpelen: kaart => speelLevel(document.body, H.proefKaart(kaart), { T: window.T || (x => x), tekenTegel: H.tekenTegel ? (ctx, ch, x, y, p, info) => H.tekenTegel(ctx, ch, x, y, p, Object.assign({}, info, { thema: stand.levels[stand.nr].thema })) : null }),
+      opSpelen: kaart => H.echtSpel ? H.echtSpel(document.body, { naam: stand.levels[stand.nr].naam[0] || 'Level', kaart, thema: stand.levels[stand.nr].thema }) : speelLevel(document.body, H.proefKaart(kaart), { T: window.T || (x => x), tekenTegel: H.tekenTegel ? (ctx, ch, x, y, p, info) => H.tekenTegel(ctx, ch, x, y, p, Object.assign({}, info, { thema: stand.levels[stand.nr].thema })) : null }),
       opVerander: kaart => { stand.levels[stand.nr].kaart = kaart; bewaarConcept() },
     })
     editor.spel = s.id; houder.lvEditor = editor   // voor de browsertest (proef449)

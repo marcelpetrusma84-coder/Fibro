@@ -7,6 +7,14 @@ const lees = f => readFileSync(new URL('../../' + f, import.meta.url), 'utf8')
 const W = await import(new URL('../../widgets.js', import.meta.url))
 
 assert.deepEqual(W.controleerLijst(), [], 'de lijst klopt')
+for (const id of ['teach3d', 'teach3dplus']) {
+  assert.ok(W.homeDefs().some(w => w.id === id), id + ' is aan te zetten bij Widgets')
+  assert.ok(W.storeDefs().some(w => w.id === id), id + ' staat in de Store')
+  assert.ok(W.isPersoonlijk(id), id + ' blijft persoonlijk')
+}
+assert.equal(W.lijstWidget('teach3dplus').titel, '3Dteach plus')
+assert.equal(W.lijstWidget('teach3dplus').plus, true)
+assert.ok(!W.lijstWidget('teach3d').plus)
 assert.ok(W.WIDGET_LIJST.length >= 2)
 for (const w of W.WIDGET_LIJST) {
   const bestand = w.bestand.slice(2).split('?')[0]

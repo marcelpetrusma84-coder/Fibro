@@ -3159,6 +3159,8 @@ window.FIBRO_EN = {
   "Borstelen": "Brush",
   "Verblijf": "Home",
   "Vrij": "Free",
+  "Kies een verblijf voor {naam}": "Choose a home for {naam}",
+  "Tik nog een keer om een ander verblijf te kiezen": "Tap again to choose another home",
   "Radar aan": "Radar on",
   "Radar uit": "Radar off",
   "Uit: de app gebruikt je locatie niet": "Off: the app does not use your location",

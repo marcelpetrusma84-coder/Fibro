@@ -200,6 +200,28 @@ function zetStijl() {
 .gmw-tralies{position:absolute;inset:6px 6px 24px;z-index:2;pointer-events:none;
   background:repeating-linear-gradient(90deg,transparent 0 30px,#4a2a14 30px 37px,#8a5a32 37px 38px,transparent 38px 44px)}
 .gmw-bak{position:absolute;left:12px;bottom:8px;z-index:3;font-size:20px}
+/* 16 dec 2026 (Marcel): soorten verblijf (G.VERBLIJVEN). Een vierkant (.gmw-thuis) met het lege verblijf, je geomon en
+   het voorstukje erover. In het verblijf zit hij erin; vrij zit hij ervoor (het verblijf kleiner erachter). */
+.gmw-veld.hok.met-verblijf{background:linear-gradient(#7cc7ef,#bfe6f7 75%);box-shadow:none}
+.gmw-thuis{position:absolute;left:50%;bottom:0;height:100%;aspect-ratio:1;transform:translateX(-50%);pointer-events:none}
+.gmw-thuis>img{position:absolute;inset:0;width:100%;height:100%;object-fit:contain;user-select:none;-webkit-user-drag:none}
+.gmw-thuis>.gmw-voorstuk{z-index:2}
+.gmw-maat{height:88%;aspect-ratio:1;visibility:hidden;pointer-events:none}
+.gmw-maat>img{width:100%;height:100%;object-fit:contain}
+.gmw-thuis>.gmw-sprong{position:absolute;left:50%;transform:translateX(-50%);pointer-events:auto;z-index:1}
+.gmw-thuis>.gmw-sprong.hop{animation:gmw-hopthuis .55s ease-out}
+@keyframes gmw-hopthuis{0%,100%{transform:translateX(-50%)}40%{transform:translateX(-50%) translateY(-9%)}}
+.gmw-veld.met-verblijf:not(.hok) .gmw-thuis{height:72%;bottom:17%}
+.gmw-veld.met-verblijf:not(.hok)>.gmw-sprong{height:54%}
+.gmw-verblijfkeuze{position:absolute;inset:8px;z-index:6;border-radius:12px;background:rgba(26,10,46,.92);color:#fff;
+  display:flex;flex-direction:column;gap:6px;padding:8px;overflow:auto}
+.gmw-verblijfkeuze h4{margin:0;font-size:13px;text-align:center}
+.gmw-verblijfkeuze .rij{display:grid;grid-template-columns:repeat(auto-fill,minmax(84px,1fr));gap:6px}
+.gmw-verblijfkeuze .rij button{display:flex;flex-direction:column;align-items:center;gap:2px;padding:4px;border-radius:10px;
+  border:2px solid transparent;background:#2c1a47;color:#fff;font:inherit;font-size:12px;cursor:pointer;min-height:44px}
+.gmw-verblijfkeuze .rij button.aan{border-color:#c084fc;background:#8b3fd1}
+.gmw-verblijfkeuze .rij img{width:100%;aspect-ratio:1;object-fit:contain;background:linear-gradient(#7cc7ef,#bfe6f7);border-radius:8px}
+.gmw-verblijfkeuze .dicht{align-self:center;padding:6px 16px;border-radius:10px;border:0;background:#8b3fd1;color:#fff;font:inherit;min-height:36px}
 /* 14 dec 2026 (Marcel): het tekeningetje bij zijn hoofd (geomonsymbool.js) */
 .gmw-stem{position:absolute;left:63%;top:9%;z-index:3;width:min(30%,84px);pointer-events:none}
 .gmw-stem[data-symbool=blij]{left:62%;top:6%}
@@ -3191,6 +3213,24 @@ export function tekenGeomonWidget(c, { uid = '', T = globalThis.T || vul, storag
     v = drGeoVenster('samen', '\u{1F465} ' + tt('Samen spelen'), inhoud)
   }
 
+  // 16 dec 2026 (Marcel): kies een verblijf voor deze geomon (G.VERBLIJVEN)
+  function kiesVerblijf(veld, g) {
+    veld.querySelector('.gmw-verblijfkeuze')?.remove()
+    const k = el('div', 'gmw-verblijfkeuze'); k.onclick = e => e.stopPropagation()
+    const kop = el('h4'); kop.textContent = '\u{1F3E0} ' + tt('Kies een verblijf voor {naam}', { naam: g.naam || soortNaam(G.soort(g.soort)) })
+    const rij = el('div', 'rij'), nu = G.verblijfVan(g).id
+    for (const v of G.VERBLIJVEN) {
+      const b = el('button', v.id === nu ? 'aan' : ''); b.type = 'button'; b.dataset.verblijf = v.id
+      const i = el('img'); i.src = G.verblijfPlaatje(v, 'achter'); i.alt = ''
+      const n = el('span'); n.textContent = isEn() ? v.naamEn : v.naam
+      b.append(i, n)
+      b.onclick = e => { e.stopPropagation(); st = G.zetVerblijf(st, g.id, v.id); bewaar(); teken() }
+      rij.append(b)
+    }
+    const dicht = el('button', 'dicht'); dicht.type = 'button'; dicht.textContent = tt('Sluiten'); dicht.onclick = e => { e.stopPropagation(); k.remove() }
+    k.append(kop, rij, dicht); veld.append(k)
+  }
+
   function teken(net = false) {
     laadGeluidAlvast()
     const g = G.actieve(st)
@@ -3217,7 +3257,22 @@ export function tekenGeomonWidget(c, { uid = '', T = globalThis.T || vul, storag
     if (evo) { lv.title += ' · ' + tt('Evolueert op level {n}', { n: evo.level }); lv.dataset.evolueert = String(evo.level) }
     const teller = knop('gmw-teller', '\u{1F3C6} ' + tellerTotaal(), () => openScorebord()); teller.dataset.knop = 'teller'
     teller.title = tellerTekst(); teller.setAttribute('aria-label', tt('Scorebord') + ': ' + tellerTekst())
-    veld.append(sprong, stemEl, lv, teller)
+    // 16 dec 2026 (Marcel): het verblijf van deze geomon (elke geomon kan in elk verblijf)
+    const vb = G.verblijfVan(g)
+    veld.classList.add('met-verblijf'); veld.dataset.verblijf = vb.id
+    const thuis = el('div', 'gmw-thuis')
+    const achterEl = el('img', 'gmw-achterstuk'); achterEl.src = G.verblijfPlaatje(vb, 'achter'); achterEl.alt = ''; achterEl.draggable = false
+    thuis.append(achterEl)
+    if (!st.vrij) {
+      // de plaatjes van de geomon hebben een randje lucht (~7% boven en onder): daarom iets groter en iets lager
+      const h = vb.zit.hoogte / 0.86
+      sprong.style.height = h + '%'; sprong.style.bottom = (vb.zit.onder - h * 0.07) + '%'
+      const voorEl = el('img', 'gmw-voorstuk'); voorEl.src = G.verblijfPlaatje(vb, 'voor'); voorEl.alt = ''; voorEl.draggable = false
+      thuis.append(sprong, voorEl)
+      // een onzichtbare kopie op de oude plek, zodat het veld net zo hoog blijft als vrij
+      const maat = el('div', 'gmw-maat'); const mi = monEl.cloneNode(); mi.alt = ''; maat.append(mi)
+      veld.append(maat, thuis, stemEl, lv, teller)
+    } else veld.append(thuis, sprong, stemEl, lv, teller)
     if (veegKant) { sprong.classList.add(veegKant > 0 ? 'van-rechts' : 'van-links'); veegKant = 0 }
     const uren = G.urenTotOverlijden(g, nu())
     if (uren !== null) {
@@ -3226,11 +3281,6 @@ export function tekenGeomonWidget(c, { uid = '', T = globalThis.T || vul, storag
         ? tt('{naam} heeft honger! Nog {d} dagen om hem eten te geven.', { naam: g.naam || soortNaam(s), d: Math.ceil(uren / 24) })
         : tt('{naam} heeft al lang geen eten gehad! Nog {u} uur om hem te redden.', { naam: g.naam || soortNaam(s), u: Math.max(1, Math.ceil(uren)) }))
       veld.append(w)
-    }
-    if (!st.vrij) {
-      const tralies = document.createElement('div'); tralies.className = 'gmw-tralies'
-      const bak = document.createElement('div'); bak.className = 'gmw-bak'; bak.textContent = '\u{1F963}'
-      veld.append(tralies, bak)
     }
     radarDelen(veld)
     bladeren(veld, G.teamVan(st).indexOf(g.id))
@@ -3284,7 +3334,9 @@ export function tekenGeomonWidget(c, { uid = '', T = globalThis.T || vul, storag
     const onder = document.createElement('div'); onder.className = 'gmw-onder'
     const wissel = document.createElement('div'); wissel.className = 'gmw-wissel'
     const zet = vrij => { if (st.vrij === vrij) return; st = G.zetVrij(st, vrij, nu()); bewaar(); teken() }
-    const hokKnop = knop(st.vrij ? '' : 'aan', '\u{1F3E0} ' + tt('Verblijf'), () => zet(false)); hokKnop.dataset.modus = 'verblijf'
+    // 16 dec 2026 (Marcel): tik je op Verblijf terwijl hij er al in zit, dan kies je een ander verblijf
+    const hokKnop = knop(st.vrij ? '' : 'aan', '\u{1F3E0} ' + tt('Verblijf'), () => (st.vrij ? zet(false) : kiesVerblijf(veld, g)))
+    hokKnop.dataset.modus = 'verblijf'; hokKnop.title = tt('Tik nog een keer om een ander verblijf te kiezen')
     const vrijKnop = knop(st.vrij ? 'aan' : '', '\u{1F33F} ' + tt('Vrij'), () => zet(true)); vrijKnop.dataset.modus = 'vrij'
     wissel.append(hokKnop, vrijKnop)
     const radar = maakRadarKnop()

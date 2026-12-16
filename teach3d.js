@@ -134,6 +134,7 @@ export function tekenTeach3dWidget(c, { uid = '', T = globalThis.T || vul, teach
   laadActief()
 
   const widget = maakElement('div', 'teach3d-widget')
+  widget.setAttribute('data-geen-swipe', '')
   const tabs = maakElement('div', 'teach3d-tabs')
   tabs.setAttribute('role', 'tablist')
   tabs.setAttribute('aria-label', T('Vragenlijsten'))
@@ -455,6 +456,7 @@ export function tekenTeach3dWidget(c, { uid = '', T = globalThis.T || vul, teach
     herstartNaWijziging = () => startOpnieuw(false)
     const keyVraag = keyVraagGlobaal
     const scherm = maakElement('dialog', 'teach3d-scherm')
+    scherm.setAttribute('data-geen-swipe', '')
     scherm.setAttribute('aria-label', teach3dPlus ? '3Dteach plus' : '3Dteach')
     const balk = maakElement('header', 'teach3d-balk')
     const merk = maakElement('strong', 'teach3d-merk', teach3dPlus ? '3Dteach plus' : '3Dteach')

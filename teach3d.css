@@ -92,3 +92,47 @@
 .teach3d-stats-verwijderknop:hover{background:#ff4566}
 .teach3d-stats-tabel tbody tr.is-geselecteerd .teach3d-stats-verwijderknop{display:inline-flex;align-items:center;justify-content:center}
 @media(max-width:500px){.teach3d-stats-kop{gap:6px}.teach3d-stats .teach3d-stats-select{max-width:calc(50vw - 18px)}.teach3d-stats-aantal{margin-left:0;width:100%}.teach3d-stats-tabel td:first-child{min-width:190px}}
+
+/* Het verborgen instellingenpaneel mag geen extra gridrij voor de quiz opeisen. */
+.teach3d-scherm[open]{display:flex;flex-direction:column;overflow:hidden;overscroll-behavior:none}
+.teach3d-balk{flex:none;min-width:0;flex-wrap:wrap}
+.teach3d-quiz{flex:1;min-width:0;width:100%}
+.teach3d-import{flex:1;min-width:0;max-width:100%;margin:0 auto}
+.teach3d-instel{flex:none;max-height:45dvh;overflow:auto;min-width:0;overscroll-behavior:contain}
+.teach3d-widget{min-width:0;max-width:100%;box-sizing:border-box}
+.teach3d-widget *{box-sizing:border-box}
+.teach3d-tabs,.teach3d-widget-acties,.teach3d-form-acties,.teach3d-opties,.teach3d-groep,.teach3d-stats{min-width:0;max-width:100%}
+.teach3d-tab,.teach3d-actie,.teach3d-link,.teach3d-select{max-width:100%;white-space:normal;overflow-wrap:anywhere;line-height:1.3}
+.teach3d-tab{min-width:0}
+.teach3d-opties label{min-width:0;max-width:100%;flex-wrap:wrap}
+.teach3d-opties label input[role=switch]{flex:none}
+.teach3d-duur input[type=range]{min-width:0;max-width:100%}
+.teach3d-stats-lijst{max-width:100%;overflow-x:scroll;overscroll-behavior:contain;touch-action:pan-x pan-y;scrollbar-width:auto;scrollbar-color:#b891e8 #13253f;-webkit-overflow-scrolling:touch}
+.teach3d-stats-lijst::-webkit-scrollbar{width:12px;height:12px}
+.teach3d-stats-lijst::-webkit-scrollbar-track{background:#13253f;border-radius:6px}
+.teach3d-stats-lijst::-webkit-scrollbar-thumb{background:#b891e8;border:2px solid #13253f;border-radius:6px}
+.teach3d-vraagvak,.teach3d-antwoorden{min-width:0}
+.teach3d-antwoord{white-space:normal;max-width:100%}
+@media(max-width:600px){
+  .teach3d-balk{display:grid;grid-template-columns:minmax(0,1fr) auto auto;gap:6px 8px;padding:8px max(12px,env(safe-area-inset-right)) 8px max(12px,env(safe-area-inset-left))}
+  .teach3d-merk{grid-column:1;grid-row:1;font-size:1rem;overflow-wrap:anywhere}
+  .teach3d-pauze{grid-column:2;grid-row:1}
+  .teach3d-balk>.teach3d-sluit:not(.teach3d-pauze){grid-column:3;grid-row:1;min-width:44px}
+  .teach3d-voortgang{grid-column:1 / -1;grid-row:2;font-size:.8rem}
+  .teach3d-score{grid-column:1 / 3;grid-row:3;min-width:0;white-space:normal;margin:0;gap:10px;font-size:.85rem}
+  .teach3d-balk>.teach3d-link{grid-column:3;grid-row:3;font-size:.75rem;padding:6px 8px;max-width:108px}
+  .teach3d-quiz{grid-template-rows:minmax(0,.9fr) minmax(0,1.1fr);padding:10px 14px max(20px,env(safe-area-inset-bottom));gap:10px}
+  .teach3d-vraagvak{padding:14px}
+  .teach3d-vraag{font-size:clamp(1.3rem,7vw,2.4rem)}
+  .teach3d-feedback{font-size:.9rem;margin-top:8px}
+  .teach3d-antwoorden{gap:10px}
+  .teach3d-antwoord{padding:8px 5px;border-width:5px;font-size:clamp(.95rem,4.2vw,1.3rem);box-shadow:2px 4px 0 #020c21,3px 6px 8px #0007}
+  .teach3d-widget{padding:12px}
+  .teach3d-groep,.teach3d-stats{padding:8px}
+  .teach3d-stats-tabel{font-size:14px;min-width:370px}
+  .teach3d-stats-tabel th,.teach3d-stats-tabel td{padding:8px 5px}
+  .teach3d-stats-tabel td:first-child{min-width:135px;width:auto;overflow-wrap:anywhere}
+  .teach3d-stats-tabel th:not(:first-child),.teach3d-stats-tabel td:not(:first-child){width:1%;white-space:nowrap}
+  .teach3d-stats-tabel .teach3d-stats-verwijder{min-width:36px}
+  .teach3d-stats-antwoord{font-size:12px}
+}

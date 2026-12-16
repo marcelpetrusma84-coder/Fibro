@@ -3788,6 +3788,11 @@ window.FIBRO_EN = {
   "Loop {m} m met het ei, dan komt het uit.": "Walk {m} m with the egg and it will hatch.",
 // ---- Sprongbot (sprongbot-ui.js, 15 dec 2026) ----
   "Sprongbot": "Jumpbot",
+  "Bouw je eigen level": "Build your own level",
+  "Verder bouwen": "Keep building",
+  "Gehaald!": "You made it!",
+  "Samen dit level spelen": "Play this level together",
+  "🛠️ Bouw je eigen level: kies stenen en objecten, teken ze op het rooster en speel je level alleen of samen. Samen in de chat kiest wie uitnodigde het level. Een eigen level telt niet voor het scorebord.": "🛠️ Build your own level: pick blocks and objects, draw them on the grid and play your level alone or together. Together in the chat, whoever sent the invite picks the level. Your own level does not count for the scoreboard.",
   "Au!": "Ouch!",
   "Blokken neerzetten": "Place blocks",
   "Klaar met bouwen": "Done building",

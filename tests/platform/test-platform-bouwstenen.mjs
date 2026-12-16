@@ -93,7 +93,7 @@ console.log('Platform-bouwstenen: alles goed')
 // 7. het sjabloon (sjabloon-platform.js): levels uit te spelen, munten, deur, levens, game over
 {
   const P = await import('../../sjabloon-platform.js')
-  P.LEVELS.forEach((l, i) => { assert.equal(new Set(l.map(r => r.length)).size, 1, 'level ' + (i + 1) + ': alle rijen even lang'); assert.ok(M.uitTeSpelen(P.level(i)), 'level ' + (i + 1) + ' is uit te spelen') })
+  P.LEVELS.forEach((l, i) => { assert.ok(l.naam[0] && l.naam[1], 'een naam in het Nederlands en Engels'); assert.equal(new Set(l.kaart.map(r => r.length)).size, 1, 'level ' + (i + 1) + ': alle rijen even lang'); assert.ok(M.uitTeSpelen(P.level(i)), 'level ' + (i + 1) + ' is uit te spelen') })
   let spel = P.nieuwSpel(); assert.equal(spel.levens, P.LEVENS); assert.equal(P.punten(spel), 0)
   const m = spel.w.munten[0]; Object.assign(spel.w.speler, { x: m.x, y: m.y + 0.4 }); P.stap(spel, 1 / 60)
   assert.equal(P.punten(spel), P.MUNT, 'een munt telt meteen')

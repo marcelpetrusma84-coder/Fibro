@@ -8,33 +8,15 @@
 //   nieuwSpel()                  de beginstand
 //   stap(spel, dt, invoer)       dt seconden verder; invoer { links, rechts, spring }
 //   punten(spel)                 de score
-//   LEVELS                       de levels als tekst (zie de kop van platformmotor.js: # - ^ o x D S)
+//   LEVELS                       de levels (uit sjabloon-platform-levels.js; tekst zoals in de kop van platformmotor.js)
 import { leesLevel, maakWereld, stap as motorStap } from './platformmotor.js?v=1'
+import { LEVELS } from './sjabloon-platform-levels.js?v=1'
 
 export const LEVENS = 3, MUNT = 10, DEUR = 50, WACHT = 1
-export const LEVELS = [
-  ['##########################',
-   '#........................#',
-   '#........................#',
-   '#.............oo.........#',
-   '#............####........#',
-   '#.......o...........o....#',
-   '#......---.........---...#',
-   '#.S.........x..........D.#',
-   '######...#################',
-   '######^^^#################'],
-  ['##############################',
-   '#............................#',
-   '#.................o.o........#',
-   '#................-----.......#',
-   '#..........o.o...............#',
-   '#.........#####..........o...#',
-   '#.....o..................--..#',
-   '#.S..###.......x.x.........D.#',
-   '#######.....###########.######',
-   '#######^^^^^###########^######'],
-]
-const GELEZEN = LEVELS.map(l => leesLevel(l))
+// De levels staan in sjabloon-platform-levels.js (in een spel: <id>-levels.js), zodat de 🧱 Leveleditor in Stekky Studio ze
+// kan aanvullen. Elk level: { naam: [nl, en], kaart: [rijen] }.
+export { LEVELS }
+const GELEZEN = LEVELS.map(l => leesLevel(l.kaart))
 export const level = i => GELEZEN[i % GELEZEN.length]
 
 export function nieuwSpel() {

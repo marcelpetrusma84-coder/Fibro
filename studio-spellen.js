@@ -8,7 +8,8 @@
 //   { id, soort: 'beurt'|'kaart', naam: [nl, en], icoon, uitleg: [nl, en], v, met: { vriend, computer, chatbalk, webcam },
 //     spraak: 'knop'|'vanzelf'|'uit', titel: '' | id van een spel waarvan het titelscherm en de muziek gebruikt worden,
 //     max: hoeveel spelers hoogstens (25 nov 2026; meer dan 2 = ook met de groep, groepkaartspel.js),
-//     zonderKanaal: true = je speelt alleen, zonder niveau en zonder computerspeler (27 nov 2026, Video Poker) }
+//     zonderKanaal: true = je speelt alleen, zonder niveau en zonder computerspeler (27 nov 2026, Video Poker),
+//     platform: true = een platformspel met zijn levels in <id>-levels.js (16 dec 2026: de 🧱 Leveleditor in Studio) }
 
 export const STUDIO_SPELLEN = [
   {"id":"eenendertigen","soort":"kaart","naam":["Eenendertigen","Thirty-One"],"icoon":"🎲","uitleg":["Ruil kaarten met de tafel en kom zo dicht mogelijk bij 31 in één kleur. Klop als je denkt dat je genoeg hebt!","Swap cards with the table and get as close to 31 as you can in one suit. Knock when you think you have enough!"],"v":19,"max":6,"met":{"vriend":true,"computer":true,"chatbalk":true,"webcam":true},"spraak":"vanzelf","titel":"pesten"},
@@ -17,7 +18,7 @@ export const STUDIO_SPELLEN = [
   {"id":"hogerlager","soort":"kaart","naam":["Hoger of lager","Higher or lower"],"icoon":"🃏","uitleg":["Je ziet een kaart: is de volgende hoger of lager? Snel, simpel en spannend. Ook als wachtspelletje bij Poker en Black Jack. Met of zonder casino-tokens (18+).","You see a card: is the next one higher or lower? Quick, simple and exciting. Also a waiting game at Poker and Black Jack. With or without casino tokens (18+)."],"v":15,"met":{"vriend":false,"computer":true,"chatbalk":false,"webcam":false},"spraak":"uit","titel":"pesten","zonderKanaal":true},
   {"id":"fruitautomaat","soort":"kaart","naam":["Fruitautomaat","Fruit machine"],"icoon":"🍒","uitleg":["Een klassieke fruitautomaat met drie rollen: kersen, citroenen, bellen en de 7. Drie dezelfde wint, drie zevens 200×. Met of zonder casino-tokens (18+).","A classic fruit machine with three reels: cherries, lemons, bells and the 7. Three of a kind wins, three sevens 200×. With or without casino tokens (18+)."],"v":17,"met":{"vriend":false,"computer":true,"chatbalk":false,"webcam":false},"spraak":"uit","titel":"pesten","zonderKanaal":true},
   {"id":"geomonarena","soort":"beurt","naam":["Geomon Arena","Geomon Arena"],"icoon":"⚔️","uitleg":["Laat je geomon vechten tegen die van een vriend, of ruil geomon met elkaar. Ook om te oefenen tegen de computer.","Let your geomon fight a friend's, or trade geomon with each other. Also to practise against the computer."],"v":73,"met":{"vriend":true,"computer":true,"chatbalk":true,"webcam":true},"spraak":"knop","titel":""},
-  {"id":"sprongbot","soort":"arcade","naam":["Sprongbot","Jumpbot"],"icoon":"🤖","uitleg":["Een platformspel: spring als kleine robot door een fabriek vol stekels, munten en vijanden. Alleen of samen met een vriend. Schuif om te lopen, tik om te springen (2x = dubbel) en bouw blokken.","A platformer: jump as a little robot through a factory full of spikes, coins and enemies. Alone or together with a friend. Slide to walk, tap to jump (twice = double) and build blocks."],"v":1,"met":{"vriend":true,"computer":true,"chatbalk":false,"webcam":false},"spraak":"uit","titel":"","arcade":true},
+  {"id":"sprongbot","soort":"arcade","naam":["Sprongbot","Jumpbot"],"icoon":"🤖","uitleg":["Een platformspel: spring als kleine robot door een fabriek vol stekels, munten en vijanden. Alleen of samen met een vriend. Schuif om te lopen, tik om te springen (2x = dubbel) en bouw blokken.","A platformer: jump as a little robot through a factory full of spikes, coins and enemies. Alone or together with a friend. Slide to walk, tap to jump (twice = double) and build blocks."],"v":1,"met":{"vriend":true,"computer":true,"chatbalk":false,"webcam":false},"spraak":"uit","titel":"","arcade":true,"platform":true},
 ]
 
 // Engels: de naam en de uitleg (de Nederlandse tekst is de sleutel, zoals in taal-en.js)
@@ -29,6 +30,7 @@ if (typeof window !== 'undefined') {
 export const studioSpel = id => STUDIO_SPELLEN.find(s => s.id === id) || null
 export const spelBestand = s => './' + s.id + '-ui.js?v=' + s.v
 export const regelBestand = s => './' + s.id + '.js?v=' + s.v
+export const levelBestand = s => './' + s.id + '-levels.js?v=' + s.v   // alleen bij platform: true
 export const spelIcoon = s => 'spelicoon/' + s.id + '.webp?v=' + s.v
 
 // De computerspeler pas ophalen als je tegen de computer speelt. maakSoloKanaal (solo.js) wil meteen een bot; tot het

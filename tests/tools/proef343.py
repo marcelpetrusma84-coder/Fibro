@@ -157,6 +157,8 @@ try:
         check('A meteen het spelscherm met "Spel laden..." (niet eerst de chat)', a['open'] and 'Spel laden' in a['laden'], a)
         # B
         wscherm = wacht(m, "() => !!document.getElementById('spelWachtscherm')", 20000)
+        # 16 dec 2026 (sneller opstarten): Mollen meppen laadt nu bij het wachtscherm, dus kan een tel later verschijnen
+        wacht(m, "() => ((document.getElementById('spelWachtscherm') || {}).innerText || '').includes('Mollen meppen')", 5000)
         tekst = m.evaluate("() => (document.getElementById('spelWachtscherm') || {}).innerText || ''")
         check('B daarna het wachtscherm (Wachten tot Bram ...), met Mollen meppen', wscherm and 'Bram' in tekst and 'Mollen meppen' in tekst, tekst[:120])
         m.wait_for_timeout(1500)

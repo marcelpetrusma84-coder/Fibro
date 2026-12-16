@@ -98,7 +98,7 @@ assert.match(ws, /casinoMagHier\(\{ supabase: c, vriend, groep \}\)/, 'tokens al
 assert.match(ws, /metTokens && c \? maakCasino\(\{ supabase: c, spel: w\.id \}\) : null/)
 const gk = lees('groepkaartspel.js')
 assert.match(gk, /if \(isCasinoSpel\(lobby\.spel\)\) \{\n\s+if \(!gokje \|\| gokje\.sessie !== lobby\.sessie\) gokje = \{ sessie: lobby\.sessie, el: wachtspelKnoppen\(null, \{ groep: groepId \}\)\.el \}/)
-assert.match(lees('chat.html'), /if \(isCasinoSpel\(spelActief\)\) \{[^\n]*wachtspelKnoppen\(scherm, \{ vriend: spelTegenstander\?\.id \|\| null, supabase \}\) \}\n\s+else molKnop\(scherm\)/)
+assert.match(lees('chat.html'), /if \(isCasinoSpel\(spelActief\)\) \{[^\n]*wachtspelKnoppen\(scherm, \{ vriend: spelTegenstander\?\.id \|\| null, supabase \}\) \}\n\s+else molKnop\(scherm\)/)   // 16 dec 2026: nu pas geladen als het wachtscherm er is (laadWachtspel)
 const pk = lees('pokertexasholdem-ui.js')
 assert.match(pk, /const gokje = Array\.isArray\(groep\) && groep\.length > 2 \? wachtspelKnop\(tafel\.element, \{ groep: groepId \}\) : null/)
 assert.match(pk, /gokje\?\.zichtbaar\(ligtEruit\(staat\) && !voorbij\(staat\)\)/)

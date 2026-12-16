@@ -32,7 +32,7 @@ assert.equal(M.GELUIDEN.length, 4, 'vier grappige geluidjes')
 
 // 4. in beide wachtschermen
 const chat = lees('chat.html')
-assert.match(chat, /import \{ molKnop \} from '\.\/mollenmeppen\.js\?v=\d+'/)
+assert.match(chat, /import\('\.\/mollenmeppen\.js\?v=\d+'\)/, '16 dec 2026: pas geladen als het wachtscherm er is (sneller opstarten)')
 assert.match(chat, /function toonSpelWachtscherm\(\) \{[\s\S]{0,2500}molKnop\(scherm\)/, 'op het wachtscherm in de chat')
 const gk = lees('groepkaartspel.js')
 assert.match(gk, /import \{ molKnop \} from '\.\/mollenmeppen\.js\?v=\d+'/)

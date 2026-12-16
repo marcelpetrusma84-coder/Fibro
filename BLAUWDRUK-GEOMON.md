@@ -61,9 +61,9 @@
 | `geomonsignalen.js` | Signalen maken, bijwerken, raak, warmte, richting, windstreek, hint | Nee |
 | `geomonwereld.js` | De kaart: haalt alleen de tegels op waar je bent, bewaart ze op de telefoon | Nee |
 | `geomonradar.js` | De GPS aanzetten en meters tellen (met filters voor stilstaan en de auto) | Nee |
-| `geomonradarscherm.js` | Het radarscherm over de hele app: getekende spelwereld (tegels, daken met pannen, asfalt, tuinen, kades), markers, paneel (ook een automaat kiezen), meedraaien | Ja |
+| `geomonradarscherm.js` | Het radarscherm over de hele app: getekende spelwereld (tegels, daken met pannen, asfalt, tuinen, kades), markers, paneel (ook een automaat kiezen), meedraaien; tekent alleen opnieuw als je echt verder bent, lichte stand voor zwakke telefoons | Ja |
 | `geomonmediteer.js` | Yogi mediteert: zweeft met zijn ogen dicht, landt soms en spiekt met één oog | Ja |
-| `geomonsfeer.js` | De bewegende laag op de radar: vogels, eendjes, vlinders, wolken; dag en nacht naar de zon; het echte weer (KNMI, dichtstbijzijnde station); hooguit 30 beelden per seconde | Ja |
+| `geomonsfeer.js` | De bewegende laag op de radar: vogels, eendjes, vlinders, wolken; dag en nacht naar de zon; het echte weer (KNMI, dichtstbijzijnde station); hooguit 30 beelden per seconde, zuiniger als de telefoon het zwaar heeft | Ja |
 | `geomonwidget.js` | De widget en alle schermen (verblijf, gevecht, kist, automaat, ei) | Ja |
 | `geomonarena-ui.js`, `geomonarena.js` | Geomon Arena (spel in de chat) en de computerspeler | Ja / Nee |
 

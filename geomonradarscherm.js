@@ -1,3 +1,10 @@
+// v17 (16 dec 2026, Marcel: "geomon kan zwaar zijn voor sommige telefoons, zoals de radar"): lichter, zonder dat het er
+// anders uitziet. De wereld wordt alleen opnieuw getekend als je echt verder bent (OPNIEUW_M meter), als er meer van de
+// kaart binnen is of als het scherm een andere maat krijgt; de GPS geeft elke seconde een plek, ook als je stilstaat (en
+// op een marker tikken tekende ook alles opnieuw). Het kompas draait de wereld hooguit één keer per beeld. Duurt het
+// tekenen van de wereld lang (een zwakke telefoon, TRAAG_MS), dan schakelt de radar naar de lichte stand en onthoudt dat
+// op dit toestel (fibro_geomon_radar_licht): de wereld op gewone scherpte (niet 2x), de bewegende laag zuiniger en de
+// markers zonder schaduw. Een telefoon met weinig geheugen (navigator.deviceMemory 2 GB of minder) begint meteen licht.
 // v16 (11 dec 2026, Marcel): ⚔️ Oefenen: mag het hier (toestand.oefenen: in een park of de stad, met minstens twee geomon
 // die willen), dan staat onder de radar een knop die opOefen() roept (twee van je eigen geomon tegen elkaar, geomonwidget.js).
 // v15 (11 dec 2026, Marcel): regen en sneeuw vallen altijd van boven naar beneden over het scherm, ook als de wereld met
@@ -65,6 +72,21 @@ const automaatId = a => 'a:' + (a.sleutel || a.soort + ':' + Number(a.lat).toFix
 
 export const OSM_LINK = 'https://www.openstreetmap.org/copyright'
 export const BEREIK = 125                      // meter van het midden tot de rand van het scherm
+export const OPNIEUW_M = 4                     // v17: pas na zoveel meter de wereld opnieuw tekenen (de GPS trilt wat)
+export const TRAAG_MS = 150                    // v17: duurt de wereld langer dan dit (twee keer), dan de lichte stand
+export const LICHT_SLEUTEL = 'fibro_geomon_radar_licht'
+// v17: begint de radar in de lichte stand? (eerder te traag gebleken op dit toestel, of weinig geheugen)
+export function begintLicht(opslag = globalThis.localStorage, nav = globalThis.navigator) {
+  try { if (opslag?.getItem(LICHT_SLEUTEL) === '1') return true } catch (e) {}
+  const geheugen = Number(nav?.deviceMemory)
+  return Number.isFinite(geheugen) && geheugen > 0 && geheugen <= 2
+}
+// v17: moet de wereld opnieuw getekend worden? Niet als je nog (bijna) op dezelfde plek staat en verder niets veranderd is.
+export function moetOpnieuw(vorige, nu) {
+  if (!vorige || !nu.pos) return true
+  if (vorige.sleutel !== nu.sleutel) return true
+  return afstandTot(vorige.pos, nu.pos) >= OPNIEUW_M
+}
 const PARK = 10
 const GROOT_GEBOUW = 2500                       // m2: groter = doorzichtig (het rechthoekje is dan vaak veel groter dan het gebouw)
 const MARKER = { geomon: 'geomon', kist: 'kist', nest: 'nest', automaat: 'automaat', kruiden: 'kruiden', koffer: 'koffer' }
@@ -125,6 +147,7 @@ function stijl() {
 .gmr-marker{position:absolute;width:15%;max-width:62px;aspect-ratio:160/183;transform:translate(-50%,-92%) rotate(var(--tegen,0deg));transform-origin:50% 92%;border:0;padding:0;background:none;cursor:pointer;
   -webkit-tap-highlight-color:transparent;filter:drop-shadow(0 3px 4px #000a);transition:transform .2s}
 .gmr-marker img{width:100%;height:100%;object-fit:contain;display:block;pointer-events:none}
+.gmr.licht .gmr-marker{filter:none}
 .gmr-marker.zwak img{filter:grayscale(1) brightness(1.2);animation:gmr-knipper 1.6s ease-in-out infinite}
 .gmr-marker.rand{opacity:.75}
 .gmr-marker.gekozen{transform:translate(-50%,-92%) rotate(var(--tegen,0deg)) scale(1.25);z-index:2}
@@ -545,7 +568,8 @@ export function openRadarScherm({ tt = s => s, wereld, opSluit = () => {}, opUit
   try { beweging = !window.matchMedia('(prefers-reduced-motion: reduce)').matches } catch (e) {}
   // v15: het weer (regen, sneeuw) op een eigen doek dat niet meedraait: neerslag valt altijd van boven naar beneden
   const weerDoek = el('canvas', 'gmr-sfeer gmr-weer'); weerDoek.setAttribute('aria-hidden', 'true')
-  const sfeer = maakSfeer(sfeerDoek, { nu, beweging, weerDoek })
+  let licht = begintLicht()                                         // v17: de lichte stand (zwakke telefoon)
+  const sfeer = maakSfeer(sfeerDoek, { nu, beweging, weerDoek, licht })
   let weerTijd = 0
   draaiLaag.append(doek, sfeerDoek, markers, noord)
   rond.append(draaiLaag, weerDoek, zwaai, r50, r100, ik)
@@ -568,8 +592,10 @@ export function openRadarScherm({ tt = s => s, wereld, opSluit = () => {}, opUit
   const knoppenRij = el('div', 'gmr-knoppen'); knoppenRij.append(automaatKnop, oefenKnop)
   laag.append(kop, status, rond, knoppenRij, legenda, paneel, bronEl, weerBron)
   document.body.append(laag)
+  laag.classList.toggle('licht', licht); laag.dataset.licht = licht ? '1' : '0'
 
   let toestand = {}, gekozen = null, wereldOp = null, n = 0
+  let wereldProj = null, traag = 0                                // v17: de laatst getekende wereld, en hoe vaak die traag was
   const gekozenAutomaat = () => (toestand.automaten || []).find(a => automaatId(a) === gekozen) || null
 
   // ---- meedraaien ----
@@ -591,8 +617,12 @@ export function openRadarScherm({ tt = s => s, wereld, opSluit = () => {}, opUit
     if (!Number.isFinite(nieuw)) return
     const d = ((nieuw - hoek) % 360 + 540) % 360 - 180
     hoek += Math.abs(d) > 120 ? d : d * zacht
-    zetDraai()
+    // v17: het kompas meldt zich tientallen keren per seconde: hooguit één keer per beeld draaien
+    if (draaiStraks) return
+    if (typeof requestAnimationFrame !== 'function') { zetDraai(); return }
+    draaiStraks = requestAnimationFrame(() => { draaiStraks = 0; if (laag.isConnected) zetDraai() })
   }
+  let draaiStraks = 0
   const scherm = () => { try { return screen.orientation?.angle || window.orientation || 0 } catch (e) { return 0 } }
   const opKompas = e => {
     let h = null
@@ -654,7 +684,7 @@ export function openRadarScherm({ tt = s => s, wereld, opSluit = () => {}, opUit
 
   function maat() {
     const b = rond.getBoundingClientRect().width || 300
-    const dpr = Math.min(2, window.devicePixelRatio || 1)
+    const dpr = Math.min(licht ? 1 : 2, window.devicePixelRatio || 1)     // v17: licht = gewone scherpte
     n = Math.round(b * dpr)
     if (doek.width !== n) { doek.width = doek.height = n; wereldOp = null }
   }
@@ -742,6 +772,13 @@ export function openRadarScherm({ tt = s => s, wereld, opSluit = () => {}, opUit
     }
   }
 
+  // v17: hoeveel wegen en gebouwen er hier zijn: komt er meer van de kaart binnen, dan de wereld opnieuw tekenen
+  function kaartSleutel(p) {
+    const w = wereld.wegen ? wereld.wegen(p.lat, p.lon, BEREIK * 1.3).length : 0
+    const g = wereld.gebouwenKlaar?.(p.lat, p.lon, BEREIK * 1.3) ? wereld.gebouwen(p.lat, p.lon, BEREIK * 1.3).length : -1
+    return w + '|' + g
+  }
+
   function werkBij(nieuw) {
     toestand = { ...toestand, ...nieuw }
     const t = toestand
@@ -756,10 +793,22 @@ export function openRadarScherm({ tt = s => s, wereld, opSluit = () => {}, opUit
     maat()
     let proj = null
     if (t.pos) {
-      const ctx = doek.getContext('2d')
-      proj = tekenWereld(ctx, n, t.pos, wereld)
-      wereldOp = t.pos
-      sfeer.zet({ n, plekken: proj.plekken, pos: t.pos })
+      // v17: alleen opnieuw als je echt verder bent, of als er meer van de kaart is (of een andere maat)
+      const sleutel = n + '|' + (wereldOp ? 'ok' : 'nieuw') + '|' + kaartSleutel(t.pos)
+      if (!wereldProj || moetOpnieuw(wereldProj, { pos: t.pos, sleutel })) {
+        const t0 = performance.now()
+        proj = tekenWereld(doek.getContext('2d'), n, t.pos, wereld)
+        const duur = performance.now() - t0
+        wereldOp = t.pos
+        wereldProj = { proj, pos: t.pos, sleutel: n + '|ok|' + kaartSleutel(t.pos) }
+        laag.dataset.wereldGetekend = String((Number(laag.dataset.wereldGetekend) || 0) + 1)
+        sfeer.zet({ n, plekken: proj.plekken, pos: t.pos })
+        if (!licht && duur > TRAAG_MS && ++traag >= 2) {               // twee keer traag: de lichte stand (en onthouden)
+          licht = true; laag.classList.add('licht'); laag.dataset.licht = '1'
+          try { localStorage.setItem(LICHT_SLEUTEL, '1') } catch (e) {}
+          wereldProj = null; setTimeout(() => { if (laag.isConnected) werkBij({}) }, 0)
+        }
+      } else proj = wereldProj.proj
       if (Date.now() - weerTijd > 30 * 60e3) {                    // het weer: hooguit eens per half uur (en bewaard op dit toestel)
         weerTijd = Date.now()
         Promise.resolve(weerOphalen(t.pos.lat, t.pos.lon)).then(w => { if (w && laag.isConnected) sfeer.zet({ weer: w }) }).catch(() => {})
@@ -785,7 +834,7 @@ export function openRadarScherm({ tt = s => s, wereld, opSluit = () => {}, opUit
     if (!ok || !laag.isConnected) return
     const w = [...legenda.querySelectorAll('span')].find(x => x.textContent === tt('wegen'))?.querySelector('i')
     if (w) w.style.background = STRAAT_ASFALT[2][3]
-    wereldOp = null; werkBij({})
+    wereldOp = null; wereldProj = null; werkBij({})
   })
   return { el: laag, werkBij, sluit, kies: id => { gekozen = id; werkBij({}) }, sfeer, muziekWeer }
 }

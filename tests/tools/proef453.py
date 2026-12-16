@@ -67,6 +67,7 @@ with sync_playwright() as p:
     pg = nieuwe_pagina(ctx, 'D')
     namen = []
     pg.on('request', lambda r: namen.append(r.url.split('?')[0].rsplit('/', 1)[-1]))
+    pg.add_init_script("window.requestIdleCallback = () => 1")   # het rustig-moment tegenhouden (dan komen ze alsnog)
     pg.goto(BASIS + 'chat.html')
     pg.wait_for_timeout(3000)
     check('mollenmeppen.js' not in namen and 'wachtspellen.js' not in namen and 'casino.js' not in namen,

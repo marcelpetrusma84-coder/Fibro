@@ -517,7 +517,10 @@ window.veiligeUrl = function(v){
   import { kanSpelMeesturen } from './uitnodigen.js?v=89' // 26 nov 2026: welke spellen ook tegen de computer kunnen (spel.html)
   // 16 dec 2026 (sneller opstarten): Mollen meppen (26 nov) en het gokje bij Black Jack en Poker (28 nov) op het
   // wachtscherm laden pas als het wachtscherm er is, niet meer bij het openen van de chat
-  const laadWachtspel = () => Promise.all([import('./mollenmeppen.js?v=4'), import('./wachtspellen.js?v=16')])
+  // (alvast binnengehaald zodra de pagina rustig is, net als het titelscherm, zodat ze klaarstaan als je moet wachten)
+  let wachtspelBezig = null
+  const laadWachtspel = () => (wachtspelBezig ||= Promise.all([import('./mollenmeppen.js?v=4'), import('./wachtspellen.js?v=16')])
+    .catch(e => { wachtspelBezig = null; throw e }))
   import { gameAan, mijnDownloads } from './store.js?v=138' // 11 nov 2026: spellen uit de Store // 11 nov 2026: berichten van andere vrienden linksboven in het spel
   import * as Bordgeluid from './bordgeluid.js?v=203'
   import { initReacties, startLangIndrukken, tekenReacties } from './reacties.js?v=181'
@@ -547,6 +550,7 @@ window.veiligeUrl = function(v){
     : laadModule('./titelscherm.js?v=109').then(m => (titelModule = m))
   const laadRustig = f => ('requestIdleCallback' in window ? requestIdleCallback(f, { timeout: 4000 }) : setTimeout(f, 2500))
   laadRustig(() => laadTitelscherm().catch(() => {}))
+  laadRustig(() => laadWachtspel().catch(() => {}))   // 16 dec 2026: na het eerste laden, niet erin
   pasBlokstijlToe()
 
   var huidigeUser = null

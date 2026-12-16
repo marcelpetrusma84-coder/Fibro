@@ -1,4 +1,4 @@
-// spelrust.js (v1, 15 dec 2026, Marcel) - rust in een spel: niet per ongeluk naar een andere pagina vegen, en met je
+// spelrust.js (v2, 16 dec 2026, Marcel) - rust in een spel: niet per ongeluk naar een andere pagina vegen, en met je
 // vinger geen tekst selecteren. Geldt voor elk spel, nu en later.
 //
 // In gewone woorden:
@@ -7,6 +7,9 @@
 //     een pagina die zelf een spel is (<html data-spelrust>, zoals spellen/runner-gunner.html).
 //   - Dan kun je in het spel geen tekst selecteren (geen blauwe selectie, geen vergrootglas, geen menuutje bij lang
 //     drukken). In een invulvak (de chatbalk in een spel, je naam) mag het wel.
+//     16 dec 2026 (Marcel, iPhone): zolang er een spel open is, geldt dat voor de HELE pagina. Het menu ☰ (spelmenu.js)
+//     en andere knoppen staan namelijk buiten het spelscherm; lang drukken daarop begon een selectie die dan over de
+//     tekst van het spel liep (Kopieer / Zoek op / Vertaal).
 //   - Dan veeg je niet per ongeluk naar een andere pagina: geen vegen naar de vorige pagina vanaf de rand van het scherm
 //     (iPhone, Android) en niet "terug" door over de rand te schuiven (Chrome, trackpad van een pc). Ook swipe.js
 //     (Home, Vrienden, Chat, Profiel) doet niets zolang er een spel open is (spelOpen()).
@@ -28,11 +31,22 @@
   stijl.textContent = `
   #spelOverlay, #spelOverlay *, html[data-spelrust] body, html[data-spelrust] body * {
     -webkit-user-select:none; user-select:none; -webkit-touch-callout:none; -webkit-tap-highlight-color:transparent }
-  #spelOverlay :is(${INVUL}), html[data-spelrust] :is(${INVUL}) { -webkit-user-select:text; user-select:text; -webkit-touch-callout:default }
+  html.spelrust-open body, html.spelrust-open body * {
+    -webkit-user-select:none; user-select:none; -webkit-touch-callout:none; -webkit-tap-highlight-color:transparent }
+  #spelOverlay :is(${INVUL}), html[data-spelrust] :is(${INVUL}), html.spelrust-open :is(${INVUL}) { -webkit-user-select:text; user-select:text; -webkit-touch-callout:default }
   html.spelrust-open, html.spelrust-open body { overscroll-behavior:none }`
   ;(document.head || document.documentElement).appendChild(stijl)
-  document.addEventListener('selectstart', e => { if (inSpel(e.target) && !invul(e.target)) e.preventDefault() })
-  document.addEventListener('contextmenu', e => { if (inSpel(e.target) && !invul(e.target) && !(e.target.closest && e.target.closest('a[href]'))) e.preventDefault() })
+  const rustig = el => (inSpel(el) || spelOpen()) && !invul(el)
+  document.addEventListener('selectstart', e => { if (rustig(e.target)) e.preventDefault() })
+  document.addEventListener('contextmenu', e => { if (rustig(e.target) && !(e.target.closest && e.target.closest('a[href]'))) e.preventDefault() })
+  // een selectie die er toch kwam (iPhone): meteen weer weg, behalve in een invulvak
+  document.addEventListener('selectionchange', () => {
+    if (!spelOpen()) return
+    const sel = document.getSelection && document.getSelection()
+    if (!sel || sel.isCollapsed || !sel.rangeCount) return
+    const plek = sel.anchorNode && (sel.anchorNode.nodeType === 1 ? sel.anchorNode : sel.anchorNode.parentElement)
+    if (!invul(plek) && !invul(document.activeElement)) sel.removeAllRanges()
+  })
 
   // niet terug vegen vanaf de rand van het scherm zolang er een spel open is
   document.addEventListener('touchstart', e => {

@@ -4,7 +4,9 @@
 #  C. een veeg die aan de rand van het scherm begint (terug naar de vorige pagina) wordt tegengehouden; in het midden niet
 #  D. op Home met het spelvenster open: vegen gaat niet naar een andere pagina (swipe.js); zonder spel wel
 #  E. zonder spel (een gewone pagina met een chat-overlay die dicht is): gewoon selecteren en vegen
-#  F. geen paginafouten
+#  F. (16 dec 2026, iPhone van Marcel) ook buiten het spelscherm is niets te selecteren zolang het spel open is: het
+#     menu ☰ en de titel staan buiten het spelscherm, en lang drukken daarop selecteerde de tekst van het spel
+#  G. geen paginafouten
 # Op de oude versie mislukken A, C en D.
 # python3 -I proef446.py <map>
 import sys, os; sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
@@ -37,6 +39,14 @@ try:
         check(q.evaluate(RAAK, [386, 400, None]) is True, 'C veeg vanaf de rechterrand: tegengehouden')
         check(q.evaluate(RAAK, [195, 400, None]) is False, 'C in het midden: gewoon (het spel krijgt hem)')
         check(q.evaluate("() => document.documentElement.classList.contains('spelrust-open')"), 'C de pagina schuift niet terug over de rand (overscroll)')
+        # ── F ── het menu ☰ staat buiten het spelscherm
+        buiten = q.evaluate("""() => [...document.body.children].filter(el => el.id !== 'spelOverlay' && !['SCRIPT', 'STYLE'].includes(el.tagName) && getComputedStyle(el).display !== 'none').map(el => el.tagName + '.' + el.className)""")
+        check(len(buiten) > 0, 'F het menu ☰ staat buiten het spelscherm (%s)' % buiten)
+        check(q.evaluate("""() => [...document.body.querySelectorAll('*')].filter(el => !el.closest('#spelOverlay') && !el.matches('input,textarea,select,script,style')).every(el => getComputedStyle(el).userSelect === 'none')"""), 'F niets buiten het spelscherm is te selecteren')
+        q.evaluate("() => { const b = document.createElement('b'); b.id = 'buitenTekst'; b.textContent = 'Level 1 Fabriekshal'; document.body.appendChild(b) }")
+        check(q.evaluate(SELECT, '#buitenTekst') is True and q.evaluate(MENU, '#buitenTekst') is True, 'F lang drukken buiten het spelscherm: geen selectie en geen menuutje')
+        check(q.evaluate("() => { const s = document.getSelection(); s.selectAllChildren(document.getElementById('buitenTekst')); return new Promise(ok => setTimeout(() => ok(document.getSelection().toString()), 100)) }") == '', 'F een selectie die er toch komt, verdwijnt meteen')
+        check(q.evaluate("() => { const v = document.getElementById('proefVak'); v.focus(); v.select(); return new Promise(ok => setTimeout(() => ok(v.selectionEnd - v.selectionStart), 100)) }") > 0, 'F in een invulvak mag selecteren nog steeds')
         # ── D, E ── een pagina met swipe.js (zoals Home): met en zonder spelvenster
         q = nieuwe_pagina(ctx, 'home')
         q.goto(BASIS + 'manifest.json')
@@ -49,8 +59,11 @@ try:
         q.evaluate("() => { const f = document.createElement('iframe'); f.className = 'fibro-spelvenster'; f.src = 'about:blank'; document.body.appendChild(f) }")
         q.evaluate(VEEG); q.wait_for_timeout(600)
         check(q.url.endswith('index.html'), 'D spelvenster open: vegen gaat niet naar een andere pagina (%s)' % q.url)
-        check(q.evaluate(SELECT, '#tekst') is False, 'E tekst buiten het spel mag je selecteren')
+        # 16 dec 2026: met het spelvenster open is ook de rest van de pagina niet te selecteren (F); daarna weer wel (E)
+        check(q.evaluate(SELECT, '#tekst') is True, 'F spelvenster open: ook de pagina eromheen is niet te selecteren')
         q.evaluate("() => document.querySelector('.fibro-spelvenster').remove()")
+        q.wait_for_timeout(200)
+        check(q.evaluate(SELECT, '#tekst') is False and q.evaluate("() => getComputedStyle(document.getElementById('tekst')).userSelect") != 'none', 'E spel dicht: tekst mag je weer selecteren')
         q.evaluate(VEEG); q.wait_for_timeout(1200)
         check(not q.url.endswith('index.html'), 'E zonder spel: vegen gaat gewoon naar Vrienden (zonder account door naar inloggen: %s)' % q.url)
         ctx.close(); b.close()

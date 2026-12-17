@@ -13,7 +13,7 @@ UID = 'aaaaaaaa-0000-4000-8000-000000000444'
 
 def rijen(pg):
     return pg.evaluate("""() => [...document.querySelectorAll('.teach3d-stats-tabel tbody tr')]
-        .map(tr => [...tr.children].slice(0, 5).map(td => td.textContent.trim()))""")
+        .map(tr => [0,1,2,4,5].map(i => tr.children[i].textContent.trim()))""")
 
 
 with sync_playwright() as p:
@@ -27,9 +27,40 @@ with sync_playwright() as p:
           'A: de sectie Statistieken per vraag staat bij de widget')
     check(pg.evaluate("() => document.querySelectorAll('.teach3d-stats-tabel tbody tr').length") == 90,
           'A: de tabel laat alle 90 vragen zien')
+    check(wacht(pg, "() => document.querySelector('h1 .teach3d-logo')?.naturalWidth > 0", 3000),
+          'A: het blauwe Plus-logo laadt op de paarse achtergrond')
+    volgorde = pg.get_by_role('switch', name='Zoals lijst nu staat', exact=True)
+    check(not volgorde.is_visible(), 'A: zonder eerdere tabel of resultaten is lijstvolgorde verborgen')
+    pg.click('.teach3d-stats > summary')
+    check(wacht(pg, "() => ![...document.querySelectorAll('input[role=switch]')].find(e => e.parentElement.textContent === 'Zoals lijst nu staat').parentElement.hidden", 3000),
+          'A: na openen van de tabel is lijstvolgorde beschikbaar')
+    pg.get_by_role('switch', name='Random', exact=True).check()
+    check(not volgorde.is_visible(), 'A: Random verbergt lijstvolgorde ook met een eerdere tabel')
+    pg.get_by_role('switch', name='Random', exact=True).uncheck()
+    pg.reload()
+    pg.locator('.teach3d-widget .teach3d-actie').wait_for()
+    check(volgorde.is_visible(), 'A: een eerder opgebouwde tabel blijft na herladen bekend')
+    pg.get_by_role('tab', name='Lijst 2', exact=True).click()
+    check(not volgorde.is_visible(), 'A: een nieuwe lijst heeft een eigen tabelvoorwaarde')
+    pg.get_by_role('tab', name='Lijst 1', exact=True).click()
+    check(volgorde.is_visible(), 'A: terug naar de eerder bekeken lijst toont lijstvolgorde')
 
     pg.click('.teach3d-actie')
     check(wacht(pg, "() => !!document.querySelector('.teach3d-scherm[open]')", 3000), 'A: het oefenscherm is open')
+    check(wacht(pg, "() => document.querySelector('.teach3d-merk .teach3d-logo')?.naturalWidth > 0", 3000),
+          'A: het Plus-logo staat ook in de oefenkop')
+    logo_plek = pg.locator('.teach3d-merk').bounding_box()
+    vraag_voor_logo = pg.locator('.teach3d-vraag').inner_text()
+    pg.get_by_role('button', name='Logo verbergen', exact=True).click()
+    check(pg.get_by_role('button', name='Logo tonen', exact=True).is_visible()
+          and pg.locator('.teach3d-merk .teach3d-logo').evaluate('e => getComputedStyle(e).opacity') == '0'
+          and pg.locator('.teach3d-merk').bounding_box() == logo_plek,
+          'A: logo verdwijnt met behoud van de aanklikplek en indeling')
+    pg.get_by_role('button', name='Logo tonen', exact=True).click()
+    check(pg.locator('.teach3d-merk .teach3d-logo').evaluate('e => getComputedStyle(e).opacity') == '1'
+          and pg.locator('.teach3d-vraag').inner_text() == vraag_voor_logo
+          and not pg.locator('.teach3d-instel').is_visible(),
+          'A: logo komt terug zonder vraagwisseling of openen van opties')
 
     # Eerste vraag fout: "Oo" -> het eerste antwoord is "Nee", niet de ster.
     pg.evaluate("() => document.querySelectorAll('.teach3d-antwoord')[0].click()")
@@ -115,8 +146,7 @@ with sync_playwright() as p:
 
     # F: een eigen lijst heeft eigen tellingen; de standaardlijst blijft ongewijzigd.
     pg.click('.teach3d-tab-add')
-    pg.click('.teach3d-actie')
-    pg.click('.teach3d-balk .teach3d-link')
+    pg.get_by_role('button', name='Lijst importeren', exact=True).click()
     pg.fill('.teach3d-import textarea', 'Test = (A)(B*)(C)(D)\nTwee = (X*)(Y)(Z)(W)')
     pg.click('.teach3d-import button[type=submit]')
     check(wacht(pg, "() => (document.querySelector('.teach3d-vraag')?.textContent || '') === 'Test'", 3000),
@@ -145,6 +175,10 @@ with sync_playwright() as p:
         return tr.classList.contains('is-geselecteerd') && !!b && getComputedStyle(b).display !== 'none'
           && getComputedStyle(b).backgroundColor === 'rgb(211, 33, 69)' }"""),
           'G: de regel springt naar voren met een zichtbaar rood kruisje')
+    pg.locator('.teach3d-stats-tabel tbody tr').nth(0).locator('td').nth(1).dblclick()
+    check('is-geselecteerd' not in (pg.locator('.teach3d-stats-tabel tbody tr').nth(0).get_attribute('class') or ''),
+          'G: dubbelklikken op een cijfer maakt de rode regel weer normaal')
+    pg.locator('.teach3d-stats-tabel tbody tr').nth(0).click()
     pg.locator('.teach3d-stats-tabel tbody tr').nth(0).locator('.teach3d-stats-verwijderknop').click()
     check(wacht(pg, "() => document.querySelectorAll('.teach3d-stats-tabel tbody tr').length === 89", 3000),
           'G: de tabel heeft nu 89 regels')
@@ -182,5 +216,136 @@ with sync_playwright() as p:
           'H: plus toont alle instellingen')
     check(pg.get_by_role('switch', name='Alleen de fouten', exact=True).is_checked(),
           'H: basis overschrijft de opgeslagen Plus-voorkeur niet')
+    pg.get_by_role('switch', name='Geluid', exact=True).check()
+    pg.locator('.teach3d-volume input').press('End')
+    check(pg.locator('.teach3d-volume input').input_value() == '200',
+          'I: het volume kan harder dan de standaardsterkte')
+    pg.reload()
+    pg.locator('.teach3d-widget .teach3d-actie').wait_for()
+    check(pg.locator('.teach3d-volume input').input_value() == '200',
+          'I: de volumekeuze is na herladen bewaard')
+    pg.get_by_role('switch', name='Geluid', exact=True).uncheck()
+    check(pg.locator('.teach3d-volume input').is_disabled(),
+          'I: de volumeschuif grijst uit als geluid uit staat')
+    pg.get_by_role('tab', name='Lijst 2', exact=True).dblclick()
+    check(pg.locator('.teach3d-brontekst').input_value().startswith('Ako ='),
+          'J: dubbelklikken op een lijst toont de oorspronkelijke vragen en antwoordmarkeringen')
+    check(pg.locator('.teach3d-bron').get_by_role('button', name='Split up', exact=True).is_disabled(),
+          'J: Split up is zichtbaar en staat klaar voor de volgende stap')
+    check(pg.locator('.teach3d-brontekst').get_attribute('readonly') is not None,
+          'J: de bronweergave wijzigt de ingevoerde lijst niet')
+    pg.locator('.teach3d-bron').get_by_role('button', name='Sluiten', exact=True).click()
+    pg.get_by_role('tab', name='Lijst 1', exact=True).click()
+    # Beide mobiele schermen moeten binnen 360 px blijven, ook met open Plus-opties.
+    pg.set_viewport_size({'width': 360, 'height': 640})
+    for versie in ('basis', 'plus'):
+        pg.goto(BASIS + 'tests/fixtures/teach3d-preview.html?versie=' + versie)
+        pg.locator('.teach3d-widget .teach3d-actie').wait_for()
+        pg.get_by_role('switch', name='Alleen de fouten', exact=True).uncheck() if versie == 'plus' else None
+        pg.click('.teach3d-widget .teach3d-actie')
+        check(wacht(pg, "() => document.querySelectorAll('.teach3d-antwoord').length === 4", 3000),
+              'I: vier antwoorden in ' + versie)
+        check(pg.evaluate("""() => [...document.querySelectorAll('.teach3d-balk button,.teach3d-antwoord')].every(e => {
+            const r=e.getBoundingClientRect(); return r.left >= 0 && r.right <= innerWidth && r.top >= 0 && r.bottom <= innerHeight;
+        })"""), 'I: alle quizknoppen passen in 360x640 bij ' + versie)
+        check(pg.locator('.teach3d-scherm').get_attribute('data-geen-swipe') is not None,
+              'I: de quiz houdt de veeg binnen het scherm bij ' + versie)
+        pg.click('.teach3d-balk .teach3d-sluit:not(.teach3d-pauze)')
+    check(pg.evaluate("""() => {
+        const e = document.querySelector('.teach3d-stats-lijst');
+        return e.clientWidth <= innerWidth && e.scrollWidth > e.clientWidth
+            && getComputedStyle(e).overflowX === 'scroll'
+            && getComputedStyle(e).overscrollBehaviorX === 'contain'
+            && document.documentElement.scrollWidth <= innerWidth;
+    }"""), 'I: de brede statistiektabel schuift intern zonder de hele pagina te verbreden')
+    pg.locator('.teach3d-vraag-slot').click()
+    vast_x = pg.locator('.teach3d-stats-tabel tbody tr td').nth(0).bounding_box()['x']
+    cijfer_x = pg.locator('.teach3d-stats-tabel tbody tr td').nth(1).bounding_box()['x']
+    pg.eval_on_selector('.teach3d-stats-lijst', 'e => { e.scrollLeft = 80 }')
+    check(abs(pg.locator('.teach3d-stats-tabel tbody tr td').nth(0).bounding_box()['x'] - vast_x) < 1
+          and pg.locator('.teach3d-stats-tabel tbody tr td').nth(1).bounding_box()['x'] < cijfer_x,
+          'K: het slot houdt Vraag vast terwijl de cijferkolommen verschuiven')
+    pg.get_by_role('switch', name='Random', exact=True).uncheck()
+    pg.get_by_role('switch', name='Zoals lijst nu staat', exact=True).check()
+    pg.select_option('.teach3d-stats-sorteer', 'vraag')
+    pg.select_option('.teach3d-stats-richting', 'asc')
+    eerste_vraag = pg.locator('.teach3d-stats-vraagtekst').first.evaluate('e => e.firstChild.textContent')
+    pg.click('.teach3d-widget .teach3d-actie')
+    check(wacht(pg, "() => document.querySelectorAll('.teach3d-antwoord').length === 4", 3000)
+          and pg.locator('.teach3d-vraag').inner_text() == eerste_vraag,
+          'L: overhoren begint met de eerste vraag uit de gekozen sortering')
+    pg.click('.teach3d-balk .teach3d-sluit:not(.teach3d-pauze)')
+    pg.get_by_role('switch', name='Timer', exact=True).check()
+    check(not pg.get_by_role('switch', name='Count-down', exact=True).is_checked(),
+          'M: Timer en Count-down zijn onderling exclusief')
+    pg.clock.install()
+    pg.click('.teach3d-widget .teach3d-actie')
+    pg.clock.fast_forward(3000)
+    check(pg.locator('.teach3d-tijd').inner_text() == '00:03', 'M: timer telt vanaf Start oefenen')
+    check(not pg.locator('.teach3d-balk .teach3d-link').is_visible(), 'M: importeren verdwijnt tijdens overhoren')
+    klokplek = pg.locator('.teach3d-tijd').bounding_box()
+    pg.click('.teach3d-tijd')
+    check(pg.locator('.teach3d-tijd').get_attribute('aria-label') == 'Klok tonen'
+          and pg.locator('.teach3d-tijd-waarde').evaluate('e => getComputedStyle(e).opacity') == '0'
+          and pg.locator('.teach3d-tijd').bounding_box() == klokplek,
+          'M: aanklikken verbergt cijfers en bewaart de aanraakplek zonder de knoppen te verschuiven')
+    pg.clock.fast_forward(2000)
+    pg.click('.teach3d-tijd')
+    check(pg.locator('.teach3d-tijd').inner_text() == '00:05'
+          and pg.locator('.teach3d-tijd-waarde').evaluate('e => getComputedStyle(e).opacity') == '1',
+          'M: opnieuw aanklikken toont de doorgelopen timer')
+    pg.click('.teach3d-pauze')
+    pg.clock.fast_forward(2000)
+    check(pg.locator('.teach3d-tijd').inner_text() == '00:05', 'M: pauze zet de klok stil')
+    pg.click('.teach3d-balk .teach3d-sluit:not(.teach3d-pauze)')
+    pg.get_by_role('switch', name='Count-down', exact=True).check()
+    check(not pg.get_by_role('switch', name='Timer', exact=True).is_checked(), 'M: countdown schakelt timer uit')
+    minuten = pg.locator('.teach3d-minuten input')
+    check(minuten.input_value() == '15' and minuten.get_attribute('min') == '1'
+          and minuten.get_attribute('max') == '90', 'M: countdown heeft standaard 15 minuten en bereik 1 tot 90')
+    minuten.fill('1')
+    minuten.press('Tab')
+    pg.click('.teach3d-widget .teach3d-actie')
+    pg.click('.teach3d-tijd')
+    pg.clock.fast_forward(60000)
+    check(pg.locator('.teach3d-vraag').inner_text() == 'Tijd is om'
+          and pg.locator('.teach3d-tijd').inner_text() == '00:00', 'M: ook een verborgen countdown stopt de overhoring op nul')
+    pg.click('.teach3d-balk .teach3d-sluit:not(.teach3d-pauze)')
+    pg.get_by_role('switch', name='Count-down', exact=True).uncheck()
+    pg.get_by_role('switch', name='Zoals lijst nu staat', exact=True).uncheck()
+    pg.select_option('.teach3d-herhaal select', 'superfast')
+    snelheid = pg.locator('.teach3d-snelheid input')
+    check(snelheid.input_value() == '1.5' and snelheid.get_attribute('min') == '1'
+          and snelheid.get_attribute('max') == '2.5', 'N: Super fast heeft standaard 1,5 seconde en bereik 1 tot 2,5')
+    snelheid.press('Home')
+    pg.click('.teach3d-tab-add')
+    pg.get_by_role('button', name='Lijst importeren', exact=True).click()
+    pg.fill('.teach3d-import textarea', 'Snel 1 = (A*)(B)(C)(D)\nSnel 2 = (A)(B*)(C)(D)\nSnel 3 = (A)(B)(C*)(D)')
+    pg.click('.teach3d-import button[type=submit]')
+    pg.clock.fast_forward(500)
+    pg.click('.teach3d-pauze')
+    pg.clock.fast_forward(2000)
+    check(pg.locator('.teach3d-vraag').inner_text() == 'Snel 1'
+          and pg.locator('.teach3d-score-gemist').inner_text() == 'gemist : 0', 'N: pauze bevriest ook de Super fast-antwoordtijd')
+    pg.click('.teach3d-pauze')
+    pg.clock.fast_forward(500)
+    check(pg.locator('.teach3d-vraag').inner_text() == 'Snel 2'
+          and pg.locator('.teach3d-score-gemist').inner_text() == 'gemist : 1'
+          and pg.locator('.teach3d-score-fout').inner_text() == 'fout : 0', 'N: te laat telt één keer als gemist en niet als fout')
+    pg.locator('.teach3d-antwoord').nth(0).click()
+    pg.clock.fast_forward(220)
+    pg.locator('.teach3d-antwoord').nth(2).click()
+    pg.clock.fast_forward(220)
+    check(pg.locator('.teach3d-feedback').inner_text() == '1 goed · 1 fout · 1 gemist',
+          'N: eindtelling houdt goed, fout en gemist apart')
+    check(pg.locator('.teach3d-score-gemist').evaluate('e => getComputedStyle(e).color') == 'rgb(255, 180, 84)',
+          'N: gemist heeft oranje tekst')
+    pg.click('.teach3d-balk .teach3d-sluit:not(.teach3d-pauze)')
+    pg.reload()
+    pg.locator('.teach3d-widget .teach3d-actie').wait_for()
+    check(pg.locator('.teach3d-stats-gemist').all_text_contents().count('1') == 1,
+          'N: de gemiste vraag blijft na herladen in de statistieken staan')
+    check(pg.locator('.teach3d-herhaal select').input_value() == 'superfast'
+          and pg.locator('.teach3d-snelheid input').input_value() == '1', 'N: modus en antwoordtijd blijven bewaard')
     ctx.close()
 klaar()

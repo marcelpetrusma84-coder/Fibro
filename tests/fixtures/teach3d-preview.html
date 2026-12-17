@@ -6,9 +6,11 @@
 <main id="demo" style="padding:16px"></main>
 <script type="module">
 import {tekenLijstWidget} from '../../widgets.js?v=1'
+import {tekenTeach3dPlusLogo} from '../../teach3d.js?v=1'
 const basis = new URLSearchParams(location.search).get('versie') === 'basis'
 const titel = document.createElement('h1')
 titel.textContent = basis ? '3Dteach' : '3Dteach plus'
+if (!basis) tekenTeach3dPlusLogo(titel)
 document.querySelector('#demo').before(titel)
 await tekenLijstWidget(basis ? 'teach3d' : 'teach3dplus', document.querySelector('#demo'))
 </script></body></html>

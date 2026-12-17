@@ -1,3 +1,10 @@
+// v18 (17 dec 2026, Marcel: "de radar is een apparaat, het omhulsel moet er als een echt apparaat uitzien"): het radarscherm
+// zit nu in Marcels eigen apparaat (assets/geomon/radar-toestel.webp, met Gemini gemaakt; de twee schermen zijn doorzichtig).
+// De kaart zit achter het ronde glas, de informatie (status, gekozen signaal, Volgen/Kopen) op het groene schermpje onderin.
+// De knoppen zijn echte knoppen op het apparaat: grote oranje knop linksboven = 🧭 kompas, schuifje = ⏻ radar uit,
+// blauwe knop rechtsboven = ✕ sluiten, grote blauwe knop linksonder = 🔊 muziek. De meter onderin wijst van koud naar warm
+// en de drie lampjes ernaast gaan aan bij zwak, middel en sterk signaal; de lampjes bovenin: groen = actief, blauw = GPS.
+// Alle plekken staan in pixels van het plaatje (TOESTEL_B x TOESTEL_H), zodat het op elke telefoon meeschaalt.
 // v17 (16 dec 2026, Marcel: "geomon kan zwaar zijn voor sommige telefoons, zoals de radar"): lichter, zonder dat het er
 // anders uitziet. De wereld wordt alleen opnieuw getekend als je echt verder bent (OPNIEUW_M meter), als er meer van de
 // kaart binnen is of als het scherm een andere maat krijgt; de GPS geeft elke seconde een plek, ook als je stilstaat (en
@@ -70,6 +77,9 @@ export function radarMuziekAan() {
 // Een automaat kiezen op de radar: zijn eigen id (de signalen hebben een getal, automaten een tekst)
 const automaatId = a => 'a:' + (a.sleutel || a.soort + ':' + Number(a.lat).toFixed(5) + ',' + Number(a.lon).toFixed(5))
 
+// v18: het apparaat (Marcels plaatje, bovenkant van de achtergrond eraf; maat in pixels van het origineel)
+export const TOESTEL = './assets/geomon/radar-toestel.webp?v=1'
+export const TOESTEL_B = 672, TOESTEL_H = 1291
 export const OSM_LINK = 'https://www.openstreetmap.org/copyright'
 export const BEREIK = 125                      // meter van het midden tot de rand van het scherm
 export const OPNIEUW_M = 4                     // v17: pas na zoveel meter de wereld opnieuw tekenen (de GPS trilt wat)
@@ -181,6 +191,61 @@ function stijl() {
 .gmr-balk b{position:absolute;top:-4px;width:6px;height:18px;margin-left:-3px;border-radius:3px;background:#fff;box-shadow:0 0 8px #fff}
 .gmr-leeg{color:#d8c4f5;font-size:14px;text-align:center;padding:6px 0}
 .gmr-bron{font-size:11px;color:#c4b5fd;margin-top:8px;text-align:center;text-decoration:underline;text-underline-offset:2px}
+/* v18: het apparaat. Plekken in pixels van het plaatje (672 x 1291), als percentage; letters in cqw (1% van de breedte) */
+.gmr{background:#1b0b2f;justify-content:center;overflow:hidden;padding:max(6px,env(safe-area-inset-top)) 6px max(6px,env(safe-area-inset-bottom));container-type:size}
+.gmr-toestel{position:relative;flex:none;width:min(100cqw,calc(100cqh * 672 / 1291),540px);aspect-ratio:672/1291;container-type:inline-size}
+.gmr-kast{position:absolute;inset:0;width:100%;height:100%;z-index:2;pointer-events:none;user-select:none;-webkit-user-drag:none}
+.gmr-toestel .gmr-rond{position:absolute;z-index:1;left:calc(100% * 43 / 672);top:calc(100% * 218 / 1291);width:calc(100% * 585 / 672);min-width:0;box-shadow:none;background:#14301f}
+.gmr-lcd{position:absolute;z-index:1;left:calc(100% * 119 / 672);top:calc(100% * 886 / 1291);width:calc(100% * 433 / 672);height:calc(100% * 138 / 1291);
+  display:flex;flex-direction:column;gap:.5cqw;overflow:hidden;padding:1.5cqw 2.2cqw 1.3cqw 2.6cqw;color:#a7f3d0;
+  background:repeating-linear-gradient(0deg,#0000 0 2px,#0000001f 2px 3px),radial-gradient(ellipse at 50% 35%,#134a40,#071a17 80%);box-shadow:inset 0 0 3cqw #000c}
+.gmr-lcd .gmr-status{margin:0;padding:0;background:none;border-radius:0;display:block;font-size:2.6cqw;color:#6ee7b7;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;flex:none}
+.gmr-lcd .gmr-paneel{flex:1;min-height:0;max-width:none;padding:0;background:none;box-shadow:none;border-radius:0;
+  display:grid;grid-template-columns:minmax(0,1fr) auto;grid-template-rows:auto auto;column-gap:2cqw;row-gap:.4cqw;align-content:center}
+.gmr-lcd .gmr-paneel>:nth-child(1){grid-column:1;grid-row:1}
+.gmr-lcd .gmr-paneel>:nth-child(2){grid-column:1;grid-row:2}
+.gmr-lcd .gmr-paneel>:nth-child(3){grid-column:2;grid-row:1 / 3;align-self:center}
+.gmr-lcd .gmr-paneel>.gmr-leeg:only-child{grid-column:1 / -1;grid-row:1 / -1}
+.gmr-lcd .gmr-paneel>.gmr-leeg:nth-child(3){max-width:24cqw;font-size:2.5cqw;text-align:right}
+.gmr-lcd .gmr-rij{min-width:0;align-items:center}
+.gmr-lcd .gmr-p-titel{font-size:2.9cqw;color:#a7f3d0;min-width:0;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.gmr-lcd .gmr-afstand{font-size:5.4cqw;line-height:1;color:#fcd34d;white-space:nowrap;text-shadow:0 0 1.5cqw #fbbf2499}
+/* een signaal: het getal zegt genoeg, "Gekozen signaal" past niet op het schermpje (bij een automaat staat de naam er wel) */
+.gmr-lcd .gmr-paneel:not([data-automaat]) .gmr-p-titel{display:none}
+.gmr-lcd .gmr-hint{font-size:2.8cqw;margin:0;color:#d9f99d;min-width:0;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.gmr-lcd .gmr-richting{font-size:2.8cqw;color:#a7f3d0;white-space:nowrap}
+.gmr-lcd .gmr-onder{display:block}
+.gmr-lcd .gmr-warm{display:none}
+.gmr-lcd .gmr-volg{min-height:0;height:12cqw;padding:0 3cqw;font-size:3.5cqw;border-radius:2.4cqw;box-shadow:0 0 0 .4cqw #c084fc66,0 0 2cqw #8b3fd166}
+.gmr-lcd .gmr-koop{width:auto;margin:0}
+.gmr-lcd .gmr-leeg{font-size:3cqw;color:#a7f3d0;padding:0;text-align:center;align-self:center}
+.gmr-toestel .gmr-kop{position:absolute;inset:0;z-index:3;max-width:none;width:auto;padding:0;gap:0;display:block;background:none;box-shadow:none;border-radius:0;pointer-events:none}
+.gmr-toestel .gmr-kop>*{position:absolute;pointer-events:auto}
+.gmr-toestel .gmr-titel,.gmr-toestel .gmr-bereik,.gmr-toestel .gmr-legenda{display:none}
+.gmr-toestel .gmr-kop button{border:0;padding:0;border-radius:50%;background:none;box-shadow:none;aspect-ratio:1;height:auto;cursor:pointer;
+  display:flex;align-items:flex-end;justify-content:flex-end;font-size:3.2cqw;line-height:1;color:#fff;text-shadow:0 0 .5cqw #000,0 0 .5cqw #000;-webkit-tap-highlight-color:transparent;transition:box-shadow .2s,transform .1s}
+.gmr-toestel .gmr-kop button:active{transform:scale(.94)}
+.gmr-toestel .gmr-kop .gmr-dicht{left:calc(100% * 500 / 672);top:calc(100% * 93 / 1291);width:calc(100% * 68 / 672);align-items:center;justify-content:center;font-size:5.4cqw;font-weight:900}
+.gmr-toestel .gmr-draai{left:calc(100% * 103 / 672);top:calc(100% * 90 / 1291);width:calc(100% * 84 / 672)}
+.gmr-toestel .gmr-muziek:not(.gmr-uit){left:calc(100% * 106 / 672);top:calc(100% * 1080 / 1291);width:calc(100% * 104 / 672)}
+.gmr-toestel .gmr-kop .gmr-uit{left:calc(100% * 218 / 672);top:calc(100% * 90 / 1291);width:calc(100% * 64 / 672);aspect-ratio:auto;height:calc(100% * 80 / 1291);border-radius:1cqw;align-items:center;justify-content:center;font-size:2.8cqw}
+.gmr-toestel .gmr-kop button[aria-pressed=true]{background:none;box-shadow:0 0 0 .5cqw #fbbf24aa,0 0 2.4cqw #fbbf2477}
+.gmr-toestel .gmr-muziek[aria-pressed=false]{box-shadow:none}
+.gmr-led{position:absolute;z-index:3;width:calc(100% * 30 / 672);aspect-ratio:1;border-radius:50%;transform:translate(-50%,-50%);pointer-events:none;
+  background:radial-gradient(circle,#000000a0 0 36%,#0000 52%);transition:background .3s}
+.gmr-led.groen{--gloed:#4ade80}.gmr-led.blauw{--gloed:#60a5fa}.gmr-led.geel{--gloed:#facc15}
+.gmr-toestel[data-actief="1"] .gmr-led.actief,.gmr-toestel[data-actief="1"] .gmr-led.gps,
+.gmr-toestel[data-sterk="1"] .gmr-led.s1,.gmr-toestel[data-sterk="2"] .gmr-led.s1,.gmr-toestel[data-sterk="2"] .gmr-led.s2,
+.gmr-toestel[data-sterk="3"] .gmr-led.s1,.gmr-toestel[data-sterk="3"] .gmr-led.s2,.gmr-toestel[data-sterk="3"] .gmr-led.s3{
+  background:radial-gradient(circle,#fff 0 14%,var(--gloed) 34%,#0000 70%)}
+.gmr-toestel[data-actief="1"] .gmr-led.actief{animation:gmr-knipper 1.4s ease-in-out infinite}
+.gmr-naald{position:absolute;z-index:3;left:calc(100% * 409 / 672);top:calc(100% * 1124 / 1291);width:.55cqw;height:3.9cqw;border-radius:.3cqw;background:#222;pointer-events:none;
+  transform-origin:50% 100%;transform:translate(-50%,-100%) rotate(var(--wijzer,-55deg));transition:transform .7s cubic-bezier(.3,1.5,.5,1)}
+.gmr-toestel .gmr-knoppen{position:absolute;z-index:4;left:0;right:0;top:calc(100% * 700 / 1291)}
+.gmr-toestel .gmr-automaat{margin:0;min-height:0;height:10cqw;padding:0 4cqw;font-size:3.6cqw;border-radius:3cqw}
+.gmr-voet{position:absolute;z-index:3;left:calc(100% * 236 / 672);top:calc(100% * 1219 / 1291);width:calc(100% * 330 / 672);height:calc(100% * 56 / 1291);
+  display:flex;flex-direction:column;justify-content:center;align-items:flex-start;gap:.3cqw}
+.gmr-voet .gmr-bron{margin:0;font-size:1.85cqw;line-height:1.15;color:#ecfeff;text-align:left;text-shadow:0 0 .5cqw #000,0 0 .5cqw #000}
 `
   document.head.append(s)
 }
@@ -590,8 +655,23 @@ export function openRadarScherm({ tt = s => s, wereld, opSluit = () => {}, opUit
   oefenKnop.title = tt('Laat twee van je eigen geomon tegen elkaar vechten')
   oefenKnop.onclick = () => opOefen?.()
   const knoppenRij = el('div', 'gmr-knoppen'); knoppenRij.append(automaatKnop, oefenKnop)
-  laag.append(kop, status, rond, knoppenRij, legenda, paneel, bronEl, weerBron)
+  // v18: alles zit in het apparaat (het plaatje ligt over de kaart en het schermpje; de knoppen liggen erbovenop)
+  const toestel = el('div', 'gmr-toestel')
+  const kast = el('img', 'gmr-kast'); kast.src = TOESTEL; kast.alt = ''; kast.setAttribute('aria-hidden', 'true'); kast.draggable = false
+  const lcd = el('div', 'gmr-lcd'); lcd.append(status, paneel)
+  const lamp = (k, x, y) => { const l = el('i', 'gmr-led ' + k); l.style.left = (x / TOESTEL_B * 100) + '%'; l.style.top = (y / TOESTEL_H * 100) + '%'; return l }
+  const lampen = [lamp('groen actief', 357, 122), lamp('blauw gps', 394, 122), lamp('groen s1', 260, 1112), lamp('blauw s2', 297, 1112), lamp('geel s3', 335, 1112)]
+  const naald = el('i', 'gmr-naald'); naald.setAttribute('aria-hidden', 'true')
+  const voet = el('div', 'gmr-voet'); voet.append(bronEl, weerBron)
+  toestel.append(rond, lcd, kast, kop, ...lampen, naald, knoppenRij, voet, legenda)
+  laag.append(toestel)
   document.body.append(laag)
+  // de meter (koud = links, warm = rechts) en de lampjes voor de signaalsterkte; null = geen signaal gekozen
+  const zetMeter = wm => {
+    toestel.style.setProperty('--wijzer', (wm == null ? -55 : -55 + 110 * Math.max(0, Math.min(1, wm))).toFixed(0) + 'deg')
+    toestel.dataset.sterk = wm == null ? '0' : wm > 0.66 ? '3' : wm > 0.33 ? '2' : '1'
+  }
+  zetMeter(null)
   laag.classList.toggle('licht', licht); laag.dataset.licht = licht ? '1' : '0'
 
   let toestand = {}, gekozen = null, wereldOp = null, n = 0
@@ -692,6 +772,8 @@ export function openRadarScherm({ tt = s => s, wereld, opSluit = () => {}, opUit
   function tekenPaneel() {
     const t = toestand, s = (t.signalen || []).find(x => x.id === gekozen) || null
     paneel.replaceChildren()
+    zetMeter(null)
+    toestel.dataset.actief = t.pos ? '1' : '0'
     if (!t.pos) { paneel.append(el('div', 'gmr-leeg', tt('Zoeken naar je plek (GPS)...'))); return }
     const au = s ? null : gekozenAutomaat()
     if (au) {                                         // een automaat (5 dec 2026): welke, waar, hoe ver en welke kant
@@ -717,6 +799,7 @@ export function openRadarScherm({ tt = s => s, wereld, opSluit = () => {}, opUit
       return
     }
     const m = Math.round(afstandTot(t.pos, s)), wr = windstreek(richtingTot(t.pos, s)), wm = warmte(s, t.pos)
+    zetMeter(wm)
     const r1 = el('div', 'gmr-rij')
     r1.append(el('div', 'gmr-p-titel', '\u{1F4F6} ' + tt('Gekozen signaal')), el('div', 'gmr-afstand', m + ' m'))
     const r2 = el('div', 'gmr-rij')

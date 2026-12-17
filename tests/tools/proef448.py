@@ -8,7 +8,9 @@
 #  G. ▶ Uitproberen: je speelt je eigen level; bij de deur "Gehaald!", en het telt niet voor het scorebord
 #  H. 🛠️ Verder bouwen opent hetzelfde level; ✕ Terug = het gewone startscherm, en Start = de gewone levels
 #  I. op de computer: rechtermuisknop = gummen
-#  J. geen paginafouten
+#  J. (17 dec 2026) schermvullend, met de paarse balk bovenaan; een groep opent een lade met alleen zijn stenen, en een
+#     steen kiezen sluit de lade
+#  K. geen paginafouten
 # Op de oude versie mislukt alles (er was geen leveleditor).
 # python3 -I proef448.py <map>
 import sys, os; sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
@@ -35,13 +37,19 @@ try:
         # ── A ──
         check(wacht(q, "() => !document.querySelector('.spb-bord').hidden && document.querySelector('.spb-maak').textContent.includes('🛠')", 8000), 'A startscherm met 🛠️')
         q.click('.spb-maak')
-        check(wacht(q, "() => document.querySelector('.lvm') && document.querySelectorAll('.lved-palet button').length === 9 && document.querySelectorAll('.lvm-lijst option').length === 1", 3000),
-              'A de editor met 7 stenen en objecten, gum en ✋, en een nieuw level')
+        check(wacht(q, "() => document.querySelector('.lvm') && document.querySelectorAll('.lved-item').length === 7 && document.querySelectorAll('.lved-nav .lved-tab').length >= 12 && document.querySelectorAll('.lvm-lijst option').length === 1", 3000),
+              'A de builder: de paarse balk, 7 stenen en objecten, en een nieuw level')
+        # ── J ──
+        check(q.evaluate("() => { const r = document.querySelector('.lvm').getBoundingClientRect(), n = document.querySelector('.lved-nav').getBoundingClientRect(); return r.top <= 1 && r.left <= 1 && r.width >= innerWidth - 1 && r.height >= innerHeight - 1 && n.top < 40 }"), 'J schermvullend, de paarse balk bovenaan')
+        q.click('.lved-tab[data-groep="vijanden"]')
+        check(q.evaluate("() => !document.querySelector('.lved-la').hidden && [...document.querySelectorAll('.lved-item')].filter(k => !k.hidden).map(k => k.dataset.teken).join() === 'x'"), 'J Vijanden: alleen de vijand in de lade')
+        q.click('.lved-item[data-teken="x"]')
+        check(q.evaluate("() => document.querySelector('.lved-la').hidden && document.querySelector('.lved-keuze span').textContent.length > 0"), 'J kiezen sluit de lade, en onderin staat wat je tekent')
         # ── B ──
         check(wacht(q, "() => document.querySelector('.lved').dataset.status === 'goed' && document.querySelector('.lved-status').textContent.includes('✅')", 5000), 'B een nieuw level klopt meteen')
         # ── C ──
         muren = tel(q, '#')
-        q.click('.lved-palet button[data-teken="#"]')
+        q.click('.lved-tab[data-groep="blokken"]'); q.click('.lved-item[data-teken="#"]')
         h = q.evaluate("() => document.querySelector('.lved-veld').getBoundingClientRect().height")
         sleep(q, 1, 40, 300, int(h * 0.45))
         nu = tel(q, '#')
@@ -49,14 +57,14 @@ try:
         q.click('.lved-acties button[aria-label="Ongedaan maken"]')
         check(tel(q, '#') == muren, 'C ↶ maakt de hele streek in één keer ongedaan')
         # ── D ── het begin weggummen (dat staat links, dus in beeld)
-        q.click('.lved-palet button[aria-label="Gum"]')
+        q.click('.lved-tab[aria-label="Gum"]')
         pl = q.evaluate("() => { const k = " + KAART + ", y = k.findIndex(r => r.includes('S')); return document.querySelector('.spb').spbMaker.editor.plekVan(k[y].indexOf('S'), y) }")
         vinger(q, 'pointerdown', 2, pl['x'], pl['y']); vinger(q, 'pointerup', 2, pl['x'], pl['y'])
         check(wacht(q, "() => document.querySelector('.lved').dataset.status === 'fout' && " + KAART + ".join('').indexOf('S') < 0", 3000), 'D zonder begin: een melding (%s)' % q.evaluate("() => document.querySelector('.lved-status').textContent"))
         q.click('.lved-acties button[aria-label="Ongedaan maken"]')
         check(tel(q, 'S') == 1 and wacht(q, "() => document.querySelector('.lved').dataset.status === 'goed'", 4000), 'D ↶ zet het begin terug')
         # ── E ──
-        q.click('.lved-palet button[data-teken="#"]')
+        q.click('.lved-tab[data-groep="blokken"]'); q.click('.lved-item[data-teken="#"]')
         voor = q.evaluate("() => " + KAART + ".join('')")
         vinger(q, 'pointerdown', 5, 100, 200); vinger(q, 'pointerdown', 6, 200, 260)
         for d in range(0, 60, 10): vinger(q, 'pointermove', 5, 100 - d, 200); vinger(q, 'pointermove', 6, 200 + d, 260 + d)
@@ -64,6 +72,7 @@ try:
         check(q.evaluate("() => " + KAART + ".join('')") == voor, 'E twee vingers tekenen niet')
         # ── F ──
         b0 = q.evaluate("() => " + KAART + "[0].length")
+        q.click('.lved-tab[aria-label="Level"]')
         q.click('.lved-acties button[aria-label="Breedte +"]')
         check(q.evaluate("() => " + KAART + "[0].length") == b0 + 5 and q.text_content('.lved-maat span').strip() == '↔ %d' % (b0 + 5), 'F ↔ + = 5 breder')
         q.fill('.lvm-naam', 'Proefbaan')

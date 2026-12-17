@@ -11,7 +11,7 @@
 //   - Een spel kan zijn eigen plaatjes en stenen in de editor laten zien: in <id>-ui.js `export function editorTegel`
 //     (zoals tekenTegel van leveleditor.js) en `export const EDITOR_PALET`.
 import { LEVEL_SPELLEN } from './levelspellen.js?v=1'
-import { maakLevelEditor, PALET } from './leveleditor.js?v=1'
+import { maakLevelEditor, PALET, tekenSimpel } from './leveleditor.js?v=1'
 import { speelLevel } from './levelproef.js?v=1'
 import { leegLevel, valideerLevelbestand, FORMAAT, MAX_LEVELS, MAX_NAAM, tekensVan } from './levelbewerk.js?v=1'
 import { leesLevel, uitTeSpelen } from './platformmotor.js?v=1'
@@ -44,9 +44,10 @@ async function levelsVanSpel(s) {
   return mod.LEVELS.map(l => Object.assign({ naam: [l.naam[0], l.naam[1]], kaart: l.kaart.slice() }, l.thema ? { thema: l.thema } : {}))
 }
 async function kiesSpel(id) {
-  if (editor) { editor.vernietig(); editor = null }
+  if (vol) sluitBouwer()
   const s = SPELLEN.find(x => x.id === id); if (!s) return
-  stand.spel = s
+  stand.spel = s; stand.mod = null; stand.laden = true
+  const knop = document.getElementById('lvBouw'); if (knop) knop.disabled = true   // pas bouwen als het spel er is
   try { stand.mod = await s.laad() } catch (e) { stand.mod = null }
   let concept = null
   try { concept = JSON.parse(localStorage.getItem(conceptSleutel(s.id)) || 'null') } catch (e) {}
@@ -56,6 +57,7 @@ async function kiesSpel(id) {
   } else {
     stand.levels = await levelsVanSpel(s); stand.nr = 0; melding('')
   }
+  stand.laden = false
   bouw()
 }
 
@@ -78,6 +80,7 @@ const hulp = () => {
 }
 function bouw() {
   const s = stand.spel, lv = stand.levels[stand.nr], H = hulp()
+  if ($('lvBouw')) $('lvBouw').disabled = !!stand.laden
   const lijst = $('lvLijst'); lijst.innerHTML = ''
   stand.levels.forEach((l, i) => lijst.append(el('button', { type: 'button', klas: 'knop stil lv-kies' + (i === stand.nr ? ' gekozen' : ''), 'aria-pressed': i === stand.nr ? 'true' : 'false',
     tekst: (i + 1) + '. ' + (l.naam[0] || '…'), stijl: i === stand.nr ? 'outline:2px solid #c084fc' : '', onclick: () => { stand.nr = i; bewaarConcept(); bouw() } })))
@@ -92,17 +95,70 @@ function bouw() {
     if (!H.themas.some(t => t.id === lv.thema)) lv.thema = H.themas[0].id
     themaEl.value = lv.thema
   }
-  if (!editor || editor.spel !== s.id) {
-    if (editor) editor.vernietig()
-    editor = maakLevelEditor($('lvWerk'), {
-      kaart: lv.kaart, palet: H.palet, T: window.T || (x => x), tekenTegel: H.tekenTegel, vasteHoogte: H.hoogte, thema: lv.thema || '', achtergrond: H.achtergrond,
-      kanGehaald: H.kanGehaald,
-      opSpelen: kaart => H.echtSpel ? H.echtSpel(document.body, { naam: stand.levels[stand.nr].naam[0] || 'Level', kaart, thema: stand.levels[stand.nr].thema }) : speelLevel(document.body, H.proefKaart(kaart), { T: window.T || (x => x), tekenTegel: H.tekenTegel ? (ctx, ch, x, y, p, info) => H.tekenTegel(ctx, ch, x, y, p, Object.assign({}, info, { thema: stand.levels[stand.nr].thema })) : null }),
-      opVerander: kaart => { stand.levels[stand.nr].kaart = kaart; bewaarConcept() },
-    })
-    editor.spel = s.id; houder.lvEditor = editor   // voor de browsertest (proef449)
-  } else editor.zet(lv.kaart)
-  if (lv.thema) editor.zetThema(lv.thema)
+  // een voorbeeldje van het level op de pagina; bouwen doe je schermvullend (🧱 Bouwen)
+  tekenVoorbeeld()
+  if (editor) { editor.zet(lv.kaart); if (lv.thema) editor.zetThema(lv.thema); vulPaneel() }
+}
+
+// ---- 🧱 Bouwen: de builder over het hele scherm (17 dec 2026, Marcel), met de paarse balk bovenaan ----
+let vol = null, paneelEl = null
+function proefSpelen(H, kaart) {
+  const lv = stand.levels[stand.nr]
+  return H.echtSpel ? H.echtSpel(document.body, { naam: lv.naam[0] || 'Level', kaart, thema: lv.thema })
+    : speelLevel(document.body, H.proefKaart(kaart), { T: window.T || (x => x), tekenTegel: H.tekenTegel ? (ctx, ch, x, y, p, info) => H.tekenTegel(ctx, ch, x, y, p, Object.assign({}, info, { thema: lv.thema })) : null })
+}
+function openBouwer() {
+  if (vol || stand.laden) return
+  const H = hulp(), lv = stand.levels[stand.nr]
+  vol = el('div', { klas: 'lvs-vol', stijl: 'position:fixed;inset:0;z-index:10000;display:flex;background:#12061f;padding:calc(8px + env(safe-area-inset-top)) calc(8px + env(safe-area-inset-right)) calc(8px + env(safe-area-inset-bottom)) calc(8px + env(safe-area-inset-left))' })
+  document.body.append(vol)
+  editor = maakLevelEditor(vol, {
+    kaart: lv.kaart, palet: H.palet, T: window.T || (x => x), tekenTegel: H.tekenTegel, vasteHoogte: H.hoogte, thema: lv.thema || '', achtergrond: H.achtergrond,
+    kanGehaald: H.kanGehaald, opSpelen: kaart => proefSpelen(H, kaart),
+    opVerander: kaart => { stand.levels[stand.nr].kaart = kaart; bewaarConcept() },
+    levelPaneel: plek => { paneelEl = plek; vulPaneel() },
+    opKlaar: () => sluitBouwer(),
+  })
+  editor.spel = stand.spel.id; houder.lvEditor = editor   // voor de browsertest (proef449)
+}
+function sluitBouwer() {
+  if (!vol) return
+  editor.vernietig(); editor = null; vol.remove(); vol = null; paneelEl = null; houder.lvEditor = null
+  bouw()
+}
+// onder ⚙️ Level in de builder: welk level (‹ ›), de namen en het gebied
+function vulPaneel() {
+  if (!paneelEl) return
+  const H = hulp(), lv = stand.levels[stand.nr]
+  paneelEl.innerHTML = ''
+  const stijl = 'height:46px;border-radius:12px;border:1px solid rgba(192,132,252,.5);background:#2b1050;color:#fff;font:inherit;font-size:15px'
+  const ga = d => { const j = stand.nr + d; if (j < 0 || j >= stand.levels.length) return; stand.nr = j; bewaarConcept(); bouw() }
+  paneelEl.append(
+    el('div', { stijl: 'display:flex;gap:8px;align-items:center' }, [
+      el('button', { type: 'button', id: 'lvVolVorige', 'aria-label': 'Vorig level', stijl: stijl + ';min-width:46px', tekst: '‹', disabled: stand.nr === 0, onclick: () => ga(-1) }),
+      el('div', { id: 'lvVolWelk', stijl: 'flex:1;text-align:center;font-weight:700', tekst: 'Level ' + (stand.nr + 1) + ' van ' + stand.levels.length + ': ' + (lv.naam[0] || '…') }),
+      el('button', { type: 'button', id: 'lvVolVolgende', 'aria-label': 'Volgend level', stijl: stijl + ';min-width:46px', tekst: '›', disabled: stand.nr === stand.levels.length - 1, onclick: () => ga(1) }),
+    ]),
+    el('div', { stijl: 'display:flex;gap:8px;flex-wrap:wrap' }, [
+      el('label', { stijl: 'display:flex;flex-direction:column;gap:4px;flex:1 1 180px;font-size:12px;color:#e5d5f4' }, ['Naam', el('input', { type: 'text', id: 'lvVolNl', maxlength: MAX_NAAM, value: lv.naam[0], stijl: stijl + ';padding:0 12px;user-select:text;-webkit-user-select:text',
+        oninput: e => { lv.naam[0] = e.target.value; bewaarConcept(); $('lvVolWelk').textContent = 'Level ' + (stand.nr + 1) + ' van ' + stand.levels.length + ': ' + e.target.value } })]),
+      el('label', { stijl: 'display:flex;flex-direction:column;gap:4px;flex:1 1 180px;font-size:12px;color:#e5d5f4' }, ['Naam in het Engels', el('input', { type: 'text', id: 'lvVolEn', maxlength: MAX_NAAM, value: lv.naam[1], stijl: stijl + ';padding:0 12px;user-select:text;-webkit-user-select:text',
+        oninput: e => { lv.naam[1] = e.target.value; bewaarConcept() } })]),
+      H.themas ? el('label', { stijl: 'display:flex;flex-direction:column;gap:4px;flex:1 1 180px;font-size:12px;color:#e5d5f4' }, ['Gebied', el('select', { id: 'lvVolThema', stijl: stijl + ';padding:0 8px',
+        onchange: e => { lv.thema = e.target.value; bewaarConcept(); if (editor) editor.zetThema(e.target.value) } }, H.themas.map(t => { const o = el('option', { value: t.id, tekst: t.naam }); if (t.id === lv.thema) o.selected = true; return o }))]) : null,
+    ]),
+  )
+}
+// een klein plaatje van het level op de pagina (met de tekeningen van het spel)
+function tekenVoorbeeld() {
+  const c = $('lvVoorbeeld'); if (!c) return
+  const H = hulp(), lv = stand.levels[stand.nr], rijen = lv.kaart.map(r => r.split(''))
+  const p = Math.max(3, Math.min(12, Math.floor(c.clientWidth / rijen[0].length) || 6))
+  c.width = rijen[0].length * p; c.height = rijen.length * p
+  const g = c.getContext('2d'); g.fillStyle = '#1a0a2e'; g.fillRect(0, 0, c.width, c.height)
+  if (H.achtergrond) try { H.achtergrond(g, c.width, c.height, 0, lv.thema) } catch (e) {}
+  rijen.forEach((rij, ty) => rij.forEach((ch, tx) => { if (ch === '.') return
+    if (!(H.tekenTegel && H.tekenTegel(g, ch, tx * p, ty * p, p, { tx, ty, raster: rijen, thema: lv.thema }))) tekenSimpel(g, ch, tx * p, ty * p, p, rijen, tx, ty) }))
 }
 
 function maakBestand() {
@@ -128,7 +184,7 @@ function opbouw() {
     el('div', { klas: 'rij', id: 'lvLijst', stijl: 'margin-top:10px;gap:6px' }),
     el('div', { klas: 'rij', stijl: 'margin-top:8px;gap:6px' }, [
       el('button', { type: 'button', klas: 'knop stil', id: 'lvNieuw', tekst: '➕ Nieuw level', onclick: () => { const H = hulp(); stand.levels.splice(stand.nr + 1, 0, Object.assign({ naam: ['Nieuw level', 'New level'], kaart: H.nieuweKaart() }, H.themas ? { thema: stand.levels[stand.nr].thema || H.themas[0].id } : {})); stand.nr++; bewaarConcept(); bouw() } }),
-      el('button', { type: 'button', klas: 'knop stil', id: 'lvKopie', tekst: '⧉ Kopie', onclick: () => { const l = stand.levels[stand.nr]; stand.levels.splice(stand.nr + 1, 0, Object.assign({ naam: [(l.naam[0] + ' 2').slice(0, MAX_NAAM), (l.naam[1] + ' 2').slice(0, MAX_NAAM)], kaart: editor.kaart() }, l.thema ? { thema: l.thema } : {})); stand.nr++; bewaarConcept(); bouw() } }),
+      el('button', { type: 'button', klas: 'knop stil', id: 'lvKopie', tekst: '⧉ Kopie', onclick: () => { const l = stand.levels[stand.nr]; stand.levels.splice(stand.nr + 1, 0, Object.assign({ naam: [(l.naam[0] + ' 2').slice(0, MAX_NAAM), (l.naam[1] + ' 2').slice(0, MAX_NAAM)], kaart: l.kaart.slice() }, l.thema ? { thema: l.thema } : {})); stand.nr++; bewaarConcept(); bouw() } }),
       el('button', { type: 'button', klas: 'knop stil', id: 'lvOmhoog', tekst: '↑', 'aria-label': 'Eerder', onclick: () => schuif(-1) }),
       el('button', { type: 'button', klas: 'knop stil', id: 'lvOmlaag', tekst: '↓', 'aria-label': 'Later', onclick: () => schuif(1) }),
       el('button', { type: 'button', klas: 'knop stil', id: 'lvWeg', tekst: '🗑 Weg', onclick: () => { if (!confirm('Dit level weggooien?')) return; stand.levels.splice(stand.nr, 1); stand.nr = Math.max(0, stand.nr - 1); bewaarConcept(); bouw() } }),
@@ -138,9 +194,10 @@ function opbouw() {
       el('label', { klas: 'veld', stijl: 'flex:1 1 200px' }, ['Naam van het level', el('input', { type: 'text', id: 'lvNaamNl', maxlength: MAX_NAAM, oninput: e => { stand.levels[stand.nr].naam[0] = e.target.value; bewaarConcept(); const k = $('lvLijst').children[stand.nr]; if (k) k.textContent = (stand.nr + 1) + '. ' + e.target.value } })]),
       el('label', { klas: 'veld', stijl: 'flex:1 1 200px' }, ['Naam in het Engels', el('input', { type: 'text', id: 'lvNaamEn', maxlength: MAX_NAAM, oninput: e => { stand.levels[stand.nr].naam[1] = e.target.value; bewaarConcept() } })]),
       // een thema per level, als het spel dat heeft (Runner & Gunner: het gebied)
-      el('label', { klas: 'veld', stijl: 'flex:1 1 160px' }, ['Gebied', el('select', { id: 'lvThema', onchange: e => { stand.levels[stand.nr].thema = e.target.value; bewaarConcept(); if (editor) editor.zetThema(e.target.value) } })]),
+      el('label', { klas: 'veld', stijl: 'flex:1 1 160px' }, ['Gebied', el('select', { id: 'lvThema', onchange: e => { stand.levels[stand.nr].thema = e.target.value; bewaarConcept(); tekenVoorbeeld(); if (editor) editor.zetThema(e.target.value) } })]),
     ]),
-    el('div', { id: 'lvWerk', stijl: 'margin-top:10px;height:min(72vh,640px);min-height:420px;display:flex;background:#1a0a2e;border-radius:14px;padding:8px' }),
+    el('div', { stijl: 'margin-top:10px;overflow:auto;background:#1a0a2e;border-radius:14px;padding:8px' }, [el('canvas', { id: 'lvVoorbeeld', stijl: 'display:block;width:100%;image-rendering:pixelated' })]),
+    el('div', { klas: 'rij', stijl: 'margin-top:10px' }, [el('button', { type: 'button', klas: 'knop', id: 'lvBouw', tekst: '🧱 Bouwen (volledig scherm)', onclick: openBouwer })]),
     el('div', { klas: 'rij', stijl: 'margin-top:14px' }, [el('button', { type: 'button', klas: 'knop', id: 'lvMaak', tekst: '🧱 Levelbestand maken', onclick: maakBestand })]),
     el('div', { klas: 'melding', id: 'lvMelding', 'aria-live': 'polite' }),
   )

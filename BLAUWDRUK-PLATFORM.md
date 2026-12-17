@@ -15,7 +15,7 @@ bouwstenen; bouw ze niet opnieuw:
 | `platformvinger.js` | Besturen met je vinger. Soort `'schuif'`: schuiven = lopen, tik = springen, 2× tik = dubbele sprong. Soort `'helften'`: links vasthouden = springen, rechts tikken = actie (schieten), links snel omlaag vegen = glijden | Sprongbot en Runner & Gunner |
 | `platformatlas.js` | Alle tegels en poppetjes uit één plaatje (`maakAtlas`), een achtergrond die langzamer meeschuift (`maakAchtergrond`). Zolang een plaatje er niet is, teken je zelf iets eenvoudigs | Sprongbot |
 | `platformsamen.js` | Samen spelen: de stand van een speler als klein bericht (`spelerStand`, `leesSpelerStand`, met controle) en de "geest" van je vriend die vloeiend meebeweegt (`maakGeest`) | Sprongbot |
-| `levelbewerk.js`, `leveleditor.js` | De leveleditor (16 dec 2026): stenen en objecten op een rooster zetten, op de telefoon en de computer, met ongedaan maken, maat, controle ("is de deur te halen?") en ▶ Uitproberen | nieuw |
+| `levelbewerk.js`, `leveleditor.js` | De leveleditor (16 dec 2026): stenen en objecten op een rooster zetten, op de telefoon en de computer, met ongedaan maken, maat, controle ("is de deur te halen?") en ▶ Uitproberen. Sinds 17 dec 2026 over het hele scherm met een paarse balk bovenaan en een la per soort (Speler, Start/Finish, Blokken, Vijanden, Objecten, Obstakels) | nieuw |
 | `levelmaker.js` | 🛠️ Bouw je eigen level in het spel zelf: je eigen levels, bewaard op je toestel | nieuw (eerst in Sprongbot) |
 | `levelproef.js`, `studio-level-ui.js` | De 🧱 Leveleditor in Stekky Studio: de levels van een spel maken, uitproberen en als bestand aan Claude geven | nieuw |
 | `zaadje.js` | Dezelfde "toevallige" baan voor iedereen met hetzelfde zaadje (`seedUit`, `rng`, `kies`) | Runner & Gunner |

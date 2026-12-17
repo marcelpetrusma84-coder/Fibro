@@ -4,7 +4,11 @@
 // een spel zelf (Sprongbot: 🛠️ Bouw je eigen level). Uitleg: BLAUWDRUK-PLATFORM.md.
 //
 // In gewone woorden:
-//   - Bovenaan de stenen en objecten (een vaste lijst per spel: `palet`), de gum en ✋ schuiven.
+//   - Bovenaan de paarse balk (17 dec 2026, Marcel, zoals het menu van Stijl): BOUWEN (Speler, Start/Finish, Blokken,
+//     Vijanden, Objecten, Obstakels: een tik opent een lade met de stenen van die groep, met de échte tekening),
+//     GEREEDSCHAP (gum, ✋ schuiven, ↶ ↷, groter/kleiner) en LEVEL (⚙️: maat, en wat de host erin zet; ✓ Klaar).
+//     Onder in het veld: wat je nu tekent, of het level klopt, en ▶ Uitproberen. De editor vult zijn houder helemaal:
+//     de host maakt die houder schermvullend (levelmaker.js, studio-level-ui.js).
 //   - Telefoon: tik of sleep met één vinger = tekenen; met twee vingers schuif je het level en zoom je in en uit.
 //     Met ✋ schuif je ook met één vinger.
 //   - Computer: linkermuisknop = tekenen, rechtermuisknop = gummen, middelste knop of spatie + slepen = schuiven,
@@ -34,6 +38,9 @@ if (typeof window !== 'undefined') Object.assign(window.FIBRO_EN ||= {}, {
   'Er is meer dan één deur.': 'There is more than one door.', 'Het level is te klein of te groot.': 'The level is too small or too big.',
   'Muur': 'Wall', 'Plank': 'Platform', 'Stekels': 'Spikes', 'Munt': 'Coin', 'Vijand': 'Enemy', 'Deur': 'Door', 'Begin': 'Start',
   'Twee vingers: schuiven en zoomen': 'Two fingers: move and zoom',
+  'Bouwen': 'Build', 'Gereedschap': 'Tools', 'Level': 'Level', 'Klaar': 'Done', 'Vorige': 'Previous', 'Volgende': 'Next',
+  'Inzoomen': 'Zoom in', 'Uitzoomen': 'Zoom out', 'Groter': 'Bigger', 'Kleiner': 'Smaller', 'Ongedaan': 'Undo',
+  'Speler': 'Player', 'Start/Finish': 'Start/Finish', 'Blokken': 'Blocks', 'Vijanden': 'Enemies', 'Objecten': 'Objects', 'Obstakels': 'Obstacles',
   'Rechtermuisknop = gum · scrollwiel = schuiven · Ctrl + scrollwiel = zoomen': 'Right mouse button = eraser · scroll wheel = move · Ctrl + scroll wheel = zoom',
 })
 
@@ -44,27 +51,61 @@ export const PALET = [
   { teken: 'D', naam: 'Deur', icoon: '🚪' },
 ]
 
+// ---- de groepen in de paarse balk (17 dec 2026, Marcel: zijn schets) ----
+// Een item uit het palet hoort bij één of meer groepen (item.groep, of vanzelf aan de hand van zijn teken).
+export const GROEPEN = [
+  { id: 'speler', naam: 'Speler', icoon: '🏃' }, { id: 'doel', naam: 'Start/Finish', icoon: '🏁' },
+  { id: 'blokken', naam: 'Blokken', icoon: '🧱' }, { id: 'vijanden', naam: 'Vijanden', icoon: '👾' },
+  { id: 'objecten', naam: 'Objecten', icoon: '🪙' }, { id: 'obstakels', naam: 'Obstakels', icoon: '🔺' },
+]
+const VANZELF = { S: ['speler', 'doel'], D: ['doel'], '#': ['blokken'], '-': ['blokken'], b: ['blokken'],
+  x: ['vijanden'], l: ['vijanden'], f: ['vijanden'], o: ['objecten'], O: ['objecten'], '^': ['obstakels'], '~': ['obstakels'], v: ['obstakels'] }
+export const groepenVan = item => [].concat(item.groep || VANZELF[item.teken] || ['blokken'])
+
 function zetStijl() {
   if (document.getElementById('lvedStijl')) return
   const st = document.createElement('style'); st.id = 'lvedStijl'
   st.textContent = `
-  .lved{display:flex;flex-direction:column;gap:6px;width:100%;height:100%;min-height:0;color:#fff;font:14px system-ui,sans-serif;user-select:none;-webkit-user-select:none}
-  .lved-balk{display:flex;gap:6px;overflow-x:auto;padding:2px;scrollbar-width:thin;flex:0 0 auto}
-  .lved-palet{flex-wrap:wrap;overflow:visible}
-  .lved-balk button{flex:0 0 auto;min-width:46px;height:46px;border:2px solid transparent;border-radius:12px;background:#2b1050;color:#fff;font:inherit;font-size:20px;cursor:pointer;padding:0 8px}
-  .lved-balk button.aan{border-color:#c084fc;background:#8b3fd1}
-  .lved-balk button:disabled{opacity:.35}
-  .lved-balk .lved-tekst{font-size:14px;font-weight:700}
-  .lved-maat{display:flex;align-items:center;gap:4px;flex:0 0 auto;background:#2b1050;border-radius:12px;padding:0 4px}
-  .lved-maat button{min-width:36px;height:40px;font-size:18px;background:transparent}
-  .lved-maat span{min-width:44px;text-align:center;font-size:13px}
-  .lved-veld{position:relative;flex:1 1 auto;min-height:200px;border-radius:12px;overflow:hidden;background:#12061f;touch-action:none}
-  .lved-veld canvas{position:absolute;inset:0;width:100%;height:100%;display:block}
-  .lved-tip{position:absolute;left:8px;bottom:6px;font-size:11px;opacity:.6;pointer-events:none}
-  .lved-onder{display:flex;gap:8px;align-items:center;flex-wrap:wrap;flex:0 0 auto}
-  .lved-status{flex:1 1 180px;font-size:13px;line-height:1.3}
+  .lved{position:relative;display:flex;flex-direction:column;gap:8px;width:100%;height:100%;min-height:0;color:#fff;font:14px system-ui,sans-serif;user-select:none;-webkit-user-select:none}
+  .lved button{font:inherit;color:inherit;cursor:pointer}
+  /* de paarse balk, zoals het menu van Stijl (profile-controls.css) */
+  .lved-nav{flex:0 0 auto;padding:9px 6px 6px;border:1px solid rgba(225,200,255,.6);border-radius:19px;background:linear-gradient(145deg,rgba(78,51,105,.97),rgba(27,16,43,.98) 70%);box-shadow:inset 0 1px 0 rgba(255,255,255,.22),inset 0 -2px 0 rgba(0,0,0,.35),0 7px 17px rgba(0,0,0,.35)}
+  .lved-rail{display:flex;align-items:stretch;gap:6px;min-width:0}
+  .lved-tabs{flex:1;min-width:0;display:flex;gap:12px;padding:0 3px 7px;overflow-x:auto;overscroll-behavior-x:contain;scrollbar-width:thin;scrollbar-color:rgba(220,188,255,.7) rgba(0,0,0,.22);scroll-behavior:smooth}
+  .lved-groep{display:flex;flex:none;flex-direction:column;gap:6px;padding-right:12px;border-right:1px solid rgba(225,200,255,.3)}
+  .lved-groep:last-child{padding-right:0;border-right:0}
+  .lved-groeplabel{color:#e5d5f4;font-size:10px;font-weight:700;letter-spacing:.09em;text-transform:uppercase;padding-left:3px}
+  .lved-groepknoppen{display:flex;gap:6px}
+  .lved-tab{display:flex;flex-direction:column;align-items:center;justify-content:center;gap:3px;min-width:68px;min-height:58px;padding:6px 8px 5px;border:1px solid transparent;border-radius:16px;background:transparent;font-size:12px;font-weight:500;white-space:nowrap}
+  .lved-tab b{font-size:22px;line-height:1;font-weight:400}
+  .lved-tab.aan{color:#c084fc;border-color:rgba(225,204,255,.28);background:linear-gradient(155deg,rgba(192,132,252,.23),rgba(192,132,252,.12));box-shadow:inset 0 1px 0 #ffffff17,0 3px 8px #0003}
+  .lved-tab:disabled{opacity:.3;cursor:default}
+  .lved-tab:active:not(:disabled){transform:translateY(1px)}
+  .lved-pijl{align-self:center;min-width:32px;min-height:52px;padding:0;border:1px solid rgba(225,200,255,.45);border-radius:10px;background:linear-gradient(145deg,#665075,#30213e);font-size:24px;line-height:1;box-shadow:inset 0 1px 0 rgba(255,255,255,.18),0 3px 0 #140c20}
+  .lved-pijl:disabled{opacity:.26;box-shadow:none;cursor:default}
+  /* de lade onder de balk: de stenen van een groep, of de instellingen van het level */
+  .lved-la{position:absolute;left:0;right:0;z-index:3;max-height:min(46vh,340px);overflow:auto;padding:12px;border:1px solid rgba(225,200,255,.45);border-radius:18px;background:rgba(27,16,43,.97);box-shadow:0 12px 28px rgba(0,0,0,.5)}
+  .lved-la[hidden]{display:none}
+  .lved-palet{display:flex;flex-wrap:wrap;gap:10px}
+  .lved-item{display:flex;flex-direction:column;align-items:center;gap:6px;width:92px;padding:8px 6px;border:2px solid rgba(225,200,255,.25);border-radius:14px;background:#2b1050;font-size:12px;line-height:1.2;text-align:center}
+  .lved-item canvas{width:56px;height:56px;image-rendering:pixelated}
+  .lved-item.aan{border-color:#c084fc;background:#4a1d84}
+  .lved-item[hidden]{display:none}
+  .lved-paneel{display:flex;flex-direction:column;gap:10px}
+  .lved-paneel[hidden]{display:none}
+  .lved-acties{display:flex;flex-wrap:wrap;gap:8px;align-items:center}
+  .lved-maat{display:flex;align-items:center;gap:4px;background:#2b1050;border-radius:12px;padding:0 4px}
+  .lved-maat button{min-width:44px;height:44px;border:0;background:transparent;font-size:20px}
+  .lved-maat span{min-width:52px;text-align:center;font-size:14px}
+  /* het veld vult de rest */
+  .lved-veld{position:relative;flex:1 1 auto;min-height:160px;border-radius:14px;overflow:hidden;background:#12061f;touch-action:none}
+  .lved-veld > canvas{position:absolute;inset:0;width:100%;height:100%;display:block}
+  .lved-tip{position:absolute;left:10px;top:8px;font-size:11px;opacity:.6;pointer-events:none}
+  .lved-keuze{position:absolute;left:10px;bottom:52px;display:flex;align-items:center;gap:8px;height:44px;padding:0 12px 0 6px;border:1px solid rgba(225,200,255,.45);border-radius:22px;background:rgba(27,16,43,.88)}
+  .lved-keuze canvas{width:32px;height:32px;image-rendering:pixelated}
+  .lved-status{position:absolute;left:10px;bottom:10px;right:150px;min-height:32px;display:flex;align-items:center;padding:4px 12px;border-radius:16px;background:rgba(27,16,43,.85);font-size:13px;line-height:1.3;pointer-events:none}
   .lved-status.fout{color:#fca5a5}
-  .lved-speel{height:46px;padding:0 18px;border:0;border-radius:12px;background:#8b3fd1;color:#fff;font:inherit;font-weight:800;font-size:16px;cursor:pointer}
+  .lved-speel{position:absolute;right:10px;bottom:10px;height:52px;padding:0 20px;border:0;border-radius:16px;background:#8b3fd1;font-weight:800;font-size:16px;box-shadow:0 4px 14px rgba(0,0,0,.45)}
   `
   document.head.appendChild(st)
 }
@@ -97,54 +138,114 @@ export function tekenSimpel(ctx, c, x, y, p, raster, tx, ty) {
   }
 }
 
-export function maakLevelEditor(houder, { kaart, palet = PALET, T = T0, tekenTegel = null, kanGehaald = null, opSpelen = null, opVerander = null, speelTekst = '', vasteHoogte = 0, thema = '', achtergrond = null } = {}) {
+export function maakLevelEditor(houder, { kaart, palet = PALET, T = T0, tekenTegel = null, kanGehaald = null, opSpelen = null, opVerander = null, speelTekst = '', vasteHoogte = 0, thema = '', achtergrond = null, levelPaneel = null, opKlaar = null } = {}) {
   const tekens = L.tekensVan(palet)
   zetStijl()
   const el = document.createElement('div'); el.className = 'lved'
-  el.innerHTML = '<div class="lved-balk lved-palet" role="toolbar"></div>'
-    + '<div class="lved-balk lved-acties"></div>'
-    + '<div class="lved-veld"><canvas></canvas><div class="lved-tip"></div></div>'
-    + '<div class="lved-onder"><div class="lved-status" aria-live="polite"></div>' + (opSpelen ? '<button type="button" class="lved-speel"></button>' : '') + '</div>'
+  el.innerHTML = '<nav class="lved-nav"><div class="lved-rail"><button type="button" class="lved-pijl lved-pijl-l" aria-label="' + T('Vorige') + '">‹</button>'
+    + '<div class="lved-tabs" role="toolbar"></div><button type="button" class="lved-pijl lved-pijl-r" aria-label="' + T('Volgende') + '">›</button></div></nav>'
+    + '<div class="lved-la" hidden><div class="lved-palet"></div><div class="lved-paneel" hidden><div class="lved-extra"></div><div class="lved-acties lved-maten"></div></div></div>'
+    + '<div class="lved-veld"><canvas></canvas><div class="lved-tip"></div>'
+    + '<button type="button" class="lved-keuze"><canvas width="64" height="64"></canvas><span></span></button>'
+    + '<div class="lved-status" aria-live="polite"></div>' + (opSpelen ? '<button type="button" class="lved-speel"></button>' : '') + '</div>'
   houder.append(el)
   const veld = el.querySelector('.lved-veld'), canvas = veld.querySelector('canvas'), ctx = canvas.getContext('2d')
-  const statusEl = el.querySelector('.lved-status')
+  const statusEl = el.querySelector('.lved-status'), la = el.querySelector('.lved-la'), tabsEl = el.querySelector('.lved-tabs')
+  const paletEl = el.querySelector('.lved-palet'), paneel = el.querySelector('.lved-paneel'), maatEl = el.querySelector('.lved-maten')
+  const keuzeEl = el.querySelector('.lved-keuze')
   const muis = !!(window.matchMedia && matchMedia('(pointer: fine)').matches)
   el.querySelector('.lved-tip').textContent = muis ? T('Rechtermuisknop = gum · scrollwiel = schuiven · Ctrl + scrollwiel = zoomen') : T('Twee vingers: schuiven en zoomen')
 
   let raster = L.naarRaster(kaart && kaart.length ? kaart : L.leegLevel())
   const gesch = L.maakGeschiedenis(150)
-  let gekozen = palet[0].teken, gereedschap = 'teken'   // teken | gum | hand
-  let p = 32, camX = 0, camY = 0, dpr = 1, wijs = null
+  let gekozen = (palet.find(x => x.teken === '#') || palet[0]).teken, gereedschap = 'teken'   // teken | gum | hand
+  let p = 32, camX = 0, camY = 0, dpr = 1, wijs = null, open = null   // open: welke groep (of 'level') in de lade staat
   const B = () => raster[0].length, H = () => raster.length
 
-  // ---- knoppen ----
-  const knop = (ouder, inhoud, titel, klik) => {
+  // ---- de paarse balk ----
+  const knop = (ouder, inhoud, titel, klik, klas = '') => {
     const k = document.createElement('button'); k.type = 'button'; k.innerHTML = inhoud; k.title = titel; k.setAttribute('aria-label', titel)
-    k.addEventListener('click', e => { e.preventDefault(); klik() }); ouder.append(k); return k
+    if (klas) k.className = klas
+    k.addEventListener('click', e => { e.preventDefault(); e.stopPropagation(); klik() }); ouder.append(k); return k
   }
-  const paletEl = el.querySelector('.lved-palet'), actieEl = el.querySelector('.lved-acties')
-  const paletKnoppen = palet.map(x => { const k = knop(paletEl, x.icoon, T(x.naam), () => kies('teken', x.teken)); k.dataset.teken = x.teken; return k })
-  const gumKnop = knop(paletEl, '🧽', T('Gum'), () => kies('gum'))
-  const handKnop = knop(paletEl, '✋', T('Schuiven'), () => kies('hand'))
-  const terugKnop = knop(actieEl, '↶', T('Ongedaan maken'), ongedaan)
-  const vooruitKnop = knop(actieEl, '↷', T('Opnieuw'), opnieuw)
-  const maatKnop = (teken, titel, wat) => {
+  const groep = (label) => {
+    const g = document.createElement('div'); g.className = 'lved-groep'
+    g.innerHTML = '<span class="lved-groeplabel"></span><div class="lved-groepknoppen"></div>'
+    g.firstChild.textContent = label; tabsEl.append(g); return g.lastChild
+  }
+  const tab = (ouder, icoon, naam, klik, extraKlas = '') => knop(ouder, '<b>' + icoon + '</b><span></span>', naam, klik, 'lved-tab ' + extraKlas)
+  const metNaam = (k, naam) => { k.querySelector('span').textContent = naam; return k }
+  const bouwen = groep(T('Bouwen'))
+  const groepTabs = GROEPEN.filter(g => palet.some(x => groepenVan(x).includes(g.id)))
+    .map(g => { const k = metNaam(tab(bouwen, g.icoon, T(g.naam), () => openLa(g.id)), T(g.naam)); k.dataset.groep = g.id; return k })
+  const gereed = groep(T('Gereedschap')); gereed.classList.add('lved-acties')
+  const gumKnop = metNaam(tab(gereed, '🧽', T('Gum'), () => { kies('gum'); sluitLa() }), T('Gum'))
+  const handKnop = metNaam(tab(gereed, '✋', T('Schuiven'), () => { kies('hand'); sluitLa() }), T('Schuiven'))
+  const terugKnop = metNaam(tab(gereed, '↶', T('Ongedaan maken'), ongedaan), T('Ongedaan'))
+  const vooruitKnop = metNaam(tab(gereed, '↷', T('Opnieuw'), opnieuw), T('Opnieuw'))
+  metNaam(tab(gereed, '＋', T('Inzoomen'), () => zoom(1.25, canvas.width / 2, canvas.height / 2)), T('Groter'))
+  metNaam(tab(gereed, '－', T('Uitzoomen'), () => zoom(0.8, canvas.width / 2, canvas.height / 2)), T('Kleiner'))
+  const levelGroep = groep(T('Level'))
+  const levelKnop = metNaam(tab(levelGroep, '⚙️', T('Level'), () => openLa('level')), T('Level'))
+  let klaarKnop = null
+  if (opKlaar) klaarKnop = metNaam(tab(levelGroep, '✓', T('Klaar'), () => opKlaar(api.kaart()), 'lved-klaar'), T('Klaar'))
+  // pijltjes: de balk opzij schuiven
+  const pijlL = el.querySelector('.lved-pijl-l'), pijlR = el.querySelector('.lved-pijl-r')
+  const pijlen = () => { pijlL.disabled = tabsEl.scrollLeft <= 2; pijlR.disabled = tabsEl.scrollLeft + tabsEl.clientWidth >= tabsEl.scrollWidth - 2 }
+  pijlL.onclick = () => { tabsEl.scrollLeft -= tabsEl.clientWidth * 0.7; setTimeout(pijlen, 350) }
+  pijlR.onclick = () => { tabsEl.scrollLeft += tabsEl.clientWidth * 0.7; setTimeout(pijlen, 350) }
+  tabsEl.addEventListener('scroll', pijlen, { passive: true })
+  setTimeout(pijlen, 0)
+
+  // ---- de lade: de stenen van een groep (met de échte tekening), of het level ----
+  function tekenPlaatje(c, teken) {
+    const g = c.getContext('2d'), z = c.width, ruim = teken === 'D' ? 0.5 : 0.75, q = Math.round(z * ruim)
+    g.clearRect(0, 0, z, z)
+    const rij = Array(3).fill(L.LEEG); const rs = [rij.slice(), rij.slice(), rij.slice()]; rs[1][1] = teken
+    const x = (z - q) / 2, y = teken === 'D' ? z / 2 : (z - q) / 2
+    if (!(tekenTegel && tekenTegel(g, teken, x, y, q, { tx: 1, ty: 1, raster: rs, thema }))) tekenSimpel(g, teken, x, y, q, rs, 1, 1)
+  }
+  const items = palet.map(x => {
+    const k = knop(paletEl, '<canvas width="64" height="64"></canvas><span></span>', T(x.naam), () => { kies('teken', x.teken); sluitLa() }, 'lved-item')
+    k.querySelector('span').textContent = T(x.naam); k.dataset.teken = x.teken; k.groepen = groepenVan(x); return k
+  })
+  const plaatjes = () => { items.forEach(k => tekenPlaatje(k.querySelector('canvas'), k.dataset.teken)); keuzeTonen() }
+  function openLa(wat) {
+    if (open === wat && !la.hidden) { sluitLa(); return }
+    open = wat; la.hidden = false
+    paneel.hidden = wat !== 'level'; paletEl.hidden = wat === 'level'
+    items.forEach(k => { k.hidden = wat === 'level' || !k.groepen.includes(wat) })
+    groepTabs.forEach(k => k.classList.toggle('aan', k.dataset.groep === wat)); levelKnop.classList.toggle('aan', wat === 'level')
+    la.style.top = (el.querySelector('.lved-nav').offsetHeight + 6) + 'px'
+    plaatjes()
+  }
+  function sluitLa() { la.hidden = true; open = null; groepTabs.forEach(k => k.classList.remove('aan')); levelKnop.classList.remove('aan') }
+  // de maat van het level staat bij ⚙️ Level
+  const maatKnop = (titel, wat) => {
     const doos = document.createElement('div'); doos.className = 'lved-maat'
     knop(doos, '−', titel + ' −', () => maat(wat, -1))
     const s = document.createElement('span'); doos.append(s)
     knop(doos, '+', titel + ' +', () => maat(wat, 1))
-    doos.title = titel; actieEl.append(doos); return s
+    doos.title = titel; maatEl.append(doos); return s
   }
-  const breedEl = maatKnop('↔', T('Breedte'), 'b'), hoogEl = maatKnop('↕', T('Hoogte'), 'h')
+  const breedEl = maatKnop(T('Breedte'), 'b'), hoogEl = maatKnop(T('Hoogte'), 'h')
   if (vasteHoogte) hoogEl.parentElement.style.display = 'none'   // een spel met een vaste hoogte (Runner & Gunner)
+  if (levelPaneel) levelPaneel(el.querySelector('.lved-extra'))   // de plek van de host: naam, gebied, levels
   const speelKnop = el.querySelector('.lved-speel')
-  if (speelKnop) { speelKnop.textContent = speelTekst || T('▶ Uitproberen'); speelKnop.onclick = () => opSpelen(api.kaart()) }
+  if (speelKnop) { speelKnop.textContent = speelTekst || T('▶ Uitproberen'); speelKnop.onclick = () => { sluitLa(); opSpelen(api.kaart()) } }
+  keuzeEl.addEventListener('click', e => { e.stopPropagation(); if (gereedschap !== 'teken') return; const g = groepenVan(palet.find(x => x.teken === gekozen) || {}); openLa(g[0]) })
 
+  function keuzeTonen() {
+    const c = keuzeEl.querySelector('canvas'), naam = keuzeEl.querySelector('span')
+    if (gereedschap === 'teken') { c.hidden = false; tekenPlaatje(c, gekozen); const it = palet.find(x => x.teken === gekozen); naam.textContent = it ? T(it.naam) : '' }
+    else { c.hidden = true; naam.textContent = gereedschap === 'gum' ? '🧽 ' + T('Gum') : '✋ ' + T('Schuiven') }
+  }
   function kies(soort, teken) {
     gereedschap = soort; if (teken) gekozen = teken
-    paletKnoppen.forEach(k => k.classList.toggle('aan', soort === 'teken' && k.dataset.teken === gekozen))
+    items.forEach(k => k.classList.toggle('aan', soort === 'teken' && k.dataset.teken === gekozen))
     gumKnop.classList.toggle('aan', soort === 'gum'); handKnop.classList.toggle('aan', soort === 'hand')
     veld.style.cursor = soort === 'hand' ? 'grab' : 'crosshair'
+    keuzeTonen()
   }
   function knoppen() {
     terugKnop.disabled = !gesch.kanOngedaan(); vooruitKnop.disabled = !gesch.kanOpnieuw()
@@ -214,6 +315,7 @@ export function maakLevelEditor(houder, { kaart, palet = PALET, T = T0, tekenTeg
     }
   }
   function grootte() {
+    pijlen()
     const r = veld.getBoundingClientRect(), oudDpr = dpr
     dpr = Math.min(2, window.devicePixelRatio || 1)
     canvas.width = Math.max(1, Math.round(r.width * dpr)); canvas.height = Math.max(1, Math.round(r.height * dpr))
@@ -251,6 +353,8 @@ export function maakLevelEditor(houder, { kaart, palet = PALET, T = T0, tekenTeg
   }
   let spatie = false
   veld.addEventListener('pointerdown', e => {
+    if (e.target.closest && e.target.closest('button')) return   // de knoppen in het veld (keuze, ▶)
+    if (!la.hidden) sluitLa()
     e.preventDefault()
     try { veld.setPointerCapture(e.pointerId) } catch (x) {}
     const q = plek(e); vingers.set(e.pointerId, q)
@@ -322,7 +426,8 @@ export function maakLevelEditor(houder, { kaart, palet = PALET, T = T0, tekenTeg
       camX = 0; camY = H() * p - canvas.height + p; houdBinnen(); veranderd()
     },
     kies: teken => kies('teken', teken),
-    zetThema(t) { thema = t || ''; teken() },
+    zetThema(t) { thema = t || ''; teken(); if (!la.hidden) plaatjes(); else keuzeTonen() },
+    openLa: wat => openLa(wat), sluitLa: () => sluitLa(), get klaarKnop() { return klaarKnop },
     // waar een vakje op het scherm staat (css-pixels in het veld; voor tests)
     plekVan: (tx, ty) => ({ x: ((tx + 0.5) * p - camX) / dpr, y: ((ty + 0.5) * p - camY) / dpr }),
     vernietig() { ro.disconnect(); clearTimeout(controleKlok); window.removeEventListener('keydown', toets); window.removeEventListener('keyup', toets); el.remove() },

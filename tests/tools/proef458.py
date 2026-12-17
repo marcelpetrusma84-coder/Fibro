@@ -1,7 +1,8 @@
 # proef458 (16 dec 2026, Marcel): Geomon - soorten verblijf. Elke geomon kan in elk verblijf (G.VERBLIJVEN).
 #  A. 🏠 Verblijf: het lege verblijf (mand), je geomon erin en het voorstukje erover (zijn voeten zitten erachter)
 #  B. nog een keer op 🏠 Verblijf tikken = kies een verblijf; de doos kiezen = hij zit in de doos (en dat blijft bewaard)
-#  C. 🌿 Vrij: het verblijf kleiner erachter, je geomon ervoor (geen voorstukje)
+#  C. 🌿 Vrij: het verblijf kleiner erachter, je geomon ervoor (geen voorstukje), ook in de kamer
+#  A1. 17 dec 2026: het verblijf staat in een kamer (kamer.webp), met een schaduw op de vloer
 #  A2. tikken op je geomon werkt ook als het voorstukje over hem heen ligt
 #  D. een andere geomon heeft zijn eigen verblijf; de plaatjes laden; geen paginafouten
 # Op de oude versie mislukt A (er was geen verblijf, alleen tralies).
@@ -48,7 +49,9 @@ with sync_playwright() as p:
     s = pg.evaluate(STAND)
     check(s and s['verblijf'] == 'mand' and s['hok'] and s['spInThuis'] and s['voor'] and s['voorBoven'], 'A. in de mand, met het voorstukje vóór je geomon ' + json.dumps(s))
     check(s and s['geladen'], 'A. de plaatjes van het verblijf laden')
-    pg.screenshot(path='/tmp/proef458-mand.png')
+    kamer = pg.evaluate("() => getComputedStyle(document.querySelector('.gmw-veld.hok.met-verblijf')).backgroundImage")
+    check('kamer.webp' in kamer, 'A. 17 dec 2026: het verblijf staat in de kamer (' + kamer[-40:] + ')')
+    pg.locator('.gmw-veld').screenshot(path='/tmp/proef458-mand.png')
     pg.click('.gmw-thuis .gmw-sprong', timeout=5000)   # het voorstukje mag het tikken niet tegenhouden
     check(wacht(pg, "() => !!document.querySelector('.gmw-menu')", 3000), 'A. tik op je geomon in het verblijf = het wolkje')
     pg.evaluate("() => document.querySelector('.gmw-menu')?.sluit?.()")
@@ -60,14 +63,16 @@ with sync_playwright() as p:
     bewaard = pg.evaluate("k => JSON.parse(localStorage.getItem(k)).geomon.find(g => g.id === 'm1').verblijf", SLEUTEL)
     check(bewaard == 'doos', 'B. de doos wordt bewaard (' + str(bewaard) + ')')
     wacht(pg, "() => [...document.querySelectorAll('.gmw-thuis img')].every(i => i.complete && i.naturalWidth > 0)", 8000)
-    pg.screenshot(path='/tmp/proef458-doos.png')
+    pg.locator('.gmw-veld').screenshot(path='/tmp/proef458-doos.png')
 
     pg.click('.gmw-wissel [data-modus=vrij]')
     check(wacht(pg, "() => { const v = document.querySelector('.gmw-veld.met-verblijf'); return v && !v.classList.contains('hok') }", 4000), 'C. vrij')
     s = pg.evaluate(STAND)
     check(s and s['verblijf'] == 'doos' and not s['spInThuis'] and not s['voor'] and s['thuisH'] < s['veldH'] * 0.8, 'C. het verblijf kleiner erachter, je geomon ervoor ' + json.dumps(s))
+    kamer = pg.evaluate("() => getComputedStyle(document.querySelector('.gmw-veld.met-verblijf')).backgroundImage")
+    check('kamer.webp' in kamer, 'C. 17 dec 2026: ook vrij in de kamer')
     pg.wait_for_timeout(300)
-    pg.screenshot(path='/tmp/proef458-vrij.png')
+    pg.locator('.gmw-veld').screenshot(path='/tmp/proef458-vrij.png')
 
     # de beer (de andere geomon): die heeft zijn eigen verblijf (nog niets gekozen = de mand)
     pg.evaluate("k => { const s = JSON.parse(localStorage.getItem(k)); s.actief = 'm2'; s.vrij = false; localStorage.setItem(k, JSON.stringify(s)) }", SLEUTEL)

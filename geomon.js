@@ -613,10 +613,10 @@ export function beloon(st, id, { xp = 0, munten = 0 } = {}, nu = Date.now()) {
 // Elk verblijf is een leeg plaatje (achter) en het stukje dat vóór je geomon hoort (voor, de rest doorzichtig):
 // 🏠 Verblijf = achter, geomon, voor (hij zit erin); 🌿 Vrij = het verblijf kleiner erachter, je geomon ervoor.
 // zit: waar hij in het verblijf zit, in % van het vierkante plaatje (onder = van de onderkant tot zijn voeten,
-// hoogte = hoe groot hij is). Een nieuw verblijf: twee plaatjes verblijf-<id>.webp en verblijf-<id>-voor.webp.
+// hoogte = hoe groot hij is). voet: waar het verblijf de vloer raakt en hoe breed (voor de schaduw). Een nieuw verblijf: twee plaatjes verblijf-<id>.webp en verblijf-<id>-voor.webp.
 export const VERBLIJVEN = [
-  { id: 'mand', naam: 'Mand', naamEn: 'Basket', zit: { onder: 16, hoogte: 46 } },
-  { id: 'doos', naam: 'Doos', naamEn: 'Box', zit: { onder: 20, hoogte: 45 } },
+  { id: 'mand', naam: 'Mand', naamEn: 'Basket', zit: { onder: 16, hoogte: 46 }, voet: { onder: 6, breed: 78 } },
+  { id: 'doos', naam: 'Doos', naamEn: 'Box', zit: { onder: 20, hoogte: 45 }, voet: { onder: 14.5, breed: 72 } },
 ]
 export const verblijfVan = g => VERBLIJVEN.find(v => v.id === g?.verblijf) || VERBLIJVEN[0]
 export const verblijfPlaatje = (v, laag = 'achter') => './assets/geomon/verblijf-' + (v?.id || VERBLIJVEN[0].id) + (laag === 'voor' ? '-voor' : '') + '.webp?v=1'

@@ -42,6 +42,8 @@ with sync_playwright() as p:
     pg = open_home(b)
 
     # ── A ──
+    # 17 dec 2026: eerst de widget midden in beeld (anders scrolt de klik soms zo ver dat het wolkje bovenaan geen plek heeft)
+    pg.evaluate("() => document.querySelector('.gmw-veld').scrollIntoView({ block: 'center' })")
     pg.click('.gmw-sprong')
     check(wacht(pg, "() => document.querySelectorAll('.gmw-menu .gmw-menuknop').length === 5", 3000), 'A: het wolkje met vijf knoppen')
     check(pg.evaluate("() => document.querySelector('.gmw-menuvraag').textContent") == 'Wat wil je doen?', 'A: "Wat wil je doen?"')
@@ -49,7 +51,7 @@ with sync_playwright() as p:
     check(pg.evaluate("() => [...document.querySelectorAll('.gmw-menuknop')].map(b => b.dataset.actie).join(',')") == 'liefde,opruimen,voeren,spelen,tas', 'A: Liefde, Opruimen, Voeren, Spelen, Tas')
     pg.wait_for_timeout(400)
     r = pg.evaluate("() => { const m = document.querySelector('.gmw-menu').getBoundingClientRect(), g = document.querySelector('.gmw-mon').getBoundingClientRect(); return [m.bottom, g.top, g.height] }")
-    check(r[0] <= r[1] + r[2] * 0.15 and r[2] > 150, 'A: het wolkje staat boven je geomon, die even groot blijft (%s)' % r)
+    check(r[0] <= r[1] + r[2] * 0.15 and r[2] > 130, 'A: het wolkje staat boven je geomon, die even groot blijft (%s)' % r)   # 17 dec 2026: in zijn verblijf staat je geomon nu iets kleiner midden in de kamer (was > 150)
 
     # ── B ──
     voor = pg.evaluate(STAND)['geomon'][0]

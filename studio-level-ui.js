@@ -40,14 +40,14 @@ const bewaarConcept = () => { try { localStorage.setItem(conceptSleutel(stand.sp
 const melding = (t, fout = false) => { const m = $('lvMelding'); m.textContent = t; m.style.color = fout ? '#fca5a5' : '' }
 
 async function levelsVanSpel(s) {
-  const mod = await import('./' + s.levels + '?v=' + s.v)
+  const mod = stand.mod && Array.isArray(stand.mod.LEVELS) ? stand.mod : await s.laad()   // de levels uit het spel zelf
   return mod.LEVELS.map(l => Object.assign({ naam: [l.naam[0], l.naam[1]], kaart: l.kaart.slice() }, l.thema ? { thema: l.thema } : {}))
 }
 async function kiesSpel(id) {
   if (editor) { editor.vernietig(); editor = null }
   const s = SPELLEN.find(x => x.id === id); if (!s) return
   stand.spel = s
-  try { stand.mod = await import('./' + s.ui + '?v=' + s.v) } catch (e) { stand.mod = null }
+  try { stand.mod = await s.laad() } catch (e) { stand.mod = null }
   let concept = null
   try { concept = JSON.parse(localStorage.getItem(conceptSleutel(s.id)) || 'null') } catch (e) {}
   if (concept && Array.isArray(concept.levels) && concept.levels.length) {

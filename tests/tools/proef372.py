@@ -52,6 +52,9 @@ def open_home(b, wie, st, taal='nl'):
     try: pg.get_by_text('Later (via Profiel bewerken)' if taal == 'nl' else 'Later (via Edit profile)').click(timeout=3000)
     except Exception: pass
     wacht(pg, "() => !!document.querySelector('.gmw-munt')", 15000)
+    # 17 dec 2026: de widget midden in beeld. Je geomon staat nu iets lager (midden in de kamer); zonder dit viel het
+    # tikpunt van een klik met force=True soms onder de menubalk onderaan.
+    pg.evaluate("() => document.querySelector('.gmw-veld')?.scrollIntoView({ block: 'center' })")
     return pg
 
 

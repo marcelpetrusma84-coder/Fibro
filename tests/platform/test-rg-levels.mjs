@@ -33,3 +33,17 @@ assert.equal(L.uitCode(L.naarCode(nieuw.map(r => r.replace('S', '^'))), { tekens
 assert.ok(levelSpel('endlessrunner') && levelSpel('endlessrunner').levels === 'runner-gunner-levels.js')
 assert.ok(LEVEL_SPELLEN.some(s => s.id === 'sprongbot'), 'Sprongbot staat er ook in')
 console.log('Runner & Gunner levels: alles goed')
+
+// 17 dec 2026 (Marcel: in Studio zag hij nog het oude proefspel): de spellen moeten geladen worden met een vast pad,
+// zodat bouw-site.mjs er een vingerafdruk achter zet. Een aan elkaar geplakt pad met ?v=1 bleef in het geheugen hangen.
+{
+  const { readFileSync } = await import('node:fs')
+  const ls = readFileSync(new URL('../../levelspellen.js', import.meta.url), 'utf8')
+  assert.match(ls, /import\('\.\/runner-gunner-ui\.js\?v=\d+'\)/, 'Runner & Gunner met een vast pad')
+  const ui = readFileSync(new URL('../../studio-level-ui.js', import.meta.url), 'utf8')
+  assert.doesNotMatch(ui, /import\('\.\/' \+/, 'Studio plakt geen paden aan elkaar')
+  const { bouw } = await import('../tools/bouw-site.mjs')
+  assert.equal(typeof bouw, 'function')
+  for (const s of LEVEL_SPELLEN) { const m = await s.laad(); assert.ok(Array.isArray(m.LEVELS) && m.LEVELS.length, s.id + ': de levels komen uit het spel zelf') }
+  console.log('Runner & Gunner levels: vaste paden goed')
+}

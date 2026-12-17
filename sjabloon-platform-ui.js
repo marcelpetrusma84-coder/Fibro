@@ -49,6 +49,7 @@ Object.assign(window.FIBRO_EN ||= {}, {
 // 🛠️ Bouw je eigen level (levelmaker.js) en ▶ Uitproberen in Stekky Studio met dit échte spel (proefvenster.js), 17 dec 2026.
 // Wil je andere stenen in de bouwer? Zet ze in EDITOR_PALET (alles wat de platformmotor kent: PALET uit leveleditor.js).
 export const EDITOR_PALET = PALET
+export const LEVELS = S.LEVELS   // voor de 🧱 Leveleditor in Studio (levelspellen.js)
 export function speelLevelProef(houder, level, { opDicht = null } = {}) {
   return openProefVenster(houder, { opDicht, start: vak => start({ inhoud: vak, proefLevel: level }) })
 }

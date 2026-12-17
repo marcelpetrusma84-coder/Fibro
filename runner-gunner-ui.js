@@ -799,6 +799,7 @@ function maakMunten(scene){
    Spelen: schuif met je vinger = lopen, tik = springen (2x = dubbel), snel omlaag vegen = glijden, tik op je speler =
    schieten (naar waar hij kijkt). Toetsen: pijltjes of A/D, spatie/W, pijltje omlaag, X. */
 export const LEVEL_HOOGTE = 11
+export const LEVELS = VASTE_LEVELS   // voor de 🧱 Leveleditor in Studio (levelspellen.js)
 export const EDITOR_PALET = [
   { teken: '#', naam: 'Grond', icoon: '🟫' }, { teken: 'b', naam: 'Blok (kapot te schieten)', icoon: '🧱' },
   { teken: 'v', naam: 'Vat (ontploft)', icoon: '🛢️' }, { teken: '-', naam: 'Richel', icoon: '➖' },

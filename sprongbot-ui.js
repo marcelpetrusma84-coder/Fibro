@@ -118,6 +118,7 @@ const GELUID = {
 // De leveleditor (leveleditor.js) met Sprongbots eigen plaatjes: in het spel (🛠️ Bouw je eigen level) en in Stekky
 // Studio (🧱 Leveleditor, studio-level-ui.js). Alle stenen en objecten van de platformmotor.
 export const EDITOR_PALET = PALET
+export const LEVELS = S.LEVELS   // voor de 🧱 Leveleditor in Studio (levelspellen.js)
 export function editorTegel(c2, c, x, y, p, { tx, ty, raster }) {
   laadPlaatjes()
   if (!geladen()) return false

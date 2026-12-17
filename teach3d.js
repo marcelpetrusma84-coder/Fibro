@@ -5,6 +5,28 @@ import { leesVragen, MAX_LIJST, STANDAARD_LIJST, STANDAARD_LIJST_2 } from './tea
 if (globalThis.window) window.FIBRO_EN = Object.assign(window.FIBRO_EN || {}, {
   "Alleen de fouten": "Incorrect answers only",
   "Volume": "Volume",
+  "Vraagkolom vastzetten": "Freeze question column",
+  "Vraagkolom losmaken": "Unfreeze question column",
+  "Zoals lijst nu staat": "Use current list order",
+  "Timer": "Timer",
+  "Count-down": "Countdown",
+  "Klok tonen": "Show clock",
+  "Klok verbergen": "Hide clock",
+  "Logo tonen": "Show logo",
+  "Logo verbergen": "Hide logo",
+  "Super fast": "Super fast",
+  "Overhoormodus": "Practice mode",
+  "Antwoordtijd": "Answer time",
+  "Gemist": "Missed",
+  "gemist : {n}": "missed : {n}",
+  "{goed} goed · {fout} fout · {gemist} gemist": "{goed} correct · {fout} incorrect · {gemist} missed",
+  "Minuten": "Minutes",
+  "Tijd is om": "Time is up",
+  "{goed} goed · {fout} fout": "{goed} correct · {fout} incorrect",
+  "Geen vragen in deze selectie": "No questions in this selection",
+  "Oorspronkelijke lijst": "Original list",
+  "Woordverdeling volgt via Split up.": "Word breakdown will be added through Split up.",
+  "Volgt later": "Coming later",
   "Je hebt nog geen fouten om te oefenen.": "You have no incorrect answers to practise yet.",
   "Statistieken per vraag": "Question stats",
   "Alle dagen": "All days",
@@ -60,6 +82,37 @@ function maakKnop(klasse, tekst, actie) {
   return knop
 }
 
+export function tekenTeach3dPlusLogo(doel) {
+  const logo = maakElement('img', 'teach3d-logo')
+  logo.src = new URL('./assets/teach3d/logo-plus.png?v=1', import.meta.url).href
+  logo.alt = '3Dteach plus'
+  logo.width = 132
+  logo.height = 51
+  // De naam ook als tekst bewaren voor de bestaande Home-kop en zijn toegankelijke uitleg.
+  const naam = maakElement('span', 'teach3d-logo-tekst', '3Dteach plus')
+  naam.setAttribute('aria-hidden', 'true')
+  doel.classList.add('teach3d-logo-houder')
+  doel.replaceChildren(logo, naam)
+}
+
+// Ook twee tikken op een telefoon herkennen, zonder dubbelklik-zoom.
+function bijDubbelklik(element, actie) {
+  let vorigeKlik = 0, uitgevoerd = 0, vorigDoel
+  const uitvoeren = e => {
+    if (Date.now() - uitgevoerd < 400) return
+    uitgevoerd = Date.now()
+    e.preventDefault()
+    actie(e)
+  }
+  element.addEventListener('click', e => {
+    const nu = Date.now()
+    if (vorigeKlik && e.target === vorigDoel && nu - vorigeKlik < 360) { vorigeKlik = 0; uitvoeren(e) }
+    else vorigeKlik = nu
+    vorigDoel = e.target
+  })
+  element.addEventListener('dblclick', uitvoeren)
+}
+
 function laadStijl() {
   if (document.getElementById('teach3d-css')) return
   const link = maakElement('link')
@@ -77,8 +130,22 @@ const vragenNaarTekst = (vragen) => vragen.map(q =>
 // Tellingen van deze pagina-bezoek (sessie) blijven in het geheugen; die van alle dagen staan in localStorage.
 const SESSIE_STATS = new Map()
 
+export function superFastDuur(vraag, seconden = 1.5, relatief = false) {
+  const n = Number(seconden)
+  const basis = Math.round((Number.isFinite(n) ? Math.min(2.5, Math.max(1, n)) : 1.5) * 1000)
+  if (!relatief) return basis
+  const tekst = [vraag?.vraag || '', ...(vraag?.antwoorden || [])].join(' ')
+  const leesEenheden = Math.max((tekst.match(/\S+/gu) || []).length, Math.ceil(Array.from(tekst).length / 7))
+  // Korte vragen houden hun basistijd; langere teksten krijgen maximaal drie seconden extra.
+  return basis + Math.min(3000, Math.max(0, leesEenheden - 10) * 110)
+}
+
 export function tekenTeach3dWidget(c, { uid = '', T = globalThis.T || vul, teach3dPlus = false } = {}) {
   laadStijl()
+  if (teach3dPlus) {
+    const kop = c.closest('.widget-blok[data-id="teach3dplus"]')?.querySelector('.widget-titel')
+    if (kop) tekenTeach3dPlusLogo(kop)
+  }
   const baseSleutel = 'fibro_teach3d_lijst_' + (uid || 'lokaal')
   const metaSleutel = 'fibro_teach3d_meta_' + (uid || 'lokaal')
   const statsSleutelBasis = 'fibro_teach3d_stats_' + (uid || 'lokaal')
@@ -144,12 +211,17 @@ export function tekenTeach3dWidget(c, { uid = '', T = globalThis.T || vul, teach
     const sessie = leesSessieStats()
     const k = keyVraagGlobaal(q)
     const vorig = alles[k] || {}
-    const nieuw = { goed: (vorig.goed || 0) + (juist ? 1 : 0), fout: (vorig.fout || 0) + (juist ? 0 : 1) }
+    const nieuw = {
+      goed: (vorig.goed || 0) + (juist === true ? 1 : 0),
+      fout: (vorig.fout || 0) + (juist === false ? 1 : 0),
+      gemist: (vorig.gemist || 0) + (juist === null ? 1 : 0),
+    }
     alles[k] = nieuw
     const vorigSessie = sessie[k] || {}
     sessie[k] = {
-      goed: (vorigSessie.goed || 0) + (juist ? 1 : 0),
-      fout: (vorigSessie.fout || 0) + (juist ? 0 : 1),
+      goed: (vorigSessie.goed || 0) + (juist === true ? 1 : 0),
+      fout: (vorigSessie.fout || 0) + (juist === false ? 1 : 0),
+      gemist: (vorigSessie.gemist || 0) + (juist === null ? 1 : 0),
     }
     SESSIE_STATS.set(sleutel, sessie)
     schrijf(sleutel, JSON.stringify(alles))
@@ -193,7 +265,20 @@ export function tekenTeach3dWidget(c, { uid = '', T = globalThis.T || vul, teach
       b.setAttribute('role', 'tab')
       b.setAttribute('aria-selected', i === actief ? 'true' : 'false')
       b.textContent = T('Lijst {n}', { n: i + 1 })
-      b.addEventListener('click', e => { e.stopPropagation(); actief = i; laadActief(); bewaarMeta(); tekenTabs(); tekenKaart(); tekenStatistieken() })
+      b.addEventListener('click', e => {
+        e.stopPropagation()
+        actief = i
+        laadActief()
+        bewaarMeta()
+        // Dezelfde knoppen bewaren zodat de tweede klik/tik hetzelfde element raakt.
+        for (const [j, knop] of [...tabs.querySelectorAll('[role=tab]')].entries()) {
+          knop.classList.toggle('is-actief', j === i)
+          knop.setAttribute('aria-selected', String(j === i))
+        }
+        tekenKaart()
+        tekenStatistieken()
+      })
+      bijDubbelklik(b, () => toonBron(i))
       tabs.append(b)
     })
     const plus = maakKnop('teach3d-tab teach3d-tab-add', '+', e => {
@@ -235,6 +320,18 @@ export function tekenTeach3dWidget(c, { uid = '', T = globalThis.T || vul, teach
   opties.addEventListener('click', e => e.stopPropagation())
   const randomOpt = schakelaar('random', T('Random'))
   const random = randomOpt.keuze
+  const lijstVolgordeOpt = schakelaar('lijstVolgorde', T('Zoals lijst nu staat'))
+  const lijstVolgorde = lijstVolgordeOpt.keuze
+  function heeftStatistiektabel() {
+    return lees(statsSleutel() + '_opgebouwd') === '1' || Object.values(leesStats()).some(
+      telling => (telling?.goed || 0) > 0 || (telling?.fout || 0) > 0 || (telling?.gemist || 0) > 0,
+    )
+  }
+  const toonLijstVolgorde = () => {
+    lijstVolgordeOpt.rij.hidden = random.checked || !heeftStatistiektabel()
+  }
+  random.addEventListener('change', toonLijstVolgorde)
+  toonLijstVolgorde()
   const alleenFoutenOpt = schakelaar('alleenFouten', T('Alleen de fouten'))
   const alleenFouten = alleenFoutenOpt.keuze
   alleenFouten.addEventListener('change', () => herstartNaWijziging())
@@ -289,6 +386,41 @@ export function tekenTeach3dWidget(c, { uid = '', T = globalThis.T || vul, teach
   geluid.addEventListener('change', tekenVolume)
   tekenVolume()
   volumeRij.append(volumeNaam, volume, volumeWaarde)
+  const timerOpt = schakelaar('timer', T('Timer'))
+  const countdownOpt = schakelaar('countdown', T('Count-down'))
+  // Een enkele modus bewaren voorkomt dat beide klokken tegelijk actief zijn.
+  const klokKey = baseSleutel + '_klok'
+  timerOpt.keuze.checked = lees(klokKey) === 'timer'
+  countdownOpt.keuze.checked = lees(klokKey) === 'countdown'
+  const minutenRij = maakElement('label', 'teach3d-minuten')
+  const minuten = maakElement('input')
+  minuten.type = 'number'
+  minuten.min = '1'
+  minuten.max = '90'
+  minuten.step = '1'
+  minuten.inputMode = 'numeric'
+  const minutenKey = baseSleutel + '_minuten'
+  const bewaarMinuten = () => {
+    const n = Number(minuten.value)
+    minuten.value = String(Number.isFinite(n) ? Math.min(90, Math.max(1, Math.round(n))) : 15)
+    schrijf(minutenKey, minuten.value)
+  }
+  minuten.value = lees(minutenKey) || '15'
+  bewaarMinuten()
+  minutenRij.append(T('Minuten'), minuten)
+  const klokOpties = maakElement('div', 'teach3d-opties-rij')
+  klokOpties.append(timerOpt.rij, countdownOpt.rij, minutenRij)
+  let vernieuwKlok = () => {}
+  function kiesKlok(gekozen, andere, modus) {
+    if (gekozen.checked) andere.checked = false
+    schrijf(klokKey, gekozen.checked ? modus : '')
+    minutenRij.hidden = !countdownOpt.keuze.checked
+    vernieuwKlok()
+  }
+  timerOpt.keuze.addEventListener('change', () => kiesKlok(timerOpt.keuze, countdownOpt.keuze, 'timer'))
+  countdownOpt.keuze.addEventListener('change', () => kiesKlok(countdownOpt.keuze, timerOpt.keuze, 'countdown'))
+  minuten.addEventListener('change', () => { bewaarMinuten(); vernieuwKlok() })
+  minutenRij.hidden = !countdownOpt.keuze.checked
   function tekenAntwoordOpties() {
     const aan = toonGoed.checked
     duurRij.hidden = !aan
@@ -306,6 +438,7 @@ export function tekenTeach3dWidget(c, { uid = '', T = globalThis.T || vul, teach
     ['interval', T('Intervaltraining')],
     ['fouten', T('Herhaal fouten')],
     ['1x', T('Herhaal 1x')],
+    ['superfast', T('Super fast')],
   ].forEach(([val, label]) => {
     const o = maakElement('option', '', label)
     o.value = val
@@ -314,7 +447,38 @@ export function tekenTeach3dWidget(c, { uid = '', T = globalThis.T || vul, teach
   const herhaalKey = baseSleutel + '_herhaal'
   try { const v = localStorage.getItem(herhaalKey); if (v) herhaal.value = v } catch {}
   if (!herhaal.value) herhaal.value = 'geen'
-  herhaal.addEventListener('change', () => { try { localStorage.setItem(herhaalKey, herhaal.value) } catch {} })
+  herhaal.setAttribute('aria-label', T('Overhoormodus'))
+  let vernieuwSnelleVraag = () => {}
+  const snelRij = maakElement('label', 'teach3d-duur teach3d-snelheid')
+  const snelOpties = maakElement('div', 'teach3d-opties-rij teach3d-snel-opties')
+  const snelRelatief = schakelaar('superfastRelatief', T('Relatief'))
+  const snelTijd = maakElement('input')
+  snelTijd.type = 'range'
+  snelTijd.min = '1'
+  snelTijd.max = '2.5'
+  snelTijd.step = '0.1'
+  const snelKey = baseSleutel + '_superfastTijd'
+  const opgeslagenSnel = parseFloat(lees(snelKey))
+  snelTijd.value = String(Number.isFinite(opgeslagenSnel) ? Math.min(2.5, Math.max(1, opgeslagenSnel)) : 1.5)
+  const snelWaarde = maakElement('span', 'teach3d-duur-waarde')
+  const tekenSnelheid = () => {
+    snelOpties.hidden = herhaal.value !== 'superfast'
+    snelWaarde.textContent = snelTijd.value + ' s'
+  }
+  snelRij.append(maakElement('span', '', T('Antwoordtijd')), snelTijd, snelWaarde)
+  snelOpties.append(snelRij, snelRelatief.rij)
+  snelRelatief.keuze.addEventListener('change', () => vernieuwSnelleVraag())
+  snelTijd.addEventListener('input', () => {
+    schrijf(snelKey, snelTijd.value)
+    tekenSnelheid()
+    vernieuwSnelleVraag()
+  })
+  herhaal.addEventListener('change', () => {
+    schrijf(herhaalKey, herhaal.value)
+    tekenSnelheid()
+    vernieuwSnelleVraag()
+  })
+  tekenSnelheid()
   herhaalRij.append(herhaalNaam, herhaal)
 
   const stats = maakElement('details', 'teach3d-stats')
@@ -376,11 +540,27 @@ export function tekenTeach3dWidget(c, { uid = '', T = globalThis.T || vul, teach
 
   const statsTabel = maakElement('table', 'teach3d-stats-tabel')
   const statsKopRij = maakElement('tr')
-  ;[T('Vraag'), T('Goed'), T('Fout'), T('Totaal'), T('Percentage')].forEach(tekst => {
+  ;[T('Vraag'), T('Goed'), T('Fout'), T('Gemist'), T('Totaal'), T('Percentage')].forEach(tekst => {
     const th = maakElement('th', '', tekst)
     th.scope = 'col'
     statsKopRij.append(th)
   })
+  const vastKey = baseSleutel + '_vraagVast'
+  let vraagVast = lees(vastKey) === '1'
+  const vraagSlot = maakKnop('teach3d-vraag-slot', '', () => {
+    vraagVast = !vraagVast
+    schrijf(vastKey, vraagVast ? '1' : '0')
+    tekenSlot()
+  })
+  function tekenSlot() {
+    statsTabel.classList.toggle('teach3d-vraag-vast', vraagVast)
+    vraagSlot.textContent = vraagVast ? '🔒' : '🔓'
+    vraagSlot.setAttribute('aria-pressed', String(vraagVast))
+    vraagSlot.setAttribute('aria-label', T(vraagVast ? 'Vraagkolom losmaken' : 'Vraagkolom vastzetten'))
+    vraagSlot.title = T(vraagVast ? 'Vraagkolom losmaken' : 'Vraagkolom vastzetten')
+  }
+  statsKopRij.firstElementChild.append(vraagSlot)
+  tekenSlot()
   const statsVerwijderKop = maakElement('th')
   statsVerwijderKop.scope = 'col'
   statsVerwijderKop.setAttribute('aria-label', T('Vraag verwijderen'))
@@ -388,6 +568,7 @@ export function tekenTeach3dWidget(c, { uid = '', T = globalThis.T || vul, teach
   const statsThead = maakElement('thead')
   statsThead.append(statsKopRij)
   const statsBody = maakElement('tbody')
+  const mobieleTabel = window.matchMedia('(max-width: 600px)')
   statsTabel.append(statsThead, statsBody)
   const statsLijst = maakElement('div', 'teach3d-stats-lijst')
   statsLijst.append(statsTabel)
@@ -416,9 +597,33 @@ export function tekenTeach3dWidget(c, { uid = '', T = globalThis.T || vul, teach
     if (!tr) return
     statsBody.querySelectorAll('tr.is-geselecteerd').forEach(r => r.classList.remove('is-geselecteerd'))
     tr.classList.add('is-geselecteerd')
+    geselecteerdeIndex = Number(tr.dataset.index)
+  })
+  const maakRegelNormaal = e => {
+    if (e.target.closest('.teach3d-stats-verwijderknop')) return
+    const tr = e.target.closest('tr.is-geselecteerd')
+    if (!tr) return
+    tr.classList.remove('is-geselecteerd')
+    geselecteerdeIndex = -1
+  }
+  statsBody.addEventListener('dblclick', maakRegelNormaal)
+  let vorigeRijTik = null, vorigeRijTijd = 0
+  statsBody.addEventListener('click', e => {
+    if (e.pointerType !== 'touch' || e.target.closest('.teach3d-stats-verwijderknop')) return
+    const tr = e.target.closest('tr')
+    const nu = Date.now()
+    if (tr && vorigeRijTik === tr && nu - vorigeRijTijd < 360) {
+      e.preventDefault()
+      maakRegelNormaal(e)
+      vorigeRijTik = null
+      vorigeRijTijd = 0
+    } else {
+      vorigeRijTik = tr
+      vorigeRijTijd = nu
+    }
   })
 
-  function tekenStatistieken() {
+  function statistiekRijen() {
     const tellingen = statsBereik.value === 'sessie' ? leesSessieStats() : leesStats()
     const vragen = eigenVragen || STANDAARD_VRAGEN
     const zoek = statsZoek.value.trim().toLocaleLowerCase('nl')
@@ -426,9 +631,11 @@ export function tekenTeach3dWidget(c, { uid = '', T = globalThis.T || vul, teach
       const t = tellingen[keyVraagGlobaal(q)] || {}
       const goedAantal = t.goed || 0
       const foutAantal = t.fout || 0
+      const gemistAantal = t.gemist || 0
+      const totaal = goedAantal + foutAantal + gemistAantal
       return {
-        q, i, goed: goedAantal, fout: foutAantal, totaal: goedAantal + foutAantal,
-        percentage: goedAantal + foutAantal ? Math.round(goedAantal / (goedAantal + foutAantal) * 100) : -1,
+        q, i, goed: goedAantal, fout: foutAantal, gemist: gemistAantal, totaal,
+        percentage: totaal ? Math.round(goedAantal / totaal * 100) : -1,
       }
     }).filter(r => {
       const filter = statsFilter.value
@@ -448,18 +655,27 @@ export function tekenTeach3dWidget(c, { uid = '', T = globalThis.T || vul, teach
         : a[veld] - b[veld]
       return verschil ? verschil * richting : a.i - b.i
     })
+    return rijen
+  }
+  function tekenStatistieken() {
+    if (teach3dPlus && stats.open) schrijf(statsSleutel() + '_opgebouwd', '1')
+    toonLijstVolgorde()
+    const vragen = eigenVragen || STANDAARD_VRAGEN
+    const rijen = statistiekRijen()
     statsBody.replaceChildren()
     for (const r of rijen) {
       const tr = maakElement('tr')
       tr.dataset.index = String(r.i)
       if (r.i === geselecteerdeIndex) tr.classList.add('is-geselecteerd')
-      const vraagCel = maakElement('td', 'teach3d-stats-vraag', r.q.vraag)
+      const vraagCel = maakElement('td', 'teach3d-stats-vraag')
+      const vraagTekst = maakElement('span', 'teach3d-stats-vraagtekst', r.q.vraag)
       const antwoord = maakElement('small', 'teach3d-stats-antwoord', T('Juist: {antwoord}', { antwoord: r.q.antwoorden[r.q.goed] }))
-      vraagCel.append(antwoord)
+      vraagCel.append(vraagTekst, antwoord)
       tr.append(
         vraagCel,
         maakElement('td', 'teach3d-stats-goed', String(r.goed)),
         maakElement('td', 'teach3d-stats-fout', String(r.fout)),
+        maakElement('td', 'teach3d-stats-gemist', String(r.gemist)),
         maakElement('td', '', String(r.totaal)),
         maakElement('td', '', r.percentage < 0 ? 'n/a' : r.percentage + '%'),
       )
@@ -468,37 +684,50 @@ export function tekenTeach3dWidget(c, { uid = '', T = globalThis.T || vul, teach
         const knop = maakElement('button', 'teach3d-stats-verwijderknop', '×')
         knop.type = 'button'
         knop.setAttribute('aria-label', T('Vraag uit lijst verwijderen'))
-        verwijderCel.append(knop)
+        if (mobieleTabel.matches) vraagTekst.append(knop)
+        else verwijderCel.append(knop)
       }
       tr.append(verwijderCel)
       statsBody.append(tr)
     }
     statsAantal.textContent = T('{n} vragen', { n: rijen.length })
   }
+  stats.addEventListener('toggle', () => {
+    if (teach3dPlus && stats.open) schrijf(statsSleutel() + '_opgebouwd', '1')
+    toonLijstVolgorde()
+  })
   ;[statsBereik, statsFilter, statsSorteer, statsRichting].forEach(s => s.addEventListener('change', tekenStatistieken))
   statsZoek.addEventListener('input', tekenStatistieken)
+  const tekenNaDraaien = () => {
+    if (widget.isConnected) tekenStatistieken()
+    else mobieleTabel.removeEventListener('change', tekenNaDraaien)
+  }
+  mobieleTabel.addEventListener('change', tekenNaDraaien)
   tekenStatistieken()
 
   const groepA = maakElement('div', 'teach3d-groep teach3d-groep-a')
   const rijA = maakElement('div', 'teach3d-opties-rij')
-  rijA.append(randomOpt.rij, alleenFoutenOpt.rij, herhaalRij)
-  groepA.append(rijA)
+  rijA.append(randomOpt.rij, lijstVolgordeOpt.rij, alleenFoutenOpt.rij, herhaalRij)
+  groepA.append(rijA, snelOpties)
 
   const groepB = maakElement('div', 'teach3d-groep teach3d-groep-b')
   const rijB1 = maakElement('div', 'teach3d-opties-rij')
   rijB1.append(toonGoedOpt.rij, geluidOpt.rij, volumeRij)
   const rijB2 = maakElement('div', 'teach3d-opties-rij')
   rijB2.append(duurRij, relatiefOpt.rij)
-  groepB.append(rijB1, rijB2)
+  groepB.append(rijB1, rijB2, klokOpties)
 
   opties.append(stats, groepA, groepB)
   if (!teach3dPlus) {
     opties.hidden = true
     random.checked = false
+    lijstVolgorde.checked = false
     alleenFouten.checked = false
     toonGoed.checked = false
     relatief.checked = false
     geluid.checked = false
+    timerOpt.keuze.checked = false
+    countdownOpt.keuze.checked = false
     herhaal.value = 'geen'
     goedDuur = 0.65
   }
@@ -507,31 +736,81 @@ export function tekenTeach3dWidget(c, { uid = '', T = globalThis.T || vul, teach
   tekenTabs()
   tekenKaart()
 
+  function toonBron(i) {
+    if (document.querySelector('.teach3d-scherm[open]')) return
+    const bron = maakElement('dialog', 'teach3d-scherm teach3d-bron')
+    bron.setAttribute('aria-label', T('Oorspronkelijke lijst'))
+    bron.setAttribute('data-geen-swipe', '')
+    const kop = maakElement('header', 'teach3d-bron-balk')
+    const titel = maakElement('strong', '', T('Lijst {n}', { n: i + 1 }))
+    const split = maakKnop('teach3d-link', 'Split up', () => {})
+    split.disabled = true
+    split.title = T('Volgt later')
+    const sluit = maakKnop('teach3d-sluit', '×', () => bron.close())
+    sluit.setAttribute('aria-label', T('Sluiten'))
+    kop.append(titel, split, sluit)
+    const invoer = maakElement('textarea', 'teach3d-brontekst')
+    invoer.readOnly = true
+    invoer.spellcheck = false
+    invoer.setAttribute('aria-label', T('Oorspronkelijke lijst'))
+    invoer.value = leesTekst(i)
+    bron.append(kop, invoer)
+    bron.addEventListener('close', () => bron.remove(), { once: true })
+    document.body.append(bron)
+    bron.showModal()
+  }
+
   function openQuiz(meteenImporteren) {
     if (document.querySelector('.teach3d-scherm[open]')) return
     let vraagStart = 0, vraagPauze = 0, pauzeVanaf = 0
-    let positie = 0, goed = 0, fout = 0, timer, bezig = false, lezing = 0, gepauzeerd = false
+    let positie = 0, goed = 0, fout = 0, gemist = 0, timer, bezig = false, lezing = 0, gepauzeerd = false
+    let vraagTimer, vraagDeadline = 0, vraagResterend = 0
+    vernieuwSnelleVraag = () => { planSnelleVraag(); tekenScore() }
     let ronde
+    let klokInterval, klokStart = 0, klokPauzes = 0, klokPauzeVanaf = null, klokActief = false, tijdOp = false
     let herhaalPlan = new Map()
     herstartNaWijziging = () => startOpnieuw(false)
     const keyVraag = keyVraagGlobaal
     const scherm = maakElement('dialog', 'teach3d-scherm')
+    scherm.classList.toggle('teach3d-plus', teach3dPlus)
     scherm.setAttribute('data-geen-swipe', '')
     scherm.setAttribute('aria-label', teach3dPlus ? '3Dteach plus' : '3Dteach')
     const balk = maakElement('header', 'teach3d-balk')
-    const merk = maakElement('strong', 'teach3d-merk', teach3dPlus ? '3Dteach plus' : '3Dteach')
+    const merk = maakElement(teach3dPlus ? 'button' : 'strong', 'teach3d-merk', teach3dPlus ? '3Dteach plus' : '3Dteach')
+    if (teach3dPlus) {
+      tekenTeach3dPlusLogo(merk)
+      merk.type = 'button'
+      merk.setAttribute('aria-label', T('Logo verbergen'))
+      merk.setAttribute('aria-pressed', 'true')
+      merk.addEventListener('click', () => {
+        const verborgen = merk.classList.toggle('teach3d-logo-verborgen')
+        merk.setAttribute('aria-label', T(verborgen ? 'Logo tonen' : 'Logo verbergen'))
+        merk.setAttribute('aria-pressed', String(!verborgen))
+        merk.querySelector('img').setAttribute('aria-hidden', String(verborgen))
+      })
+    }
     const voortgang = maakElement('span', 'teach3d-voortgang')
     const score = maakElement('span', 'teach3d-score')
     const scoreFout = maakElement('span', 'teach3d-score-fout')
     const scoreGoed = maakElement('span', 'teach3d-score-goed')
-    score.append(scoreFout, document.createTextNode('    '), scoreGoed)
+    const scoreGemist = maakElement('span', 'teach3d-score-gemist')
+    score.append(scoreFout, document.createTextNode('    '), scoreGoed, scoreGemist)
     const importeer = maakKnop('teach3d-link', T('Lijst importeren'), toonImport)
     const pauzeKnop = maakKnop('teach3d-sluit teach3d-pauze', '⏸', () => {})
     pauzeKnop.setAttribute('aria-label', T('Pauze'))
     pauzeKnop.setAttribute('aria-pressed', 'false')
     const sluit = maakKnop('teach3d-sluit', '×', () => scherm.close())
+    let klokVerborgen = false
+    const tijd = maakKnop('teach3d-tijd', '', () => {
+      klokVerborgen = !klokVerborgen
+      tekenKlok()
+    })
+    const tijdWaarde = maakElement('span', 'teach3d-tijd-waarde')
+    tijdWaarde.setAttribute('aria-hidden', 'true')
+    tijd.append(tijdWaarde)
+    tijd.hidden = true
     sluit.setAttribute('aria-label', T('Sluiten'))
-    balk.append(merk, voortgang, score, importeer, pauzeKnop, sluit)
+    balk.append(merk, voortgang, score, importeer, pauzeKnop, tijd, sluit)
 
     const instelPaneel = maakElement('div', 'teach3d-instel')
     instelPaneel.hidden = true
@@ -562,10 +841,18 @@ export function tekenTeach3dWidget(c, { uid = '', T = globalThis.T || vul, teach
     const vraag = maakElement('h2', 'teach3d-vraag')
     vraag.tabIndex = -1
     const feedback = maakElement('p', 'teach3d-feedback')
+    const woordVerdeling = maakElement('p', 'teach3d-woordverdeling')
+    woordVerdeling.hidden = true
     feedback.setAttribute('role', 'status')
-    vraagvak.append(vraag, feedback)
+    vraagvak.append(vraag, woordVerdeling, feedback)
     const antwoorden = maakElement('div', 'teach3d-antwoorden')
     quiz.append(vraagvak, antwoorden)
+    bijDubbelklik(quiz, () => {
+      if (!bezig || !antwoorden.querySelector('.teach3d-pijl')) return
+      zetPauze(true)
+      woordVerdeling.textContent = T('Woordverdeling volgt via Split up.')
+      woordVerdeling.hidden = false
+    })
 
     const formulier = maakElement('form', 'teach3d-import')
     const titel = maakElement('h2', '', T('Lijst importeren'))
@@ -646,6 +933,8 @@ export function tekenTeach3dWidget(c, { uid = '', T = globalThis.T || vul, teach
 
     function toonImport() {
       if (bezig) return
+      clearTimeout(vraagTimer)
+      pauzeerKlok(true)
       if (gepauzeerd) zetPauze(false)
       clearTimeout(timer)
       wachtActie = null
@@ -663,21 +952,32 @@ export function tekenTeach3dWidget(c, { uid = '', T = globalThis.T || vul, teach
     function tekenScore() {
       scoreFout.textContent = T('fout : {n}', { n: fout })
       scoreGoed.textContent = T('goed : {n}', { n: goed })
+      scoreGemist.textContent = T('gemist : {n}', { n: gemist })
+      scoreGemist.hidden = herhaal.value !== 'superfast' && gemist === 0
     }
 
     function startOpnieuw(importOpen = false) {
+      clearTimeout(vraagTimer)
+      gemist = 0
+      clearInterval(klokInterval)
+      klokActief = false
+      tijdOp = false
       clearTimeout(timer)
       bezig = false
       wachtActie = null
       if (gepauzeerd) zetPauze(false)
       pauzeKnop.disabled = false
-      const bronvragen = eigenVragen || STANDAARD_VRAGEN
+      // De zichtbare sorteervolgorde bij de start vastleggen. Nieuwe tellingen tijdens
+      // het oefenen mogen de resterende vragen niet stilletjes herschikken.
+      const bronvragen = !random.checked && lijstVolgorde.checked && heeftStatistiektabel()
+        ? statistiekRijen().map(r => r.q)
+        : eigenVragen || STANDAARD_VRAGEN
       const tellings = leesStats()
       ronde = alleenFouten.checked
         ? bronvragen.filter(q => (tellings[keyVraagGlobaal(q)]?.fout || 0) > 0)
         : [...bronvragen]
       if (!ronde.length) {
-        feedback.textContent = T('Je hebt nog geen fouten om te oefenen.')
+        feedback.textContent = T(alleenFouten.checked ? 'Je hebt nog geen fouten om te oefenen.' : 'Geen vragen in deze selectie')
         positie = 0
         goed = 0
         fout = 0
@@ -686,7 +986,7 @@ export function tekenTeach3dWidget(c, { uid = '', T = globalThis.T || vul, teach
         formulier.hidden = true
         antwoorden.replaceChildren()
         voortgang.textContent = ''
-        vraag.textContent = T('Alleen de fouten')
+        vraag.textContent = T(alleenFouten.checked ? 'Alleen de fouten' : 'Zoals lijst nu staat')
         return
       }
       if (random.checked) {
@@ -708,16 +1008,62 @@ export function tekenTeach3dWidget(c, { uid = '', T = globalThis.T || vul, teach
       fout = 0
       tekenScore()
       tekenStatistieken()
+      klokStart = Date.now()
+      klokPauzes = 0
+      klokPauzeVanaf = null
+      klokActief = !importOpen
+      vernieuwKlok = tekenKlok
+      tekenKlok()
+      klokInterval = setInterval(tekenKlok, 200)
       if (importOpen) toonImport()
       else toonVraag()
     }
 
+    function pauzeerKlok(aan) {
+      if (!klokActief) return
+      if (aan && klokPauzeVanaf === null) klokPauzeVanaf = Date.now()
+      else if (!aan && klokPauzeVanaf !== null) {
+        klokPauzes += Date.now() - klokPauzeVanaf
+        klokPauzeVanaf = null
+      }
+    }
+
+    function tekenKlok() {
+      const aftellen = countdownOpt.keuze.checked
+      tijd.hidden = !timerOpt.keuze.checked && !aftellen
+      scherm.classList.toggle('teach3d-met-klok', !tijd.hidden)
+      // Alleen de cijfers verbergen: de aanraakplek en de lopende klok blijven bestaan.
+      tijd.classList.toggle('teach3d-tijd-verborgen', klokVerborgen)
+      tijd.setAttribute('aria-pressed', String(!klokVerborgen))
+      const benoemKlok = () => tijd.setAttribute('aria-label', klokVerborgen
+        ? T('Klok tonen')
+        : T(aftellen ? 'Count-down' : 'Timer') + ' ' + tijdWaarde.textContent + ' · ' + T('Klok verbergen'))
+      benoemKlok()
+      if (!klokActief) return
+      const verstreken = Math.max(0, (klokPauzeVanaf ?? Date.now()) - klokStart - klokPauzes)
+      const totaal = aftellen ? Math.max(0, Number(minuten.value) * 60000 - verstreken) : verstreken
+      const seconden = aftellen ? Math.ceil(totaal / 1000) : Math.floor(totaal / 1000)
+      tijdWaarde.textContent = String(Math.floor(seconden / 60)).padStart(2, '0') + ':' + String(seconden % 60).padStart(2, '0')
+      benoemKlok()
+      if (aftellen && totaal === 0 && !tijdOp) {
+        tijdOp = true
+        clearTimeout(timer)
+        clearTimeout(vraagTimer)
+        clearInterval(klokInterval)
+        wachtActie = null
+        toonVraag()
+      }
+    }
+
     function toonVraag() {
+      clearTimeout(vraagTimer)
+      woordVerdeling.hidden = true
+      woordVerdeling.textContent = ''
       lezing++
       bezig = false
       wachtActie = null
       quiz.hidden = false
-      importeer.hidden = false
+      importeer.hidden = true
       pauzeKnop.hidden = false
       importeer.disabled = gepauzeerd
       voortgang.hidden = false
@@ -725,25 +1071,56 @@ export function tekenTeach3dWidget(c, { uid = '', T = globalThis.T || vul, teach
       feedback.textContent = gepauzeerd ? T('Gepauzeerd') : ''
       antwoorden.classList.toggle('teach3d-klaar', positie >= ronde.length)
       antwoorden.replaceChildren()
-      if (positie >= ronde.length) {
+      if (tijdOp || positie >= ronde.length) {
+        klokActief = false
+        clearInterval(klokInterval)
         voortgang.textContent = ''
-        vraag.textContent = T('Ronde klaar')
-        feedback.textContent = T('{goed} van {totaal} goed', { goed, totaal: ronde.length })
+        vraag.textContent = T(tijdOp ? 'Tijd is om' : 'Ronde klaar')
+        feedback.textContent = tijdOp
+          ? T('{goed} goed · {fout} fout', { goed, fout })
+          : T('{goed} van {totaal} goed', { goed, totaal: ronde.length })
+        if (herhaal.value === 'superfast' || gemist > 0) {
+          feedback.textContent = T('{goed} goed · {fout} fout · {gemist} gemist', { goed, fout, gemist })
+        }
         antwoorden.append(maakKnop('teach3d-antwoord', T('Opnieuw oefenen'), () => startOpnieuw()))
         pauzeKnop.disabled = true
       } else {
+        pauzeerKlok(gepauzeerd)
         pauzeKnop.disabled = false
         vraagStart = Date.now()
         vraagPauze = 0
         const huidige = ronde[positie]
+        const vraagNummer = positie
         voortgang.textContent = T('Vraag {n} van {totaal}', { n: positie + 1, totaal: ronde.length })
         vraag.textContent = huidige.vraag
         huidige.antwoorden.forEach((antwoord, i) => {
-          antwoorden.append(maakKnop('teach3d-antwoord', antwoord, e => geefAntwoord(e.currentTarget, i === huidige.goed)))
+          antwoorden.append(maakKnop('teach3d-antwoord', antwoord, e => {
+            if (positie === vraagNummer) geefAntwoord(e.currentTarget, i === huidige.goed)
+          }))
         })
       }
       vraag.focus({ preventScroll: true })
       quiz.scrollTop = 0
+      planSnelleVraag()
+    }
+
+    function planSnelleVraag(ms = superFastDuur(ronde?.[positie], snelTijd.value, snelRelatief.keuze.checked)) {
+      clearTimeout(vraagTimer)
+      vraagResterend = ms
+      if (herhaal.value !== 'superfast' || bezig || gepauzeerd || tijdOp || !ronde || positie >= ronde.length || !formulier.hidden) return
+      vraagDeadline = Date.now() + ms
+      vraagTimer = setTimeout(misVraag, ms)
+    }
+
+    function misVraag() {
+      if (bezig || gepauzeerd || tijdOp || !scherm.open || positie >= ronde.length) return
+      clearTimeout(vraagTimer)
+      telBij(ronde[positie], null)
+      gemist++
+      tekenScore()
+      tekenStatistieken()
+      positie++
+      toonVraag()
     }
 
     let audioCtx
@@ -786,11 +1163,14 @@ export function tekenTeach3dWidget(c, { uid = '', T = globalThis.T || vul, teach
     function zetPauze(aan) {
       if (aan === gepauzeerd) return
       gepauzeerd = aan
+      pauzeerKlok(aan)
       pauzeKnop.textContent = aan ? '▶' : '⏸'
       pauzeKnop.setAttribute('aria-label', T(aan ? 'Hervatten' : 'Pauze'))
       pauzeKnop.setAttribute('aria-pressed', aan ? 'true' : 'false')
       scherm.classList.toggle('teach3d-gepauzeerd', aan)
       if (aan) {
+        vraagResterend = Math.max(0, vraagDeadline - Date.now())
+        clearTimeout(vraagTimer)
         pauzeVanaf = Date.now()
         clearTimeout(timer)
       } else {
@@ -799,7 +1179,7 @@ export function tekenTeach3dWidget(c, { uid = '', T = globalThis.T || vul, teach
           const fn = wachtActie
           wachtActie = null
           fn()
-        }
+        } else planSnelleVraag(vraagResterend)
       }
     }
     pauzeKnop.addEventListener('click', () => {
@@ -810,7 +1190,9 @@ export function tekenTeach3dWidget(c, { uid = '', T = globalThis.T || vul, teach
     })
 
     function geefAntwoord(knop, juist) {
-      if (bezig || gepauzeerd) return
+      if (bezig || gepauzeerd || tijdOp) return
+      if (herhaal.value === 'superfast' && Date.now() >= vraagDeadline) { misVraag(); return }
+      clearTimeout(vraagTimer)
       bezig = true
       importeer.disabled = true
       for (const antwoord of antwoorden.children) antwoord.setAttribute('aria-disabled', 'true')
@@ -875,14 +1257,19 @@ export function tekenTeach3dWidget(c, { uid = '', T = globalThis.T || vul, teach
       } else {
         wacht = 850
       }
-      const verder = () => { positie++; toonVraag() }
-      if (gepauzeerd) { wachtActie = verder }
-      else { timer = setTimeout(verder, wacht) }
+      if (mode === 'superfast') wacht = 220
+      const verder = () => { wachtActie = null; positie++; toonVraag() }
+      wachtActie = verder
+      if (!gepauzeerd) timer = setTimeout(verder, wacht)
     }
 
     scherm.addEventListener('close', () => {
       lezing++
+      clearTimeout(vraagTimer)
+      vernieuwSnelleVraag = () => {}
       clearTimeout(timer)
+      clearInterval(klokInterval)
+      vernieuwKlok = () => {}
       sluitInstel()
       stats.open = true // de tellingen zijn meteen zichtbaar na sluiten
       herstartNaWijziging = () => {}

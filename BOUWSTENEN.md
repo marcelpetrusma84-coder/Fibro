@@ -318,6 +318,8 @@ Hier is iets meer dan één keer gebouwd. Bij het volgende spel dat het nodig he
 
 ## Alleen voor één onderdeel
 
+3Dteach plus gebruikt de bestaande quiz- en statistiekbouwstenen uit `teach3d.js`. Uitgebreid met Super fast (goed/fout/gemist, optionele relatieve leestijd), timer/count-down, vastzetten van de mobiele vraagkolom en oefenen in de tabelvolgorde. Zie [docs/3dteach-plus.md](docs/3dteach-plus.md); regressieproef: `tests/tools/proef456.py`.
+
 Deze bestanden horen bij één spel, pagina of functie. Kijk erin als je aan dat onderdeel werkt; voor iets nieuws zijn ze
 meestal niet nodig.
 

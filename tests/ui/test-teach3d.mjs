@@ -7,6 +7,16 @@ const js = lees('teach3d.js')
 const css = lees('teach3d.css')
 const en = lees('taal-en.js') + lees('teach3d.js') // 16 dec 2026: het Engels van 3Dteach staat in teach3d.js zelf
 const { leesVragen, STANDAARD_LIJST } = await import('../../teach3d-data.js')
+const { superFastDuur } = await import('../../teach3d.js')
+const kort = { vraag: 'Oo', antwoorden: ['Nee', 'Ja', 'Misschien', 'Zeker'] }
+const lang = { vraag: 'Een langere vraag met veel woorden om rustig te kunnen lezen', antwoorden: Array(4).fill('Een mogelijk antwoord dat eerst helemaal gelezen moet worden') }
+assert.equal(superFastDuur(kort), 1500, 'Super fast heeft standaard 1,5 seconde')
+assert.equal(superFastDuur(lang, 1.5, false), 1500, 'zonder Relatief bepaalt alleen de slider de antwoordtijd')
+assert.equal(superFastDuur(kort, 1.5, true), 1500, 'korte vragen houden hun basistijd')
+assert.ok(superFastDuur(lang, 1.5, true) > superFastDuur(kort, 1.5, true), 'meer leestekst geeft extra tijd')
+assert.equal(superFastDuur(lang, 0), 1000, 'de basistijd is minimaal 1 seconde')
+assert.equal(superFastDuur(lang, 9), 2500, 'de basistijd is maximaal 2,5 seconden')
+assert.ok(superFastDuur({ vraag: 'woord '.repeat(1000) }, 1.5, true) <= 4500, 'extra leestijd blijft begrensd')
 
 const { vragen } = leesVragen(STANDAARD_LIJST)
 assert.equal(vragen.length, 90, 'de standaardlijst heeft 90 vragen')

@@ -218,8 +218,7 @@ function zetStijl() {
 .gmw-thuis>.gmw-sprong{position:absolute;left:50%;transform:translateX(-50%);pointer-events:auto;z-index:1}
 .gmw-thuis>.gmw-sprong.hop{animation:gmw-hopthuis .55s ease-out}
 @keyframes gmw-hopthuis{0%,100%{transform:translateX(-50%)}40%{transform:translateX(-50%) translateY(-9%)}}
-.gmw-veld.met-verblijf:not(.hok) .gmw-thuis{height:72%;bottom:17%}
-.gmw-veld.met-verblijf:not(.hok)>.gmw-sprong{height:54%}
+.gmw-veld.met-verblijf:not(.hok)>.gmw-sprong{height:50%}
 .gmw-verblijfkeuze{position:absolute;inset:8px;z-index:6;border-radius:12px;background:rgba(26,10,46,.92);color:#fff;
   display:flex;flex-direction:column;gap:6px;padding:8px;overflow:auto}
 .gmw-verblijfkeuze h4{margin:0;font-size:13px;text-align:center}
@@ -3282,6 +3281,11 @@ export function tekenGeomonWidget(c, { uid = '', T = globalThis.T || vul, storag
     veld.classList.add('met-verblijf'); veld.dataset.verblijf = vb.id
     const thuis = el('div', 'gmw-thuis')
     thuis.style.setProperty('--voet', vb.voet.onder + '%'); thuis.style.setProperty('--breed', vb.voet.breed + '%')
+    // 17 dec 2026 (Marcel): het verblijf staat midden op de vloer van de kamer, niet tegen de muur: iets kleiner, en zo
+    // geschoven dat de onderkant (voet) net boven de onderrand van het veld staat
+    // (vrij: kleiner en verder naar achteren, maar nog op de vloer; je geomon staat ervoor)
+    const [maat, vloer] = st.vrij ? [62, 20] : [82, 5]
+    thuis.style.height = maat + '%'; thuis.style.bottom = (vloer - vb.voet.onder * maat / 100) + '%'
     const achterEl = el('img', 'gmw-achterstuk'); achterEl.src = G.verblijfPlaatje(vb, 'achter'); achterEl.alt = ''; achterEl.draggable = false
     thuis.append(achterEl)
     if (!st.vrij) {

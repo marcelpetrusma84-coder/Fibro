@@ -51,7 +51,7 @@ with sync_playwright() as p:
     check(s and s['geladen'], 'A. de plaatjes van het verblijf laden')
     kamer = pg.evaluate("() => getComputedStyle(document.querySelector('.gmw-veld.hok.met-verblijf')).backgroundImage")
     check('kamer.webp' in kamer, 'A. 17 dec 2026: het verblijf staat in de kamer (' + kamer[-40:] + ')')
-    pg.screenshot(path='/tmp/proef458-mand.png')
+    pg.locator('.gmw-veld').screenshot(path='/tmp/proef458-mand.png')
     pg.click('.gmw-thuis .gmw-sprong', timeout=5000)   # het voorstukje mag het tikken niet tegenhouden
     check(wacht(pg, "() => !!document.querySelector('.gmw-menu')", 3000), 'A. tik op je geomon in het verblijf = het wolkje')
     pg.evaluate("() => document.querySelector('.gmw-menu')?.sluit?.()")
@@ -63,7 +63,7 @@ with sync_playwright() as p:
     bewaard = pg.evaluate("k => JSON.parse(localStorage.getItem(k)).geomon.find(g => g.id === 'm1').verblijf", SLEUTEL)
     check(bewaard == 'doos', 'B. de doos wordt bewaard (' + str(bewaard) + ')')
     wacht(pg, "() => [...document.querySelectorAll('.gmw-thuis img')].every(i => i.complete && i.naturalWidth > 0)", 8000)
-    pg.screenshot(path='/tmp/proef458-doos.png')
+    pg.locator('.gmw-veld').screenshot(path='/tmp/proef458-doos.png')
 
     pg.click('.gmw-wissel [data-modus=vrij]')
     check(wacht(pg, "() => { const v = document.querySelector('.gmw-veld.met-verblijf'); return v && !v.classList.contains('hok') }", 4000), 'C. vrij')
@@ -72,7 +72,7 @@ with sync_playwright() as p:
     kamer = pg.evaluate("() => getComputedStyle(document.querySelector('.gmw-veld.met-verblijf')).backgroundImage")
     check('kamer.webp' in kamer, 'C. 17 dec 2026: ook vrij in de kamer')
     pg.wait_for_timeout(300)
-    pg.screenshot(path='/tmp/proef458-vrij.png')
+    pg.locator('.gmw-veld').screenshot(path='/tmp/proef458-vrij.png')
 
     # de beer (de andere geomon): die heeft zijn eigen verblijf (nog niets gekozen = de mand)
     pg.evaluate("k => { const s = JSON.parse(localStorage.getItem(k)); s.actief = 'm2'; s.vrij = false; localStorage.setItem(k, JSON.stringify(s)) }", SLEUTEL)

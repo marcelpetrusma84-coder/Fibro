@@ -17,7 +17,7 @@ import { leegLevel, controleer, MAX_NAAM, TEKENS, tekensVan, goedThema } from '.
 
 const T0 = (s, v) => (window.T || ((x, w) => String(x).replace(/\{(\w+)\}/g, (m, k) => (w && k in w) ? w[k] : m)))(s, v)
 if (typeof window !== 'undefined') Object.assign(window.FIBRO_EN ||= {}, {
-  'Mijn level {n}': 'My level {n}', 'Thema': 'Theme', 'Nieuw level': 'New level', 'Weggooien': 'Delete', 'Terug': 'Back',
+  'Mijn level {n}': 'My level {n}', 'Thema': 'Theme', 'Gebied': 'Area', 'Nieuw level': 'New level', 'Weggooien': 'Delete', 'Terug': 'Back',
   'Naam van je level': 'Name of your level', 'Dit level weggooien?': 'Delete this level?', 'Je eigen levels': 'Your own levels',
   'Hoogstens {n} levels: gooi er eerst een weg.': 'At most {n} levels: delete one first.',
 })
@@ -53,37 +53,44 @@ function zetStijl() {
   if (document.getElementById('lvmStijl')) return
   const st = document.createElement('style'); st.id = 'lvmStijl'
   st.textContent = `
-  .lvm{position:absolute;inset:0;z-index:5;display:flex;flex-direction:column;gap:8px;padding:52px 10px calc(10px + env(safe-area-inset-bottom));
-    background:#1a0a2e;color:#fff;font:14px system-ui,sans-serif}
-  .lvm-kop{display:flex;gap:6px;align-items:center;flex-wrap:wrap;flex:0 0 auto}
-  .lvm-kop button,.lvm-kop select,.lvm-kop input{height:44px;border-radius:12px;border:1px solid rgba(192,132,252,.5);background:#2b1050;color:#fff;font:inherit;font-size:15px}
-  .lvm-kop button{min-width:44px;padding:0 10px;cursor:pointer}
-  .lvm-kop select{flex:1 1 120px;min-width:0;padding:0 8px}
-  .lvm-kop input{flex:1 1 160px;min-width:0;padding:0 10px;user-select:text;-webkit-user-select:text}
-  .lvm-werk{flex:1 1 auto;min-height:0;display:flex}
-  .lvm-melding{font-size:13px;color:#fca5a5;min-height:0}
+  .lvm{position:fixed;inset:0;z-index:10000;display:flex;flex-direction:column;padding:calc(8px + env(safe-area-inset-top)) calc(8px + env(safe-area-inset-right)) calc(8px + env(safe-area-inset-bottom)) calc(8px + env(safe-area-inset-left));
+    background:#12061f;color:#fff;font:14px system-ui,sans-serif}
+  .lvm-kop{display:flex;gap:8px;align-items:center;flex-wrap:wrap}
+  .lvm-kop button,.lvm-kop select,.lvm-kop input{height:46px;border-radius:12px;border:1px solid rgba(192,132,252,.5);background:#2b1050;color:#fff;font:inherit;font-size:15px}
+  .lvm-kop button{min-width:46px;padding:0 12px;cursor:pointer}
+  .lvm-kop select{flex:1 1 140px;min-width:0;padding:0 8px}
+  .lvm-kop input{flex:1 1 180px;min-width:0;padding:0 12px;user-select:text;-webkit-user-select:text}
+  .lvm-kop label{display:flex;flex-direction:column;gap:4px;flex:1 1 180px;font-size:12px;color:#e5d5f4}
+  .lvm-kop label input,.lvm-kop label select{flex:none;width:100%;box-sizing:border-box}
+  .lvm-melding{font-size:13px;color:#fca5a5}
+  .lvm-melding:empty{display:none}
   `
   document.head.appendChild(st)
 }
 
+// Schermvullend (17 dec 2026, Marcel): de paarse balk bovenaan (leveleditor.js), je levels, de naam en het gebied onder
+// ⚙️ Level, en ✓ Klaar om terug te gaan. Het scherm hangt aan de pagina zelf (niet in het spel, dat gedraaid kan zijn).
 export function openLevelMaker(houder, { sleutel, palet, T = T0, tekenTegel, kanGehaald, opSpelen, opDicht, kies, max = 20, speelTekst = '', themas = null, nieuweKaart, vasteHoogte = 0, achtergrond = null } = {}) {
   zetStijl()
   const opslag = eigenLevels(sleutel, { max, tekens: palet ? tekensVan(palet) : TEKENS, nieuweKaart, thema: themas && themas[0] && themas[0].id })
   const el = document.createElement('div'); el.className = 'lvm'
-  el.innerHTML = '<div class="lvm-kop"><button type="button" class="lvm-dicht"></button><select class="lvm-lijst"></select>'
-    + '<button type="button" class="lvm-nieuw">➕</button><button type="button" class="lvm-weg">🗑</button></div>'
-    + '<div class="lvm-kop"><input type="text" class="lvm-naam" maxlength="' + MAX_NAAM + '">' + (themas ? '<select class="lvm-thema"></select>' : '') + '</div>'
-    + '<div class="lvm-melding" aria-live="polite"></div><div class="lvm-werk"></div>'
-  houder.append(el)
-  const lijstEl = el.querySelector('.lvm-lijst'), naamEl = el.querySelector('.lvm-naam'), melding = el.querySelector('.lvm-melding')
-  el.querySelector('.lvm-dicht').textContent = '✕ ' + T('Terug')
-  el.querySelector('.lvm-nieuw').title = T('Nieuw level'); el.querySelector('.lvm-nieuw').setAttribute('aria-label', T('Nieuw level'))
-  el.querySelector('.lvm-weg').title = T('Weggooien'); el.querySelector('.lvm-weg').setAttribute('aria-label', T('Weggooien'))
+  ;(document.body || houder).append(el)
+  // wat er onder ⚙️ Level staat
+  const paneel = document.createElement('div'); paneel.className = 'lvm-paneel'
+  paneel.innerHTML = '<div class="lvm-kop"><select class="lvm-lijst"></select><button type="button" class="lvm-nieuw">➕</button><button type="button" class="lvm-weg">🗑</button></div>'
+    + '<div class="lvm-kop"><label><span class="lvm-naamlabel"></span><input type="text" class="lvm-naam" maxlength="' + MAX_NAAM + '"></label>'
+    + (themas ? '<label><span class="lvm-themalabel"></span><select class="lvm-thema"></select></label>' : '') + '</div>'
+    + '<div class="lvm-melding" aria-live="polite"></div>'
+  const lijstEl = paneel.querySelector('.lvm-lijst'), naamEl = paneel.querySelector('.lvm-naam'), melding = paneel.querySelector('.lvm-melding')
+  paneel.querySelector('.lvm-nieuw').title = T('Nieuw level'); paneel.querySelector('.lvm-nieuw').setAttribute('aria-label', T('Nieuw level'))
+  paneel.querySelector('.lvm-weg').title = T('Weggooien'); paneel.querySelector('.lvm-weg').setAttribute('aria-label', T('Weggooien'))
+  paneel.querySelector('.lvm-naamlabel').textContent = T('Naam van je level')
   lijstEl.setAttribute('aria-label', T('Je eigen levels'))
   naamEl.placeholder = T('Naam van je level'); naamEl.setAttribute('aria-label', T('Naam van je level'))
   // een thema per level (Runner & Gunner: het gebied)
-  const themaEl = el.querySelector('.lvm-thema')
+  const themaEl = paneel.querySelector('.lvm-thema')
   if (themaEl) {
+    paneel.querySelector('.lvm-themalabel').textContent = T('Gebied')
     themaEl.setAttribute('aria-label', T('Thema'))
     for (const t of themas) { const o = document.createElement('option'); o.value = t.id; o.textContent = t.naam; themaEl.append(o) }
     themaEl.addEventListener('change', () => { if (!huidig) return; huidig.thema = themaEl.value; editor.zetThema(huidig.thema); bewaar() })
@@ -91,8 +98,9 @@ export function openLevelMaker(houder, { sleutel, palet, T = T0, tekenTegel, kan
 
   let huidig = null, bewaarKlok = 0
   const bewaar = () => { if (!huidig) return; huidig.naam = naamEl.value.trim() || huidig.naam; opslag.bewaar(huidig); vulLijst() }
-  const editor = maakLevelEditor(el.querySelector('.lvm-werk'), {
+  const editor = maakLevelEditor(el, {
     kaart: nieuweKaart ? nieuweKaart() : leegLevel(30, 12), palet, T, tekenTegel, kanGehaald, speelTekst, vasteHoogte, achtergrond, thema: themas && themas[0] ? themas[0].id : '',
+    levelPaneel: plek => plek.append(paneel), opKlaar: () => api.dicht(),
     opSpelen: opSpelen ? kaart => { if (huidig) { huidig.kaart = kaart; bewaar() } opSpelen({ ...huidig, kaart }) } : null,
     opVerander: kaart => { if (!huidig) return; huidig.kaart = kaart; clearTimeout(bewaarKlok); bewaarKlok = setTimeout(bewaar, 300) },
   })
@@ -114,18 +122,18 @@ export function openLevelMaker(houder, { sleutel, palet, T = T0, tekenTegel, kan
   }
   lijstEl.addEventListener('change', () => { const l = opslag.pak(lijstEl.value); if (l) open(l) })
   naamEl.addEventListener('input', () => { if (huidig) { clearTimeout(bewaarKlok); bewaarKlok = setTimeout(bewaar, 300) } })
-  el.querySelector('.lvm-nieuw').addEventListener('click', nieuw)
-  el.querySelector('.lvm-weg').addEventListener('click', () => {
+  paneel.querySelector('.lvm-nieuw').addEventListener('click', nieuw)
+  paneel.querySelector('.lvm-weg').addEventListener('click', () => {
     if (!huidig || !confirm(T('Dit level weggooien?'))) return
     opslag.weg(huidig.id); huidig = null
     const rest = opslag.lijst(); if (rest.length) open(rest[rest.length - 1]); else nieuw()
   })
   const api = {
     level: () => huidig && { ...huidig, kaart: editor.kaart() },
-    dicht() { clearTimeout(bewaarKlok); if (huidig) bewaar(); editor.vernietig(); el.remove(); if (opDicht) opDicht() },
+    dicht() { if (!el.isConnected) return; clearTimeout(bewaarKlok); if (huidig) bewaar(); editor.vernietig(); el.remove(); if (opDicht) opDicht() },
     editor,
   }
-  el.querySelector('.lvm-dicht').addEventListener('click', () => api.dicht())
+  editor.klaarKnop.classList.add('lvm-dicht')   // ✓ Klaar in de paarse balk
   const bestaand = opslag.lijst()
   const eerst = (kies && opslag.pak(kies)) || bestaand[bestaand.length - 1]
   if (eerst) open(eerst); else nieuw()

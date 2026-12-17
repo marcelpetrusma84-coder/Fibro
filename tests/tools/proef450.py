@@ -31,7 +31,7 @@ try:
         m.click('.spb-maak')
         check(wacht(m, "() => document.querySelector('.lvm') && document.querySelector('.lved-speel').textContent.includes('Samen')", 4000), 'B de bouwer, met ▶ Samen dit level spelen')
         m.evaluate("() => { const ed = document.querySelector('.spb').spbMaker.editor, k = ed.kaart(); k[4] = k[4].slice(0, 5) + 'ooooo' + k[4].slice(10); ed.zet(k) }")
-        m.fill('.lvm-naam', 'Marcels baan')
+        m.click('.lved-tab[aria-label="Level"]'); m.fill('.lvm-naam', 'Marcels baan')
         kaart = m.evaluate("() => document.querySelector('.spb').spbMaker.editor.kaart()")
         m.wait_for_timeout(400)
         m.click('.lved-speel')

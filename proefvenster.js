@@ -10,7 +10,7 @@ const T = (s, v) => (window.T || ((x, w) => String(x).replace(/\{(\w+)\}/g, (m, 
 export function openProefVenster(houder, { start, opDicht = null } = {}) {
   const el = document.createElement('div'); let actief = true
   el.className = 'proefvenster'
-  el.style.cssText = 'position:fixed;inset:0;z-index:9000;background:#07051a;display:flex;flex-direction:column'
+  el.style.cssText = 'position:fixed;inset:0;z-index:10050;background:#07051a;display:flex;flex-direction:column'
   el.innerHTML = '<div style="display:flex;justify-content:flex-end;padding:8px;flex:0 0 auto"><button type="button" class="proefvenster-dicht" style="height:44px;padding:0 16px;border:0;border-radius:12px;background:#8b3fd1;color:#fff;font:700 15px system-ui,sans-serif;cursor:pointer"></button></div>'
     + '<div class="proefvenster-vak" style="flex:1;position:relative;min-height:0;overflow:hidden"></div>'
   houder.append(el)

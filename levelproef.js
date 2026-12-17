@@ -21,7 +21,7 @@ export function speelLevel(houder, kaart, { T = T0, tekenTegel = null, opDicht =
   const lv = leesLevel(kaart)
   const el = document.createElement('div')
   el.className = 'lvp'
-  el.style.cssText = 'position:fixed;inset:0;z-index:9000;background:#1a0a2e;touch-action:none;user-select:none;-webkit-user-select:none;color:#fff;font:15px system-ui,sans-serif'
+  el.style.cssText = 'position:fixed;inset:0;z-index:10050;background:#1a0a2e;touch-action:none;user-select:none;-webkit-user-select:none;color:#fff;font:15px system-ui,sans-serif'
   el.innerHTML = '<canvas style="position:absolute;inset:0;width:100%;height:100%"></canvas>'
     + '<div class="lvp-tip" style="position:absolute;top:20px;left:14px;opacity:.75;font-size:13px;pointer-events:none"></div>'
     + '<div class="lvp-bord" style="position:absolute;inset:0;display:none;flex-direction:column;align-items:center;justify-content:center;gap:12px;background:rgba(10,4,22,.75)">'

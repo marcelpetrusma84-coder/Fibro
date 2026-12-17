@@ -84,7 +84,7 @@ function maakKnop(klasse, tekst, actie) {
 
 export function tekenTeach3dPlusLogo(doel) {
   const logo = maakElement('img', 'teach3d-logo')
-  logo.src = new URL('./assets/teach3d/logo-plus.png?v=1', import.meta.url).href
+  logo.src = new URL('./assets/teach3d/logo-plus.webp?v=1', import.meta.url).href
   logo.alt = '3Dteach plus'
   logo.width = 132
   logo.height = 51

@@ -472,7 +472,7 @@ window.FIBRO_EN = {
   "Taal, berichten bewaren, muziek, buzz, vinkjes": "Language, keeping messages, music, buzz, read receipts",
   "Kies welke meldingen je krijgt": "Choose which notifications you get",
   "Gegevens downloaden, account verwijderen": "Download data, delete account",
-  "Over, spelregels, app installeren, fout melden": "About, house rules, install app, report a problem",
+  "Over, spelregels, privacy, app installeren, fout melden": "About, house rules, privacy, install app, report a problem",
   "Moderatie": "Moderation",
   "📲 Stekky als app installeren": "📲 Install {app} as an app",
   "Icon op desktop plaatsen": "Place an icon on the desktop",

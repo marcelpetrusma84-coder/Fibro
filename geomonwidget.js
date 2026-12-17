@@ -831,7 +831,7 @@ export function tekenGeomonWidget(c, { uid = '', T = globalThis.T || vul, storag
         || SG.afstandTot(laatstePos, a) <= (a.soort === 'wild' ? WILD_BINNEN : BINNEN)
     }
     radarScherm.werkBij({ pos: laatstePos, gebied, gebiedIcoon: GEBIED_ICOON[gebied], signalen: signalen.lijst, automaten, gevolgd,
-      automatenHier: automatenHier.length, richting: looprichting ?? undefined, oefenen: magOefenenHier() })
+      automatenHier: automatenHier.length, richting: looprichting ?? undefined })
   }
   function openRadar() {
     if (radarScherm) return
@@ -843,7 +843,6 @@ export function tekenGeomonWidget(c, { uid = '', T = globalThis.T || vul, storag
       opVolgen: id => { gevolgd = id; laatsteWarm = -1; if (id) { klank('tik'); trilNu(30) } werkRadarBij() },
       // 9 dec 2026: kopen vanaf de radar (de automaat komt over de radar heen; daarna zie je de radar weer)
       opAutomaat: a => { klank('tik'); if (a) openAutomaat(a.soort, a.automaat, { boven: true }); else kiesAutomaat({ boven: true }) },
-      opOefen: () => { klank('tik'); oefenGevecht() },          // v59: ⚔️ Oefenen in een park of de stad
       gebiedTekst: g => GEBIED_TEKST[g] || GEBIED_TEKST.onbekend,
       bron: tt('Geomon is gemaakt met behulp van OpenStreetMap') + ' · ' + tt(BRON) + ' (ODbL)',
     })
@@ -1172,7 +1171,6 @@ export function tekenGeomonWidget(c, { uid = '', T = globalThis.T || vul, storag
   // eerste, de computer met de tweede. Geen ervaring en geen schade (allebei met een volle balk); ze worden er wel blijer
   // van, en hongeriger en viezer (G.naOefenen). Met te veel honger wil een geomon niet (G.kanOefenen).
   const oefenGebied = () => veldGebied(gebied)
-  const magOefenenHier = () => G.magOefenen(st, oefenGebied())
   // vast (14 dec 2026): vanuit 🎾 Spelen thuis: dan altijd in het park, waar je ook bent
   function oefenGevecht(vast = null) {
     if (open && open.isConnected) return

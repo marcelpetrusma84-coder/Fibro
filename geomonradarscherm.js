@@ -1,3 +1,6 @@
+// v20 (17 dec 2026, Marcel: "zet de melding automaten in het groene scherm; de knop oefenen is overbodig"): staat er een
+// automaat waar je bent (automatenHier), dan zegt het schermpje "🏧 Automaat hier" (of "2 automaten hier") met de knop 🛒 Kopen ernaast
+// (zolang je geen signaal hebt gekozen). ⚔️ Oefenen is van de radar af; oefenen kan thuis via 🎾 Spelen.
 // v19 (17 dec 2026, Marcel: "maak de knoppen die je kan gebruiken duidelijker, zodat je ziet wat ze doen"): elke knop die iets
 // doet heeft nu een eigen knopkop met een symbool (KNOP_ICOON: ✕ sluiten, ⏻ uit, 🔊/🔇 muziek, kompas noord boven of
 // meedraaien) en een goudkleurig naamplaatje eronder; bij het openen lichten ze twee keer op. Wat geen kop en plaatje heeft,
@@ -16,7 +19,7 @@
 // tekenen van de wereld lang (een zwakke telefoon, TRAAG_MS), dan schakelt de radar naar de lichte stand en onthoudt dat
 // op dit toestel (fibro_geomon_radar_licht): de wereld op gewone scherpte (niet 2x), de bewegende laag zuiniger en de
 // markers zonder schaduw. Een telefoon met weinig geheugen (navigator.deviceMemory 2 GB of minder) begint meteen licht.
-// v16 (11 dec 2026, Marcel): ⚔️ Oefenen: mag het hier (toestand.oefenen: in een park of de stad, met minstens twee geomon
+// v16 (11 dec 2026, Marcel; weer weg in v20): ⚔️ Oefenen: mag het hier (toestand.oefenen: in een park of de stad, met minstens twee geomon
 // die willen), dan staat onder de radar een knop die opOefen() roept (twee van je eigen geomon tegen elkaar, geomonwidget.js).
 // v15 (11 dec 2026, Marcel): regen en sneeuw vallen altijd van boven naar beneden over het scherm, ook als de wereld met
 // je meedraait (het weer staat op een eigen doek dat niet meedraait, zie geomonsfeer.js v3).
@@ -271,8 +274,9 @@ function stijl() {
 .gmr-toestel[data-actief="1"] .gmr-led.actief{animation:gmr-knipper 1.4s ease-in-out infinite}
 .gmr-naald{position:absolute;z-index:3;left:calc(100% * 409 / 672);top:calc(100% * 1124 / 1291);width:.55cqw;height:3.9cqw;border-radius:.3cqw;background:#222;pointer-events:none;
   transform-origin:50% 100%;transform:translate(-50%,-100%) rotate(var(--wijzer,-55deg));transition:transform .7s cubic-bezier(.3,1.5,.5,1)}
-.gmr-toestel .gmr-knoppen{position:absolute;z-index:4;left:0;right:0;top:calc(100% * 700 / 1291)}
-.gmr-toestel .gmr-automaat{margin:0;min-height:0;height:10cqw;padding:0 4cqw;font-size:3.6cqw;border-radius:3cqw}
+.gmr-lcd .gmr-hier{font-size:3.1cqw;font-weight:800;color:#fcd34d;text-shadow:0 0 1.2cqw #fbbf2488;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;min-width:0}
+.gmr-lcd .gmr-automaat{margin:0;animation:gmr-scherm 1.4s ease-in-out infinite}
+@keyframes gmr-scherm{50%{box-shadow:0 0 2.6cqw #4ade80cc,inset 0 0 1.6cqw #4ade8066}}
 .gmr-voet{position:absolute;z-index:3;left:calc(100% * 236 / 672);top:calc(100% * 1219 / 1291);width:calc(100% * 330 / 672);height:calc(100% * 56 / 1291);
   display:flex;flex-direction:column;justify-content:center;align-items:flex-start;gap:.3cqw}
 .gmr-voet .gmr-bron{margin:0;font-size:1.85cqw;line-height:1.15;color:#ecfeff;text-align:left;text-shadow:0 0 .5cqw #000,0 0 .5cqw #000}
@@ -622,7 +626,7 @@ export function tekenWereld(ctx, n, pos, wereld) {
   return { naarX, naarY, mpp, aantalWegen: lijnen.length, aantalParken: parken.length, aantalGebouwen: gebouwen.length, echteGebouwen: echt, tegels: T, plekken }
 }
 
-export function openRadarScherm({ tt = s => s, wereld, opSluit = () => {}, opUit = null, opVolgen = () => {}, opAutomaat = null, opOefen = null, gebiedTekst = g => g, bron = '',
+export function openRadarScherm({ tt = s => s, wereld, opSluit = () => {}, opUit = null, opVolgen = () => {}, opAutomaat = null, gebiedTekst = g => g, bron = '',
   nu = () => new Date(), weerOphalen = haalWeer, vastNoord = null, muziek = true } = {}) {
   stijl()
   const el = (tag, k, t) => { const e = document.createElement(tag); if (k) e.className = k; if (t != null) e.textContent = t; return e }
@@ -683,11 +687,9 @@ export function openRadarScherm({ tt = s => s, wereld, opSluit = () => {}, opUit
   const automaatKnop = el('button', 'gmr-automaat'); automaatKnop.type = 'button'; automaatKnop.dataset.knop = 'automaten'; automaatKnop.hidden = true
   automaatKnop.onclick = () => opAutomaat?.(null)
   // v16: ⚔️ Oefenen (twee van je eigen geomon tegen elkaar), alleen waar het mag
-  const oefenKnop = el('button', 'gmr-automaat gmr-oefen'); oefenKnop.type = 'button'; oefenKnop.dataset.knop = 'oefenen'; oefenKnop.hidden = true
-  oefenKnop.textContent = '\u2694\uFE0F ' + tt('Oefenen')
-  oefenKnop.title = tt('Laat twee van je eigen geomon tegen elkaar vechten')
-  oefenKnop.onclick = () => opOefen?.()
-  const knoppenRij = el('div', 'gmr-knoppen'); knoppenRij.append(automaatKnop, oefenKnop)
+  // v20: de knop staat op het groene schermpje (in tekenPaneel), niet meer los onder het glas; ⚔️ Oefenen is van de radar af
+  automaatKnop.classList.add('gmr-volg')
+  let automatenHier = 0
   // v18: alles zit in het apparaat (het plaatje ligt over de kaart en het schermpje; de knoppen liggen erbovenop)
   const toestel = el('div', 'gmr-toestel')
   const kast = el('img', 'gmr-kast'); kast.src = TOESTEL; kast.alt = ''; kast.setAttribute('aria-hidden', 'true'); kast.draggable = false
@@ -696,7 +698,7 @@ export function openRadarScherm({ tt = s => s, wereld, opSluit = () => {}, opUit
   const lampen = [lamp('groen actief', 357, 122), lamp('blauw gps', 394, 122), lamp('groen s1', 260, 1112), lamp('blauw s2', 297, 1112), lamp('geel s3', 335, 1112)]
   const naald = el('i', 'gmr-naald'); naald.setAttribute('aria-hidden', 'true')
   const voet = el('div', 'gmr-voet'); voet.append(bronEl, weerBron)
-  toestel.append(rond, lcd, kast, kop, ...lampen, naald, knoppenRij, voet, legenda)
+  toestel.append(rond, lcd, kast, kop, ...lampen, naald, voet, legenda)
   laag.append(toestel)
   document.body.append(laag)
   // de meter (koud = links, warm = rechts) en de lampjes voor de signaalsterkte; null = geen signaal gekozen
@@ -829,7 +831,13 @@ export function openRadarScherm({ tt = s => s, wereld, opSluit = () => {}, opUit
     }
     delete paneel.dataset.automaat
     if (!s) {
-      paneel.append(el('div', 'gmr-leeg', (t.signalen || []).length ? tt('Tik op een signaal om te zien wat het is.') : tt('Nog geen signalen. Loop een stukje...')))
+      const tip = (t.signalen || []).length ? tt('Tik op een signaal om te zien wat het is.') : tt('Nog geen signalen. Loop een stukje...')
+      if (automatenHier) {                           // v20: een automaat hier: de melding en de knop op het schermpje
+        const r1 = el('div', 'gmr-rij'), r2 = el('div', 'gmr-rij')
+        r1.append(el('div', 'gmr-hier', '\u{1F3E7} ' + (automatenHier > 1 ? tt('{n} automaten hier', { n: automatenHier }) : tt('Automaat hier'))))
+        r2.append(el('div', 'gmr-hint', tip))
+        paneel.append(r1, r2, automaatKnop)
+      } else paneel.append(el('div', 'gmr-leeg', tip))
       return
     }
     const m = Math.round(afstandTot(t.pos, s)), wr = windstreek(richtingTot(t.pos, s)), wm = warmte(s, t.pos)
@@ -937,9 +945,9 @@ export function openRadarScherm({ tt = s => s, wereld, opSluit = () => {}, opUit
       laag.dataset.gebouwen = proj.echteGebouwen ? String(proj.aantalGebouwen) : 'zelf'
     }
     const nHier = opAutomaat ? Number(t.automatenHier) || 0 : 0
+    automatenHier = nHier
     automaatKnop.hidden = !nHier
-    oefenKnop.hidden = !(opOefen && t.oefenen)
-    automaatKnop.textContent = nHier > 1 ? '\u{1F3E7} ' + tt('Automaten ({n})', { n: nHier }) : '\u{1F3E7} ' + tt('Automaat')
+    automaatKnop.textContent = '\u{1F6D2} ' + tt('Kopen')      // v20: wat en hoeveel staat links op het schermpje
     tekenMarkers(proj)
     pijlEl = null
     tekenPaneel()

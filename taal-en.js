@@ -261,6 +261,8 @@ window.FIBRO_EN = {
   "In elke chat staat nu bovenin 🔐. Tik erop om de sleutel van je vriend te controleren met een QR-code of 60 cijfers. Gecontroleerd = ✅.": "Every chat now has 🔐 at the top. Tap it to verify your friend's key with a QR code or 60 digits. Verified = ✅.",
   "Uit": "Off",
   "Kompas": "Compass",
+  "Automaat hier": "Vending machine here",
+  "{n} automaten hier": "{n} vending machines here",
   "Kies een pincode van 4 tot 6 cijfers (twee keer).": "Choose a PIN of 4 to 6 digits (twice).",
   "✅ Ontgrendelen kan met je pincode en met Face ID of je vingerafdruk.": "✅ You can unlock with your PIN and with Face ID or your fingerprint.",
   "Na Bewaren vraagt je telefoon om Face ID of je vingerafdruk. Daarna kun je ontgrendelen met allebei: je pincode en Face ID of je vingerafdruk.": "After Save, your phone asks for Face ID or your fingerprint. Then you can unlock with both: your PIN and Face ID or your fingerprint.",

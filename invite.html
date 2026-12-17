@@ -5,6 +5,8 @@
 <meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'unsafe-inline'; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob: https://qmgatbphiplrfxrljtbe.supabase.co; media-src 'self' data: blob:; font-src 'self' data:; connect-src 'self' https://qmgatbphiplrfxrljtbe.supabase.co wss://qmgatbphiplrfxrljtbe.supabase.co data: blob:; worker-src 'self' blob:; child-src 'self' blob:; frame-src 'self'; object-src 'none'; base-uri 'self'; form-action 'self'; manifest-src 'self'">
 <script src="huisregel.js?v=2"></script>
 <script src="foutmelder.js?v=4"></script>
+<script src="vroegeknop.js?v=1"></script>
+<script src="lichtestand.js?v=1"></script>
 <script src="nieuweversie.js?v=1" defer></script>
 <script src="taal.js?v=231"></script>
 <script src="apk.js?v=3"></script>
@@ -12,6 +14,7 @@
 <script>Object.assign(window.FIBRO_EN ||= {}, { 'Wie jou uitnodigde, heeft deze week al 5 nieuwe mensen op Stekky gebracht. Dat is het maximum. Probeer het over een paar dagen opnieuw.': 'The person who invited you has already brought 5 new people to Stekky this week. That is the maximum. Please try again in a few days.' }) // v255</script>
 <script>Object.assign(window.FIBRO_EN ||= {}, { 'Alleen het jaar. Stekky is vanaf 16 jaar.': 'Only the year. Stekky is for ages 16 and up.', 'Stekky is vanaf 16 jaar. Ben je jonger, dan kun je nog geen account maken.': "Stekky is for ages 16 and up. If you're younger, you can't create an account yet." }) // v225</script>
 <script>Object.assign(window.FIBRO_EN ||= {}, { 'Ik ga akkoord met de <a href="spelregels.html" target="_blank" rel="noopener" style="color:var(--accent)">spelregels van Stekky</a>': 'I agree to the <a href="spelregels.html" target="_blank" rel="noopener" style="color:var(--accent)">{app} house rules</a>' }) // v229: met een link naar de spelregels</script>
+<script>Object.assign(window.FIBRO_EN ||= {}, { 'Lees hier hoe Stekky met je gegevens omgaat: de <a href="privacy.html" target="_blank" rel="noopener" style="color:var(--accent)">privacyverklaring</a>.': 'Read how {app} handles your data: the <a href="privacy.html" target="_blank" rel="noopener" style="color:var(--accent)">privacy statement</a>.' }) // 17 dec 2026: link naar de privacyverklaring bij het aanmelden</script>
 <script>Object.assign(window.FIBRO_EN ||= {}, { // v226: bèta en de registratie-schakelaar (registratie.js)
   '🧪 Stekky is nog in de bètafase: er kan nog iets misgaan. Zet na het aanmelden herstel aan (Face ID, vingerafdruk of je herstelsleutel). Zonder herstel kun je je berichten op een nieuw toestel niet meer lezen.': "🧪 Stekky is still in beta: things can go wrong. After signing up, turn on recovery (Face ID, fingerprint or your recovery key). Without recovery you can't read your messages on a new device.",
   'Nieuwe accounts maak je nu alleen met een uitnodiging. Vraag iemand die al op Stekky zit om een uitnodigingslink.': 'New accounts can only be created with an invitation right now. Ask someone who is already on Stekky for an invitation link.',
@@ -185,6 +188,8 @@ hr { border:none; border-top:0.5px solid var(--border); margin:16px 0; }
         Ik ga akkoord met de <a href="spelregels.html" target="_blank" rel="noopener" style="color:var(--accent)">spelregels van Stekky</a>
       </label>
     </div>
+
+    <div style="font-size:12px;line-height:1.5;color:var(--muted);margin:-4px 0 12px 28px;" data-t>Lees hier hoe Stekky met je gegevens omgaat: de <a href="privacy.html" target="_blank" rel="noopener" style="color:var(--accent)">privacyverklaring</a>.</div>
 
     <button class="btn" onclick="registreren()" id="regBtn" data-t>Account aanmaken 🌸</button>
     </div>

@@ -1,10 +1,10 @@
 # proef429 (11 dec 2026, Marcel): Geomon - oefenen met je eigen geomon via de radar (geomon.js v20, geomonwidget.js v59,
 # geomonradarscherm.js v16). Met een nagemaakte GPS en het proefkaartje met het Proefpark (tests/fixtures/geomon-wegen).
-#  A. in het Proefpark: op de radar de knop ⚔️ Oefenen; in het bos (geen park) niet
-#  B. kiezen: eerst wie jij bent, dan tegen wie; wie te veel honger heeft, staat er niet bij; het gevecht is in het park
-#  C. vechten tot het einde: geen ervaring, geen schade, geen munten; wel blijer, hongeriger en viezer (bewaard)
-#  D. in de stad: ook de knop; Stoppen kan ook (ook dan blijer, hongeriger en viezer); geen paginafouten
-# Op de oude versie mislukt A (er was geen knop Oefenen).
+#  17 dec 2026 (Marcel: "de knop oefenen is overbodig", geomonradarscherm.js v20): de knop is van de radar af; oefenen
+#  gaat nu alleen thuis via 🎾 Spelen (altijd in het park). Deze test is daarop aangepast; Stoppen staat in proef436.
+#  A. op de radar is er geen knop ⚔️ Oefenen meer: niet in het Proefpark, niet in het bos en niet in de stad
+#  B. via Spelen kiezen: eerst wie jij bent, dan tegen wie; wie te veel honger heeft, staat er niet bij; het gevecht is in het park
+#  C. vechten tot het einde: geen ervaring, geen schade, geen munten; wel blijer, hongeriger en viezer (bewaard); geen paginafouten
 # python3 -I proef429.py <map>
 import sys, os, json; sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 from proefhulp import *
@@ -44,7 +44,7 @@ with sync_playwright() as p:
     geomon_testkaart(ctx, 'tests/fixtures/geomon-wegen', geteld)
     ctx.add_init_script(NEP_GPS)
     st = {'versie': 1, 'geomon': [mon('m1', 'kikker', 6), mon('m2', 'haan', 5), mon('m3', 'beer', 4, buik=5)],
-          'actief': 'm1', 'vrij': False, 'radar': True, 'munten': 11, 'tas': {}}
+          'actief': 'm1', 'vrij': True, 'radar': True, 'munten': 11, 'tas': {}}
     inloggen(ctx, S, extra={'fibro_widgets_profiel_' + UID: WIDGETS, SLEUTEL: st})
     pg = nieuwe_pagina(ctx, 'a')
     pg.goto(BASIS + 'index.html')
@@ -57,22 +57,27 @@ with sync_playwright() as p:
             pg.evaluate('([a, o]) => window.__gps(a, o)', [lat, lon]); pg.wait_for_timeout(250)
         pg.wait_for_timeout(400)
 
-    knop = "() => { const k = document.querySelector('.gmr [data-knop=oefenen]'); return k ? !k.hidden : null }"
+    knop = "() => !!document.querySelector('.gmr') && !document.querySelector('.gmr [data-knop=oefenen]')"
 
     # ── A ──
     ga(52.094, 5.127)
     pg.click('[data-knop=radarscherm]')
     check(wacht(pg, "() => !!document.querySelector('.gmr')", 4000), 'A: het radarscherm')
     ga(52.094, 5.127)
-    check(wacht(pg, knop, 4000), 'A: in het Proefpark: de knop Oefenen')
+    check(pg.evaluate(knop), 'A: in het Proefpark: geen knop Oefenen op de radar')
     ga(52.092, 5.100)
-    check(pg.evaluate(knop) is False, 'A: in het bos (geen park): geen knop Oefenen')
-    ga(52.094, 5.127)
-    check(wacht(pg, knop, 4000), 'A: terug in het park: de knop weer')
+    check(pg.evaluate(knop), 'A: in het bos: geen knop Oefenen')
+    ga(52.093, 5.127)
+    check(pg.evaluate(knop), 'A: in de stad: geen knop Oefenen')
+    pg.click('.gmr [data-knop=sluit]')
+    check(wacht(pg, "() => !document.querySelector('.gmr')", 3000), 'A: radar dicht')
 
-    # ── B ──
-    pg.click('.gmr [data-knop=oefenen]')
-    check(wacht(pg, "() => !!document.querySelector('.gmo.boven [data-knop=oefen-kies]')", 4000), 'B: het keuzescherm, boven de radar')
+    # ── B ── thuis via Spelen
+    pg.click('.gmw-sprong'); wacht(pg, "() => !!document.querySelector('.gmw-menu')", 2000)
+    pg.click('.gmw-menuknop[data-actie=spelen]')
+    check(wacht(pg, "() => !!document.querySelector('.gmp [data-knop=oefenen]:not(:disabled)')", 4000), 'B: onder Spelen: Oefengevecht')
+    pg.click('.gmp [data-knop=oefenen]')
+    check(wacht(pg, "() => !!document.querySelector('.gmo [data-knop=oefen-kies]')", 4000), 'B: het keuzescherm')
     ids = pg.evaluate("() => [...document.querySelectorAll('[data-knop=oefen-kies]')].map(b => b.dataset.id)")
     check(ids == ['m1', 'm2'], 'B: de beer met te veel honger staat er niet bij (%s)' % ids)
     check('honger' in pg.inner_text('.gmo-oefenmoe'), 'B: en dat staat erbij')
@@ -101,20 +106,8 @@ with sync_playwright() as p:
     check(g['m3']['blij'] <= 50, 'C: de beer deed niet mee')
     check(na['munten'] == 11, 'C: geen munten')
     pg.click('[data-knop=klaar]')
-    check(wacht(pg, "() => !document.querySelector('.gmo') && !!document.querySelector('.gmr')", 3000), 'C: Klaar: terug op de radar')
+    check(wacht(pg, "() => !document.querySelector('.gmo')", 3000), 'C: Klaar: het gevecht is dicht')
 
-    # ── D ──
-    ga(52.093, 5.127)
-    check(wacht(pg, knop, 4000), 'D: in de stad: ook de knop')
-    voor = {x['id']: x for x in pg.evaluate(STAND, SLEUTEL)['geomon']}
-    pg.click('.gmr [data-knop=oefenen]')
-    pg.click('[data-knop=oefen-kies][data-id=m2]'); pg.click('[data-knop=oefen-kies][data-id=m1]')
-    check(wacht(pg, "() => !!document.querySelector('.gmg-onder [data-knop=vlucht]:not(:disabled)')", 6000), 'D: het gevecht in de stad')
-    check(pg.evaluate("() => document.querySelector('.gmg-arena').dataset.veld").startswith('stad-'), 'D: in de stad')
-    pg.click('.gmg-onder [data-knop=vlucht]')
-    check(wacht(pg, "() => document.querySelector('.gmo')?.dataset.uitslag === 'oefen-gevlucht'", 4000), 'D: gestopt')
-    na = {x['id']: x for x in pg.evaluate(STAND, SLEUTEL)['geomon']}
-    check(na['m2']['blij'] > voor['m2']['blij'] and na['m2']['schoon'] < voor['m2']['schoon'], 'D: ook dan blijer en viezer')
     b.close()
 
 klaar()

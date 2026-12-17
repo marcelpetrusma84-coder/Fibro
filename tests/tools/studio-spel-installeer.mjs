@@ -66,6 +66,7 @@ const inspring = titelRegel.match(/^\s*/)[0]
 ui = ui.replace(titelRegel, inspring + 'if (titel) titel.textContent = ' + JSON.stringify(spel.icoon + ' ') + ' + T(' + JSON.stringify(spel.naam[0]) + ')')
 // de regels van het sjabloon worden de regels van dit spel
 ui = ui.replace(new RegExp("\\./sjabloon-" + sjabloon + "\\.js\\?v=\\d+", 'g'), './' + id + '.js?v=1')
+ui = ui.replace(/const SPEL_ID = '[a-z0-9]*'/, "const SPEL_ID = '" + id + "'")   // platformspel: de sleutel van je eigen levels
 writeFileSync(path.join(HOOFD, id + '-ui.js'), kop('-ui.js') + ui)
 let regels = readFileSync(path.join(HOOFD, 'sjabloon-' + sjabloon + '.js'), 'utf8')
 // een platformspel: de levels in een eigen bestand (<id>-levels.js), voor de 🧱 Leveleditor in Studio (16 dec 2026)

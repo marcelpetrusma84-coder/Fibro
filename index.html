@@ -15,6 +15,8 @@
 <meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'unsafe-inline'; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob: https://qmgatbphiplrfxrljtbe.supabase.co; media-src 'self' data: blob: https:; font-src 'self' data:; connect-src 'self' https://qmgatbphiplrfxrljtbe.supabase.co wss://qmgatbphiplrfxrljtbe.supabase.co data: blob: https://framatube.org https://tilvids.com https://video.blender.org https://tube.tchncs.de https://diode.zone https://spectra.video https://makertube.net https://peertube.beeldengeluid.nl https://open.audio https://de1.api.radio-browser.info https://de2.api.radio-browser.info https://nl1.api.radio-browser.info https://at1.api.radio-browser.info; worker-src 'self' blob:; child-src 'self' blob:; frame-src 'self' https://framatube.org https://tilvids.com https://video.blender.org https://tube.tchncs.de https://diode.zone https://spectra.video https://makertube.net https://peertube.beeldengeluid.nl https://open.audio; object-src 'none'; base-uri 'self'; form-action 'self'; manifest-src 'self'">
 <script src="huisregel.js?v=2"></script>
 <script src="foutmelder.js?v=4"></script>
+<script src="vroegeknop.js?v=1"></script>
+<script src="lichtestand.js?v=1"></script>
 <script src="nieuweversie.js?v=1" defer></script>
 <script src="spelrust.js?v=1"></script>
 <script src="balk-vast.js?v=1"></script>
@@ -2506,7 +2508,7 @@ function sluitMenu() {
 window.openFibroTerugmelden = function (soort) {
   import('./terugmelden.js?v=1').then(m => m.openTerugmelden(soort)).catch(e => console.warn('[terugmelden]', e))
 }
-window.FIBRO_EN = Object.assign(window.FIBRO_EN || {}, { '\u{1F4DC} Spelregels': '\u{1F4DC} House rules', '\u{1F4AC} Fout of idee melden': '\u{1F4AC} Report a problem or idea', 'Beta: fout of idee melden': 'Beta: report a problem or idea', 'beta': 'beta', 'Moderator': 'Moderator', '\u{1F6E1}\uFE0F Moderatie': '\u{1F6E1}\uFE0F Moderation' })
+window.FIBRO_EN = Object.assign(window.FIBRO_EN || {}, { '\u{1F4DC} Spelregels': '\u{1F4DC} House rules', '\u{1F512} Privacyverklaring': '\u{1F512} Privacy statement', '\u{1F4AC} Fout of idee melden': '\u{1F4AC} Report a problem or idea', 'Beta: fout of idee melden': 'Beta: report a problem or idea', 'beta': 'beta', 'Moderator': 'Moderator', '\u{1F6E1}\uFE0F Moderatie': '\u{1F6E1}\uFE0F Moderation' })
 window.openMenu = function() {
   if (document.getElementById('fibroMenu')) { sluitMenu(); return }
   const knop = document.getElementById('menuBtn')
@@ -2712,9 +2714,10 @@ window.openMenu = function() {
     .catch(() => alert(T('Dit lukte niet. Probeer het later opnieuw.')))).id = 'menuHerstelcode'
   item(g, T('\u{1F4E6} Mijn gegevens downloaden'), () => openAccount('gegevens'))
   item(g, T('\u{1F5D1}\uFE0F Account verwijderen'), () => openAccount('verwijderen')).style.color = '#fca5a5'
-  g = groep(T('Mijn Stekky'), 'menuKopFibro', T('Over, spelregels, app installeren, fout melden'))
+  g = groep(T('Mijn Stekky'), 'menuKopFibro', T('Over, spelregels, privacy, app installeren, fout melden'))
   item(g, T('\u2139\uFE0F Over Stekky'), () => { window.location.href = 'over.html' })
   item(g, T('\u{1F4DC} Spelregels'), () => { window.location.href = 'spelregels.html' }) // v229
+  item(g, T('\u{1F512} Privacyverklaring'), () => { window.location.href = 'privacy.html' }) // 17 dec 2026
   item(g, T('\u{1F4F2} Stekky als app installeren'), openAppUitleg) // v178
   item(g, T('Icon op desktop plaatsen'), () => import('./beginscherm.js?v=4')
     .then(m => m.openBeginschermUitleg({ reden: 'desktop' })).catch(e => console.warn('[beginscherm]', e)))

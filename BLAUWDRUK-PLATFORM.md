@@ -15,7 +15,7 @@ bouwstenen; bouw ze niet opnieuw:
 | `platformvinger.js` | Besturen met je vinger. Soort `'schuif'`: schuiven = lopen, tik = springen, 2× tik = dubbele sprong. Soort `'helften'`: links vasthouden = springen, rechts tikken = actie (schieten), links snel omlaag vegen = glijden | Sprongbot en Runner & Gunner |
 | `platformatlas.js` | Alle tegels en poppetjes uit één plaatje (`maakAtlas`), een achtergrond die langzamer meeschuift (`maakAchtergrond`). Zolang een plaatje er niet is, teken je zelf iets eenvoudigs | Sprongbot |
 | `platformsamen.js` | Samen spelen: de stand van een speler als klein bericht (`spelerStand`, `leesSpelerStand`, met controle) en de "geest" van je vriend die vloeiend meebeweegt (`maakGeest`) | Sprongbot |
-| `levelbewerk.js`, `leveleditor.js` | De leveleditor (16 dec 2026): stenen en objecten op een rooster zetten, op de telefoon en de computer, met ongedaan maken, maat, controle ("is de deur te halen?") en ▶ Uitproberen | nieuw |
+| `levelbewerk.js`, `leveleditor.js` | De leveleditor (16 dec 2026): stenen en objecten op een rooster zetten, op de telefoon en de computer, met ongedaan maken, maat, controle ("is de deur te halen?") en ▶ Uitproberen. Sinds 17 dec 2026 over het hele scherm met een paarse balk bovenaan en een la per soort (Speler, Start/Finish, Blokken, Vijanden, Objecten, Obstakels) | nieuw |
 | `levelmaker.js` | 🛠️ Bouw je eigen level in het spel zelf: je eigen levels, bewaard op je toestel | nieuw (eerst in Sprongbot) |
 | `levelproef.js`, `studio-level-ui.js` | De 🧱 Leveleditor in Stekky Studio: de levels van een spel maken, uitproberen en als bestand aan Claude geven | nieuw |
 | `zaadje.js` | Dezelfde "toevallige" baan voor iedereen met hetzelfde zaadje (`seedUit`, `rng`, `kies`) | Runner & Gunner |
@@ -77,6 +77,18 @@ elk level `{ naam: [nl, en], kaart: [rijen] }`, en `platform: true` in `studio-s
   EDITOR_PALET`. Studio en het spel gebruiken ze dan allebei.
 - **Een nieuw platformspel uit Studio** krijgt dit vanzelf (`<id>-levels.js` uit `sjabloon-platform-levels.js`).
 - Een level als korte code (om later te delen): `naarCode` en `uitCode` in `levelbewerk.js`.
+- **Een spel met eigen tegels (Runner & Gunner, 17 dec 2026):** het spel geeft zijn eigen `EDITOR_PALET` (de tegels),
+  `editorTegel` (zijn eigen tekeningen), `EDITOR_THEMAS` (een gebied per level), `LEVEL_HOOGTE` (altijd 11 rijen) en
+  `kanGehaald` (de controle, met `naarMotor`: zijn tegels omgezet naar die van de platformmotor; een blok dat je kapot
+  kunt schieten telt als muur én als leeg). Zet het spel in `levelspellen.js`, dan werkt de Leveleditor in Studio ook.
+  Runner & Gunner speelt een level in een eigen scène (`LevelSpel`): lopen zoals Sprongbot (`platformvinger.js`
+  'schuif' op het hele spel), tik op je speler = schieten naar waar hij kijkt, samen: de uitnodiger kiest het level
+  (gaat als levelcode mee in `rg-start`) en de vriend ziet je als geest.
+  In de editor zie je de achtergrond van het gekozen gebied (`editorAchtergrond`), en ▶ Uitproberen in Studio start het
+  échte spel met dat level (`speelLevelProef`: `start({ inhoud, proefLevel })`), met zijn eigen tegels, vijanden en
+  bewegingen. Heeft een spel geen `speelLevelProef`, dan probeert Studio het met `levelproef.js`.
+- **Altijd het echte spel (17 dec 2026):** Sprongbot, Runner & Gunner en het sjabloon (dus elk nieuw platformspel)
+  hebben `speelLevelProef` (met `proefvenster.js`) en `start({ inhoud, proefLevel })`, en een 🛠️-bouwer in het spel zelf.
 
 ## Besturen
 

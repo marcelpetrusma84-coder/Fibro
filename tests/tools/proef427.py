@@ -3,7 +3,7 @@
 #     "Bekijk Stekky eerst" gaat naar de Profiel Showcase
 #  B. de demo's: Dammen, Vier op een rij en Boter-kaas-en-eieren heten Nederlands (in het Engels: Draughts, Four in a Row,
 #     Tic-Tac-Toe); onder de demo's de zin over speelgeld
-#  C. onderaan: Privacy (over.html#privacy, daar staat "Hoe je gegevens werken") en Contact (over.html#contact)
+#  C. onderaan: Privacy (privacy.html, de privacyverklaring, sinds 17 dec 2026) en Contact (over.html#contact)
 #  D. de Profiel Showcase: bovenin elk telefoontje een donkere statusbalk over de Home heen
 #  E. computer (1366 px): de twee knoppen zijn er niet (het inlogvak staat er al naast)
 # Op de oude versie mislukt A al (geen knoppen).
@@ -58,9 +58,9 @@ with sync_playwright() as p:
 
     # ── C ── Privacy en Contact onderaan
     l = pg.evaluate("() => [...document.querySelectorAll('.l-voet a')].map(a => [a.textContent, a.getAttribute('href')])")
-    check(['Privacy', 'over.html#privacy'] in l and ['Contact', 'over.html#contact'] in l, 'C: Privacy en Contact onderaan (%s)' % l)
-    pg.goto(BASIS + 'over.html#privacy')
-    check(wacht(pg, "() => (document.getElementById('privacy')?.querySelector('h2')?.textContent || '').includes('Hoe je gegevens werken')", 4000), 'C: over.html#privacy is Hoe je gegevens werken')
+    check(['Privacy', 'privacy.html'] in l and ['Contact', 'over.html#contact'] in l, 'C: Privacy en Contact onderaan (%s)' % l)
+    pg.goto(BASIS + 'privacy.html')
+    check(wacht(pg, "() => (document.querySelector('h2')?.textContent || '').includes('Privacy')", 4000), 'C: privacy.html is de privacyverklaring')
     pg.context.close()
 
     # ── B (Engels) ──

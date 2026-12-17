@@ -7,6 +7,8 @@
   <script src="login-sessie.js?v=2"></script>
   <script src="huisregel.js?v=2"></script>
 <script src="foutmelder.js?v=4"></script>
+<script src="vroegeknop.js?v=1"></script>
+<script src="lichtestand.js?v=1"></script>
 <script src="nieuweversie.js?v=1" defer></script>
   <script src="taal.js?v=231"></script>
   <script src="installatie.js?v=1"></script>
@@ -15,6 +17,7 @@
   <script>try { FibroApk.hervatUitnodiging() } catch (e) {} // in de app: een uitnodiging die wacht (apk.js)</script>
 <script>Object.assign(window.FIBRO_EN ||= {}, { 'Verder met setup': 'Continue setup', 'Stekky is vanaf 16 jaar.': 'Stekky is for ages 16 and up.', 'Stekky is vanaf 16 jaar. Ben je jonger, dan kun je nog geen account maken.': "Stekky is for ages 16 and up. If you're younger, you can't create an account yet." })</script>
 <script>Object.assign(window.FIBRO_EN ||= {}, { 'Ik ga akkoord met de <a href="spelregels.html" target="_blank" rel="noopener" style="color:var(--accent)">spelregels van Stekky</a>': 'I agree to the <a href="spelregels.html" target="_blank" rel="noopener" style="color:var(--accent)">{app} house rules</a>' }) // v229: met een link naar de spelregels</script>
+<script>Object.assign(window.FIBRO_EN ||= {}, { 'Lees hier hoe Stekky met je gegevens omgaat: de <a href="privacy.html" target="_blank" rel="noopener" style="color:var(--accent)">privacyverklaring</a>.': 'Read how {app} handles your data: the <a href="privacy.html" target="_blank" rel="noopener" style="color:var(--accent)">privacy statement</a>.' }) // 17 dec 2026: link naar de privacyverklaring bij het aanmelden</script>
 <script>Object.assign(window.FIBRO_EN ||= {}, { // v226: bèta en de registratie-schakelaar (registratie.js)
   '🧪 Stekky is nog in de bètafase: er kan nog iets misgaan. Zet na het aanmelden herstel aan (Face ID, vingerafdruk of je herstelsleutel). Zonder herstel kun je je berichten op een nieuw toestel niet meer lezen.': "🧪 Stekky is still in beta: things can go wrong. After signing up, turn on recovery (Face ID, fingerprint or your recovery key). Without recovery you can't read your messages on a new device.",
   'Nieuwe accounts maak je nu alleen met een uitnodiging. Vraag iemand die al op Stekky zit om een uitnodigingslink.': 'New accounts can only be created with an invitation right now. Ask someone who is already on Stekky for an invitation link.',
@@ -267,6 +270,7 @@
                 Ik ga akkoord met de <a href="spelregels.html" target="_blank" rel="noopener" style="color:var(--accent)">spelregels van Stekky</a>
               </label>
             </div>
+            <div style="font-size:12px;line-height:1.5;color:var(--text-muted);margin:-4px 0 12px 28px;" data-t>Lees hier hoe Stekky met je gegevens omgaat: de <a href="privacy.html" target="_blank" rel="noopener" style="color:var(--accent)">privacyverklaring</a>.</div>
             <button class="btn btn-primary" onclick="registreren()" id="reg-btn" data-t>Account aanmaken</button>
           </div>
         </div>
@@ -434,7 +438,7 @@
       <span>stekky.online</span>
       <span data-t>Bètaversie</span>
       <a href="over.html" data-t>Over Stekky</a>
-      <a href="over.html#privacy" data-t>Privacy</a>
+      <a href="privacy.html" data-t>Privacy</a>
       <a href="over.html#contact" data-t>Contact</a>
       <a href="spelregels.html" data-t>Spelregels</a>
       <span data-t>Gemaakt met passie</span>

@@ -1,0 +1,286 @@
+<!DOCTYPE html>
+<html lang="nl" data-taal style="background:#1a0a2e">
+<script>
+  const f = localStorage.getItem('fibro_lettertype')
+  // 11 dec 2026: alleen een echte lettertypenaam (letters, cijfers, spaties, komma's, aanhalingstekens), nooit HTML
+  if (f && /^[\w\s,'"-]{1,160}$/.test(f)) {
+    document.write("<style>*{font-family:" + f + " !important}</style>")
+    var fn = f.split(",")[0].replace(/[\x27\x22]/g, "").trim()
+    var fsl = fn.toLowerCase().replace(/ /g, "-") // v118: lettertype uit de eigen repo
+    if (/^[a-z0-9-]+$/.test(fsl)) document.write('<link rel="stylesheet" href="lettertypen/' + fsl + '.css?v=1">')
+  }
+</script>
+<head>
+<meta charset="UTF-8">
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'unsafe-inline'; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob: https://qmgatbphiplrfxrljtbe.supabase.co; media-src 'self' data: blob:; font-src 'self' data:; connect-src 'self' https://qmgatbphiplrfxrljtbe.supabase.co wss://qmgatbphiplrfxrljtbe.supabase.co data: blob:; worker-src 'self' blob:; child-src 'self' blob:; frame-src 'self'; object-src 'none'; base-uri 'self'; form-action 'self'; manifest-src 'self'">
+<script src="huisregel.js?v=2"></script>
+<script src="foutmelder.js?v=4"></script>
+<script src="vroegeknop.js?v=1"></script>
+<script src="lichtestand.js?v=1"></script>
+<script src="nieuweversie.js?v=1" defer></script>
+<script src="taal.js?v=231"></script>
+<script>
+// 17 dec 2026: de privacyverklaring in het Engels (alleen gebruikt als Engels gekozen is)
+window.FIBRO_EN = Object.assign(window.FIBRO_EN || {}, {
+"Privacyverklaring van Stekky": "Stekky privacy statement",
+"Stekky – Privacyverklaring van Stekky": "Stekky – Stekky privacy statement",
+"Stekky — Privacyverklaring": "Stekky — Privacy statement",
+"← Terug": "← Back",
+"Privacyverklaring": "Privacy statement",
+"Stekky is een rustige app voor jou en je vrienden. Privacy is het belangrijkste uitgangspunt: Stekky bewaart zo weinig mogelijk over je, en wat het bewaart, gebruikt het alleen om de app te laten werken. Hier lees je welke gegevens dat zijn, waarom, hoe lang, en wat je rechten zijn.": "Stekky is a calm app for you and your friends. Privacy is the most important principle: Stekky keeps as little about you as possible, and only uses what it keeps to make the app work. Here you can read what data that is, why, for how long, and what your rights are.",
+"Laatst bijgewerkt: 17 december 2026": "Last updated: 17 December 2026",
+"1. Wie is verantwoordelijk?": "1. Who is responsible?",
+"Stekky wordt gemaakt door Marcel Petrusma. Hij is verantwoordelijk voor wat Stekky met je gegevens doet (de verwerkingsverantwoordelijke volgens de AVG, de Europese privacywet).": "Stekky is made by Marcel Petrusma. He is responsible for what Stekky does with your data (the controller under the GDPR, the European privacy law).",
+"Een vraag over je gegevens, een klacht, of ben je ouder van iemand op Stekky en maak je je zorgen? Mail naar <a href=\"mailto:fibro.contact@proton.me\" style=\"color:var(--accent)\">fibro.contact@proton.me</a>. In de app kan het ook via ☰ → Fout of idee melden.": "A question about your data, a complaint, or are you the parent of someone on Stekky and worried? Email <a href=\"mailto:fibro.contact@proton.me\" style=\"color:var(--accent)\">fibro.contact@proton.me</a>. In the app you can also use ☰ → Report a problem or idea.",
+"2. In het kort": "2. In short",
+"Geen e-mailadres en geen telefoonnummer nodig. Je gebruikersnaam verzin je zelf.": "No email address or phone number needed. You make up your own username.",
+"Je chatberichten zijn end-to-end versleuteld. Alleen jij en je vriend kunnen ze lezen, Stekky niet.": "Your chat messages are end-to-end encrypted. Only you and your friend can read them, Stekky cannot.",
+"Bellen, videobellen en foto's in de chat gaan rechtstreeks tussen jullie toestellen.": "Calls, video calls and photos in the chat go directly between your devices.",
+"Je precieze plek (GPS) gaat nooit naar de server van Stekky en niet naar je vrienden.": "Your exact location (GPS) never goes to the Stekky server and not to your friends.",
+"Geen advertenties, geen trackers, geen analytics van andere bedrijven. Stekky verkoopt je gegevens nooit.": "No ads, no trackers, no analytics from other companies. Stekky never sells your data.",
+"Vrienden worden kan alleen met een uitnodiging. Niemand kan je opzoeken.": "You can only become friends with an invitation. Nobody can look you up.",
+"Je kunt al je gegevens downloaden en je account op elk moment helemaal verwijderen.": "You can download all your data and delete your account completely at any time.",
+"3. Je account": "3. Your account",
+"Gebruikersnaam en wachtwoord: om in te loggen. Je wachtwoord wordt niet leesbaar opgeslagen.": "Username and password: to log in. Your password is not stored in readable form.",
+"Geboortejaar: Stekky is vanaf 16 jaar, en het casino (met de Fruitautomaat en Hoger of lager) vanaf 18 jaar. Je geboortejaar staat in je accountgegevens en is niet zichtbaar voor anderen. Voor het casino wordt het één keer vastgezet.": "Year of birth: Stekky is for ages 16 and up, and the casino (with the Fruit machine and Higher or lower) for 18 and up. Your year of birth is stored in your account details and is not visible to others. For the casino it is fixed once.",
+"Je eigen naam (weergavenaam): die blijft op je toestel en gaat alleen versleuteld naar je vrienden. De server kent hem niet.": "Your own name (display name): it stays on your device and only goes to your friends encrypted. The server does not know it.",
+"Een versleutelde reservekopie van je sleutel: zodat je met je herstelcode je berichten op een nieuw toestel weer kunt lezen. Stekky kan deze kopie niet openen.": "An encrypted backup of your key: so you can read your messages again on a new device with your recovery code. Stekky cannot open this backup.",
+"Waarom mag dit? Deze gegevens zijn nodig om de dienst te leveren die je gebruikt (uitvoering van de overeenkomst, artikel 6 lid 1 sub b AVG). De leeftijdscontrole is nodig om aan de wet te voldoen.": "Why is this allowed? This data is needed to provide the service you use (performance of a contract, Article 6(1)(b) GDPR). The age check is needed to comply with the law.",
+"4. Je profiel en je vrienden": "4. Your profile and your friends",
+"Op de server staan: je profielfoto en achtergrondfoto, je kleuren en mood, of je online bent en wanneer je het laatst online was, met wie je bevriend bent, wie wie heeft uitgenodigd, je gastenboekberichten, likes en reacties, en je spelscores.": "On the server: your profile photo and background photo, your colours and mood, whether you are online and when you were last online, who you are friends with, who invited whom, your guestbook messages, likes and reactions, and your game scores.",
+"Gastenboekberichten zijn niet versleuteld. Je vrienden lezen ze, en ze staan leesbaar op de server.": "Guestbook messages are not encrypted. Your friends read them, and they are readable on the server.",
+"Kleine profielupdates (de indeling van je widgets, tekstwidgets, blokstijl, weergavenaam) gaan rechtstreeks naar je vrienden. Is een vriend niet online, dan wachten ze versleuteld op de server tot hij Stekky opent, hoogstens 31 dagen.": "Small profile updates (your widget layout, text widgets, block style, display name) go directly to your friends. If a friend is not online, they wait encrypted on the server until they open Stekky, at most 31 days.",
+"Kies je voor helemaal offline, dan ziet niemand meer dat je actief bent.": "If you choose to be fully offline, nobody can see that you are active.",
+"Waarom mag dit? Dit is nodig om Stekky als vriendenapp te laten werken (uitvoering van de overeenkomst).": "Why is this allowed? This is needed to make Stekky work as an app for friends (performance of a contract).",
+"5. Chat, bellen en foto's": "5. Chat, calls and photos",
+"Berichten staan end-to-end versleuteld op de server tot de bewaartijd voorbij is. De server ziet niet wát je schrijft, maar wel wie met wie berichten stuurt en wanneer.": "Messages are stored end-to-end encrypted on the server until the retention time has passed. The server does not see what you write, but it does see who sends messages to whom and when.",
+"Bellen en videobellen gaan rechtstreeks tussen toestellen. Lukt dat niet, dan loopt het versleuteld via de eigen tussenserver van Stekky in Nederland. Daar wordt niets van het gesprek bewaard. Wel bewaart Stekky wanneer en hoe lang je met wie belde.": "Calls and video calls go directly between devices. If that doesn't work, they go encrypted through Stekky's own relay server in the Netherlands. Nothing of the call is stored there. Stekky does store when and how long you called with whom.",
+"Foto's, muziek en video's staan op je eigen toestel en gaan rechtstreeks naar je vrienden, niet via de cloud.": "Photos, music and videos stay on your own device and go directly to your friends, not through the cloud.",
+"6. Pushmeldingen": "6. Push notifications",
+"Zet je pushmeldingen aan, dan bewaart Stekky een technisch adres van je toestel om meldingen te kunnen sturen. Een melding zegt alleen dát er iets is, nooit wat er in een bericht staat. Je kiest zelf welke soorten meldingen je krijgt.": "If you turn on push notifications, Stekky stores a technical address of your device to send notifications. A notification only says that something happened, never what a message says. You choose which kinds of notifications you get.",
+"Waarom mag dit? Met jouw toestemming (artikel 6 lid 1 sub a AVG). Je kunt meldingen altijd weer uitzetten.": "Why is this allowed? With your consent (Article 6(1)(a) GDPR). You can always turn notifications off again.",
+"7. Geomon en je plek (GPS)": "7. Geomon and your location (GPS)",
+"Geomon gebruikt je plek alleen als jij de radar aanzet, en alleen op je eigen toestel.": "Geomon only uses your location when you turn on the radar, and only on your own device.",
+"Je toestel haalt kaartstukken op van ongeveer 2 tot 20 kilometer rond je plek. Die staan bij GitHub. GitHub kan daaraan zien in welke buurt je ongeveer bent.": "Your device downloads map pieces of about 2 to 20 kilometres around your location. They are stored at GitHub. From that, GitHub can see roughly which area you are in.",
+"Samen lopen: je toestel stuurt je vriend geen plek, maar alleen een geheime code van het vakje van 25 bij 25 meter waar je bent. Die code verandert elke 5 minuten en is per vriendenpaar anders. Je vriend weet daardoor alleen of je in de buurt bent of niet.": "Walking together: your device does not send your friend a location, only a secret code for the 25 by 25 metre square you are in. That code changes every 5 minutes and is different for each pair of friends. Your friend only learns whether you are nearby or not.",
+"Het weer komt van het KNMI. De server van Stekky haalt de metingen van alle weerstations op; je toestel kiest zelf het dichtstbijzijnde station. Je plek gaat dus nergens heen.": "The weather comes from the KNMI. The Stekky server fetches the measurements of all weather stations; your device picks the nearest station itself. So your location goes nowhere.",
+"Waarom mag dit? Met jouw toestemming: je toestel vraagt het je voordat de GPS aangaat. Je kunt de radar altijd uitzetten.": "Why is this allowed? With your consent: your device asks you before the GPS turns on. You can always turn the radar off.",
+"8. Foutmeldingen, meldingen en statistieken": "8. Error reports, reports and statistics",
+"Technische foutmeldingen: gaat er iets mis, dan stuurt je toestel de pagina, het soort fout, de foutregel en het soort toestel en browser. Nooit je naam, account of wat je schrijft. Alleen moderators kunnen ze lezen.": "Technical error reports: if something goes wrong, your device sends the page, the kind of error, the error line and the kind of device and browser. Never your name, account or what you write. Only moderators can read them.",
+"Fout of idee melden: stuur je zelf iets, dan ziet de moderator je gebruikersnaam, je tekst en bij een fout je soort toestel.": "Report a problem or idea: if you send something yourself, the moderator sees your username, your text and, for a problem, your kind of device.",
+"Iemand melden: meld je een bericht of persoon, dan bewaart Stekky een kopie van wat je meldt, zodat een moderator ernaar kan kijken.": "Reporting someone: if you report a message or a person, Stekky keeps a copy of what you report, so a moderator can look at it.",
+"Statistieken: de moderator ziet alleen totalen, zoals hoeveel mensen per dag actief zijn, leeftijdsgroepen en soort toestel. Nooit per persoon, en nooit hoe lang je de app gebruikt.": "Statistics: the moderator only sees totals, such as how many people are active per day, age groups and kind of device. Never per person, and never how long you use the app.",
+"Waarom mag dit? Stekky heeft er een gerechtvaardigd belang bij om fouten op te lossen, misbruik tegen te gaan en de app te verbeteren (artikel 6 lid 1 sub f AVG).": "Why is this allowed? Stekky has a legitimate interest in fixing errors, preventing abuse and improving the app (Article 6(1)(f) GDPR).",
+"Stekky bewaart ook instellingen op je eigen toestel, zoals je widgets en je muziek. Dat is nodig om de app te laten werken. Stekky gebruikt geen cookies om je te volgen.": "Stekky also stores settings on your own device, such as your widgets and your music. That is needed to make the app work. Stekky does not use cookies to track you.",
+"9. Hoe lang Stekky je gegevens bewaart": "9. How long Stekky keeps your data",
+"Chatberichten: de tijd die jij kiest, 1, 7, 31 (standaard), 90 of 365 dagen. Kiezen jij en een vriend iets anders, dan geldt het kortste.": "Chat messages: the time you choose, 1, 7, 31 (default), 90 or 365 days. If you and a friend choose differently, the shortest applies.",
+"Profielupdates die op een vriend wachten: tot je vriend ze heeft, hoogstens 31 dagen.": "Profile updates waiting for a friend: until your friend has them, at most 31 days.",
+"Technische foutmeldingen: 30 dagen.": "Technical error reports: 30 days.",
+"Account, profiel, vrienden, gastenboek, scores en je eigen meldingen van een fout of idee: zolang je account bestaat.": "Account, profile, friends, guestbook, scores and your own reports of a problem or idea: as long as your account exists.",
+"Meldingen over berichten of personen: zolang dat nodig is om de melding af te handelen.": "Reports about messages or people: as long as needed to handle the report.",
+"Verwijder je je account, dan is alles meteen en voorgoed weg: je profiel, je vrienden, je gastenboek en je gesprekken, ook bij je vrienden.": "If you delete your account, everything is gone immediately and for good: your profile, your friends, your guestbook and your conversations, also for your friends.",
+"10. Met wie Stekky gegevens deelt": "10. Who Stekky shares data with",
+"Stekky verkoopt je gegevens nooit en deelt ze niet met adverteerders. Wel gebruikt Stekky een paar diensten van andere bedrijven om te kunnen werken:": "Stekky never sells your data and does not share it with advertisers. Stekky does use a few services from other companies to work:",
+"Supabase: de database en het inloggen. De gegevens staan in een datacenter in de EU. Supabase is een Amerikaans bedrijf.": "Supabase: the database and logging in. The data is stored in a data centre in the EU. Supabase is an American company.",
+"GitHub: de website en de kaartstukken van Geomon. GitHub ziet je internetadres, zoals elke website. GitHub is een Amerikaans bedrijf.": "GitHub: the website and the Geomon map pieces. GitHub sees your internet address, like any website. GitHub is an American company.",
+"TransIP: de eigen tussenserver van Stekky voor bellen, in Nederland. Daar staan geen gesprekken, berichten of accounts.": "TransIP: Stekky's own relay server for calls, in the Netherlands. No calls, messages or accounts are stored there.",
+"Apple en Google: pushmeldingen lopen via je telefoon. Dat kan niet anders.": "Apple and Google: push notifications go through your phone. There's no other way.",
+"KNMI: weergegevens. De server van Stekky haalt ze op; het KNMI krijgt niets van jou.": "KNMI: weather data. The Stekky server fetches it; the KNMI gets nothing from you.",
+"Lichess: alleen als je schaakt op niveau Ultra. Dan gaat de stand van het bord naar Lichess, zonder naam of account. Lichess ziet wel je internetadres.": "Lichess: only if you play chess at the Ultra level. Then the board position goes to Lichess, without name or account. Lichess does see your internet address.",
+"Radio, video en nieuws: speel je een radiozender of video af, of gebruik je een nieuwswidget, dan haalt je toestel of de server van Stekky die op bij die zender of website. Die ziet dan een internetadres (bij nieuws en de fediverse: dat van de server van Stekky).": "Radio, video and news: if you play a radio station or video, or use a news widget, your device or the Stekky server fetches it from that station or website. They then see an internet address (for news and the fediverse: the Stekky server's).",
+"11. Gegevens buiten Europa": "11. Data outside Europe",
+"Supabase en GitHub zijn Amerikaanse bedrijven. Daardoor kunnen gegevens onder Amerikaanse wetten vallen. Stekky beperkt dat zoveel mogelijk: berichten zijn end-to-end versleuteld en je plek gaat niet naar de server. Het plan is om alles naar een eigen server in Europa te verhuizen.": "Supabase and GitHub are American companies. Because of that, data may fall under American laws. Stekky limits this as much as possible: messages are end-to-end encrypted and your location does not go to the server. The plan is to move everything to an own server in Europe.",
+"12. Beveiliging": "12. Security",
+"Chatberichten en profielupdates zijn end-to-end versleuteld. De sleutel staat op je toestel.": "Chat messages and profile updates are end-to-end encrypted. The key is on your device.",
+"Je herstelcode staat nergens leesbaar opgeslagen, ook niet bij Stekky. Kwijt is kwijt.": "Your recovery code is not stored in readable form anywhere, not even at Stekky. Lost is lost.",
+"Database-regels zorgen dat je alleen ziet wat voor jou bedoeld is.": "Database rules make sure you only see what is meant for you.",
+"Bij elke wijziging in de code draait vanzelf een beveiligingstest.": "Every change to the code automatically runs a security test.",
+"Een beveiligingslek kun je privé melden per e-mail.": "You can report a security issue privately by email.",
+"Volledige privacy bestaat niet. Stekky doet zijn best, en vertelt eerlijk wat er wél op de server staat.": "Complete privacy does not exist. Stekky does its best, and tells you honestly what is stored on the server.",
+"13. Kinderen": "13. Children",
+"Stekky is vanaf 16 jaar. In Nederland mag een app de gegevens van iemand onder de 16 alleen verwerken met toestemming van een ouder, en dat kan Stekky nog niet goed regelen. Bij het aanmelden vraagt Stekky daarom je geboortejaar. Het casino is alleen voor mensen van 18 jaar en ouder.": "Stekky is for ages 16 and up. In the Netherlands, an app may only process the data of someone under 16 with a parent's permission, and Stekky can't handle that properly yet. That is why Stekky asks for your year of birth when you sign up. The casino is only for people aged 18 and over.",
+"14. Je rechten": "14. Your rights",
+"Inzage en meenemen: via ☰ → 📦 Mijn gegevens downloaden krijg je één bestand met alles wat Stekky op de server over je bewaart.": "Access and portability: via ☰ → 📦 Download my data you get one file with everything Stekky stores about you on the server.",
+"Verwijderen: via ☰ → 🗑️ Account verwijderen is alles meteen weg.": "Erasure: via ☰ → 🗑️ Delete account everything is gone immediately.",
+"Aanpassen: je profiel pas je zelf aan in de app. Klopt er iets niet wat je niet zelf kunt veranderen, mail dan.": "Correction: you change your profile yourself in the app. If something is wrong that you can't change yourself, email us.",
+"Bezwaar en beperking: je kunt bezwaar maken tegen gegevens die Stekky gebruikt op basis van gerechtvaardigd belang, of vragen om het gebruik tijdelijk te beperken.": "Objection and restriction: you can object to data Stekky uses based on legitimate interest, or ask to temporarily restrict its use.",
+"Toestemming intrekken: zet de GPS-radar of pushmeldingen uit wanneer je wilt.": "Withdrawing consent: turn off the GPS radar or push notifications whenever you want.",
+"Mail je verzoek naar <a href=\"mailto:fibro.contact@proton.me\" style=\"color:var(--accent)\">fibro.contact@proton.me</a>. Je krijgt binnen een maand antwoord.": "Email your request to <a href=\"mailto:fibro.contact@proton.me\" style=\"color:var(--accent)\">fibro.contact@proton.me</a>. You will get an answer within a month.",
+"Ben je niet tevreden over hoe Stekky met je gegevens omgaat? Dan kun je een klacht indienen bij de Autoriteit Persoonsgegevens (autoriteitpersoonsgegevens.nl). Mail Stekky het liefst eerst, dan kijken we samen of het op te lossen is.": "Not happy with how Stekky handles your data? Then you can file a complaint with the Dutch Data Protection Authority, the Autoriteit Persoonsgegevens (autoriteitpersoonsgegevens.nl). Preferably email Stekky first, so we can see together whether it can be solved.",
+"15. Wijzigingen": "15. Changes",
+"Verandert er iets aan hoe Stekky met je gegevens omgaat, dan wordt deze verklaring aangepast. Bij een grote wijziging hoor je dat in de app. Bovenaan staat altijd wanneer de verklaring voor het laatst is bijgewerkt.": "If anything changes in how Stekky handles your data, this statement will be updated. If something big changes, you will hear about it in the app. The top always shows when the statement was last updated."
+})
+</script>
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<link rel="manifest" href="manifest.json?v=5">
+<link rel="apple-touch-icon" href="apple-touch-icon.png?v=5">
+<title data-t>Stekky — Privacyverklaring</title>
+<link href="lettertypen/basis.css?v=1" rel="stylesheet">
+<style>
+  :root { --bg:#1a0a2e; --text:#e5e5e5; --muted:#9488a8; --accent:#c084fc; --accent2:#f47fbf; --border:rgba(255,255,255,0.12); --card:rgba(255,255,255,0.05); }
+  * { margin:0; padding:0; box-sizing:border-box; }
+  body { background:var(--bg); color:var(--text); font-family:'DM Sans',sans-serif; max-width:480px; margin:0 auto; min-height:100dvh; padding-bottom:80px; }
+  .top-bar { display:flex; align-items:center; gap:10px; padding:14px 16px; border-bottom:0.5px solid var(--border); }
+  .back-btn { font-size:13px; color:var(--muted); cursor:pointer; padding:6px 12px; border:0.5px solid var(--border); border-radius:20px; background:none; font-family:inherit; color:var(--text); }
+  .top-title { font-family:'Playfair Display',serif; font-style:italic; font-size:18px; color:var(--accent); }
+  .wrap { padding:20px 16px; }
+  .blok { background:var(--card); border:0.5px solid var(--border); border-radius:14px; padding:18px; margin-bottom:14px; }
+  h2 { font-size:16px; color:var(--accent); margin-bottom:10px; font-weight:600; }
+  p { font-size:14px; line-height:1.65; color:var(--text); margin-bottom:10px; }
+  p:last-child { margin-bottom:0; }
+  ul { margin:8px 0 0 18px; }
+  li { font-size:14px; line-height:1.6; margin-bottom:6px; }
+</style>
+<link rel="stylesheet" href="android-fix.css?v=1">
+<link rel="icon" href="icon.svg?v=5" type="image/svg+xml">
+<link rel="stylesheet" href="stijl.css?v=4">
+</head>
+<body>
+<div class="top-bar" role="banner">
+  <button class="back-btn" onclick="history.length>1?history.back():location.href='index.html'" data-t>← Terug</button>
+  <div class="top-title" data-t>Privacyverklaring van Stekky</div>
+</div>
+<main style="display:contents"><h1 style="position:absolute;width:1px;height:1px;margin:-1px;padding:0;overflow:hidden;clip:rect(0 0 0 0);white-space:nowrap;border:0" data-t>Stekky – Privacyverklaring van Stekky</h1>
+
+<div class="wrap">
+
+  <div class="blok">
+    <h2 data-t>Privacyverklaring</h2>
+    <p data-t>Stekky is een rustige app voor jou en je vrienden. Privacy is het belangrijkste uitgangspunt: Stekky bewaart zo weinig mogelijk over je, en wat het bewaart, gebruikt het alleen om de app te laten werken. Hier lees je welke gegevens dat zijn, waarom, hoe lang, en wat je rechten zijn.</p>
+    <p data-t>Laatst bijgewerkt: 17 december 2026</p>
+  </div>
+  <div class="blok">
+    <h2 data-t>1. Wie is verantwoordelijk?</h2>
+    <p data-t>Stekky wordt gemaakt door Marcel Petrusma. Hij is verantwoordelijk voor wat Stekky met je gegevens doet (de verwerkingsverantwoordelijke volgens de AVG, de Europese privacywet).</p>
+    <p data-t>Een vraag over je gegevens, een klacht, of ben je ouder van iemand op Stekky en maak je je zorgen? Mail naar <a href="mailto:fibro.contact@proton.me" style="color:var(--accent)">fibro.contact@proton.me</a>. In de app kan het ook via ☰ → Fout of idee melden.</p>
+  </div>
+  <div class="blok">
+    <h2 data-t>2. In het kort</h2>
+    <ul>
+      <li data-t>Geen e-mailadres en geen telefoonnummer nodig. Je gebruikersnaam verzin je zelf.</li>
+      <li data-t>Je chatberichten zijn end-to-end versleuteld. Alleen jij en je vriend kunnen ze lezen, Stekky niet.</li>
+      <li data-t>Bellen, videobellen en foto's in de chat gaan rechtstreeks tussen jullie toestellen.</li>
+      <li data-t>Je precieze plek (GPS) gaat nooit naar de server van Stekky en niet naar je vrienden.</li>
+      <li data-t>Geen advertenties, geen trackers, geen analytics van andere bedrijven. Stekky verkoopt je gegevens nooit.</li>
+      <li data-t>Vrienden worden kan alleen met een uitnodiging. Niemand kan je opzoeken.</li>
+      <li data-t>Je kunt al je gegevens downloaden en je account op elk moment helemaal verwijderen.</li>
+    </ul>
+  </div>
+  <div class="blok">
+    <h2 data-t>3. Je account</h2>
+    <ul>
+      <li data-t>Gebruikersnaam en wachtwoord: om in te loggen. Je wachtwoord wordt niet leesbaar opgeslagen.</li>
+      <li data-t>Geboortejaar: Stekky is vanaf 16 jaar, en het casino (met de Fruitautomaat en Hoger of lager) vanaf 18 jaar. Je geboortejaar staat in je accountgegevens en is niet zichtbaar voor anderen. Voor het casino wordt het één keer vastgezet.</li>
+      <li data-t>Je eigen naam (weergavenaam): die blijft op je toestel en gaat alleen versleuteld naar je vrienden. De server kent hem niet.</li>
+      <li data-t>Een versleutelde reservekopie van je sleutel: zodat je met je herstelcode je berichten op een nieuw toestel weer kunt lezen. Stekky kan deze kopie niet openen.</li>
+    </ul>
+    <p data-t>Waarom mag dit? Deze gegevens zijn nodig om de dienst te leveren die je gebruikt (uitvoering van de overeenkomst, artikel 6 lid 1 sub b AVG). De leeftijdscontrole is nodig om aan de wet te voldoen.</p>
+  </div>
+  <div class="blok">
+    <h2 data-t>4. Je profiel en je vrienden</h2>
+    <ul>
+      <li data-t>Op de server staan: je profielfoto en achtergrondfoto, je kleuren en mood, of je online bent en wanneer je het laatst online was, met wie je bevriend bent, wie wie heeft uitgenodigd, je gastenboekberichten, likes en reacties, en je spelscores.</li>
+      <li data-t>Gastenboekberichten zijn niet versleuteld. Je vrienden lezen ze, en ze staan leesbaar op de server.</li>
+      <li data-t>Kleine profielupdates (de indeling van je widgets, tekstwidgets, blokstijl, weergavenaam) gaan rechtstreeks naar je vrienden. Is een vriend niet online, dan wachten ze versleuteld op de server tot hij Stekky opent, hoogstens 31 dagen.</li>
+      <li data-t>Kies je voor helemaal offline, dan ziet niemand meer dat je actief bent.</li>
+    </ul>
+    <p data-t>Waarom mag dit? Dit is nodig om Stekky als vriendenapp te laten werken (uitvoering van de overeenkomst).</p>
+  </div>
+  <div class="blok">
+    <h2 data-t>5. Chat, bellen en foto's</h2>
+    <ul>
+      <li data-t>Berichten staan end-to-end versleuteld op de server tot de bewaartijd voorbij is. De server ziet niet wát je schrijft, maar wel wie met wie berichten stuurt en wanneer.</li>
+      <li data-t>Bellen en videobellen gaan rechtstreeks tussen toestellen. Lukt dat niet, dan loopt het versleuteld via de eigen tussenserver van Stekky in Nederland. Daar wordt niets van het gesprek bewaard. Wel bewaart Stekky wanneer en hoe lang je met wie belde.</li>
+      <li data-t>Foto's, muziek en video's staan op je eigen toestel en gaan rechtstreeks naar je vrienden, niet via de cloud.</li>
+    </ul>
+  </div>
+  <div class="blok">
+    <h2 data-t>6. Pushmeldingen</h2>
+    <p data-t>Zet je pushmeldingen aan, dan bewaart Stekky een technisch adres van je toestel om meldingen te kunnen sturen. Een melding zegt alleen dát er iets is, nooit wat er in een bericht staat. Je kiest zelf welke soorten meldingen je krijgt.</p>
+    <p data-t>Waarom mag dit? Met jouw toestemming (artikel 6 lid 1 sub a AVG). Je kunt meldingen altijd weer uitzetten.</p>
+  </div>
+  <div class="blok">
+    <h2 data-t>7. Geomon en je plek (GPS)</h2>
+    <ul>
+      <li data-t>Geomon gebruikt je plek alleen als jij de radar aanzet, en alleen op je eigen toestel.</li>
+      <li data-t>Je toestel haalt kaartstukken op van ongeveer 2 tot 20 kilometer rond je plek. Die staan bij GitHub. GitHub kan daaraan zien in welke buurt je ongeveer bent.</li>
+      <li data-t>Samen lopen: je toestel stuurt je vriend geen plek, maar alleen een geheime code van het vakje van 25 bij 25 meter waar je bent. Die code verandert elke 5 minuten en is per vriendenpaar anders. Je vriend weet daardoor alleen of je in de buurt bent of niet.</li>
+      <li data-t>Het weer komt van het KNMI. De server van Stekky haalt de metingen van alle weerstations op; je toestel kiest zelf het dichtstbijzijnde station. Je plek gaat dus nergens heen.</li>
+    </ul>
+    <p data-t>Waarom mag dit? Met jouw toestemming: je toestel vraagt het je voordat de GPS aangaat. Je kunt de radar altijd uitzetten.</p>
+  </div>
+  <div class="blok">
+    <h2 data-t>8. Foutmeldingen, meldingen en statistieken</h2>
+    <ul>
+      <li data-t>Technische foutmeldingen: gaat er iets mis, dan stuurt je toestel de pagina, het soort fout, de foutregel en het soort toestel en browser. Nooit je naam, account of wat je schrijft. Alleen moderators kunnen ze lezen.</li>
+      <li data-t>Fout of idee melden: stuur je zelf iets, dan ziet de moderator je gebruikersnaam, je tekst en bij een fout je soort toestel.</li>
+      <li data-t>Iemand melden: meld je een bericht of persoon, dan bewaart Stekky een kopie van wat je meldt, zodat een moderator ernaar kan kijken.</li>
+      <li data-t>Statistieken: de moderator ziet alleen totalen, zoals hoeveel mensen per dag actief zijn, leeftijdsgroepen en soort toestel. Nooit per persoon, en nooit hoe lang je de app gebruikt.</li>
+    </ul>
+    <p data-t>Waarom mag dit? Stekky heeft er een gerechtvaardigd belang bij om fouten op te lossen, misbruik tegen te gaan en de app te verbeteren (artikel 6 lid 1 sub f AVG).</p>
+    <p data-t>Stekky bewaart ook instellingen op je eigen toestel, zoals je widgets en je muziek. Dat is nodig om de app te laten werken. Stekky gebruikt geen cookies om je te volgen.</p>
+  </div>
+  <div class="blok">
+    <h2 data-t>9. Hoe lang Stekky je gegevens bewaart</h2>
+    <ul>
+      <li data-t>Chatberichten: de tijd die jij kiest, 1, 7, 31 (standaard), 90 of 365 dagen. Kiezen jij en een vriend iets anders, dan geldt het kortste.</li>
+      <li data-t>Profielupdates die op een vriend wachten: tot je vriend ze heeft, hoogstens 31 dagen.</li>
+      <li data-t>Technische foutmeldingen: 30 dagen.</li>
+      <li data-t>Account, profiel, vrienden, gastenboek, scores en je eigen meldingen van een fout of idee: zolang je account bestaat.</li>
+      <li data-t>Meldingen over berichten of personen: zolang dat nodig is om de melding af te handelen.</li>
+    </ul>
+    <p data-t>Verwijder je je account, dan is alles meteen en voorgoed weg: je profiel, je vrienden, je gastenboek en je gesprekken, ook bij je vrienden.</p>
+  </div>
+  <div class="blok">
+    <h2 data-t>10. Met wie Stekky gegevens deelt</h2>
+    <p data-t>Stekky verkoopt je gegevens nooit en deelt ze niet met adverteerders. Wel gebruikt Stekky een paar diensten van andere bedrijven om te kunnen werken:</p>
+    <ul>
+      <li data-t>Supabase: de database en het inloggen. De gegevens staan in een datacenter in de EU. Supabase is een Amerikaans bedrijf.</li>
+      <li data-t>GitHub: de website en de kaartstukken van Geomon. GitHub ziet je internetadres, zoals elke website. GitHub is een Amerikaans bedrijf.</li>
+      <li data-t>TransIP: de eigen tussenserver van Stekky voor bellen, in Nederland. Daar staan geen gesprekken, berichten of accounts.</li>
+      <li data-t>Apple en Google: pushmeldingen lopen via je telefoon. Dat kan niet anders.</li>
+      <li data-t>KNMI: weergegevens. De server van Stekky haalt ze op; het KNMI krijgt niets van jou.</li>
+      <li data-t>Lichess: alleen als je schaakt op niveau Ultra. Dan gaat de stand van het bord naar Lichess, zonder naam of account. Lichess ziet wel je internetadres.</li>
+      <li data-t>Radio, video en nieuws: speel je een radiozender of video af, of gebruik je een nieuwswidget, dan haalt je toestel of de server van Stekky die op bij die zender of website. Die ziet dan een internetadres (bij nieuws en de fediverse: dat van de server van Stekky).</li>
+    </ul>
+  </div>
+  <div class="blok">
+    <h2 data-t>11. Gegevens buiten Europa</h2>
+    <p data-t>Supabase en GitHub zijn Amerikaanse bedrijven. Daardoor kunnen gegevens onder Amerikaanse wetten vallen. Stekky beperkt dat zoveel mogelijk: berichten zijn end-to-end versleuteld en je plek gaat niet naar de server. Het plan is om alles naar een eigen server in Europa te verhuizen.</p>
+  </div>
+  <div class="blok">
+    <h2 data-t>12. Beveiliging</h2>
+    <ul>
+      <li data-t>Chatberichten en profielupdates zijn end-to-end versleuteld. De sleutel staat op je toestel.</li>
+      <li data-t>Je herstelcode staat nergens leesbaar opgeslagen, ook niet bij Stekky. Kwijt is kwijt.</li>
+      <li data-t>Database-regels zorgen dat je alleen ziet wat voor jou bedoeld is.</li>
+      <li data-t>Bij elke wijziging in de code draait vanzelf een beveiligingstest.</li>
+      <li data-t>Een beveiligingslek kun je privé melden per e-mail.</li>
+    </ul>
+    <p data-t>Volledige privacy bestaat niet. Stekky doet zijn best, en vertelt eerlijk wat er wél op de server staat.</p>
+  </div>
+  <div class="blok">
+    <h2 data-t>13. Kinderen</h2>
+    <p data-t>Stekky is vanaf 16 jaar. In Nederland mag een app de gegevens van iemand onder de 16 alleen verwerken met toestemming van een ouder, en dat kan Stekky nog niet goed regelen. Bij het aanmelden vraagt Stekky daarom je geboortejaar. Het casino is alleen voor mensen van 18 jaar en ouder.</p>
+  </div>
+  <div class="blok">
+    <h2 data-t>14. Je rechten</h2>
+    <ul>
+      <li data-t>Inzage en meenemen: via ☰ → 📦 Mijn gegevens downloaden krijg je één bestand met alles wat Stekky op de server over je bewaart.</li>
+      <li data-t>Verwijderen: via ☰ → 🗑️ Account verwijderen is alles meteen weg.</li>
+      <li data-t>Aanpassen: je profiel pas je zelf aan in de app. Klopt er iets niet wat je niet zelf kunt veranderen, mail dan.</li>
+      <li data-t>Bezwaar en beperking: je kunt bezwaar maken tegen gegevens die Stekky gebruikt op basis van gerechtvaardigd belang, of vragen om het gebruik tijdelijk te beperken.</li>
+      <li data-t>Toestemming intrekken: zet de GPS-radar of pushmeldingen uit wanneer je wilt.</li>
+    </ul>
+    <p data-t>Mail je verzoek naar <a href="mailto:fibro.contact@proton.me" style="color:var(--accent)">fibro.contact@proton.me</a>. Je krijgt binnen een maand antwoord.</p>
+    <p data-t>Ben je niet tevreden over hoe Stekky met je gegevens omgaat? Dan kun je een klacht indienen bij de Autoriteit Persoonsgegevens (autoriteitpersoonsgegevens.nl). Mail Stekky het liefst eerst, dan kijken we samen of het op te lossen is.</p>
+  </div>
+  <div class="blok">
+    <h2 data-t>15. Wijzigingen</h2>
+    <p data-t>Verandert er iets aan hoe Stekky met je gegevens omgaat, dan wordt deze verklaring aangepast. Bij een grote wijziging hoor je dat in de app. Bovenaan staat altijd wanneer de verklaring voor het laatst is bijgewerkt.</p>
+  </div>
+</div>
+</main>
+<script src="swipe.js?v=96"></script>
+</body>
+</html>

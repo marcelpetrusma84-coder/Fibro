@@ -46,3 +46,7 @@ niet bewaard.
   het radarscherm opent (geomonwidget.js `maakRadarKnop`); staat de radar aan, dan gloeit hij.
 - `penalty/woonkamer.webp` en `penalty/tuin.webp` (14 dec 2026): Marcels plaatjes uit Gemini voor 🎾 Spelen (penalty's
   schieten, geomonpenalty.js). Waar het doel en de stip staan, staat in `PLEKKEN` in geomonpenalty.js.
+- `verblijf-<id>.webp` en `verblijf-<id>-voor.webp` (16 dec 2026): de verblijven (mand, doos; Marcels Gemini-plaatjes,
+  achtergrond doorzichtig gemaakt). Het eerste is het hele lege verblijf, het tweede alleen het stuk dat vóór je geomon
+  hoort (de rand van de mand, de voorkant van de doos). Zie `VERBLIJVEN` in `geomon.js`.
+- `kamer.webp` (17 dec 2026): de kamer waar het verblijf in staat bij 🏠 Verblijf (Marcels plaatje uit Gemini).

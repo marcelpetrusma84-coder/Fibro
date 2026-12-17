@@ -1,3 +1,17 @@
+// v20 (17 dec 2026, Marcel: "zet de melding automaten in het groene scherm; de knop oefenen is overbodig"): staat er een
+// automaat waar je bent (automatenHier), dan zegt het schermpje "🏧 Automaat hier" (of "2 automaten hier") met de knop 🛒 Kopen ernaast
+// (zolang je geen signaal hebt gekozen). ⚔️ Oefenen is van de radar af; oefenen kan thuis via 🎾 Spelen.
+// v19 (17 dec 2026, Marcel: "maak de knoppen die je kan gebruiken duidelijker, zodat je ziet wat ze doen"): elke knop die iets
+// doet heeft nu een eigen knopkop met een symbool (KNOP_ICOON: ✕ sluiten, ⏻ uit, 🔊/🔇 muziek, kompas noord boven of
+// meedraaien) en een goudkleurig naamplaatje eronder; bij het openen lichten ze twee keer op. Wat geen kop en plaatje heeft,
+// is versiering. Volgen en Kopen op het schermpje zijn groene schermknoppen (aan = helemaal groen).
+// v18 (17 dec 2026, Marcel: "de radar is een apparaat, het omhulsel moet er als een echt apparaat uitzien"): het radarscherm
+// zit nu in Marcels eigen apparaat (assets/geomon/radar-toestel.webp, met Gemini gemaakt; de twee schermen zijn doorzichtig).
+// De kaart zit achter het ronde glas, de informatie (status, gekozen signaal, Volgen/Kopen) op het groene schermpje onderin.
+// De knoppen zijn echte knoppen op het apparaat: grote oranje knop linksboven = 🧭 kompas, schuifje = ⏻ radar uit,
+// blauwe knop rechtsboven = ✕ sluiten, grote blauwe knop linksonder = 🔊 muziek. De meter onderin wijst van koud naar warm
+// en de drie lampjes ernaast gaan aan bij zwak, middel en sterk signaal; de lampjes bovenin: groen = actief, blauw = GPS.
+// Alle plekken staan in pixels van het plaatje (TOESTEL_B x TOESTEL_H), zodat het op elke telefoon meeschaalt.
 // v17 (16 dec 2026, Marcel: "geomon kan zwaar zijn voor sommige telefoons, zoals de radar"): lichter, zonder dat het er
 // anders uitziet. De wereld wordt alleen opnieuw getekend als je echt verder bent (OPNIEUW_M meter), als er meer van de
 // kaart binnen is of als het scherm een andere maat krijgt; de GPS geeft elke seconde een plek, ook als je stilstaat (en
@@ -5,7 +19,7 @@
 // tekenen van de wereld lang (een zwakke telefoon, TRAAG_MS), dan schakelt de radar naar de lichte stand en onthoudt dat
 // op dit toestel (fibro_geomon_radar_licht): de wereld op gewone scherpte (niet 2x), de bewegende laag zuiniger en de
 // markers zonder schaduw. Een telefoon met weinig geheugen (navigator.deviceMemory 2 GB of minder) begint meteen licht.
-// v16 (11 dec 2026, Marcel): ⚔️ Oefenen: mag het hier (toestand.oefenen: in een park of de stad, met minstens twee geomon
+// v16 (11 dec 2026, Marcel; weer weg in v20): ⚔️ Oefenen: mag het hier (toestand.oefenen: in een park of de stad, met minstens twee geomon
 // die willen), dan staat onder de radar een knop die opOefen() roept (twee van je eigen geomon tegen elkaar, geomonwidget.js).
 // v15 (11 dec 2026, Marcel): regen en sneeuw vallen altijd van boven naar beneden over het scherm, ook als de wereld met
 // je meedraait (het weer staat op een eigen doek dat niet meedraait, zie geomonsfeer.js v3).
@@ -70,6 +84,20 @@ export function radarMuziekAan() {
 // Een automaat kiezen op de radar: zijn eigen id (de signalen hebben een getal, automaten een tekst)
 const automaatId = a => 'a:' + (a.sleutel || a.soort + ':' + Number(a.lat).toFixed(5) + ',' + Number(a.lon).toFixed(5))
 
+// v18: het apparaat (Marcels plaatje, bovenkant van de achtergrond eraf; maat in pixels van het origineel)
+export const TOESTEL = './assets/geomon/radar-toestel.webp?v=1'
+export const TOESTEL_B = 672, TOESTEL_H = 1291
+// v19: de symbolen op de knopkoppen (wit, 24 x 24)
+const SVG = (binnen) => 'url("data:image/svg+xml,' + encodeURIComponent('<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="white" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round">' + binnen + '</svg>') + '")'
+export const KNOP_ICOON = {
+  sluit: SVG('<path d="M6 6l12 12M18 6L6 18"/>'),
+  uit: SVG('<path d="M12 3.5v8"/><path d="M6.6 6.8a7.6 7.6 0 1 0 10.8 0"/>'),
+  muziekAan: SVG('<path d="M3.5 9.5h3.8L12 5.5v13l-4.7-4H3.5z" fill="white"/><path d="M15.5 9a4.2 4.2 0 0 1 0 6M18.4 6.4a8 8 0 0 1 0 11.2"/>'),
+  muziekUit: SVG('<path d="M3.5 9.5h3.8L12 5.5v13l-4.7-4H3.5z" fill="white"/><path d="M15.5 9.5l5 5M20.5 9.5l-5 5"/>'),
+  // noord boven: de naald recht omhoog met een N; meedraaien: de naald schuin met een draaipijl
+  noord: SVG('<path d="M12 4.5l3.2 8h-6.4z" fill="#f87171" stroke="none"/><path d="M12 20.5l-3.2-8h6.4z" fill="white" stroke="none"/><circle cx="12" cy="12.5" r="9.5" stroke-width="1.6"/>'),
+  mee: SVG('<g transform="rotate(35 12 12)"><path d="M12 5l3 7.5H9z" fill="#f87171" stroke="none"/><path d="M12 19.5L9 12h6z" fill="white" stroke="none"/></g><path d="M20.5 12a8.5 8.5 0 1 1-2.5-6" stroke-width="1.8"/><path d="M18.6 2.6l-.6 3.4-3.4-.5" stroke-width="1.8"/>'),
+}
 export const OSM_LINK = 'https://www.openstreetmap.org/copyright'
 export const BEREIK = 125                      // meter van het midden tot de rand van het scherm
 export const OPNIEUW_M = 4                     // v17: pas na zoveel meter de wereld opnieuw tekenen (de GPS trilt wat)
@@ -78,6 +106,7 @@ export const LICHT_SLEUTEL = 'fibro_geomon_radar_licht'
 // v17: begint de radar in de lichte stand? (eerder te traag gebleken op dit toestel, of weinig geheugen)
 export function begintLicht(opslag = globalThis.localStorage, nav = globalThis.navigator) {
   try { if (opslag?.getItem(LICHT_SLEUTEL) === '1') return true } catch (e) {}
+  if (globalThis.stekkyLicht?.aan) return true                      // 17 dec 2026: de lichte stand van de app (lichtestand.js)
   const geheugen = Number(nav?.deviceMemory)
   return Number.isFinite(geheugen) && geheugen > 0 && geheugen <= 2
 }
@@ -181,6 +210,76 @@ function stijl() {
 .gmr-balk b{position:absolute;top:-4px;width:6px;height:18px;margin-left:-3px;border-radius:3px;background:#fff;box-shadow:0 0 8px #fff}
 .gmr-leeg{color:#d8c4f5;font-size:14px;text-align:center;padding:6px 0}
 .gmr-bron{font-size:11px;color:#c4b5fd;margin-top:8px;text-align:center;text-decoration:underline;text-underline-offset:2px}
+/* v18: het apparaat. Plekken in pixels van het plaatje (672 x 1291), als percentage; letters in cqw (1% van de breedte) */
+.gmr{background:#1b0b2f;justify-content:center;overflow:hidden;padding:max(6px,env(safe-area-inset-top)) 6px max(6px,env(safe-area-inset-bottom));container-type:size}
+.gmr-toestel{position:relative;flex:none;width:min(100cqw,calc(100cqh * 672 / 1291),540px);aspect-ratio:672/1291;container-type:inline-size}
+.gmr-kast{position:absolute;inset:0;width:100%;height:100%;z-index:2;pointer-events:none;user-select:none;-webkit-user-drag:none}
+.gmr-toestel .gmr-rond{position:absolute;z-index:1;left:calc(100% * 43 / 672);top:calc(100% * 218 / 1291);width:calc(100% * 585 / 672);min-width:0;box-shadow:none;background:#14301f}
+.gmr-lcd{position:absolute;z-index:1;left:calc(100% * 119 / 672);top:calc(100% * 886 / 1291);width:calc(100% * 433 / 672);height:calc(100% * 138 / 1291);
+  display:flex;flex-direction:column;gap:.5cqw;overflow:hidden;padding:1.5cqw 2.2cqw 1.3cqw 2.6cqw;color:#a7f3d0;
+  background:repeating-linear-gradient(0deg,#0000 0 2px,#0000001f 2px 3px),radial-gradient(ellipse at 50% 35%,#134a40,#071a17 80%);box-shadow:inset 0 0 3cqw #000c}
+.gmr-lcd .gmr-status{margin:0;padding:0;background:none;border-radius:0;display:block;font-size:2.6cqw;color:#6ee7b7;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;flex:none}
+.gmr-lcd .gmr-paneel{flex:1;min-height:0;max-width:none;padding:0;background:none;box-shadow:none;border-radius:0;
+  display:grid;grid-template-columns:minmax(0,1fr) auto;grid-template-rows:auto auto;column-gap:2cqw;row-gap:.4cqw;align-content:center}
+.gmr-lcd .gmr-paneel>:nth-child(1){grid-column:1;grid-row:1}
+.gmr-lcd .gmr-paneel>:nth-child(2){grid-column:1;grid-row:2}
+.gmr-lcd .gmr-paneel>:nth-child(3){grid-column:2;grid-row:1 / 3;align-self:center}
+.gmr-lcd .gmr-paneel>.gmr-leeg:only-child{grid-column:1 / -1;grid-row:1 / -1}
+.gmr-lcd .gmr-paneel>.gmr-leeg:nth-child(3){max-width:24cqw;font-size:2.5cqw;text-align:right}
+.gmr-lcd .gmr-rij{min-width:0;align-items:center}
+.gmr-lcd .gmr-p-titel{font-size:2.9cqw;color:#a7f3d0;min-width:0;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.gmr-lcd .gmr-afstand{font-size:5.4cqw;line-height:1;color:#fcd34d;white-space:nowrap;text-shadow:0 0 1.5cqw #fbbf2499}
+/* een signaal: het getal zegt genoeg, "Gekozen signaal" past niet op het schermpje (bij een automaat staat de naam er wel) */
+.gmr-lcd .gmr-paneel:not([data-automaat]) .gmr-p-titel{display:none}
+.gmr-lcd .gmr-hint{font-size:2.8cqw;margin:0;color:#d9f99d;min-width:0;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.gmr-lcd .gmr-richting{font-size:2.8cqw;color:#a7f3d0;white-space:nowrap}
+.gmr-lcd .gmr-onder{display:block}
+.gmr-lcd .gmr-warm{display:none}
+.gmr-lcd .gmr-volg{min-height:0;height:12cqw;padding:0 3cqw;font-size:3.5cqw;font-weight:800;border-radius:2cqw;color:#bbf7d0;background:#0a2e26;
+  border:.45cqw solid #4ade80;box-shadow:0 0 1.6cqw #4ade8088,inset 0 0 1.6cqw #4ade8044;text-shadow:0 0 1cqw #4ade80}
+.gmr-lcd .gmr-volg[aria-pressed=true]{color:#052e16;background:#4ade80;text-shadow:none;box-shadow:0 0 2.4cqw #4ade80cc}
+.gmr-lcd .gmr-volg:active{filter:brightness(1.3)}
+.gmr-lcd .gmr-koop{width:auto;margin:0}
+.gmr-lcd .gmr-leeg{font-size:3cqw;color:#a7f3d0;padding:0;text-align:center;align-self:center}
+.gmr-toestel .gmr-kop{position:absolute;inset:0;z-index:3;max-width:none;width:auto;padding:0;gap:0;display:block;background:none;box-shadow:none;border-radius:0;pointer-events:none}
+.gmr-toestel .gmr-kop>*{position:absolute;pointer-events:auto}
+.gmr-toestel .gmr-titel,.gmr-toestel .gmr-bereik,.gmr-toestel .gmr-legenda{display:none}
+.gmr-toestel .gmr-kop button{border:0;padding:0;border-radius:50%;background:none;box-shadow:none;aspect-ratio:1;height:auto;cursor:pointer;
+  font-size:0;color:transparent;text-shadow:none;-webkit-tap-highlight-color:transparent;overflow:visible}
+/* v19: een knop die iets doet heeft een knopkop met een symbool (--icoon) en een naamplaatje eronder (data-label);
+   alles wat geschilderd is zonder kop en plaatje, is versiering */
+.gmr-toestel .gmr-kop button::before{content:'';position:absolute;left:50%;top:50%;width:var(--kop-maat,66%);aspect-ratio:1;transform:translate(-50%,-50%);border-radius:50%;
+  background:var(--icoon) center/58% no-repeat,radial-gradient(circle at 35% 28%,var(--kap-licht,#4b5563),var(--kap,#111827) 72%);
+  border:.55cqw solid #d6a84c;box-shadow:0 .5cqw 1cqw #000a,inset 0 -.5cqw .8cqw #0007,inset 0 .4cqw .5cqw #ffffff2e;transition:transform .1s,filter .2s}
+.gmr-toestel .gmr-kop button:active::before{transform:translate(-50%,-46%) scale(.92);filter:brightness(1.25)}
+.gmr-toestel .gmr-kop button::after{content:attr(data-label);position:absolute;left:50%;top:100%;transform:translateX(-50%);margin-top:.2cqw;
+  font:800 2.25cqw/1.25 system-ui,sans-serif;letter-spacing:.07em;text-transform:uppercase;white-space:nowrap;color:#3a2808;
+  padding:.15cqw 1.2cqw;border-radius:.8cqw;background:linear-gradient(#f6dd92,#c99a3f);border:.25cqw solid #8a6526;box-shadow:0 .25cqw .5cqw #0007}
+.gmr-toestel .gmr-kop .gmr-dicht{left:calc(100% * 500 / 672);top:calc(100% * 93 / 1291);width:calc(100% * 68 / 672);--kap:#7f1d1d;--kap-licht:#dc2626;--kop-maat:78%}
+.gmr-toestel .gmr-draai{left:calc(100% * 103 / 672);top:calc(100% * 90 / 1291);width:calc(100% * 84 / 672);--kap:#0c2a4a;--kap-licht:#2563eb}
+.gmr-toestel .gmr-muziek:not(.gmr-uit){left:calc(100% * 106 / 672);top:calc(100% * 1080 / 1291);width:calc(100% * 104 / 672);--kap:#053b3a;--kap-licht:#0d9488}
+.gmr-toestel .gmr-muziek[aria-pressed=false]:not(.gmr-uit){--kap:#1f2937;--kap-licht:#6b7280}
+.gmr-toestel .gmr-kop .gmr-uit{left:calc(100% * 216 / 672);top:calc(100% * 98 / 1291);width:calc(100% * 68 / 672);--kap:#7c2d12;--kap-licht:#ea580c;--kop-maat:80%}
+/* bij het openen lichten de knoppen die je kunt gebruiken twee keer op */
+.gmr-toestel .gmr-kop button::before{animation:gmr-wijs 1.1s ease-in-out .4s 2}
+@keyframes gmr-wijs{50%{box-shadow:0 0 0 .8cqw #fde68acc,0 0 3cqw #fde68a,inset 0 -.5cqw .8cqw #0007}}
+@media (prefers-reduced-motion:reduce){.gmr-toestel .gmr-kop button::before{animation:none}}
+.gmr-led{position:absolute;z-index:3;width:calc(100% * 30 / 672);aspect-ratio:1;border-radius:50%;transform:translate(-50%,-50%);pointer-events:none;
+  background:radial-gradient(circle,#000000a0 0 36%,#0000 52%);transition:background .3s}
+.gmr-led.groen{--gloed:#4ade80}.gmr-led.blauw{--gloed:#60a5fa}.gmr-led.geel{--gloed:#facc15}
+.gmr-toestel[data-actief="1"] .gmr-led.actief,.gmr-toestel[data-actief="1"] .gmr-led.gps,
+.gmr-toestel[data-sterk="1"] .gmr-led.s1,.gmr-toestel[data-sterk="2"] .gmr-led.s1,.gmr-toestel[data-sterk="2"] .gmr-led.s2,
+.gmr-toestel[data-sterk="3"] .gmr-led.s1,.gmr-toestel[data-sterk="3"] .gmr-led.s2,.gmr-toestel[data-sterk="3"] .gmr-led.s3{
+  background:radial-gradient(circle,#fff 0 14%,var(--gloed) 34%,#0000 70%)}
+.gmr-toestel[data-actief="1"] .gmr-led.actief{animation:gmr-knipper 1.4s ease-in-out infinite}
+.gmr-naald{position:absolute;z-index:3;left:calc(100% * 409 / 672);top:calc(100% * 1124 / 1291);width:.55cqw;height:3.9cqw;border-radius:.3cqw;background:#222;pointer-events:none;
+  transform-origin:50% 100%;transform:translate(-50%,-100%) rotate(var(--wijzer,-55deg));transition:transform .7s cubic-bezier(.3,1.5,.5,1)}
+.gmr-lcd .gmr-hier{font-size:3.1cqw;font-weight:800;color:#fcd34d;text-shadow:0 0 1.2cqw #fbbf2488;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;min-width:0}
+.gmr-lcd .gmr-automaat{margin:0;animation:gmr-scherm 1.4s ease-in-out infinite}
+@keyframes gmr-scherm{50%{box-shadow:0 0 2.6cqw #4ade80cc,inset 0 0 1.6cqw #4ade8066}}
+.gmr-voet{position:absolute;z-index:3;left:calc(100% * 236 / 672);top:calc(100% * 1219 / 1291);width:calc(100% * 330 / 672);height:calc(100% * 56 / 1291);
+  display:flex;flex-direction:column;justify-content:center;align-items:flex-start;gap:.3cqw}
+.gmr-voet .gmr-bron{margin:0;font-size:1.85cqw;line-height:1.15;color:#ecfeff;text-align:left;text-shadow:0 0 .5cqw #000,0 0 .5cqw #000}
 `
   document.head.append(s)
 }
@@ -527,31 +626,34 @@ export function tekenWereld(ctx, n, pos, wereld) {
   return { naarX, naarY, mpp, aantalWegen: lijnen.length, aantalParken: parken.length, aantalGebouwen: gebouwen.length, echteGebouwen: echt, tegels: T, plekken }
 }
 
-export function openRadarScherm({ tt = s => s, wereld, opSluit = () => {}, opUit = null, opVolgen = () => {}, opAutomaat = null, opOefen = null, gebiedTekst = g => g, bron = '',
+export function openRadarScherm({ tt = s => s, wereld, opSluit = () => {}, opUit = null, opVolgen = () => {}, opAutomaat = null, gebiedTekst = g => g, bron = '',
   nu = () => new Date(), weerOphalen = haalWeer, vastNoord = null, muziek = true } = {}) {
   stijl()
   const el = (tag, k, t) => { const e = document.createElement(tag); if (k) e.className = k; if (t != null) e.textContent = t; return e }
   const laag = el('div', 'gmr'); laag.dataset.geluidAfspelen = '1'; laag.setAttribute('role', 'dialog'); laag.setAttribute('aria-label', tt('Geomon-radar'))
   const kop = el('div', 'gmr-kop')
   const dicht = el('button', 'gmr-dicht', '✕'); dicht.type = 'button'; dicht.setAttribute('aria-label', tt('Sluiten')); dicht.dataset.knop = 'sluit'
+  dicht.dataset.label = tt('Sluiten'); dicht.style.setProperty('--icoon', KNOP_ICOON.sluit)
   const titel = el('div', 'gmr-titel', '\u{1F4E1} ' + tt('Geomon-radar'))
   const bereik = el('div', 'gmr-bereik', '◎ ' + MAX + ' m')
   // 🧭 de wereld draait mee (standaard), of noord boven
   let noordBoven = false
   try { noordBoven = localStorage.getItem('fibro_geomon_radar_noord') === '1' } catch (e) {}
   if (typeof vastNoord === 'boolean') noordBoven = vastNoord      // v12: vast gekozen (de demo op de startpagina), niet bewaard
-  const draaiKnop = el('button', 'gmr-draai', '\u{1F9ED}'); draaiKnop.type = 'button'; draaiKnop.dataset.knop = 'draai'
+  const draaiKnop = el('button', 'gmr-draai', '\u{1F9ED}'); draaiKnop.type = 'button'; draaiKnop.dataset.knop = 'draai'; draaiKnop.dataset.label = tt('Kompas')
   // v13: 🔊 muziek aan of uit (bewaard op dit toestel)
-  const muziekKnop = el('button', 'gmr-muziek'); muziekKnop.type = 'button'; muziekKnop.dataset.knop = 'muziek'
+  const muziekKnop = el('button', 'gmr-muziek'); muziekKnop.type = 'button'; muziekKnop.dataset.knop = 'muziek'; muziekKnop.dataset.label = tt('Muziek')
   const toonMuziek = () => {
     const aan = radarMuziekAan()
     muziekKnop.textContent = aan ? '\u{1F50A}' : '\u{1F507}'
     muziekKnop.setAttribute('aria-pressed', aan ? 'true' : 'false')
+    muziekKnop.style.setProperty('--icoon', aan ? KNOP_ICOON.muziekAan : KNOP_ICOON.muziekUit)
     muziekKnop.setAttribute('aria-label', tt(aan ? 'Muziek uit' : 'Muziek aan'))
   }
   // v17 (10 dec 2026): ⏻ de radar uit (dan gebruikt de app je locatie niet meer); alleen als de widget dat aanbiedt
   const uitKnop = el('button', 'gmr-muziek gmr-uit', '⏻'); uitKnop.type = 'button'; uitKnop.dataset.knop = 'uit'
   uitKnop.title = tt('Radar uit'); uitKnop.setAttribute('aria-label', tt('Radar uit'))
+  uitKnop.dataset.label = tt('Uit'); uitKnop.style.setProperty('--icoon', KNOP_ICOON.uit)
   if (muziek) kop.append(dicht, titel, ...(opUit ? [uitKnop] : []), muziekKnop, draaiKnop, bereik)
   else kop.append(dicht, titel, ...(opUit ? [uitKnop] : []), draaiKnop, bereik)
   const status = el('div', 'gmr-status')
@@ -585,13 +687,26 @@ export function openRadarScherm({ tt = s => s, wereld, opSluit = () => {}, opUit
   const automaatKnop = el('button', 'gmr-automaat'); automaatKnop.type = 'button'; automaatKnop.dataset.knop = 'automaten'; automaatKnop.hidden = true
   automaatKnop.onclick = () => opAutomaat?.(null)
   // v16: ⚔️ Oefenen (twee van je eigen geomon tegen elkaar), alleen waar het mag
-  const oefenKnop = el('button', 'gmr-automaat gmr-oefen'); oefenKnop.type = 'button'; oefenKnop.dataset.knop = 'oefenen'; oefenKnop.hidden = true
-  oefenKnop.textContent = '\u2694\uFE0F ' + tt('Oefenen')
-  oefenKnop.title = tt('Laat twee van je eigen geomon tegen elkaar vechten')
-  oefenKnop.onclick = () => opOefen?.()
-  const knoppenRij = el('div', 'gmr-knoppen'); knoppenRij.append(automaatKnop, oefenKnop)
-  laag.append(kop, status, rond, knoppenRij, legenda, paneel, bronEl, weerBron)
+  // v20: de knop staat op het groene schermpje (in tekenPaneel), niet meer los onder het glas; ⚔️ Oefenen is van de radar af
+  automaatKnop.classList.add('gmr-volg')
+  let automatenHier = 0
+  // v18: alles zit in het apparaat (het plaatje ligt over de kaart en het schermpje; de knoppen liggen erbovenop)
+  const toestel = el('div', 'gmr-toestel')
+  const kast = el('img', 'gmr-kast'); kast.src = TOESTEL; kast.alt = ''; kast.setAttribute('aria-hidden', 'true'); kast.draggable = false
+  const lcd = el('div', 'gmr-lcd'); lcd.append(status, paneel)
+  const lamp = (k, x, y) => { const l = el('i', 'gmr-led ' + k); l.style.left = (x / TOESTEL_B * 100) + '%'; l.style.top = (y / TOESTEL_H * 100) + '%'; return l }
+  const lampen = [lamp('groen actief', 357, 122), lamp('blauw gps', 394, 122), lamp('groen s1', 260, 1112), lamp('blauw s2', 297, 1112), lamp('geel s3', 335, 1112)]
+  const naald = el('i', 'gmr-naald'); naald.setAttribute('aria-hidden', 'true')
+  const voet = el('div', 'gmr-voet'); voet.append(bronEl, weerBron)
+  toestel.append(rond, lcd, kast, kop, ...lampen, naald, voet, legenda)
+  laag.append(toestel)
   document.body.append(laag)
+  // de meter (koud = links, warm = rechts) en de lampjes voor de signaalsterkte; null = geen signaal gekozen
+  const zetMeter = wm => {
+    toestel.style.setProperty('--wijzer', (wm == null ? -55 : -55 + 110 * Math.max(0, Math.min(1, wm))).toFixed(0) + 'deg')
+    toestel.dataset.sterk = wm == null ? '0' : wm > 0.66 ? '3' : wm > 0.33 ? '2' : '1'
+  }
+  zetMeter(null)
   laag.classList.toggle('licht', licht); laag.dataset.licht = licht ? '1' : '0'
 
   let toestand = {}, gekozen = null, wereldOp = null, n = 0
@@ -608,6 +723,7 @@ export function openRadarScherm({ tt = s => s, wereld, opSluit = () => {}, opUit
     ik.classList.toggle('kijkt', !noordBoven)
     laag.dataset.draai = String(Math.round(((h % 360) + 360) % 360))
     draaiKnop.setAttribute('aria-pressed', String(!noordBoven))
+    draaiKnop.style.setProperty('--icoon', noordBoven ? KNOP_ICOON.noord : KNOP_ICOON.mee)
     draaiKnop.title = tt(noordBoven ? 'Noord boven' : 'De wereld draait met je mee')
     draaiKnop.setAttribute('aria-label', draaiKnop.title)
     const s = (toestand.signalen || []).find(x => x.id === gekozen) || gekozenAutomaat()
@@ -692,6 +808,8 @@ export function openRadarScherm({ tt = s => s, wereld, opSluit = () => {}, opUit
   function tekenPaneel() {
     const t = toestand, s = (t.signalen || []).find(x => x.id === gekozen) || null
     paneel.replaceChildren()
+    zetMeter(null)
+    toestel.dataset.actief = t.pos ? '1' : '0'
     if (!t.pos) { paneel.append(el('div', 'gmr-leeg', tt('Zoeken naar je plek (GPS)...'))); return }
     const au = s ? null : gekozenAutomaat()
     if (au) {                                         // een automaat (5 dec 2026): welke, waar, hoe ver en welke kant
@@ -713,10 +831,17 @@ export function openRadarScherm({ tt = s => s, wereld, opSluit = () => {}, opUit
     }
     delete paneel.dataset.automaat
     if (!s) {
-      paneel.append(el('div', 'gmr-leeg', (t.signalen || []).length ? tt('Tik op een signaal om te zien wat het is.') : tt('Nog geen signalen. Loop een stukje...')))
+      const tip = (t.signalen || []).length ? tt('Tik op een signaal om te zien wat het is.') : tt('Nog geen signalen. Loop een stukje...')
+      if (automatenHier) {                           // v20: een automaat hier: de melding en de knop op het schermpje
+        const r1 = el('div', 'gmr-rij'), r2 = el('div', 'gmr-rij')
+        r1.append(el('div', 'gmr-hier', '\u{1F3E7} ' + (automatenHier > 1 ? tt('{n} automaten hier', { n: automatenHier }) : tt('Automaat hier'))))
+        r2.append(el('div', 'gmr-hint', tip))
+        paneel.append(r1, r2, automaatKnop)
+      } else paneel.append(el('div', 'gmr-leeg', tip))
       return
     }
     const m = Math.round(afstandTot(t.pos, s)), wr = windstreek(richtingTot(t.pos, s)), wm = warmte(s, t.pos)
+    zetMeter(wm)
     const r1 = el('div', 'gmr-rij')
     r1.append(el('div', 'gmr-p-titel', '\u{1F4F6} ' + tt('Gekozen signaal')), el('div', 'gmr-afstand', m + ' m'))
     const r2 = el('div', 'gmr-rij')
@@ -820,9 +945,9 @@ export function openRadarScherm({ tt = s => s, wereld, opSluit = () => {}, opUit
       laag.dataset.gebouwen = proj.echteGebouwen ? String(proj.aantalGebouwen) : 'zelf'
     }
     const nHier = opAutomaat ? Number(t.automatenHier) || 0 : 0
+    automatenHier = nHier
     automaatKnop.hidden = !nHier
-    oefenKnop.hidden = !(opOefen && t.oefenen)
-    automaatKnop.textContent = nHier > 1 ? '\u{1F3E7} ' + tt('Automaten ({n})', { n: nHier }) : '\u{1F3E7} ' + tt('Automaat')
+    automaatKnop.textContent = '\u{1F6D2} ' + tt('Kopen')      // v20: wat en hoeveel staat links op het schermpje
     tekenMarkers(proj)
     pijlEl = null
     tekenPaneel()

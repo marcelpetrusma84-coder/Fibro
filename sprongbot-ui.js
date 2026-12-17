@@ -22,6 +22,7 @@
 import * as S from './sprongbot.js?v=1'
 import { camera, SPELER, VIJAND, tegel, MAX_BLOKKEN, leesLevel, uitTeSpelen } from './platformmotor.js?v=1'
 import { openLevelMaker } from './levelmaker.js?v=1'
+import { openProefVenster } from './proefvenster.js?v=1'
 import { PALET } from './leveleditor.js?v=1'
 import { toon, ruis, ontgrendel } from './geluidmaker.js?v=1'
 import { maakAtlas, maakAchtergrond } from './platformatlas.js?v=1'
@@ -117,6 +118,7 @@ const GELUID = {
 // De leveleditor (leveleditor.js) met Sprongbots eigen plaatjes: in het spel (🛠️ Bouw je eigen level) en in Stekky
 // Studio (🧱 Leveleditor, studio-level-ui.js). Alle stenen en objecten van de platformmotor.
 export const EDITOR_PALET = PALET
+export const LEVELS = S.LEVELS   // voor de 🧱 Leveleditor in Studio (levelspellen.js)
 export function editorTegel(c2, c, x, y, p, { tx, ty, raster }) {
   laadPlaatjes()
   if (!geladen()) return false
@@ -135,14 +137,20 @@ export function editorTegel(c2, c, x, y, p, { tx, ty, raster }) {
   return false
 }
 
-export function start({ solo, spelKanaal, benIkSpeler1 = true, vriendNaam } = {}) {
+// Een level uitproberen met het échte Sprongbot (Stekky Studio, ▶ Uitproberen; 17 dec 2026): proefvenster.js
+export function speelLevelProef(houder, level, { opDicht = null } = {}) {
+  return openProefVenster(houder, { opDicht, start: vak => start({ inhoud: vak, proefLevel: level }) })
+}
+
+// inhoud/proefLevel: in een eigen vak en meteen één level spelen (speelLevelProef)
+export function start({ solo, spelKanaal, benIkSpeler1 = true, vriendNaam, inhoud: eigenVak = null, proefLevel = null } = {}) {
   // samen met een vriend: gestart vanuit de chat (een spelkanaal, en geen solo van spel.html)
   const samen = !!spelKanaal && !solo
   const vriend = String(vriendNaam || T('je vriend')).slice(0, 24)
   zetStijl()
   laadPlaatjes()
-  const inhoud = document.getElementById('spelInhoud')
-  const titel = document.getElementById('spelTitelBar')
+  const inhoud = eigenVak || document.getElementById('spelInhoud')
+  const titel = eigenVak ? null : document.getElementById('spelTitelBar')
   if (titel) titel.textContent = '🤖 ' + T('Sprongbot')
   const record = () => (solo && typeof solo.record === 'function' ? solo.record() : 0)
 
@@ -531,7 +539,7 @@ export function start({ solo, spelKanaal, benIkSpeler1 = true, vriendNaam } = {}
     bord.querySelector('.spb-uitleg').textContent = uitleg
     bord.querySelector('.spb-start').textContent = knop
     bord.querySelector('.spb-regels').textContent = '❓ ' + T('Spelregels')
-    maakKnop.hidden = samen && !spel.samen.host   // samen: alleen de host kiest een eigen level
+    maakKnop.hidden = (samen && !spel.samen.host) || !!proefLevel   // samen: alleen de host kiest; uitproberen: geen bouwer
     maakKnop.textContent = '🛠️ ' + (eigenLevel && (samen || spel.eigen) && (samen || spel.fase === 'over') ? T('Verder bouwen') : T('Bouw je eigen level'))
     bord.hidden = false
   }
@@ -567,7 +575,7 @@ export function start({ solo, spelKanaal, benIkSpeler1 = true, vriendNaam } = {}
   }
   function startKnop() {
     bord.querySelector('.spb-regels').hidden = false
-    maakKnop.hidden = samen && !spel.samen.host
+    maakKnop.hidden = (samen && !spel.samen.host) || !!proefLevel
     const regels = !!bord.querySelector('.spb-regeltekst')
     if (regels) bord.querySelector('.spb-uitleg').textContent = ''
     if (wasBezig) { wasBezig = false; bord.hidden = true; speelt = true; if (!samen) { vorige = 0; raf = requestAnimationFrame(lus) } return }
@@ -661,6 +669,7 @@ export function start({ solo, spelKanaal, benIkSpeler1 = true, vriendNaam } = {}
     samenBord(true)
     verbind().catch(e => { console.warn('[sprongbot] verbinden', e); meld(T('Verbinden lukt niet'), '', 4000) })
     raf = requestAnimationFrame(lus)   // samen loopt de lus altijd (berichten, de vriend tekenen)
-  } else beginBord()
+  } else if (proefLevel) { eigenLevel = { naam: String(proefLevel.naam || 'Level').slice(0, 30), kaart: proefLevel.kaart }; begin() }
+  else beginBord()
   function beginBord() { toonBord('🤖 ' + T('Sprongbot'), T('Record {n}', { n: record() }), uitlegTekst(), '▶ ' + T('Start')) }
 }

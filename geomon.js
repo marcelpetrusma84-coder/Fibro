@@ -276,6 +276,7 @@ export function leesStand(tekst, nu = Date.now()) {
       level: Math.max(1, Math.min(MAX_LEVEL, Math.floor(getal(g.level, 1)))), xp: Math.max(0, Math.floor(getal(g.xp, 0))),
       sinds: Math.min(getal(g.sinds, bij), bij), bijgewerkt: bij,
       ...(Number.isFinite(g.leegSinds) ? { leegSinds: Math.min(g.leegSinds, bij) } : {}),
+      ...(VERBLIJVEN.some(v => v.id === g.verblijf) ? { verblijf: g.verblijf } : {}),
       ...(g.soort === 'ei' ? { teLopen: Math.max(0, Math.min(EI_METERS.nest, getal(g.teLopen, EI_METERS.nest))),
         eiTotaal: getal(g.eiTotaal, 0) === EI_METERS.eerste ? EI_METERS.eerste : EI_METERS.nest } : {}) })
   }
@@ -606,6 +607,22 @@ export function beloon(st, id, { xp = 0, munten = 0 } = {}, nu = Date.now()) {
   if (!g) return { st, omhoog: 0, evolutie: null }
   const r = naGevecht(st, id, { leven: bijwerken(st, nu).geomon.find(x => x.id === id).leven, xp }, nu)
   return { st: verdien(r.st, munten), omhoog: r.omhoog, evolutie: r.evolutie }
+}
+
+// 16 dec 2026 (Marcel): soorten verblijf. Elke geomon kan in elk verblijf wonen (g.verblijf; niets = het eerste).
+// Elk verblijf is een leeg plaatje (achter) en het stukje dat vóór je geomon hoort (voor, de rest doorzichtig):
+// 🏠 Verblijf = achter, geomon, voor (hij zit erin); 🌿 Vrij = het verblijf kleiner erachter, je geomon ervoor.
+// zit: waar hij in het verblijf zit, in % van het vierkante plaatje (onder = van de onderkant tot zijn voeten,
+// hoogte = hoe groot hij is). voet: waar het verblijf de vloer raakt en hoe breed (voor de schaduw). Een nieuw verblijf: twee plaatjes verblijf-<id>.webp en verblijf-<id>-voor.webp.
+export const VERBLIJVEN = [
+  { id: 'mand', naam: 'Mand', naamEn: 'Basket', zit: { onder: 16, hoogte: 46 }, voet: { onder: 6, breed: 78 } },
+  { id: 'doos', naam: 'Doos', naamEn: 'Box', zit: { onder: 20, hoogte: 45 }, voet: { onder: 14.5, breed: 72 } },
+]
+export const verblijfVan = g => VERBLIJVEN.find(v => v.id === g?.verblijf) || VERBLIJVEN[0]
+export const verblijfPlaatje = (v, laag = 'achter') => './assets/geomon/verblijf-' + (v?.id || VERBLIJVEN[0].id) + (laag === 'voor' ? '-voor' : '') + '.webp?v=1'
+export function zetVerblijf(st, id, verblijfId) {
+  if (!VERBLIJVEN.some(v => v.id === verblijfId) || !st.geomon.some(g => g.id === id)) return st
+  return { ...st, geomon: st.geomon.map(g => (g.id === id ? { ...g, verblijf: verblijfId } : g)) }
 }
 
 export const zetVrij = (st, vrij, nu = Date.now()) => ({ ...bijwerken(st, nu), vrij: Boolean(vrij) && Boolean(st.actief) })

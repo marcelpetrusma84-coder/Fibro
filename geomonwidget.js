@@ -204,7 +204,8 @@ function zetStijl() {
 .gmw-bak{position:absolute;left:12px;bottom:8px;z-index:3;font-size:20px}
 /* 16 dec 2026 (Marcel): soorten verblijf (G.VERBLIJVEN). Een vierkant (.gmw-thuis) met het lege verblijf, je geomon en
    het voorstukje erover. In het verblijf zit hij erin; vrij zit hij ervoor (het verblijf kleiner erachter). */
-.gmw-veld.hok.met-verblijf{background:#d8c8ad url(${KAMER}) center bottom/cover no-repeat;box-shadow:none}
+/* 17 dec 2026 (Marcel): de kamer, ook bij Vrij (dan zit je geomon vóór zijn verblijf in de kamer) */
+.gmw-veld.met-verblijf,.gmw-veld.hok.met-verblijf{background:#d8c8ad url(${KAMER}) center bottom/cover no-repeat;box-shadow:none}
 /* 17 dec 2026: een zachte schaduw op de vloer onder het verblijf (--voet = waar het verblijf de grond raakt) */
 .gmw-thuis::before{content:'';position:absolute;left:50%;bottom:calc(var(--voet,8%) - 3%);width:var(--breed,72%);height:7%;
   transform:translateX(-50%);border-radius:50%;background:radial-gradient(closest-side,#0006,#0000)}

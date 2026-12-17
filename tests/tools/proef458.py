@@ -1,7 +1,7 @@
 # proef458 (16 dec 2026, Marcel): Geomon - soorten verblijf. Elke geomon kan in elk verblijf (G.VERBLIJVEN).
 #  A. 🏠 Verblijf: het lege verblijf (mand), je geomon erin en het voorstukje erover (zijn voeten zitten erachter)
 #  B. nog een keer op 🏠 Verblijf tikken = kies een verblijf; de doos kiezen = hij zit in de doos (en dat blijft bewaard)
-#  C. 🌿 Vrij: het verblijf kleiner erachter, je geomon ervoor (geen voorstukje)
+#  C. 🌿 Vrij: het verblijf kleiner erachter, je geomon ervoor (geen voorstukje), ook in de kamer
 #  A1. 17 dec 2026: het verblijf staat in een kamer (kamer.webp), met een schaduw op de vloer
 #  A2. tikken op je geomon werkt ook als het voorstukje over hem heen ligt
 #  D. een andere geomon heeft zijn eigen verblijf; de plaatjes laden; geen paginafouten
@@ -69,6 +69,8 @@ with sync_playwright() as p:
     check(wacht(pg, "() => { const v = document.querySelector('.gmw-veld.met-verblijf'); return v && !v.classList.contains('hok') }", 4000), 'C. vrij')
     s = pg.evaluate(STAND)
     check(s and s['verblijf'] == 'doos' and not s['spInThuis'] and not s['voor'] and s['thuisH'] < s['veldH'] * 0.8, 'C. het verblijf kleiner erachter, je geomon ervoor ' + json.dumps(s))
+    kamer = pg.evaluate("() => getComputedStyle(document.querySelector('.gmw-veld.met-verblijf')).backgroundImage")
+    check('kamer.webp' in kamer, 'C. 17 dec 2026: ook vrij in de kamer')
     pg.wait_for_timeout(300)
     pg.screenshot(path='/tmp/proef458-vrij.png')
 

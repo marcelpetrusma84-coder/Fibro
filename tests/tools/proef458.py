@@ -2,6 +2,7 @@
 #  A. 🏠 Verblijf: het lege verblijf (mand), je geomon erin en het voorstukje erover (zijn voeten zitten erachter)
 #  B. nog een keer op 🏠 Verblijf tikken = kies een verblijf; de doos kiezen = hij zit in de doos (en dat blijft bewaard)
 #  C. 🌿 Vrij: het verblijf kleiner erachter, je geomon ervoor (geen voorstukje)
+#  A1. 17 dec 2026: het verblijf staat in een kamer (kamer.webp), met een schaduw op de vloer
 #  A2. tikken op je geomon werkt ook als het voorstukje over hem heen ligt
 #  D. een andere geomon heeft zijn eigen verblijf; de plaatjes laden; geen paginafouten
 # Op de oude versie mislukt A (er was geen verblijf, alleen tralies).
@@ -48,6 +49,8 @@ with sync_playwright() as p:
     s = pg.evaluate(STAND)
     check(s and s['verblijf'] == 'mand' and s['hok'] and s['spInThuis'] and s['voor'] and s['voorBoven'], 'A. in de mand, met het voorstukje vóór je geomon ' + json.dumps(s))
     check(s and s['geladen'], 'A. de plaatjes van het verblijf laden')
+    kamer = pg.evaluate("() => getComputedStyle(document.querySelector('.gmw-veld.hok.met-verblijf')).backgroundImage")
+    check('kamer.webp' in kamer, 'A. 17 dec 2026: het verblijf staat in de kamer (' + kamer[-40:] + ')')
     pg.screenshot(path='/tmp/proef458-mand.png')
     pg.click('.gmw-thuis .gmw-sprong', timeout=5000)   # het voorstukje mag het tikken niet tegenhouden
     check(wacht(pg, "() => !!document.querySelector('.gmw-menu')", 3000), 'A. tik op je geomon in het verblijf = het wolkje')

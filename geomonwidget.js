@@ -128,6 +128,8 @@ const GEBIED_ICOON = { water: '\u{1F30A}', stad: '\u{1F3D9}\uFE0F', bos: '\u{1F3
 // 12 dec 2026 (Marcel): de opslag als kartonnen doos en Dr. Geo (zijn plaatjes)
 const OPSLAG_DOOS = new URL('./assets/geomon/opslag-doos.webp?v=1', import.meta.url).href
 const DR_GEO = new URL('./assets/geomon/dr-geo.webp?v=1', import.meta.url).href
+// 17 dec 2026 (Marcel): de kamer waar het verblijf in staat (🏠 Verblijf), zijn eigen plaatje
+const KAMER = new URL('./assets/geomon/kamer.webp?v=1', import.meta.url).href
 // Handige tips van Dr. Geo (alleen over wat er echt in het spel zit)
 export const DR_GEO_TIPS = [
   ['\u{1F4E1}', 'Zet je radar aan en loop naar een pootafdruk: pas als je erbij staat, kom je de wilde geomon tegen.'],
@@ -202,7 +204,10 @@ function zetStijl() {
 .gmw-bak{position:absolute;left:12px;bottom:8px;z-index:3;font-size:20px}
 /* 16 dec 2026 (Marcel): soorten verblijf (G.VERBLIJVEN). Een vierkant (.gmw-thuis) met het lege verblijf, je geomon en
    het voorstukje erover. In het verblijf zit hij erin; vrij zit hij ervoor (het verblijf kleiner erachter). */
-.gmw-veld.hok.met-verblijf{background:linear-gradient(#7cc7ef,#bfe6f7 75%);box-shadow:none}
+.gmw-veld.hok.met-verblijf{background:#d8c8ad url(${KAMER}) center bottom/cover no-repeat;box-shadow:none}
+/* 17 dec 2026: een zachte schaduw op de vloer onder het verblijf (--voet = waar het verblijf de grond raakt) */
+.gmw-thuis::before{content:'';position:absolute;left:50%;bottom:calc(var(--voet,8%) - 3%);width:var(--breed,72%);height:7%;
+  transform:translateX(-50%);border-radius:50%;background:radial-gradient(closest-side,#0006,#0000)}
 .gmw-thuis{position:absolute;left:50%;bottom:0;height:100%;aspect-ratio:1;transform:translateX(-50%);pointer-events:none}
 .gmw-thuis>img{position:absolute;inset:0;width:100%;height:100%;object-fit:contain;user-select:none;-webkit-user-drag:none}
 .gmw .gmw-thuis>img,.gmw .gmw-maat>img{pointer-events:none!important}   /* fotoviewer.js zet widgetplaatjes op auto */
@@ -3275,6 +3280,7 @@ export function tekenGeomonWidget(c, { uid = '', T = globalThis.T || vul, storag
     const vb = G.verblijfVan(g)
     veld.classList.add('met-verblijf'); veld.dataset.verblijf = vb.id
     const thuis = el('div', 'gmw-thuis')
+    thuis.style.setProperty('--voet', vb.voet.onder + '%'); thuis.style.setProperty('--breed', vb.voet.breed + '%')
     const achterEl = el('img', 'gmw-achterstuk'); achterEl.src = G.verblijfPlaatje(vb, 'achter'); achterEl.alt = ''; achterEl.draggable = false
     thuis.append(achterEl)
     if (!st.vrij) {

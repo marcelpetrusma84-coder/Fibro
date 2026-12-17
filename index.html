@@ -2508,7 +2508,7 @@ function sluitMenu() {
 window.openFibroTerugmelden = function (soort) {
   import('./terugmelden.js?v=1').then(m => m.openTerugmelden(soort)).catch(e => console.warn('[terugmelden]', e))
 }
-window.FIBRO_EN = Object.assign(window.FIBRO_EN || {}, { '\u{1F4DC} Spelregels': '\u{1F4DC} House rules', '\u{1F4AC} Fout of idee melden': '\u{1F4AC} Report a problem or idea', 'Beta: fout of idee melden': 'Beta: report a problem or idea', 'beta': 'beta', 'Moderator': 'Moderator', '\u{1F6E1}\uFE0F Moderatie': '\u{1F6E1}\uFE0F Moderation' })
+window.FIBRO_EN = Object.assign(window.FIBRO_EN || {}, { '\u{1F4DC} Spelregels': '\u{1F4DC} House rules', '\u{1F512} Privacyverklaring': '\u{1F512} Privacy statement', '\u{1F4AC} Fout of idee melden': '\u{1F4AC} Report a problem or idea', 'Beta: fout of idee melden': 'Beta: report a problem or idea', 'beta': 'beta', 'Moderator': 'Moderator', '\u{1F6E1}\uFE0F Moderatie': '\u{1F6E1}\uFE0F Moderation' })
 window.openMenu = function() {
   if (document.getElementById('fibroMenu')) { sluitMenu(); return }
   const knop = document.getElementById('menuBtn')
@@ -2714,9 +2714,10 @@ window.openMenu = function() {
     .catch(() => alert(T('Dit lukte niet. Probeer het later opnieuw.')))).id = 'menuHerstelcode'
   item(g, T('\u{1F4E6} Mijn gegevens downloaden'), () => openAccount('gegevens'))
   item(g, T('\u{1F5D1}\uFE0F Account verwijderen'), () => openAccount('verwijderen')).style.color = '#fca5a5'
-  g = groep(T('Mijn Stekky'), 'menuKopFibro', T('Over, spelregels, app installeren, fout melden'))
+  g = groep(T('Mijn Stekky'), 'menuKopFibro', T('Over, spelregels, privacy, app installeren, fout melden'))
   item(g, T('\u2139\uFE0F Over Stekky'), () => { window.location.href = 'over.html' })
   item(g, T('\u{1F4DC} Spelregels'), () => { window.location.href = 'spelregels.html' }) // v229
+  item(g, T('\u{1F512} Privacyverklaring'), () => { window.location.href = 'privacy.html' }) // 17 dec 2026
   item(g, T('\u{1F4F2} Stekky als app installeren'), openAppUitleg) // v178
   item(g, T('Icon op desktop plaatsen'), () => import('./beginscherm.js?v=4')
     .then(m => m.openBeginschermUitleg({ reden: 'desktop' })).catch(e => console.warn('[beginscherm]', e)))

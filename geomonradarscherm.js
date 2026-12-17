@@ -88,6 +88,7 @@ export const LICHT_SLEUTEL = 'fibro_geomon_radar_licht'
 // v17: begint de radar in de lichte stand? (eerder te traag gebleken op dit toestel, of weinig geheugen)
 export function begintLicht(opslag = globalThis.localStorage, nav = globalThis.navigator) {
   try { if (opslag?.getItem(LICHT_SLEUTEL) === '1') return true } catch (e) {}
+  if (globalThis.stekkyLicht?.aan) return true                      // 17 dec 2026: de lichte stand van de app (lichtestand.js)
   const geheugen = Number(nav?.deviceMemory)
   return Number.isFinite(geheugen) && geheugen > 0 && geheugen <= 2
 }

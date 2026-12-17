@@ -78,8 +78,10 @@ with sync_playwright() as p:
 
     # ── C ── kopen vanaf de radar
     pg.click('[data-knop=radarscherm]')
-    check(wacht(pg, "() => { const k = document.querySelector('.gmr-automaat'); return k && !k.hidden && k.textContent.includes('Automaten (2)') }", 4000),
-          'C: onder de radar de knop "Automaten (2)"')
+    # 17 dec 2026 (geomonradarscherm.js v20, Marcel: "zet de melding automaten in het groene scherm"): de melding staat nu
+    # op het schermpje ("2 automaten hier") met de knop 🛒 Kopen ernaast, in plaats van de knop "Automaten (2)" onder de radar
+    check(wacht(pg, "() => { const k = document.querySelector('.gmr-lcd .gmr-automaat'); return k && !k.hidden && k.textContent.includes('Kopen') && document.querySelector('.gmr-lcd .gmr-hier')?.textContent.includes('2') }", 4000),
+          'C: op het schermpje "2 automaten hier" met de knop Kopen')
     pg.click('.gmr-automaat')
     check(wacht(pg, "() => !!document.querySelector('.gmo.boven[data-scherm=automaten]')", 3000), 'C: het lijstje gaat open')
     check(bovenop(pg, '.gmo[data-scherm=automaten] .gmo-kaart'), 'C: het lijstje ligt boven de radar')

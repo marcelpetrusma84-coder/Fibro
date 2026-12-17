@@ -5,6 +5,8 @@
 #  C. de meter en de lampjes: zonder signaal in rust, met een gekozen signaal wijst de meter en gaan er lampjes aan
 #  D. het hele apparaat past op het scherm: een kleine telefoon (360 x 640), een grote (412 x 915) en liggend
 #  E. geen paginafouten
+#  v19 (17 dec 2026, Marcel: "maak de knoppen die je kan gebruiken duidelijker"): bij B ook: elke knop heeft een knopkop met
+#  een symbool en een naamplaatje, en de muziekknop krijgt een ander symbool als je hem uitzet
 # Op de oude versie mislukt A al (er is geen apparaat).
 # python3 -I proef460.py <map>
 import sys, os; sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
@@ -62,6 +64,14 @@ with sync_playwright() as p:
     check(all(k[1] and k[2] and k[3] for k in kn), 'B: alle knoppen zijn te tikken (%s)' % kn)
     pg.click('.gmr [data-knop=draai]')
     check(pg.get_attribute('.gmr [data-knop=draai]', 'aria-pressed') == 'false', 'B: kompasknop werkt (noord boven)')
+    kop = pg.evaluate(r"""() => ['sluit', 'draai', 'muziek', 'uit'].map(k => { const e = document.querySelector('.gmr [data-knop=' + k + ']')
+      return [k, e.dataset.label || '', e.style.getPropertyValue('--icoon').includes('svg'), getComputedStyle(e, '::after').content] })""")
+    check(all(k[1] and k[2] and k[1] in k[3] for k in kop), 'B: elke knop heeft een symbool en een naamplaatje (%s)' % [(k[0], k[1], k[2]) for k in kop])
+    m_voor = pg.evaluate("() => document.querySelector('.gmr [data-knop=muziek]').style.getPropertyValue('--icoon')")
+    pg.click('.gmr [data-knop=muziek]')
+    m_na = pg.evaluate("() => document.querySelector('.gmr [data-knop=muziek]').style.getPropertyValue('--icoon')")
+    check(m_voor != m_na, 'B: de muziekknop toont of de muziek aan of uit staat')
+    pg.click('.gmr [data-knop=muziek]')
     pg.click('.gmr [data-knop=draai]')
 
     # ── C ── meter en lampjes

@@ -202,3 +202,4 @@ proef456 | 15 | 3Dteach basis en plus: tellingen, lijsten, instellingen en filte
 proef457 | 90 | Runner & Gunner: levels kiezen, bouwen en spelen (lopen zoals Sprongbot, tik op je speler = schieten), alleen en samen (proef457)
 proef458 | 5 | Geomon: soorten verblijf (mand, doos): erin zitten, ervoor zitten, kiezen en bewaren (proef458)
 proef459 | 5 | Geomon: de widget blijft even groot bij je geomon, een ei, de doos (opslag) en Dr. Geo (proef459)
+proef460 | 5 | Geomon: de radar zit in Marcels apparaat (knoppen, meter, lampjes, schermpje) en past op elk scherm (proef460)

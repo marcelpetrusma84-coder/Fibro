@@ -41,7 +41,7 @@ for (const k of ['Aanzetten', 'Nu niet', '\u{1F514} <b>Zet meldingen aan</b>, da
   '\u{1F515} <b>Meldingen staan uit</b> voor Stekky, dus je mist berichten van vrienden.', 'Zet ze aan in <b>Instellingen > Meldingen > Stekky</b>.',
   'Houd het Stekky-icoon ingedrukt, kies <b>App-info > Meldingen</b> en zet ze aan.', 'Klik op het slotje naast het adres van deze pagina en zet <b>Meldingen</b> op Toestaan.',
   '✅ <b>Meldingen staan aan!</b>', '🔔 Meldingen', 'Krijg een melding als een vriend je schrijft, buzzt of uitdaagt.', '🔔 Meldingen aanzetten',
-  'Meldingen staan uit voor Stekky. Je kunt ze later aanzetten in Stijl > Meldingen.', '✅ Meldingen staan aan!'])
+  'Meldingen staan uit voor Stekky. Je kunt ze later aanzetten in het menu ☰ > Pushmeldingen.', '✅ Meldingen staan aan!'])
   assert.ok(Object.hasOwn(EN, k), 'Engels voor ' + k)
 delete globalThis.window
 console.log('meldingen meteen: alles goed')

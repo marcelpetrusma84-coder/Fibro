@@ -139,7 +139,7 @@ export async function toonMeldkaart(plek, supabase, userId) {
       aan.remove()
       setTimeout(() => kaart.remove(), 2500)
     } else if (uit === 'geweigerd') geweigerd()
-    else if (uit === 'mislukt') tekst.innerHTML = T('⚠️ Dat lukte niet. Probeer het later nog eens, of in Stijl > Meldingen.')
+    else if (uit === 'mislukt') tekst.innerHTML = T('⚠️ Dat lukte niet. Probeer het later nog eens, of in het menu ☰ > Pushmeldingen.')
   }
   kaart.append(tekst)
   if (stand !== 'geweigerd') kaart.append(aan)

@@ -23,7 +23,6 @@
 body { background:var(--bg); font-family:'DM Sans',sans-serif; color:var(--text); max-width:520px; margin:0 auto; min-height:100dvh; padding:16px 16px 40px; }
 .kop-vast { position:sticky; top:0; z-index:30; margin:-16px -16px 14px; padding:max(8px, env(safe-area-inset-top, 0px)) 16px 8px; background:var(--bg); box-shadow:0 8px 12px -10px rgba(0,0,0,0.7); } /* zwarte en paarse balk blijven bovenin; niets schuift zichtbaar langs */
 .top-bar { display:flex; align-items:center; gap:10px; padding:10px 12px; margin:0; border:1px solid rgba(255,255,255,0.14); border-radius:18px; background:linear-gradient(145deg,#26262c,#08080b 70%); box-shadow:inset 0 1px 0 rgba(255,255,255,0.16), 0 6px 20px -6px rgba(0,0,0,0.8); }
-.terug { width:34px; height:34px; flex:none; display:flex; align-items:center; justify-content:center; padding:0; border-radius:10px; background:rgba(255,255,255,0.08); border:0.5px solid var(--border); color:rgba(255,255,255,0.8); cursor:pointer; }
 .titel { display:flex; align-items:center; gap:8px; font-family:'DM Serif Display',serif; font-size:26px; line-height:1; letter-spacing:-0.5px; font-weight:400; color:#fff; }
 .kop-vast .profile-nav { margin:10px 0 0; }
 .profile-nav .main-tab .tab-icoon { width:22px; height:22px; }
@@ -51,17 +50,26 @@ body { background:var(--bg); font-family:'DM Sans',sans-serif; color:var(--text)
 .toegang-geweigerd { text-align:center; padding:60px 20px; }
 .toegang-icon { font-size:48px; margin-bottom:16px; }
 .laden { text-align:center; padding:40px; color:var(--muted); font-size:14px; }
-.knop:focus-visible, .terug:focus-visible, .weghalen:focus-visible { outline:3px solid #fff; outline-offset:2px; }
+/* 18 dec 2026: de balk onderin, net als op Home/Vrienden/Chat/Profiel (stijl.css + app-depth.css), hier los zodat
+   de zwarte kop van de Store blijft zoals hij is. */
+body { padding-bottom:calc(112px + env(safe-area-inset-bottom, 0px)); }
+.bottom-nav { position:fixed; z-index:40; left:50%; transform:translateX(-50%); bottom:max(10px, env(safe-area-inset-bottom, 0px)); width:calc(100% - 24px); max-width:456px; box-sizing:border-box; display:flex; justify-content:space-around; gap:3px; padding:7px 5px; border:1px solid rgba(237,220,255,.55); border-radius:23px; background:linear-gradient(155deg, #3c2c4c, #21162f); box-shadow:inset 0 1px 0 #ffffff26, inset 0 -2px 0 #120c1b, 0 6px 0 #130c2080, 0 18px 38px -12px #000d; }
+.bottom-nav .nav-item { flex:1; min-width:0; display:flex; flex-direction:column; align-items:center; gap:3px; min-height:44px; padding:6px 3px; border:1px solid transparent; border-radius:16px; color:#fff; font-size:13px; cursor:pointer; }
+.bottom-nav .nav-item.active { color:var(--accent); background:linear-gradient(155deg, rgba(192,132,252,.23), rgba(192,132,252,.12)); border-color:rgba(225,204,255,.28); box-shadow:inset 0 1px 0 #ffffff17, 0 3px 8px #0003; }
+.bottom-nav .nav-icon { line-height:1.2; } .bottom-nav .nav-label { white-space:nowrap; }
+.knop:focus-visible, .weghalen:focus-visible { outline:3px solid #fff; outline-offset:2px; }
 </style>
 <link rel="stylesheet" href="profile-controls.css?v=3">
 <script src="profile-controls.js?v=2"></script>
 <link rel="stylesheet" href="android-fix.css?v=1">
+<link rel="stylesheet" href="icoonthema.css?v=2">
+<script src="icoonthema.js?v=4"></script>
+<script src="balk-vast.js?v=1"></script>
 </head>
 <body>
 
 <div class="kop-vast">
 <header class="top-bar" role="banner">
-  <button type="button" class="terug" onclick="window.location.href='profiel.html'" aria-label="Terug" title="Terug" data-t-attr="aria-label,title"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M15 5l-7 7 7 7"/></svg></button>
   <h1 class="titel"><span data-t>Stekky Store</span></h1>
 </header>
 
@@ -221,12 +229,12 @@ async function download(it, knop) {
   mijn.add(it.id)
   // 17 nov 2026: een game komt meteen op Home, tenzij daar geen ruimte meer is (store.js zetGameWidgetAan)
   const opHome = (it.soort === 'game' || it.soort === 'widget') ? zetGameWidgetAan(mijnId, it) : '' // 18 nov 2026: ook een widget
-  toonMelding(it.soort === 'lettertype' ? T('Gedownload! Kies ze bij Stijl → Lettertype.')
+  toonMelding(it.soort === 'lettertype' ? T('Gedownload! Kies ze bij Profiel → Lettertype.')
     : it.soort === 'game' ? (opHome === 'vol' ? T('Gedownload! Er is geen ruimte meer op je beginscherm. Haal iets weg, of zet hem aan bij Profiel → Widgets → Spellen.')
       : T('Gedownload! {naam} staat nu op je beginscherm.', { naam: it.titel }))
     : it.soort === 'widget' ? (opHome === 'vol' ? T('Gedownload! Er is geen ruimte meer op je beginscherm. Haal iets weg, of zet hem aan bij Profiel → Widgets.')
       : T('Gedownload! {naam} staat nu op je beginscherm.', { naam: T(it.titel) }))
-    : it.soort === 'sticker' ? T('Gedownload! Zet ze aan bij Stijl → Stickers, dan staan ze in de chat.') : T('Gedownload!'), true)
+    : it.soort === 'sticker' ? T('Gedownload! Zet ze aan bij Profiel → Stickers, dan staan ze in de chat.') : T('Gedownload!'), true)
   bouwLijst()
 }
 
@@ -261,5 +269,14 @@ async function init() {
 init()
 </script>
 <script type="module">import { startHeartbeat } from './heartbeat.js?v=118'; if (window.top === window) startHeartbeat().catch(() => {}) // 18 nov 2026: ook hier tel je mee als online</script>
+<div class="bottom-nav" role="navigation" aria-label="Menu" data-t-attr="aria-label">
+  <div class="nav-item" onclick="window.location.href='index.html'"><div class="nav-icon" data-icoon="home"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 11l9-7 9 7v9a1 1 0 0 1-1 1h-5v-6H9v6H4a1 1 0 0 1-1-1z"/></svg></div><div class="nav-label" data-t>Home</div></div>
+  <div class="nav-item" onclick="window.location.href='vrienden.html'"><div class="nav-icon" data-icoon="vrienden"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="9" cy="8" r="3.5"/><path d="M2.5 20a6.5 6.5 0 0 1 13 0M16 4.5a3.5 3.5 0 0 1 0 7M18 14a6.5 6.5 0 0 1 3.5 6"/></svg></div><div class="nav-label" data-t>Vrienden</div></div>
+  <div class="nav-item" onclick="window.location.href='chat.html'"><div class="nav-icon" data-icoon="chat"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M21 12a8 8 0 0 1-11.6 7.1L4 20l1-4.6A8 8 0 1 1 21 12z"/></svg></div><div class="nav-label" data-t>Chat</div></div>
+  <div class="nav-item active"><div class="nav-icon" data-icoon="store"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 8h14l-1.2 11.2a2 2 0 0 1-2 1.8H8.2a2 2 0 0 1-2-1.8z"/><path d="M9 10V7a3 3 0 0 1 6 0v3"/></svg></div><div class="nav-label" data-t>Store</div></div>
+  <div class="nav-item" onclick="window.location.href='profiel.html'"><div class="nav-icon" data-icoon="profiel"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="8" r="4"/><path d="M4 21a8 8 0 0 1 16 0"/></svg></div><div class="nav-label" data-t>Profiel</div></div>
+</div>
+<script src="swipe.js?v=96"></script>
+<script src="menuschuif.js?v=1"></script>
 </body>
 </html>

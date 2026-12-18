@@ -1377,7 +1377,7 @@ body.groep-besloten .chatbalk { padding-right:22px; }
     groep = data
     werkKopBij()
     sysBericht(T('🔒 Berichten in deze groep zijn end-to-end versleuteld'))
-    if (!mijnPriv) { sysBericht(T('Je sleutel staat niet op dit toestel. Zet hem terug met je herstelcode (Stijl > Instellingen).')); zetInvoer(false) }
+    if (!mijnPriv) { sysBericht(T('Je sleutel staat niet op dit toestel. Zet hem terug met je herstelcode (menu ☰ > Accountinstellingen).')); zetInvoer(false) }
     try { await haalLeden(true) } catch (e) { sysBericht(T('Leden laden lukte niet')) }
     await haalRangen()
     beslotenGroep.start()

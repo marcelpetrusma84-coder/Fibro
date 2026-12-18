@@ -63,10 +63,10 @@ test.describe('Home en menu in één browsersessie', () => {
     expect(errors, 'Chat should open without a browser error').toEqual([])
   })
 
-  test('Stijl opens from the menu', async () => {
-    await openMenuItem(page, 'Stijl')
+  test('Profiel opens from the menu', async () => {
+    await openMenuItem(page, 'Profiel')
     await expect(page).toHaveURL(/\/profiel\.html$/)
-    await expectPage(page, 'style', 'stijl')
-    expect(errors, 'Stijl should open without a browser error').toEqual([])
+    await expectPage(page, 'style', 'Mijn profiel')
+    expect(errors, 'Profiel should open without a browser error').toEqual([])
   })
 })

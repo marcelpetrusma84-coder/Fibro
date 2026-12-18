@@ -76,7 +76,7 @@ with sync_playwright() as p:
     check(all(x[1] for x in ag), 'B: een achtergrond staat stil achter de Home (%s)' % ag)
     check(pg.evaluate("() => [...document.querySelectorAll('.l-telefoons .l-scherm img')].every(i => i.src.includes('-nl.webp'))"), 'B: de Nederlandse plaatjes')
     check(wacht(pg, "() => document.querySelector('.l-scherm').scrollTop > 20", 9000), 'B: het eerste telefoontje scrollt vanzelf')
-    check(pg.evaluate("() => document.querySelector('.l-menubalk').textContent") == 'HomeVriendenChatStijl', 'B: de menubalk van de app onderin')
+    check(pg.evaluate("() => document.querySelector('.l-menubalk').textContent") == 'HomeVriendenChatStoreProfiel', 'B: de menubalk van de app onderin (18 dec 2026: vijf knoppen, zoals de app)')
 
     # ── C ── de lijst met demo's
     check(naar_demos(pg), 'C: demo-kaartjes geladen')

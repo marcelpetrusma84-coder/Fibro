@@ -6,7 +6,9 @@
 //     spel zelf, als plekhouder); decor = [{ id, naam, voor, maat, bron }]. Geeft:
 //       teken(ctx, naam, x, y, b, h, spiegel)   het plaatje van een vakje; zonder eigen plaatje de blauwdruk-plekhouder
 //         (platformplekhouder.js; false = ook die is er (nog) niet: dan tekent het spel een eenvoudige vorm)
-//       tekenSpeler(ctx, x, y, b, h, s, spiegel)   de speler: het eigen plaatje, of de bewegende plekhouder-robot
+//       tekenSpeler(ctx, x, y, b, h, s, spiegel)   de speler: je eigen bewegende speler (beweging: 4 rijen van 4 plaatjes,
+//         lopen, rennen, springen, klimmen), anders het eigen plaatje of de bewegende plekhouder-robot
+//       beweegt()   true als er een eigen bewegende speler is
 //       heeft(naam)   true als het vakje een EIGEN plaatje heeft
 //       tekenDecor(ctx, lijst, { sx, sy, P, voor })   al het decor van een level: alleen 'achter' (voor: false) of 'vóór'
 //         (sx, sy: van wereld naar scherm; P: een tegel in pixels). Zonder plaatje: een gestippeld vak met de naam.
@@ -33,8 +35,18 @@ export function tekenPlekhouder(ctx, x, y, b, h, tekst = '') {
   ctx.restore()
 }
 
-export function maakBeeld({ plaatjes = {}, decor = [], plekhouder = true } = {}) {
+export function maakBeeld({ plaatjes = {}, decor = [], beweging = null, plekhouder = true } = {}) {
   const img = {}
+  // de bewegende speler uit de Studio: { lopen: [4 urls], rennen, springen, klimmen } (alle plaatjes even groot)
+  const frames = beweging && ['lopen', 'rennen', 'springen', 'klimmen'].every(r => Array.isArray(beweging[r]) && beweging[r].length === 4)
+    ? Object.fromEntries(Object.entries(beweging).map(([r, l]) => [r, l.map(laadPlaatje)])) : null
+  function tekenFrame(ctx, i, x, y, b, h, spiegel) {   // even hoog als de plekhouder-robot, onderaan in het midden
+    if (!isGeladen(i)) return false
+    const hh = h * 1.15, bb = hh * i.naturalWidth / i.naturalHeight, fx = x + (b - bb) / 2, fy = y + h - hh
+    if (spiegel) { ctx.save(); ctx.translate(fx + bb, fy); ctx.scale(-1, 1); ctx.drawImage(i, 0, 0, bb, hh); ctx.restore() }
+    else ctx.drawImage(i, fx, fy, bb, hh)
+    return true
+  }
   for (const [k, url] of Object.entries(plaatjes || {})) if (url) img[k] = laadPlaatje(url)
   const soorten = new Map()
   for (const d of decor || []) soorten.set(d.id, { ...d, img: d.bron ? laadPlaatje(d.bron) : null })
@@ -56,9 +68,15 @@ export function maakBeeld({ plaatjes = {}, decor = [], plekhouder = true } = {})
       return true
     },
     tekenSpeler(ctx, x, y, b, h, s, spiegel = false) {
+      if (frames) {   // je eigen bewegende speler; stil staan = je eigen spelerplaatje (of het eerste loopplaatje)
+        const f = PH.frameVan(s)
+        if (f) return tekenFrame(ctx, frames[f.rij][f.nr], x, y, b, h, spiegel)
+        return img.speler ? this.teken(ctx, 'speler', x, y, b, h, spiegel) : tekenFrame(ctx, frames.lopen[0], x, y, b, h, spiegel)
+      }
       if (img.speler || !plekhouder) return this.teken(ctx, 'speler', x, y, b, h, spiegel)
       return PH.tekenSpeler(ctx, x, y, b, h, s, spiegel)
     },
+    beweegt: () => !!frames,
     soort: id => soorten.get(id) || null,
     tekenDecor(ctx, lijst, { sx, sy, P, voor = false }) {
       for (const d of lijst || []) {
@@ -67,7 +85,7 @@ export function maakBeeld({ plaatjes = {}, decor = [], plekhouder = true } = {})
       }
     },
     tekenStuk: (ctx, id, x, y, P) => { const s = soorten.get(id); if (s) tekenStuk(ctx, s, x, y, P); return !!s },
-    klaar: () => (!plekhouder || PH.klaar()) && Object.values(img).every(isGeladen) && [...soorten.values()].every(s => !s.img || isGeladen(s.img)),
+    klaar: () => (!plekhouder || PH.klaar()) && Object.values(img).every(isGeladen) && (!frames || Object.values(frames).flat().every(isGeladen)) && [...soorten.values()].every(s => !s.img || isGeladen(s.img)),
   }
 }
 

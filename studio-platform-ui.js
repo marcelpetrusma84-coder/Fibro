@@ -7,6 +7,8 @@
 //      (Marcels blauwdruktekeningen, platformplekhouder.js; zolang die laden een gestippeld vak). Maak een
 //      plaat met stickers (de prompt voor Gemini staat klaar), laad hem in: de Studio knipt hem los. Tik een vakje aan en
 //      daarna een stukje: dat wordt het plaatje. Decor (wolken, bomen, gras) voeg je zelf toe, achter of vóór de speler.
+//      🏃 Bewegende speler: één vel met 16 plaatjes (4 rijen: lopen, rennen, springen, ladder); zonder vel beweegt de
+//      blauwdruk-robot.
 //   3. Achtergronden en muziek: plaatjes en mp3's, die je per level kiest.
 //   4. Levels: bouwen over het hele scherm (leveleditor.js) met de groep 🌳 Decor, en onder ⚙️ Level de achtergrond en
 //      muziek. ▶ Uitproberen speelt het level in het sjabloonspel (sjabloon-platform-ui.js), met al je plaatjes.
@@ -107,6 +109,10 @@ function stijl() {
   .kp-stuk{width:64px;height:64px;border:1px solid var(--border,#3b2360);border-radius:10px;background:repeating-conic-gradient(#2a1745 0 25%,#1f0f38 0 50%) 0 0/12px 12px;padding:2px;cursor:pointer}
   .kp-stuk canvas{width:100%;height:100%;object-fit:contain}
   .kp-lijst{display:flex;flex-direction:column;gap:8px}
+  .kp-beweging{display:flex;flex-direction:column;gap:6px}
+  .kp-bwrij{display:flex;align-items:center;gap:6px}
+  .kp-bwrij span{width:72px;font-size:13px}
+  .kp-bwrij img{width:56px;height:56px;object-fit:contain;border:1px solid var(--border,#3b2360);border-radius:10px;background:repeating-conic-gradient(#2a1745 0 25%,#1f0f38 0 50%) 0 0/12px 12px}
   .kp-rij{display:flex;flex-wrap:wrap;gap:8px;align-items:center;padding:8px;border:1px solid var(--border,#3b2360);border-radius:12px}
   .kp-rij img{width:96px;height:54px;object-fit:cover;border-radius:8px}
   .kp-rij input,.kp-rij select{font:inherit;font-size:13px;padding:6px;border-radius:8px;border:1px solid var(--border,#3b2360);background:#1a0a2e;color:#fff}
@@ -123,7 +129,7 @@ function stijl() {
 function tekenVak(cv, wat) {   // wat = { vakje } of { decor }
   const g = cv.getContext('2d'), z = cv.width; g.clearRect(0, 0, z, z)
   if (wat.vakje) {
-    const v = P.VAKJES.find(x => x.id === wat.vakje), url = c.plaatjes[wat.vakje], i = beeld(url)
+    const v = P.VAKJES.find(x => x.id === wat.vakje), url = c.plaatjes[wat.vakje] || (wat.vakje === 'speler' && P.bewegingCompleet(c.beweging) ? c.beweging.lopen[0] : null), i = beeld(url)
     const h = v.h > 1 ? z * 0.9 : z * 0.7, b = v.h > 1 ? h / 2 : h
     if (klaar(i)) { const s = Math.min(b / i.naturalWidth, h / i.naturalHeight); g.drawImage(i, (z - i.naturalWidth * s) / 2, (z - i.naturalHeight * s) / 2, i.naturalWidth * s, i.naturalHeight * s) }
     else if (!PH.tekenPas(g, wat.vakje, (z - b) / 2, (z - h) / 2, b, h)) tekenPlekhouder(g, (z - b) / 2, (z - h) / 2, b, h, v.naam)
@@ -207,6 +213,7 @@ function bouw() {
     el('input', { type: 'file', id: 'kpPlaat', accept: 'image/png,image/jpeg,image/webp', onchange: e => knipPlaat(e.target.files[0]) })]),
     el('div', { klas: 'kp-stukken', id: 'kpStukken' }))
   toonStukken()
+  bouwBeweging()
 
   // 3. Achtergronden en muziek
   houder.append(el('h3', { tekst: '3. Achtergronden en muziek' }),
@@ -261,6 +268,53 @@ function toonLevels() {
     tekst: (i + 1) + '. ' + (lv.naam[0] || '…') + (lv.achtergrond ? ' 🖼️' : '') + (lv.muziek ? ' 🎵' : '') + (lv.decor && lv.decor.length ? ' 🌳' : ''), onclick: () => { nr = i; toonLevels() } })))
   $('kpLevelNieuw').disabled = c.levels.length >= 30
   $('kpLevelWeg').disabled = c.levels.length <= 1
+}
+
+// ---- 🏃 de bewegende speler: één vel met 4 rijen van 4 plaatjes (lopen, rennen, springen, ladder) ----
+function bouwBeweging() {
+  const heeft = P.bewegingCompleet(c.beweging)
+  const vak = el('div', { klas: 'kp-beweging', id: 'kpBeweging' })
+  houder.append(el('h3', { tekst: '🏃 Bewegende speler (mag ook later)' }),
+    el('p', { klas: 'uitleg', tekst: heeft
+      ? 'Je speler beweegt met jouw plaatjes: lopen, rennen (met de superster), springen en de ladder op. Stil staan = het plaatje van het vakje Speler (of het eerste loopplaatje).'
+      : 'Nu beweegt de blauwdruk-robot. Wil je dat jouw speler loopt, rent, springt en klimt? Maak één vel met 16 plaatjes: 4 rijen van 4 (lopen, rennen, springen, ladder op), van links naar rechts. De Studio knipt het los.' }), vak)
+  if (heeft) {
+    for (const r of P.BEWEGING) vak.append(el('div', { klas: 'kp-bwrij', 'data-rij': r.id }, [el('span', { tekst: r.naam }), ...c.beweging[r.id].map((d, i) => el('img', { src: d, alt: r.naam + ' ' + (i + 1) }))]))
+    vak.append(el('button', { type: 'button', klas: 'knop stil', id: 'kpBewegingWeg', tekst: '✕ Weghalen (weer de robot)', onclick: () => { c.beweging = null; bewaar(); bouw() } }))
+  }
+  houder.append(el('details', { stijl: 'margin-top:8px' }, [
+    el('summary', { tekst: '🪄 Prompt voor Gemini (het vel met de bewegende speler)', stijl: 'font-size:13px;cursor:pointer' }),
+    el('textarea', { id: 'kpBewegingPrompt', rows: '7', readonly: true, stijl: 'width:100%;box-sizing:border-box;font:inherit;font-size:12px;margin-top:6px;padding:8px;border-radius:10px;background:#1a0a2e;color:#fff;border:1px solid var(--border)' }),
+    el('button', { type: 'button', klas: 'knop stil', tekst: '📋 Kopiëren', onclick: () => { try { navigator.clipboard.writeText($('kpBewegingPrompt').value) } catch (e) {} } }),
+  ]), el('label', { klas: 'veld', stijl: 'margin-top:8px' }, [(heeft ? 'Ander vel inladen' : 'Vel met 16 plaatjes inladen') + ' (PNG, JPG of WebP)',
+    el('input', { type: 'file', id: 'kpBewegingVel', accept: 'image/png,image/jpeg,image/webp', onchange: e => knipBeweging(e.target.files[0]) })]))
+  $('kpBewegingPrompt').value = P.bewegingPrompt(c)
+}
+async function knipBeweging(f) {
+  if (!f) return
+  const m = $('kpMelding')
+  try {
+    const img = await laadImg(await leesBestand(f))
+    const cv = verklein(img, img.naturalWidth, img.naturalHeight, 2000, 2000), g = cv.getContext('2d', { willReadFrequently: true })
+    const data = g.getImageData(0, 0, cv.width, cv.height).data
+    let { stickers } = vindStickers(data, cv.width, cv.height)
+    if (stickers.length < 16) { m.className = 'melding fout'; m.textContent = 'Ik vond ' + stickers.length + ' plaatjes in plaats van 16. Staan ze los van elkaar op een effen achtergrond, in 4 rijen van 4?'; return }
+    // meer dan 16 (een tekstje, een streepje)? Dan de 16 grootste, weer op leesvolgorde
+    if (stickers.length > 16) { const groot = new Set(stickers.slice().sort((a, b) => b.n - a.n).slice(0, 16)); stickers = stickers.filter(x => groot.has(x)) }
+    const los = stickers.map(st => { const u = maakUitsnede(data, cv.width, cv.height, st); const k = document.createElement('canvas'); k.width = u.w; k.height = u.h; k.getContext('2d').putImageData(new ImageData(u.rgba, u.w, u.h), 0, 0); return k })
+    // alle plaatjes even groot (zelfde schaal), het figuur onderaan in het midden: dan staat hij in het spel stil op zijn plek
+    const mb = Math.max(...los.map(k => k.width)), mh = Math.max(...los.map(k => k.height)), sc = Math.min(1, 220 / mh)
+    const B = Math.max(1, Math.round(mb * sc)), H = Math.max(1, Math.round(mh * sc))
+    const urls = los.map(k => {
+      const z = document.createElement('canvas'); z.width = B; z.height = H
+      const w = Math.round(k.width * sc), h = Math.round(k.height * sc)
+      z.getContext('2d').drawImage(k, Math.round((B - w) / 2), H - h, w, h)
+      return naarData(z, P.MAX_FRAME)
+    })
+    c.beweging = Object.fromEntries(P.BEWEGING_IDS.map((r, i) => [r, urls.slice(i * 4, i * 4 + 4)]))
+    bewaar(); bouw()
+    const m2 = $('kpMelding'); m2.className = 'melding goed'; m2.textContent = 'Je bewegende speler staat klaar: 16 plaatjes. Probeer het uit met ▶ Uitproberen in de bouwer.'
+  } catch (e) { m.className = 'melding fout'; m.textContent = 'Dit plaatje kon niet gelezen worden.' }
 }
 
 // ---- de plaat knippen ----
@@ -326,6 +380,11 @@ let vol = null, editor = null, paneelEl = null
 function tekenTegel(ctx, ch, x, y, p) {
   const v = TEKEN_VAKJE[ch], i = v && beeld(c.plaatjes[v])
   if (!v) return false
+  if (ch === 'S' && !c.plaatjes.speler && P.bewegingCompleet(c.beweging)) {   // de bewegende speler: het eerste loopplaatje
+    const f = beeld(c.beweging.lopen[0]); if (!klaar(f)) return false
+    const hh = p * 0.99, bb = hh * f.naturalWidth / f.naturalHeight
+    ctx.drawImage(f, x + (p - bb) / 2, y + p - hh, bb, hh); return true
+  }
   if (!klaar(i)) return !c.plaatjes[v] && tekenPlek(ctx, ch, v, x, y, p)
   if (ch === 'D' || ch === 'C') ctx.drawImage(i, x, y - p, p, p * 2)
   else ctx.drawImage(i, x, y, p, p)
@@ -403,7 +462,7 @@ function vulPaneel() {
   ]))
 }
 // ▶ Uitproberen: het sjabloonspel met al je plaatjes, decor, achtergrond en muziek
-const beeldVoorProef = () => ({ plaatjes: { ...c.plaatjes }, decor: c.decor.map(d => ({ id: d.id, naam: d.naam, voor: d.voor, maat: d.maat, bron: d.plaatje || null })) })
+const beeldVoorProef = () => ({ plaatjes: { ...c.plaatjes }, beweging: P.bewegingCompleet(c.beweging) ? c.beweging : null, decor: c.decor.map(d => ({ id: d.id, naam: d.naam, voor: d.voor, maat: d.maat, bron: d.plaatje || null })) })
 async function proef(kaart) {
   const lv = stand(), m = await import('./sjabloon-platform-ui.js?v=1')
   const a = c.achtergronden.find(x => x.id === lv.achtergrond), mz = c.muziek.find(x => x.id === lv.muziek)

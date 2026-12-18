@@ -31,6 +31,7 @@ const SPEL_ID = 'sjabloonplatform'   // STUDIO-ID: de installer zet hier het id 
 const SOORT = 'schuif'                 // of 'helften'
 const ATLAS_BRON = null                // bijvoorbeeld './assets/<id>/tegels.webp?v=1' (zie BLAUWDRUK-PLATFORM.md)
 // STUDIO-BEELD: tests/tools/studio-platform-installeer.mjs zet hier { plaatjes: { speler: 'assets/<id>/speler.webp', ... },
+// beweging?: { lopen: ['assets/<id>/beweging-lopen-1.webp', ...], rennen, springen, klimmen },
 // decor: [{ id, naam, voor, maat, bron }] } neer (paden vanaf dit bestand). null = alleen de eenvoudige vormen.
 const BEELD = null
 const ATLAS = { muur: [0, 0, 1, 1], plank: [1, 0, 1, 1], stekels: [2, 0, 1, 1], munt: [3, 0, 1, 1], deur: [4, 0, 1, 2], speler: [5, 0, 1, 1], vijand: [6, 0, 1, 1] }
@@ -75,7 +76,8 @@ export function speelLevelProef(houder, level, { opDicht = null, beeld = null } 
 }
 // een pad uit BEELD of uit de levels: vanaf dit bestand (een data- of blob-url blijft zoals hij is)
 const pad = u => (!u ? null : /^(data|blob):/.test(u) ? u : new URL(u, import.meta.url).href)
-const beeldMet = b => b ? { plaatjes: Object.fromEntries(Object.entries(b.plaatjes || {}).map(([k, u]) => [k, pad(u)])), decor: (b.decor || []).map(d => ({ ...d, bron: pad(d.bron) })) } : null
+const beeldMet = b => b ? { plaatjes: Object.fromEntries(Object.entries(b.plaatjes || {}).map(([k, u]) => [k, pad(u)])), decor: (b.decor || []).map(d => ({ ...d, bron: pad(d.bron) })),
+  beweging: b.beweging ? Object.fromEntries(Object.entries(b.beweging).map(([r, l]) => [r, l.map(pad)])) : null } : null
 
 export function start({ solo, inhoud: eigenVak = null, proefLevel = null, beeld: eigenBeeld = null } = {}) {
   const inhoud = eigenVak || document.getElementById('spelInhoud')

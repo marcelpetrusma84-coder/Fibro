@@ -347,5 +347,134 @@ with sync_playwright() as p:
           'N: de gemiste vraag blijft na herladen in de statistieken staan')
     check(pg.locator('.teach3d-herhaal select').input_value() == 'superfast'
           and pg.locator('.teach3d-snelheid input').input_value() == '1', 'N: modus en antwoordtijd blijven bewaard')
+    # Studie gebruikt geen Super fast-deadline en bewaart kennis los van oefenscores.
+    pg.get_by_role('button', name='Studie modus', exact=True).click()
+    check(pg.locator('.teach3d-vraag').inner_text() == 'Studie-instellingen', 'O: studie begint met instellingen')
+    pg.locator('.teach3d-studie-startvraag').first.get_by_role('button', name='Ja', exact=True).click()
+    tweede = pg.locator('.teach3d-studie-startvraag').nth(1)
+    tweede.get_by_role('button', name='Gefasseerd', exact=True).click()
+    check(tweede.get_by_role('button', name='Gefasseerd', exact=True).get_attribute('data-kies') == '1'
+          and tweede.get_by_role('button', name='Ja', exact=True).get_attribute('data-kies') == '0'
+          and tweede.get_by_role('button', name='Ja', exact=True).get_attribute('aria-pressed') == 'false',
+          'O: Gefasseerd is gekozen en Ja is uitgegrijsd')
+    pg.get_by_role('button', name='Start studeren', exact=True).click()
+    geluidknop = pg.get_by_role('button', name='Antwoordgeluid uitzetten', exact=True)
+    check(geluidknop.get_attribute('aria-pressed') == 'true', 'O: antwoordgeluid staat aan')
+    geluidknop.click()
+    check(pg.get_by_role('button', name='Antwoordgeluid aanzetten', exact=True).get_attribute('aria-pressed') == 'false',
+          'O: antwoordgeluid is uit te zetten')
+    pg.get_by_role('button', name='Antwoordgeluid aanzetten', exact=True).click()
+    eenkeerknop = pg.get_by_role('button', name='Antwoord in 1x aanzetten', exact=True)
+    check(eenkeerknop.get_attribute('aria-pressed') == 'false', 'O: Gefasseerd-stijl staat aan')
+    check(pg.get_by_role('button', name='Toon antwoord', exact=True).count() == 1,
+          'O: Gefasseerd toont eerst Toon antwoord')
+    stijl = pg.locator('.teach3d-studie-toon-tekst').evaluate(
+        "e => { const s = getComputedStyle(e); return s.color + '|' + s.fontStyle + '|' + s.fontFamily + '|' + s.animationDuration }")
+    check(stijl.startswith('rgb(255, 224, 102)|italic|') and 'system-ui' in stijl,
+          'O: Toon antwoord is geel en schuin, anders dan het echte antwoord')
+    check(stijl.endswith('|4s'), 'O: Toon antwoord fadet in 4 seconden')
+    knopstijl = pg.get_by_role('button', name='Toon antwoord', exact=True).evaluate(
+        "e => getComputedStyle(e).animationName + '|' + getComputedStyle(e).opacity")
+    check(knopstijl == 'none|1', 'O: de knop zelf fadet niet')
+    eenkeerknop.click()
+    check(pg.get_by_role('button', name='Gefasseerd aanzetten', exact=True).get_attribute('aria-pressed') == 'true'
+          and pg.get_by_role('button', name='Toon antwoord', exact=True).count() == 0
+          and pg.get_by_role('button', name='A', exact=True).count() == 1,
+          'O: icoon zet antwoord in 1x aan en toont het meteen')
+    pg.get_by_role('button', name='Gefasseerd aanzetten', exact=True).click()
+    check(pg.get_by_role('button', name='Antwoord in 1x aanzetten', exact=True).get_attribute('aria-pressed') == 'false'
+          and pg.get_by_role('button', name='Toon antwoord', exact=True).count() == 1,
+          'O: icoon zet Gefasseerd weer aan')
+    pg.clock.fast_forward(5000)
+    check(pg.locator('.teach3d-vraag').inner_text() == 'Snel 1', 'O: studie wacht op de gebruiker')
+    pg.get_by_role('button', name='Toon antwoord', exact=True).click()
+    check(pg.locator('.teach3d-studie-keuzes button').count() == 2, 'O: antwoord maakt ruimte voor kennisbeoordeling')
+    pg.get_by_role('button', name='Had ik niet geweten', exact=True).click()
+    vorige = pg.get_by_role('button', name='Vorige vraag', exact=True)
+    volgende = pg.get_by_role('button', name='Volgende vraag', exact=True)
+    check(vorige.is_enabled() and not volgende.is_enabled(), 'O: na de eerste vraag kan je alleen terug')
+    vorige.click()
+    check(pg.locator('.teach3d-vraag').inner_text() == 'Snel 1'
+          and pg.locator('.teach3d-studie-keuzes').count() == 0
+          and '1 had ik niet geweten' in pg.locator('.teach3d-studie-score').inner_text(),
+          'O: terug naar een beantwoorde vraag telt niet opnieuw')
+    volgende.click()
+    check(pg.locator('.teach3d-vraag').inner_text() == 'Snel 2'
+          and not volgende.is_enabled(), 'O: vooruit is er pas nadat je terug bent')
+    # Gefasseerd staat nog aan: ook bij vraag 2 eerst Toon antwoord, net als bij vraag 1.
+    pg.get_by_role('button', name='Toon antwoord', exact=True).click()
+    pg.get_by_role('button', name='Had ik geweten', exact=True).click()
+    check(vorige.is_enabled() and not volgende.is_enabled(), 'O: na afronden blijft terug mogelijk')
+    pg.get_by_role('button', name='Sluiten', exact=True).click()
+    pg.reload()
+    pg.locator('.teach3d-stats>summary').click()
+    pg.locator('.teach3d-stats-tabel th.teach3d-stats-kennis').nth(1).get_by_role('button', name='Had ik niet geweten').click()
+    check(pg.locator('.teach3d-stats-sorteer').input_value() == 'onbekend'
+          and pg.locator('.teach3d-stats-richting').input_value() == 'desc', 'O: klik op kolomkop kiest onbekend aflopend')
+    row = pg.locator('.teach3d-stats-tabel tbody tr').first
+    check('Snel 1' in row.inner_text() and row.locator('.teach3d-stats-kennis').all_text_contents() == ['0', '1'],
+          'O: kennis blijft bewaard en onbekend sorteert bovenaan')
+    pg.locator('.teach3d-stats-tabel th.teach3d-stats-kennis').nth(1).get_by_role('button', name='Had ik niet geweten').click()
+    check(pg.locator('.teach3d-stats-richting').input_value() == 'asc', 'O: nog een klik wisselt naar oplopend')
+    # Terug naar aflopend, zodat Snel 1 (1x niet geweten) bovenaan staat en oefenen daarmee begint.
+    pg.locator('.teach3d-stats-tabel th.teach3d-stats-kennis').nth(1).get_by_role('button', name='Had ik niet geweten').click()
+    check(pg.locator('.teach3d-stats-richting').input_value() == 'desc', 'O: een derde klik zet weer aflopend')
+    pg.get_by_role('switch', name='Zoals lijst nu staat', exact=True).check()
+    pg.select_option('.teach3d-herhaal select', 'geen')
+    check(pg.locator('.teach3d-oefen-start .teach3d-actie-icoon').inner_text() == '🎯',
+          'O: Start oefenen heeft een doel-icoon')
+    check(pg.locator('.teach3d-studie-start').evaluate(
+          "e => { const s = getComputedStyle(e); return s.borderTopStyle + '|' + s.color }"
+          ) == 'solid|rgb(168, 233, 184)',
+          'O: Studie modus is een ondergeschikte groene chip')
+    pg.get_by_role('button', name='Start oefenen', exact=True).click()
+    check(pg.locator('.teach3d-vraag').inner_text() == 'Snel 1', 'O: oefenen volgt de kennis-sortering')
+    pg.get_by_role('button', name='A', exact=True).click()
+    pg.get_by_role('button', name='Sluiten', exact=True).click()
+    check(pg.locator('.teach3d-stats-tabel tbody tr').first.locator('.teach3d-stats-kennis').all_text_contents() == ['0', '1'],
+          'O: een oefenantwoord wist kennisbeoordelingen niet')
+    pg.get_by_role('button', name='Studie modus', exact=True).click()
+    pg.locator('.teach3d-studie-startvraag').first.get_by_role('button', name='Ja', exact=True).click()
+    pg.locator('.teach3d-studie-startvraag').nth(1).get_by_role('button', name='Gefasseerd', exact=True).click()
+    pg.get_by_role('button', name='Start studeren', exact=True).click()
+    pg.get_by_role('button', name='Toon antwoord', exact=True).click()
+    pg.get_by_role('button', name='Kennisbeoordeling uitzetten', exact=True).click()
+    check(pg.locator('.teach3d-vraag').inner_text() != 'Snel 1'
+          and pg.locator('.teach3d-studie-keuzes').count() == 0, 'O: uitzetten stopt de kennisvragen')
+    pg.get_by_role('button', name='Kennisbeoordeling aanzetten', exact=True).click()
+    check(pg.locator('.teach3d-studie-keuzes').count() > 0
+          or pg.get_by_role('button', name='Toon antwoord', exact=True).count() > 0,
+          'O: aanzetten zet kennisbeoordeling weer aan')
+    pg.get_by_role('button', name='Kennisbeoordeling uitzetten', exact=True).click()
+    pg.get_by_role('button', name='Sluiten', exact=True).click()
+    pg.reload()
+    pg.get_by_role('button', name='Studie modus', exact=True).click()
+    check(pg.locator('.teach3d-studie-startvraag').first.get_by_role('button', name='Nee', exact=True).get_attribute('data-kies') == '1',
+          'O: uitgezet blijft uitgezet na herladen')
+    pg.locator('.teach3d-studie-startvraag').nth(1).get_by_role('button', name='Gefasseerd', exact=True).click()
+    pg.get_by_role('button', name='Start studeren', exact=True).click()
+    pg.get_by_role('button', name='Sluiten', exact=True).click()
+    pg.locator('.teach3d-tab[aria-selected=true]').press('F2')
+    pg.get_by_label('Naam van de lijst', exact=True).fill('Mijn studie')
+    pg.get_by_role('button', name='Naam opslaan', exact=True).click()
+    pg.reload()
+    check(pg.locator('.teach3d-tab[aria-selected=true]').inner_text() == 'Mijn studie', 'P: F2-naam blijft bewaard')
+    # Antwoord in 1x tonen slaat de kennisvraag over, ook als beoordelen aan staat.
+    pg.get_by_role('button', name='Studie modus', exact=True).click()
+    pg.locator('.teach3d-studie-startvraag').first.get_by_role('button', name='Ja', exact=True).click()
+    pg.locator('.teach3d-studie-startvraag').nth(1).get_by_role('button', name='Ja', exact=True).click()
+    pg.get_by_role('button', name='Start studeren', exact=True).click()
+    pg.clock.fast_forward(5000)
+    # De volgorde volgt de lijst (na herladen weer de standaardsortering), dus lees welke vraag er staat.
+    eerste = pg.locator('.teach3d-vraag').inner_text()
+    letter = {'Snel 1': 'A', 'Snel 2': 'B', 'Snel 3': 'C'}[eerste]
+    check(pg.get_by_role('button', name='Toon antwoord', exact=True).count() == 0
+          and pg.get_by_role('button', name=letter, exact=True).count() == 1,
+          'P: antwoord in 1x toont het antwoord meteen')
+    pg.get_by_role('button', name=letter, exact=True).click()
+    check(pg.locator('.teach3d-vraag').inner_text() != eerste
+          and pg.locator('.teach3d-studie-keuzes').count() == 0,
+          'P: bij 1x volgt geen kennisvraag')
+    pg.get_by_role('button', name='Sluiten', exact=True).click()
     ctx.close()
 klaar()

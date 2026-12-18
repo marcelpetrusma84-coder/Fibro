@@ -39,6 +39,7 @@ if (typeof window !== 'undefined') Object.assign(window.FIBRO_EN ||= {}, {
   'Muur': 'Wall', 'Plank': 'Platform', 'Stekels': 'Spikes', 'Munt': 'Coin', 'Vijand': 'Enemy', 'Deur': 'Door', 'Begin': 'Start',
   'Twee vingers: schuiven en zoomen': 'Two fingers: move and zoom',
   'Decor': 'Decor', 'Nog geen decor: voeg het toe in Stekky Studio.': 'No decor yet: add it in Stekky Studio.',
+  'Bewegend platform ↔': 'Moving platform ↔', 'Bewegend platform ↕': 'Moving platform ↕', 'Wegvallend platform': 'Falling platform', 'Ladder': 'Ladder', 'Trampoline': 'Trampoline', 'Superster': 'Super star', 'Extra leven': 'Extra life', 'Checkpoint': 'Checkpoint',
   'Bouwen': 'Build', 'Gereedschap': 'Tools', 'Camera aan in dit level': 'Camera on in this level', 'Camera uit in dit level': 'Camera off in this level', 'Level': 'Level', 'Klaar': 'Done', 'Vorige': 'Previous', 'Volgende': 'Next',
   'Inzoomen': 'Zoom in', 'Uitzoomen': 'Zoom out', 'Groter': 'Bigger', 'Kleiner': 'Smaller', 'Ongedaan': 'Undo',
   'Speler': 'Player', 'Start/Finish': 'Start/Finish', 'Blokken': 'Blocks', 'Vijanden': 'Enemies', 'Objecten': 'Objects', 'Obstakels': 'Obstacles',
@@ -51,6 +52,14 @@ export const PALET = [
   { teken: 'o', naam: 'Munt', icoon: '🪙' }, { teken: 'x', naam: 'Vijand', icoon: '👾' }, { teken: 'S', naam: 'Begin', icoon: '🤖' },
   { teken: 'D', naam: 'Deur', icoon: '🚪' },
 ]
+// 18 dec 2026 (Marcel): de nieuwe stenen van de platformmotor, voor het kale platformspel (sjabloon) en Studio.
+// Sprongbot heeft ze niet (die tekent ze niet): een spel kiest zelf met EDITOR_PALET = [...PALET, ...PALET_EXTRA].
+export const PALET_EXTRA = [
+  { teken: 'm', naam: 'Bewegend platform ↔', icoon: '↔️' }, { teken: 'M', naam: 'Bewegend platform ↕', icoon: '↕️' },
+  { teken: 'w', naam: 'Wegvallend platform', icoon: '🪵' }, { teken: 'H', naam: 'Ladder', icoon: '🪜' },
+  { teken: 'T', naam: 'Trampoline', icoon: '🤸' }, { teken: 'p', naam: 'Superster', icoon: '⭐' }, { teken: 'h', naam: 'Extra leven', icoon: '💖' },
+  { teken: 'C', naam: 'Checkpoint', icoon: '🚩' },
+]
 
 // ---- de groepen in de paarse balk (17 dec 2026, Marcel: zijn schets) ----
 // Een item uit het palet hoort bij één of meer groepen (item.groep, of vanzelf aan de hand van zijn teken).
@@ -60,7 +69,8 @@ export const GROEPEN = [
   { id: 'objecten', naam: 'Objecten', icoon: '🪙' }, { id: 'obstakels', naam: 'Obstakels', icoon: '🔺' },
 ]
 const VANZELF = { S: ['speler', 'doel'], D: ['doel'], '#': ['blokken'], '-': ['blokken'], b: ['blokken'],
-  x: ['vijanden'], l: ['vijanden'], f: ['vijanden'], o: ['objecten'], O: ['objecten'], '^': ['obstakels'], '~': ['obstakels'], v: ['obstakels'] }
+  x: ['vijanden'], l: ['vijanden'], f: ['vijanden'], o: ['objecten'], O: ['objecten'], '^': ['obstakels'], '~': ['obstakels'], v: ['obstakels'],
+  m: ['blokken'], M: ['blokken'], w: ['blokken'], H: ['blokken'], T: ['objecten'], p: ['objecten'], h: ['objecten'], C: ['doel'] }
 export const groepenVan = item => [].concat(item.groep || VANZELF[item.teken] || ['blokken'])
 
 function zetStijl() {
@@ -138,7 +148,41 @@ export function tekenSimpel(ctx, c, x, y, p, raster, tx, ty) {
   } else if (c === 'S') {
     ctx.fillStyle = '#c084fc'; ctx.beginPath(); ctx.roundRect(x + p * 0.16, y + p * 0.12, p * 0.68, p * 0.86, p * 0.16); ctx.fill()
     ctx.fillStyle = '#5ee7e0'; ctx.fillRect(x + p * 0.3, y + p * 0.32, p * 0.4, p * 0.16)
-  }
+  } else tekenNieuweSteen(ctx, c, x, y, p)
+}
+// 18 dec 2026: de nieuwe stenen als eenvoudige vormen (ook in het sjabloonspel, zolang er geen plaatje is)
+export function tekenNieuweSteen(ctx, c, x, y, p, { schud = 0, aan = false, pijl = true } = {}) {
+  if (c === 'm' || c === 'M') {
+    ctx.fillStyle = '#0e7490'; ctx.fillRect(x, y, p, p * 0.35); ctx.fillStyle = '#5ee7e0'; ctx.fillRect(x, y, p, p * 0.12)
+    if (pijl) {   // in de bouwer: welke kant hij op gaat
+      ctx.fillStyle = '#e0f2fe'; ctx.font = '700 ' + Math.round(p * 0.3) + 'px system-ui,sans-serif'; ctx.textAlign = 'center'; ctx.textBaseline = 'middle'
+      ctx.fillText(c === 'm' ? '↔' : '↕', x + p / 2, y + p * 0.62)
+    }
+  } else if (c === 'w') {
+    const dx = schud ? Math.sin(schud * 60) * p * 0.05 : 0
+    ctx.fillStyle = '#92400e'; ctx.fillRect(x + dx, y, p, p * 0.3); ctx.fillStyle = '#d97706'; ctx.fillRect(x + dx, y, p, p * 0.1)
+    ctx.strokeStyle = '#451a03'; ctx.lineWidth = Math.max(1, p * 0.04); ctx.beginPath(); ctx.moveTo(x + dx + p * 0.3, y + p * 0.05); ctx.lineTo(x + dx + p * 0.42, y + p * 0.28); ctx.moveTo(x + dx + p * 0.7, y + p * 0.08); ctx.lineTo(x + dx + p * 0.6, y + p * 0.28); ctx.stroke()
+  } else if (c === 'H') {
+    ctx.strokeStyle = '#d6a76c'; ctx.lineWidth = Math.max(2, p * 0.09); ctx.beginPath()
+    ctx.moveTo(x + p * 0.22, y); ctx.lineTo(x + p * 0.22, y + p); ctx.moveTo(x + p * 0.78, y); ctx.lineTo(x + p * 0.78, y + p)
+    for (const f of [0.2, 0.5, 0.8]) { ctx.moveTo(x + p * 0.22, y + p * f); ctx.lineTo(x + p * 0.78, y + p * f) }
+    ctx.stroke()
+  } else if (c === 'T') {
+    ctx.fillStyle = '#334155'; ctx.fillRect(x + p * 0.1, y + p * 0.55, p * 0.08, p * 0.45); ctx.fillRect(x + p * 0.82, y + p * 0.55, p * 0.08, p * 0.45)
+    ctx.fillStyle = '#22c55e'; ctx.beginPath(); ctx.roundRect(x + p * 0.02, y + p * 0.4, p * 0.96, p * 0.2, p * 0.1); ctx.fill()
+    ctx.strokeStyle = '#bbf7d0'; ctx.lineWidth = Math.max(1, p * 0.05); ctx.beginPath(); ctx.moveTo(x + p * 0.25, y + p * 0.3); ctx.lineTo(x + p * 0.5, y + p * 0.12); ctx.lineTo(x + p * 0.75, y + p * 0.3); ctx.stroke()
+  } else if (c === 'p') {
+    ctx.fillStyle = '#facc15'; ctx.beginPath()
+    for (let i = 0; i < 10; i++) { const a = -Math.PI / 2 + i * Math.PI / 5, r = (i % 2 ? 0.17 : 0.4) * p; ctx.lineTo(x + p / 2 + Math.cos(a) * r, y + p / 2 + Math.sin(a) * r) }
+    ctx.closePath(); ctx.fill()
+  } else if (c === 'h') {
+    ctx.fillStyle = '#f472b6'; ctx.beginPath(); const cx = x + p / 2, cy = y + p * 0.42, r = p * 0.17
+    ctx.arc(cx - r, cy, r, Math.PI, 0); ctx.arc(cx + r, cy, r, Math.PI, 0); ctx.lineTo(cx, y + p * 0.82); ctx.closePath(); ctx.fill()
+  } else if (c === 'C') {
+    ctx.fillStyle = '#e5e7eb'; ctx.fillRect(x + p * 0.3, y - p * 0.9, p * 0.08, p * 1.9)
+    ctx.fillStyle = aan ? '#22c55e' : '#ef4444'; ctx.beginPath(); ctx.moveTo(x + p * 0.38, y - p * 0.9); ctx.lineTo(x + p * 0.9, y - p * 0.65); ctx.lineTo(x + p * 0.38, y - p * 0.4); ctx.closePath(); ctx.fill()
+  } else return false
+  return true
 }
 
 export function maakLevelEditor(houder, { kaart, palet = PALET, T = T0, tekenTegel = null, kanGehaald = null, opSpelen = null, opVerander = null, speelTekst = '', vasteHoogte = 0, thema = '', achtergrond = null, levelPaneel = null, opKlaar = null, camera = null, decor = null } = {}) {
@@ -222,10 +266,10 @@ export function maakLevelEditor(houder, { kaart, palet = PALET, T = T0, tekenTeg
 
   // ---- de lade: de stenen van een groep (met de échte tekening), of het level ----
   function tekenPlaatje(c, teken) {
-    const g = c.getContext('2d'), z = c.width, ruim = teken === 'D' ? 0.5 : 0.75, q = Math.round(z * ruim)
+    const g = c.getContext('2d'), z = c.width, ruim = teken === 'D' || teken === 'C' ? 0.5 : 0.75, q = Math.round(z * ruim)
     g.clearRect(0, 0, z, z)
     const rij = Array(3).fill(L.LEEG); const rs = [rij.slice(), rij.slice(), rij.slice()]; rs[1][1] = teken
-    const x = (z - q) / 2, y = teken === 'D' ? z / 2 : (z - q) / 2
+    const x = (z - q) / 2, y = teken === 'D' || teken === 'C' ? z / 2 : (z - q) / 2
     if (!(tekenTegel && tekenTegel(g, teken, x, y, q, { tx: 1, ty: 1, raster: rs, thema }))) tekenSimpel(g, teken, x, y, q, rs, 1, 1)
   }
   const items = palet.map(x => {
@@ -342,7 +386,7 @@ export function maakLevelEditor(houder, { kaart, palet = PALET, T = T0, tekenTeg
     tekenDecor(false)
     for (let ty = ty0; ty <= ty1; ty++) for (let tx = tx0; tx <= tx1; tx++) {
       const c = raster[ty][tx]; if (c === L.LEEG) continue
-      if (c === 'D' || c === 'S' || c === 'x') { later.push([c, tx, ty]); continue }   // die steken uit: als laatste
+      if (c === 'D' || c === 'S' || c === 'x' || c === 'C') { later.push([c, tx, ty]); continue }   // die steken uit: als laatste
       const x = Math.floor(x0 + tx * p), y = Math.floor(y0 + ty * p)
       if (!(tekenTegel && tekenTegel(ctx, c, x, y, Math.ceil(p), { tx, ty, raster, thema }))) tekenSimpel(ctx, c, x, y, Math.ceil(p), raster, tx, ty)
     }

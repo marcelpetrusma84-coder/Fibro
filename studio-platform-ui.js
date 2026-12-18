@@ -12,7 +12,7 @@
 //   5. 📦 Platformpakket maken (platformpakket.js): één bestand voor Claude (tests/tools/studio-platform-installeer.mjs).
 // Alles wordt vanzelf bewaard op dit toestel (IndexedDB 'fibro_studio_kaal'), ook de plaatjes en de muziek.
 import * as P from './platformpakket.js?v=1'
-import { maakLevelEditor, PALET } from './leveleditor.js?v=1'
+import { maakLevelEditor, PALET, PALET_EXTRA } from './leveleditor.js?v=1'
 import { leegLevel } from './levelbewerk.js?v=1'
 import { leesLevel, uitTeSpelen } from './platformmotor.js?v=1'
 import { vindStickers, maakUitsnede } from './studio-knippen.js?v=1'
@@ -40,7 +40,8 @@ function el(tag, opties = {}, kinderen = []) {
 const T = x => (window.T ? window.T(x) : x)
 const REGELS = 'Loop met je vinger naar links of rechts, tik om te springen (twee keer tikken = dubbele sprong). Pak de munten (10 punten) en ga door de deur (50 punten). Pas op voor stekels, putten en vijanden: je hebt 3 levens. Spring op een vijand om hem te verslaan.'
 // welk teken in de kaart bij welk vakje hoort (zie de kop van platformmotor.js)
-export const TEKEN_VAKJE = { '#': 'muur', B: 'muur', '-': 'plank', '^': 'stekels', o: 'munt', x: 'vijand', S: 'speler', D: 'deur' }
+export const TEKEN_VAKJE = { '#': 'muur', B: 'muur', '-': 'plank', '^': 'stekels', o: 'munt', x: 'vijand', S: 'speler', D: 'deur',
+  m: 'bewegend', M: 'bewegend', w: 'wankel', H: 'ladder', T: 'veer', p: 'ster', h: 'hart', C: 'checkpoint' }   // 18 dec 2026: de nieuwe stenen
 
 // ---- bewaren op dit toestel (IndexedDB: de plaatjes en muziek zijn te groot voor localStorage) ----
 const DB_NAAM = 'fibro_studio_kaal'
@@ -323,7 +324,7 @@ let vol = null, editor = null, paneelEl = null
 function tekenTegel(ctx, ch, x, y, p) {
   const v = TEKEN_VAKJE[ch], i = v && beeld(c.plaatjes[v])
   if (!klaar(i)) return false
-  if (ch === 'D') ctx.drawImage(i, x, y - p, p, p * 2)
+  if (ch === 'D' || ch === 'C') ctx.drawImage(i, x, y - p, p, p * 2)
   else ctx.drawImage(i, x, y, p, p)
   return true
 }
@@ -346,7 +347,7 @@ function openBouwer() {
   vol = el('div', { klas: 'kp-vol', stijl: 'position:fixed;inset:0;z-index:10000;display:flex;background:#12061f;padding:calc(8px + env(safe-area-inset-top)) calc(8px + env(safe-area-inset-right)) calc(8px + env(safe-area-inset-bottom)) calc(8px + env(safe-area-inset-left))' })
   document.body.append(vol)
   editor = maakLevelEditor(vol, {
-    kaart: lv.kaart, palet: PALET, T, tekenTegel, thema: lv.achtergrond || '', achtergrond: tekenAchtergrond,
+    kaart: lv.kaart, palet: [...PALET, ...PALET_EXTRA], T, tekenTegel, thema: lv.achtergrond || '', achtergrond: tekenAchtergrond,
     kanGehaald: kaart => uitTeSpelen(leesLevel(kaart), { max: 4e5 }), opSpelen: kaart => proef(kaart),
     opVerander: kaart => { stand().kaart = kaart; bewaar() },
     levelPaneel: plek => { paneelEl = plek; vulPaneel() },

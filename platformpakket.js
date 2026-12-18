@@ -17,7 +17,7 @@
 //     levels: [ { naam: [nl, en], kaart: [rijen], achtergrond?: 'a1', muziek?: 'm1', decor?: [ { d: 'd1', x, y } ] } ] }
 // Decor staat op een vakje van het rooster (x, y zoals in de kaart). Het plaatje staat met de onderkant op dat vakje
 // en is 'maat' tegels hoog. Je kunt er niet tegenaan lopen.
-import { controleer, MAX_LEVELS, MAX_NAAM } from './levelbewerk.js?v=1'
+import { controleer, MAX_LEVELS, MAX_NAAM, ALLE_TEKENS } from './levelbewerk.js?v=1'
 import { LICENTIES } from './studio-pakket.js?v=1'
 
 export const FORMAAT = 'stekky-platformpakket'
@@ -30,6 +30,14 @@ export const VAKJES = [
   { id: 'stekels', naam: 'Stekels', icoon: '🔺', h: 1, beschrijving: 'gevaarlijke stekels op de grond' },
   { id: 'munt', naam: 'Munt', icoon: '🪙', h: 1, beschrijving: 'een munt of iets om te pakken' },
   { id: 'deur', naam: 'Deur', icoon: '🚪', h: 2, beschrijving: 'de uitgang van het level (twee keer zo hoog als breed)' },
+  // 18 dec 2026: de nieuwe stenen (platformmotor.js)
+  { id: 'bewegend', naam: 'Bewegend platform', icoon: '↔️', h: 1, beschrijving: 'een zwevend platform dat beweegt (één tegel breed, naadloos aan elkaar te zetten)' },
+  { id: 'wankel', naam: 'Wegvallend platform', icoon: '🪵', h: 1, beschrijving: 'een wankel platform dat zo naar beneden valt (houten plank met barstjes)' },
+  { id: 'ladder', naam: 'Ladder', icoon: '🪜', h: 1, beschrijving: 'een stuk ladder (één tegel, boven en onder naadloos aan elkaar te zetten)' },
+  { id: 'veer', naam: 'Trampoline', icoon: '🤸', h: 1, beschrijving: 'een trampoline of veer om hoog op te springen' },
+  { id: 'ster', naam: 'Superster', icoon: '⭐', h: 1, beschrijving: 'een power-up die je sneller en hoger laat springen' },
+  { id: 'hart', naam: 'Extra leven', icoon: '💖', h: 1, beschrijving: 'een hartje: een extra leven' },
+  { id: 'checkpoint', naam: 'Checkpoint', icoon: '🚩', h: 2, beschrijving: 'een vlag als checkpoint (twee keer zo hoog als breed)' },
 ]
 export const VAKJE_IDS = VAKJES.map(v => v.id)
 export const MAX_PLAATJE = 150 * 1024          // een vakje of decor
@@ -134,7 +142,7 @@ export function valideerPakket(p, { spelOk = null } = {}) {
   p.levels.forEach((l, i) => {
     const wie = 'Level ' + (i + 1) + ': '
     if (!l || !Array.isArray(l.naam) || l.naam.length !== 2 || l.naam.some(n => !goedeTekst(n, MAX_NAAM))) f.push(wie + 'de naam (Nederlands en Engels) ontbreekt of heeft rare tekens.')
-    for (const x of controleer(l && l.kaart)) f.push(wie + x.charAt(0).toLowerCase() + x.slice(1))
+    for (const x of controleer(l && l.kaart, { tekens: ALLE_TEKENS })) f.push(wie + x.charAt(0).toLowerCase() + x.slice(1))
     if (!l) return
     if (l.achtergrond !== undefined && !aIds.has(l.achtergrond)) f.push(wie + 'onbekende achtergrond.')
     if (l.muziek !== undefined && !mIds.has(l.muziek)) f.push(wie + 'onbekende muziek.')

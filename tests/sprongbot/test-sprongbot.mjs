@@ -153,7 +153,7 @@ for (let i = 0; i < S.LEVELS.length; i++) {
   let klok = 0
   const v = maakVingers({ nu: () => klok })
   v.neer(1, 100, 300); v.beweeg(1, 100 + SCHUIF + 5, 300)
-  assert.deepEqual(v.invoer(), { links: false, rechts: true, spring: false, actie: false, glij: false })
+  assert.deepEqual(v.invoer(), { links: false, rechts: true, spring: false, omhoog: false, omlaag: false, actie: false, glij: false })   // 18 dec 2026: omhoog/omlaag (ladders)
   v.beweeg(1, 100 - SCHUIF - 5, 300); assert.equal(v.invoer().links, true, 'terug schuiven = andere kant op')
   v.beweeg(1, 100, 300); assert.equal(v.richting, 0, 'in het midden = stilstaan')
   v.op(1); assert.equal(v.invoer().rechts, false)

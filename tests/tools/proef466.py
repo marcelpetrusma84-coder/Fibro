@@ -1,6 +1,6 @@
 # proef466 (18 dec 2026, Marcel): het KALE platformspel in Stekky Studio (studio-platform-ui.js, platformpakket.js,
 # platformbeeld.js, leveleditor.js met 🌳 Decor, sjabloon-platform-ui.js).
-#  A. het onderdeel opent met 7 gestippelde vakjes (plekhouders); Speler staat klaar om in te vullen
+#  A. het onderdeel opent met 14 gestippelde vakjes (plekhouders); Speler staat klaar om in te vullen
 #  B. een plaat met stickers inladen: de Studio knipt hem los; vakje aantikken + stukje = het plaatje, en het volgende
 #     lege vakje staat klaar
 #  C. decor toevoegen (een boom, 3 tegels hoog, met plaatje; gras vóór de speler, nog zonder plaatje)
@@ -47,7 +47,7 @@ try:
         ctx = context(b, 1280, 900); nep_supabase(ctx, supa); inloggen(ctx, sessie(UID))
         q = open_studio(ctx)
         # ── A ──
-        check(q.evaluate("() => document.querySelectorAll('#kpVakjes .kp-vak[data-vakje]').length") == 7, 'A 7 vakjes (Speler, Vijand, Muur, Plank, Stekels, Munt, Deur)')
+        check(q.evaluate("() => document.querySelectorAll('#kpVakjes .kp-vak[data-vakje]').length") == 14, 'A 14 vakjes (Speler, Vijand, Muur, ... en de nieuwe stenen: platforms, ladder, trampoline, ster, hartje, checkpoint)')
         check(q.evaluate("() => Object.keys(" + C + ".plaatjes).length === 0 && document.querySelectorAll('.kp-vak.doel').length === 1 && document.querySelector('.kp-vak.doel').dataset.vakje === 'speler'"), 'A nog geen plaatjes; Speler staat klaar')
         check(q.evaluate("() => " + C + ".levels.length === 1"), 'A je begint met één level')
         # ── B ──
@@ -93,6 +93,22 @@ try:
         q.click('.kp-vol button[aria-label="Ongedaan maken"]')
         check(q.evaluate("() => " + ED + ".decor().length") == 3, 'E ↶ ongedaan: het decor is terug')
         check(wacht(q, "() => " + C + ".levels[0].decor.length === 3", 2000), 'E het decor is bewaard bij het level')
+        # (18 dec 2026) de nieuwe stenen op de paarse balk: neerzetten met de echte knoppen
+        q.click('.kp-vol .lved-tab[data-groep="blokken"]')
+        check(q.evaluate("() => ['m', 'M', 'w', 'H'].every(t => { const k = document.querySelector('.kp-vol .lved-item[data-teken=\"' + t + '\"]'); return k && !k.hidden })"), 'E Blokken: bewegende platforms, wegvallend platform en ladder')
+        q.click('.kp-vol .lved-item[data-teken="H"]'); tik(q, 15, 9); tik(q, 15, 8)
+        q.click('.kp-vol .lved-tab[data-groep="objecten"]')
+        check(q.evaluate("() => ['T', 'p', 'h'].every(t => { const k = document.querySelector('.kp-vol .lved-item[data-teken=\"' + t + '\"]'); return k && !k.hidden })"), 'E Objecten: trampoline, superster en hartje')
+        q.click('.kp-vol .lved-item[data-teken="T"]'); tik(q, 18, 9)
+        q.click('.kp-vol .lved-tab[data-groep="objecten"]'); q.click('.kp-vol .lved-item[data-teken="p"]'); tik(q, 20, 8)
+        q.click('.kp-vol .lved-tab[data-groep="doel"]')
+        check(q.evaluate("() => { const k = document.querySelector('.kp-vol .lved-item[data-teken=\"C\"]'); return k && !k.hidden }"), 'E Start/Finish: het checkpoint')
+        q.click('.kp-vol .lved-item[data-teken="C"]'); tik(q, 22, 9)
+        q.click('.kp-vol .lved-tab[data-groep="blokken"]'); q.click('.kp-vol .lved-item[data-teken="m"]'); tik(q, 10, 6); tik(q, 11, 6)
+        rij8, rij9, rij6 = q.evaluate("() => [" + ED + ".kaart()[8], " + ED + ".kaart()[9], " + ED + ".kaart()[6]]")
+        check(rij9[15] == 'H' and rij8[15] == 'H' and rij9[18] == 'T' and rij8[20] == 'p' and rij9[22] == 'C' and rij6[10:12] == 'mm', 'E de nieuwe stenen staan in het level (%s / %s / %s)' % (rij6, rij8, rij9))
+        check(wacht(q, "() => document.querySelector('.kp-vol .lved').dataset.status === 'goed'", 5000), 'E het level klopt nog (de deur is te halen)')
+        kaart = q.evaluate("() => " + ED + ".kaart().join('/')")
         q.click('.kp-vol .lved-tab[aria-label="Level"]')
         q.select_option('#kpVolAchtergrond', 'a1'); q.select_option('#kpVolMuziek', 'm1')
         check(q.evaluate("() => { const l = " + C + ".levels[0]; return l.achtergrond === 'a1' && l.muziek === 'm1' }"), 'E ⚙️ Level: achtergrond en muziek gekozen')
@@ -101,6 +117,7 @@ try:
         q.click('.kp-vol .lved-speel')
         check(wacht(q, "() => { const d = document.querySelector('.proefvenster .sjp'); return d && d.sjpInfo && d.sjpInfo() && d.sjpInfo().decor.length === 3 }", 8000), 'F ▶ Uitproberen: het echte spel, met jouw decor')
         check(q.evaluate("() => { const d = document.querySelector('.proefvenster .sjp'), i = d.sjpInfo(); return i.achtergrond.startsWith('data:image/') && d.sjpBeeld().heeft('speler') && d.sjpBeeld().heeft('deur') && !d.sjpBeeld().heeft('munt') }"), 'F met de achtergrond en je plaatjes (de munt blijft een plekhouder)')
+        check(q.evaluate("() => { const w = document.querySelector('.proefvenster .sjp').sjpStand().w; return w.platforms.length === 1 && w.items.length === 1 && w.lv.checkpoints.length === 1 && w.lv.rijen[9][15] === 'H' && w.lv.rijen[9][18] === 'T' }"), 'F de nieuwe stenen doen mee in het spel')
         check(wacht(q, "() => (document.querySelector('.proefvenster .sjp').sjpMuziek() || '').startsWith('data:audio/mpeg')", 5000), 'F de muziek speelt')
         q.wait_for_timeout(600)
         if len(sys.argv) > 2: q.screenshot(path=sys.argv[2] + '/kaal-proef.png')

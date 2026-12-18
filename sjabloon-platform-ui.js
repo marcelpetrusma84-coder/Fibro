@@ -20,7 +20,7 @@ import { maakVingers } from './platformvinger.js?v=1'
 import { maakAtlas } from './platformatlas.js?v=1'
 import { leesLevel, uitTeSpelen } from './platformmotor.js?v=1'
 import { openLevelMaker } from './levelmaker.js?v=1'
-import { PALET } from './leveleditor.js?v=1'
+import { PALET, PALET_EXTRA, tekenNieuweSteen } from './leveleditor.js?v=1'
 import { openProefVenster } from './proefvenster.js?v=1'
 import { toon, ontgrendel } from './geluidmaker.js?v=1'
 import { tril } from './kaartspel-hulp.js?v=42'
@@ -42,6 +42,12 @@ const GELUID = {
   stomp: () => toon(220, 0.12, { naar: 110, type: 'triangle', luid: 0.08 }),
   deur: () => { toon(660, 0.12, { type: 'triangle', luid: 0.06 }); toon(880, 0.18, { type: 'triangle', luid: 0.06, wacht: 0.11 }) },
   dood: () => { toon(440, 0.14, { naar: 220, type: 'sawtooth', luid: 0.05 }); toon(220, 0.3, { naar: 80, type: 'sawtooth', luid: 0.05, wacht: 0.14 }) },
+  // 18 dec 2026: de nieuwe stenen
+  veer: () => toon(260, 0.25, { naar: 900, type: 'triangle', luid: 0.07 }),
+  ster: () => { for (let i = 0; i < 4; i++) toon(784 + i * 196, 0.08, { type: 'square', luid: 0.035, wacht: i * 0.06 }) },
+  hart: () => { toon(523, 0.1, { type: 'triangle', luid: 0.06 }); toon(784, 0.18, { type: 'triangle', luid: 0.06, wacht: 0.09 }) },
+  checkpoint: () => { toon(587, 0.1, { type: 'triangle', luid: 0.06 }); toon(880, 0.16, { type: 'triangle', luid: 0.06, wacht: 0.1 }) },
+  valt: () => toon(300, 0.25, { naar: 120, type: 'triangle', luid: 0.05 }),
 }
 
 const T = (s, v) => (window.T || ((x, w) => String(x).replace(/\{(\w+)\}/g, (m, k) => (w && k in w) ? w[k] : m)))(s, v)
@@ -51,11 +57,15 @@ Object.assign(window.FIBRO_EN ||= {}, {
   '↻ Opnieuw spelen': '↻ Play again', 'Spelregels': 'Rules', 'Terug': 'Back',
   'Schuif met je vinger naar links of rechts om te lopen. Tik om te springen, tik twee keer voor een dubbele sprong. Op de computer: pijltjes en spatie. Munt = 10 punten, deur = 50. Pas op voor stekels en putten: je hebt 3 levens.':
     'Slide your finger left or right to walk. Tap to jump, tap twice for a double jump. On a computer: arrow keys and space. Coin = 10 points, door = 50. Watch out for spikes and pits: you have 3 lives.',
+  'Ladder: houd je vinger vast en schuif omhoog of omlaag (pijltjes omhoog/omlaag). Trampoline: spring erop. Ster: even sneller en hoger. Hartje: een extra leven. Vlag: hier begin je na een val.':
+    'Ladder: hold your finger and slide up or down (arrow keys up/down). Trampoline: jump on it. Star: faster and higher for a while. Heart: an extra life. Flag: you restart here after a fall.',
 })
 
 // 🛠️ Bouw je eigen level (levelmaker.js) en ▶ Uitproberen in Stekky Studio met dit échte spel (proefvenster.js), 17 dec 2026.
 // Wil je andere stenen in de bouwer? Zet ze in EDITOR_PALET (alles wat de platformmotor kent: PALET uit leveleditor.js).
-export const EDITOR_PALET = PALET
+// 18 dec 2026 (Marcel): met de nieuwe stenen (PALET_EXTRA): bewegende en wegvallende platforms, ladders, trampolines,
+// superster, extra leven en checkpoints.
+export const EDITOR_PALET = [...PALET, ...PALET_EXTRA]
 export const LEVELS = S.LEVELS   // voor de 🧱 Leveleditor in Studio (levelspellen.js)
 // beeld (18 dec 2026): de plaatjes en het decor uit de Studio (kaal platformspel), met data-urls; level kan achtergrond,
 // muziek (urls) en decor hebben.
@@ -90,7 +100,7 @@ export function start({ solo, inhoud: eigenVak = null, proefLevel = null, beeld:
 
   let spel = S.nieuwSpel(), speelt = false, vorige = 0, raf = 0, tegelPx = 32
   const vingers = maakVingers({ soort: SOORT, breed: () => canvas.getBoundingClientRect().width })
-  const toetsen = { links: false, rechts: false, spring: false }
+  const toetsen = { links: false, rechts: false, spring: false, omhoog: false, omlaag: false }
   let springTik = false   // een korte druk op spatie (tussen twee beelden in) telt ook
   doos.sjpStand = () => spel   // voor de browsertest
 
@@ -115,6 +125,23 @@ export function start({ solo, inhoud: eigenVak = null, proefLevel = null, beeld:
       if (c === '#' || c === 'B') { if (!plaatje('muur', x, y, p, p)) { ctx.fillStyle = '#6a2bab'; ctx.fillRect(x, y, p, p); ctx.fillStyle = '#8b3fd1'; ctx.fillRect(x, y, p, p * 0.18) } }
       else if (c === '-') { if (!plaatje('plank', x, y, p, p)) { ctx.fillStyle = '#c084fc'; ctx.fillRect(x, y, p, p * 0.22) } }
       else if (c === '^') { if (!plaatje('stekels', x, y, p, p)) { ctx.fillStyle = '#ff5c7a'; ctx.beginPath(); for (let i = 0; i < 3; i++) { ctx.moveTo(x + i * p / 3, y + p); ctx.lineTo(x + (i + 0.5) * p / 3, y + p * 0.4); ctx.lineTo(x + (i + 1) * p / 3, y + p) } ctx.fill() } }
+      // 18 dec 2026: de nieuwe stenen (een weggevallen platform is er even niet; vlak voor het valt trilt het)
+      else if (c === 'w') { const k = tx + ',' + ty; if (w.weg.has(k)) continue; const e = w.wankel.get(k), dx = e ? Math.sin(e.t * 60) * p * 0.05 : 0; if (!plaatje('wankel', x + dx, y, p, p)) tekenNieuweSteen(ctx, 'w', x, y, p, { schud: e ? e.t : 0 }) }
+      else if (c === 'H') { if (!plaatje('ladder', x, y, p, p)) tekenNieuweSteen(ctx, 'H', x, y, p) }
+      else if (c === 'T') { if (!plaatje('veer', x, y, p, p)) tekenNieuweSteen(ctx, 'T', x, y, p) }
+    }
+    for (const pl of w.platforms) for (let i = 0; i < pl.b; i++) {   // bewegende platforms
+      const x = Math.floor(sx(pl.x + i)), y = Math.floor(sy(pl.y)), p = Math.ceil(P)
+      if (!plaatje('bewegend', x, y, p, p)) tekenNieuweSteen(ctx, pl.as === 'x' ? 'm' : 'M', x, y, p, { pijl: false })
+    }
+    for (const c of lv.checkpoints || []) {   // checkpoints (groen als hij aan staat)
+      const x = sx(c.x - 0.5), y = sy(c.y - 1)
+      if (!plaatje('checkpoint', x, y - P, P, P * 2)) tekenNieuweSteen(ctx, 'C', x, y, P, { aan: w.checkpoint === c })
+      else if (w.checkpoint === c) { ctx.fillStyle = 'rgba(34,197,94,.35)'; ctx.beginPath(); ctx.arc(x + P / 2, y - P * 0.6, P * 0.5, 0, 7); ctx.fill() }
+    }
+    for (const it of w.items) if (!it.weg) {   // superster en extra leven
+      const x = sx(it.x - 0.45), y = sy(it.y - 0.45) + Math.sin(w.tijd * 4) * P * 0.06
+      if (!plaatje(it.soort, x, y, P * 0.9, P * 0.9)) tekenNieuweSteen(ctx, it.soort === 'ster' ? 'p' : 'h', x, y, P * 0.9)
     }
     if (lv.deur && !plaatje('deur', sx(lv.deur.x - 0.5), sy(lv.deur.y - 2), P, P * 2)) { ctx.fillStyle = '#fde68a'; ctx.fillRect(sx(lv.deur.x - 0.4), sy(lv.deur.y - 1.8), P * 0.8, P * 1.8) }
     for (const m of w.munten) if (!m.weg && !plaatje('munt', sx(m.x - 0.4), sy(m.y - 0.4), P * 0.8, P * 0.8)) {
@@ -125,6 +152,7 @@ export function start({ solo, inhoud: eigenVak = null, proefLevel = null, beeld:
       if (!plaatje('vijand', x, y, VIJAND.b * P, VIJAND.h * P, v.vx > 0)) { ctx.fillStyle = '#ff5c7a'; ctx.beginPath(); ctx.roundRect(x, y, VIJAND.b * P, VIJAND.h * P, P * 0.2); ctx.fill() }
     }
     const s = w.speler, x = sx(s.x - SPELER.b / 2), y = sy(s.y - SPELER.h)
+    if (s.ster > 0) { ctx.fillStyle = 'rgba(250,204,21,' + (0.25 + 0.15 * Math.sin(w.tijd * 12)) + ')'; ctx.beginPath(); ctx.arc(sx(s.x), sy(s.y - SPELER.h / 2), P * 0.75, 0, 7); ctx.fill() }   // superster
     if (!plaatje('speler', x, y, SPELER.b * P, SPELER.h * P, s.kijk < 0)) {
       ctx.fillStyle = '#5eead4'; ctx.beginPath(); ctx.roundRect(x, y, SPELER.b * P, SPELER.h * P, P * 0.18); ctx.fill()
       ctx.fillStyle = '#1a0a2e'; ctx.fillRect(sx(s.x + s.kijk * 0.12) - P * 0.06, y + P * 0.22, P * 0.12, P * 0.16)
@@ -139,13 +167,13 @@ export function start({ solo, inhoud: eigenVak = null, proefLevel = null, beeld:
     const dt = vorige ? Math.min(0.05, (nu - vorige) / 1000) : 0
     vorige = nu
     const v = vingers.invoer()
-    const invoer = { links: toetsen.links || v.links, rechts: toetsen.rechts || v.rechts, spring: toetsen.spring || springTik || v.spring }
+    const invoer = { links: toetsen.links || v.links, rechts: toetsen.rechts || v.rechts, spring: toetsen.spring || springTik || v.spring, omhoog: toetsen.omhoog || v.omhoog, omlaag: toetsen.omlaag || v.omlaag }
     springTik = false
     S.stap(spel, dt, invoer)
     if (spel.gebeurt.includes('begin')) speelMuziek()   // een nieuw level: misschien andere muziek
     for (const g of spel.gebeurt) {
       if (GELUID[g]) GELUID[g]()
-      if (g === 'munt') tril(8); else if (g === 'stomp') tril(15); else if (g === 'dood' || g === 'over') tril([40, 60, 40])
+      if (g === 'munt') tril(8); else if (g === 'stomp' || g === 'veer') tril(15); else if (g === 'ster' || g === 'hart' || g === 'checkpoint') tril(20); else if (g === 'dood' || g === 'over') tril([40, 60, 40])
     }
     teken()
     if (spel.fase === 'over') return gameOver()
@@ -196,14 +224,19 @@ export function start({ solo, inhoud: eigenVak = null, proefLevel = null, beeld:
   function toonRegels() {
     if (speelt) { speelt = false; cancelAnimationFrame(raf); vingers.allesLos(); muziek.stop() }
     regelsOpen = true
-    toonBord('❓ ' + T('Spelregels'), T('Schuif met je vinger naar links of rechts om te lopen. Tik om te springen, tik twee keer voor een dubbele sprong. Op de computer: pijltjes en spatie. Munt = 10 punten, deur = 50. Pas op voor stekels en putten: je hebt 3 levens.'), T('Terug'))
+    toonBord('❓ ' + T('Spelregels'), T('Schuif met je vinger naar links of rechts om te lopen. Tik om te springen, tik twee keer voor een dubbele sprong. Op de computer: pijltjes en spatie. Munt = 10 punten, deur = 50. Pas op voor stekels en putten: je hebt 3 levens.')
+      + ' ' + T('Ladder: houd je vinger vast en schuif omhoog of omlaag (pijltjes omhoog/omlaag). Trampoline: spring erop. Ster: even sneller en hoger. Hartje: een extra leven. Vlag: hier begin je na een val.'), T('Terug'))
   }
 
   // toetsen (een controller wordt via controller.js vanzelf toetsen)
   const toets = (e, aan) => {
     if (['ArrowLeft', 'a', 'A'].includes(e.key)) { toetsen.links = aan; e.preventDefault() }
     else if (['ArrowRight', 'd', 'D'].includes(e.key)) { toetsen.rechts = aan; e.preventDefault() }
-    else if ([' ', 'ArrowUp', 'w', 'W'].includes(e.key)) { toetsen.spring = aan; if (aan && !e.repeat) springTik = true; e.preventDefault(); if (aan && !speelt && !e.repeat) startKnop() }
+    else if ([' ', 'ArrowUp', 'w', 'W'].includes(e.key)) {
+      toetsen.spring = aan; if (e.key !== ' ') toetsen.omhoog = aan   // pijltje omhoog / W bij een ladder = klimmen (18 dec 2026)
+      if (aan && !e.repeat) springTik = true; e.preventDefault(); if (aan && !speelt && !e.repeat) startKnop()
+    }
+    else if (['ArrowDown', 's', 'S'].includes(e.key)) { toetsen.omlaag = aan; e.preventDefault() }
   }
   const omlaag = e => toets(e, true), omhoog = e => toets(e, false)
   window.addEventListener('keydown', omlaag); window.addEventListener('keyup', omhoog)

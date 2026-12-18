@@ -33,7 +33,7 @@ assert.equal(pk.levels[1].naam[1], 'Kaal', 'zonder Engelse naam: de Nederlandse'
 assert.equal(pk.levels[1].decor, undefined, 'geen leeg decor in het pakket')
 assert.equal(pk.decor[1].plaatje, undefined, 'decor zonder plaatje = plekhouder')
 assert.equal(P.vrijId(c.decor, 'd'), 'd3'); assert.equal(P.vrijId([], 'a'), 'a1')
-assert.match(P.geminiPrompt(c), /9 losse stickers/); assert.match(P.geminiPrompt(c), /Boom: decor, 3 keer zo hoog/)
+assert.match(P.geminiPrompt(c), /16 losse stickers/)   // 14 vakjes (18 dec 2026: ook de nieuwe stenen) en 2 decor; assert.match(P.geminiPrompt(c), /Boom: decor, 3 keer zo hoog/)
 assert.equal(P.dataGrootte('data:image/webp;base64,QUJD'), 3); assert.equal(P.dataGrootte('nee'), -1)
 // fouten
 const fout = (wijzig, re) => { const p = JSON.parse(JSON.stringify(pk)); wijzig(p); const f = P.valideerPakket(p); assert.ok(f.some(x => re.test(x)), re + ' -> ' + f.join(' | ')) }
@@ -69,7 +69,7 @@ try {
   const draai = p => { writeFileSync(json, typeof p === 'string' ? p : JSON.stringify(p)); return spawnSync(process.execPath, [path.join(REPO, 'tests/tools/studio-platform-installeer.mjs'), json, '--map', tmp], { encoding: 'utf8' }) }
   let r = draai(pk)
   assert.equal(r.status, 0, r.stderr + r.stdout)
-  assert.match(r.stdout, /Kikkersprong \(kikkersprong\) nieuw, 2 level\(s\), 2 plaatje\(s\), 2 soort\(en\) decor, 1 achtergrond\(en\), 1 muziekje\(s\)\. Nog plekhouders: vijand, plank, stekels, munt, deur\./)
+  assert.match(r.stdout, /Kikkersprong \(kikkersprong\) nieuw, 2 level\(s\), 2 plaatje\(s\), 2 soort\(en\) decor, 1 achtergrond\(en\), 1 muziekje\(s\)\. Nog plekhouders: vijand, plank, stekels, munt, deur, bewegend, wankel, ladder, veer, ster, hart, checkpoint\./)
   for (const f of ['kikkersprong-ui.js', 'kikkersprong.js', 'kikkersprong-levels.js', 'spelicoon/kikkersprong.webp', 'assets/kikkersprong/speler.webp', 'assets/kikkersprong/muur.webp',
     'assets/kikkersprong/decor-d1.webp', 'assets/kikkersprong/achtergrond-a1.webp', 'assets/kikkersprong/muziek-m1.mp3', 'spellen/kikkersprong-muziek.md']) assert.ok(existsSync(path.join(tmp, f)), 'gemaakt: ' + f)
   assert.ok(!existsSync(path.join(tmp, 'assets/kikkersprong/decor-d2.webp')), 'decor zonder plaatje: geen bestand')

@@ -40,6 +40,18 @@ export const VAKJES = [
   { id: 'checkpoint', naam: 'Checkpoint', icoon: '🚩', h: 2, beschrijving: 'een vlag als checkpoint (twee keer zo hoog als breed)' },
 ]
 export const VAKJE_IDS = VAKJES.map(v => v.id)
+// 18 dec 2026 (Marcel): de BEWEGENDE speler: 4 rijen van 4 plaatjes (één vel, in de Studio losgeknipt). Zonder eigen vel
+// beweegt de blauwdruk-robot (platformplekhouder.js). Dezelfde rijen en volgorde als zijn vel.
+export const BEWEGING = [
+  { id: 'lopen', naam: 'Lopen', beschrijving: '4 stappen van een loopje' },
+  { id: 'rennen', naam: 'Rennen', beschrijving: '4 stappen van hard rennen (met de superster)' },
+  { id: 'springen', naam: 'Springen', beschrijving: 'buigen, afzetten, zweven, landen' },
+  { id: 'klimmen', naam: 'Ladder', beschrijving: '4 plaatjes van een ladder op klimmen, van achteren gezien, zonder ladder' },
+]
+export const BEWEGING_IDS = BEWEGING.map(r => r.id), FRAMES = 4
+export const MAX_FRAME = 60 * 1024             // één plaatje van de bewegende speler
+// is het vel compleet (4 rijen van 4 plaatjes)?
+export const bewegingCompleet = b => !!b && typeof b === 'object' && BEWEGING_IDS.every(r => Array.isArray(b[r]) && b[r].length === FRAMES && b[r].every(d => typeof d === 'string' && d))
 export const MAX_PLAATJE = 150 * 1024          // een vakje of decor
 export const MAX_ACHTERGROND = 450 * 1024      // een achtergrondplaat
 export const MAX_MP3 = 2 * 1024 * 1024         // een muziekje (ongeveer 2 minuten bij 128 kbps)
@@ -60,7 +72,7 @@ const isMp3 = d => /^data:audio\/(mpeg|mp3);base64,/.test(String(d || ''))
 
 // een nieuw, leeg concept (zo begint de Studio)
 export function nieuwConcept() {
-  return { naam: ['', ''], icoon: '🏃', uitleg: ['', ''], plaatjes: {}, decor: [], achtergronden: [], muziek: [], levels: [] }
+  return { naam: ['', ''], icoon: '🏃', uitleg: ['', ''], plaatjes: {}, beweging: null, decor: [], achtergronden: [], muziek: [], levels: [] }
 }
 // het volgende vrije id ('d3', 'a2', 'm1')
 export function vrijId(lijst, letter) {
@@ -99,6 +111,14 @@ export function valideerPakket(p, { spelOk = null } = {}) {
     if (!VAKJE_IDS.includes(k)) f.push('Onbekend vakje: ' + String(k).slice(0, 20) + '.')
     else if (!isPlaatje(d)) f.push(k + ': geen plaatje (webp of png).')
     else if (dataGrootte(d) > MAX_PLAATJE) f.push(k + ': het plaatje is te groot (hoogstens 150 kB).')
+  }
+  // de bewegende speler (mag ontbreken)
+  if (p.beweging !== undefined) {
+    if (!bewegingCompleet(p.beweging) || Object.keys(p.beweging).some(k => !BEWEGING_IDS.includes(k))) f.push('De bewegende speler moet 4 rijen van 4 plaatjes hebben.')
+    else for (const r of BEWEGING_IDS) p.beweging[r].forEach((d, i) => {
+      if (!isPlaatje(d)) f.push('Bewegende speler, ' + r + ' ' + (i + 1) + ': geen plaatje (webp of png).')
+      else if (dataGrootte(d) > MAX_FRAME) f.push('Bewegende speler, ' + r + ' ' + (i + 1) + ': het plaatje is te groot (hoogstens 60 kB).')
+    })
   }
   // decor
   const decor = Array.isArray(p.decor) ? p.decor : (f.push('Het decor ontbreekt.'), [])
@@ -161,6 +181,7 @@ export function maakPakket(concept, spel) {
   return {
     formaat: FORMAAT, versie: 1, spel,
     plaatjes, decor,
+    ...(bewegingCompleet(concept.beweging) ? { beweging: Object.fromEntries(BEWEGING_IDS.map(r => [r, concept.beweging[r].slice()])) } : {}),
     achtergronden: (concept.achtergronden || []).map(a => ({ id: a.id, naam: String(a.naam || '').trim(), plaatje: a.plaatje })),
     muziek: (concept.muziek || []).map(m => ({ id: m.id, naam: String(m.naam || '').trim(), mp3: m.mp3, bron: String(m.bron || '').trim(), licentie: m.licentie })),
     levels: (concept.levels || []).map(l => Object.assign({ naam: [String(l.naam[0] || '').trim(), String(l.naam[1] || l.naam[0] || '').trim()], kaart: l.kaart.slice() },
@@ -169,6 +190,9 @@ export function maakPakket(concept, spel) {
   }
 }
 
+// 'wit' -> 'witte', 'groen' -> 'groene' (voor in de prompt)
+const bijvoeglijk = k => ({ wit: 'witte', zwart: 'zwarte', grijs: 'grijze' })[k] || k + 'e'
+
 // De prompt voor Gemini: één plaat met alle stickers (de vakjes en het decor) in dezelfde stijl.
 export function geminiPrompt(concept, { stijl = '', achtergrond = 'wit' } = {}) {
   const regels = VAKJES.map((v, i) => (i + 1) + '. ' + v.naam + ': ' + v.beschrijving)
@@ -176,6 +200,17 @@ export function geminiPrompt(concept, { stijl = '', achtergrond = 'wit' } = {}) 
   const naam = (concept.naam && concept.naam[0]) || 'mijn platformspel'
   return 'Maak één afbeelding met ' + regels.length + ' losse stickers voor een 2D-platformspel "' + naam + '"'
     + (stijl ? ', in deze stijl: ' + stijl : ', in een vrolijke, duidelijke cartoonstijl') + '. '
-    + 'Zet ze in een rooster met veel ruimte ertussen, op een effen ' + achtergrond + 'e achtergrond, zonder schaduw, zonder tekst en zonder rand om de plaat. '
+    + 'Zet ze in een rooster met veel ruimte ertussen, op een effen ' + bijvoeglijk(achtergrond) + ' achtergrond, zonder schaduw, zonder tekst en zonder rand om de plaat. '
     + 'Alles van opzij gezien (zijaanzicht). De stickers, in deze volgorde (links naar rechts, rij voor rij):\n' + regels.join('\n')
+}
+
+// De prompt voor Gemini: één vel met de bewegende speler (4 rijen van 4), zo dat de Studio het netjes losknipt.
+export function bewegingPrompt(concept, { achtergrond = 'wit' } = {}) {
+  const naam = (concept.naam && concept.naam[0]) || 'mijn platformspel'
+  return 'Maak één afbeelding met 16 losse plaatjes van de held van het 2D-platformspel "' + naam + '", steeds hetzelfde figuur '
+    + '(gebruik het plaatje van mijn speler als voorbeeld), van opzij gezien en naar rechts kijkend. '
+    + 'Zet ze in een rooster van 4 rijen en 4 kolommen, van links naar rechts:\n'
+    + BEWEGING.map((r, i) => 'Rij ' + (i + 1) + ', ' + r.naam.toLowerCase() + ': ' + r.beschrijving).join('\n') + '\n'
+    + 'Het figuur is in alle 16 plaatjes even groot, met de voeten op dezelfde hoogte. '
+    + 'Effen ' + bijvoeglijk(achtergrond) + ' achtergrond, veel ruimte tussen de plaatjes, niets raakt elkaar. Geen schaduw, geen tekst, geen nummers, geen kaders en geen lijnen.'
 }

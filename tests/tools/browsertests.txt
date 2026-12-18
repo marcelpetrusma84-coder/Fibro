@@ -210,3 +210,4 @@ proef464 | 5 | Camera bij samen platformspellen alleen in een rustig level, en d
 proef465 | 5 | Geomon: zeven nieuwe verblijven (reistent, vogelkooi, krat, aquarium, hondenhok, nest, nest van boven) (proef465)
 proef466 | 5 | Kaal platformspel in Stekky Studio: plekhouders, stickerplaat, decor, achtergrond, muziek, uitproberen, pakket (proef466)
 proef467 | 5 | Kaal platformspel in Stekky Studio: Marcels blauwdruk-plekhouders en de lopende robot (proef467)
+proef468 | 5 | Kaal platformspel in Stekky Studio: een vel met de bewegende speler inladen (lopen, rennen, springen, ladder) (proef468)

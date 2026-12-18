@@ -54,7 +54,19 @@ fout(p => { p.muziek[0].mp3 = WEBP }, /geen mp3/)
 fout(p => { p.levels = [] }, /geen levels/)
 fout(p => { p.levels[0].kaart = p.levels[0].kaart.map(r => r.replace('D', '.')) }, /deur/)
 fout(p => { p.spel.platform = undefined }, /platformspel/)
-console.log('PASS: het platformpakket (vakjes, decor, achtergronden, muziek, levels) wordt goed nagekeken')
+// de bewegende speler (18 dec 2026): alleen mee als het vel compleet is, 4 rijen van 4
+assert.equal(pk.beweging, undefined, 'zonder vel: geen beweging (de robot beweegt)')
+assert.equal(P.bewegingCompleet({ lopen: [WEBP] }), false)
+const cb = JSON.parse(JSON.stringify(c)); cb.beweging = Object.fromEntries(P.BEWEGING_IDS.map(r => [r, [WEBP, WEBP, WEBP, WEBP]]))
+const pkb = P.maakPakket(cb, spel)
+assert.deepEqual(Object.keys(pkb.beweging), ['lopen', 'rennen', 'springen', 'klimmen']); assert.deepEqual(P.valideerPakket(pkb), [], 'met een bewegende speler klopt het pakket')
+assert.match(P.bewegingPrompt(c), /16 losse plaatjes/); assert.match(P.bewegingPrompt(c), /Effen witte achtergrond/); assert.match(P.geminiPrompt(c), /effen witte achtergrond/)
+const foutB = (wijzig, re) => { const p = JSON.parse(JSON.stringify(pkb)); wijzig(p); const f = P.valideerPakket(p); assert.ok(f.some(x => re.test(x)), re + ' -> ' + f.join(' | ')) }
+foutB(p => { p.beweging.lopen.pop() }, /4 rijen van 4/)
+foutB(p => { p.beweging.dansen = p.beweging.lopen }, /4 rijen van 4/)
+foutB(p => { p.beweging.springen[2] = MP3 }, /springen 3: geen plaatje/)
+foutB(p => { p.beweging.rennen[0] = 'data:image/webp;base64,' + 'A'.repeat(90 * 1024) }, /te groot \(hoogstens 60 kB\)/)
+console.log('PASS: het platformpakket (vakjes, beweging, decor, achtergronden, muziek, levels) wordt goed nagekeken')
 
 // ── het installeerscript, in een kopie ──
 const tmp = mkdtempSync(path.join(os.tmpdir(), 'kaal-'))
@@ -94,6 +106,17 @@ try {
   assert.ok(existsSync(path.join(tmp, 'assets/kikkersprong/munt.webp')))
   assert.ok(!existsSync(path.join(tmp, 'assets/kikkersprong/decor-d1.webp')) && !existsSync(path.join(tmp, 'assets/kikkersprong/muziek-m1.mp3')), 'wat niet meer gebruikt wordt gaat weg')
   assert.ok(!existsSync(path.join(tmp, 'spellen/kikkersprong-muziek.md')))
+  // nog een versie: met een bewegende speler
+  const p3 = JSON.parse(JSON.stringify(p2)); p3.beweging = pkb.beweging
+  r = draai(p3)
+  assert.equal(r.status, 0, r.stderr); assert.match(r.stdout, /een bewegende speler/)
+  for (const rij of P.BEWEGING_IDS) for (let i = 1; i <= 4; i++) assert.ok(existsSync(path.join(tmp, 'assets/kikkersprong/beweging-' + rij + '-' + i + '.webp')), rij + i)
+  const b3 = JSON.parse(/^const BEELD = (.*)$/m.exec(readFileSync(path.join(tmp, 'kikkersprong-ui.js'), 'utf8'))[1])
+  assert.deepEqual(b3.beweging.klimmen, [1, 2, 3, 4].map(i => 'assets/kikkersprong/beweging-klimmen-' + i + '.webp'), 'BEELD weet waar de bewegende speler staat')
+  // en weer zonder: de bestanden gaan weg
+  r = draai(p2); assert.equal(r.status, 0, r.stderr)
+  assert.ok(!existsSync(path.join(tmp, 'assets/kikkersprong/beweging-lopen-1.webp')), 'zonder vel: de plaatjes van de beweging gaan weg')
+  assert.equal(JSON.parse(/^const BEELD = (.*)$/m.exec(readFileSync(path.join(tmp, 'kikkersprong-ui.js'), 'utf8'))[1]).beweging, undefined)
   const D2 = await import(pathToFileURL(path.join(tmp, 'studio-spellen.js')).href + '?x=2')
   assert.equal(D2.STUDIO_SPELLEN.filter(s => s.id === 'kikkersprong').length, 1, 'het spel staat er één keer')
   // fouten

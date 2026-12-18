@@ -20,7 +20,7 @@
 //   - Geluid via geluidmaker.js (uit via het ☰-spelmenu), trillen via tril (kaartspel-hulp.js). Pauze: het ☰-menu zet
 //     requestAnimationFrame stil; de stap is begrensd, dus geen sprong na een pauze.
 import * as S from './sprongbot.js?v=1'
-import { camera, SPELER, VIJAND, tegel, MAX_BLOKKEN, leesLevel, uitTeSpelen } from './platformmotor.js?v=1'
+import { camera, SPELER, VIJAND, tegel, MAX_BLOKKEN, leesLevel, uitTeSpelen, uitTeSpelenLos } from './platformmotor.js?v=1'
 import { openLevelMaker } from './levelmaker.js?v=1'
 import { openProefVenster } from './proefvenster.js?v=1'
 import { PALET } from './leveleditor.js?v=1'
@@ -642,7 +642,7 @@ export function start({ solo, spelKanaal, benIkSpeler1 = true, vriendNaam, inhou
     bord.hidden = true; melding.style.opacity = '0'
     maker = openLevelMaker(doos, {
       sleutel: 'fibro_sprongbot_eigen', palet: EDITOR_PALET, T, tekenTegel: editorTegel, kies: eigenLevel && eigenLevel.id,
-      kanGehaald: kaart => uitTeSpelen(leesLevel(kaart), { max: 4e5 }), metCamera: true,
+      kanGehaald: (kaart, stop) => uitTeSpelenLos(leesLevel(kaart), { max: 4e5, stop }), metCamera: true,
       speelTekst: samen ? '▶ ' + T('Samen dit level spelen') : '',
       // samen: ▶ = samen dit level spelen (de vriend krijgt het mee); wacht hij nog, dan staat het klaar voor Start
       opSpelen: level => { eigenLevel = level; const m = maker; maker = null; m.dicht(); if (samen && !spel.samen.anderKlaar) { bordStand = ''; samenBord(true) } else begin() },

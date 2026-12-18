@@ -19,7 +19,7 @@ import * as S from './sjabloon-platform.js?v=1'
 import { camera, SPELER, VIJAND, tegel } from './platformmotor.js?v=1'
 import { maakVingers } from './platformvinger.js?v=1'
 import { maakAtlas } from './platformatlas.js?v=1'
-import { leesLevel, uitTeSpelen } from './platformmotor.js?v=1'
+import { leesLevel, uitTeSpelen, uitTeSpelenLos } from './platformmotor.js?v=1'
 import { openLevelMaker } from './levelmaker.js?v=1'
 import { PALET, PALET_EXTRA, tekenNieuweSteen } from './leveleditor.js?v=1'
 import { openProefVenster } from './proefvenster.js?v=1'
@@ -217,7 +217,7 @@ export function start({ solo, inhoud: eigenVak = null, proefLevel = null, beeld:
     speelt = false; cancelAnimationFrame(raf); vingers.allesLos(); bord.style.display = 'none'; muziek.stop()
     maker = openLevelMaker(doos, {
       sleutel: 'fibro_' + SPEL_ID + '_eigen', palet: EDITOR_PALET, T, kies: eigenLevel && eigenLevel.id,
-      kanGehaald: kaart => uitTeSpelen(leesLevel(kaart), { max: 4e5 }),
+      kanGehaald: (kaart, stop) => uitTeSpelenLos(leesLevel(kaart), { max: 4e5, stop }),
       opSpelen: level => { eigenLevel = level; const m = maker; maker = null; m.dicht(); begin() },
       opDicht: () => { if (!maker) return; maker = null; eigenLevel = null; spel = S.nieuwSpel(); teken(); toonBord(T('Springer'), T('Pak de munten en ga door de deur!') + ' · ' + T('Record {n}', { n: record() }), T('Tik om te beginnen')) },
     })

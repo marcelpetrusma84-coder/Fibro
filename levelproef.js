@@ -40,7 +40,7 @@ export function speelLevel(houder, kaart, { T = T0, tekenTegel = null, opDicht =
   const raster = lv.rijen
 
   function maat() {
-    const r = canvas.getBoundingClientRect(); dpr = Math.min(2, window.devicePixelRatio || 1)
+    const r = canvas.getBoundingClientRect(); dpr = window.stekkyLicht && window.stekkyLicht.aan ? 1 : Math.min(2, window.devicePixelRatio || 1)   // lichte stand: gewone scherpte (18 dec 2026)
     canvas.width = Math.max(1, Math.round(r.width * dpr)); canvas.height = Math.max(1, Math.round(r.height * dpr))
     P = Math.max(22, Math.min(r.width / 11, r.height / 11)) * dpr
   }

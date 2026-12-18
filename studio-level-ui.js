@@ -14,7 +14,7 @@ import { LEVEL_SPELLEN } from './levelspellen.js?v=1'
 import { maakLevelEditor, PALET, tekenSimpel } from './leveleditor.js?v=1'
 import { speelLevel } from './levelproef.js?v=1'
 import { leegLevel, valideerLevelbestand, FORMAAT, MAX_LEVELS, MAX_NAAM, tekensVan } from './levelbewerk.js?v=1'
-import { leesLevel, uitTeSpelen } from './platformmotor.js?v=1'
+import { leesLevel, uitTeSpelen, uitTeSpelenLos } from './platformmotor.js?v=1'
 
 const $ = id => document.getElementById(id)
 const blok = $('levelBlok'), houder = $('lvStudio')
@@ -71,6 +71,9 @@ const hulp = () => {
     hoogte: m.LEVEL_HOOGTE || 0,
     nieuweKaart: typeof m.nieuweLevelKaart === 'function' ? m.nieuweLevelKaart : () => leegLevel(40, 12),
     kanGehaald: typeof m.kanGehaald === 'function' ? kaart => m.kanGehaald(kaart, 6e5) : kaart => uitTeSpelen(leesLevel(kaart), { max: 6e5 }),
+    // 18 dec 2026: voor de editor in stukjes, zodat een trage telefoon niet vastloopt (uitTeSpelenLos)
+    kanGehaaldLos: typeof m.kanGehaaldLos === 'function' ? (kaart, stop) => m.kanGehaaldLos(kaart, 6e5, stop)
+      : typeof m.kanGehaald === 'function' ? kaart => m.kanGehaald(kaart, 6e5) : (kaart, stop) => uitTeSpelenLos(leesLevel(kaart), { max: 6e5, stop }),
     // uitproberen gaat met de platformmotor: een spel met andere tegels zet ze om (Runner & Gunner: naarMotor)
     proefKaart: typeof m.naarMotor === 'function' ? m.naarMotor : kaart => kaart,
     achtergrond: typeof m.editorAchtergrond === 'function' ? m.editorAchtergrond : null,
@@ -116,7 +119,7 @@ function openBouwer() {
   document.body.append(vol)
   editor = maakLevelEditor(vol, {
     kaart: lv.kaart, palet: H.palet, T: window.T || (x => x), tekenTegel: H.tekenTegel, vasteHoogte: H.hoogte, thema: lv.thema || '', achtergrond: H.achtergrond,
-    kanGehaald: H.kanGehaald, opSpelen: kaart => proefSpelen(H, kaart),
+    kanGehaald: H.kanGehaaldLos, opSpelen: kaart => proefSpelen(H, kaart),
     opVerander: kaart => { stand.levels[stand.nr].kaart = kaart; bewaarConcept() },
     levelPaneel: plek => { paneelEl = plek; vulPaneel() },
     opKlaar: () => sluitBouwer(),

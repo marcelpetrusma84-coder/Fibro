@@ -41,7 +41,7 @@ const melding = (t, fout = false) => { const m = $('lvMelding'); m.textContent =
 
 async function levelsVanSpel(s) {
   const mod = stand.mod && Array.isArray(stand.mod.LEVELS) ? stand.mod : await s.laad()   // de levels uit het spel zelf
-  return mod.LEVELS.map(l => Object.assign({ naam: [l.naam[0], l.naam[1]], kaart: l.kaart.slice() }, l.thema ? { thema: l.thema } : {}))
+  return mod.LEVELS.map(l => Object.assign({ naam: [l.naam[0], l.naam[1]], kaart: l.kaart.slice() }, l.thema ? { thema: l.thema } : {}, l.camera === true ? { camera: true } : {}))
 }
 async function kiesSpel(id) {
   if (vol) sluitBouwer()
@@ -76,6 +76,8 @@ const hulp = () => {
     achtergrond: typeof m.editorAchtergrond === 'function' ? m.editorAchtergrond : null,
     // 18 dec 2026: een spel kan zelf uitproberen met het échte spel (Runner & Gunner: speelLevelProef)
     echtSpel: typeof m.speelLevelProef === 'function' ? m.speelLevelProef : null,
+    // 18 dec 2026 (Marcel): 📹 Camera per level, als het spel samen met de camera kan (samen rustig lopen, spelcamera.js)
+    camera: m.EDITOR_CAMERA === true,
   }
 }
 function bouw() {
@@ -83,7 +85,7 @@ function bouw() {
   if ($('lvBouw')) $('lvBouw').disabled = !!stand.laden
   const lijst = $('lvLijst'); lijst.innerHTML = ''
   stand.levels.forEach((l, i) => lijst.append(el('button', { type: 'button', klas: 'knop stil lv-kies' + (i === stand.nr ? ' gekozen' : ''), 'aria-pressed': i === stand.nr ? 'true' : 'false',
-    tekst: (i + 1) + '. ' + (l.naam[0] || '…'), stijl: i === stand.nr ? 'outline:2px solid #c084fc' : '', onclick: () => { stand.nr = i; bewaarConcept(); bouw() } })))
+    tekst: (i + 1) + '. ' + (l.naam[0] || '…') + (l.camera === true ? ' 📹' : ''), stijl: i === stand.nr ? 'outline:2px solid #c084fc' : '', onclick: () => { stand.nr = i; bewaarConcept(); bouw() } })))
   $('lvNieuw').disabled = $('lvKopie').disabled = stand.levels.length >= MAX_LEVELS
   $('lvWeg').disabled = stand.levels.length <= 1
   $('lvOmhoog').disabled = stand.nr === 0; $('lvOmlaag').disabled = stand.nr === stand.levels.length - 1
@@ -97,7 +99,7 @@ function bouw() {
   }
   // een voorbeeldje van het level op de pagina; bouwen doe je schermvullend (🧱 Bouwen)
   tekenVoorbeeld()
-  if (editor) { editor.zet(lv.kaart); if (lv.thema) editor.zetThema(lv.thema); vulPaneel() }
+  if (editor) { editor.zet(lv.kaart); if (lv.thema) editor.zetThema(lv.thema); if (H.camera) editor.zetCamera(lv.camera === true); vulPaneel() }
 }
 
 // ---- 🧱 Bouwen: de builder over het hele scherm (17 dec 2026, Marcel), met de paarse balk bovenaan ----
@@ -118,6 +120,7 @@ function openBouwer() {
     opVerander: kaart => { stand.levels[stand.nr].kaart = kaart; bewaarConcept() },
     levelPaneel: plek => { paneelEl = plek; vulPaneel() },
     opKlaar: () => sluitBouwer(),
+    camera: H.camera ? { aan: lv.camera === true, opWissel: aan => zetCamera(aan) } : null,
   })
   editor.spel = stand.spel.id; houder.lvEditor = editor   // voor de browsertest (proef449)
 }
@@ -126,7 +129,16 @@ function sluitBouwer() {
   editor.vernietig(); editor = null; vol.remove(); vol = null; paneelEl = null; houder.lvEditor = null
   bouw()
 }
-// onder ⚙️ Level in de builder: welk level (‹ ›), de namen en het gebied
+// 18 dec 2026 (Marcel): 📹 camera van het gekozen level aan/uit; het vinkje, 📹 op de balk en de lijst lopen gelijk
+function zetCamera(aan) {
+  const lv = stand.levels[stand.nr]
+  if (aan) lv.camera = true; else delete lv.camera
+  bewaarConcept()
+  const knop = document.querySelectorAll('#lvLijst .lv-kies')[stand.nr]; if (knop) knop.textContent = (stand.nr + 1) + '. ' + (lv.naam[0] || '…') + (aan ? ' 📹' : '')
+  const vink = document.getElementById('lvVolCamera'); if (vink) vink.checked = !!aan
+  if (editor && editor.cameraAan !== !!aan) editor.zetCamera(!!aan)
+}
+// onder ⚙️ Level in de builder: welk level (‹ ›), de namen, het gebied en 📹 Camera
 function vulPaneel() {
   if (!paneelEl) return
   const H = hulp(), lv = stand.levels[stand.nr]
@@ -147,6 +159,11 @@ function vulPaneel() {
       H.themas ? el('label', { stijl: 'display:flex;flex-direction:column;gap:4px;flex:1 1 180px;font-size:12px;color:#e5d5f4' }, ['Gebied', el('select', { id: 'lvVolThema', stijl: stijl + ';padding:0 8px',
         onchange: e => { lv.thema = e.target.value; bewaarConcept(); if (editor) editor.zetThema(e.target.value) } }, H.themas.map(t => { const o = el('option', { value: t.id, tekst: t.naam }); if (t.id === lv.thema) o.selected = true; return o }))]) : null,
     ]),
+    H.camera ? el('label', { stijl: 'display:flex;align-items:center;gap:10px;min-height:46px;font-size:14px;color:#e5d5f4;cursor:pointer' }, [
+      el('input', { type: 'checkbox', id: 'lvVolCamera', checked: lv.camera === true, stijl: 'width:24px;height:24px;accent-color:#8b3fd1;flex:none',
+        onchange: e => zetCamera(e.target.checked) }),
+      el('span', { tekst: '📹 Camera: samen rustig lopen (in dit level zie je elkaar als je samen speelt)' }),
+    ]) : null,
   )
 }
 // een klein plaatje van het level op de pagina (met de tekeningen van het spel)
@@ -163,7 +180,7 @@ function tekenVoorbeeld() {
 
 function maakBestand() {
   const H = hulp()
-  const bestand = { formaat: FORMAAT, versie: 1, spel: stand.spel.id, levels: stand.levels.map(l => Object.assign({ naam: [l.naam[0].trim(), l.naam[1].trim()], kaart: l.kaart }, H.themas && l.thema ? { thema: l.thema } : {})) }
+  const bestand = { formaat: FORMAAT, versie: 1, spel: stand.spel.id, levels: stand.levels.map(l => Object.assign({ naam: [l.naam[0].trim(), l.naam[1].trim()], kaart: l.kaart }, H.themas && l.thema ? { thema: l.thema } : {}, H.camera && l.camera === true ? { camera: true } : {})) }
   const fouten = valideerLevelbestand(bestand, { tekens: tekensVan(H.palet), themas: H.themas && H.themas.map(t => t.id) })
   if (fouten.length) { melding('Dit klopt nog niet: ' + fouten.join(' '), true); return null }
   const vast = bestand.levels.map((l, i) => H.kanGehaald(l.kaart) ? null : (i + 1) + '. ' + l.naam[0]).filter(Boolean)
@@ -184,7 +201,7 @@ function opbouw() {
     el('div', { klas: 'rij', id: 'lvLijst', stijl: 'margin-top:10px;gap:6px' }),
     el('div', { klas: 'rij', stijl: 'margin-top:8px;gap:6px' }, [
       el('button', { type: 'button', klas: 'knop stil', id: 'lvNieuw', tekst: '➕ Nieuw level', onclick: () => { const H = hulp(); stand.levels.splice(stand.nr + 1, 0, Object.assign({ naam: ['Nieuw level', 'New level'], kaart: H.nieuweKaart() }, H.themas ? { thema: stand.levels[stand.nr].thema || H.themas[0].id } : {})); stand.nr++; bewaarConcept(); bouw() } }),
-      el('button', { type: 'button', klas: 'knop stil', id: 'lvKopie', tekst: '⧉ Kopie', onclick: () => { const l = stand.levels[stand.nr]; stand.levels.splice(stand.nr + 1, 0, Object.assign({ naam: [(l.naam[0] + ' 2').slice(0, MAX_NAAM), (l.naam[1] + ' 2').slice(0, MAX_NAAM)], kaart: l.kaart.slice() }, l.thema ? { thema: l.thema } : {})); stand.nr++; bewaarConcept(); bouw() } }),
+      el('button', { type: 'button', klas: 'knop stil', id: 'lvKopie', tekst: '⧉ Kopie', onclick: () => { const l = stand.levels[stand.nr]; stand.levels.splice(stand.nr + 1, 0, Object.assign({ naam: [(l.naam[0] + ' 2').slice(0, MAX_NAAM), (l.naam[1] + ' 2').slice(0, MAX_NAAM)], kaart: l.kaart.slice() }, l.thema ? { thema: l.thema } : {}, l.camera === true ? { camera: true } : {})); stand.nr++; bewaarConcept(); bouw() } }),
       el('button', { type: 'button', klas: 'knop stil', id: 'lvOmhoog', tekst: '↑', 'aria-label': 'Eerder', onclick: () => schuif(-1) }),
       el('button', { type: 'button', klas: 'knop stil', id: 'lvOmlaag', tekst: '↓', 'aria-label': 'Later', onclick: () => schuif(1) }),
       el('button', { type: 'button', klas: 'knop stil', id: 'lvWeg', tekst: '🗑 Weg', onclick: () => { if (!confirm('Dit level weggooien?')) return; stand.levels.splice(stand.nr, 1); stand.nr = Math.max(0, stand.nr - 1); bewaarConcept(); bouw() } }),

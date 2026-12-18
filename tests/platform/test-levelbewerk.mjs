@@ -66,6 +66,9 @@ const bestand = { formaat: L.FORMAAT, versie: 1, spel: 'sprongbot', levels: [{ n
 assert.deepEqual(L.valideerLevelbestand(bestand), [])
 assert.ok(L.valideerLevelbestand({ ...bestand, spel: 'X!' }).some(x => x.includes('welk spel')))
 assert.ok(L.valideerLevelbestand({ ...bestand, levels: [] }).includes('Er staan geen levels in.'))
+// 18 dec 2026: 📹 camera per level: true of niets
+assert.deepEqual(L.valideerLevelbestand({ ...bestand, levels: bestand.levels.map(l => ({ ...l, camera: true })) }), [])
+assert.ok(L.valideerLevelbestand({ ...bestand, levels: bestand.levels.map(l => ({ ...l, camera: 'ja' })) }).some(x => x.includes('camera')))
 assert.ok(L.valideerLevelbestand({ ...bestand, levels: [{ naam: ['<b>', 'x'], kaart: leeg }] }).some(x => x.includes('rare tekens')))
 assert.ok(L.valideerLevelbestand({ ...bestand, levels: [{ naam: ['a', 'b'], kaart: leeg.map(x => x.replace('D', '.')) }] }).includes('Level 1: zet een deur neer.'))
 assert.ok(L.valideerLevelbestand({ ...bestand, levels: Array(31).fill(bestand.levels[0]) }).some(x => x.includes('Hoogstens')))

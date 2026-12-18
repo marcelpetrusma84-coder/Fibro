@@ -16,6 +16,7 @@ bouwstenen; bouw ze niet opnieuw:
 | `platformatlas.js` | Alle tegels en poppetjes uit één plaatje (`maakAtlas`), een achtergrond die langzamer meeschuift (`maakAchtergrond`). Zolang een plaatje er niet is, teken je zelf iets eenvoudigs | Sprongbot |
 | `platformsamen.js` | Samen spelen: de stand van een speler als klein bericht (`spelerStand`, `leesSpelerStand`, met controle) en de "geest" van je vriend die vloeiend meebeweegt (`maakGeest`) | Sprongbot |
 | `levelbewerk.js`, `leveleditor.js` | De leveleditor (16 dec 2026): stenen en objecten op een rooster zetten, op de telefoon en de computer, met ongedaan maken, maat, controle ("is de deur te halen?") en ▶ Uitproberen. Sinds 17 dec 2026 over het hele scherm met een paarse balk bovenaan en een la per soort (Speler, Start/Finish, Blokken, Vijanden, Objecten, Obstakels) | nieuw |
+| `spelcamera.js` | 📹 Camera samen: alleen in een rustig level (`camera: true`, het vinkje in de builder); `export const EDITOR_CAMERA = true` in je `-ui.js` en `maakCameraMelder().zet(...)` tijdens samen spelen | nieuw (18 dec 2026) |
 | `levelmaker.js` | 🛠️ Bouw je eigen level in het spel zelf: je eigen levels, bewaard op je toestel | nieuw (eerst in Sprongbot) |
 | `levelproef.js`, `studio-level-ui.js` | De 🧱 Leveleditor in Stekky Studio: de levels van een spel maken, uitproberen en als bestand aan Claude geven | nieuw |
 | `zaadje.js` | Dezelfde "toevallige" baan voor iedereen met hetzelfde zaadje (`seedUit`, `rng`, `kies`) | Runner & Gunner |

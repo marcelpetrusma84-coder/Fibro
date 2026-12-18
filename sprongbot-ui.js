@@ -27,6 +27,7 @@ import { PALET } from './leveleditor.js?v=1'
 import { toon, ruis, ontgrendel } from './geluidmaker.js?v=1'
 import { maakAtlas, maakAchtergrond } from './platformatlas.js?v=1'
 import { maakGeest } from './platformsamen.js?v=1'
+import { maakCameraMelder } from './spelcamera.js?v=1'
 import { tril } from './kaartspel-hulp.js?v=42'
 
 const T = (s, v) => (window.T || ((x, w) => String(x).replace(/\{(\w+)\}/g, (m, k) => (w && k in w) ? w[k] : m)))(s, v)
@@ -119,6 +120,7 @@ const GELUID = {
 // Studio (🧱 Leveleditor, studio-level-ui.js). Alle stenen en objecten van de platformmotor.
 export const EDITOR_PALET = PALET
 export const LEVELS = S.LEVELS   // voor de 🧱 Leveleditor in Studio (levelspellen.js)
+export const EDITOR_CAMERA = true   // 18 dec 2026: in de builder 📹 Camera per level (samen rustig lopen, spelcamera.js)
 export function editorTegel(c2, c, x, y, p, { tx, ty, raster }) {
   laadPlaatjes()
   if (!geladen()) return false
@@ -438,8 +440,10 @@ export function start({ solo, spelKanaal, benIkSpeler1 = true, vriendNaam, inhou
     if (spel.fase !== 'wacht' && nu - laatsteSnel > 66) { laatsteSnel = nu; net.stuurSnel(S.samenStand(spel)) }
   }
 
+  // 18 dec 2026 (Marcel): samen in een rustig level (📹 in de builder) mag de camera aan (spelcamera.js, chat.html)
+  const camMelder = maakCameraMelder()
   function lus(nu) {
-    if (!doos.isConnected) return
+    if (!doos.isConnected) { if (samen) camMelder.uit(); return }
     const dt = vorige ? Math.min(0.05, (nu - vorige) / 1000) : 0
     vorige = nu
     const vinger = vingers.invoer()
@@ -449,7 +453,7 @@ export function start({ solo, spelKanaal, benIkSpeler1 = true, vriendNaam, inhou
     for (const p of vingers.tikken()) tikOp(p.x, p.y)
     if (samen) S.samenStap(spel, dt, invoer); else S.stap(spel, dt, invoer)
     for (const g of spel.gebeurt) gebeurtenis(g)
-    if (samen) { volgAnder(dt); stuurBerichten(nu); if (!speelt) samenBord() }
+    if (samen) { volgAnder(dt); stuurBerichten(nu); if (!speelt) samenBord(); camMelder.zet(!maker && S.cameraMag(spel)) }
     cam = teken(nu)
     hud()
     if (meldTot && nu > meldTot) { melding.style.opacity = '0'; meldTot = 0 }
@@ -638,7 +642,7 @@ export function start({ solo, spelKanaal, benIkSpeler1 = true, vriendNaam, inhou
     bord.hidden = true; melding.style.opacity = '0'
     maker = openLevelMaker(doos, {
       sleutel: 'fibro_sprongbot_eigen', palet: EDITOR_PALET, T, tekenTegel: editorTegel, kies: eigenLevel && eigenLevel.id,
-      kanGehaald: kaart => uitTeSpelen(leesLevel(kaart), { max: 4e5 }),
+      kanGehaald: kaart => uitTeSpelen(leesLevel(kaart), { max: 4e5 }), metCamera: true,
       speelTekst: samen ? '▶ ' + T('Samen dit level spelen') : '',
       // samen: ▶ = samen dit level spelen (de vriend krijgt het mee); wacht hij nog, dan staat het klaar voor Start
       opSpelen: level => { eigenLevel = level; const m = maker; maker = null; m.dicht(); if (samen && !spel.samen.anderKlaar) { bordStand = ''; samenBord(true) } else begin() },

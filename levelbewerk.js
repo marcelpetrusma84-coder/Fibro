@@ -135,6 +135,7 @@ export function valideerLevelbestand(s, { tekens = TEKENS, themas = null } = {})
       f.push(wie + 'de naam (Nederlands en Engels) ontbreekt of heeft rare tekens.')
     for (const x of controleer(l && l.kaart, { tekens })) f.push(wie + x.charAt(0).toLowerCase() + x.slice(1))
     if (l && (!goedThema(l.thema) || (l.thema !== undefined && themas && !themas.includes(l.thema)))) f.push(wie + 'onbekend thema.')
+    if (l && l.camera !== undefined && l.camera !== true) f.push(wie + 'camera is true of staat er niet.')   // 18 dec 2026: rustig samen lopen met de camera
   })
   return f
 }

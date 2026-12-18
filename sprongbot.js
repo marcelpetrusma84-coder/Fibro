@@ -41,11 +41,13 @@ const levelVan = spel => spel.eigen ? spel.eigen.lv : level(spel.levelNr)
 const schoneNaam = n => String(n || '').replace(/[<>"`\\]/g, '').trim().slice(0, MAX_NAAM)
 function zetEigen(spel, eigen) {
   if (!eigen) { spel.eigen = null; return }
-  spel.eigen = { naam: schoneNaam(eigen.naam), lv: leesLevel(eigen.kaart), kaart: eigen.kaart.slice() }
+  spel.eigen = { naam: schoneNaam(eigen.naam), lv: leesLevel(eigen.kaart), kaart: eigen.kaart.slice(), camera: eigen.camera === true }
   spel.gewonnen = false
 }
 export const tempoVan = ronde => 1 + ronde * RONDE_TEMPO
 export const punten = spel => spel.punten
+// 18 dec 2026 (Marcel): mag de camera aan in dit level? (📹 in de builder: samen rustig lopen; spelcamera.js)
+export const cameraMag = spel => spel.eigen ? !!spel.eigen.camera : LEVELS[spel.levelNr % LEVELS.length].camera === true
 export const levelNaam = (spel, taal = 0) => spel.eigen ? spel.eigen.naam : LEVELS[spel.levelNr % LEVELS.length].naam[taal]
 export const tijdBonus = sec => Math.max(0, Math.round(TIJD_BONUS - sec * 2))
 
@@ -134,7 +136,7 @@ function samenLevel(spel) {
 }
 // alleen de host: een nieuw spel beginnen (ook ↻ Opnieuw spelen). eigen = een zelfgebouwd level ({ naam, kaart },
 // 16 dec 2026): dat gaat als levelcode (levelbewerk.js) mee in het startbericht, en de deur = gewonnen.
-const startBericht = spel => spel.eigen ? { t: 'start', eigen: { naam: spel.eigen.naam, code: naarCode(spel.eigen.kaart) } } : { t: 'start' }
+const startBericht = spel => spel.eigen ? { t: 'start', eigen: Object.assign({ naam: spel.eigen.naam, code: naarCode(spel.eigen.kaart) }, spel.eigen.camera ? { cam: 1 } : {}) } : { t: 'start' }
 export function samenStart(spel, { eigen } = {}) {
   if (!spel.samen || !spel.samen.host) return false
   spel.levelNr = 0; spel.ronde = 0; spel.levens = LEVENS; spel.punten = 0; spel.gewonnen = false
@@ -255,7 +257,7 @@ export function samenOntvang(spel, m) {
       if (m.eigen) {   // een eigen level van de host: alleen als de code klopt
         const kaart = uitCode(m.eigen.code)
         if (!kaart || controleer(kaart).length) break
-        eigen = { naam: m.eigen.naam, kaart }
+        eigen = { naam: m.eigen.naam, kaart, camera: m.eigen.cam === 1 }
       }
       zetEigen(spel, eigen)
       spel.levelNr = 0; spel.ronde = 0; spel.levens = LEVENS; spel.punten = 0

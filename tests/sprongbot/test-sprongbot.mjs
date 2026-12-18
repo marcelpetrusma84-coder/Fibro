@@ -368,3 +368,22 @@ console.log('Sprongbot: lopen en springen op je eigen blokken goed')
   S.samenOntvang(g, { t: 'level', nr: 2, r: 0 }); assert.equal(g.w.lv.b, 22)
   console.log('Sprongbot: samen een eigen level spelen goed')
 }
+
+// 18 dec 2026 (Marcel): de camera alleen in een rustig level (📹 in de builder: camera: true); gaat mee naar de vriend
+{
+  const kaart = (await import('../../levelbewerk.js')).leegLevel(22, 10)
+  const h = S.nieuwSamen({ host: true }), g = S.nieuwSamen({ host: false })
+  const bezorg = () => { for (const m of h.uit.splice(0)) S.samenOntvang(g, m); for (const m of g.uit.splice(0)) S.samenOntvang(h, m) }
+  h.uit.push({ t: 'hallo' }); g.uit.push({ t: 'hallo' }); bezorg()
+  assert.equal(S.cameraMag(h), S.LEVELS[0].camera === true, 'de gewone levels: zoals in sprongbot-levels.js')
+  S.samenStart(h, { eigen: { naam: 'Rustig', kaart, camera: true } })
+  assert.equal(h.uit.find(m => m.t === 'start').eigen.cam, 1, 'de camera gaat mee in het startbericht')
+  bezorg(); S.samenStap(g, 1 / 60)
+  assert.equal(S.cameraMag(h), true); assert.equal(S.cameraMag(g), true, 'de vriend weet het ook')
+  S.samenStart(h, { eigen: { naam: 'Druk', kaart } }); bezorg(); S.samenStap(g, 1 / 60)
+  assert.equal(S.cameraMag(h), false); assert.equal(S.cameraMag(g), false, 'zonder 📹: geen camera')
+  const L = await import('../../levelbewerk.js')
+  const g2 = S.nieuwSamen({ host: false }); S.samenOntvang(g2, { t: 'start', eigen: { naam: 'x', code: L.naarCode(kaart), cam: 'ja' } })
+  assert.equal(S.cameraMag(g2), false, 'alleen cam: 1 telt')
+  console.log('Sprongbot: camera alleen in een rustig level goed')
+}

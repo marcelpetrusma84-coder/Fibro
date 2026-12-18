@@ -205,3 +205,5 @@ proef459 | 5 | Geomon: de widget blijft even groot bij je geomon, een ei, de doo
 proef460 | 5 | Geomon: de radar zit in Marcels apparaat (knoppen, meter, lampjes, schermpje) en past op elk scherm (proef460)
 proef461 | 5 | Tikken voordat de pagina klaar is: geen fout, de laatste tik gebeurt alsnog (proef461)
 proef462 | 5 | Lichte stand: een trage telefoon doet vanzelf alsof 'minder beweging' aan staat (proef462)
+proef463 | 5 | 📹 Camera per level in de builders (Sprongbot, Runner & Gunner, Studio): vinkje, bewaard, in het levelbestand (proef463)
+proef464 | 5 | Camera bij samen platformspellen alleen in een rustig level, en de webcamrondjes inklappen (proef464)

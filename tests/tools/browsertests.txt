@@ -213,3 +213,4 @@ proef467 | 5 | Kaal platformspel in Stekky Studio: Marcels blauwdruk-plekhouders
 proef468 | 5 | Kaal platformspel in Stekky Studio: een vel met de bewegende speler inladen (lopen, rennen, springen, ladder) (proef468)
 proef471 | 5 | Leveleditor op een trage telefoon: controle in stukjes, tekenen per beeldje, gewone scherpte in de lichte stand (proef471)
 proef474 | 5 | Balk onderin met vijf knoppen: Home, Vrienden, Chat, Store, Profiel (Stijl heet nu Profiel) (proef474)
+proef475 | 5 | Inloggen blijft niet hangen op Encryptie controleren: geen meldingenvraag bij het inloggen, hooguit 5 s wachten (proef475)

@@ -617,6 +617,14 @@ export function beloon(st, id, { xp = 0, munten = 0 } = {}, nu = Date.now()) {
 export const VERBLIJVEN = [
   { id: 'mand', naam: 'Mand', naamEn: 'Basket', zit: { onder: 16, hoogte: 46 }, voet: { onder: 6, breed: 78 } },
   { id: 'doos', naam: 'Doos', naamEn: 'Box', zit: { onder: 20, hoogte: 45 }, voet: { onder: 14.5, breed: 72 } },
+  // 18 dec 2026 (Marcel): zeven nieuwe verblijven (zijn Gemini-plaatjes, uitgeknipt met tests/gen/geomon_verblijven.py)
+  { id: 'tent', naam: 'Reistent', naamEn: 'Travel tent', zit: { onder: 23, hoogte: 40 }, voet: { onder: 15, breed: 70 } },
+  { id: 'kooi', naam: 'Vogelkooi', naamEn: 'Birdcage', zit: { onder: 20, hoogte: 45 }, voet: { onder: 5, breed: 64 } },
+  { id: 'krat', naam: 'Krat', naamEn: 'Crate', zit: { onder: 28, hoogte: 40 }, voet: { onder: 19, breed: 86 } },
+  { id: 'aquarium', naam: 'Aquarium', naamEn: 'Aquarium', zit: { onder: 29, hoogte: 44 }, voet: { onder: 25, breed: 82 } },
+  { id: 'hondenhok', naam: 'Hondenhok', naamEn: 'Doghouse', zit: { onder: 26, hoogte: 36 }, voet: { onder: 18, breed: 62 } },
+  { id: 'nest', naam: 'Nest', naamEn: 'Nest', zit: { onder: 43, hoogte: 42 }, voet: { onder: 22, breed: 82 } },
+  { id: 'nestboven', naam: 'Nest (van boven)', naamEn: 'Nest (from above)', zit: { onder: 22, hoogte: 45 }, voet: { onder: 7, breed: 72 } },
 ]
 export const verblijfVan = g => VERBLIJVEN.find(v => v.id === g?.verblijf) || VERBLIJVEN[0]
 export const verblijfPlaatje = (v, laag = 'achter') => './assets/geomon/verblijf-' + (v?.id || VERBLIJVEN[0].id) + (laag === 'voor' ? '-voor' : '') + '.webp?v=1'

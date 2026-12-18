@@ -49,4 +49,7 @@ niet bewaard.
 - `verblijf-<id>.webp` en `verblijf-<id>-voor.webp` (16 dec 2026): de verblijven (mand, doos; Marcels Gemini-plaatjes,
   achtergrond doorzichtig gemaakt). Het eerste is het hele lege verblijf, het tweede alleen het stuk dat vóór je geomon
   hoort (de rand van de mand, de voorkant van de doos). Zie `VERBLIJVEN` in `geomon.js`.
+- `verblijf-tent`, `-kooi`, `-krat`, `-aquarium`, `-hondenhok`, `-nest`, `-nestboven` (18 dec 2026): zeven nieuwe verblijven
+  (Marcels Gemini-plaatjes op een blauwe achtergrond), uitgeknipt met `tests/gen/geomon_verblijven.py <bronmap> <uitmap>`.
+  Welk stuk vóór je geomon komt, staat daar per verblijf (`voor`, een veelhoek op het bronplaatje van 1024 px).
 - `kamer.webp` (17 dec 2026): de kamer waar het verblijf in staat bij 🏠 Verblijf (Marcels plaatje uit Gemini).

@@ -114,6 +114,7 @@ try:
             q.click('.rg .levelKnop'); q.click('.rg .levelLijst button.bouw')
             check('G de editor met 11 stenen en objecten, gum en ✋', wacht(q, "() => document.querySelectorAll('.lvm .lved-item').length === 11 && document.querySelector('.lvm .lved-tab[aria-label=Gum]')", 4000))
             check('G 8 gebieden om uit te kiezen', q.evaluate("() => document.querySelectorAll('.lvm-thema option').length") == 8)
+            check('G (18 dec 2026) het vinkje 📹 Camera voor samen rustig lopen', q.evaluate("() => !!document.querySelector('.lvm-camera')"))
             check('G een nieuw level klopt', wacht(q, "() => document.querySelector('.lved').dataset.status === 'goed'", 6000), q.evaluate("() => document.querySelector('.lved-status').textContent"))
             check('G geen ↕ (vaste hoogte)', q.evaluate("() => document.querySelectorAll('.lved-maat')[1].style.display === 'none'"))
             q.click('.lved-tab[aria-label="Level"]'); q.select_option('.lvm-thema', 'ijs')

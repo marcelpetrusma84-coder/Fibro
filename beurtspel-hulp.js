@@ -13,6 +13,7 @@ const overlay = () => document.getElementById('spelOverlay')
 export function webcamRuimte() {
     const o = overlay()
     if (!o) return 0
+    if (o.classList.contains('cam-ingeklapt')) return 0   // 18 dec 2026: rondjes ingeklapt (▴)
     if (o.classList.contains('dam-video-modus')) return 152
     if (o.classList.contains('klein-video-modus')) return 74
     return 0

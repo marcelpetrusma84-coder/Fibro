@@ -15,6 +15,7 @@ import { openLevelMaker, eigenLevels } from './levelmaker.js?v=1'
 import { maakVingers } from './platformvinger.js?v=1'
 import { openProefVenster } from './proefvenster.js?v=1'
 import { LEVELS as VASTE_LEVELS } from './runner-gunner-levels.js?v=1'
+import { maakCameraMelder } from './spelcamera.js?v=1'
 const vertaal = window.T || ((s, v) => String(s).replace(/\{(\w+)\}/g, (m, k) => (v && k in v) ? v[k] : m))
 // v124: Phaser 3.80.1 staat in de eigen repo (phaser.min.js), niet meer via cdnjs.
 // Het adres wordt bepaald vanaf dit bestand, zodat het vanaf elke pagina klopt.
@@ -800,6 +801,7 @@ function maakMunten(scene){
    schieten (naar waar hij kijkt). Toetsen: pijltjes of A/D, spatie/W, pijltje omlaag, X. */
 export const LEVEL_HOOGTE = 11
 export const LEVELS = VASTE_LEVELS   // voor de 🧱 Leveleditor in Studio (levelspellen.js)
+export const EDITOR_CAMERA = true   // 18 dec 2026: in de builder 📹 Camera per level (samen rustig lopen, spelcamera.js)
 export const EDITOR_PALET = [
   { teken: '#', naam: 'Grond', icoon: '🟫' }, { teken: 'b', naam: 'Blok (kapot te schieten)', icoon: '🧱' },
   { teken: 'v', naam: 'Vat (ontploft)', icoon: '🛢️' }, { teken: '-', naam: 'Richel', icoon: '➖' },
@@ -940,7 +942,7 @@ export async function start({ spelKanaal, benIkSpeler1, vriendNaam, isActief, in
   const schoneNaam = n => String(n || '').replace(/[<>"`\\]/g, '').trim().slice(0, 30) || 'LEVEL'
   function kiesLevel(l) {
     gekozenLevel = { naam: schoneNaam(Array.isArray(l.naam) ? l.naam[Engels() ? 1 : 0] : l.naam), kaart: l.kaart.slice(),
-      thema: EDITOR_THEMAS.some(t => t.id === l.thema) ? l.thema : BIOMEN[0].id }
+      thema: EDITOR_THEMAS.some(t => t.id === l.thema) ? l.thema : BIOMEN[0].id, camera: l.camera === true }
     modus = 'level'
     levelLijst.hidden = true
     werkStartscherm()
@@ -960,12 +962,15 @@ export async function start({ spelKanaal, benIkSpeler1, vriendNaam, isActief, in
     levelLijst.hidden = false
   }
   levelKnop.addEventListener('click', e => { e.stopPropagation(); GELUID.wek(); if (leider) toonLevelLijst() })
+  // 18 dec 2026 (Marcel): samen in een rustig level (📹 in de builder) mag de camera aan (spelcamera.js, chat.html)
+  const camMelder = maakCameraMelder()
   function openBouwer() {
     if (maker) return
     levelLijst.hidden = true
+    camMelder.uit()
     maker = openLevelMaker(wrap, {
       sleutel: EIGEN_SLEUTEL, palet: EDITOR_PALET, T: vertaal, tekenTegel: editorTegel, achtergrond: editorAchtergrond, themas: EDITOR_THEMAS,
-      nieuweKaart: nieuweLevelKaart, vasteHoogte: LEVEL_HOOGTE, kanGehaald: kaart => kanGehaald(kaart),
+      nieuweKaart: nieuweLevelKaart, vasteHoogte: LEVEL_HOOGTE, kanGehaald: kaart => kanGehaald(kaart), metCamera: true,
       speelTekst: kanaalOk ? '▶ ' + vertaal('Samen dit level spelen') : '▶ ' + vertaal('Spelen'),
       opSpelen: level => { const m = maker; maker = null; m.dicht(); kiesLevel(level); startKnop.click() },
       opDicht: () => { if (!maker) return; maker = null; toonLevelLijst() },
@@ -2116,7 +2121,7 @@ function zetAanraking(scene){
       if (lv) {
         const kaart = uitCode(lv.code, { tekens: LEVEL_TEKENS })
         if (!kaart || controleer(kaart, { tekens: LEVEL_TEKENS }).length) return
-        gekozenLevel = { naam: schoneNaam(lv.naam), kaart, thema: EDITOR_THEMAS.some(t => t.id === lv.thema) ? lv.thema : BIOMEN[0].id }
+        gekozenLevel = { naam: schoneNaam(lv.naam), kaart, thema: EDITOR_THEMAS.some(t => t.id === lv.thema) ? lv.thema : BIOMEN[0].id, camera: lv.cam === 1 }
         modus = 'level'
       } else modus = 'baan'
       anderHeld = h
@@ -2150,7 +2155,7 @@ function zetAanraking(scene){
     const echtStarten = () => {
       const h = held
       const bericht = { h }
-      if (modus === 'level' && gekozenLevel) bericht.lv = { naam: gekozenLevel.naam, code: naarCode(gekozenLevel.kaart), thema: gekozenLevel.thema }
+      if (modus === 'level' && gekozenLevel) bericht.lv = Object.assign({ naam: gekozenLevel.naam, code: naarCode(gekozenLevel.kaart), thema: gekozenLevel.thema }, gekozenLevel.camera ? { cam: 1 } : {})
       ;[0, 250, 500].forEach(ms => setTimeout(() => stuurBericht('rg-start', bericht), ms))
       aftel(startRonde)
     }
@@ -2163,7 +2168,8 @@ function zetAanraking(scene){
   if (proefLevel) { kiesLevel(proefLevel); startRonde() }   // uitproberen (Studio): meteen spelen, zonder aftellen
 
   function startRonde() {
-    try { window.dispatchEvent(new Event('fibro-spel-begint')) } catch (e) {}   // titelmuziek stopt (titelmuziek.js)
+    try { window.dispatchEvent(new Event('fibro-spel-begint')) } catch (e) {}
+    camMelder.zet(kanaalOk && !proefLevel && modus === 'level' && !!gekozenLevel && gekozenLevel.camera === true)   // titelmuziek stopt (titelmuziek.js)
     ronde++
     indeling()
     const verh = veld.clientWidth / Math.max(1, veld.clientHeight)

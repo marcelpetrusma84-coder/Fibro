@@ -8,16 +8,17 @@
 //   - Alles wordt vanzelf bewaard. ▶ Uitproberen geeft het level aan het spel (opSpelen).
 //
 //   eigenLevels(sleutel, { max, tekens, nieuweKaart, thema }) -> { lijst(), pak(id), bewaar(level), weg(id), nieuw(naam) }
-//     (level = { id, naam, kaart, thema? })
+//     (level = { id, naam, kaart, thema?, camera? })
 //   openLevelMaker(houder, { sleutel, palet, T, tekenTegel, kanGehaald, opSpelen, opDicht, kies, max, speelTekst,
-//                            themas: [{ id, naam }], nieuweKaart: () => rijen, vasteHoogte })
+//                            themas: [{ id, naam }], nieuweKaart: () => rijen, vasteHoogte, metCamera })
+//     metCamera (18 dec 2026): een vinkje 📹 Camera: in dit level zie je elkaar als je samen speelt (rustig lopen)
 //     -> { dicht(), level() }   (kies = id van het level dat open moet)
 import { maakLevelEditor } from './leveleditor.js?v=1'
 import { leegLevel, controleer, MAX_NAAM, TEKENS, tekensVan, goedThema } from './levelbewerk.js?v=1'
 
 const T0 = (s, v) => (window.T || ((x, w) => String(x).replace(/\{(\w+)\}/g, (m, k) => (w && k in w) ? w[k] : m)))(s, v)
 if (typeof window !== 'undefined') Object.assign(window.FIBRO_EN ||= {}, {
-  'Mijn level {n}': 'My level {n}', 'Thema': 'Theme', 'Gebied': 'Area', 'Nieuw level': 'New level', 'Weggooien': 'Delete', 'Terug': 'Back',
+  'Mijn level {n}': 'My level {n}', '📹 Camera: samen rustig lopen': '📹 Camera: walk together calmly', 'Thema': 'Theme', 'Gebied': 'Area', 'Nieuw level': 'New level', 'Weggooien': 'Delete', 'Terug': 'Back',
   'Naam van je level': 'Name of your level', 'Dit level weggooien?': 'Delete this level?', 'Je eigen levels': 'Your own levels',
   'Hoogstens {n} levels: gooi er eerst een weg.': 'At most {n} levels: delete one first.',
 })
@@ -36,6 +37,7 @@ export function eigenLevels(sleutel, { max = 20, tekens = TEKENS, nieuweKaart = 
       const lijst = lees(), i = lijst.findIndex(l => l.id === level.id)
       const schoon = { id: level.id, naam: String(level.naam || '').slice(0, MAX_NAAM), kaart: level.kaart.slice(), tijd: Date.now() }
       if (goedThema(level.thema) && level.thema) schoon.thema = level.thema
+      if (level.camera === true) schoon.camera = true
       if (i >= 0) lijst[i] = schoon; else if (lijst.length < max) lijst.push(schoon); else return false
       schrijf(lijst); return true
     },
@@ -63,6 +65,8 @@ function zetStijl() {
   .lvm-kop label{display:flex;flex-direction:column;gap:4px;flex:1 1 180px;font-size:12px;color:#e5d5f4}
   .lvm-kop label input,.lvm-kop label select{flex:none;width:100%;box-sizing:border-box}
   .lvm-melding{font-size:13px;color:#fca5a5}
+  .lvm-camlabel{display:flex;align-items:center;gap:10px;min-height:44px;font-size:14px;color:#e5d5f4;cursor:pointer}
+  .lvm-camlabel input{width:24px;height:24px;accent-color:#8b3fd1;flex:none}
   .lvm-melding:empty{display:none}
   `
   document.head.appendChild(st)
@@ -70,7 +74,7 @@ function zetStijl() {
 
 // Schermvullend (17 dec 2026, Marcel): de paarse balk bovenaan (leveleditor.js), je levels, de naam en het gebied onder
 // ⚙️ Level, en ✓ Klaar om terug te gaan. Het scherm hangt aan de pagina zelf (niet in het spel, dat gedraaid kan zijn).
-export function openLevelMaker(houder, { sleutel, palet, T = T0, tekenTegel, kanGehaald, opSpelen, opDicht, kies, max = 20, speelTekst = '', themas = null, nieuweKaart, vasteHoogte = 0, achtergrond = null } = {}) {
+export function openLevelMaker(houder, { sleutel, palet, T = T0, tekenTegel, kanGehaald, opSpelen, opDicht, kies, max = 20, speelTekst = '', themas = null, nieuweKaart, vasteHoogte = 0, achtergrond = null, metCamera = false } = {}) {
   zetStijl()
   const opslag = eigenLevels(sleutel, { max, tekens: palet ? tekensVan(palet) : TEKENS, nieuweKaart, thema: themas && themas[0] && themas[0].id })
   const el = document.createElement('div'); el.className = 'lvm'
@@ -80,6 +84,7 @@ export function openLevelMaker(houder, { sleutel, palet, T = T0, tekenTegel, kan
   paneel.innerHTML = '<div class="lvm-kop"><select class="lvm-lijst"></select><button type="button" class="lvm-nieuw">➕</button><button type="button" class="lvm-weg">🗑</button></div>'
     + '<div class="lvm-kop"><label><span class="lvm-naamlabel"></span><input type="text" class="lvm-naam" maxlength="' + MAX_NAAM + '"></label>'
     + (themas ? '<label><span class="lvm-themalabel"></span><select class="lvm-thema"></select></label>' : '') + '</div>'
+    + (metCamera ? '<label class="lvm-camlabel"><input type="checkbox" class="lvm-camera"><span></span></label>' : '')
     + '<div class="lvm-melding" aria-live="polite"></div>'
   const lijstEl = paneel.querySelector('.lvm-lijst'), naamEl = paneel.querySelector('.lvm-naam'), melding = paneel.querySelector('.lvm-melding')
   paneel.querySelector('.lvm-nieuw').title = T('Nieuw level'); paneel.querySelector('.lvm-nieuw').setAttribute('aria-label', T('Nieuw level'))
@@ -94,6 +99,13 @@ export function openLevelMaker(houder, { sleutel, palet, T = T0, tekenTegel, kan
     themaEl.setAttribute('aria-label', T('Thema'))
     for (const t of themas) { const o = document.createElement('option'); o.value = t.id; o.textContent = t.naam; themaEl.append(o) }
     themaEl.addEventListener('change', () => { if (!huidig) return; huidig.thema = themaEl.value; editor.zetThema(huidig.thema); bewaar() })
+  }
+
+  // 18 dec 2026 (Marcel): 📹 camera in dit level (samen in de chat zie je elkaar dan, als je rustig samen loopt)
+  const camEl = paneel.querySelector('.lvm-camera')
+  if (camEl) {
+    paneel.querySelector('.lvm-camlabel span').textContent = T('📹 Camera: samen rustig lopen')
+    camEl.addEventListener('change', () => { if (!huidig) return; if (camEl.checked) huidig.camera = true; else delete huidig.camera; bewaar() })
   }
 
   let huidig = null, bewaarKlok = 0
@@ -113,6 +125,7 @@ export function openLevelMaker(houder, { sleutel, palet, T = T0, tekenTegel, kan
     clearTimeout(bewaarKlok); if (huidig) bewaar()
     huidig = { ...level }; naamEl.value = huidig.naam || ''; melding.textContent = ''
     if (themaEl) { if (!themas.some(t => t.id === huidig.thema)) huidig.thema = themas[0].id; themaEl.value = huidig.thema; editor.zetThema(huidig.thema) }
+    if (camEl) camEl.checked = huidig.camera === true
     editor.zet(huidig.kaart); vulLijst()
   }
   function nieuw() {

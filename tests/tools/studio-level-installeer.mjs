@@ -50,6 +50,6 @@ const bron = readFileSync(pad, 'utf8')
 const i = bron.indexOf('export const LEVELS')
 if (i < 0) stop(spel.levels + ' is veranderd: "export const LEVELS" staat er niet meer in.')
 const tekst = 'export const LEVELS = [\n' + invoer.levels.map(l =>
-  '  { naam: ' + JSON.stringify([l.naam[0].trim(), l.naam[1].trim()]) + (l.thema ? ', thema: ' + JSON.stringify(l.thema) : '') + ', kaart: [\n' + l.kaart.map(r => '    ' + JSON.stringify(r) + ',\n').join('') + '  ] },\n').join('') + ']\n'
+  '  { naam: ' + JSON.stringify([l.naam[0].trim(), l.naam[1].trim()]) + (l.thema ? ', thema: ' + JSON.stringify(l.thema) : '') + (l.camera ? ', camera: true' : '') + ', kaart: [\n' + l.kaart.map(r => '    ' + JSON.stringify(r) + ',\n').join('') + '  ] },\n').join('') + ']\n'
 writeFileSync(pad, bron.slice(0, i) + tekst)
 console.log(spel.levels + ' heeft nu ' + invoer.levels.length + ' level(s): ' + invoer.levels.map(l => l.naam[0]).join(', ') + '.' + (vast.length ? ' Let op, niet te halen: ' + vast.join(', ') + '.' : ''))

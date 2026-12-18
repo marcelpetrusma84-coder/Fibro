@@ -211,3 +211,4 @@ proef465 | 5 | Geomon: zeven nieuwe verblijven (reistent, vogelkooi, krat, aquar
 proef466 | 5 | Kaal platformspel in Stekky Studio: plekhouders, stickerplaat, decor, achtergrond, muziek, uitproberen, pakket (proef466)
 proef467 | 5 | Kaal platformspel in Stekky Studio: Marcels blauwdruk-plekhouders en de lopende robot (proef467)
 proef468 | 5 | Kaal platformspel in Stekky Studio: een vel met de bewegende speler inladen (lopen, rennen, springen, ladder) (proef468)
+proef471 | 5 | Leveleditor op een trage telefoon: controle in stukjes, tekenen per beeldje, gewone scherpte in de lichte stand (proef471)

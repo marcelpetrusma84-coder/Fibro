@@ -88,6 +88,17 @@ import * as L8 from '../../levelbewerk.js'
   assert.equal(M.uitTeSpelen(put(14)), false, 'een put van 14 niet (ook niet met dubbel springen)')
   assert.equal(M.uitTeSpelen(put(8), { dubbel: false }), false, 'zonder dubbel springen een put van 8 niet')
   assert.equal(M.uitTeSpelen({ ...put(3), deur: null }), false, 'zonder deur niet')
+  // 18 dec 2026: uitTeSpelenLos (in stukjes, voor trage telefoons) geeft hetzelfde antwoord, en stopt als het niet meer hoeft
+  assert.equal(await M.uitTeSpelenLos(put(3)), true, 'in stukjes: een put van 3 wel')
+  assert.equal(await M.uitTeSpelenLos(put(14)), false, 'in stukjes: een put van 14 niet')
+  assert.equal(await M.uitTeSpelenLos({ ...put(3), deur: null }), false, 'in stukjes: zonder deur niet')
+  assert.equal(await M.uitTeSpelenLos(put(3), { stop: () => true }), false, 'gestopt: geen antwoord meer nodig')
+  // een groot level: het scherm krijgt tussendoor weer ruimte (er komt een setTimeout tussen)
+  const groot = M.leesLevel(Array.from({ length: 40 }, (_, y) => y === 39 ? '#'.repeat(200) : (y === 38 ? '#S' + '.'.repeat(193) + '#.D.' : '#' + '.'.repeat(195) + '#...')))
+  let tussendoor = 0; const klok = setInterval(() => tussendoor++, 0)
+  assert.equal(await M.uitTeSpelenLos(groot, { max: 4e5 }), false, 'groot level achter een muur: niet te halen')
+  clearInterval(klok)
+  assert.ok(tussendoor > 0, 'tussendoor kreeg het scherm weer ruimte')
 }
 console.log('Platform-bouwstenen: alles goed')
 

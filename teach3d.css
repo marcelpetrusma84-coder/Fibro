@@ -3,6 +3,54 @@
   linear-gradient(160deg,rgba(44,24,74,.92),rgba(16,12,34,.96));color:#fff;display:flex;flex-direction:column;gap:14px;
   box-shadow:0 10px 30px rgba(0,0,0,.28),inset 0 1px 0 rgba(255,255,255,.08);backdrop-filter:blur(10px);-webkit-backdrop-filter:blur(10px)}
 .teach3d-tabs{display:flex;flex-wrap:wrap;gap:8px;align-items:center}
+.teach3d-studie-start{align-self:flex-start;justify-self:start;min-width:44px;padding:8px 12px;font-size:.86rem;color:#efe6ff;background:rgba(255,255,255,.05)}
+@media(hover:hover){.teach3d-studie-start:hover{color:#fff;background:rgba(255,255,255,.1)}}
+.teach3d-studie .teach3d-antwoorden{grid-template-columns:minmax(0,1fr);grid-template-rows:minmax(0,1fr)}
+.teach3d-studie .teach3d-studie-beoordelen{grid-template-rows:minmax(0,1fr) auto auto}
+.teach3d-studie .teach3d-quiz{grid-template-rows:minmax(0,1fr) minmax(0,1fr)}
+.teach3d-studie .teach3d-balk{display:grid;grid-template-columns:minmax(0,1fr) 44px 44px;gap:6px 12px}
+.teach3d-studie .teach3d-balk>strong{grid-column:1;grid-row:1}
+.teach3d-studie .teach3d-balk>.teach3d-studie-beoordeling-uit{grid-column:2;grid-row:1;font-size:1.2rem;line-height:1;padding:5px 12px}
+.teach3d-studie .teach3d-balk>.teach3d-sluit:not(.teach3d-studie-beoordeling-uit){grid-column:3;grid-row:1}
+.teach3d-studie .teach3d-voortgang{grid-column:1 / -1;grid-row:2}
+.teach3d-studie .teach3d-studie-score{grid-column:1 / -1;grid-row:3;margin:0}
+.teach3d-studie .teach3d-studie-score:empty{display:none}
+.teach3d-studie-keuzes{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:clamp(8px,2vw,22px);min-height:0}
+.teach3d-studie-startvragen{display:grid;gap:clamp(8px,2vw,18px);align-content:center;min-height:0}
+.teach3d-studie-startvraag{display:grid;gap:8px}
+.teach3d-studie-startvraag-tekst{margin:0;font:800 clamp(1rem,2.4vw,1.35rem)/1.3 system-ui;color:#f3e6ff}
+.teach3d-studie-startvraag .teach3d-antwoord[data-kies='1']{isolation:isolate;transform:translateY(3px);filter:brightness(1.04);border-color:#d8b4ff;color:#fff;text-shadow:0 0 10px #c084fc,0 2px 3px #25064e;background:radial-gradient(ellipse at 50% 120%,#c084ffcc,transparent 62%),radial-gradient(ellipse at 18% 0%,#f0d0ff88,transparent 58%),linear-gradient(145deg,#b873ff 0%,#8b3fd1 45%,#5c1f9c 100%);box-shadow:inset 0 2px 6px #ffffff55,inset 0 -3px 0 #37125c80,0 1px 0 #351052,0 0 0 1px #e9c7ff55,0 0 18px #a855f7aa,0 0 42px #8b3fd188,0 6px 22px #12051e99;animation:teach3d-lampje 2.4s ease-in-out infinite}
+.teach3d-studie-startvraag .teach3d-antwoord[data-kies='1']::before{background:linear-gradient(165deg,#ffffff33,transparent 42%),radial-gradient(circle at 50% 100%,#ffffff55,transparent 60%);box-shadow:0 -6px 22px #e9c7ff77 inset;z-index:-1}
+@keyframes teach3d-lampje{0%,100%{box-shadow:inset 0 2px 6px #ffffff55,inset 0 -3px 0 #37125c80,0 1px 0 #351052,0 0 0 1px #e9c7ff55,0 0 16px #a855f799,0 0 36px #8b3fd166,0 6px 22px #12051e99}50%{box-shadow:inset 0 2px 6px #ffffff77,inset 0 -3px 0 #37125c80,0 1px 0 #351052,0 0 0 1px #f3ddff88,0 0 26px #c084ffcc,0 0 58px #a855f7aa,0 6px 26px #12051e99}}
+@media(prefers-reduced-motion:reduce){.teach3d-studie-startvraag .teach3d-antwoord[data-kies='1']{animation:none;box-shadow:inset 0 2px 6px #ffffff66,inset 0 -3px 0 #37125c80,0 1px 0 #351052,0 0 18px #a855f7aa,0 0 42px #8b3fd188,0 6px 22px #12051e99}}
+.teach3d-studie .teach3d-antwoorden .teach3d-studie-startknop,.teach3d-studie-startknop{appearance:none;justify-self:center;width:min(100%,320px);color:#fff;font:800 clamp(1.05rem,2.6vw,1.6rem)/1.22 ui-monospace,Consolas,monospace;letter-spacing:.01em;border:1px solid #a6ffbd;border-radius:20px;padding:14px 20px;text-shadow:0 2px 2px #063c1a;background:radial-gradient(ellipse at 18% 0%,#b9ffc955,transparent 58%),linear-gradient(145deg,#43d46e 0%,#1fa64a 42%,#0d6a2c 100%);box-shadow:inset 0 1px 0 #ffffff77,inset 0 -3px 0 #075c2666,0 5px 0 #075a28,0 10px 24px #042c1366;transition:filter .15s,transform .15s}
+@media(hover:hover){.teach3d-studie-startknop:hover{filter:brightness(1.09);transform:translateY(-2px);box-shadow:inset 0 1px 0 #ffffff99,inset 0 -3px 0 #075c2666,0 7px 0 #075a28,0 14px 28px #24b95b55}}
+.teach3d-studie-startknop:active{transform:translateY(3px);filter:brightness(.98);box-shadow:inset 0 2px 5px #063c1a66,0 2px 0 #075a28,0 5px 12px #042c1366}
+.teach3d-studie-startknop:focus-visible{outline:3px solid #f3ddff;outline-offset:4px}
+.teach3d-studie-instellingen .teach3d-quiz{grid-template-rows:minmax(0,.4fr) minmax(0,1.6fr);overflow:hidden}
+.teach3d-studie-instellingen .teach3d-antwoorden{overflow:hidden;scrollbar-width:none}
+.teach3d-studie-instellingen .teach3d-antwoorden::-webkit-scrollbar{display:none}
+.teach3d-studie-instellingen .teach3d-vraagvak{padding:clamp(10px,2vw,26px)}
+.teach3d-studie-verborgen{font-family:system-ui,sans-serif;font-size:clamp(.95rem,2vw,1.4rem);font-weight:600;font-style:italic;letter-spacing:.02em;color:#bfe4ff;text-shadow:0 1px 2px #00112e}
+.teach3d-studie-onthuld{font-size:clamp(1.05rem,2.6vw,2.35rem)}
+.teach3d-studie .teach3d-studie-keuzes .teach3d-antwoord{position:relative;isolation:isolate;border:1px solid #d5afff;border-radius:14px;padding:7px 10px;color:#fff;font-family:system-ui,sans-serif;font-weight:800;font-size:clamp(.85rem,1.8vw,1.15rem);line-height:1.3;text-shadow:0 2px 3px #25064e;background:radial-gradient(ellipse at 18% 0%,#e0b0ff55,transparent 58%),linear-gradient(145deg,#a363ed 0%,#873dcc 42%,#592291 100%);box-shadow:inset 0 1px 0 #ffffff66,inset 0 -3px 0 #37125c80,0 5px 0 #351052,0 10px 24px #12051e66;transition:transform .18s ease,box-shadow .18s ease,filter .18s ease}
+.teach3d-studie .teach3d-studie-keuzes .teach3d-antwoord::before{content:"";position:absolute;inset:1px;border-radius:inherit;pointer-events:none;background:linear-gradient(165deg,#ffffff22,transparent 38%);z-index:-1}
+@media(hover:hover){.teach3d-studie .teach3d-studie-keuzes .teach3d-antwoord:hover{filter:brightness(1.09);transform:translateY(-2px);box-shadow:inset 0 1px 0 #ffffff88,inset 0 -3px 0 #37125c80,0 7px 0 #351052,0 14px 28px #a04deb44}}
+.teach3d-studie .teach3d-studie-keuzes .teach3d-antwoord:active{transform:translateY(3px);filter:brightness(.98);box-shadow:inset 0 2px 5px #36105255,0 2px 0 #351052,0 5px 12px #12051e55}
+.teach3d-studie .teach3d-studie-keuzes .teach3d-antwoord:focus-visible{outline:3px solid #f3ddff;outline-offset:4px}
+@media(prefers-reduced-motion:reduce){.teach3d-studie .teach3d-studie-keuzes .teach3d-antwoord{transition:none}}
+.teach3d-studie-antwoorden>button:disabled{opacity:1;cursor:default;filter:none}
+.teach3d-studie-score{margin-left:auto;font-size:.85rem;overflow-wrap:anywhere;min-width:0}
+.teach3d-widget .teach3d-stats-tabel th.teach3d-stats-kennis{white-space:normal;min-width:92px}
+.teach3d-stats-tabel th.teach3d-stats-kennis .teach3d-stats-sorteerknop{appearance:none;cursor:pointer;border:0;background:none;color:inherit;font:inherit;font-weight:800;text-align:center;padding:0;width:100%;min-height:44px;display:flex;align-items:center;justify-content:center;gap:4px;text-decoration:underline dotted rgba(234,244,255,.45);text-underline-offset:3px}
+.teach3d-stats-tabel th.teach3d-stats-kennis .teach3d-stats-sorteerknop:hover{text-decoration-color:#b6e8ff;color:#fff}
+.teach3d-stats-tabel th.teach3d-stats-kennis[aria-sort='ascending'] .teach3d-stats-sorteerpijl::after{content:' \2191';color:#8dff9f}
+.teach3d-stats-tabel th.teach3d-stats-kennis[aria-sort='descending'] .teach3d-stats-sorteerpijl::after{content:' \2193';color:#8dff9f}
+.teach3d-naam-dialoog{max-width:min(420px,90vw);border:1px solid #bc95ee;border-radius:16px;background:#1a0a2e;color:#fff;padding:22px}
+.teach3d-naam-dialoog::backdrop{background:#0009}
+.teach3d-naam-dialoog form{display:flex;flex-wrap:wrap;gap:12px}
+.teach3d-naam-dialoog label{display:grid;gap:10px;width:100%}
+.teach3d-naam-dialoog input{width:100%;box-sizing:border-box;font:inherit;padding:12px;border:1px solid #bc95ee;border-radius:8px}
 .teach3d-logo-houder{position:relative;display:inline-flex;align-items:center;min-width:0;padding-left:8px}
 .teach3d-logo{display:block;width:132px;max-width:100%;height:auto;object-fit:contain;filter:drop-shadow(0 1px 2px #0008)}
 .widget-titel .teach3d-logo{width:102px}
@@ -183,3 +231,38 @@
   .teach3d-tijd{grid-row:1;grid-column:3;font-size:.9rem}
   .teach3d-met-klok .teach3d-balk>.teach3d-sluit:not(.teach3d-pauze){grid-column:4}
 }
+
+/* Studie-instellingen: de niet-gekozen keuze wordt zacht uitgegrijsd, maar blijft klikbaar. */
+.teach3d-studie-instellingen .teach3d-studie-startvraag .teach3d-antwoord[data-kies='0'],
+.teach3d-studie-instellingen .teach3d-studie-startvraag .teach3d-antwoord[data-kies='0']:hover,
+.teach3d-studie-instellingen .teach3d-studie-startvraag .teach3d-antwoord[data-kies='0']:focus-visible{opacity:.52;filter:saturate(.2) grayscale(.8) brightness(.78);color:#cfc4dd;border-color:#6d5a8a55;background:linear-gradient(145deg,#6a5c80,#3f3355 55%,#2a1d3d);box-shadow:inset 0 1px 0 #ffffff22,inset 0 -2px 0 #1b1230aa,0 1px 0 #24103d,0 4px 10px #12051e66;text-shadow:none}
+.teach3d-studie-instellingen .teach3d-studie-startvraag .teach3d-antwoord[data-kies='0']:active{transform:translateY(2px)}
+
+/* Studie: twee lage, even brede knoppen onder het antwoord. */
+.teach3d-studie:not(.teach3d-studie-instellingen) .teach3d-antwoorden{grid-template-rows:minmax(0,1fr) auto;gap:8px}
+.teach3d-studie:not(.teach3d-studie-instellingen) .teach3d-studie-beoordelen{grid-template-rows:minmax(0,1fr) auto auto}
+.teach3d-studie-navigatie{grid-column:1/-1;display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px;align-self:end;min-width:0;margin-top:12px}
+.teach3d-studie-navknop{appearance:none;min-width:0;min-height:34px;padding:4px 10px;border:1px solid rgba(180,214,255,.38);border-radius:10px;background:linear-gradient(180deg,rgba(255,255,255,.10),rgba(255,255,255,.03));color:#dcecff;font:800 1.15rem/1 system-ui;text-shadow:0 1px 2px #00112e;box-shadow:inset 0 1px 0 #ffffff33,0 2px 0 #0a1c3a;cursor:pointer;transition:filter .15s,transform .15s,border-color .15s}
+@media(hover:hover){.teach3d-studie-navknop:not(:disabled):hover{filter:brightness(1.22);border-color:#b6e8ff}}
+.teach3d-studie-navknop:not(:disabled):active{transform:translateY(2px);box-shadow:inset 0 2px 5px #00112e66}
+.teach3d-studie-navknop:disabled{opacity:.34;cursor:default;filter:grayscale(.7)}
+.teach3d-studie-navknop:focus-visible{outline:3px solid #f3ddff;outline-offset:2px}
+/* Derde icoon in de studiebalk: antwoordgeluid aan/uit. */
+.teach3d-studie .teach3d-balk{grid-template-columns:minmax(0,1fr) repeat(4,44px)}
+.teach3d-studie .teach3d-balk>.teach3d-studie-geluid-uit{grid-column:3;grid-row:1;font-size:1.1rem;line-height:1;padding:5px 8px}
+.teach3d-studie .teach3d-balk>.teach3d-studie-eenkeer-uit{grid-column:4;grid-row:1;font-size:.95rem;line-height:1;padding:5px 8px}
+.teach3d-studie .teach3d-balk>.teach3d-sluit:not(.teach3d-studie-beoordeling-uit):not(.teach3d-studie-geluid-uit):not(.teach3d-studie-eenkeer-uit){grid-column:5;grid-row:1}
+
+
+/* Start oefenen: doel-icoon op de primaire knop. */
+.teach3d-actie-icoon{display:inline-block;margin-right:.35em;font-size:1.05em;line-height:1;text-shadow:none}
+
+/* Studie modus: duidelijk ondergeschikte, gestreepte chip naast de primaire knop. */
+.teach3d-studie-start{padding:7px 14px;font-size:.8rem;font-weight:700;letter-spacing:.04em;color:#a8e9b8;background:rgba(46,160,90,.14);border:1px solid rgba(126,226,150,.45);border-radius:999px;box-shadow:inset 0 1px 0 rgba(255,255,255,.06)}
+@media(hover:hover){.teach3d-studie-start:hover{color:#fff;background:rgba(46,160,90,.26);border-color:#b6f5c4}}
+
+
+/* Toon antwoord: alleen de tekst fadet, de knop zelf blijft exact gelijk. */
+.teach3d-studie .teach3d-antwoorden .teach3d-studie-toon-tekst{display:inline-block;font-family:system-ui,sans-serif;font-size:clamp(.95rem,2vw,1.4rem);font-weight:600;font-style:italic;letter-spacing:.02em;color:#ffe066;animation:teach3d-toon-zweef 4s ease-in-out infinite}
+@keyframes teach3d-toon-zweef{0%,100%{opacity:.12;transform:translateY(0);text-shadow:0 0 2px #ffe06622,0 0 6px #ffcc3311,0 2px 5px #00112e44}50%{opacity:1;transform:translateY(-3px);text-shadow:0 0 10px #ffe066,0 0 26px #ffcc33aa,0 9px 18px #00112eaa}}
+@media(prefers-reduced-motion:reduce){.teach3d-studie .teach3d-antwoorden .teach3d-studie-toon-tekst{animation:none;text-shadow:0 0 8px #ffe066aa,0 4px 10px #00112e99}}

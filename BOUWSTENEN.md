@@ -322,7 +322,7 @@ Hier is iets meer dan één keer gebouwd. Bij het volgende spel dat het nodig he
 
 ## Alleen voor één onderdeel
 
-3Dteach plus gebruikt de bestaande quiz- en statistiekbouwstenen uit `teach3d.js`. Uitgebreid met Super fast (goed/fout/gemist, optionele relatieve leestijd), timer/count-down, vastzetten van de mobiele vraagkolom en oefenen in de tabelvolgorde. Zie [docs/3dteach-plus.md](docs/3dteach-plus.md); regressieproef: `tests/tools/proef456.py`.
+3Dteach plus gebruikt de bestaande quiz- en statistiekbouwstenen uit `teach3d.js`. Uitgebreid met Super fast (goed/fout/gemist, optionele relatieve leestijd), timer/count-down, vastzetten van de mobiele vraagkolom en oefenen in de tabelvolgorde. Studie modus heeft optionele kennisbeoordelingen per vraag met eigen sorteerbare tellingen, lampje-keuzes (degene die niet is gekozen wordt uitgegrijsd), `Gefasseerd` als Nee bij antwoord in 1x tonen en geluiden voor keuze, antwoord en triomf (met eigen aan/uit-icoon); 🪜/⚡ wisselt Gefasseerd (eerst Toon antwoord, dan kennisvraag)/1x (antwoord meteen, geen kennisvraag) en ←/→ bladert zonder dubbel te tellen; F2 hernoemt lijsten op pc. De oefenknop heeft een 🎯-icoon en een kort triomfgeluid, Studie modus een groene chip. Zie [docs/3dteach-plus.md](docs/3dteach-plus.md); regressieproef: `tests/tools/proef456.py`.
 
 Deze bestanden horen bij één spel, pagina of functie. Kijk erin als je aan dat onderdeel werkt; voor iets nieuws zijn ze
 meestal niet nodig.

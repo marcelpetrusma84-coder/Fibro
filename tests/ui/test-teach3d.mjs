@@ -41,6 +41,10 @@ for (const stuk of [
   "['fouten', T('Met fouten')]",
   "['meer-fout', T('Meer fout dan goed')]",
   "['percentage', T('Best percentage')]",
+  'teach3d-oefen-start', '🎯',
+  "speelStudieGeluid('oefen')",
+  "} else if (eenKeer || !beoordelen) {",
+  'let onthuld = eenKeer', 'if (!eenKeer && !onthuld)',
 ]) assert.ok(js.includes(stuk), stuk + ' zit in teach3d.js')
 
 assert.match(js, /Math\.min\(4, Math\.max\(1, antwoordTijd\)\)/, 'relatieve wachtijd is maximaal 4 seconden')
@@ -48,6 +52,9 @@ assert.ok(js.includes('telBij(huidige, juist)'), 'elk antwoord wordt geteld')
 assert.ok(js.includes('stats.open = true'), 'de tabel klapt open na sluiten van het oefenscherm')
 assert.ok(js.includes("r.percentage < 0 ? 'n/a'"), 'niet-beantwoorde vragen tonen n/a')
 assert.ok(css.includes('.teach3d-stats-lijst') && css.includes('.teach3d-stats-tabel'), 'de tabel heeft eigen stijl')
+assert.ok(css.includes('border:1px solid rgba(126,226,150,.45)'), 'Studie modus is een groene chip')
+assert.ok(js.includes('teach3d-studie-toon-tekst') && css.includes('.teach3d-studie-toon-tekst') && css.includes('color:#ffe066') && css.includes('animation:teach3d-toon-zweef 4s') && css.includes('opacity:.12'),
+          'Toon antwoord heeft een eigen lichtblauwe stijl')
 assert.ok(css.includes('tr.is-geselecteerd .teach3d-stats-verwijderknop{display:inline-flex') && css.includes('background:#d32145'),
           'een aangeklikte regel springt naar voren met een rood kruisje')
 
@@ -56,6 +63,8 @@ for (const zin of [
   'Vraag verwijderen', 'Vraag uit lijst verwijderen',
   'Met fouten', 'Vaakst fout', 'Best percentage',
   'Zoek vraag of antwoord', 'Tellingen wissen', 'Juist: {antwoord}',
+  'Vorige vraag', 'Volgende vraag', 'Antwoordgeluid uitzetten', 'Antwoordgeluid aanzetten',
+  'Gefasseerd aanzetten', 'Antwoord in 1x aanzetten',
 ]) assert.ok(en.includes('"' + zin + '":'), 'Engelse vertaling voor: ' + zin)
 
 console.log('PASS: 3Dteach telt per vraag, met 90 rijen, sorteren, filteren en maximale wachttijd van 4 seconden')

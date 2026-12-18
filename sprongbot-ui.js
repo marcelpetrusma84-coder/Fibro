@@ -23,7 +23,8 @@ import * as S from './sprongbot.js?v=1'
 import { camera, SPELER, VIJAND, tegel, MAX_BLOKKEN, leesLevel, uitTeSpelen } from './platformmotor.js?v=1'
 import { openLevelMaker } from './levelmaker.js?v=1'
 import { openProefVenster } from './proefvenster.js?v=1'
-import { PALET } from './leveleditor.js?v=1'
+import { PALET, PALET_EXTRA } from './leveleditor.js?v=1'
+import { tekenWereldExtra, tekenSter } from './platformbeeld.js?v=1'
 import { toon, ruis, ontgrendel } from './geluidmaker.js?v=1'
 import { maakAtlas, maakAchtergrond } from './platformatlas.js?v=1'
 import { maakGeest } from './platformsamen.js?v=1'
@@ -114,11 +115,23 @@ const GELUID = {
   blok: () => ruis(0.06, { van: 1400, naar: 600, luid: 0.14 }),
   weg: () => ruis(0.06, { van: 600, naar: 1400, luid: 0.1 }),
   over: () => [392, 330, 262, 196].forEach((f, i) => toon(f, 0.22, { type: 'triangle', luid: 0.07, wacht: i * 0.16 })),
+  // 18 dec 2026: de nieuwe stenen
+  veer: () => toon(260, 0.25, { naar: 900, type: 'triangle', luid: 0.07 }),
+  ster: () => { for (let i = 0; i < 4; i++) toon(784 + i * 196, 0.08, { type: 'square', luid: 0.035, wacht: i * 0.06 }) },
+  hart: () => { toon(523, 0.1, { type: 'triangle', luid: 0.06 }); toon(784, 0.18, { type: 'triangle', luid: 0.06, wacht: 0.09 }) },
+  checkpoint: () => { toon(587, 0.1, { type: 'triangle', luid: 0.06 }); toon(880, 0.16, { type: 'triangle', luid: 0.06, wacht: 0.1 }) },
+  valt: () => toon(300, 0.25, { naar: 120, type: 'triangle', luid: 0.05 }),
 }
+if (typeof window !== 'undefined') Object.assign(window.FIBRO_EN ||= {}, {
+  'Ladder: houd je vinger vast en schuif omhoog of omlaag (pijltjes omhoog/omlaag). Trampoline: spring erop. Ster: even sneller en hoger. Hartje: een extra leven. Vlag: hier begin je na een val.':
+    'Ladder: hold your finger and slide up or down (arrow keys up/down). Trampoline: jump on it. Star: faster and higher for a while. Heart: an extra life. Flag: you restart here after a fall.',
+  'Checkpoint!': 'Checkpoint!', 'Extra leven!': 'Extra life!', 'Superster!': 'Super star!',
+})
 
 // De leveleditor (leveleditor.js) met Sprongbots eigen plaatjes: in het spel (🛠️ Bouw je eigen level) en in Stekky
 // Studio (🧱 Leveleditor, studio-level-ui.js). Alle stenen en objecten van de platformmotor.
-export const EDITOR_PALET = PALET
+// 18 dec 2026 (Marcel): ook de nieuwe stenen (platforms, ladder, trampoline, ster, hartje, checkpoint)
+export const EDITOR_PALET = [...PALET, ...PALET_EXTRA]
 export const LEVELS = S.LEVELS   // voor de 🧱 Leveleditor in Studio (levelspellen.js)
 export const EDITOR_CAMERA = true   // 18 dec 2026: in de builder 📹 Camera per level (samen rustig lopen, spelcamera.js)
 export function editorTegel(c2, c, x, y, p, { tx, ty, raster }) {
@@ -180,7 +193,7 @@ export function start({ solo, spelKanaal, benIkSpeler1 = true, vriendNaam, inhou
   const vingers = maakVingers()
   doos.spbStand = () => spel   // voor de browsertest (proef444)
   let maker = null, eigenLevel = null   // 🛠️ Bouw je eigen level (openMaker)
-  const toetsen = { links: false, rechts: false, spring: false, springTik: false }
+  const toetsen = { links: false, rechts: false, spring: false, springTik: false, omhoog: false, omlaag: false }
 
   function maat() {
     const r = canvas.getBoundingClientRect()
@@ -355,6 +368,7 @@ export function start({ solo, spelKanaal, benIkSpeler1 = true, vriendNaam, inhou
       else if (c === '-') tekenPlank(px(tx), py(ty), Math.ceil(t))
     }
     for (const k of lv.stekels) if (k.tx >= x0 - 1 && k.tx <= x1 + 1) tekenStekel(px(k.tx), py(k.ty), t, k.richting)
+    tekenWereldExtra(ctx, w, { sx: px, sy: py, P: t, x0, x1, y0, y1 })   // 18 dec 2026: platforms, ladders, trampolines, checkpoints, ster, hartje
     if (lv.deur) tekenDeur(px(lv.deur.x), py(lv.deur.y), t, tijd)
     w.munten.forEach((m, i) => { if (!m.weg) tekenMunt(px(m.x), py(m.y), t, tijd, i) })
     for (const v of w.vijanden) tekenVijand(v, px(v.x), py(v.y), t, tijd)
@@ -367,6 +381,7 @@ export function start({ solo, spelKanaal, benIkSpeler1 = true, vriendNaam, inhou
       ctx.fillText(vriend, px(a.x), py(a.y) - t * 1.3)
       ctx.globalAlpha = 1
     }
+    tekenSter(ctx, w, px, py, t, SPELER.h)   // superster: een gouden glans
     const juicht = spel.fase === 'gehaald' || (spel.samen && spel.samen.bijDeur)
     tekenRobot(w.speler, px(w.speler.x), py(w.speler.y), t, tijd, w, KLEUR.robot, false, 'held', juicht ? 'juich' : null)
     // bouwen: een raster, en het vakje onder je vinger of muis
@@ -447,7 +462,8 @@ export function start({ solo, spelKanaal, benIkSpeler1 = true, vriendNaam, inhou
     const dt = vorige ? Math.min(0.05, (nu - vorige) / 1000) : 0
     vorige = nu
     const vinger = vingers.invoer()
-    const invoer = speelt ? { links: toetsen.links || vinger.links, rechts: toetsen.rechts || vinger.rechts, spring: toetsen.spring || toetsen.springTik || vinger.spring } : {}
+    const invoer = speelt ? { links: toetsen.links || vinger.links, rechts: toetsen.rechts || vinger.rechts, spring: toetsen.spring || toetsen.springTik || vinger.spring,
+      omhoog: toetsen.omhoog || vinger.omhoog, omlaag: toetsen.omlaag || vinger.omlaag } : {}   // omhoog/omlaag: ladders (18 dec 2026)
     toetsen.springTik = false
     // tikken in de bouwstand: een blok neerzetten of weghalen
     for (const p of vingers.tikken()) tikOp(p.x, p.y)
@@ -472,6 +488,12 @@ export function start({ solo, spelKanaal, benIkSpeler1 = true, vriendNaam, inhou
     else if (g === 'dubbel') { GELUID.dubbel(); tril(6) }
     else if (g === 'munt' || g === 'muntAnder') GELUID.munt()
     else if (g === 'land') GELUID.land()
+    else if (g === 'veer') { GELUID.veer(); tril(15) }
+    else if (g === 'valt') GELUID.valt()
+    else if (g === 'ster') { GELUID.ster(); tril(20); meld(T('Superster!'), '', 1000) }
+    else if (g === 'hart') { GELUID.hart(); tril(20); meld(T('Extra leven!'), '', 1000) }
+    else if (g === 'itemAnder') GELUID.munt()
+    else if (g === 'checkpoint') { GELUID.checkpoint(); tril(20); meld(T('Checkpoint!'), '', 1000) }
     else if (g === 'stomp' || g === 'stompAnder') { GELUID.stomp(); if (g === 'stomp') tril(20) }
     else if (g === 'blokAnder') GELUID.blok()
     else if (g === 'dood') { GELUID.dood(); tril([60, 40, 60]); if (samen || spel.levens > 0) meld(T('Au!'), samen ? T('Terug naar het begin') : levens()) }
@@ -564,6 +586,7 @@ export function start({ solo, spelKanaal, benIkSpeler1 = true, vriendNaam, inhou
       T('Na het laatste level begin je opnieuw, maar dan gaat alles sneller.'),
       T('Telefoon: schuif je vinger naar links of rechts om te lopen en tik om te springen (ook met een tweede vinger, of snel omhoog vegen).'),
       T('Tik nog een keer terwijl je in de lucht bent om dubbel te springen.'),
+      T('Ladder: houd je vinger vast en schuif omhoog of omlaag (pijltjes omhoog/omlaag). Trampoline: spring erop. Ster: even sneller en hoger. Hartje: een extra leven. Vlag: hier begin je na een val.'),
       T('Samen met een vriend: ieder zijn eigen robot. Munten, punten en levens zijn van jullie samen, en het level is pas gehaald als jullie allebei bij de deur staan.'),
       T('🧱 Bouwen: het spel staat stil. Tik op een leeg vakje voor een blok, tik op je blok om het weg te halen. Hoogstens {n} blokken per level. De tijd loopt wel door.', { n: MAX_BLOKKEN }),
       T('Toetsenbord: pijltjes of A en D lopen, pijltje omhoog, W of spatie springen, B bouwen.'),
@@ -596,7 +619,8 @@ export function start({ solo, spelKanaal, benIkSpeler1 = true, vriendNaam, inhou
     else if (['ArrowUp', 'w', 'W', ' '].includes(k)) {
       if (aan && !speelt && !bord.hidden && k === ' ') { startKnop(); e.preventDefault(); return }
       if (aan && !toetsen.spring) toetsen.springTik = true   // ook een heel korte druk telt (los voor het volgende beeld)
-      toetsen.spring = aan; e.preventDefault()
+      toetsen.spring = aan; if (k !== ' ') toetsen.omhoog = aan; e.preventDefault()   // pijltje omhoog / W bij een ladder = klimmen
+    } else if (['ArrowDown', 's', 'S'].includes(k)) { toetsen.omlaag = aan; e.preventDefault()
     } else if (aan && (k === 'b' || k === 'B') && speelt) { wisselBouw(); e.preventDefault() }
     else if (aan && k === 'Enter' && !speelt && !bord.hidden) { startKnop(); e.preventDefault() }
   }
@@ -625,7 +649,7 @@ export function start({ solo, spelKanaal, benIkSpeler1 = true, vriendNaam, inhou
   doos.addEventListener('contextmenu', e => e.preventDefault())
   function wisselBouw() {
     if (!speelt) return
-    S.wisselBouwen(spel); vingers.allesLos(); wijs = null; toetsen.links = toetsen.rechts = toetsen.spring = false
+    S.wisselBouwen(spel); vingers.allesLos(); wijs = null; toetsen.links = toetsen.rechts = toetsen.spring = toetsen.omhoog = toetsen.omlaag = false
     tril(10); hud()
   }
   bouwKnop.addEventListener('click', e => { e.stopPropagation(); ontgrendel(); wisselBouw() })
@@ -656,7 +680,7 @@ export function start({ solo, spelKanaal, benIkSpeler1 = true, vriendNaam, inhou
     doos.spbMaker = maker   // voor de browsertest (proef448)
   }
   // even weg (andere app, scherm uit): alles loslaten, zodat hij niet doorloopt
-  const zichtbaar = () => { if (document.hidden) { vingers.allesLos(); toetsen.links = toetsen.rechts = toetsen.spring = false; vorige = 0 } }
+  const zichtbaar = () => { if (document.hidden) { vingers.allesLos(); toetsen.links = toetsen.rechts = toetsen.spring = toetsen.omhoog = toetsen.omlaag = false; vorige = 0 } }
   document.addEventListener('visibilitychange', zichtbaar)
   const ro = new ResizeObserver(() => { maat(); teken(performance.now()) }); ro.observe(canvas)
   // opruimen als het spel dichtgaat

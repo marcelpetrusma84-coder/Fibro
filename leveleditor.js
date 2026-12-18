@@ -38,6 +38,7 @@ if (typeof window !== 'undefined') Object.assign(window.FIBRO_EN ||= {}, {
   'Er is meer dan één deur.': 'There is more than one door.', 'Het level is te klein of te groot.': 'The level is too small or too big.',
   'Muur': 'Wall', 'Plank': 'Platform', 'Stekels': 'Spikes', 'Munt': 'Coin', 'Vijand': 'Enemy', 'Deur': 'Door', 'Begin': 'Start',
   'Twee vingers: schuiven en zoomen': 'Two fingers: move and zoom',
+  'Decor': 'Decor', 'Nog geen decor: voeg het toe in Stekky Studio.': 'No decor yet: add it in Stekky Studio.',
   'Bouwen': 'Build', 'Gereedschap': 'Tools', 'Camera aan in dit level': 'Camera on in this level', 'Camera uit in dit level': 'Camera off in this level', 'Level': 'Level', 'Klaar': 'Done', 'Vorige': 'Previous', 'Volgende': 'Next',
   'Inzoomen': 'Zoom in', 'Uitzoomen': 'Zoom out', 'Groter': 'Bigger', 'Kleiner': 'Smaller', 'Ongedaan': 'Undo',
   'Speler': 'Player', 'Start/Finish': 'Start/Finish', 'Blokken': 'Blocks', 'Vijanden': 'Enemies', 'Objecten': 'Objects', 'Obstakels': 'Obstacles',
@@ -79,6 +80,7 @@ function zetStijl() {
   .lved-tab{display:flex;flex-direction:column;align-items:center;justify-content:center;gap:3px;min-width:68px;min-height:58px;padding:6px 8px 5px;border:1px solid transparent;border-radius:16px;background:transparent;font-size:12px;font-weight:500;white-space:nowrap}
   .lved-tab b{font-size:22px;line-height:1;font-weight:400}
   .lved-tab.aan{color:#c084fc;border-color:rgba(225,204,255,.28);background:linear-gradient(155deg,rgba(192,132,252,.23),rgba(192,132,252,.12));box-shadow:inset 0 1px 0 #ffffff17,0 3px 8px #0003}
+  .lved-leeg{grid-column:1/-1;margin:6px 4px;color:#e5d5f4;font-size:14px}
   .lved-camera:not(.aan) b{opacity:.4;filter:grayscale(1)}
   .lved-tab:disabled{opacity:.3;cursor:default}
   .lved-tab:active:not(:disabled){transform:translateY(1px)}
@@ -139,7 +141,7 @@ export function tekenSimpel(ctx, c, x, y, p, raster, tx, ty) {
   }
 }
 
-export function maakLevelEditor(houder, { kaart, palet = PALET, T = T0, tekenTegel = null, kanGehaald = null, opSpelen = null, opVerander = null, speelTekst = '', vasteHoogte = 0, thema = '', achtergrond = null, levelPaneel = null, opKlaar = null, camera = null } = {}) {
+export function maakLevelEditor(houder, { kaart, palet = PALET, T = T0, tekenTegel = null, kanGehaald = null, opSpelen = null, opVerander = null, speelTekst = '', vasteHoogte = 0, thema = '', achtergrond = null, levelPaneel = null, opKlaar = null, camera = null, decor = null } = {}) {
   const tekens = L.tekensVan(palet)
   zetStijl()
   const el = document.createElement('div'); el.className = 'lved'
@@ -162,6 +164,19 @@ export function maakLevelEditor(houder, { kaart, palet = PALET, T = T0, tekenTeg
   let gekozen = (palet.find(x => x.teken === '#') || palet[0]).teken, gereedschap = 'teken'   // teken | gum | hand
   let p = 32, camX = 0, camY = 0, dpr = 1, wijs = null, open = null   // open: welke groep (of 'level') in de lade staat
   const B = () => raster[0].length, H = () => raster.length
+  // 18 dec 2026 (Marcel): DECOR (alleen in Stekky Studio, het kale platformspel): wolken, bomen, gras op een vakje, achter of
+  // vóór de speler; je loopt er niet tegenaan. decor = { soorten: [{ id, naam, voor }], tekenStuk(ctx, id, x, y, P), lijst:
+  // [{ d, x, y }], opVerander(lijst) }. Het decor gaat mee in ongedaan maken.
+  let decorLijst = decor ? (decor.lijst || []).map(d => ({ d: d.d, x: d.x, y: d.y })) : null
+  let gekozenDecor = decor && decor.soorten && decor.soorten[0] ? decor.soorten[0].id : null
+  const DECOR_REGEL = '\u0001'
+  const stand = () => decorLijst ? [...api.kaart(), DECOR_REGEL + JSON.stringify(decorLijst)] : api.kaart()
+  const herstel = r => {
+    if (decorLijst && r.length && String(r[r.length - 1]).startsWith(DECOR_REGEL)) { decorLijst = JSON.parse(r[r.length - 1].slice(1)); r = r.slice(0, -1) }
+    raster = L.naarRaster(r)
+  }
+  const decorOp = (tx, ty) => decorLijst ? decorLijst.findIndex(d => d.x === tx && d.y === ty) : -1
+  const decorSoort = id => (decor && decor.soorten || []).find(s => s.id === id) || null
 
   // ---- de paarse balk ----
   const knop = (ouder, inhoud, titel, klik, klas = '') => {
@@ -179,6 +194,7 @@ export function maakLevelEditor(houder, { kaart, palet = PALET, T = T0, tekenTeg
   const bouwen = groep(T('Bouwen'))
   const groepTabs = GROEPEN.filter(g => palet.some(x => groepenVan(x).includes(g.id)))
     .map(g => { const k = metNaam(tab(bouwen, g.icoon, T(g.naam), () => openLa(g.id)), T(g.naam)); k.dataset.groep = g.id; return k })
+  if (decor) { const k = metNaam(tab(bouwen, '🌳', T('Decor'), () => openLa('decor'), 'lved-decortab'), T('Decor')); k.dataset.groep = 'decor'; groepTabs.push(k) }
   const gereed = groep(T('Gereedschap')); gereed.classList.add('lved-acties')
   const gumKnop = metNaam(tab(gereed, '🧽', T('Gum'), () => { kies('gum'); sluitLa() }), T('Gum'))
   const handKnop = metNaam(tab(gereed, '✋', T('Schuiven'), () => { kies('hand'); sluitLa() }), T('Schuiven'))
@@ -216,12 +232,25 @@ export function maakLevelEditor(houder, { kaart, palet = PALET, T = T0, tekenTeg
     const k = knop(paletEl, '<canvas width="64" height="64"></canvas><span></span>', T(x.naam), () => { kies('teken', x.teken); sluitLa() }, 'lved-item')
     k.querySelector('span').textContent = T(x.naam); k.dataset.teken = x.teken; k.groepen = groepenVan(x); return k
   })
-  const plaatjes = () => { items.forEach(k => tekenPlaatje(k.querySelector('canvas'), k.dataset.teken)); keuzeTonen() }
+  // het decor in de lade (of een uitleg als er nog geen decor is)
+  function tekenDecorPlaatje(c, id) {
+    const g = c.getContext('2d'), z = c.width, s = decorSoort(id); g.clearRect(0, 0, z, z)
+    if (!s || !decor.tekenStuk) return
+    const maat = Math.max(1, s.maat || 1), P = z * 0.8 / maat
+    decor.tekenStuk(g, id, (z - P) / 2, z * 0.9 - P, P)
+  }
+  const decorItems = !decor ? [] : (decor.soorten || []).map(s => {
+    const k = knop(paletEl, '<canvas width="64" height="64"></canvas><span></span>', s.naam, () => { kies('decor', null, s.id); sluitLa() }, 'lved-item lved-decor')
+    k.querySelector('span').textContent = s.naam + (s.voor ? ' ⬆' : ''); k.dataset.decor = s.id; k.groepen = ['decor']; return k
+  })
+  if (decor && !decorItems.length) { const leeg = document.createElement('p'); leeg.className = 'lved-leeg'; leeg.textContent = T('Nog geen decor: voeg het toe in Stekky Studio.'); leeg.groepen = ['decor']; paletEl.append(leeg); decorItems.push(leeg) }
+  const plaatjes = () => { items.forEach(k => tekenPlaatje(k.querySelector('canvas'), k.dataset.teken)); decorItems.forEach(k => k.dataset.decor && tekenDecorPlaatje(k.querySelector('canvas'), k.dataset.decor)); keuzeTonen() }
   function openLa(wat) {
     if (open === wat && !la.hidden) { sluitLa(); return }
     open = wat; la.hidden = false
     paneel.hidden = wat !== 'level'; paletEl.hidden = wat === 'level'
     items.forEach(k => { k.hidden = wat === 'level' || !k.groepen.includes(wat) })
+    decorItems.forEach(k => { k.hidden = wat !== 'decor' })
     groepTabs.forEach(k => k.classList.toggle('aan', k.dataset.groep === wat)); levelKnop.classList.toggle('aan', wat === 'level')
     la.style.top = (el.querySelector('.lved-nav').offsetHeight + 6) + 'px'
     plaatjes()
@@ -240,16 +269,19 @@ export function maakLevelEditor(houder, { kaart, palet = PALET, T = T0, tekenTeg
   if (levelPaneel) levelPaneel(el.querySelector('.lved-extra'))   // de plek van de host: naam, gebied, levels
   const speelKnop = el.querySelector('.lved-speel')
   if (speelKnop) { speelKnop.textContent = speelTekst || T('▶ Uitproberen'); speelKnop.onclick = () => { sluitLa(); opSpelen(api.kaart()) } }
-  keuzeEl.addEventListener('click', e => { e.stopPropagation(); if (gereedschap !== 'teken') return; const g = groepenVan(palet.find(x => x.teken === gekozen) || {}); openLa(g[0]) })
+  keuzeEl.addEventListener('click', e => { e.stopPropagation(); if (gereedschap === 'decor') { openLa('decor'); return } if (gereedschap !== 'teken') return; const g = groepenVan(palet.find(x => x.teken === gekozen) || {}); openLa(g[0]) })
 
   function keuzeTonen() {
     const c = keuzeEl.querySelector('canvas'), naam = keuzeEl.querySelector('span')
     if (gereedschap === 'teken') { c.hidden = false; tekenPlaatje(c, gekozen); const it = palet.find(x => x.teken === gekozen); naam.textContent = it ? T(it.naam) : '' }
+    else if (gereedschap === 'decor') { c.hidden = false; tekenDecorPlaatje(c, gekozenDecor); const s = decorSoort(gekozenDecor); naam.textContent = s ? s.naam : '' }
     else { c.hidden = true; naam.textContent = gereedschap === 'gum' ? '🧽 ' + T('Gum') : '✋ ' + T('Schuiven') }
   }
-  function kies(soort, teken) {
-    gereedschap = soort; if (teken) gekozen = teken
+  function kies(soort, teken, decorId) {
+    if (soort === 'decor' && !decorSoort(decorId || gekozenDecor)) soort = 'teken'
+    gereedschap = soort; if (teken) gekozen = teken; if (decorId) gekozenDecor = decorId
     items.forEach(k => k.classList.toggle('aan', soort === 'teken' && k.dataset.teken === gekozen))
+    decorItems.forEach(k => k.classList.toggle('aan', soort === 'decor' && k.dataset.decor === gekozenDecor))
     gumKnop.classList.toggle('aan', soort === 'gum'); handKnop.classList.toggle('aan', soort === 'hand')
     veld.style.cursor = soort === 'hand' ? 'grab' : 'crosshair'
     keuzeTonen()
@@ -265,6 +297,7 @@ export function maakLevelEditor(houder, { kaart, palet = PALET, T = T0, tekenTeg
     knoppen(); teken()
     const rijen = api.kaart()
     if (opVerander) opVerander(rijen)
+    if (decor && decor.opVerander) decor.opVerander(decorLijst.map(d => ({ ...d })))
     const fouten = L.controleer(rijen, { tekens })
     clearTimeout(controleKlok)
     if (fouten.length) { status(fouten.map(f => T(f)).join(' '), true); return }
@@ -274,14 +307,15 @@ export function maakLevelEditor(houder, { kaart, palet = PALET, T = T0, tekenTeg
     controleKlok = setTimeout(() => { if (nr !== controleNr) return; const ok = kanGehaald(rijen); status(ok ? T('✅ Klopt: het einde is te halen') : T('⚠️ Het einde is (nog) niet te halen'), !ok) }, 450)
   }
   function status(t, fout) { statusEl.textContent = t; statusEl.classList.toggle('fout', !!fout); el.dataset.status = fout ? 'fout' : 'goed' }
-  function ongedaan() { const r = gesch.ongedaan(api.kaart()); if (r) { raster = L.naarRaster(r); veranderd() } }
-  function opnieuw() { const r = gesch.opnieuw(api.kaart()); if (r) { raster = L.naarRaster(r); veranderd() } }
+  function ongedaan() { const r = gesch.ongedaan(stand()); if (r) { herstel(r); veranderd() } }
+  function opnieuw() { const r = gesch.opnieuw(stand()); if (r) { herstel(r); veranderd() } }
   function maat(wat, d) {
     const stap = wat === 'b' ? 5 : 1
     const nb = wat === 'b' ? B() + d * stap : B(), nh = wat === 'h' ? H() + d : H()
     const nieuw = L.veranderMaat(raster, nb, nh)
     if (nieuw.length === H() && nieuw[0].length === B()) return
-    gesch.bewaar(api.kaart()); if (wat === 'h') camY += (nieuw.length - H()) * p
+    gesch.bewaar(stand()); if (wat === 'h') camY += (nieuw.length - H()) * p
+    if (decorLijst) { const dy = nieuw.length - H(); decorLijst = decorLijst.map(d => ({ ...d, y: d.y + dy })).filter(d => d.x < nieuw[0].length && d.y >= 0 && d.y < nieuw.length) }   // bovenaan erbij of eraf
     raster = nieuw; houdBinnen(); veranderd()
   }
 
@@ -304,6 +338,8 @@ export function maakLevelEditor(houder, { kaart, palet = PALET, T = T0, tekenTeg
     const tx0 = Math.max(0, Math.floor(camX / p)), ty0 = Math.max(0, Math.floor(camY / p))
     const tx1 = Math.min(B() - 1, Math.floor((camX + b) / p)), ty1 = Math.min(H() - 1, Math.floor((camY + h) / p) + 1)
     const later = []
+    const tekenDecor = voor => { if (!decorLijst || !decor.tekenStuk) return; for (const d of decorLijst) { const s = decorSoort(d.d); if (s && !!s.voor === voor) decor.tekenStuk(ctx, d.d, Math.floor(x0 + d.x * p), Math.floor(y0 + d.y * p), Math.ceil(p)) } }
+    tekenDecor(false)
     for (let ty = ty0; ty <= ty1; ty++) for (let tx = tx0; tx <= tx1; tx++) {
       const c = raster[ty][tx]; if (c === L.LEEG) continue
       if (c === 'D' || c === 'S' || c === 'x') { later.push([c, tx, ty]); continue }   // die steken uit: als laatste
@@ -314,6 +350,7 @@ export function maakLevelEditor(houder, { kaart, palet = PALET, T = T0, tekenTeg
       const x = Math.floor(x0 + tx * p), y = Math.floor(y0 + ty * p)
       if (!(tekenTegel && tekenTegel(ctx, c, x, y, Math.ceil(p), { tx, ty, raster, thema }))) tekenSimpel(ctx, c, x, y, Math.ceil(p), raster, tx, ty)
     }
+    tekenDecor(true)
     // de onderkant: daar val je eruit
     ctx.fillStyle = 'rgba(255,93,122,.35)'; ctx.fillRect(x0, y0 + H() * p, B() * p, Math.max(2, p * 0.08))
     if (wijs && gereedschap !== 'hand') {
@@ -349,10 +386,23 @@ export function maakLevelEditor(houder, { kaart, palet = PALET, T = T0, tekenTeg
   const vak = q => ({ tx: Math.floor((q.x + camX) / p), ty: Math.floor((q.y + camY) / p) })
   function verf(van, naar, wat) {
     let ander = false
+    if (streek.decor || streek.gumDecor) {   // decor neerzetten of weghalen (de stenen blijven)
+      for (const [tx, ty] of L.lijn(van.tx, van.ty, naar.tx, naar.ty)) {
+        if (!raster[ty] || tx < 0 || tx >= B()) continue
+        const i = decorOp(tx, ty)
+        if (streek.decor ? (i >= 0 && decorLijst[i].d === streek.decor) : i < 0) continue
+        if (!streek.bewaard) { gesch.bewaar(stand()); streek.bewaard = true }
+        if (i >= 0) decorLijst.splice(i, 1)
+        if (streek.decor) decorLijst.push({ d: streek.decor, x: tx, y: ty })
+        ander = true
+      }
+      if (ander) veranderd(); else teken()
+      return
+    }
     for (const [tx, ty] of L.lijn(van.tx, van.ty, naar.tx, naar.ty)) {
       if (!raster[ty] || tx < 0 || tx >= B()) continue
       if (raster[ty][tx] === wat) continue
-      if (!streek.bewaard) { gesch.bewaar(api.kaart()); streek.bewaard = true }
+      if (!streek.bewaard) { gesch.bewaar(stand()); streek.bewaard = true }
       if (L.zet(raster, tx, ty, wat, tekens)) ander = true
       if (L.UNIEK.includes(wat)) break   // een begin of deur: één vakje
     }
@@ -366,7 +416,7 @@ export function maakLevelEditor(houder, { kaart, palet = PALET, T = T0, tekenTeg
     try { veld.setPointerCapture(e.pointerId) } catch (x) {}
     const q = plek(e); vingers.set(e.pointerId, q)
     if (vingers.size === 2) {   // tweede vinger: niet tekenen, maar schuiven en zoomen
-      if (streek && streek.bewaard) { const r = gesch.ongedaan(api.kaart()); if (r) { raster = L.naarRaster(r); veranderd() } }
+      if (streek && streek.bewaard) { const r = gesch.ongedaan(stand()); if (r) { herstel(r); veranderd() } }
       streek = null
       const [a, b] = [...vingers.values()]
       knijp = { afstand: Math.hypot(a.x - b.x, a.y - b.y), mx: (a.x + b.x) / 2, my: (a.y + b.y) / 2 }
@@ -375,8 +425,11 @@ export function maakLevelEditor(houder, { kaart, palet = PALET, T = T0, tekenTeg
     if (vingers.size > 2) return
     const hand = gereedschap === 'hand' || e.button === 1 || spatie
     if (hand) { schuif = { x: q.x, y: q.y }; veld.style.cursor = 'grabbing'; return }
-    const wat = e.button === 2 || gereedschap === 'gum' ? L.LEEG : gekozen
+    const gum = e.button === 2 || gereedschap === 'gum'
+    const wat = gum ? L.LEEG : gekozen
     const v = vak(q); streek = { wat, laatst: v, bewaard: false }
+    if (gum && decorOp(v.tx, v.ty) >= 0) streek.gumDecor = true   // gummen op decor: eerst het decor weg
+    else if (!gum && gereedschap === 'decor') streek.decor = gekozenDecor
     verf(v, v, wat)
   })
   veld.addEventListener('pointermove', e => {
@@ -427,12 +480,14 @@ export function maakLevelEditor(houder, { kaart, palet = PALET, T = T0, tekenTeg
   const api = {
     el,
     kaart: () => L.naarRijen(raster),
-    zet(rijen, { wisGeschiedenis = true } = {}) {
+    zet(rijen, { wisGeschiedenis = true, decor: nieuwDecor } = {}) {
       raster = L.naarRaster(rijen && rijen.length ? rijen : L.leegLevel())
+      if (decorLijst) decorLijst = (nieuwDecor || []).map(d => ({ d: d.d, x: d.x, y: d.y }))
       if (wisGeschiedenis) gesch.wis()
       camX = 0; camY = H() * p - canvas.height + p; houdBinnen(); veranderd()
     },
     kies: teken => kies('teken', teken),
+    kiesDecor: id => kies('decor', null, id), decor: () => decorLijst ? decorLijst.map(d => ({ ...d })) : null,
     zetThema(t) { thema = t || ''; teken(); if (!la.hidden) plaatjes(); else keuzeTonen() },
     openLa: wat => openLa(wat), sluitLa: () => sluitLa(), get klaarKnop() { return klaarKnop },
     zetCamera: aan => { cameraAan = !!aan; toonCamera() }, get cameraAan() { return cameraAan },

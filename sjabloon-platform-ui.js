@@ -11,6 +11,9 @@
 //   - pijltjes of A/D en spatie/W (en een controller via controller.js);
 //   - ❓ spelregels, ↻ opnieuw, geluid (geluidmaker.js) en trillen, record en scorebord (solo.nieuweScore).
 //   Het ☰-menu (spelmenu.js) en spelrust.js (niet wegvegen, geen tekst kiezen) komen vanzelf van spel.html.
+//   - 18 dec 2026 (Marcel): het KALE platformspel uit Stekky Studio (platformpakket.js, platformbeeld.js): BEELD = de
+//     plaatjes van de vakjes en de soorten decor; per level (in <id>-levels.js) een achtergrond, muziek en decor (achter
+//     of vóór de speler). Een vakje zonder plaatje = de eenvoudige vorm (plekhouder). Zonder BEELD: zoals altijd.
 import * as S from './sjabloon-platform.js?v=1'
 import { camera, SPELER, VIJAND, tegel } from './platformmotor.js?v=1'
 import { maakVingers } from './platformvinger.js?v=1'
@@ -21,10 +24,14 @@ import { PALET } from './leveleditor.js?v=1'
 import { openProefVenster } from './proefvenster.js?v=1'
 import { toon, ontgrendel } from './geluidmaker.js?v=1'
 import { tril } from './kaartspel-hulp.js?v=42'
+import { maakBeeld, maakAchtergronden, maakMuziek } from './platformbeeld.js?v=1'
 
 const SPEL_ID = 'sjabloonplatform'   // STUDIO-ID: de installer zet hier het id van het spel (voor de eigen levels op je toestel)
 const SOORT = 'schuif'                 // of 'helften'
 const ATLAS_BRON = null                // bijvoorbeeld './assets/<id>/tegels.webp?v=1' (zie BLAUWDRUK-PLATFORM.md)
+// STUDIO-BEELD: tests/tools/studio-platform-installeer.mjs zet hier { plaatjes: { speler: 'assets/<id>/speler.webp', ... },
+// decor: [{ id, naam, voor, maat, bron }] } neer (paden vanaf dit bestand). null = alleen de eenvoudige vormen.
+const BEELD = null
 const ATLAS = { muur: [0, 0, 1, 1], plank: [1, 0, 1, 1], stekels: [2, 0, 1, 1], munt: [3, 0, 1, 1], deur: [4, 0, 1, 2], speler: [5, 0, 1, 1], vijand: [6, 0, 1, 1] }
 
 // geluidjes per gebeurtenis (uit platformmotor.js en sjabloon-platform.js)
@@ -50,11 +57,16 @@ Object.assign(window.FIBRO_EN ||= {}, {
 // Wil je andere stenen in de bouwer? Zet ze in EDITOR_PALET (alles wat de platformmotor kent: PALET uit leveleditor.js).
 export const EDITOR_PALET = PALET
 export const LEVELS = S.LEVELS   // voor de 🧱 Leveleditor in Studio (levelspellen.js)
-export function speelLevelProef(houder, level, { opDicht = null } = {}) {
-  return openProefVenster(houder, { opDicht, start: vak => start({ inhoud: vak, proefLevel: level }) })
+// beeld (18 dec 2026): de plaatjes en het decor uit de Studio (kaal platformspel), met data-urls; level kan achtergrond,
+// muziek (urls) en decor hebben.
+export function speelLevelProef(houder, level, { opDicht = null, beeld = null } = {}) {
+  return openProefVenster(houder, { opDicht, start: vak => start({ inhoud: vak, proefLevel: level, beeld }) })
 }
+// een pad uit BEELD of uit de levels: vanaf dit bestand (een data- of blob-url blijft zoals hij is)
+const pad = u => (!u ? null : /^(data|blob):/.test(u) ? u : new URL(u, import.meta.url).href)
+const beeldMet = b => b ? { plaatjes: Object.fromEntries(Object.entries(b.plaatjes || {}).map(([k, u]) => [k, pad(u)])), decor: (b.decor || []).map(d => ({ ...d, bron: pad(d.bron) })) } : null
 
-export function start({ solo, inhoud: eigenVak = null, proefLevel = null } = {}) {
+export function start({ solo, inhoud: eigenVak = null, proefLevel = null, beeld: eigenBeeld = null } = {}) {
   const inhoud = eigenVak || document.getElementById('spelInhoud')
   const titel = eigenVak ? null : document.getElementById('spelTitelBar')
   if (titel) titel.textContent = '🕹️ ' + T('Springer') // STUDIO-TITEL
@@ -71,6 +83,10 @@ export function start({ solo, inhoud: eigenVak = null, proefLevel = null } = {})
   const doos = inhoud.querySelector('.sjp'), canvas = doos.querySelector('canvas'), ctx = canvas.getContext('2d')
   const bord = doos.querySelector('.sjp-bord'), hulpKnop = doos.querySelector('.sjp-hulp'), maakKnop = doos.querySelector('.sjp-maak')
   const atlas = ATLAS_BRON ? maakAtlas({ bron: new URL(ATLAS_BRON, import.meta.url).href, plekken: ATLAS, vak: 128 }) : null
+  const beeldBron = eigenBeeld || beeldMet(BEELD)
+  const beeld = beeldBron ? maakBeeld(beeldBron) : null, achtergronden = maakAchtergronden(), muziek = maakMuziek()
+  // het level dat je nu speelt, met achtergrond, muziek en decor (een eigen level uit 🛠️ heeft die niet)
+  const levelInfo = () => proefLevel || (spel.eigen ? null : S.LEVELS[spel.levelNr % S.LEVELS.length]) || null
 
   let spel = S.nieuwSpel(), speelt = false, vorige = 0, raf = 0, tegelPx = 32
   const vingers = maakVingers({ soort: SOORT, breed: () => canvas.getBoundingClientRect().width })
@@ -84,12 +100,16 @@ export function start({ solo, inhoud: eigenVak = null, proefLevel = null } = {})
     tegelPx = Math.max(22, Math.min(r.width / 9, r.height / 11)) * d
   }
   // eerst het plaatje proberen, anders een eenvoudige vorm
-  const plaatje = (naam, x, y, b, h, spiegel) => !!(atlas && atlas.teken(ctx, naam, x, y, b, h, spiegel))
+  const plaatje = (naam, x, y, b, h, spiegel) => !!((beeld && beeld.teken(ctx, naam, x, y, b, h, spiegel)) || (atlas && atlas.teken(ctx, naam, x, y, b, h, spiegel)))
   function teken() {
     const b = canvas.width, h = canvas.height, w = spel.w, lv = w.lv, P = tegelPx
     ctx.fillStyle = '#1a0a2e'; ctx.fillRect(0, 0, b, h)
     const cam = camera(w, b / P, h / P, { onder: 0.6 })
     const sx = x => (x - cam.x) * P, sy = y => (y - cam.y) * P
+    const info = levelInfo()
+    const ag = info && info.achtergrond ? achtergronden.van(pad(info.achtergrond)) : null
+    if (ag) ag.teken(ctx, b, h, cam.x * P * 0.35, { donker: null })   // de achtergrond schuift langzamer mee (diepte)
+    if (beeld && info && info.decor) beeld.tekenDecor(ctx, info.decor, { sx, sy, P, voor: false })   // decor achter de speler
     for (let ty = Math.floor(cam.y); ty < cam.y + h / P + 1; ty++) for (let tx = Math.floor(cam.x); tx < cam.x + b / P + 1; tx++) {
       const c = tegel(lv, tx, ty), x = Math.floor(sx(tx)), y = Math.floor(sy(ty)), p = Math.ceil(P)
       if (c === '#' || c === 'B') { if (!plaatje('muur', x, y, p, p)) { ctx.fillStyle = '#6a2bab'; ctx.fillRect(x, y, p, p); ctx.fillStyle = '#8b3fd1'; ctx.fillRect(x, y, p, p * 0.18) } }
@@ -109,6 +129,7 @@ export function start({ solo, inhoud: eigenVak = null, proefLevel = null } = {})
       ctx.fillStyle = '#5eead4'; ctx.beginPath(); ctx.roundRect(x, y, SPELER.b * P, SPELER.h * P, P * 0.18); ctx.fill()
       ctx.fillStyle = '#1a0a2e'; ctx.fillRect(sx(s.x + s.kijk * 0.12) - P * 0.06, y + P * 0.22, P * 0.12, P * 0.16)
     }
+    if (beeld && info && info.decor) beeld.tekenDecor(ctx, info.decor, { sx, sy, P, voor: true })   // decor vóór de speler
     doos.querySelector('.sjp-score').textContent = T('Score {n}', { n: S.punten(spel) })
     doos.querySelector('.sjp-levens').textContent = '❤️'.repeat(Math.max(0, spel.levens))
   }
@@ -121,6 +142,7 @@ export function start({ solo, inhoud: eigenVak = null, proefLevel = null } = {})
     const invoer = { links: toetsen.links || v.links, rechts: toetsen.rechts || v.rechts, spring: toetsen.spring || springTik || v.spring }
     springTik = false
     S.stap(spel, dt, invoer)
+    if (spel.gebeurt.includes('begin')) speelMuziek()   // een nieuw level: misschien andere muziek
     for (const g of spel.gebeurt) {
       if (GELUID[g]) GELUID[g]()
       if (g === 'munt') tril(8); else if (g === 'stomp') tril(15); else if (g === 'dood' || g === 'over') tril([40, 60, 40])
@@ -135,10 +157,14 @@ export function start({ solo, inhoud: eigenVak = null, proefLevel = null } = {})
     ontgrendel()
     spel = eigenLevel ? S.nieuwSpel({ eigen: eigenLevel }) : S.nieuwSpel(); speelt = true; vorige = 0
     bord.style.display = 'none'; vingers.allesLos()
+    speelMuziek()
     raf = requestAnimationFrame(lus)
   }
+  function speelMuziek() { const info = levelInfo(); muziek.speel(info && info.muziek ? pad(info.muziek) : null) }
+  doos.sjpMuziek = () => muziek.speelt; doos.sjpInfo = () => levelInfo(); doos.sjpBeeld = () => beeld   // voor de browsertest
   function gameOver() {
     speelt = false
+    muziek.stop()
     const score = S.punten(spel)
     if (spel.eigen) {   // een eigen level telt niet voor het scorebord
       toonBord(spel.gewonnen ? '🎉 ' + T('Gehaald!') : T('Game over'), '🛠️ ' + spel.eigen.naam + ' · ' + T('Score {n}', { n: score }), '↻ ' + T('Nog een keer'))
@@ -157,7 +183,7 @@ export function start({ solo, inhoud: eigenVak = null, proefLevel = null } = {})
   }
   function openMaker() {
     if (maker || proefLevel) return
-    speelt = false; cancelAnimationFrame(raf); vingers.allesLos(); bord.style.display = 'none'
+    speelt = false; cancelAnimationFrame(raf); vingers.allesLos(); bord.style.display = 'none'; muziek.stop()
     maker = openLevelMaker(doos, {
       sleutel: 'fibro_' + SPEL_ID + '_eigen', palet: EDITOR_PALET, T, kies: eigenLevel && eigenLevel.id,
       kanGehaald: kaart => uitTeSpelen(leesLevel(kaart), { max: 4e5 }),
@@ -168,7 +194,7 @@ export function start({ solo, inhoud: eigenVak = null, proefLevel = null } = {})
   }
   let regelsOpen = false
   function toonRegels() {
-    if (speelt) { speelt = false; cancelAnimationFrame(raf); vingers.allesLos() }
+    if (speelt) { speelt = false; cancelAnimationFrame(raf); vingers.allesLos(); muziek.stop() }
     regelsOpen = true
     toonBord('❓ ' + T('Spelregels'), T('Schuif met je vinger naar links of rechts om te lopen. Tik om te springen, tik twee keer voor een dubbele sprong. Op de computer: pijltjes en spatie. Munt = 10 punten, deur = 50. Pas op voor stekels en putten: je hebt 3 levens.'), T('Terug'))
   }
@@ -194,11 +220,11 @@ export function start({ solo, inhoud: eigenVak = null, proefLevel = null } = {})
   const ro = new ResizeObserver(() => { maat(); teken() }); ro.observe(canvas)
   const weg = setInterval(() => {   // opruimen als het spel dichtgaat
     if (doos.isConnected) return
-    clearInterval(weg); cancelAnimationFrame(raf); ro.disconnect()
+    clearInterval(weg); cancelAnimationFrame(raf); ro.disconnect(); muziek.stop()
     window.removeEventListener('keydown', omlaag); window.removeEventListener('keyup', omhoog)
   }, 1000)
 
   maat(); teken()
-  if (proefLevel) { eigenLevel = { naam: proefLevel.naam || 'Level', kaart: proefLevel.kaart }; begin(); return }
+  if (proefLevel) { eigenLevel = { naam: [].concat(proefLevel.naam || 'Level')[0], kaart: proefLevel.kaart }; begin(); return }
   toonBord(T('Springer'), T('Pak de munten en ga door de deur!') + ' · ' + T('Record {n}', { n: record() }), T('Tik om te beginnen'))
 }

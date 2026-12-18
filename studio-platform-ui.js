@@ -1,0 +1,427 @@
+// studio-platform-ui.js (v1, 18 dec 2026, Marcel) - Stekky Studio: een KAAL platformspel maken.
+//
+// In gewone woorden (Marcel: "een kale builder met placeholders, zodat je later dingen kan invoeren; standaard in Studio
+// muziek, achtergronden en achtergrondobjecten toevoegen; dat kan niet in de builder van een gewoon spel die je deelt"):
+//   1. Over je spel: naam, icoon, uitleg en spelregels.
+//   2. Vakjes en decor: Speler, Vijand, Muur, Plank, Stekels, Munt en Deur beginnen als gestippelde plekhouders. Maak een
+//      plaat met stickers (de prompt voor Gemini staat klaar), laad hem in: de Studio knipt hem los. Tik een vakje aan en
+//      daarna een stukje: dat wordt het plaatje. Decor (wolken, bomen, gras) voeg je zelf toe, achter of vóór de speler.
+//   3. Achtergronden en muziek: plaatjes en mp3's, die je per level kiest.
+//   4. Levels: bouwen over het hele scherm (leveleditor.js) met de groep 🌳 Decor, en onder ⚙️ Level de achtergrond en
+//      muziek. ▶ Uitproberen speelt het level in het sjabloonspel (sjabloon-platform-ui.js), met al je plaatjes.
+//   5. 📦 Platformpakket maken (platformpakket.js): één bestand voor Claude (tests/tools/studio-platform-installeer.mjs).
+// Alles wordt vanzelf bewaard op dit toestel (IndexedDB 'fibro_studio_kaal'), ook de plaatjes en de muziek.
+import * as P from './platformpakket.js?v=1'
+import { maakLevelEditor, PALET } from './leveleditor.js?v=1'
+import { leegLevel } from './levelbewerk.js?v=1'
+import { leesLevel, uitTeSpelen } from './platformmotor.js?v=1'
+import { vindStickers, maakUitsnede } from './studio-knippen.js?v=1'
+import { LICENTIES } from './studio-pakket.js?v=1'
+import { maakSpel, valideerSpel, maakId } from './spelmaker.js?v=5'
+import { STUDIO_SPELLEN } from './studio-spellen.js?v=1'
+import { tekenPlekhouder } from './platformbeeld.js?v=1'
+
+const houder = document.getElementById('kpStudio')
+const $ = id => document.getElementById(id)
+function el(tag, opties = {}, kinderen = []) {
+  const e = document.createElement(tag)
+  for (const [k, v] of Object.entries(opties)) {
+    if (k === 'tekst') e.textContent = v
+    else if (k === 'klas') e.className = v
+    else if (k === 'stijl') e.style.cssText = v
+    else if (k.startsWith('on')) e.addEventListener(k.slice(2), v)
+    else if (k === 'value') e.value = v
+    else if (k === 'checked' || k === 'disabled' || k === 'selected') e[k] = !!v
+    else if (v !== false && v != null) e.setAttribute(k, v === true ? '' : v)
+  }
+  for (const kind of [].concat(kinderen)) if (kind) e.append(kind)
+  return e
+}
+const T = x => (window.T ? window.T(x) : x)
+const REGELS = 'Loop met je vinger naar links of rechts, tik om te springen (twee keer tikken = dubbele sprong). Pak de munten (10 punten) en ga door de deur (50 punten). Pas op voor stekels, putten en vijanden: je hebt 3 levens. Spring op een vijand om hem te verslaan.'
+// welk teken in de kaart bij welk vakje hoort (zie de kop van platformmotor.js)
+export const TEKEN_VAKJE = { '#': 'muur', B: 'muur', '-': 'plank', '^': 'stekels', o: 'munt', x: 'vijand', S: 'speler', D: 'deur' }
+
+// ---- bewaren op dit toestel (IndexedDB: de plaatjes en muziek zijn te groot voor localStorage) ----
+const DB_NAAM = 'fibro_studio_kaal'
+const open = () => new Promise((ok, nee) => { const r = indexedDB.open(DB_NAAM, 1); r.onupgradeneeded = () => r.result.createObjectStore('c'); r.onsuccess = () => ok(r.result); r.onerror = () => nee(r.error) })
+async function laadConcept() {
+  try { const d = await open(); return await new Promise(ok => { const t = d.transaction('c').objectStore('c').get('concept'); t.onsuccess = () => ok(t.result || null); t.onerror = () => ok(null) }) } catch (e) { return null }
+}
+let bewaarKlok = 0, bewaard = Promise.resolve()
+function bewaar() {
+  clearTimeout(bewaarKlok)
+  bewaarKlok = setTimeout(() => {
+    bewaard = open().then(d => new Promise(ok => { const t = d.transaction('c', 'readwrite'); t.objectStore('c').put(JSON.parse(JSON.stringify(c)), 'concept'); t.oncomplete = ok; t.onerror = ok })).catch(() => {})
+  }, 300)
+}
+
+let c = P.nieuwConcept(), nr = 0, doel = null   // doel: welk vakje of decor je net aantikte (daar komt het volgende stukje)
+const stukken = []   // de losgeknipte stukjes van de plaat (canvassen)
+
+// ---- plaatjes ----
+const beelden = new Map()   // data-url -> Image
+function beeld(url) {
+  if (!url) return null
+  let i = beelden.get(url)
+  if (!i) { i = new Image(); i.onload = () => { if (editor) editor.zetThema(stand().achtergrond || ''); tekenKaartjes() }; i.src = url; beelden.set(url, i) }
+  return i
+}
+const klaar = i => !!(i && i.complete && i.naturalWidth)
+// een canvas naar een webp (lukt dat niet: png) en zo nodig kleiner tot het past
+function naarData(canvas, max, { kwaliteit = 0.86 } = {}) {
+  let k = kwaliteit, d = ''
+  for (let i = 0; i < 6; i++) {
+    d = canvas.toDataURL('image/webp', k)
+    if (!d.startsWith('data:image/webp')) d = canvas.toDataURL('image/png')
+    if (P.dataGrootte(d) <= max) return d
+    k -= 0.12
+  }
+  const kleiner = document.createElement('canvas'); kleiner.width = Math.max(1, canvas.width >> 1); kleiner.height = Math.max(1, canvas.height >> 1)
+  kleiner.getContext('2d').drawImage(canvas, 0, 0, kleiner.width, kleiner.height)
+  return naarData(kleiner, max, { kwaliteit })
+}
+function verklein(bron, bw, bh, maxB, maxH) {
+  const s = Math.min(1, maxB / bw, maxH / bh), cv = document.createElement('canvas')
+  cv.width = Math.max(1, Math.round(bw * s)); cv.height = Math.max(1, Math.round(bh * s))
+  cv.getContext('2d').drawImage(bron, 0, 0, cv.width, cv.height); return cv
+}
+const leesBestand = (f, als = 'data') => new Promise((ok, nee) => { const r = new FileReader(); r.onload = () => ok(r.result); r.onerror = () => nee(r.error); als === 'data' ? r.readAsDataURL(f) : r.readAsArrayBuffer(f) })
+const laadImg = url => new Promise((ok, nee) => { const i = new Image(); i.onload = () => ok(i); i.onerror = nee; i.src = url })
+
+// ---- het scherm ----
+function stijl() {
+  if (document.getElementById('kpStijl')) return
+  document.head.append(el('style', { id: 'kpStijl', tekst: `
+  #kpStudio h3{font-size:15px;margin:18px 0 6px}
+  .kp-vakken{display:grid;grid-template-columns:repeat(auto-fill,minmax(104px,1fr));gap:8px}
+  .kp-vak{position:relative;display:flex;flex-direction:column;align-items:center;gap:4px;padding:8px 6px;border:1px solid var(--border,#3b2360);border-radius:14px;background:rgba(139,63,209,.08);color:inherit;font:inherit;font-size:13px;cursor:pointer;min-width:0}
+  .kp-vak.doel{outline:3px solid #c084fc;background:rgba(139,63,209,.22)}
+  .kp-vak canvas{width:72px;height:72px}
+  .kp-vak input,.kp-vak select{width:100%;font:inherit;font-size:12px;padding:4px;border-radius:8px;border:1px solid var(--border,#3b2360);background:#1a0a2e;color:#fff;box-sizing:border-box}
+  .kp-weg{position:absolute;top:4px;right:4px;width:26px;height:26px;border:0;border-radius:50%;background:#3b2360;color:#fff;font-size:13px;cursor:pointer}
+  .kp-stukken{display:flex;flex-wrap:wrap;gap:6px;margin-top:8px}
+  .kp-stuk{width:64px;height:64px;border:1px solid var(--border,#3b2360);border-radius:10px;background:repeating-conic-gradient(#2a1745 0 25%,#1f0f38 0 50%) 0 0/12px 12px;padding:2px;cursor:pointer}
+  .kp-stuk canvas{width:100%;height:100%;object-fit:contain}
+  .kp-lijst{display:flex;flex-direction:column;gap:8px}
+  .kp-rij{display:flex;flex-wrap:wrap;gap:8px;align-items:center;padding:8px;border:1px solid var(--border,#3b2360);border-radius:12px}
+  .kp-rij img{width:96px;height:54px;object-fit:cover;border-radius:8px}
+  .kp-rij input,.kp-rij select{font:inherit;font-size:13px;padding:6px;border-radius:8px;border:1px solid var(--border,#3b2360);background:#1a0a2e;color:#fff}
+  .kp-levels{display:flex;flex-wrap:wrap;gap:6px}
+  .kp-paneel{display:flex;flex-direction:column;gap:10px;color:#e5d5f4;font-size:14px}
+  .kp-paneel label{display:flex;flex-direction:column;gap:4px}
+  .kp-paneel input,.kp-paneel select{font:inherit;font-size:15px;min-height:44px;padding:6px 10px;border-radius:10px;border:1px solid #6a2bab;background:#1a0a2e;color:#fff}
+  .kp-paneel .kp-welk{display:flex;gap:8px;align-items:center}
+  .kp-paneel .kp-welk button{min-width:44px;min-height:44px;border:0;border-radius:12px;background:#8b3fd1;color:#fff;font-size:20px}
+  .kp-paneel .kp-welk span{flex:1;text-align:center;font-weight:700}
+  ` }))
+}
+
+function tekenVak(cv, wat) {   // wat = { vakje } of { decor }
+  const g = cv.getContext('2d'), z = cv.width; g.clearRect(0, 0, z, z)
+  if (wat.vakje) {
+    const v = P.VAKJES.find(x => x.id === wat.vakje), url = c.plaatjes[wat.vakje], i = beeld(url)
+    const h = v.h > 1 ? z * 0.9 : z * 0.7, b = v.h > 1 ? h / 2 : h
+    if (klaar(i)) { const s = Math.min(b / i.naturalWidth, h / i.naturalHeight); g.drawImage(i, (z - i.naturalWidth * s) / 2, (z - i.naturalHeight * s) / 2, i.naturalWidth * s, i.naturalHeight * s) }
+    else tekenPlekhouder(g, (z - b) / 2, (z - h) / 2, b, h, v.naam)
+  } else {
+    const d = c.decor.find(x => x.id === wat.decor); if (!d) return
+    const i = beeld(d.plaatje), h = z * 0.85
+    if (klaar(i)) { const s = Math.min(z * 0.9 / i.naturalWidth, h / i.naturalHeight); g.drawImage(i, (z - i.naturalWidth * s) / 2, (z - i.naturalHeight * s) / 2, i.naturalWidth * s, i.naturalHeight * s) }
+    else tekenPlekhouder(g, z * 0.2, (z - h) / 2, z * 0.6, h, d.naam || 'Decor')
+  }
+}
+function tekenKaartjes() { houder && houder.querySelectorAll('.kp-vak canvas').forEach(cv => tekenVak(cv, cv.parentElement.dataset.vakje ? { vakje: cv.parentElement.dataset.vakje } : { decor: cv.parentElement.dataset.decor })) }
+function kiesDoel(d) { doel = d; houder.querySelectorAll('.kp-vak').forEach(k => k.classList.toggle('doel', Boolean(d && ((d.vakje && k.dataset.vakje === d.vakje) || (d.decor && k.dataset.decor === d.decor))))) }
+// het volgende vakje zonder plaatje (na het vorige)
+function volgendDoel() {
+  const alle = [...P.VAKJES.map(v => ({ vakje: v.id })), ...c.decor.map(d => ({ decor: d.id }))]
+  const leeg = x => x.vakje ? !c.plaatjes[x.vakje] : !(c.decor.find(d => d.id === x.decor) || {}).plaatje
+  const i = doel ? alle.findIndex(x => x.vakje === doel.vakje && x.decor === doel.decor) : -1
+  return [...alle.slice(i + 1), ...alle.slice(0, i + 1)].find(leeg) || null
+}
+
+function bouw() {
+  if (!houder) return
+  stijl()
+  houder.innerHTML = ''
+  // 1. Over je spel
+  const veld = (label, invoer) => el('label', { klas: 'veld' }, [label, invoer])
+  const tekstVeld = (id, waarde, max, wijzig, ph = '') => el('input', { type: 'text', id, maxlength: String(max), value: waarde, placeholder: ph, oninput: e => { wijzig(e.target.value); bewaar() } })
+  houder.append(el('h3', { tekst: '1. Over je spel' }),
+    el('div', { klas: 'rij' }, [
+      veld('Naam (Nederlands)', tekstVeld('kpNaamNl', c.naam[0], 30, v => { c.naam[0] = v; $('kpPrompt').value = P.geminiPrompt(c) }, 'bijvoorbeeld Kikkersprong')),
+      veld('Naam (Engels)', tekstVeld('kpNaamEn', c.naam[1], 30, v => { c.naam[1] = v }, 'bijvoorbeeld Frog Jump')),
+      el('label', { klas: 'veld smal' }, ['Icoon', tekstVeld('kpIcoon', c.icoon, 8, v => { c.icoon = v })]),
+    ]),
+    el('div', { klas: 'rij' }, [
+      veld('Uitleg in de Store (Nederlands)', tekstVeld('kpUitlegNl', c.uitleg[0], 300, v => { c.uitleg[0] = v })),
+      veld('Uitleg in de Store (Engels)', tekstVeld('kpUitlegEn', c.uitleg[1], 300, v => { c.uitleg[1] = v })),
+    ]),
+    veld('Spelregels', el('textarea', { id: 'kpRegels', rows: '3', maxlength: '2000', stijl: 'font:inherit;font-size:13px;padding:8px;border-radius:10px;background:#1a0a2e;color:#fff;border:1px solid var(--border)', oninput: e => { c.regels = e.target.value; bewaar() } })),
+  )
+  $('kpRegels').value = c.regels || REGELS
+
+  // 2. Vakjes en decor
+  houder.append(el('h3', { tekst: '2. Vakjes en decor' }),
+    el('p', { klas: 'uitleg', tekst: 'Alles begint als een gestippeld vakje: je kunt meteen bouwen en spelen. Tik een vakje aan en daarna een stukje uit je plaat: dat wordt het plaatje. Decor (wolken, bomen, gras) loop je niet tegenaan; kies of het achter of vóór de speler staat.' }))
+  const vakken = el('div', { klas: 'kp-vakken', id: 'kpVakjes' })
+  for (const v of P.VAKJES) {
+    const k = el('div', { klas: 'kp-vak', 'data-vakje': v.id, role: 'button', tabindex: '0', 'aria-label': v.naam, onclick: () => kiesDoel({ vakje: v.id }) },
+      [el('canvas', { width: '144', height: '144' }), el('span', { tekst: v.icoon + ' ' + v.naam })])
+    if (c.plaatjes[v.id]) k.append(el('button', { type: 'button', klas: 'kp-weg', 'aria-label': 'Plaatje weg: ' + v.naam, tekst: '✕', onclick: e => { e.stopPropagation(); delete c.plaatjes[v.id]; bewaar(); bouw() } }))
+    vakken.append(k)
+  }
+  for (const d of c.decor) {
+    vakken.append(el('div', { klas: 'kp-vak', 'data-decor': d.id, role: 'button', tabindex: '0', 'aria-label': 'Decor ' + d.naam, onclick: e => { if (!e.target.closest('input,select,button')) kiesDoel({ decor: d.id }) } }, [
+      el('canvas', { width: '144', height: '144' }),
+      el('input', { type: 'text', klas: 'kp-decornaam', maxlength: String(P.MAX_TEKST), value: d.naam, 'aria-label': 'Naam van het decor', oninput: e => { d.naam = e.target.value; bewaar(); $('kpPrompt').value = P.geminiPrompt(c) } }),
+      el('select', { klas: 'kp-decorplek', 'aria-label': 'Achter of vóór de speler', onchange: e => { d.voor = e.target.value === 'voor'; bewaar() } },
+        [el('option', { value: 'achter', tekst: 'Achter de speler', selected: !d.voor }), el('option', { value: 'voor', tekst: 'Vóór de speler', selected: d.voor })]),
+      el('select', { klas: 'kp-decormaat', 'aria-label': 'Hoe hoog', onchange: e => { d.maat = +e.target.value; bewaar(); $('kpPrompt').value = P.geminiPrompt(c) } },
+        [1, 2, 3, 4].map(n => el('option', { value: String(n), tekst: n + ' ' + (n === 1 ? 'tegel' : 'tegels') + ' hoog', selected: d.maat === n }))),
+      el('button', { type: 'button', klas: 'kp-weg', 'aria-label': 'Decor weg: ' + d.naam, tekst: '✕', onclick: e => { e.stopPropagation(); weg(d.id) } }),
+    ]))
+  }
+  houder.append(vakken, el('div', { klas: 'rij', stijl: 'margin-top:8px' }, [
+    el('button', { type: 'button', klas: 'knop stil', id: 'kpDecorNieuw', tekst: '🌳 + Decor', disabled: c.decor.length >= P.MAX_DECOR_SOORTEN, onclick: () => {
+      const id = P.vrijId(c.decor, 'd'); if (!id) return
+      c.decor.push({ id, naam: 'Decor ' + id.slice(1), voor: false, maat: 1 }); bewaar(); bouw(); kiesDoel({ decor: id })
+    } }),
+  ]))
+  function weg(id) {
+    c.decor = c.decor.filter(d => d.id !== id)
+    for (const l of c.levels) if (l.decor) l.decor = l.decor.filter(x => x.d !== id)
+    bewaar(); bouw()
+  }
+  houder.append(el('details', { stijl: 'margin-top:10px' }, [
+    el('summary', { tekst: '🪄 Prompt voor Gemini (één plaat met alle stickers)', stijl: 'font-size:13px;cursor:pointer' }),
+    el('textarea', { id: 'kpPrompt', rows: '7', readonly: true, stijl: 'width:100%;box-sizing:border-box;font:inherit;font-size:12px;margin-top:6px;padding:8px;border-radius:10px;background:#1a0a2e;color:#fff;border:1px solid var(--border)' }),
+    el('button', { type: 'button', klas: 'knop stil', tekst: '📋 Kopiëren', onclick: () => { try { navigator.clipboard.writeText($('kpPrompt').value) } catch (e) {} } }),
+  ]))
+  $('kpPrompt').value = P.geminiPrompt(c)
+  houder.append(el('label', { klas: 'veld', stijl: 'margin-top:10px' }, ['Plaat met stickers (PNG, JPG of WebP): de Studio knipt hem los',
+    el('input', { type: 'file', id: 'kpPlaat', accept: 'image/png,image/jpeg,image/webp', onchange: e => knipPlaat(e.target.files[0]) })]),
+    el('div', { klas: 'kp-stukken', id: 'kpStukken' }))
+  toonStukken()
+
+  // 3. Achtergronden en muziek
+  houder.append(el('h3', { tekst: '3. Achtergronden en muziek' }),
+    el('p', { klas: 'uitleg', tekst: 'Per level kies je straks (bij ⚙️ Level in de builder) een achtergrond en muziek. De achtergrond schuift langzamer mee, dat geeft diepte. Muziek: een mp3 van hoogstens 2 MB; vul in waar hij vandaan komt.' }))
+  const ag = el('div', { klas: 'kp-lijst', id: 'kpAchtergronden' })
+  for (const a of c.achtergronden) ag.append(el('div', { klas: 'kp-rij', 'data-achtergrond': a.id }, [
+    el('img', { src: a.plaatje, alt: '' }),
+    el('input', { type: 'text', maxlength: String(P.MAX_TEKST), value: a.naam, 'aria-label': 'Naam van de achtergrond', oninput: e => { a.naam = e.target.value; bewaar() } }),
+    el('button', { type: 'button', klas: 'knop stil', tekst: '✕', 'aria-label': 'Achtergrond weg', onclick: () => { c.achtergronden = c.achtergronden.filter(x => x !== a); for (const l of c.levels) if (l.achtergrond === a.id) delete l.achtergrond; bewaar(); bouw() } }),
+  ]))
+  houder.append(ag, el('label', { klas: 'veld', stijl: 'margin-top:6px' }, ['🖼️ Achtergrond toevoegen', el('input', { type: 'file', id: 'kpAchtergrondBestand', accept: 'image/png,image/jpeg,image/webp', disabled: c.achtergronden.length >= P.MAX_ACHTERGRONDEN, onchange: e => nieuweAchtergrond(e.target.files[0]) })]))
+  const mz = el('div', { klas: 'kp-lijst', id: 'kpMuziek', stijl: 'margin-top:10px' })
+  for (const m of c.muziek) mz.append(el('div', { klas: 'kp-rij', 'data-muziek': m.id }, [
+    el('audio', { src: m.mp3, controls: true, preload: 'none', stijl: 'height:36px;max-width:220px' }),
+    el('input', { type: 'text', maxlength: String(P.MAX_TEKST), value: m.naam, 'aria-label': 'Naam van de muziek', oninput: e => { m.naam = e.target.value; bewaar() } }),
+    el('input', { type: 'text', klas: 'kp-bron', maxlength: String(P.MAX_BRON), value: m.bron || '', placeholder: 'Bron (waar komt het vandaan?)', 'aria-label': 'Bron', oninput: e => { m.bron = e.target.value; bewaar() } }),
+    el('select', { klas: 'kp-licentie', 'aria-label': 'Licentie', onchange: e => { m.licentie = e.target.value; bewaar() } },
+      [el('option', { value: '', tekst: 'Licentie…' }), ...Object.entries(LICENTIES).map(([k, l]) => el('option', { value: k, tekst: l.naam, selected: m.licentie === k }))]),
+    el('button', { type: 'button', klas: 'knop stil', tekst: '✕', 'aria-label': 'Muziek weg', onclick: () => { c.muziek = c.muziek.filter(x => x !== m); for (const l of c.levels) if (l.muziek === m.id) delete l.muziek; bewaar(); bouw() } }),
+  ]))
+  houder.append(mz, el('label', { klas: 'veld', stijl: 'margin-top:6px' }, ['🎵 Muziek toevoegen (mp3)', el('input', { type: 'file', id: 'kpMuziekBestand', accept: 'audio/mpeg,.mp3', disabled: c.muziek.length >= P.MAX_MUZIEK, onchange: e => nieuweMuziek(e.target.files[0]) })]))
+
+  // 4. Levels
+  houder.append(el('h3', { tekst: '4. Levels' }), el('div', { klas: 'kp-levels', id: 'kpLevels' }),
+    el('div', { klas: 'rij', stijl: 'margin-top:8px' }, [
+      el('button', { type: 'button', klas: 'knop', id: 'kpBouw', tekst: '🧱 Bouwen (volledig scherm)', onclick: () => openBouwer() }),
+      el('button', { type: 'button', klas: 'knop stil', id: 'kpLevelNieuw', tekst: '➕ Nieuw level', onclick: () => { c.levels.splice(nr + 1, 0, nieuwLevel()); nr++; bewaar(); toonLevels() } }),
+      el('button', { type: 'button', klas: 'knop stil', id: 'kpLevelWeg', tekst: '🗑 Weg', onclick: () => { if (c.levels.length <= 1) return; c.levels.splice(nr, 1); nr = Math.max(0, nr - 1); bewaar(); toonLevels() } }),
+    ]))
+  toonLevels()
+
+  // 5. Klaar
+  houder.append(el('h3', { tekst: '5. Klaar' }),
+    el('p', { klas: 'uitleg', tekst: 'Maak er één bestand van en geef het aan Claude: dan staat je spel in de app (Store, Home), met je levels, plaatjes, decor, achtergronden en muziek. Vakjes zonder plaatje blijven eenvoudige vormen; die kun je later invullen en opnieuw een pakket maken.' }),
+    el('div', { klas: 'rij' }, [
+      el('button', { type: 'button', klas: 'knop', id: 'kpMaak', tekst: '📦 Platformpakket maken', onclick: () => maakBestand() }),
+      el('button', { type: 'button', klas: 'knop stil', id: 'kpOpnieuw', tekst: '🗑 Opnieuw beginnen', onclick: e => {
+        if (e.target.dataset.zeker !== '1') { e.target.dataset.zeker = '1'; e.target.textContent = '🗑 Zeker weten? Tik nog een keer'; return }
+        c = P.nieuwConcept(); c.levels.push(nieuwLevel()); nr = 0; stukken.length = 0; bewaar(); bouw()
+      } }),
+    ]),
+    el('div', { klas: 'melding', id: 'kpMelding', 'aria-live': 'polite' }))
+  tekenKaartjes()
+  kiesDoel(doel || volgendDoel())
+}
+const nieuwLevel = () => ({ naam: ['Level ' + (c.levels.length + 1), 'Level ' + (c.levels.length + 1)], kaart: leegLevel(), decor: [] })
+const stand = () => c.levels[nr]
+function toonLevels() {
+  const l = $('kpLevels'); if (!l) return
+  l.innerHTML = ''
+  c.levels.forEach((lv, i) => l.append(el('button', { type: 'button', klas: 'knop stil kp-level' + (i === nr ? ' gekozen' : ''), 'aria-pressed': String(i === nr), stijl: i === nr ? 'outline:2px solid #c084fc' : '',
+    tekst: (i + 1) + '. ' + (lv.naam[0] || '…') + (lv.achtergrond ? ' 🖼️' : '') + (lv.muziek ? ' 🎵' : '') + (lv.decor && lv.decor.length ? ' 🌳' : ''), onclick: () => { nr = i; toonLevels() } })))
+  $('kpLevelNieuw').disabled = c.levels.length >= 30
+  $('kpLevelWeg').disabled = c.levels.length <= 1
+}
+
+// ---- de plaat knippen ----
+async function knipPlaat(f) {
+  if (!f) return
+  const m = $('kpMelding')
+  try {
+    const img = await laadImg(await leesBestand(f))
+    const cv = verklein(img, img.naturalWidth, img.naturalHeight, 2000, 2000), g = cv.getContext('2d', { willReadFrequently: true })
+    const data = g.getImageData(0, 0, cv.width, cv.height).data
+    const { stickers } = vindStickers(data, cv.width, cv.height)
+    stukken.length = 0
+    for (const s of stickers) {
+      const u = maakUitsnede(data, cv.width, cv.height, s)
+      const st = document.createElement('canvas'); st.width = u.w; st.height = u.h
+      st.getContext('2d').putImageData(new ImageData(u.rgba, u.w, u.h), 0, 0)
+      stukken.push(st)
+    }
+    toonStukken()
+    m.className = 'melding ' + (stukken.length ? 'goed' : 'fout')
+    m.textContent = stukken.length ? stukken.length + ' stukjes gevonden. Tik een vakje aan en daarna een stukje.' : 'Geen stukjes gevonden. Staan de stickers op een effen achtergrond met ruimte ertussen?'
+  } catch (e) { m.className = 'melding fout'; m.textContent = 'Dit plaatje kon niet gelezen worden.' }
+}
+function toonStukken() {
+  const w = $('kpStukken'); if (!w) return
+  w.innerHTML = ''
+  stukken.forEach((st, i) => {
+    const k = el('button', { type: 'button', klas: 'kp-stuk', 'data-stuk': String(i), 'aria-label': 'Stukje ' + (i + 1), onclick: () => gebruikStuk(i) })
+    const kl = document.createElement('canvas'), s = Math.min(1, 128 / Math.max(st.width, st.height)); kl.width = Math.max(1, Math.round(st.width * s)); kl.height = Math.max(1, Math.round(st.height * s))
+    kl.getContext('2d').drawImage(st, 0, 0, kl.width, kl.height); k.append(kl); w.append(k)
+  })
+}
+function gebruikStuk(i) {
+  const st = stukken[i]; if (!st || !doel) return
+  const d = naarData(verklein(st, st.width, st.height, 256, 256), P.MAX_PLAATJE)
+  if (doel.vakje) c.plaatjes[doel.vakje] = d
+  else { const x = c.decor.find(y => y.id === doel.decor); if (x) x.plaatje = d }
+  bewaar()
+  const volgend = volgendDoel()
+  bouw(); kiesDoel(volgend || doel)
+}
+async function nieuweAchtergrond(f) {
+  if (!f || c.achtergronden.length >= P.MAX_ACHTERGRONDEN) return
+  try {
+    const img = await laadImg(await leesBestand(f))
+    const id = P.vrijId(c.achtergronden, 'a')
+    c.achtergronden.push({ id, naam: (f.name || 'Achtergrond').replace(/\.[a-z0-9]+$/i, '').replace(/[<>"`\\]/g, '').slice(0, P.MAX_TEKST) || 'Achtergrond', plaatje: naarData(verklein(img, img.naturalWidth, img.naturalHeight, 1920, 720), P.MAX_ACHTERGROND, { kwaliteit: 0.8 }) })
+    bewaar(); bouw()
+  } catch (e) { const m = $('kpMelding'); m.className = 'melding fout'; m.textContent = 'Dit plaatje kon niet gelezen worden.' }
+}
+async function nieuweMuziek(f) {
+  if (!f || c.muziek.length >= P.MAX_MUZIEK) return
+  const m = $('kpMelding')
+  if (f.size > P.MAX_MP3) { m.className = 'melding fout'; m.textContent = 'Deze mp3 is te groot (hoogstens 2 MB). Maak hem korter of kleiner.'; return }
+  let d = await leesBestand(f)
+  d = d.replace(/^data:[^;]*;/, 'data:audio/mpeg;')
+  c.muziek.push({ id: P.vrijId(c.muziek, 'm'), naam: (f.name || 'Muziek').replace(/\.[a-z0-9]+$/i, '').replace(/[<>"`\\]/g, '').slice(0, P.MAX_TEKST) || 'Muziek', mp3: d, bron: '', licentie: '' })
+  bewaar(); bouw()
+}
+
+// ---- 🧱 Bouwen: over het hele scherm, met het decor en ⚙️ Level (achtergrond, muziek) ----
+let vol = null, editor = null, paneelEl = null
+function tekenTegel(ctx, ch, x, y, p) {
+  const v = TEKEN_VAKJE[ch], i = v && beeld(c.plaatjes[v])
+  if (!klaar(i)) return false
+  if (ch === 'D') ctx.drawImage(i, x, y - p, p, p * 2)
+  else ctx.drawImage(i, x, y, p, p)
+  return true
+}
+function tekenStuk(ctx, id, x, y, p) {
+  const d = c.decor.find(z => z.id === id); if (!d) return
+  const h = d.maat * p, i = beeld(d.plaatje)
+  if (klaar(i)) { const b = h * i.naturalWidth / i.naturalHeight; ctx.drawImage(i, x + p / 2 - b / 2, y + p - h, b, h) }
+  else tekenPlekhouder(ctx, x, y + p - h, p, h, d.naam)
+}
+function tekenAchtergrond(ctx, b, h, schuif, id) {
+  const a = c.achtergronden.find(x => x.id === id), i = a && beeld(a.plaatje)
+  if (!klaar(i)) return
+  const s = h / i.naturalHeight, bb = i.naturalWidth * s
+  for (let x = 0; x < b; x += bb) ctx.drawImage(i, x, 0, bb + 1, h)
+}
+const decorSoorten = () => c.decor.map(d => ({ id: d.id, naam: d.naam || 'Decor', voor: d.voor, maat: d.maat }))
+function openBouwer() {
+  if (vol) return
+  const lv = stand()
+  vol = el('div', { klas: 'kp-vol', stijl: 'position:fixed;inset:0;z-index:10000;display:flex;background:#12061f;padding:calc(8px + env(safe-area-inset-top)) calc(8px + env(safe-area-inset-right)) calc(8px + env(safe-area-inset-bottom)) calc(8px + env(safe-area-inset-left))' })
+  document.body.append(vol)
+  editor = maakLevelEditor(vol, {
+    kaart: lv.kaart, palet: PALET, T, tekenTegel, thema: lv.achtergrond || '', achtergrond: tekenAchtergrond,
+    kanGehaald: kaart => uitTeSpelen(leesLevel(kaart), { max: 4e5 }), opSpelen: kaart => proef(kaart),
+    opVerander: kaart => { stand().kaart = kaart; bewaar() },
+    levelPaneel: plek => { paneelEl = plek; vulPaneel() },
+    opKlaar: () => sluitBouwer(),
+    decor: { soorten: decorSoorten(), tekenStuk, lijst: lv.decor || [], opVerander: lijst => { stand().decor = lijst; bewaar() } },
+  })
+  houder.kpEditor = editor   // voor de browsertest
+}
+function sluitBouwer() {
+  if (!vol) return
+  editor.vernietig(); editor = null; vol.remove(); vol = null; paneelEl = null; houder.kpEditor = null
+  toonLevels()
+}
+function wisselLevel(n) {
+  nr = Math.max(0, Math.min(c.levels.length - 1, n)); const lv = stand()
+  if (editor) { editor.zet(lv.kaart, { decor: lv.decor || [] }); editor.zetThema(lv.achtergrond || '') }
+  vulPaneel(); toonLevels(); bewaar()
+}
+function vulPaneel() {
+  if (!paneelEl) return
+  const lv = stand()
+  paneelEl.innerHTML = ''
+  const kies = (id, label, lijst, waarde, zet) => el('label', {}, [label, el('select', { id, onchange: e => zet(e.target.value || undefined) },
+    [el('option', { value: '', tekst: '— geen —' }), ...lijst.map(x => el('option', { value: x.id, tekst: x.naam, selected: x.id === waarde }))])])
+  paneelEl.append(el('div', { klas: 'kp-paneel' }, [
+    el('div', { klas: 'kp-welk' }, [
+      el('button', { type: 'button', id: 'kpVolVorige', 'aria-label': 'Vorig level', tekst: '‹', disabled: nr === 0, onclick: () => wisselLevel(nr - 1) }),
+      el('span', { id: 'kpVolWelk', tekst: 'Level ' + (nr + 1) + ' van ' + c.levels.length }),
+      el('button', { type: 'button', id: 'kpVolVolgende', 'aria-label': 'Volgend level', tekst: '›', disabled: nr >= c.levels.length - 1, onclick: () => wisselLevel(nr + 1) }),
+    ]),
+    el('label', {}, ['Naam (Nederlands)', el('input', { type: 'text', id: 'kpVolNl', maxlength: '30', value: lv.naam[0], oninput: e => { lv.naam[0] = e.target.value; bewaar() } })]),
+    el('label', {}, ['Naam (Engels)', el('input', { type: 'text', id: 'kpVolEn', maxlength: '30', value: lv.naam[1], oninput: e => { lv.naam[1] = e.target.value; bewaar() } })]),
+    kies('kpVolAchtergrond', '🖼️ Achtergrond', c.achtergronden, lv.achtergrond, v => { if (v) lv.achtergrond = v; else delete lv.achtergrond; bewaar(); if (editor) editor.zetThema(v || '') }),
+    kies('kpVolMuziek', '🎵 Muziek', c.muziek, lv.muziek, v => { if (v) lv.muziek = v; else delete lv.muziek; bewaar() }),
+  ]))
+}
+// ▶ Uitproberen: het sjabloonspel met al je plaatjes, decor, achtergrond en muziek
+const beeldVoorProef = () => ({ plaatjes: { ...c.plaatjes }, decor: c.decor.map(d => ({ id: d.id, naam: d.naam, voor: d.voor, maat: d.maat, bron: d.plaatje || null })) })
+async function proef(kaart) {
+  const lv = stand(), m = await import('./sjabloon-platform-ui.js?v=1')
+  const a = c.achtergronden.find(x => x.id === lv.achtergrond), mz = c.muziek.find(x => x.id === lv.muziek)
+  return m.speelLevelProef(document.body, { naam: lv.naam, kaart, decor: (editor && editor.decor()) || lv.decor || [], achtergrond: a ? a.plaatje : null, muziek: mz ? mz.mp3 : null }, { beeld: beeldVoorProef() })
+}
+
+// ---- 📦 het pakket ----
+function spelIcoon() {
+  const cv = document.createElement('canvas'); cv.width = cv.height = 128
+  const g = cv.getContext('2d'); g.font = '100px "Apple Color Emoji","Segoe UI Emoji","Noto Color Emoji",sans-serif'; g.textAlign = 'center'; g.textBaseline = 'middle'
+  g.fillText((c.icoon || '🏃').trim(), 64, 70)
+  const d = cv.toDataURL('image/webp', 0.9); return d.startsWith('data:image/webp') ? d : cv.toDataURL('image/png')
+}
+function maakBestand() {
+  const m = $('kpMelding')
+  const spel = maakSpel({ soort: 'arcade', platform: true, naam: c.naam[0], naamEn: c.naam[1], icoon: c.icoon, uitleg: c.uitleg[0], uitlegEn: c.uitleg[1],
+    regels: c.regels || REGELS, doel: 'Pak de munten en ga door de deur.', met: { vriend: false }, spraak: 'uit', plaatje: spelIcoon(), id: maakId(c.naam[0]) })
+  const pakket = P.maakPakket(c, spel)
+  const f = P.valideerPakket(pakket, { spelOk: s => valideerSpel(s, { bestaand: STUDIO_SPELLEN.filter(x => x.id !== s.id).map(x => x.id) }) })
+  if (f.length) { m.className = 'melding fout'; m.textContent = 'Nog niet goed:'; m.append(el('ul', {}, f.slice(0, 12).map(t => el('li', { tekst: t })))); return null }
+  const blob = new Blob([JSON.stringify(pakket)], { type: 'application/json' })
+  const a = el('a', { href: URL.createObjectURL(blob), download: spel.id + '.stekkyplatform.json' })
+  document.body.append(a); a.click(); a.remove(); setTimeout(() => URL.revokeObjectURL(a.href), 5000)
+  const leeg = P.VAKJES.filter(v => !c.plaatjes[v.id]).map(v => v.naam)
+  m.className = 'melding goed'
+  m.textContent = 'Het platformpakket ' + spel.id + '.stekkyplatform.json is gemaakt. Geef het aan Claude: dan staat je spel in de app.' + (leeg.length ? ' Nog zonder plaatje (blijft een eenvoudige vorm): ' + leeg.join(', ') + '.' : '')
+  return pakket
+}
+
+// ---- beginnen ----
+if (houder) {
+  laadConcept().then(opgeslagen => {
+    if (opgeslagen && opgeslagen.levels) c = Object.assign(P.nieuwConcept(), opgeslagen)
+    if (!c.levels.length) c.levels.push(nieuwLevel())
+    bouw()
+    houder.kpKlaar = true   // voor de browsertest
+  })
+  houder.kpBewaard = () => bewaard   // voor de browsertest
+  houder.kpConcept = () => c
+}

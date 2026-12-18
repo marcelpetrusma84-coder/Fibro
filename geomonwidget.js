@@ -2841,6 +2841,16 @@ export function tekenGeomonWidget(c, { uid = '', T = globalThis.T || vul, storag
     houdHoogte()
     requestAnimationFrame(() => { const h = Math.round(doos.getBoundingClientRect().height); if (h > vasteHoogte) { vasteHoogte = h; houdHoogte() } })
   }
+  // 18 dec 2026: meet ook meteen als je wegbladert van je geomon. Het meten hierboven wacht op het volgende beeldje
+  // (requestAnimationFrame), en dat kwam in de nieuwere Chrome op GitHub soms niet op tijd: dan bleef de hoogte 0.
+  let toontGeomon = false
+  const meetVoorWeg = () => {
+    if (!toontGeomon) return
+    toontGeomon = false
+    if (window.innerWidth !== schermBreed) return            // ander scherm: houdHoogte meet opnieuw
+    const h = Math.round(doos.getBoundingClientRect().height)
+    if (h > vasteHoogte) vasteHoogte = h
+  }
   // Vegen in een gevecht (10 dec 2026): veeg over jouw geomon (de onderste helft van het veld) naar links of rechts
   const veegInGevecht = (veld, op) => {
     veld.setAttribute('data-geen-swipe', ''); veld.classList.add('veegbaar')
@@ -3250,6 +3260,7 @@ export function tekenGeomonWidget(c, { uid = '', T = globalThis.T || vul, storag
 
   function teken(net = false) {
     laadGeluidAlvast()
+    meetVoorWeg()
     const g = G.actieve(st)
     if (!g) { houdHoogte(); leegHok(); return }                    // 15 dec 2026: nog geen (of geen levende) geomon: Dr. Geo en het nest
     if (extra === 'opslag' && G.opslagVan(st).length) { houdHoogte(); tekenOpslagPagina(); return }   // 10 dec 2026: het zevende vakje
@@ -3371,6 +3382,7 @@ export function tekenGeomonWidget(c, { uid = '', T = globalThis.T || vul, storag
     werkInfoBij()
     if (net) { hop(sprong); zweef(veld, '✨') }
     meetHoogte()
+    toontGeomon = true
     zorgRadar()
   }
 

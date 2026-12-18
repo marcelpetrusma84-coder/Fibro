@@ -249,8 +249,9 @@
 .teach3d-studie-navknop:focus-visible{outline:3px solid #f3ddff;outline-offset:2px}
 /* Derde icoon in de studiebalk: antwoordgeluid aan/uit. */
 .teach3d-studie .teach3d-balk{grid-template-columns:minmax(0,1fr) repeat(4,44px)}
-.teach3d-studie .teach3d-balk>.teach3d-studie-geluid-uit{grid-column:3;grid-row:1;font-size:1.1rem;line-height:1;padding:5px 8px}
-.teach3d-studie .teach3d-balk>.teach3d-studie-eenkeer-uit{grid-column:4;grid-row:1;font-size:.95rem;line-height:1;padding:5px 8px}
+.teach3d-studie .teach3d-balk>.teach3d-sluit.teach3d-studie-geluid-uit{grid-column:3;grid-row:1;font-size:1.1rem;line-height:1;padding:5px 8px}
+.teach3d-studie .teach3d-balk>.teach3d-sluit.teach3d-studie-eenkeer-uit{grid-column:4;grid-row:1;font-size:.95rem;line-height:1;padding:5px 8px}
+.teach3d-studie .teach3d-balk>.teach3d-sluit.teach3d-studie-beoordeling-uit{grid-column:2;grid-row:1}
 .teach3d-studie .teach3d-balk>.teach3d-sluit:not(.teach3d-studie-beoordeling-uit):not(.teach3d-studie-geluid-uit):not(.teach3d-studie-eenkeer-uit){grid-column:5;grid-row:1}
 
 

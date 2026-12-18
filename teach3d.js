@@ -916,7 +916,7 @@ export function tekenTeach3dWidget(c, { uid = '', T = globalThis.T || vul, teach
       score.textContent = ''
       schrijf(statsSleutel() + '_studieBeoordelen', beoordelen ? '1' : '0')
       schrijf(statsSleutel() + '_studie', '1')
-      if (!beoordelen && antwoorden.querySelector('.teach3d-studie-beoordelen')) { beantwoord.add(index); gaNaar(index + 1) }
+      if (!beoordelen && antwoorden.classList.contains('teach3d-studie-beoordelen')) { beantwoord.add(index); gaNaar(index + 1) }
     })
     beoordelingUit.type = 'button'
     beoordelingUit.title = T(beoordelen ? 'Kennisbeoordeling uitzetten' : 'Kennisbeoordeling aanzetten')

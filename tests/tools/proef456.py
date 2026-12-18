@@ -401,7 +401,8 @@ with sync_playwright() as p:
     volgende.click()
     check(pg.locator('.teach3d-vraag').inner_text() == 'Snel 2'
           and not volgende.is_enabled(), 'O: vooruit is er pas nadat je terug bent')
-    pg.get_by_role('button', name='B', exact=True).click()
+    # Gefasseerd staat nog aan: ook bij vraag 2 eerst Toon antwoord, net als bij vraag 1.
+    pg.get_by_role('button', name='Toon antwoord', exact=True).click()
     pg.get_by_role('button', name='Had ik geweten', exact=True).click()
     check(vorige.is_enabled() and not volgende.is_enabled(), 'O: na afronden blijft terug mogelijk')
     pg.get_by_role('button', name='Sluiten', exact=True).click()
@@ -415,6 +416,9 @@ with sync_playwright() as p:
           'O: kennis blijft bewaard en onbekend sorteert bovenaan')
     pg.locator('.teach3d-stats-tabel th.teach3d-stats-kennis').nth(1).get_by_role('button', name='Had ik niet geweten').click()
     check(pg.locator('.teach3d-stats-richting').input_value() == 'asc', 'O: nog een klik wisselt naar oplopend')
+    # Terug naar aflopend, zodat Snel 1 (1x niet geweten) bovenaan staat en oefenen daarmee begint.
+    pg.locator('.teach3d-stats-tabel th.teach3d-stats-kennis').nth(1).get_by_role('button', name='Had ik niet geweten').click()
+    check(pg.locator('.teach3d-stats-richting').input_value() == 'desc', 'O: een derde klik zet weer aflopend')
     pg.get_by_role('switch', name='Zoals lijst nu staat', exact=True).check()
     pg.select_option('.teach3d-herhaal select', 'geen')
     check(pg.locator('.teach3d-oefen-start .teach3d-actie-icoon').inner_text() == '🎯',
@@ -461,11 +465,14 @@ with sync_playwright() as p:
     pg.locator('.teach3d-studie-startvraag').nth(1).get_by_role('button', name='Ja', exact=True).click()
     pg.get_by_role('button', name='Start studeren', exact=True).click()
     pg.clock.fast_forward(5000)
+    # De volgorde volgt de lijst (na herladen weer de standaardsortering), dus lees welke vraag er staat.
+    eerste = pg.locator('.teach3d-vraag').inner_text()
+    letter = {'Snel 1': 'A', 'Snel 2': 'B', 'Snel 3': 'C'}[eerste]
     check(pg.get_by_role('button', name='Toon antwoord', exact=True).count() == 0
-          and pg.get_by_role('button', name='A', exact=True).count() == 1,
+          and pg.get_by_role('button', name=letter, exact=True).count() == 1,
           'P: antwoord in 1x toont het antwoord meteen')
-    pg.get_by_role('button', name='A', exact=True).click()
-    check(pg.locator('.teach3d-vraag').inner_text() != 'Snel 1'
+    pg.get_by_role('button', name=letter, exact=True).click()
+    check(pg.locator('.teach3d-vraag').inner_text() != eerste
           and pg.locator('.teach3d-studie-keuzes').count() == 0,
           'P: bij 1x volgt geen kennisvraag')
     pg.get_by_role('button', name='Sluiten', exact=True).click()

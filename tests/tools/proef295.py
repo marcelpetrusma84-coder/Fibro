@@ -81,7 +81,8 @@ try:
         pg.click(kaart + ' .knop')
         check(wacht(pg, "() => document.querySelector('.item[data-id=\"stickers-sinterklaas\"] .knop').textContent.includes('Gedownload')"), 'B: gedownload')
         check(RIJEN == {'stickers-sinterklaas'}, 'B: een rij in store_downloads (%s)' % RIJEN)
-        check('Stijl → Stickers' in pg.inner_text('#melding'), 'B: de melding zegt waar je ze aanzet (%s)' % pg.inner_text('#melding'))
+        check('Profiel → Stickers' in pg.inner_text('#melding')  # 18 dec 2026: Stijl heet nu Profiel
+        , 'B: de melding zegt waar je ze aanzet (%s)' % pg.inner_text('#melding'))
 
         # ── C2: eerst uit; aanzetten bij Stijl > Stickers ──
         pg.goto(BASIS + 'manifest.json'); pg.evaluate(KEUZE, UID)

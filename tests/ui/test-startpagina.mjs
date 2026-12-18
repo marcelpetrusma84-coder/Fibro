@@ -84,7 +84,7 @@ for (const m of omVak.matchAll(/<([a-z0-9]+)[^>]*\sdata-t(?=[\s>])[^>]*>([^<]*)<
 }
 for (const m of omVak.matchAll(/aria-label="([^"]+)"[^>]*data-t-attr|data-t-attr="aria-label"[^>]*aria-label="([^"]+)"/g)) zinnen.add(m[1] || m[2])
 for (const f of ['startpagina.js', 'speldemo.js']) for (const m of lees(f).matchAll(/\bT\('((?:[^'\\]|\\.)+)'/g)) zinnen.add(m[1].replace(/\\'/g, "'"))
-for (const z of ['Home', 'Vrienden', 'Chat', 'Stijl']) zinnen.add(z)
+for (const z of ['Home', 'Vrienden', 'Chat', 'Store', 'Profiel']) zinnen.add(z) // 18 dec 2026: de menubalk heeft vijf knoppen
 assert.ok(zinnen.size > 30, 'genoeg zinnen gevonden (' + zinnen.size + ')')
 const mist = [...zinnen].filter(z => !(z in EN))
 assert.deepEqual(mist, [], 'zonder Engels: ' + mist.join(' | '))

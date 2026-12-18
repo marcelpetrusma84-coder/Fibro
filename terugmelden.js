@@ -11,7 +11,7 @@ window.FIBRO_EN = Object.assign(window.FIBRO_EN || {}, {
   '💡 Ik heb een idee': '💡 I have an idea',
   'Waar ging het mis?': 'Where did it go wrong?',
   'Weet ik niet': "I don't know",
-  'Home': 'Home', 'Vrienden': 'Friends', 'Chat': 'Chat', 'Mijn stijl': 'My style', 'Een spel': 'A game',
+  'Home': 'Home', 'Vrienden': 'Friends', 'Chat': 'Chat', 'Mijn profiel': 'My profile', 'Een spel': 'A game',
   'Bellen of videobellen': 'Calling or video calling', 'Profiel van een vriend': "A friend's profile",
   'Inloggen of account': 'Logging in or account', 'Iets anders': 'Something else',
   'Wat gebeurde er, en wat had je verwacht?': 'What happened, and what did you expect?',
@@ -27,8 +27,9 @@ window.FIBRO_EN = Object.assign(window.FIBRO_EN || {}, {
   'Sluiten': 'Close'
 })
 
+// 18 dec 2026: 'stijl' heet voor de gebruiker nu Mijn profiel; de sleutel blijft 'stijl' (oude meldingen)
 const PLEKKEN = [
-  ['', 'Weet ik niet'], ['home', 'Home'], ['vrienden', 'Vrienden'], ['chat', 'Chat'], ['stijl', 'Mijn stijl'],
+  ['', 'Weet ik niet'], ['home', 'Home'], ['vrienden', 'Vrienden'], ['chat', 'Chat'], ['stijl', 'Mijn profiel'],
   ['spel', 'Een spel'], ['bellen', 'Bellen of videobellen'], ['vriendprofiel', 'Profiel van een vriend'],
   ['account', 'Inloggen of account'], ['anders', 'Iets anders']
 ]

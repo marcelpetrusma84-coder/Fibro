@@ -237,7 +237,7 @@ Grotere uitleg staat in [BLAUWDRUK-BEURTSPEL.md](BLAUWDRUK-BEURTSPEL.md), [BLAUW
 | `meldingen.js`, `meldingen-aan.js`, `pushmeldingen.js`, `pushnamen.js`, `ongelezen.js`, `chat-melding.js` | Buzz en meldingen op de pagina, meldingen aanzetten, pushkeuzes, namen in pushmeldingen, ongelezen tellers. `testMeldingenpaneel` herstelt het pushabonnement en toont op verzoek een lokale proefmelding; het is geen serverbezorgtest. |
 | `appslot.js`, `passkey-kluis.js` | App op slot (Face ID, pincode); de sleutel in een passkey-kluis. |
 | `herstel-herinnering.js` | **Herstel** (3 dec 2026): `maakNieuweHerstelcode(sb, uid)` (een nieuwe herstelcode met de sleutel op dit toestel, eerst `sleutelPastBij`, dan in `sleutel_kluis`), `codeVak(code, klaar)` (de code met Kopiëren en "Ik heb hem opgeschreven"), `openNieuweHerstelcode(sb, uid)` (☰ > Accountinstellingen) en het kaartje "Zet herstel aan" op Home (`toonHerstelKaart`). Browsertest: `proef389.py`. |
-| `balk-vast.js`, `menuschuif.js`, `swipe.js` | De balk onderin, schuiven over het menu, vegen tussen pagina's. |
+| `balk-vast.js`, `menuschuif.js`, `swipe.js` | De balk onderin (vijf knoppen: Home, Vrienden, Chat, Store, Profiel; staat in elke pagina zelf), schuiven over het menu, vegen tussen pagina's. |
 | `installatie.js`, `beginscherm.js`, `opslag.js`, `toestel.js` | De installatievraag vroeg opvangen; Stekky op mobiel of computer installeren en een icoon plaatsen, opslag beschermen, soort toestel melden. De browser of het besturingssysteem bepaalt of er echt een bureaubladicoon verschijnt. |
 | `terugmelden.js`, `rapport.js`, `blokkade.js`, `persoonblok.js` | Fout of idee melden, iemand rapporteren, geblokkeerd account, zelf iemand blokkeren. |
 

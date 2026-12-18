@@ -172,8 +172,8 @@ export function maakStickerkeuze(el, { onKies, uid } = {}) {
     }
     const p = document.createElement('div'); p.className = 'sk-leeg'
     if (v.soort === 'fibro') p.textContent = T('Vel {n} is nog leeg. Hier komen binnenkort stickers die bewegen en geluid maken.', { n: v.n })
-    else if (v.soort === 'eigen') p.textContent = T('Je eigen stickers maak je in Stijl, bij Stickers.')
-    else p.textContent = T('Hier komen de stickervellen uit de Stekky Store. Na downloaden zet je ze aan bij Stijl, bij Stickers.')
+    else if (v.soort === 'eigen') p.textContent = T('Je eigen stickers maak je in Profiel, bij Stickers.')
+    else p.textContent = T('Hier komen de stickervellen uit de Stekky Store. Na downloaden zet je ze aan bij Profiel, bij Stickers.')
     inhoud.appendChild(p)
   }
 

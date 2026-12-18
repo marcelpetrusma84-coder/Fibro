@@ -63,6 +63,6 @@ for (const [f, re] of [['chat.html', /SPELSTICKER_CODE = \/\^\(f\\d\+\|e\[12\]\)
 
 // 6. De Engelse teksten
 const en = lees('taal-en.js')
-for (const z of ['Hier komen de stickervellen uit de Stekky Store. Na downloaden zet je ze aan bij Stijl, bij Stickers.', 'Gedownload! Zet ze aan bij Stijl → Stickers, dan staan ze in de chat.', 'Sticker {naam} bekijken'])
+for (const z of ['Hier komen de stickervellen uit de Stekky Store. Na downloaden zet je ze aan bij Profiel, bij Stickers.', 'Gedownload! Zet ze aan bij Profiel → Stickers, dan staan ze in de chat.', 'Sticker {naam} bekijken'])
   assert.ok(en.includes(JSON.stringify(z) + ':'), 'Engels voor ' + z)
 console.log('stickervel 7 (Sinterklaas, Store): ok')

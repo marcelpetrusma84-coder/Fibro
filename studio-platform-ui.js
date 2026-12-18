@@ -3,7 +3,8 @@
 // In gewone woorden (Marcel: "een kale builder met placeholders, zodat je later dingen kan invoeren; standaard in Studio
 // muziek, achtergronden en achtergrondobjecten toevoegen; dat kan niet in de builder van een gewoon spel die je deelt"):
 //   1. Over je spel: naam, icoon, uitleg en spelregels.
-//   2. Vakjes en decor: Speler, Vijand, Muur, Plank, Stekels, Munt en Deur beginnen als gestippelde plekhouders. Maak een
+//   2. Vakjes en decor: Speler, Vijand, Muur, Plank, Stekels, Munt, Deur en de nieuwe stenen beginnen als plekhouders
+//      (Marcels blauwdruktekeningen, platformplekhouder.js; zolang die laden een gestippeld vak). Maak een
 //      plaat met stickers (de prompt voor Gemini staat klaar), laad hem in: de Studio knipt hem los. Tik een vakje aan en
 //      daarna een stukje: dat wordt het plaatje. Decor (wolken, bomen, gras) voeg je zelf toe, achter of vóór de speler.
 //   3. Achtergronden en muziek: plaatjes en mp3's, die je per level kiest.
@@ -20,6 +21,7 @@ import { LICENTIES } from './studio-pakket.js?v=1'
 import { maakSpel, valideerSpel, maakId } from './spelmaker.js?v=5'
 import { STUDIO_SPELLEN } from './studio-spellen.js?v=1'
 import { tekenPlekhouder } from './platformbeeld.js?v=1'
+import * as PH from './platformplekhouder.js?v=1'
 
 const houder = document.getElementById('kpStudio')
 const $ = id => document.getElementById(id)
@@ -124,7 +126,7 @@ function tekenVak(cv, wat) {   // wat = { vakje } of { decor }
     const v = P.VAKJES.find(x => x.id === wat.vakje), url = c.plaatjes[wat.vakje], i = beeld(url)
     const h = v.h > 1 ? z * 0.9 : z * 0.7, b = v.h > 1 ? h / 2 : h
     if (klaar(i)) { const s = Math.min(b / i.naturalWidth, h / i.naturalHeight); g.drawImage(i, (z - i.naturalWidth * s) / 2, (z - i.naturalHeight * s) / 2, i.naturalWidth * s, i.naturalHeight * s) }
-    else tekenPlekhouder(g, (z - b) / 2, (z - h) / 2, b, h, v.naam)
+    else if (!PH.tekenPas(g, wat.vakje, (z - b) / 2, (z - h) / 2, b, h)) tekenPlekhouder(g, (z - b) / 2, (z - h) / 2, b, h, v.naam)
   } else {
     const d = c.decor.find(x => x.id === wat.decor); if (!d) return
     const i = beeld(d.plaatje), h = z * 0.85
@@ -165,7 +167,7 @@ function bouw() {
 
   // 2. Vakjes en decor
   houder.append(el('h3', { tekst: '2. Vakjes en decor' }),
-    el('p', { klas: 'uitleg', tekst: 'Alles begint als een gestippeld vakje: je kunt meteen bouwen en spelen. Tik een vakje aan en daarna een stukje uit je plaat: dat wordt het plaatje. Decor (wolken, bomen, gras) loop je niet tegenaan; kies of het achter of vóór de speler staat.' }))
+    el('p', { klas: 'uitleg', tekst: 'Alles begint met een blauwdruk-plaatje: je kunt meteen bouwen en spelen. Tik een vakje aan en daarna een stukje uit je plaat: dat wordt het plaatje. Decor (wolken, bomen, gras) loop je niet tegenaan; kies of het achter of vóór de speler staat.' }))
   const vakken = el('div', { klas: 'kp-vakken', id: 'kpVakjes' })
   for (const v of P.VAKJES) {
     const k = el('div', { klas: 'kp-vak', 'data-vakje': v.id, role: 'button', tabindex: '0', 'aria-label': v.naam, onclick: () => kiesDoel({ vakje: v.id }) },
@@ -238,7 +240,7 @@ function bouw() {
 
   // 5. Klaar
   houder.append(el('h3', { tekst: '5. Klaar' }),
-    el('p', { klas: 'uitleg', tekst: 'Maak er één bestand van en geef het aan Claude: dan staat je spel in de app (Store, Home), met je levels, plaatjes, decor, achtergronden en muziek. Vakjes zonder plaatje blijven eenvoudige vormen; die kun je later invullen en opnieuw een pakket maken.' }),
+    el('p', { klas: 'uitleg', tekst: 'Maak er één bestand van en geef het aan Claude: dan staat je spel in de app (Store, Home), met je levels, plaatjes, decor, achtergronden en muziek. Vakjes zonder plaatje blijven blauwdruk-plaatjes; die kun je later invullen en opnieuw een pakket maken.' }),
     el('div', { klas: 'rij' }, [
       el('button', { type: 'button', klas: 'knop', id: 'kpMaak', tekst: '📦 Platformpakket maken', onclick: () => maakBestand() }),
       el('button', { type: 'button', klas: 'knop stil', id: 'kpOpnieuw', tekst: '🗑 Opnieuw beginnen', onclick: e => {
@@ -323,10 +325,26 @@ async function nieuweMuziek(f) {
 let vol = null, editor = null, paneelEl = null
 function tekenTegel(ctx, ch, x, y, p) {
   const v = TEKEN_VAKJE[ch], i = v && beeld(c.plaatjes[v])
-  if (!klaar(i)) return false
+  if (!v) return false
+  if (!klaar(i)) return !c.plaatjes[v] && tekenPlek(ctx, ch, v, x, y, p)
   if (ch === 'D' || ch === 'C') ctx.drawImage(i, x, y - p, p, p * 2)
   else ctx.drawImage(i, x, y, p, p)
   return true
+}
+// een vakje zonder eigen plaatje: de blauwdruk-plekhouder, zo groot als in het spel (sjabloon-platform-ui.js)
+function tekenPlek(ctx, ch, v, x, y, p) {
+  let ok
+  if (ch === 'D' || ch === 'C') ok = PH.teken(ctx, v, x, y - p, p, p * 2)
+  else if (ch === 'S') ok = PH.teken(ctx, v, x + p * 0.16, y + p * 0.14, p * 0.68, p * 0.86)
+  else if (ch === 'x') ok = PH.teken(ctx, v, x + p * 0.08, y + p * 0.34, p * 0.84, p * 0.66)
+  else if (ch === 'o') ok = PH.teken(ctx, v, x + p * 0.1, y + p * 0.1, p * 0.8, p * 0.8)
+  else if (ch === 'p' || ch === 'h') ok = PH.teken(ctx, v, x + p * 0.05, y + p * 0.05, p * 0.9, p * 0.9)
+  else ok = PH.teken(ctx, v, x, y, p, p)
+  if (ok && (ch === 'm' || ch === 'M')) {   // welke kant hij op gaat
+    ctx.fillStyle = '#e0f2fe'; ctx.font = '700 ' + Math.round(p * 0.3) + 'px system-ui,sans-serif'; ctx.textAlign = 'center'; ctx.textBaseline = 'middle'
+    ctx.fillText(ch === 'm' ? '↔' : '↕', x + p / 2, y + p * 0.72)
+  }
+  return ok
 }
 function tekenStuk(ctx, id, x, y, p) {
   const d = c.decor.find(z => z.id === id); if (!d) return
@@ -411,7 +429,7 @@ function maakBestand() {
   document.body.append(a); a.click(); a.remove(); setTimeout(() => URL.revokeObjectURL(a.href), 5000)
   const leeg = P.VAKJES.filter(v => !c.plaatjes[v.id]).map(v => v.naam)
   m.className = 'melding goed'
-  m.textContent = 'Het platformpakket ' + spel.id + '.stekkyplatform.json is gemaakt. Geef het aan Claude: dan staat je spel in de app.' + (leeg.length ? ' Nog zonder plaatje (blijft een eenvoudige vorm): ' + leeg.join(', ') + '.' : '')
+  m.textContent = 'Het platformpakket ' + spel.id + '.stekkyplatform.json is gemaakt. Geef het aan Claude: dan staat je spel in de app.' + (leeg.length ? ' Nog zonder eigen plaatje (blijft een blauwdruk-plaatje): ' + leeg.join(', ') + '.' : '')
   return pakket
 }
 
@@ -421,6 +439,7 @@ if (houder) {
     if (opgeslagen && opgeslagen.levels) c = Object.assign(P.nieuwConcept(), opgeslagen)
     if (!c.levels.length) c.levels.push(nieuwLevel())
     bouw()
+    PH.wanneerKlaar().then(() => { tekenKaartjes(); if (editor) editor.zetThema(stand().achtergrond || '') })
     houder.kpKlaar = true   // voor de browsertest
   })
   houder.kpBewaard = () => bewaard   // voor de browsertest

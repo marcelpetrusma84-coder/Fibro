@@ -4,7 +4,10 @@
 // In gewone woorden:
 //   - maakBeeld({ plaatjes, decor }): plaatjes = { speler: url, muur: url, ... } (een vakje zonder plaatje tekent het
 //     spel zelf, als plekhouder); decor = [{ id, naam, voor, maat, bron }]. Geeft:
-//       teken(ctx, naam, x, y, b, h, spiegel)   het plaatje van een vakje (false = er is (nog) geen plaatje)
+//       teken(ctx, naam, x, y, b, h, spiegel)   het plaatje van een vakje; zonder eigen plaatje de blauwdruk-plekhouder
+//         (platformplekhouder.js; false = ook die is er (nog) niet: dan tekent het spel een eenvoudige vorm)
+//       tekenSpeler(ctx, x, y, b, h, s, spiegel)   de speler: het eigen plaatje, of de bewegende plekhouder-robot
+//       heeft(naam)   true als het vakje een EIGEN plaatje heeft
 //       tekenDecor(ctx, lijst, { sx, sy, P, voor })   al het decor van een level: alleen 'achter' (voor: false) of 'vóór'
 //         (sx, sy: van wereld naar scherm; P: een tegel in pixels). Zonder plaatje: een gestippeld vak met de naam.
 //       soort(id)   de decorsoort
@@ -14,6 +17,7 @@
 //     (geluidmaker.js), dus geluid uit in het ☰-menu = ook de muziek uit.
 import { laadPlaatje, isGeladen, maakAchtergrond } from './platformatlas.js?v=1'
 import { audio } from './geluidmaker.js?v=1'
+import * as PH from './platformplekhouder.js?v=1'
 
 export function tekenPlekhouder(ctx, x, y, b, h, tekst = '') {
   ctx.save()
@@ -29,7 +33,7 @@ export function tekenPlekhouder(ctx, x, y, b, h, tekst = '') {
   ctx.restore()
 }
 
-export function maakBeeld({ plaatjes = {}, decor = [] } = {}) {
+export function maakBeeld({ plaatjes = {}, decor = [], plekhouder = true } = {}) {
   const img = {}
   for (const [k, url] of Object.entries(plaatjes || {})) if (url) img[k] = laadPlaatje(url)
   const soorten = new Map()
@@ -45,10 +49,15 @@ export function maakBeeld({ plaatjes = {}, decor = [] } = {}) {
     heeft: naam => !!img[naam],
     teken(ctx, naam, x, y, b, h, spiegel = false) {
       const i = img[naam]
-      if (!i || !isGeladen(i)) return false
+      if (!i) return plekhouder ? PH.teken(ctx, naam, x, y, b, h, spiegel) : false
+      if (!isGeladen(i)) return false
       if (spiegel) { ctx.save(); ctx.translate(x + b, y); ctx.scale(-1, 1); ctx.drawImage(i, 0, 0, b, h); ctx.restore() }
       else ctx.drawImage(i, x, y, b, h)
       return true
+    },
+    tekenSpeler(ctx, x, y, b, h, s, spiegel = false) {
+      if (img.speler || !plekhouder) return this.teken(ctx, 'speler', x, y, b, h, spiegel)
+      return PH.tekenSpeler(ctx, x, y, b, h, s, spiegel)
     },
     soort: id => soorten.get(id) || null,
     tekenDecor(ctx, lijst, { sx, sy, P, voor = false }) {
@@ -58,7 +67,7 @@ export function maakBeeld({ plaatjes = {}, decor = [] } = {}) {
       }
     },
     tekenStuk: (ctx, id, x, y, P) => { const s = soorten.get(id); if (s) tekenStuk(ctx, s, x, y, P); return !!s },
-    klaar: () => Object.values(img).every(isGeladen) && [...soorten.values()].every(s => !s.img || isGeladen(s.img)),
+    klaar: () => (!plekhouder || PH.klaar()) && Object.values(img).every(isGeladen) && [...soorten.values()].every(s => !s.img || isGeladen(s.img)),
   }
 }
 

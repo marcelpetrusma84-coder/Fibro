@@ -13,7 +13,8 @@
 //   Het ☰-menu (spelmenu.js) en spelrust.js (niet wegvegen, geen tekst kiezen) komen vanzelf van spel.html.
 //   - 18 dec 2026 (Marcel): het KALE platformspel uit Stekky Studio (platformpakket.js, platformbeeld.js): BEELD = de
 //     plaatjes van de vakjes en de soorten decor; per level (in <id>-levels.js) een achtergrond, muziek en decor (achter
-//     of vóór de speler). Een vakje zonder plaatje = de eenvoudige vorm (plekhouder). Zonder BEELD: zoals altijd.
+//     of vóór de speler). Een vakje zonder plaatje = de blauwdruk-plekhouder (platformplekhouder.js; de speler loopt,
+//     rent, springt en klimt), zolang die laadt de eenvoudige vorm. Zonder BEELD: zoals altijd.
 import * as S from './sjabloon-platform.js?v=1'
 import { camera, SPELER, VIJAND, tegel } from './platformmotor.js?v=1'
 import { maakVingers } from './platformvinger.js?v=1'
@@ -153,7 +154,7 @@ export function start({ solo, inhoud: eigenVak = null, proefLevel = null, beeld:
     }
     const s = w.speler, x = sx(s.x - SPELER.b / 2), y = sy(s.y - SPELER.h)
     if (s.ster > 0) { ctx.fillStyle = 'rgba(250,204,21,' + (0.25 + 0.15 * Math.sin(w.tijd * 12)) + ')'; ctx.beginPath(); ctx.arc(sx(s.x), sy(s.y - SPELER.h / 2), P * 0.75, 0, 7); ctx.fill() }   // superster
-    if (!plaatje('speler', x, y, SPELER.b * P, SPELER.h * P, s.kijk < 0)) {
+    if (!(beeld && beeld.tekenSpeler(ctx, x, y, SPELER.b * P, SPELER.h * P, s, s.kijk < 0)) && !plaatje('speler', x, y, SPELER.b * P, SPELER.h * P, s.kijk < 0)) {
       ctx.fillStyle = '#5eead4'; ctx.beginPath(); ctx.roundRect(x, y, SPELER.b * P, SPELER.h * P, P * 0.18); ctx.fill()
       ctx.fillStyle = '#1a0a2e'; ctx.fillRect(sx(s.x + s.kijk * 0.12) - P * 0.06, y + P * 0.22, P * 0.12, P * 0.16)
     }

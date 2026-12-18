@@ -5,6 +5,9 @@
 //
 // In gewone woorden:
 //   - Kies het spel: je ziet de levels die er nu in zitten. ➕ nieuw, ⧉ kopie, ↑ ↓ volgorde, 🗑 weg.
+//   - 18 dec 2026 (Marcel): in de keuzelijst staat altijd ➕ Nieuw spel: geef het een naam en je krijgt meteen de bouwer
+//     met de blauwdruk-plaatjes (het kale platformspel, studio-platform-ui.js). Je eigen spellen in de maak staan er ook
+//     in; kies er een en je bouwt verder.
 //   - Per level een naam in het Nederlands en het Engels.
 //   - Je werk blijft bewaard op deze computer of telefoon (ook als je de Studio dichtdoet); ↺ begint opnieuw met de
 //     levels uit het spel.
@@ -15,6 +18,7 @@ import { maakLevelEditor, PALET, tekenSimpel } from './leveleditor.js?v=1'
 import { speelLevel } from './levelproef.js?v=1'
 import { leegLevel, valideerLevelbestand, FORMAAT, MAX_LEVELS, MAX_NAAM, tekensVan } from './levelbewerk.js?v=1'
 import { leesLevel, uitTeSpelen } from './platformmotor.js?v=1'
+import { eigenSpellen, nieuwEigenSpel, openEigenSpel } from './studio-platform-ui.js?v=1'
 
 const $ = id => document.getElementById(id)
 const blok = $('levelBlok'), houder = $('lvStudio')
@@ -194,10 +198,14 @@ function maakBestand() {
 }
 
 function opbouw() {
-  if (!SPELLEN.length) { houder.append(el('p', { klas: 'uitleg', tekst: 'Er is nog geen platformspel.' })); return }
   houder.append(
-    el('div', { klas: 'rij' }, [el('label', { klas: 'veld', stijl: 'flex:1 1 220px' }, ['Spel', el('select', { id: 'lvSpel', onchange: e => kiesSpel(e.target.value) },
-      SPELLEN.map(s => el('option', { value: s.id, tekst: s.icoon + ' ' + s.naam[0] })))])]),
+    el('div', { klas: 'rij' }, [el('label', { klas: 'veld', stijl: 'flex:1 1 220px' }, ['Spel', el('select', { id: 'lvSpel', onchange: e => kiesKeuze(e.target) })])]),
+    el('div', { klas: 'rij', id: 'lvNieuwSpel', stijl: 'margin-top:8px;display:none' }, [
+      el('label', { klas: 'veld', stijl: 'flex:1 1 220px' }, ['Naam van je nieuwe spel', el('input', { type: 'text', id: 'lvNieuwNaam', maxlength: '30', placeholder: 'bijvoorbeeld Kikkersprong',
+        onkeydown: e => { if (e.key === 'Enter') $('lvNieuwMaak').click() } })]),
+      el('button', { type: 'button', klas: 'knop', id: 'lvNieuwMaak', tekst: '🧱 Maken en bouwen', onclick: maakNieuwSpel }),
+      el('button', { type: 'button', klas: 'knop stil', id: 'lvNieuwTerug', tekst: 'Annuleren', onclick: () => { $('lvNieuwSpel').style.display = 'none' } }),
+    ]),
     el('div', { klas: 'rij', id: 'lvLijst', stijl: 'margin-top:10px;gap:6px' }),
     el('div', { klas: 'rij', stijl: 'margin-top:8px;gap:6px' }, [
       el('button', { type: 'button', klas: 'knop stil', id: 'lvNieuw', tekst: '➕ Nieuw level', onclick: () => { const H = hulp(); stand.levels.splice(stand.nr + 1, 0, Object.assign({ naam: ['Nieuw level', 'New level'], kaart: H.nieuweKaart() }, H.themas ? { thema: stand.levels[stand.nr].thema || H.themas[0].id } : {})); stand.nr++; bewaarConcept(); bouw() } }),
@@ -219,6 +227,34 @@ function opbouw() {
     el('div', { klas: 'melding', id: 'lvMelding', 'aria-live': 'polite' }),
   )
 }
+// ---- de keuzelijst: de spellen met levels, je eigen spellen in de maak en altijd ➕ Nieuw spel ----
+async function vulKeuze() {
+  const k = $('lvSpel'); if (!k) return
+  let eigen = []; try { eigen = await eigenSpellen() } catch (e) {}
+  // een leeg, naamloos spel (zoals het eerste dat de Studio vanzelf maakt) hoeft er niet in
+  eigen = eigen.filter(x => x.naam !== 'Naamloos spel')
+  k.innerHTML = ''
+  for (const s of SPELLEN) k.append(el('option', { value: s.id, tekst: s.icoon + ' ' + s.naam[0] }))
+  if (eigen.length) k.append(el('optgroup', { label: 'Je eigen spellen (in de maak)' }, eigen.map(x => el('option', { value: 'eigen:' + x.sleutel, tekst: '🏃 ' + x.naam }))))
+  k.append(el('option', { value: 'nieuw', tekst: '➕ Nieuw spel…' }))
+  if (stand.spel) k.value = stand.spel.id
+}
+function kiesKeuze(k) {
+  const v = k.value
+  if (stand.spel) k.value = stand.spel.id   // de keuzelijst blijft op het spel waarvan je de levels ziet
+  if (v === 'nieuw') { $('lvNieuwSpel').style.display = ''; $('lvNieuwNaam').value = ''; $('lvNieuwNaam').focus(); return }
+  if (v.startsWith('eigen:')) { openEigenSpel(v.slice(6)); return }
+  $('lvNieuwSpel').style.display = 'none'
+  kiesSpel(v)
+}
+async function maakNieuwSpel() {
+  const n = $('lvNieuwNaam').value.trim()
+  if (!n) { melding('Geef je spel eerst een naam.', true); $('lvNieuwNaam').focus(); return }
+  $('lvNieuwSpel').style.display = 'none'; melding('')
+  await nieuwEigenSpel(n)   // opent de bouwer over het hele scherm, met de blauwdruk-plaatjes
+}
+window.addEventListener('kaal-spellen', () => { if (gestart) vulKeuze() })
+
 function schuif(d) {
   const j = stand.nr + d; if (j < 0 || j >= stand.levels.length) return
   const [l] = stand.levels.splice(stand.nr, 1); stand.levels.splice(j, 0, l); stand.nr = j; bewaarConcept(); bouw()
@@ -226,6 +262,6 @@ function schuif(d) {
 
 // pas opbouwen als het blok opengaat (dan heeft de editor een maat)
 let gestart = false
-async function start() { if (gestart || !blok.open) return; gestart = true; opbouw(); if (SPELLEN.length) await kiesSpel(SPELLEN[0].id) }
+async function start() { if (gestart || !blok.open) return; gestart = true; opbouw(); await vulKeuze(); if (SPELLEN.length) await kiesSpel(SPELLEN[0].id) }
 blok.addEventListener('toggle', start)
 start()

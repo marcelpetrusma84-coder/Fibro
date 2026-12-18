@@ -8,6 +8,8 @@
 #  D. weer druk (mag: false): de rondjes weg en geen 📹 meer in ☰
 #  E. spel dicht en opnieuw open: weer zonder camera (begint niet "rustig")
 #  F. dammen (beurtspel) blijft zoals het was: 📹 in ☰
+#  G. bij een platformspel zweven de rondjes over het level: met je vinger verschuiven (samen met de knop ▴), onthouden,
+#     en nooit buiten het scherm
 # Op de oude versie mislukt A (daar had Sprongbot de camera nooit, dus B mislukt) en C (geen inklapknop).
 # python3 -I proef464.py <map>
 import sys, os, json; sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
@@ -77,6 +79,24 @@ try:
         if len(sys.argv) > 2: q.screenshot(path=sys.argv[2] + '/camera-ingeklapt.png')
         q.click('#spelCamInklap')
         check(q.evaluate("() => !document.getElementById('spelOverlay').classList.contains('cam-ingeklapt') && getComputedStyle(document.getElementById('spelVideoAnder')).display !== 'none'") and q.evaluate("() => localStorage.getItem('fibro_cam_ingeklapt')") == '0', 'C 📹 ▾ = weer uitgeklapt')
+        # ── G ── (18 dec 2026) bij een platformspel zweven de rondjes over het level: met je vinger verschuiven
+        q.evaluate("() => { localStorage.removeItem('fibro_cam_plek'); document.getElementById('spelOverlay').classList.add('cam-vrij') }")
+        check(q.evaluate("() => parseFloat(getComputedStyle(document.getElementById('spelInhoud')).paddingTop)") == 0, 'G de rondjes zweven over het level (geen ruimte bovenin)')
+        voor = q.evaluate("() => { const r = document.getElementById('spelVideoAnder').getBoundingClientRect(); return [r.left, r.top] }")
+        q.evaluate("""() => { const v = document.getElementById('spelVideoAnder'), r = v.getBoundingClientRect(), x = r.left + 30, y = r.top + 30
+            const s = (t, dx, dy) => v.dispatchEvent(new PointerEvent(t, { pointerId: 4, pointerType: 'touch', clientX: x + dx, clientY: y + dy, bubbles: true, cancelable: true, buttons: t === 'pointerup' ? 0 : 1 }))
+            s('pointerdown', 0, 0); for (let i = 1; i <= 10; i++) s('pointermove', -6 * i, 40 * i); s('pointerup', -60, 400) }""")
+        na = q.evaluate("() => { const a = document.getElementById('spelVideoAnder').getBoundingClientRect(), e = document.getElementById('spelVideoEigen').getBoundingClientRect(), k = document.getElementById('spelCamInklap').getBoundingClientRect(); return [a.left, a.top, e.left - a.left, e.top - a.top, k.left - a.left] }")
+        check(abs(na[0] - (voor[0] - 60)) < 3 and abs(na[1] - (voor[1] + 400)) < 3, 'G gesleept: %s -> %s' % (voor, na[:2]))
+        check(abs(na[2] - 76) < 2 and abs(na[3]) < 2 and na[4] > 130, 'G beide rondjes en de knop ▴ gaan samen mee')
+        plek = q.evaluate("() => JSON.parse(localStorage.getItem('fibro_cam_plek') || 'null')")
+        check(isinstance(plek, list) and 0.4 < plek[1] < 0.6, 'G de plek wordt onthouden (%s)' % plek)
+        if len(sys.argv) > 2: q.screenshot(path=sys.argv[2] + '/camera-verschoven.png')
+        q.evaluate("""() => { const v = document.getElementById('spelVideoAnder'), r = v.getBoundingClientRect()
+            const s = (t, x, y) => v.dispatchEvent(new PointerEvent(t, { pointerId: 5, pointerType: 'touch', clientX: x, clientY: y, bubbles: true, cancelable: true, buttons: t === 'pointerup' ? 0 : 1 }))
+            s('pointerdown', r.left + 30, r.top + 30); s('pointermove', -500, 5000); s('pointerup', -500, 5000) }""")
+        check(q.evaluate("() => { const r = document.getElementById('spelVideoAnder').getBoundingClientRect(), k = document.getElementById('spelCamInklap').getBoundingClientRect(); return r.left >= 0 && r.bottom <= innerHeight && k.right <= innerWidth }"), 'G nooit buiten het scherm')
+        q.evaluate("() => document.getElementById('spelOverlay').classList.remove('cam-vrij')")
         # ── D ──
         q.evaluate("() => dispatchEvent(new CustomEvent('fibro-spel-camera', { detail: { mag: false } }))")
         check(wacht(q, "() => !document.getElementById('spelOverlay').classList.contains('klein-video-modus')", 2000) and q.evaluate(CAM) is False, 'D weer druk: de rondjes weg en geen 📹 in ☰')

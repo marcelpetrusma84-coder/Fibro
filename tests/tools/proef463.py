@@ -4,6 +4,7 @@
 #  B. In Stekky Studio (🧱 Bouwen): bij Sprongbot het vinkje in de ⚙️ Level-la; aanvinken zet 📹 achter het level in de
 #     lijst, en het levelbestand heeft camera: true bij dat level (en het bestand klopt)
 #  C. Runner & Gunner heeft het vinkje ook in Studio (in het spel: proef457 G)
+#  (18 dec 2026) 📹 staat ook op de paarse balk (groep Level) en loopt gelijk met het vinkje
 #  D. het sjabloon (geen samen spelen) heeft geen vinkje
 # Op de oude versie mislukt A (geen vinkje).
 # python3 -I proef463.py <map>
@@ -39,6 +40,9 @@ try:
         q.click('.spb-maak'); wacht(q, "() => document.querySelector('.lvm .lved')", 4000)
         q.click('.lved-tab[aria-label="Level"]')
         check(wacht(q, "() => document.querySelector('.lvm-camera').checked", 3000), 'A na opnieuw openen staat het vinkje er nog')
+        check(q.evaluate("() => document.querySelector('.lvm .lved-camera').classList.contains('aan')"), 'A en 📹 op de paarse balk staat aan')
+        q.click('.lvm .lved-camera')
+        check(wacht(q, "() => !document.querySelector('.lvm-camera').checked && !JSON.parse(localStorage.getItem('fibro_sprongbot_eigen')).some(l => l.camera)", 3000), 'A 📹 op de balk uit = vinkje uit en bewaard')
         if len(sys.argv) > 2: q.screenshot(path=sys.argv[2] + '/camera-vinkje-spel.png')
         # ── D ── het sjabloon: geen samen spelen, dus geen vinkje
         q2 = lege_spelpagina(ctx, 'sjabloon')
@@ -46,7 +50,7 @@ try:
         wacht(q2, "() => [...document.querySelectorAll('button')].some(k => k.textContent.includes('🛠'))", 8000)
         q2.evaluate("() => [...document.querySelectorAll('button')].find(k => k.textContent.includes('🛠')).click()")
         wacht(q2, "() => document.querySelector('.lvm .lved')", 4000)
-        check(q2.evaluate("() => !document.querySelector('.lvm-camera')"), 'D het sjabloon (geen samen spelen): geen vinkje')
+        check(q2.evaluate("() => !document.querySelector('.lvm-camera') && !document.querySelector('.lved-camera')"), 'D het sjabloon (geen samen spelen): geen vinkje en geen 📹 op de balk')
         ctx.close()
 
         # ── B ── Studio
@@ -61,7 +65,15 @@ try:
         check(wacht(q, "() => { const c = document.getElementById('lvVolCamera'); return c && c.offsetParent && !c.checked }", 3000), 'B Studio, Sprongbot: in de ⚙️ Level-la het vinkje 📹 Camera')
         q.click('#lvVolCamera')
         check(q.evaluate("() => document.querySelector('.lv-kies.gekozen').textContent.endsWith('📹')"), 'B aangevinkt: 📹 achter het level in de lijst')
+        # (18 dec 2026) 📹 op de paarse balk: loopt gelijk met het vinkje
+        check(q.evaluate("() => { const k = document.querySelector('.lvs-vol .lved-camera'); return k && k.closest('.lved-nav') && k.classList.contains('aan') && k.getAttribute('aria-pressed') === 'true' }"), 'B 📹 op de paarse balk staat ook aan')
+        q.click('.lvs-vol .lved-camera')
+        check(q.evaluate("() => !document.querySelector('.lvs-vol .lved-camera').classList.contains('aan') && !document.querySelector('.lv-kies.gekozen').textContent.endsWith('📹')"), 'B 📹 op de balk uit = het level zonder camera')
+        q.click('.lvs-vol .lved-camera')
+        check(q.evaluate("() => document.querySelector('.lv-kies.gekozen').textContent.endsWith('📹')"), 'B 📹 op de balk weer aan')
+        check(q.evaluate("() => document.getElementById('lvVolCamera').checked"), 'B het vinkje loopt gelijk met de balk')
         q.click('#lvVolVolgende'); q.wait_for_timeout(200)
+        check(q.evaluate("() => !document.querySelector('.lvs-vol .lved-camera').classList.contains('aan')"), 'B ander level: 📹 op de balk uit')
         check(q.evaluate("() => !document.getElementById('lvVolCamera').checked"), 'B het volgende level heeft het vinkje nog niet')
         q.click('.lvs-vol .lved-klaar'); wacht(q, "() => !document.querySelector('.lvs-vol')", 3000)
         with q.expect_download() as dl: q.click('#lvMaak')

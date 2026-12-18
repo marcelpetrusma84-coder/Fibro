@@ -256,6 +256,13 @@ button,.send-btn,.back-btn,.lock-btn,.modal-btn { min-height:44px; min-width:44p
 .spel-overlay.dam-video-modus #spelCamInklap, .spel-overlay.klein-video-modus #spelCamInklap { display:block; }
 .spel-overlay.dam-video-modus #spelCamInklap { top:56px; left:calc(50% + 142px); }
 .spel-overlay.klein-video-modus #spelCamInklap { top:20px; left:calc(50% + 76px); }
+/* 18 dec 2026 (Marcel): bij platformspellen zweven de rondjes over het level en schuif je ze met je vinger weg (cam-vrij) */
+.spel-overlay.cam-vrij.klein-video-modus #spelInhoud { padding-top:0; }
+.spel-overlay.cam-vrij.klein-video-modus .spel-video-vak { top:var(--cam-y,6px); cursor:grab; touch-action:none; z-index:8; }
+.spel-overlay.cam-vrij.klein-video-modus #spelVideoAnder { left:calc(var(--cam-x,50%) - 68px); }
+.spel-overlay.cam-vrij.klein-video-modus #spelVideoEigen { left:calc(var(--cam-x,50%) + 8px); }
+.spel-overlay.cam-vrij.klein-video-modus #spelCamInklap { top:calc(var(--cam-y,6px) + 14px); left:calc(var(--cam-x,50%) + 76px); }
+.spel-overlay.cam-vrij.cam-sleept .spel-video-vak { cursor:grabbing; box-shadow:0 0 0 3px #c084fc,0 10px 24px #000a; }
 .spel-overlay.cam-ingeklapt.dam-video-modus #spelCamInklap, .spel-overlay.cam-ingeklapt.klein-video-modus #spelCamInklap { top:6px; left:50%; transform:translateX(-50%); }
 .spel-overlay.cam-ingeklapt.dam-video-modus .spel-video-vak, .spel-overlay.cam-ingeklapt.klein-video-modus .spel-video-vak { display:none; }
 .spel-overlay.cam-ingeklapt.dam-video-modus #spelInhoud, .spel-overlay.cam-ingeklapt.klein-video-modus #spelInhoud { padding-top:0; }
@@ -3946,7 +3953,7 @@ console.timeLog('[chat] berichten', 'opgehaald')
     fibroTestThreeController = null
     spelCameraLayout?.destroy()
     spelCameraLayout = null
-    document.getElementById('spelOverlay').classList.remove('dam-video-modus', 'klein-video-modus')
+    document.getElementById('spelOverlay').classList.remove('dam-video-modus', 'klein-video-modus', 'cam-vrij')
     document.getElementById('spelCamKnop')?.remove()
     if (!wasFibroTest) stopSpelBel()
     else resetSpelVideo()
@@ -4640,6 +4647,7 @@ async function startBlockIt() {
     const rondjes = overlay.classList.contains('sch-video-modus') ? null : rondjesVanSpel
     overlay.classList.toggle('dam-video-modus', toon && rondjes === 'groot')
     overlay.classList.toggle('klein-video-modus', toon && rondjes === 'klein')
+    overlay.classList.toggle('cam-vrij', toon && rondjes === 'klein' && RUSTIGE_CAMERA.includes(spelActief))   // 18 dec 2026: verschuifbaar
     window.fibroSpreekMeter?.volg(toon && Boolean(rondjes))
     spelCameraLayout?.sync()
     if (eigenWacht) {
@@ -4698,13 +4706,56 @@ async function startBlockIt() {
     })
   })()
 
+  // 18 dec 2026 (Marcel): bij platformspellen schuif je de twee webcamrondjes samen met je vinger over het level, zodat ze
+  // nooit in de weg zitten. De plek (in delen van het scherm) wordt op dit toestel onthouden.
+  ;(() => {
+    const overlay = document.getElementById('spelOverlay')
+    if (!overlay) return
+    const zetPlek = (fx, fy) => {
+      const r = overlay.getBoundingClientRect()
+      const x = Math.min(r.width - 112, Math.max(72, fx * r.width)), y = Math.min(r.height - 70, Math.max(4, fy * r.height))
+      overlay.style.setProperty('--cam-x', x + 'px'); overlay.style.setProperty('--cam-y', y + 'px')
+      return [x / Math.max(1, r.width), y / Math.max(1, r.height)]
+    }
+    let plek = null
+    try { const p = JSON.parse(localStorage.getItem('fibro_cam_plek') || 'null'); if (Array.isArray(p) && p.length === 2 && p.every(n => typeof n === 'number' && n >= 0 && n <= 1)) plek = p } catch (e) {}
+    const herstel = () => { if (plek && overlay.classList.contains('cam-vrij')) zetPlek(plek[0], plek[1]) }
+    new MutationObserver(herstel).observe(overlay, { attributes: true, attributeFilter: ['class'] })
+    window.addEventListener('resize', herstel)
+    let sleep = null
+    for (const id of ['spelVideoAnder', 'spelVideoEigen']) {
+      const vak = document.getElementById(id); if (!vak) continue
+      vak.addEventListener('pointerdown', e => {
+        if (!overlay.classList.contains('cam-vrij') || e.target.closest('button')) return
+        e.preventDefault(); e.stopPropagation()
+        const r = overlay.getBoundingClientRect(), stijl = getComputedStyle(overlay)
+        const x0 = parseFloat(stijl.getPropertyValue('--cam-x')) || r.width / 2, y0 = parseFloat(stijl.getPropertyValue('--cam-y')) || 6
+        sleep = { id: e.pointerId, dx: e.clientX - x0, dy: e.clientY - y0 }
+        try { vak.setPointerCapture(e.pointerId) } catch (er) {}
+        overlay.classList.add('cam-sleept')
+      })
+      vak.addEventListener('pointermove', e => {
+        if (!sleep || e.pointerId !== sleep.id) return
+        e.preventDefault(); e.stopPropagation()
+        const r = overlay.getBoundingClientRect()
+        plek = zetPlek((e.clientX - sleep.dx) / r.width, (e.clientY - sleep.dy) / r.height)
+      })
+      const los = e => {
+        if (!sleep || e.pointerId !== sleep.id) return
+        sleep = null; overlay.classList.remove('cam-sleept')
+        try { if (plek) localStorage.setItem('fibro_cam_plek', JSON.stringify(plek)) } catch (er) {}
+      }
+      vak.addEventListener('pointerup', los); vak.addEventListener('pointercancel', los)
+    }
+  })()
+
   function resetSpelVideo() {
     spelEigenVideo = false; spelAnderVideo = false; spelMijnVideoGezien = false; spelVideoAanvragen = false; spelVideoBezig = false
     spelAnderCameraGewenst = false
     const audioKnop = document.getElementById('spelAudioStartBtn')
     if (audioKnop) audioKnop.hidden = true
     const overlay = document.getElementById('spelOverlay')
-    if (overlay) overlay.classList.remove('sch-video-modus', 'dam-video-modus', 'klein-video-modus')
+    if (overlay) overlay.classList.remove('sch-video-modus', 'dam-video-modus', 'klein-video-modus'), overlay.classList.remove('cam-vrij')
     window.fibroSpreekMeter?.volg(false)
     const eigenVideo = document.getElementById('lokaalMedia')
     const anderVideo = document.getElementById('remoteMedia')

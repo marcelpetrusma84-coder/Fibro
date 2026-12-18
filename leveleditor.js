@@ -38,7 +38,7 @@ if (typeof window !== 'undefined') Object.assign(window.FIBRO_EN ||= {}, {
   'Er is meer dan één deur.': 'There is more than one door.', 'Het level is te klein of te groot.': 'The level is too small or too big.',
   'Muur': 'Wall', 'Plank': 'Platform', 'Stekels': 'Spikes', 'Munt': 'Coin', 'Vijand': 'Enemy', 'Deur': 'Door', 'Begin': 'Start',
   'Twee vingers: schuiven en zoomen': 'Two fingers: move and zoom',
-  'Bouwen': 'Build', 'Gereedschap': 'Tools', 'Level': 'Level', 'Klaar': 'Done', 'Vorige': 'Previous', 'Volgende': 'Next',
+  'Bouwen': 'Build', 'Gereedschap': 'Tools', 'Camera aan in dit level': 'Camera on in this level', 'Camera uit in dit level': 'Camera off in this level', 'Level': 'Level', 'Klaar': 'Done', 'Vorige': 'Previous', 'Volgende': 'Next',
   'Inzoomen': 'Zoom in', 'Uitzoomen': 'Zoom out', 'Groter': 'Bigger', 'Kleiner': 'Smaller', 'Ongedaan': 'Undo',
   'Speler': 'Player', 'Start/Finish': 'Start/Finish', 'Blokken': 'Blocks', 'Vijanden': 'Enemies', 'Objecten': 'Objects', 'Obstakels': 'Obstacles',
   'Rechtermuisknop = gum · scrollwiel = schuiven · Ctrl + scrollwiel = zoomen': 'Right mouse button = eraser · scroll wheel = move · Ctrl + scroll wheel = zoom',
@@ -79,6 +79,7 @@ function zetStijl() {
   .lved-tab{display:flex;flex-direction:column;align-items:center;justify-content:center;gap:3px;min-width:68px;min-height:58px;padding:6px 8px 5px;border:1px solid transparent;border-radius:16px;background:transparent;font-size:12px;font-weight:500;white-space:nowrap}
   .lved-tab b{font-size:22px;line-height:1;font-weight:400}
   .lved-tab.aan{color:#c084fc;border-color:rgba(225,204,255,.28);background:linear-gradient(155deg,rgba(192,132,252,.23),rgba(192,132,252,.12));box-shadow:inset 0 1px 0 #ffffff17,0 3px 8px #0003}
+  .lved-camera:not(.aan) b{opacity:.4;filter:grayscale(1)}
   .lved-tab:disabled{opacity:.3;cursor:default}
   .lved-tab:active:not(:disabled){transform:translateY(1px)}
   .lved-pijl{align-self:center;min-width:32px;min-height:52px;padding:0;border:1px solid rgba(225,200,255,.45);border-radius:10px;background:linear-gradient(145deg,#665075,#30213e);font-size:24px;line-height:1;box-shadow:inset 0 1px 0 rgba(255,255,255,.18),0 3px 0 #140c20}
@@ -138,7 +139,7 @@ export function tekenSimpel(ctx, c, x, y, p, raster, tx, ty) {
   }
 }
 
-export function maakLevelEditor(houder, { kaart, palet = PALET, T = T0, tekenTegel = null, kanGehaald = null, opSpelen = null, opVerander = null, speelTekst = '', vasteHoogte = 0, thema = '', achtergrond = null, levelPaneel = null, opKlaar = null } = {}) {
+export function maakLevelEditor(houder, { kaart, palet = PALET, T = T0, tekenTegel = null, kanGehaald = null, opSpelen = null, opVerander = null, speelTekst = '', vasteHoogte = 0, thema = '', achtergrond = null, levelPaneel = null, opKlaar = null, camera = null } = {}) {
   const tekens = L.tekensVan(palet)
   zetStijl()
   const el = document.createElement('div'); el.className = 'lved'
@@ -187,6 +188,12 @@ export function maakLevelEditor(houder, { kaart, palet = PALET, T = T0, tekenTeg
   metNaam(tab(gereed, '－', T('Uitzoomen'), () => zoom(0.8, canvas.width / 2, canvas.height / 2)), T('Kleiner'))
   const levelGroep = groep(T('Level'))
   const levelKnop = metNaam(tab(levelGroep, '⚙️', T('Level'), () => openLa('level')), T('Level'))
+  // 18 dec 2026 (Marcel): 📹 op de balk: mag de camera aan in dit level (samen rustig lopen, spelcamera.js)
+  // camera = { aan, opWissel(aan) }; zetCamera(aan) zet het knopje (bij een ander level)
+  let cameraAan = !!(camera && camera.aan), cameraKnop = null
+  const toonCamera = () => { if (!cameraKnop) return; cameraKnop.classList.toggle('aan', cameraAan); cameraKnop.setAttribute('aria-pressed', String(cameraAan))
+    cameraKnop.title = cameraAan ? T('Camera aan in dit level') : T('Camera uit in dit level') }
+  if (camera) { cameraKnop = metNaam(tab(levelGroep, '📹', T('Camera'), () => { cameraAan = !cameraAan; toonCamera(); camera.opWissel && camera.opWissel(cameraAan) }, 'lved-camera'), T('Camera')); toonCamera() }
   let klaarKnop = null
   if (opKlaar) klaarKnop = metNaam(tab(levelGroep, '✓', T('Klaar'), () => opKlaar(api.kaart()), 'lved-klaar'), T('Klaar'))
   // pijltjes: de balk opzij schuiven
@@ -428,6 +435,7 @@ export function maakLevelEditor(houder, { kaart, palet = PALET, T = T0, tekenTeg
     kies: teken => kies('teken', teken),
     zetThema(t) { thema = t || ''; teken(); if (!la.hidden) plaatjes(); else keuzeTonen() },
     openLa: wat => openLa(wat), sluitLa: () => sluitLa(), get klaarKnop() { return klaarKnop },
+    zetCamera: aan => { cameraAan = !!aan; toonCamera() }, get cameraAan() { return cameraAan },
     // waar een vakje op het scherm staat (css-pixels in het veld; voor tests)
     plekVan: (tx, ty) => ({ x: ((tx + 0.5) * p - camX) / dpr, y: ((ty + 0.5) * p - camY) / dpr }),
     vernietig() { ro.disconnect(); clearTimeout(controleKlok); window.removeEventListener('keydown', toets); window.removeEventListener('keyup', toets); el.remove() },

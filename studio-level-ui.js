@@ -99,7 +99,7 @@ function bouw() {
   }
   // een voorbeeldje van het level op de pagina; bouwen doe je schermvullend (🧱 Bouwen)
   tekenVoorbeeld()
-  if (editor) { editor.zet(lv.kaart); if (lv.thema) editor.zetThema(lv.thema); vulPaneel() }
+  if (editor) { editor.zet(lv.kaart); if (lv.thema) editor.zetThema(lv.thema); if (H.camera) editor.zetCamera(lv.camera === true); vulPaneel() }
 }
 
 // ---- 🧱 Bouwen: de builder over het hele scherm (17 dec 2026, Marcel), met de paarse balk bovenaan ----
@@ -120,6 +120,7 @@ function openBouwer() {
     opVerander: kaart => { stand.levels[stand.nr].kaart = kaart; bewaarConcept() },
     levelPaneel: plek => { paneelEl = plek; vulPaneel() },
     opKlaar: () => sluitBouwer(),
+    camera: H.camera ? { aan: lv.camera === true, opWissel: aan => zetCamera(aan) } : null,
   })
   editor.spel = stand.spel.id; houder.lvEditor = editor   // voor de browsertest (proef449)
 }
@@ -127,6 +128,15 @@ function sluitBouwer() {
   if (!vol) return
   editor.vernietig(); editor = null; vol.remove(); vol = null; paneelEl = null; houder.lvEditor = null
   bouw()
+}
+// 18 dec 2026 (Marcel): 📹 camera van het gekozen level aan/uit; het vinkje, 📹 op de balk en de lijst lopen gelijk
+function zetCamera(aan) {
+  const lv = stand.levels[stand.nr]
+  if (aan) lv.camera = true; else delete lv.camera
+  bewaarConcept()
+  const knop = document.querySelectorAll('#lvLijst .lv-kies')[stand.nr]; if (knop) knop.textContent = (stand.nr + 1) + '. ' + (lv.naam[0] || '…') + (aan ? ' 📹' : '')
+  const vink = document.getElementById('lvVolCamera'); if (vink) vink.checked = !!aan
+  if (editor && editor.cameraAan !== !!aan) editor.zetCamera(!!aan)
 }
 // onder ⚙️ Level in de builder: welk level (‹ ›), de namen, het gebied en 📹 Camera
 function vulPaneel() {
@@ -151,8 +161,7 @@ function vulPaneel() {
     ]),
     H.camera ? el('label', { stijl: 'display:flex;align-items:center;gap:10px;min-height:46px;font-size:14px;color:#e5d5f4;cursor:pointer' }, [
       el('input', { type: 'checkbox', id: 'lvVolCamera', checked: lv.camera === true, stijl: 'width:24px;height:24px;accent-color:#8b3fd1;flex:none',
-        onchange: e => { if (e.target.checked) lv.camera = true; else delete lv.camera; bewaarConcept()
-          const knop = document.querySelectorAll('#lvLijst .lv-kies')[stand.nr]; if (knop) knop.textContent = (stand.nr + 1) + '. ' + (lv.naam[0] || '…') + (lv.camera ? ' 📹' : '') } }),
+        onchange: e => zetCamera(e.target.checked) }),
       el('span', { tekst: '📹 Camera: samen rustig lopen (in dit level zie je elkaar als je samen speelt)' }),
     ]) : null,
   )

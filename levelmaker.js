@@ -105,14 +105,23 @@ export function openLevelMaker(houder, { sleutel, palet, T = T0, tekenTegel, kan
   const camEl = paneel.querySelector('.lvm-camera')
   if (camEl) {
     paneel.querySelector('.lvm-camlabel span').textContent = T('📹 Camera: samen rustig lopen')
-    camEl.addEventListener('change', () => { if (!huidig) return; if (camEl.checked) huidig.camera = true; else delete huidig.camera; bewaar() })
+    camEl.addEventListener('change', () => zetCamera(camEl.checked))
   }
 
   let huidig = null, bewaarKlok = 0
+  // het vinkje en 📹 op de paarse balk lopen gelijk
+  function zetCamera(aan) {
+    if (!huidig) return
+    if (aan) huidig.camera = true; else delete huidig.camera
+    if (camEl) camEl.checked = !!aan
+    if (editor.cameraAan !== !!aan) editor.zetCamera(!!aan)
+    bewaar()
+  }
   const bewaar = () => { if (!huidig) return; huidig.naam = naamEl.value.trim() || huidig.naam; opslag.bewaar(huidig); vulLijst() }
   const editor = maakLevelEditor(el, {
     kaart: nieuweKaart ? nieuweKaart() : leegLevel(30, 12), palet, T, tekenTegel, kanGehaald, speelTekst, vasteHoogte, achtergrond, thema: themas && themas[0] ? themas[0].id : '',
     levelPaneel: plek => plek.append(paneel), opKlaar: () => api.dicht(),
+    camera: metCamera ? { aan: false, opWissel: aan => zetCamera(aan) } : null,
     opSpelen: opSpelen ? kaart => { if (huidig) { huidig.kaart = kaart; bewaar() } opSpelen({ ...huidig, kaart }) } : null,
     opVerander: kaart => { if (!huidig) return; huidig.kaart = kaart; clearTimeout(bewaarKlok); bewaarKlok = setTimeout(bewaar, 300) },
   })
@@ -125,7 +134,7 @@ export function openLevelMaker(houder, { sleutel, palet, T = T0, tekenTegel, kan
     clearTimeout(bewaarKlok); if (huidig) bewaar()
     huidig = { ...level }; naamEl.value = huidig.naam || ''; melding.textContent = ''
     if (themaEl) { if (!themas.some(t => t.id === huidig.thema)) huidig.thema = themas[0].id; themaEl.value = huidig.thema; editor.zetThema(huidig.thema) }
-    if (camEl) camEl.checked = huidig.camera === true
+    if (camEl) { camEl.checked = huidig.camera === true; editor.zetCamera(huidig.camera === true) }
     editor.zet(huidig.kaart); vulLijst()
   }
   function nieuw() {

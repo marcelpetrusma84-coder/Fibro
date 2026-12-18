@@ -208,3 +208,4 @@ proef462 | 5 | Lichte stand: een trage telefoon doet vanzelf alsof 'minder beweg
 proef463 | 5 | 📹 Camera per level in de builders (Sprongbot, Runner & Gunner, Studio): vinkje, bewaard, in het levelbestand (proef463)
 proef464 | 5 | Camera bij samen platformspellen alleen in een rustig level, en de webcamrondjes inklappen (proef464)
 proef465 | 5 | Geomon: zeven nieuwe verblijven (reistent, vogelkooi, krat, aquarium, hondenhok, nest, nest van boven) (proef465)
+proef466 | 5 | Kaal platformspel in Stekky Studio: plekhouders, stickerplaat, decor, achtergrond, muziek, uitproberen, pakket (proef466)

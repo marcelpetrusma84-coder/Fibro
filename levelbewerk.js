@@ -23,6 +23,11 @@
 
 export const LEEG = '.'
 export const TEKENS = ['#', '-', '^', 'o', 'x', 'D', 'S', LEEG]   // zie de kop van platformmotor.js
+// 18 dec 2026 (Marcel): de nieuwe stenen van de platformmotor (het kale platformspel; Sprongbot gebruikt ze niet):
+// bewegende platforms m (heen en weer) en M (op en neer), wegvallend platform w, ladder H, trampoline T, superster p,
+// extra leven h, checkpoint C
+export const TEKENS_EXTRA = ['m', 'M', 'w', 'H', 'T', 'p', 'h', 'C']
+export const ALLE_TEKENS = [...TEKENS, ...TEKENS_EXTRA]
 export const UNIEK = ['S', 'D']
 export const MIN_B = 12, MAX_B = 200, MIN_H = 8, MAX_H = 40
 export const MAX_LEVELS = 30, MAX_NAAM = 30

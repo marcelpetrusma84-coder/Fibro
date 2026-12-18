@@ -17,6 +17,7 @@ bouwstenen; bouw ze niet opnieuw:
 | `platformsamen.js` | Samen spelen: de stand van een speler als klein bericht (`spelerStand`, `leesSpelerStand`, met controle) en de "geest" van je vriend die vloeiend meebeweegt (`maakGeest`) | Sprongbot |
 | `levelbewerk.js`, `leveleditor.js` | De leveleditor (16 dec 2026): stenen en objecten op een rooster zetten, op de telefoon en de computer, met ongedaan maken, maat, controle ("is de deur te halen?") en ▶ Uitproberen. Sinds 17 dec 2026 over het hele scherm met een paarse balk bovenaan en een la per soort (Speler, Start/Finish, Blokken, Vijanden, Objecten, Obstakels) | nieuw |
 | `spelcamera.js` | 📹 Camera samen: alleen in een rustig level (`camera: true`, het vinkje in de builder); `export const EDITOR_CAMERA = true` in je `-ui.js` en `maakCameraMelder().zet(...)` tijdens samen spelen | nieuw (18 dec 2026) |
+| `platformbeeld.js`, `platformpakket.js` | Het KALE platformspel uit Studio (🧱 Kaal platformspel maken): plekhouders die je later invult met een stickerplaat, decor achter of vóór de speler, een achtergrond en muziek per level. In het sjabloon: `BEELD` en per level `achtergrond`, `muziek`, `decor` | nieuw (18 dec 2026) |
 | `levelmaker.js` | 🛠️ Bouw je eigen level in het spel zelf: je eigen levels, bewaard op je toestel | nieuw (eerst in Sprongbot) |
 | `levelproef.js`, `studio-level-ui.js` | De 🧱 Leveleditor in Stekky Studio: de levels van een spel maken, uitproberen en als bestand aan Claude geven | nieuw |
 | `zaadje.js` | Dezelfde "toevallige" baan voor iedereen met hetzelfde zaadje (`seedUit`, `rng`, `kies`) | Runner & Gunner |
@@ -27,7 +28,8 @@ bouwstenen; bouw ze niet opnieuw:
 
 ## Beginnen
 
-1. **In Stekky Studio:** kies *Arcadespel* en vink *Platformspel* aan. De installer
+1. **In Stekky Studio, het makkelijkst (18 dec 2026):** *🧱 Kaal platformspel maken*. Je bouwt meteen met plekhouders en vult later plaatjes, decor, achtergronden en muziek in. Het platformpakket zet Claude neer met `tests/tools/studio-platform-installeer.mjs` (ook later, voor een nieuwe versie).
+1. **Of in Stekky Studio:** kies *Arcadespel* en vink *Platformspel* aan. De installer
    (`tests/tools/studio-spel-installeer.mjs`) zet het spel dan overal neer met een werkend beginspel uit
    `sjabloon-platform-ui.js` en `sjabloon-platform.js` ("Springer": twee korte levels, munten, een deur, 3 levens,
    score en record). In het spelbestand staat dan `"platform": true`.
@@ -41,6 +43,10 @@ bouwstenen; bouw ze niet opnieuw:
 
 - Een level is **tekst**: `#` muur, `-` plank (van onder door te springen), `^` stekels, `o` munt, `x` vijand,
   `D` deur, `S` begin. Alle rijen even lang.
+- **Nieuwe stenen (18 dec 2026, Marcel):** `m` / `M` bewegend platform (heen en weer / op en neer), `w` wegvallend
+  platform, `H` ladder (omhoog/omlaag), `T` trampoline, `p` superster, `h` extra leven, `C` checkpoint. Ze staan op de
+  paarse balk met `EDITOR_PALET = [...PALET, ...PALET_EXTRA]` (zoals het sjabloon); het sjabloon tekent ze, telt het
+  extra leven en begint na een val bij het laatste checkpoint.
 - `maakWereld(level)` en elke beeld `stap(wereld, dt, { links, rechts, spring })`. Na een stap staat in `w.gebeurt` wat
   er gebeurde (`munt`, `spring`, `dubbel`, `land`, `stomp`, `dood`, `deur`): daar hangen geluid en trillen aan.
 - De regels (punten, levens, welk level) staan in een eigen bestand zonder scherm (`sprongbot.js`,

@@ -9,14 +9,16 @@
 //       meteen; snel omhoog vegen = ook springen; nog een tik in de lucht = dubbel springen (de motor ziet een nieuwe
 //       druk);
 //     * in de bouwstand zijn tikken plekken (tikken()), geen sprongen.
+//     * ladders (18 dec 2026): vasthouden en omhoog of omlaag schuiven (meer dan LADDER pixels) = omhoog / omlaag
+//       klimmen (zolang je vasthoudt). Snel omhoog vegen is nog steeds springen; bij een ladder klimt de motor dan.
 //   soort 'helften' (Runner & Gunner, de baan loopt vanzelf):
 //     * linkerhelft vasthouden = springen (zolang je vasthoudt, dus lang = hoger); daar snel omlaag vegen = glijden
 //       (glij, één keer);
 //     * rechterhelft tikken = actie (schieten, één keer).
 //   Geef de pointer-gebeurtenissen door: neer(id, x, y), beweeg(id, x, y), op(id), weg(id), allesLos().
-//   Lees elk beeld invoer(): { links, rechts, spring, actie, glij }.
+//   Lees elk beeld invoer(): { links, rechts, spring, omhoog, omlaag, actie, glij }.
 // Hoe ver je vinger moet schuiven voordat hij gaat lopen, en wat nog een tik is
-export const SCHUIF = 16, TIK_AFSTAND = 14, TIK_TIJD = 320, VEEG_OP = 42, TIK_SPRONG = 0.3, VEEG_OMLAAG = 52
+export const SCHUIF = 16, TIK_AFSTAND = 14, TIK_TIJD = 320, VEEG_OP = 42, TIK_SPRONG = 0.3, VEEG_OMLAAG = 52, LADDER = 24
 
 export function maakVingers({ nu = () => performance.now(), soort = 'schuif', breed = () => (typeof innerWidth === 'number' ? innerWidth : 400) } = {}) {
   const vingers = new Map()   // id -> { x0, y0, x, y, t0, loopt, sprong }
@@ -34,7 +36,7 @@ export function maakVingers({ nu = () => performance.now(), soort = 'schuif', br
         if (links) springNu = true; else actie = true
         return
       }
-      vingers.set(id, { x0: x, y0: y, x, y, t0: nu(), loopt: false, sprong: false })
+      vingers.set(id, { x0: x, y0: y, yBegin: y, x, y, t0: nu(), loopt: false, sprong: false, bouwen })
       // loop je al met een andere vinger, dan springt een tweede vinger meteen
       if (!bouwen && loopId !== null && loopId !== id) springen()
     },
@@ -78,7 +80,10 @@ export function maakVingers({ nu = () => performance.now(), soort = 'schuif', br
       }
       let spring = springNu || nu() < springTot
       if (loslaten) { loslaten = false; spring = false } else springNu = false
-      return { links: richting < 0, rechts: richting > 0, spring, actie: false, glij: false }
+      // ladders: een vinger die je vasthoudt en omhoog of omlaag schuift
+      let omhoog = false, omlaag = false
+      for (const v of vingers.values()) { if (v.bouwen) continue; const dy = v.y - v.yBegin; if (dy < -LADDER) omhoog = true; else if (dy > LADDER) omlaag = true }
+      return { links: richting < 0, rechts: richting > 0, spring, omhoog, omlaag, actie: false, glij: false }
     },
     tikken() { return tikLijst.splice(0) },
     get richting() { return richting },

@@ -13,12 +13,13 @@
 //   Het ☰-menu (spelmenu.js) en spelrust.js (niet wegvegen, geen tekst kiezen) komen vanzelf van spel.html.
 //   - 18 dec 2026 (Marcel): het KALE platformspel uit Stekky Studio (platformpakket.js, platformbeeld.js): BEELD = de
 //     plaatjes van de vakjes en de soorten decor; per level (in <id>-levels.js) een achtergrond, muziek en decor (achter
-//     of vóór de speler). Een vakje zonder plaatje = de eenvoudige vorm (plekhouder). Zonder BEELD: zoals altijd.
+//     of vóór de speler). Een vakje zonder plaatje = de blauwdruk-plekhouder (platformplekhouder.js; de speler loopt,
+//     rent, springt en klimt), zolang die laadt de eenvoudige vorm. Zonder BEELD: zoals altijd.
 import * as S from './sjabloon-platform.js?v=1'
 import { camera, SPELER, VIJAND, tegel } from './platformmotor.js?v=1'
 import { maakVingers } from './platformvinger.js?v=1'
 import { maakAtlas } from './platformatlas.js?v=1'
-import { leesLevel, uitTeSpelen } from './platformmotor.js?v=1'
+import { leesLevel, uitTeSpelen, uitTeSpelenLos } from './platformmotor.js?v=1'
 import { openLevelMaker } from './levelmaker.js?v=1'
 import { PALET, PALET_EXTRA } from './leveleditor.js?v=1'
 import { openProefVenster } from './proefvenster.js?v=1'
@@ -30,6 +31,7 @@ const SPEL_ID = 'sjabloonplatform'   // STUDIO-ID: de installer zet hier het id 
 const SOORT = 'schuif'                 // of 'helften'
 const ATLAS_BRON = null                // bijvoorbeeld './assets/<id>/tegels.webp?v=1' (zie BLAUWDRUK-PLATFORM.md)
 // STUDIO-BEELD: tests/tools/studio-platform-installeer.mjs zet hier { plaatjes: { speler: 'assets/<id>/speler.webp', ... },
+// beweging?: { lopen: ['assets/<id>/beweging-lopen-1.webp', ...], rennen, springen, klimmen },
 // decor: [{ id, naam, voor, maat, bron }] } neer (paden vanaf dit bestand). null = alleen de eenvoudige vormen.
 const BEELD = null
 const ATLAS = { muur: [0, 0, 1, 1], plank: [1, 0, 1, 1], stekels: [2, 0, 1, 1], munt: [3, 0, 1, 1], deur: [4, 0, 1, 2], speler: [5, 0, 1, 1], vijand: [6, 0, 1, 1] }
@@ -74,7 +76,8 @@ export function speelLevelProef(houder, level, { opDicht = null, beeld = null } 
 }
 // een pad uit BEELD of uit de levels: vanaf dit bestand (een data- of blob-url blijft zoals hij is)
 const pad = u => (!u ? null : /^(data|blob):/.test(u) ? u : new URL(u, import.meta.url).href)
-const beeldMet = b => b ? { plaatjes: Object.fromEntries(Object.entries(b.plaatjes || {}).map(([k, u]) => [k, pad(u)])), decor: (b.decor || []).map(d => ({ ...d, bron: pad(d.bron) })) } : null
+const beeldMet = b => b ? { plaatjes: Object.fromEntries(Object.entries(b.plaatjes || {}).map(([k, u]) => [k, pad(u)])), decor: (b.decor || []).map(d => ({ ...d, bron: pad(d.bron) })),
+  beweging: b.beweging ? Object.fromEntries(Object.entries(b.beweging).map(([r, l]) => [r, l.map(pad)])) : null } : null
 
 export function start({ solo, inhoud: eigenVak = null, proefLevel = null, beeld: eigenBeeld = null } = {}) {
   const inhoud = eigenVak || document.getElementById('spelInhoud')
@@ -138,7 +141,7 @@ export function start({ solo, inhoud: eigenVak = null, proefLevel = null, beeld:
     }
     const s = w.speler, x = sx(s.x - SPELER.b / 2), y = sy(s.y - SPELER.h)
     tekenSter(ctx, w, sx, sy, P, SPELER.h)   // superster
-    if (!plaatje('speler', x, y, SPELER.b * P, SPELER.h * P, s.kijk < 0)) {
+    if (!(beeld && beeld.tekenSpeler(ctx, x, y, SPELER.b * P, SPELER.h * P, s, s.kijk < 0)) && !plaatje('speler', x, y, SPELER.b * P, SPELER.h * P, s.kijk < 0)) {
       ctx.fillStyle = '#5eead4'; ctx.beginPath(); ctx.roundRect(x, y, SPELER.b * P, SPELER.h * P, P * 0.18); ctx.fill()
       ctx.fillStyle = '#1a0a2e'; ctx.fillRect(sx(s.x + s.kijk * 0.12) - P * 0.06, y + P * 0.22, P * 0.12, P * 0.16)
     }
@@ -199,7 +202,7 @@ export function start({ solo, inhoud: eigenVak = null, proefLevel = null, beeld:
     speelt = false; cancelAnimationFrame(raf); vingers.allesLos(); bord.style.display = 'none'; muziek.stop()
     maker = openLevelMaker(doos, {
       sleutel: 'fibro_' + SPEL_ID + '_eigen', palet: EDITOR_PALET, T, kies: eigenLevel && eigenLevel.id,
-      kanGehaald: kaart => uitTeSpelen(leesLevel(kaart), { max: 4e5 }),
+      kanGehaald: (kaart, stop) => uitTeSpelenLos(leesLevel(kaart), { max: 4e5, stop }),
       opSpelen: level => { eigenLevel = level; const m = maker; maker = null; m.dicht(); begin() },
       opDicht: () => { if (!maker) return; maker = null; eigenLevel = null; spel = S.nieuwSpel(); teken(); toonBord(T('Springer'), T('Pak de munten en ga door de deur!') + ' · ' + T('Record {n}', { n: record() }), T('Tik om te beginnen')) },
     })

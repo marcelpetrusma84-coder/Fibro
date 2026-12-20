@@ -6,7 +6,8 @@
 //   2. Is het spel er nog niet: zet het neer met tests/tools/studio-spel-installeer.mjs (Store, Home, het sjabloon
 //      sjabloon-platform(-ui).js, studio-spellen.js). Is het er al (een nieuwe versie uit Studio): alleen stap 3 tot 5.
 //   3. De plaatjes, het decor, de achtergronden en de muziek in assets/<id>/ (wat niet meer gebruikt wordt gaat weg).
-//   4. BEELD in <id>-ui.js: welke vakjes een plaatje hebben en welk decor er is.
+//   4. BEELD in <id>-ui.js: welke vakjes een plaatje hebben, welk decor er is en (als die er is) de bewegende speler
+//      (assets/<id>/beweging-lopen-1.webp ... beweging-klimmen-4.webp).
 //   5. De levels in <id>-levels.js, met achtergrond, muziek en decor per level.
 //   6. De bronnen van de muziek in spellen/<id>-muziek.md (CC BY: de maker moet genoemd worden).
 // Er wordt niets gepubliceerd: het gaat in een pull request; Marcel of Tijn zegt "Merge".
@@ -65,13 +66,14 @@ const schrijf = (naam, data) => {
 }
 const plaatjes = {}
 for (const v of P.VAKJE_IDS) if (pakket.plaatjes[v]) plaatjes[v] = schrijf(v, pakket.plaatjes[v])
+const beweging = pakket.beweging ? Object.fromEntries(P.BEWEGING_IDS.map(r => [r, pakket.beweging[r].map((d, i) => schrijf('beweging-' + r + '-' + (i + 1), d))])) : null
 const decor = pakket.decor.map(d => Object.assign({ id: d.id, naam: d.naam, voor: d.voor, maat: d.maat }, d.plaatje ? { bron: schrijf('decor-' + d.id, d.plaatje) } : {}))
 const achter = Object.fromEntries(pakket.achtergronden.map(a => [a.id, schrijf('achtergrond-' + a.id, a.plaatje)]))
 const muziek = Object.fromEntries(pakket.muziek.map(m => [m.id, schrijf('muziek-' + m.id, m.mp3)]))
-for (const f of readdirSync(map)) if (!geschreven.has(f) && /^(speler|vijand|muur|plank|stekels|munt|deur|decor-d\d+|achtergrond-a\d+|muziek-m\d+)\.(webp|png|mp3)$/.test(f)) unlinkSync(path.join(map, f))
+for (const f of readdirSync(map)) if (!geschreven.has(f) && (new RegExp('^(' + P.VAKJE_IDS.join('|') + '|beweging-(' + P.BEWEGING_IDS.join('|') + ')-[1-4]|decor-d\\d+|achtergrond-a\\d+|muziek-m\\d+)\\.(webp|png|mp3)$')).test(f)) unlinkSync(path.join(map, f))
 
 // 4. BEELD in <id>-ui.js
-ui = ui.replace(/^const BEELD = .*$/m, 'const BEELD = ' + JSON.stringify({ plaatjes, decor }))
+ui = ui.replace(/^const BEELD = .*$/m, 'const BEELD = ' + JSON.stringify(Object.assign({ plaatjes, decor }, beweging ? { beweging } : {})))
 writeFileSync(uiPad, ui)
 
 // 5. de levels
@@ -91,5 +93,5 @@ else if (existsSync(bronPad)) unlinkSync(bronPad)
 
 const leeg = P.VAKJE_IDS.filter(v => !plaatjes[v])
 console.log('Klaar: ' + pakket.spel.naam[0] + ' (' + id + ')' + (bestaat ? ' bijgewerkt' : ' nieuw') + ', ' + levels.length + ' level(s), '
-  + Object.keys(plaatjes).length + ' plaatje(s), ' + decor.length + ' soort(en) decor, ' + Object.keys(achter).length + ' achtergrond(en), ' + Object.keys(muziek).length + ' muziekje(s).'
+  + Object.keys(plaatjes).length + ' plaatje(s), ' + (beweging ? 'een bewegende speler, ' : '') + decor.length + ' soort(en) decor, ' + Object.keys(achter).length + ' achtergrond(en), ' + Object.keys(muziek).length + ' muziekje(s).'
   + (leeg.length ? ' Nog plekhouders: ' + leeg.join(', ') + '.' : ''))

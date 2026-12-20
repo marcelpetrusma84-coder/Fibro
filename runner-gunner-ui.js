@@ -10,7 +10,7 @@ import { seedUit as zaadSeedUit, rng as zaadRng } from './zaadje.js?v=1'
 import { STANDEN as SCHERM_STANDEN, draaiVoor, zetDraai as zetDraaiStijl, inVeld as veldPlek } from './schermstand.js?v=1'
 // 17 dec 2026 (Marcel): levels bouwen en spelen (leveleditor), lopen zoals Sprongbot, tik op jezelf = schieten
 import { leegLevel, naarCode, uitCode, controleer, tekensVan } from './levelbewerk.js?v=1'
-import { leesLevel, uitTeSpelen } from './platformmotor.js?v=1'
+import { leesLevel, uitTeSpelen, uitTeSpelenLos } from './platformmotor.js?v=1'
 import { openLevelMaker, eigenLevels } from './levelmaker.js?v=1'
 import { maakVingers } from './platformvinger.js?v=1'
 import { openProefVenster } from './proefvenster.js?v=1'
@@ -825,6 +825,10 @@ export const naarMotor = (kaart, extra = {}) => kaart.map(r => [...r].map(c => (
 export function kanGehaald(kaart, max = 4e5) {
   try { return uitTeSpelen(leesLevel(naarMotor(kaart)), { max }) || uitTeSpelen(leesLevel(naarMotor(kaart, { b: '.', v: '.' })), { max }) } catch (e) { return false }
 }
+// hetzelfde in stukjes (voor de leveleditor, zodat een trage telefoon niet vastloopt); stop: zie uitTeSpelenLos
+export async function kanGehaaldLos(kaart, max = 4e5, stop = null) {
+  try { return await uitTeSpelenLos(leesLevel(naarMotor(kaart)), { max, stop }) || await uitTeSpelenLos(leesLevel(naarMotor(kaart, { b: '.', v: '.' })), { max, stop }) } catch (e) { return false }
+}
 // de finish: een neon poort met een geblokte vlag (16 x 32 in de wereld)
 function tekenFinish(scene, B) {
   var d = nieuwDoek(scene, 'finish_' + B.id, 32, 64), g = d.g
@@ -976,7 +980,7 @@ export async function start({ spelKanaal, benIkSpeler1, vriendNaam, isActief, in
     camMelder.uit()
     maker = openLevelMaker(wrap, {
       sleutel: EIGEN_SLEUTEL, palet: EDITOR_PALET, T: vertaal, tekenTegel: editorTegel, achtergrond: editorAchtergrond, themas: EDITOR_THEMAS,
-      nieuweKaart: nieuweLevelKaart, vasteHoogte: LEVEL_HOOGTE, kanGehaald: kaart => kanGehaald(kaart), metCamera: true,
+      nieuweKaart: nieuweLevelKaart, vasteHoogte: LEVEL_HOOGTE, kanGehaald: (kaart, stop) => kanGehaaldLos(kaart, 4e5, stop), metCamera: true,
       speelTekst: kanaalOk ? '▶ ' + vertaal('Samen dit level spelen') : '▶ ' + vertaal('Spelen'),
       opSpelen: level => { const m = maker; maker = null; m.dicht(); kiesLevel(level); startKnop.click() },
       opDicht: () => { if (!maker) return; maker = null; toonLevelLijst() },
@@ -1010,7 +1014,7 @@ export async function start({ spelKanaal, benIkSpeler1, vriendNaam, isActief, in
   const SEED = seedUit((spelKanaal && (spelKanaal.topic || spelKanaal.subTopic)) || String(Date.now()))
   const aanraak = window.matchMedia && window.matchMedia('(pointer:coarse)').matches
   let huidige = null
-  wrap.rgScene = () => huidige   // voor de browsertest (proef467: de nieuwe stenen in een level)
+  wrap.rgScene = () => huidige   // voor de browsertest (proef477: de nieuwe stenen in een level)
   let spel = null
 
   /* ---------- indeling: past het veld in de ruimte die de chat overlaat ---------- */

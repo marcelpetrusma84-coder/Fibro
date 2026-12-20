@@ -214,3 +214,4 @@ proef468 | 5 | Kaal platformspel in Stekky Studio: een vel met de bewegende spel
 proef471 | 5 | Leveleditor op een trage telefoon: controle in stukjes, tekenen per beeldje, gewone scherpte in de lichte stand (proef471)
 proef474 | 5 | Balk onderin met vijf knoppen: Home, Vrienden, Chat, Store, Profiel (Stijl heet nu Profiel) (proef474)
 proef475 | 5 | Inloggen blijft niet hangen op Encryptie controleren: geen meldingenvraag bij het inloggen, hooguit 5 s wachten (proef475)
+proef476 | 5 | 3Dteach Plus: tekstweergave, bewaren en Home-widgets inklappen (proef476)

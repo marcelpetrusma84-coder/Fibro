@@ -11,6 +11,14 @@ if (globalThis.window) window.FIBRO_EN = Object.assign(window.FIBRO_EN || {}, {
   "{bekend} had ik geweten · {onbekend} had ik niet geweten": "{bekend} I would have known · {onbekend} I would not have known",
   "Naam van de lijst": "List name",
   "Naam opslaan": "Save name",
+  "Tekst weergave": "Text display",
+  "Tekstgrootte knoppen": "Button text size",
+  "Tekstgrootte vraag": "Question text size",
+  "Schaduwsterkte": "Shadow strength",
+  "Schaduwrichting": "Shadow direction",
+  "Schaduwafstand": "Shadow distance",
+  "3D-effect vraagtekst": "Question text 3D effect",
+  "3D-effect antwoordtekst": "Answer text 3D effect",
   "Kennisbeoordeling uitzetten": "Turn off knowledge rating",
   "Kennisbeoordeling aanzetten": "Turn on knowledge rating",
   "Studie-instellingen": "Study settings",
@@ -163,9 +171,36 @@ export function superFastDuur(vraag, seconden = 1.5, relatief = false) {
 
 export function tekenTeach3dWidget(c, { uid = '', T = globalThis.T || vul, teach3dPlus = false } = {}) {
   laadStijl()
-  if (teach3dPlus) {
-    const kop = c.closest('.widget-blok[data-id="teach3dplus"]')?.querySelector('.widget-titel')
-    if (kop) tekenTeach3dPlusLogo(kop)
+  const blok = c.closest('.widget-blok')
+  const kop = blok?.querySelector(':scope > .widget-header')
+  const kopTitel = kop?.querySelector('.widget-titel')
+  if (teach3dPlus && kopTitel && !blok.classList.contains('teach3d-dicht')) tekenTeach3dPlusLogo(kopTitel)
+  if (blok && kop && !blok.dataset.teach3dUitklapKlaar) {
+    blok.dataset.teach3dUitklapKlaar = '1'
+    const rijHoogte = blok.style.gridRow
+    const zetDicht = dicht => {
+      blok.classList.toggle('teach3d-dicht', dicht)
+      blok.style.gridRow = dicht ? 'span 1' : rijHoogte
+      c.style.display = dicht ? 'none' : ''
+      kop.setAttribute('aria-expanded', String(!dicht))
+      if (teach3dPlus && kopTitel) {
+        if (dicht) { kopTitel.classList.remove('teach3d-logo-houder'); kopTitel.textContent = '3Dteach plus' }
+        else tekenTeach3dPlusLogo(kopTitel)
+      }
+    }
+    kop.classList.add('teach3d-kop-uitklap')
+    kop.setAttribute('role', 'button')
+    kop.tabIndex = 0
+    kop.setAttribute('aria-expanded', 'true')
+    kop.addEventListener('click', e => {
+      if (e.detail > 1 || e.target.closest('button, a, input')) return
+      zetDicht(!blok.classList.contains('teach3d-dicht'))
+    })
+    kop.addEventListener('keydown', e => {
+      if (e.key !== 'Enter' && e.key !== ' ') return
+      e.preventDefault()
+      zetDicht(!blok.classList.contains('teach3d-dicht'))
+    })
   }
   const baseSleutel = 'fibro_teach3d_lijst_' + (uid || 'lokaal')
   const metaSleutel = 'fibro_teach3d_meta_' + (uid || 'lokaal')
@@ -267,6 +302,38 @@ export function tekenTeach3dWidget(c, { uid = '', T = globalThis.T || vul, teach
   laadActief()
 
   const widget = maakElement('div', 'teach3d-widget')
+  widget.classList.toggle('teach3d-plus-widget', teach3dPlus)
+  const tekstKnopPxSleutel = baseSleutel + '_studieKnopPx'
+  const tekstVraagPxSleutel = baseSleutel + '_studieVraagPx'
+  const tekstInstelling = (sleutel, standaard, min, max) => {
+    const opgeslagen = lees(sleutel)
+    const waarde = Number(opgeslagen)
+    return opgeslagen !== '' && Number.isFinite(waarde) && waarde >= min ? Math.min(max, waarde) : standaard
+  }
+  const pasTekstgroottesToe = doel => {
+    if (!doel) return
+    doel.style.setProperty('--teach3d-studie-knopgrootte', tekstInstelling(tekstKnopPxSleutel, 22, 14, 64) + 'px')
+    doel.style.setProperty('--teach3d-studie-vraaggrootte', tekstInstelling(tekstVraagPxSleutel, 32, 18, 136) + 'px')
+    const sterkte = tekstInstelling(baseSleutel + '_tekstSchaduw', 30, 0, 100)
+    const hoek = tekstInstelling(baseSleutel + '_tekstSchaduwRichting', 180, 0, 360) * Math.PI / 180
+    const afstand = tekstInstelling(baseSleutel + '_tekstSchaduwAfstand', 2, 0, 24)
+    const x = Math.round(Math.sin(hoek) * afstand * 10) / 10
+    const y = Math.round(-Math.cos(hoek) * afstand * 10) / 10
+    const schaduw = dekking => sterkte === 0 ? '' : `${x}px ${y}px ${Math.round((1 + sterkte * 0.12) * 10) / 10}px rgba(3, 18, 43, ${dekking})`
+    const diepte = (waarde, kleur) => {
+      const lagen = Math.round(waarde / 12.5)
+      return Array.from({ length: lagen }, (_, i) => {
+        const stap = (i + 1) * (0.45 + waarde * 0.006)
+        const dx = Math.round(Math.sin(hoek) * stap * 10) / 10
+        const dy = Math.round(-Math.cos(hoek) * stap * 10) / 10
+        return `${dx}px ${dy}px 0 ${kleur}`
+      }).join(', ')
+    }
+    const combineren = (...delen) => delen.filter(Boolean).join(', ') || 'none'
+    doel.style.setProperty('--teach3d-vraag-schaduw', combineren(diepte(tekstInstelling(baseSleutel + '_tekst3dVraag', 0, 0, 100), 'rgba(42, 70, 105, .78)'), schaduw(Math.round((0.15 + sterkte * 0.0055) * 100) / 100)))
+    doel.style.setProperty('--teach3d-knop-schaduw', combineren(diepte(tekstInstelling(baseSleutel + '_tekst3dAntwoord', 0, 0, 100), 'rgba(5, 25, 62, .85)'), schaduw(Math.round((0.25 + sterkte * 0.0065) * 100) / 100)))
+  }
+  pasTekstgroottesToe(widget)
   widget.setAttribute('data-geen-swipe', '')
   const tabs = maakElement('div', 'teach3d-tabs')
   tabs.setAttribute('role', 'tablist')
@@ -818,7 +885,60 @@ export function tekenTeach3dWidget(c, { uid = '', T = globalThis.T || vul, teach
   rijB2.append(duurRij, relatiefOpt.rij)
   groepB.append(rijB1, rijB2, klokOpties)
 
-  opties.append(stats, groepA, groepB)
+  const groepC = maakElement('section', 'teach3d-groep teach3d-groep-c')
+  const tekstKop = maakElement('h3', 'teach3d-studieweergave-kop')
+  const tekstToggle = maakKnop('teach3d-tekstweergave-toggle', T('Tekst weergave'), e => {
+    if (e.detail > 1) return
+    zetTekstweergaveDicht(!tekstInhoud.hidden)
+  })
+  // Keep the accessible name stable even when the visual heading is uppercased
+  // and includes the open/closed chevron.
+  tekstToggle.setAttribute('aria-label', T('Tekst weergave'))
+  tekstToggle.setAttribute('aria-expanded', 'true')
+  tekstKop.append(tekstToggle)
+  const tekstInhoud = maakElement('div', 'teach3d-tekstweergave-inhoud')
+  groepC.append(tekstKop, tekstInhoud)
+  function zetTekstweergaveDicht(dicht) {
+    tekstInhoud.hidden = dicht
+    groepC.classList.toggle('is-dicht', dicht)
+    tekstToggle.setAttribute('aria-expanded', String(!dicht))
+  }
+  bijDubbelklik(groepC, e => {
+    if (e.target.closest('input, button, select, textarea')) return
+    zetTekstweergaveDicht(!tekstInhoud.hidden)
+  })
+  const studieSlider = (id, label, min, max, begin, suffix) => {
+    const rij = maakElement('label', 'teach3d-duur teach3d-studieweergave-rij')
+    const tekst = maakElement('span', '', T(label))
+    const input = maakElement('input')
+    input.type = 'range'; input.min = String(min); input.max = String(max); input.step = '1'
+    const sleutel = baseSleutel + '_' + id
+    const bewaard = lees(sleutel)
+    const opgeslagen = Number(bewaard)
+    input.value = String(bewaard !== '' && Number.isFinite(opgeslagen) && opgeslagen >= min ? Math.min(max, opgeslagen) : begin)
+    const waarde = maakElement('output', 'teach3d-duur-waarde')
+    const teken = () => { waarde.value = input.value + (typeof suffix === 'function' ? suffix(Number(input.value)) : suffix); waarde.textContent = waarde.value }
+    input.addEventListener('input', () => {
+      schrijf(sleutel, input.value)
+      teken()
+      pasTekstgroottesToe(widget)
+      pasTekstgroottesToe(document.querySelector('.teach3d-scherm[open]'))
+    })
+    teken()
+    rij.append(tekst, input, waarde)
+    return rij
+  }
+  tekstInhoud.append(
+    studieSlider('studieKnopPx', 'Tekstgrootte knoppen', 14, 64, 22, ' px'),
+    studieSlider('studieVraagPx', 'Tekstgrootte vraag', 18, 136, 32, ' px'),
+    studieSlider('tekstSchaduw', 'Schaduwsterkte', 0, 100, 30, '%'),
+    studieSlider('tekstSchaduwRichting', 'Schaduwrichting', 0, 360, 180, hoek => '° ' + ['↑','↗','→','↘','↓','↙','←','↖'][Math.round(hoek / 45) % 8]),
+    studieSlider('tekstSchaduwAfstand', 'Schaduwafstand', 0, 24, 2, ' px'),
+    studieSlider('tekst3dVraag', '3D-effect vraagtekst', 0, 100, 0, '%'),
+    studieSlider('tekst3dAntwoord', '3D-effect antwoordtekst', 0, 100, 0, '%'),
+  )
+
+  opties.append(stats, groepA, groepB, ...(teach3dPlus ? [groepC] : []))
   if (!teach3dPlus) {
     opties.hidden = true
     random.checked = false
@@ -900,6 +1020,8 @@ export function tekenTeach3dWidget(c, { uid = '', T = globalThis.T || vul, teach
     const eenKeerUit = lees(statsSleutel() + '_studieEenKeer') !== '1'
     let antwoordGeluidAan = lees(statsSleutel() + '_studieAntwoordGeluid') !== '0'
     const scherm = maakElement('dialog', 'teach3d-scherm teach3d-studie teach3d-studie-instellingen')
+    scherm.classList.add('teach3d-plus')
+    pasTekstgroottesToe(scherm)
     scherm.setAttribute('aria-label', T('Studie modus'))
     scherm.setAttribute('data-geen-swipe', '')
     const balk = maakElement('header', 'teach3d-balk')
@@ -1121,6 +1243,7 @@ export function tekenTeach3dWidget(c, { uid = '', T = globalThis.T || vul, teach
     const keyVraag = keyVraagGlobaal
     const scherm = maakElement('dialog', 'teach3d-scherm')
     scherm.classList.toggle('teach3d-plus', teach3dPlus)
+    pasTekstgroottesToe(scherm)
     scherm.setAttribute('data-geen-swipe', '')
     scherm.setAttribute('aria-label', teach3dPlus ? '3Dteach plus' : '3Dteach')
     const balk = maakElement('header', 'teach3d-balk')

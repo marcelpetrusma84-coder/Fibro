@@ -1,0 +1,29 @@
+<!doctype html>
+<html lang="nl">
+<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>3Dteach op Home</title>
+<style>
+  body{margin:0;padding:24px;background:#1a0a2e;color:#fff;font:16px system-ui}
+  .widget-grid{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:16px;max-width:980px;margin:auto}
+  .widget-blok{grid-column:span 4;min-width:0;border:1px solid #6b428d;border-radius:16px;background:#231438;overflow:hidden}
+  .widget-header{display:flex;align-items:center;justify-content:center;gap:6px;padding:8px 10px 6px;border-bottom:1px solid #ffffff22}
+  .widget-inhoud{padding:12px;min-width:0}
+</style>
+<div class="widget-grid">
+  <section class="widget-blok" data-id="teach3d" style="grid-row:span 2">
+    <div class="widget-header"><span class="widget-icon-sm">🎓</span><span class="widget-titel">3Dteach</span></div>
+    <div class="widget-inhoud"></div>
+  </section>
+  <section class="widget-blok" data-id="teach3dplus" style="grid-row:span 2">
+    <div class="widget-header"><span class="widget-icon-sm">🎓</span><span class="widget-titel">3Dteach plus</span></div>
+    <div class="widget-inhoud"></div>
+  </section>
+</div>
+<script type="module">
+  import { tekenLijstWidget } from '../../widgets.js?v=1'
+  for (const id of ['teach3d', 'teach3dplus']) {
+    const blok = document.querySelector(`[data-id="${id}"]`)
+    await tekenLijstWidget(id, blok.querySelector('.widget-inhoud'))
+  }
+</script>
+</html>

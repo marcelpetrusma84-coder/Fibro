@@ -362,7 +362,28 @@ export function camera(w, breed, hoog, { onder = 0.62 } = {}) {
 
 // Kan een speler (zonder vijanden) bij de deur komen? Zoeken met korte stukjes besturen: lopen (links, stil, rechts),
 // springen (niet, kort, half, lang) en hoe lang. Elke plek op de grond waar je komt is een nieuw beginpunt.
-export function uitTeSpelen(lv, { max = 5e6, dubbel = true } = {}) {
+export function uitTeSpelen(lv, opties = {}) {
+  const zoek = zoekDeur(lv, opties)
+  let r = zoek.next(); while (!r.done) r = zoek.next()
+  return r.value
+}
+// 18 dec 2026 (Marcel: "werkt mijn level builder ook op trage telefoons?"): dezelfde controle, maar in stukjes van een paar
+// milliseconden, zodat het scherm niet vastloopt op een trage telefoon. Geeft een Promise met true/false.
+// stop: () => true als het antwoord niet meer nodig is (de editor is alweer veranderd); dan wordt het false.
+export function uitTeSpelenLos(lv, { stop = null, ...opties } = {}) {
+  const zoek = zoekDeur(lv, opties)
+  return new Promise(klaar => {
+    const ronde = () => {
+      if (stop && stop()) return klaar(false)
+      const eind = Date.now() + 8
+      let r
+      do r = zoek.next(); while (!r.done && Date.now() < eind)
+      if (r.done) klaar(r.value); else setTimeout(ronde, 0)
+    }
+    ronde()
+  })
+}
+function * zoekDeur(lv, { max = 5e6, dubbel = true } = {}) {
   if (!lv || !lv.deur) return false
   const begin = maakWereld({ ...lv, vijanden: [] }, { dubbel })
   // 18 dec 2026: de nieuwe stenen hebben eigen stand (platforms, wegvallers, items) die mee moet in de kopie
@@ -394,6 +415,7 @@ export function uitTeSpelen(lv, { max = 5e6, dubbel = true } = {}) {
       if (w.dood || (!w.speler.opGrond && !w.speler.klimt)) continue
       const k = sleutel(w); if (gezien.has(k)) continue
       gezien.add(k); volgende.push(w)
+      yield   // even ruimte voor het scherm (alleen uitTeSpelenLos gebruikt dat)
     }
     rij = volgende
   }

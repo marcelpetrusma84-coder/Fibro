@@ -28,12 +28,13 @@ const ICONEN = {   // dezelfde lijntekeningen als de menubalk van de app (index.
   home: '<path d="M3 11l9-7 9 7v9a1 1 0 0 1-1 1h-5v-6H9v6H4a1 1 0 0 1-1-1z"/>',
   vrienden: '<circle cx="9" cy="8" r="3.5"/><path d="M2.5 20a6.5 6.5 0 0 1 13 0M16 4.5a3.5 3.5 0 0 1 0 7M18 14a6.5 6.5 0 0 1 3.5 6"/>',
   chat: '<path d="M21 12a8 8 0 0 1-11.6 7.1L4 20l1-4.6A8 8 0 1 1 21 12z"/>',
-  stijl: '<path d="M4 20l4-1 11-11-3-3L5 16z"/><path d="M14 6l3 3"/>',
+  store: '<path d="M5 8h14l-1.2 11.2a2 2 0 0 1-2 1.8H8.2a2 2 0 0 1-2-1.8z"/><path d="M9 10V7a3 3 0 0 1 6 0v3"/>',
+  profiel: '<circle cx="12" cy="8" r="4"/><path d="M4 21a8 8 0 0 1 16 0"/>',
 }
 const svg = pad => '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">' + pad + '</svg>'
 const esc = s => String(s).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;')
 for (const balk of document.querySelectorAll('.l-menubalk')) {
-  balk.innerHTML = [['home', 'Home'], ['vrienden', 'Vrienden'], ['chat', 'Chat'], ['stijl', 'Stijl']]
+  balk.innerHTML = [['home', 'Home'], ['vrienden', 'Vrienden'], ['chat', 'Chat'], ['store', 'Store'], ['profiel', 'Profiel']]
     .map(([id, naam]) => '<span>' + svg(ICONEN[id]) + esc(T(naam)) + '</span>').join('')
 }
 

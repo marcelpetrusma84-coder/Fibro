@@ -1,5 +1,5 @@
-// Swipe navigatie: Home → Vrienden → Chat → Profiel
-const PAGINAS = ['index.html', 'vrienden.html', 'chat.html', 'profiel.html']
+// Swipe navigatie: Home → Vrienden → Chat → Store → Profiel
+const PAGINAS = ['index.html', 'vrienden.html', 'chat.html', 'store.html', 'profiel.html'] // 18 dec 2026: Store als vijfde knop
 
 function huidigePagina() {
   const pad = window.location.pathname

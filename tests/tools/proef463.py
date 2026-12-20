@@ -83,7 +83,7 @@ try:
         # ── C ── Runner & Gunner
         q.select_option('#lvSpel', 'endlessrunner')
         wacht(q, "() => !document.getElementById('lvBouw').disabled && !document.getElementById('lvThema').parentElement.hidden", 10000)
-        q.click('#lvBouw'); wacht(q, "() => document.querySelectorAll('.lvs-vol .lved-item').length === 11", 6000)
+        q.click('#lvBouw'); wacht(q, "() => document.querySelectorAll('.lvs-vol .lved-item').length === 19", 6000)
         q.click('.lvs-vol .lved-tab[aria-label="Level"]')
         check(wacht(q, "() => document.getElementById('lvVolCamera') && document.getElementById('lvVolCamera').offsetParent", 3000), 'C Runner & Gunner (Studio): het vinkje er ook')
         if len(sys.argv) > 2: q.screenshot(path=sys.argv[2] + '/camera-vinkje-studio.png')

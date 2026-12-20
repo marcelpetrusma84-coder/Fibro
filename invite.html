@@ -545,7 +545,7 @@ async function toonMeldWelkom(userId, plek) {
   const stand = await m.meldStand()
   if (stand !== 'uit' && stand !== 'geweigerd') return
   const tekst = document.getElementById('meldWelkomTekst'), knop = document.getElementById('meldWelkomKnop')
-  const geweigerd = () => { tekst.textContent = T('Meldingen staan uit voor Stekky. Je kunt ze later aanzetten in Stijl > Meldingen.'); knop.remove() }
+  const geweigerd = () => { tekst.textContent = T('Meldingen staan uit voor Stekky. Je kunt ze later aanzetten in het menu ☰ > Pushmeldingen.'); knop.remove() }
   if (stand === 'geweigerd') geweigerd()
   knop.onclick = async () => {
     knop.disabled = true
@@ -553,7 +553,7 @@ async function toonMeldWelkom(userId, plek) {
     knop.disabled = false
     if (uit === 'aan') { tekst.textContent = T('✅ Meldingen staan aan!'); knop.remove() }
     else if (uit === 'geweigerd') geweigerd()
-    else if (uit === 'mislukt') tekst.textContent = T('⚠️ Dat lukte niet. Probeer het later nog eens, in Stijl > Meldingen.')
+    else if (uit === 'mislukt') tekst.textContent = T('⚠️ Dat lukte niet. Probeer het later nog eens, in het menu ☰ > Pushmeldingen.')
   }
   if (plek) plek.parentNode.insertBefore(vak, plek)
   vak.hidden = false

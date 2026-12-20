@@ -1,6 +1,6 @@
 # proef288 (10 nov 2026, v131): de Stekky Store (store.html, store.js). Sinds 11 nov 2026 voor iedereen met een account.
-#  A. Stijl (profiel.html) als moderator: het laatste vakje in de balk is Store; tik erop = store.html
-#  B. Stijl als gewone gebruiker: ook het Store-vakje (sinds 11 nov 2026)
+#  A. Profiel (profiel.html) als moderator: de knop Store in de balk onderin (18 dec 2026, was het laatste vakje); tik erop = store.html
+#  B. Profiel als gewone gebruiker: ook de knop Store (sinds 11 nov 2026)
 #  C. Store als moderator (v2, 11 nov): elf lettertype-pakketten (13 nov: Sinterklaas, 26 nov: Kerst erbij) per thema, elk met 4 lettertypes in hun eigen letter;
 #     Downloaden = één rij in store_downloads (in je account) en de knop wordt "✓ Gedownload";
 #     Games/Stickers/Widgets: "komen binnenkort"
@@ -71,6 +71,7 @@ def nieuw(b):
 def wacht(pg, js, ms=15000):
     try: pg.wait_for_function(js, timeout=ms); return True
     except Exception: return False
+STORE_KNOP = "() => [...document.querySelectorAll('.bottom-nav > .nav-item')].some(n => n.textContent.trim() === 'Store')"
 LAATSTE = "() => { const t = [...document.querySelectorAll('.profile-nav .main-tab')].filter(b => getComputedStyle(b).display !== 'none'); return t.length ? t[t.length - 1].id : null }"
 FONTS = "() => [...document.querySelectorAll('#fontGrid .font-item')].map(d => d.dataset.font + '|' + d.querySelector('.font-name').textContent)"
 try:
@@ -79,10 +80,10 @@ try:
         # ── A ──
         ctx, pg = nieuw(b)
         pg.goto(BASIS + 'profiel.html')
-        a1 = wacht(pg, "() => { const s = document.getElementById('tab-store'); return s && getComputedStyle(s).display !== 'none' }")
-        check(a1 and pg.evaluate(LAATSTE) == 'tab-store', 'A: moderator: het laatste vakje bij Stijl is Store (%s)' % pg.evaluate(LAATSTE))
-        check(pg.inner_text('#tab-store').strip() == 'Store', 'A: het vakje heet Store')
-        pg.click('#tab-store')
+        # 18 dec 2026 (proef474): de Store is een eigen knop in de balk onderin, niet meer het laatste vakje bij Stijl/Profiel
+        a1 = wacht(pg, "() => !!document.getElementById('tab-kleur')") and wacht(pg, STORE_KNOP)
+        check(a1 and pg.locator('#tab-store').count() == 0, 'A: moderator: geen Store-vakje meer bij Profiel, wel de knop Store onderin')
+        pg.locator('.bottom-nav > .nav-item', has_text='Store').click()
         check(wacht(pg, "() => location.pathname.endsWith('/store.html')"), 'A: tik op Store = de Stekky Store')
         # ── K: zwarte balk + paarse balk ──
         k1 = wacht(pg, "() => !!document.getElementById('storeNav') && getComputedStyle(document.getElementById('storeNav')).display !== 'none' && !!document.querySelector('#lijst .item[data-id=\"pesten\"]')")
@@ -119,7 +120,7 @@ try:
         pg.click(knop)
         c2 = wacht(pg, "() => { const k = document.querySelector('#lijst .item[data-id=\"pakket-strip\"] .knop'); return k && k.textContent === '✓ Gedownload' }")
         check(c2 and STAND['rijen'] == {'pakket-strip'}, 'C: Downloaden = één rij in je account, knop "✓ Gedownload" (%s)' % STAND['rijen'])
-        check('Stijl → Lettertype' in pg.inner_text('#melding'), 'C: melding waar je het kunt kiezen')
+        check('Profiel → Lettertype' in pg.inner_text('#melding'), 'C: melding waar je het kunt kiezen')  # 18 dec 2026: Stijl heet nu Profiel
         # ── I (11 nov 2026): Pesten in de store ──
         pg.goto(BASIS + 'profiel.html'); pg.click('#tab-widgets') if pg.query_selector('#tab-widgets') else None
         wacht(pg, "() => !!document.getElementById('widgetRij-spel_pesten')"); pg.wait_for_timeout(800)
@@ -153,8 +154,8 @@ try:
         pg.goto(BASIS + 'store.html'); wacht(pg, "() => !!document.querySelector('#lijst .item')")
         # ── D ──
         STAND['rijen'].add('lettertype-special-elite')  # oude losse download uit v1
-        pg.click('.terug')
-        check(wacht(pg, "() => location.pathname.endsWith('/profiel.html')"), 'D: ← terug = Stijl')
+        pg.locator('.bottom-nav > .nav-item', has_text='Profiel').click()  # 18 dec 2026: geen terugknop meer, de balk onderin
+        check(wacht(pg, "() => location.pathname.endsWith('/profiel.html')"), 'D: Profiel in de balk = de profielpagina')
         wacht(pg, "() => document.querySelectorAll('#fontGrid .font-item').length > 38")
         pg.wait_for_timeout(800)
         lijst = pg.evaluate(FONTS)
@@ -196,7 +197,7 @@ try:
         pg.goto(BASIS + 'profiel.html')
         wacht(pg, "() => document.querySelectorAll('#fontGrid .font-item').length >= 38")
         pg.wait_for_timeout(1500)
-        check(pg.evaluate(LAATSTE) == 'tab-store', 'B: gewone gebruiker: ook het Store-vakje (laatste: %s)' % pg.evaluate(LAATSTE))
+        check(wacht(pg, STORE_KNOP), 'B: gewone gebruiker: ook de knop Store onderin')
         pg.goto(BASIS + 'store.html')
         f1 = wacht(pg, "() => getComputedStyle(document.getElementById('inhoud')).display === 'block' && !!document.querySelector('#lijst .item[data-id=\"pesten\"]')")
         check(f1, 'F: gewone gebruiker: de store is open')

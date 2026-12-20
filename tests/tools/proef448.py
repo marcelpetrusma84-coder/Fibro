@@ -37,8 +37,8 @@ try:
         # ── A ──
         check(wacht(q, "() => !document.querySelector('.spb-bord').hidden && document.querySelector('.spb-maak').textContent.includes('🛠')", 8000), 'A startscherm met 🛠️')
         q.click('.spb-maak')
-        check(wacht(q, "() => document.querySelector('.lvm') && document.querySelectorAll('.lved-item').length === 7 && document.querySelectorAll('.lved-nav .lved-tab').length >= 12 && document.querySelectorAll('.lvm-lijst option').length === 1", 3000),
-              'A de builder: de paarse balk, 7 stenen en objecten, en een nieuw level')
+        check(wacht(q, "() => document.querySelector('.lvm') && document.querySelectorAll('.lved-item').length === 15 && document.querySelectorAll('.lved-nav .lved-tab').length >= 13 && document.querySelectorAll('.lvm-lijst option').length === 1", 3000),
+              'A de builder: de paarse balk, 15 stenen en objecten (18 dec 2026: met de nieuwe stenen), en een nieuw level')
         # ── J ──
         check(q.evaluate("() => { const r = document.querySelector('.lvm').getBoundingClientRect(), n = document.querySelector('.lved-nav').getBoundingClientRect(); return r.top <= 1 && r.left <= 1 && r.width >= innerWidth - 1 && r.height >= innerHeight - 1 && n.top < 40 }"), 'J schermvullend, de paarse balk bovenaan')
         q.click('.lved-tab[data-groep="vijanden"]')

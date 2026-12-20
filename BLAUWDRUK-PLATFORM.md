@@ -46,7 +46,8 @@ bouwstenen; bouw ze niet opnieuw:
 - **Nieuwe stenen (18 dec 2026, Marcel):** `m` / `M` bewegend platform (heen en weer / op en neer), `w` wegvallend
   platform, `H` ladder (omhoog/omlaag), `T` trampoline, `p` superster, `h` extra leven, `C` checkpoint. Ze staan op de
   paarse balk met `EDITOR_PALET = [...PALET, ...PALET_EXTRA]` (zoals het sjabloon); het sjabloon tekent ze, telt het
-  extra leven en begint na een val bij het laatste checkpoint.
+  extra leven en begint na een val bij het laatste checkpoint. Sprongbot en Runner & Gunner hebben ze ook (18 dec 2026).
+  Tekenen: `tekenWereldExtra` uit `platformbeeld.js`; besturen: `omhoog`/`omlaag` voor de ladder.
 - `maakWereld(level)` en elke beeld `stap(wereld, dt, { links, rechts, spring })`. Na een stap staat in `w.gebeurt` wat
   er gebeurde (`munt`, `spring`, `dubbel`, `land`, `stomp`, `dood`, `deur`): daar hangen geluid en trillen aan.
 - De regels (punten, levens, welk level) staan in een eigen bestand zonder scherm (`sprongbot.js`,

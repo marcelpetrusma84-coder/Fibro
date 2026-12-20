@@ -21,13 +21,18 @@
 //     palet:      [{ teken: '#', naam: 'Muur', icoon: '🧱' }, ...]   (teken uit levelbewerk.js TEKENS)
 //     tekenTegel: (ctx, teken, x, y, p, { tx, ty, raster }) => true als het spel hem zelf tekende (eigen plaatjes);
 //                 anders tekent de editor een eenvoudige vorm
-//     kanGehaald: kaart => true/false (mag even duren: de editor wacht tot je stopt met tekenen)
+//     kanGehaald: kaart => true/false (mag even duren: de editor wacht tot je stopt met tekenen). Mag ook een Promise geven:
+//                 (kaart, stop) => uitTeSpelenLos(...) rekent in stukjes, zodat een trage telefoon niet vastloopt; stop()
+//                 zegt dat het antwoord niet meer nodig is (18 dec 2026)
+//   Trage telefoon (18 dec 2026): bij schuiven, zoomen en tekenen hooguit één keer per beeldje tekenen; in de lichte stand
+//   (lichtestand.js, window.stekkyLicht) een gewone scherpte in plaats van 2x.
 //     speelTekst: de tekst op de speelknop (standaard ▶ Uitproberen)
 //     vasteHoogte: het level is altijd zo hoog (geen ↕); thema: gaat mee naar tekenTegel (ed.zetThema(t) verandert het)
 //     achtergrond: (ctx, b, h, schuif, thema) tekent de achtergrond van het spel achter het level
 //     De tegels die je mag zetten komen uit het palet (plus leeg).
 //   ed.kaart() -> rijen   ed.zet(rijen)   ed.vernietig()   ed.el
 import * as L from './levelbewerk.js?v=1'
+import { tekenNieuweSteen } from './platformbeeld.js?v=1'
 
 const T0 = (s, v) => (window.T || ((x, w) => String(x).replace(/\{(\w+)\}/g, (m, k) => (w && k in w) ? w[k] : m)))(s, v)
 if (typeof window !== 'undefined') Object.assign(window.FIBRO_EN ||= {}, {
@@ -38,6 +43,7 @@ if (typeof window !== 'undefined') Object.assign(window.FIBRO_EN ||= {}, {
   'Er is meer dan één deur.': 'There is more than one door.', 'Het level is te klein of te groot.': 'The level is too small or too big.',
   'Muur': 'Wall', 'Plank': 'Platform', 'Stekels': 'Spikes', 'Munt': 'Coin', 'Vijand': 'Enemy', 'Deur': 'Door', 'Begin': 'Start',
   'Twee vingers: schuiven en zoomen': 'Two fingers: move and zoom',
+  'Platforms': 'Platforms',
   'Decor': 'Decor', 'Nog geen decor: voeg het toe in Stekky Studio.': 'No decor yet: add it in Stekky Studio.',
   'Bewegend platform ↔': 'Moving platform ↔', 'Bewegend platform ↕': 'Moving platform ↕', 'Wegvallend platform': 'Falling platform', 'Ladder': 'Ladder', 'Trampoline': 'Trampoline', 'Superster': 'Super star', 'Extra leven': 'Extra life', 'Checkpoint': 'Checkpoint',
   'Bouwen': 'Build', 'Gereedschap': 'Tools', 'Camera aan in dit level': 'Camera on in this level', 'Camera uit in dit level': 'Camera off in this level', 'Level': 'Level', 'Klaar': 'Done', 'Vorige': 'Previous', 'Volgende': 'Next',
@@ -65,12 +71,12 @@ export const PALET_EXTRA = [
 // Een item uit het palet hoort bij één of meer groepen (item.groep, of vanzelf aan de hand van zijn teken).
 export const GROEPEN = [
   { id: 'speler', naam: 'Speler', icoon: '🏃' }, { id: 'doel', naam: 'Start/Finish', icoon: '🏁' },
-  { id: 'blokken', naam: 'Blokken', icoon: '🧱' }, { id: 'vijanden', naam: 'Vijanden', icoon: '👾' },
+  { id: 'blokken', naam: 'Blokken', icoon: '🧱' }, { id: 'platforms', naam: 'Platforms', icoon: '🛗' }, { id: 'vijanden', naam: 'Vijanden', icoon: '👾' },
   { id: 'objecten', naam: 'Objecten', icoon: '🪙' }, { id: 'obstakels', naam: 'Obstakels', icoon: '🔺' },
 ]
 const VANZELF = { S: ['speler', 'doel'], D: ['doel'], '#': ['blokken'], '-': ['blokken'], b: ['blokken'],
   x: ['vijanden'], l: ['vijanden'], f: ['vijanden'], o: ['objecten'], O: ['objecten'], '^': ['obstakels'], '~': ['obstakels'], v: ['obstakels'],
-  m: ['blokken'], M: ['blokken'], w: ['blokken'], H: ['blokken'], T: ['objecten'], p: ['objecten'], h: ['objecten'], C: ['doel'] }
+  m: ['platforms'], M: ['platforms'], w: ['platforms'], H: ['objecten'], T: ['objecten'], p: ['objecten'], h: ['objecten'], C: ['doel'] }   // 18 dec 2026 (Marcel): platforms een eigen plek, de ladder bij de objecten
 export const groepenVan = item => [].concat(item.groep || VANZELF[item.teken] || ['blokken'])
 
 function zetStijl() {
@@ -150,40 +156,8 @@ export function tekenSimpel(ctx, c, x, y, p, raster, tx, ty) {
     ctx.fillStyle = '#5ee7e0'; ctx.fillRect(x + p * 0.3, y + p * 0.32, p * 0.4, p * 0.16)
   } else tekenNieuweSteen(ctx, c, x, y, p)
 }
-// 18 dec 2026: de nieuwe stenen als eenvoudige vormen (ook in het sjabloonspel, zolang er geen plaatje is)
-export function tekenNieuweSteen(ctx, c, x, y, p, { schud = 0, aan = false, pijl = true } = {}) {
-  if (c === 'm' || c === 'M') {
-    ctx.fillStyle = '#0e7490'; ctx.fillRect(x, y, p, p * 0.35); ctx.fillStyle = '#5ee7e0'; ctx.fillRect(x, y, p, p * 0.12)
-    if (pijl) {   // in de bouwer: welke kant hij op gaat
-      ctx.fillStyle = '#e0f2fe'; ctx.font = '700 ' + Math.round(p * 0.3) + 'px system-ui,sans-serif'; ctx.textAlign = 'center'; ctx.textBaseline = 'middle'
-      ctx.fillText(c === 'm' ? '↔' : '↕', x + p / 2, y + p * 0.62)
-    }
-  } else if (c === 'w') {
-    const dx = schud ? Math.sin(schud * 60) * p * 0.05 : 0
-    ctx.fillStyle = '#92400e'; ctx.fillRect(x + dx, y, p, p * 0.3); ctx.fillStyle = '#d97706'; ctx.fillRect(x + dx, y, p, p * 0.1)
-    ctx.strokeStyle = '#451a03'; ctx.lineWidth = Math.max(1, p * 0.04); ctx.beginPath(); ctx.moveTo(x + dx + p * 0.3, y + p * 0.05); ctx.lineTo(x + dx + p * 0.42, y + p * 0.28); ctx.moveTo(x + dx + p * 0.7, y + p * 0.08); ctx.lineTo(x + dx + p * 0.6, y + p * 0.28); ctx.stroke()
-  } else if (c === 'H') {
-    ctx.strokeStyle = '#d6a76c'; ctx.lineWidth = Math.max(2, p * 0.09); ctx.beginPath()
-    ctx.moveTo(x + p * 0.22, y); ctx.lineTo(x + p * 0.22, y + p); ctx.moveTo(x + p * 0.78, y); ctx.lineTo(x + p * 0.78, y + p)
-    for (const f of [0.2, 0.5, 0.8]) { ctx.moveTo(x + p * 0.22, y + p * f); ctx.lineTo(x + p * 0.78, y + p * f) }
-    ctx.stroke()
-  } else if (c === 'T') {
-    ctx.fillStyle = '#334155'; ctx.fillRect(x + p * 0.1, y + p * 0.55, p * 0.08, p * 0.45); ctx.fillRect(x + p * 0.82, y + p * 0.55, p * 0.08, p * 0.45)
-    ctx.fillStyle = '#22c55e'; ctx.beginPath(); ctx.roundRect(x + p * 0.02, y + p * 0.4, p * 0.96, p * 0.2, p * 0.1); ctx.fill()
-    ctx.strokeStyle = '#bbf7d0'; ctx.lineWidth = Math.max(1, p * 0.05); ctx.beginPath(); ctx.moveTo(x + p * 0.25, y + p * 0.3); ctx.lineTo(x + p * 0.5, y + p * 0.12); ctx.lineTo(x + p * 0.75, y + p * 0.3); ctx.stroke()
-  } else if (c === 'p') {
-    ctx.fillStyle = '#facc15'; ctx.beginPath()
-    for (let i = 0; i < 10; i++) { const a = -Math.PI / 2 + i * Math.PI / 5, r = (i % 2 ? 0.17 : 0.4) * p; ctx.lineTo(x + p / 2 + Math.cos(a) * r, y + p / 2 + Math.sin(a) * r) }
-    ctx.closePath(); ctx.fill()
-  } else if (c === 'h') {
-    ctx.fillStyle = '#f472b6'; ctx.beginPath(); const cx = x + p / 2, cy = y + p * 0.42, r = p * 0.17
-    ctx.arc(cx - r, cy, r, Math.PI, 0); ctx.arc(cx + r, cy, r, Math.PI, 0); ctx.lineTo(cx, y + p * 0.82); ctx.closePath(); ctx.fill()
-  } else if (c === 'C') {
-    ctx.fillStyle = '#e5e7eb'; ctx.fillRect(x + p * 0.3, y - p * 0.9, p * 0.08, p * 1.9)
-    ctx.fillStyle = aan ? '#22c55e' : '#ef4444'; ctx.beginPath(); ctx.moveTo(x + p * 0.38, y - p * 0.9); ctx.lineTo(x + p * 0.9, y - p * 0.65); ctx.lineTo(x + p * 0.38, y - p * 0.4); ctx.closePath(); ctx.fill()
-  } else return false
-  return true
-}
+// 18 dec 2026: de nieuwe stenen tekenen: tekenNieuweSteen staat in platformbeeld.js (ook voor de spellen zelf)
+export { tekenNieuweSteen }
 
 export function maakLevelEditor(houder, { kaart, palet = PALET, T = T0, tekenTegel = null, kanGehaald = null, opSpelen = null, opVerander = null, speelTekst = '', vasteHoogte = 0, thema = '', achtergrond = null, levelPaneel = null, opKlaar = null, camera = null, decor = null } = {}) {
   const tekens = L.tekensVan(palet)
@@ -348,7 +322,13 @@ export function maakLevelEditor(houder, { kaart, palet = PALET, T = T0, tekenTeg
     if (!kanGehaald) { status('✅', false); return }
     status(T('Even kijken…'), false)
     const nr = ++controleNr
-    controleKlok = setTimeout(() => { if (nr !== controleNr) return; const ok = kanGehaald(rijen); status(ok ? T('✅ Klopt: het einde is te halen') : T('⚠️ Het einde is (nog) niet te halen'), !ok) }, 450)
+    const oud = () => nr !== controleNr || !el.isConnected
+    const toon = ok => { if (!oud()) status(ok ? T('✅ Klopt: het einde is te halen') : T('⚠️ Het einde is (nog) niet te halen'), !ok) }
+    controleKlok = setTimeout(() => {
+      if (oud()) return
+      let ok; try { ok = kanGehaald(rijen, oud) } catch (e) { ok = false }
+      if (ok && typeof ok.then === 'function') ok.then(toon, () => toon(false)); else toon(ok)
+    }, 450)
   }
   function status(t, fout) { statusEl.textContent = t; statusEl.classList.toggle('fout', !!fout); el.dataset.status = fout ? 'fout' : 'goed' }
   function ongedaan() { const r = gesch.ongedaan(stand()); if (r) { herstel(r); veranderd() } }
@@ -364,7 +344,18 @@ export function maakLevelEditor(houder, { kaart, palet = PALET, T = T0, tekenTeg
   }
 
   // ---- tekenen ----
+  // tijdens schuiven, zoomen en tekenen met de vinger of muis: hooguit één keer per beeldje (een trage telefoon krijgt
+  // anders meer tekenwerk dan hij aankan, en dan schokt het)
+  let perBeeld = false, beeldGevraagd = 0
   function teken() {
+    if (perBeeld && typeof requestAnimationFrame === 'function') {
+      if (!beeldGevraagd) beeldGevraagd = requestAnimationFrame(() => { beeldGevraagd = 0; tekenNu() })
+      return
+    }
+    if (beeldGevraagd) { cancelAnimationFrame(beeldGevraagd); beeldGevraagd = 0 }
+    tekenNu()
+  }
+  function tekenNu() {
     const b = canvas.width, h = canvas.height
     ctx.fillStyle = '#12061f'; ctx.fillRect(0, 0, b, h)
     const x0 = -camX, y0 = -camY
@@ -405,11 +396,12 @@ export function maakLevelEditor(houder, { kaart, palet = PALET, T = T0, tekenTeg
   function grootte() {
     pijlen()
     const r = veld.getBoundingClientRect(), oudDpr = dpr
-    dpr = Math.min(2, window.devicePixelRatio || 1)
+    dpr = scherpte()
     canvas.width = Math.max(1, Math.round(r.width * dpr)); canvas.height = Math.max(1, Math.round(r.height * dpr))
     p = p / oudDpr * dpr
     houdBinnen(); teken()
   }
+  function scherpte() { return window.stekkyLicht && window.stekkyLicht.aan ? 1 : Math.min(2, window.devicePixelRatio || 1) }
   function houdBinnen() {
     const marge = p * 2
     camX = Math.max(-marge, Math.min(B() * p - canvas.width + marge, camX))
@@ -476,7 +468,8 @@ export function maakLevelEditor(houder, { kaart, palet = PALET, T = T0, tekenTeg
     else if (!gum && gereedschap === 'decor') streek.decor = gekozenDecor
     verf(v, v, wat)
   })
-  veld.addEventListener('pointermove', e => {
+  veld.addEventListener('pointermove', e => { perBeeld = true; try { beweeg(e) } finally { perBeeld = false } })
+  function beweeg(e) {
     const q = plek(e)
     if (!vingers.has(e.pointerId)) { if (e.pointerType === 'mouse') { wijs = vak(q); teken() } return }
     vingers.set(e.pointerId, q)
@@ -490,7 +483,7 @@ export function maakLevelEditor(houder, { kaart, palet = PALET, T = T0, tekenTeg
     if (schuif) { camX -= q.x - schuif.x; camY -= q.y - schuif.y; schuif = q; houdBinnen(); teken(); return }
     if (streek) { const v = vak(q); if (v.tx !== streek.laatst.tx || v.ty !== streek.laatst.ty) { verf(streek.laatst, v, streek.wat); streek.laatst = v } }
     if (e.pointerType === 'mouse') { wijs = vak(q); teken() }
-  })
+  }
   const los = e => {
     vingers.delete(e.pointerId)
     if (vingers.size < 2) knijp = null
@@ -502,9 +495,15 @@ export function maakLevelEditor(houder, { kaart, palet = PALET, T = T0, tekenTeg
   veld.addEventListener('wheel', e => {
     e.preventDefault()
     const q = plek(e)
-    if (e.ctrlKey || e.metaKey) zoom(e.deltaY < 0 ? 1.12 : 1 / 1.12, q.x, q.y)
-    else { camX += (e.shiftKey ? e.deltaY : e.deltaX) * dpr; camY += (e.shiftKey ? 0 : e.deltaY) * dpr; houdBinnen(); teken() }
+    perBeeld = true
+    try {
+      if (e.ctrlKey || e.metaKey) zoom(e.deltaY < 0 ? 1.12 : 1 / 1.12, q.x, q.y)
+      else { camX += (e.shiftKey ? e.deltaY : e.deltaX) * dpr; camY += (e.shiftKey ? 0 : e.deltaY) * dpr; houdBinnen(); teken() }
+    } finally { perBeeld = false }
   }, { passive: false })
+  // gaat de lichte stand pas later aan (na het meten), dan ook hier de gewone scherpte
+  const licht = () => { if (el.isConnected) grootte() }
+  window.addEventListener('stekky-licht', licht)
   const toets = e => {
     if (!el.isConnected || (e.target && e.target.closest && e.target.closest('input,textarea,select'))) return
     if (e.key === ' ') { spatie = e.type === 'keydown'; if (e.type === 'keydown') e.preventDefault(); return }
@@ -537,7 +536,7 @@ export function maakLevelEditor(houder, { kaart, palet = PALET, T = T0, tekenTeg
     zetCamera: aan => { cameraAan = !!aan; toonCamera() }, get cameraAan() { return cameraAan },
     // waar een vakje op het scherm staat (css-pixels in het veld; voor tests)
     plekVan: (tx, ty) => ({ x: ((tx + 0.5) * p - camX) / dpr, y: ((ty + 0.5) * p - camY) / dpr }),
-    vernietig() { ro.disconnect(); clearTimeout(controleKlok); window.removeEventListener('keydown', toets); window.removeEventListener('keyup', toets); el.remove() },
+    vernietig() { ro.disconnect(); clearTimeout(controleKlok); controleNr++; if (beeldGevraagd) cancelAnimationFrame(beeldGevraagd); window.removeEventListener('stekky-licht', licht); window.removeEventListener('keydown', toets); window.removeEventListener('keyup', toets); el.remove() },
   }
   kies('teken', gekozen)
   grootte(); api.zet(L.naarRijen(raster))

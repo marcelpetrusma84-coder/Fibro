@@ -810,12 +810,15 @@
     toonBericht(msg,'success',T('Ingelogd! Even laden...'))
 
     // ── Push notificaties registreren ──
+    // 19 dec 2026: het inloggen bleef soms hangen op "Encryptie controleren...": hier werd gewacht op de service worker
+    // (navigator.serviceWorker.ready komt nooit als die niet mag of niet lukt) en op de vraag "Meldingen toestaan?"
+    // (blijft open tot je erop tikt). Nu: hier nooit meer om meldingen vragen (dat doet de kaart op Home met één tik,
+    // meldingen-aan.js); stonden ze al aan, dan alleen het abonnement bijwerken, en nooit langer dan 5 seconden wachten.
     try {
-      if ('serviceWorker' in navigator && 'PushManager' in window) {
-        const reg = await navigator.serviceWorker.register('./service-worker.js?v=100')
-        await navigator.serviceWorker.ready
-        const toestemming = await Notification.requestPermission()
-        if (toestemming === 'granted') {
+      if ('serviceWorker' in navigator && 'PushManager' in window && 'Notification' in window && Notification.permission === 'granted') {
+        const pushBijwerken = (async () => {
+          const reg = await navigator.serviceWorker.register('./service-worker.js?v=100')
+          await navigator.serviceWorker.ready
           const sub = await reg.pushManager.subscribe({
             userVisibleOnly: true,
             applicationServerKey: 'BBTo5083-joPZ8FjJW0_lIMuyUWP3T6b6cul22b971RK033GrXdRzFyPUbSE8aoTADuQmdRtVOq1CI2n3v-RLyA'
@@ -824,7 +827,9 @@
             user_id: data.user.id,
             subscription: sub.toJSON()
           }, { onConflict: 'user_id,endpoint' })
-        }
+        })()
+        pushBijwerken.catch(e => console.log('Push registratie mislukt:', e))
+        await Promise.race([pushBijwerken.catch(() => {}), new Promise(r => setTimeout(r, 5000))])
       }
     } catch(e) { console.log('Push registratie mislukt:', e) }
 

@@ -1,7 +1,8 @@
 # proef276 (10 nov 2026, v277): het menu onderaan met lijn-iconen (zoals het ontwerp van de groepschat) in plaats van emoji's.
-#  A. Home, Vrienden, Chat, Stijl en een vriendprofiel: 4 knoppen, elk met een lijn-icoon (svg), geen emoji meer
+#  (18 dec 2026, proef474: vijf knoppen, met Store, en Stijl heet Profiel)
+#  A. Home, Vrienden, Chat, Profiel en een vriendprofiel: 5 knoppen, elk met een lijn-icoon (svg), geen emoji meer
 #  B. het gekozen tabblad is paars (accentkleur), ook het icoon (currentColor)
-#  C. Engels: Home, Friends, Chat, Style
+#  C. Engels: Home, Friends, Chat, Store, Profile
 #  D. het rode bolletje met ongelezen berichten komt nog steeds bij het icoon van Chat (ongelezen.js)
 #  E. Stijl > UX: Modern/Nostalgia met elk drie voorbeelden, op de telefoon passend en direct toepasbaar
 #  F. de voorkeur blijft bij herladen en navigeren; profieltabs en chatknoppen doen mee, Modern herstelt de lijniconen
@@ -23,7 +24,7 @@ def supa(route):
         if 'vnd.pgrst.object' in (route.request.headers.get('accept') or ''): return route.fulfill(status=200, json=rij)
         return route.fulfill(status=200, json=[rij])
     return route.fulfill(status=200, json=[])
-PAGINAS = [('index.html', 'Home'), ('vrienden.html', 'Vrienden'), ('chat.html', 'Chat'), ('profiel.html', 'Stijl'), ('vriend-profiel.html?id=' + BRAM, 'Vrienden')]
+PAGINAS = [('index.html', 'Home'), ('vrienden.html', 'Vrienden'), ('chat.html', 'Chat'), ('profiel.html', 'Profiel'), ('vriend-profiel.html?id=' + BRAM, 'Vrienden')]
 MENU = """() => [...document.querySelectorAll('.bottom-nav > .nav-item')].map(k => ({
   tekst: k.textContent.trim(), svg: k.querySelectorAll('.nav-icon svg').length, actief: k.classList.contains('active'),
   kleur: getComputedStyle(k).color, icoonKleur: k.querySelector('.nav-icon svg') ? getComputedStyle(k.querySelector('.nav-icon svg')).color : '' }))"""
@@ -47,9 +48,9 @@ try:
                 m = pg.evaluate(MENU)
                 naam = pad.split('?')[0]
                 if taal == 'en':
-                    check([k['tekst'] for k in m] == ['Home', 'Friends', 'Chat', 'Style'], 'C: %s in het Engels (%s)' % (naam, [k['tekst'] for k in m]))
+                    check([k['tekst'] for k in m] == ['Home', 'Friends', 'Chat', 'Store', 'Profile'], 'C: %s in het Engels (%s)' % (naam, [k['tekst'] for k in m]))
                     continue
-                check([k['tekst'] for k in m] == ['Home', 'Vrienden', 'Chat', 'Stijl'], 'A: %s: vier knoppen (%s)' % (naam, [k['tekst'] for k in m]))
+                check([k['tekst'] for k in m] == ['Home', 'Vrienden', 'Chat', 'Store', 'Profiel'], 'A: %s: vijf knoppen (%s)' % (naam, [k['tekst'] for k in m]))
                 check(all(k['svg'] == 1 for k in m), 'A: %s: elk een lijn-icoon' % naam)
                 html = pg.evaluate("document.querySelector('.bottom-nav').innerHTML")
                 check(not any(e in html for e in ['🏠', '👥', '💬', '🖍']), 'A: %s: geen emoji meer in het menu' % naam)
@@ -72,20 +73,20 @@ try:
             pg.locator('[data-icoonthema-keuze][value=nostalgia]').check()
             check(pg.get_attribute('html', 'data-icoonthema') == 'nostalgia' and pg.evaluate("localStorage.getItem('fibro_icoonthema')") == 'nostalgia', 'E: Nostalgia geldt direct en wordt bewaard')
             check(pg.evaluate("() => [...document.querySelectorAll('.icoonthema-keuze')].every(e => { const r = e.getBoundingClientRect(); return r.left >= 0 && r.right <= innerWidth + 1 })"), 'E: de twee thema-keuzes passen op 390px')
-            check(pg.locator('.bottom-nav .icoon-nostalgia').count() == 4 and pg.evaluate("() => [...document.querySelectorAll('.bottom-nav .icoon-modern')].every(e => getComputedStyle(e).display === 'none')"), 'E: vier kleurrijke menu-iconen vervangen de lijniconen visueel')
+            check(pg.locator('.bottom-nav .icoon-nostalgia').count() == 5 and pg.evaluate("() => [...document.querySelectorAll('.bottom-nav .icoon-modern')].every(e => getComputedStyle(e).display === 'none')"), 'E: vijf kleurrijke menu-iconen vervangen de lijniconen visueel')
             check(pg.locator('.main-tab > .icoon-nostalgia').count() >= 7 and pg.text_content('#tab-kleur .tab-woord') == 'UX', 'E: ook de Stijl-tabs krijgen hun oude iconen, labels blijven staan')
             if taal == 'en':
                 check('Icon theme' in pg.text_content('.icoonthema-sectie') and 'saved on this device' in pg.text_content('.icoonthema-bewaren'), 'E: de nieuwe uitleg wordt naar Engels vertaald')
             pg.reload(); pg.wait_for_selector('.bottom-nav .icoon-nostalgia')
-            check(pg.get_attribute('html', 'data-icoonthema') == 'nostalgia' and pg.locator('.bottom-nav .icoon-nostalgia').count() == 4, 'F: herladen behoudt Nostalgia')
+            check(pg.get_attribute('html', 'data-icoonthema') == 'nostalgia' and pg.locator('.bottom-nav .icoon-nostalgia').count() == 5, 'F: herladen behoudt Nostalgia')
             for icoon, pad in [('home', 'index.html'), ('vrienden', 'vrienden.html'), ('chat', 'chat.html')]:
                 pg.click('.bottom-nav [data-icoon="%s"]' % icoon)
                 pg.wait_for_url('**/' + pad)
                 pg.wait_for_selector('.bottom-nav .icoon-nostalgia')
-                check(pg.get_attribute('html', 'data-icoonthema') == 'nostalgia' and pg.locator('.bottom-nav .icoon-nostalgia').count() == 4, 'F: %s krijgt dezelfde bewaarde keuze' % pad)
+                check(pg.get_attribute('html', 'data-icoonthema') == 'nostalgia' and pg.locator('.bottom-nav .icoon-nostalgia').count() == 5, 'F: %s krijgt dezelfde bewaarde keuze' % pad)
             check(pg.evaluate("() => { const knoppen = [...document.querySelectorAll('[data-icoon]')].filter(e => ['emoji','foto','microfoon','spel','buzz'].includes(e.dataset.icoon)); return knoppen.length >= 5 && knoppen.every(e => e.querySelector('.icoon-nostalgia')) }"), 'F: chatknoppen doen mee met Nostalgia')
             check(pg.evaluate("() => [...document.querySelectorAll('.nav-item')].some(e => e.textContent.trim().endsWith('Chat'))"), 'F: de ongelezen-berichtenzoeker kan Chat blijven vinden')
-            pg.click('.bottom-nav [data-icoon=stijl]'); pg.wait_for_url('**/profiel.html')
+            pg.click('.bottom-nav [data-icoon=profiel]'); pg.wait_for_url('**/profiel.html')
             pg.click('#tab-kleur'); pg.locator('[data-icoonthema-keuze][value=modern]').check()
             check(pg.get_attribute('html', 'data-icoonthema') == 'modern' and pg.locator('.bottom-nav .icoon-nostalgia').count() == 0 and pg.locator('.main-tab > .icoon-nostalgia').count() == 0, 'F: Modern herstelt alle lijniconen zonder verborgen emoji')
             check(pg.evaluate("() => [...document.querySelectorAll('.bottom-nav .icoon-modern')].every(e => getComputedStyle(e).display !== 'none')"), 'F: de moderne lijniconen zijn weer zichtbaar')

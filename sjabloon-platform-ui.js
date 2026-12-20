@@ -19,13 +19,13 @@ import * as S from './sjabloon-platform.js?v=1'
 import { camera, SPELER, VIJAND, tegel } from './platformmotor.js?v=1'
 import { maakVingers } from './platformvinger.js?v=1'
 import { maakAtlas } from './platformatlas.js?v=1'
-import { leesLevel, uitTeSpelen } from './platformmotor.js?v=1'
+import { leesLevel, uitTeSpelen, uitTeSpelenLos } from './platformmotor.js?v=1'
 import { openLevelMaker } from './levelmaker.js?v=1'
-import { PALET, PALET_EXTRA, tekenNieuweSteen } from './leveleditor.js?v=1'
+import { PALET, PALET_EXTRA } from './leveleditor.js?v=1'
 import { openProefVenster } from './proefvenster.js?v=1'
 import { toon, ontgrendel } from './geluidmaker.js?v=1'
 import { tril } from './kaartspel-hulp.js?v=42'
-import { maakBeeld, maakAchtergronden, maakMuziek } from './platformbeeld.js?v=1'
+import { maakBeeld, maakAchtergronden, maakMuziek, tekenWereldExtra, tekenSter } from './platformbeeld.js?v=1'
 
 const SPEL_ID = 'sjabloonplatform'   // STUDIO-ID: de installer zet hier het id van het spel (voor de eigen levels op je toestel)
 const SOORT = 'schuif'                 // of 'helften'
@@ -128,24 +128,9 @@ export function start({ solo, inhoud: eigenVak = null, proefLevel = null, beeld:
       if (c === '#' || c === 'B') { if (!plaatje('muur', x, y, p, p)) { ctx.fillStyle = '#6a2bab'; ctx.fillRect(x, y, p, p); ctx.fillStyle = '#8b3fd1'; ctx.fillRect(x, y, p, p * 0.18) } }
       else if (c === '-') { if (!plaatje('plank', x, y, p, p)) { ctx.fillStyle = '#c084fc'; ctx.fillRect(x, y, p, p * 0.22) } }
       else if (c === '^') { if (!plaatje('stekels', x, y, p, p)) { ctx.fillStyle = '#ff5c7a'; ctx.beginPath(); for (let i = 0; i < 3; i++) { ctx.moveTo(x + i * p / 3, y + p); ctx.lineTo(x + (i + 0.5) * p / 3, y + p * 0.4); ctx.lineTo(x + (i + 1) * p / 3, y + p) } ctx.fill() } }
-      // 18 dec 2026: de nieuwe stenen (een weggevallen platform is er even niet; vlak voor het valt trilt het)
-      else if (c === 'w') { const k = tx + ',' + ty; if (w.weg.has(k)) continue; const e = w.wankel.get(k), dx = e ? Math.sin(e.t * 60) * p * 0.05 : 0; if (!plaatje('wankel', x + dx, y, p, p)) tekenNieuweSteen(ctx, 'w', x, y, p, { schud: e ? e.t : 0 }) }
-      else if (c === 'H') { if (!plaatje('ladder', x, y, p, p)) tekenNieuweSteen(ctx, 'H', x, y, p) }
-      else if (c === 'T') { if (!plaatje('veer', x, y, p, p)) tekenNieuweSteen(ctx, 'T', x, y, p) }
     }
-    for (const pl of w.platforms) for (let i = 0; i < pl.b; i++) {   // bewegende platforms
-      const x = Math.floor(sx(pl.x + i)), y = Math.floor(sy(pl.y)), p = Math.ceil(P)
-      if (!plaatje('bewegend', x, y, p, p)) tekenNieuweSteen(ctx, pl.as === 'x' ? 'm' : 'M', x, y, p, { pijl: false })
-    }
-    for (const c of lv.checkpoints || []) {   // checkpoints (groen als hij aan staat)
-      const x = sx(c.x - 0.5), y = sy(c.y - 1)
-      if (!plaatje('checkpoint', x, y - P, P, P * 2)) tekenNieuweSteen(ctx, 'C', x, y, P, { aan: w.checkpoint === c })
-      else if (w.checkpoint === c) { ctx.fillStyle = 'rgba(34,197,94,.35)'; ctx.beginPath(); ctx.arc(x + P / 2, y - P * 0.6, P * 0.5, 0, 7); ctx.fill() }
-    }
-    for (const it of w.items) if (!it.weg) {   // superster en extra leven
-      const x = sx(it.x - 0.45), y = sy(it.y - 0.45) + Math.sin(w.tijd * 4) * P * 0.06
-      if (!plaatje(it.soort, x, y, P * 0.9, P * 0.9)) tekenNieuweSteen(ctx, it.soort === 'ster' ? 'p' : 'h', x, y, P * 0.9)
-    }
+    // 18 dec 2026: de nieuwe stenen (platformbeeld.js): wegvallend, ladder, trampoline, bewegend, checkpoint, ster, hartje
+    tekenWereldExtra(ctx, w, { sx, sy, P, plaatje, x0: Math.floor(cam.x), x1: Math.ceil(cam.x + b / P), y0: Math.floor(cam.y), y1: Math.ceil(cam.y + h / P) })
     if (lv.deur && !plaatje('deur', sx(lv.deur.x - 0.5), sy(lv.deur.y - 2), P, P * 2)) { ctx.fillStyle = '#fde68a'; ctx.fillRect(sx(lv.deur.x - 0.4), sy(lv.deur.y - 1.8), P * 0.8, P * 1.8) }
     for (const m of w.munten) if (!m.weg && !plaatje('munt', sx(m.x - 0.4), sy(m.y - 0.4), P * 0.8, P * 0.8)) {
       ctx.fillStyle = '#fbbf24'; ctx.beginPath(); ctx.arc(sx(m.x), sy(m.y), P * 0.28, 0, 7); ctx.fill()
@@ -155,7 +140,7 @@ export function start({ solo, inhoud: eigenVak = null, proefLevel = null, beeld:
       if (!plaatje('vijand', x, y, VIJAND.b * P, VIJAND.h * P, v.vx > 0)) { ctx.fillStyle = '#ff5c7a'; ctx.beginPath(); ctx.roundRect(x, y, VIJAND.b * P, VIJAND.h * P, P * 0.2); ctx.fill() }
     }
     const s = w.speler, x = sx(s.x - SPELER.b / 2), y = sy(s.y - SPELER.h)
-    if (s.ster > 0) { ctx.fillStyle = 'rgba(250,204,21,' + (0.25 + 0.15 * Math.sin(w.tijd * 12)) + ')'; ctx.beginPath(); ctx.arc(sx(s.x), sy(s.y - SPELER.h / 2), P * 0.75, 0, 7); ctx.fill() }   // superster
+    tekenSter(ctx, w, sx, sy, P, SPELER.h)   // superster
     if (!(beeld && beeld.tekenSpeler(ctx, x, y, SPELER.b * P, SPELER.h * P, s, s.kijk < 0)) && !plaatje('speler', x, y, SPELER.b * P, SPELER.h * P, s.kijk < 0)) {
       ctx.fillStyle = '#5eead4'; ctx.beginPath(); ctx.roundRect(x, y, SPELER.b * P, SPELER.h * P, P * 0.18); ctx.fill()
       ctx.fillStyle = '#1a0a2e'; ctx.fillRect(sx(s.x + s.kijk * 0.12) - P * 0.06, y + P * 0.22, P * 0.12, P * 0.16)
@@ -217,7 +202,7 @@ export function start({ solo, inhoud: eigenVak = null, proefLevel = null, beeld:
     speelt = false; cancelAnimationFrame(raf); vingers.allesLos(); bord.style.display = 'none'; muziek.stop()
     maker = openLevelMaker(doos, {
       sleutel: 'fibro_' + SPEL_ID + '_eigen', palet: EDITOR_PALET, T, kies: eigenLevel && eigenLevel.id,
-      kanGehaald: kaart => uitTeSpelen(leesLevel(kaart), { max: 4e5 }),
+      kanGehaald: (kaart, stop) => uitTeSpelenLos(leesLevel(kaart), { max: 4e5, stop }),
       opSpelen: level => { eigenLevel = level; const m = maker; maker = null; m.dicht(); begin() },
       opDicht: () => { if (!maker) return; maker = null; eigenLevel = null; spel = S.nieuwSpel(); teken(); toonBord(T('Springer'), T('Pak de munten en ga door de deur!') + ' · ' + T('Record {n}', { n: record() }), T('Tik om te beginnen')) },
     })

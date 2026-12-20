@@ -4,10 +4,10 @@
    Inhaken: <link rel="stylesheet" href="stijl.css?v=4"> vlak voor </head> */
 
 /* 1. Het menu onderaan: overal dezelfde letter, hetzelfde icoon en de gekozen pagina in de accentkleur */
-.bottom-nav .nav-item { display:flex; flex-direction:column; align-items:center; gap:3px; font-size:15px !important; color:#ffffff; cursor:pointer; padding:4px 12px; min-height:44px; opacity:1 !important; }
+.bottom-nav .nav-item { display:flex; flex-direction:column; align-items:center; gap:3px; font-size:13px !important; color:#ffffff; cursor:pointer; padding:4px 12px; min-height:44px; opacity:1 !important; }
 .bottom-nav .nav-item.active { color:var(--accent) !important; }
 .bottom-nav .nav-icon { font-size:20px !important; line-height:1.2; }
-.bottom-nav .nav-label { font-size:inherit !important; font-weight:inherit !important; color:inherit !important; }
+.bottom-nav .nav-label { font-size:inherit !important; font-weight:inherit !important; color:inherit !important; white-space:nowrap; } /* 18 dec 2026: vijf knoppen (met Store), 13px past ook op 360 px */
 
 /* 2. Schaduw achter tekst: alleen als er een achtergrondfoto is (dan blijft tekst leesbaar op een lichte foto).
    Zonder foto: geen schaduw, nergens. Niet in invoervakken en niet in de spellen. */

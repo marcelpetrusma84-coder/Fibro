@@ -7,7 +7,7 @@ const L = await import('../../levelbewerk.js')
 const { LEVELS } = await import('../../runner-gunner-levels.js')
 const { LEVEL_SPELLEN, levelSpel } = await import('../../levelspellen.js')
 
-assert.deepEqual(RG.LEVEL_TEKENS.slice().sort(), ['#', '-', '.', 'D', 'O', 'S', 'b', 'f', 'l', 'o', 'v', '~'].sort(), 'de tegels van Runner & Gunner')
+assert.deepEqual(RG.LEVEL_TEKENS.slice().sort(), ['#', '-', '.', 'D', 'O', 'S', 'b', 'f', 'l', 'o', 'v', '~', 'm', 'M', 'w', 'H', 'T', 'p', 'h', 'C'].sort(), 'de tegels van Runner & Gunner (18 dec 2026: ook de nieuwe stenen)')
 assert.equal(RG.EDITOR_THEMAS.length, 8, 'de acht gebieden')
 assert.ok(LEVELS.length >= 2, 'er zijn vaste levels')
 for (const l of LEVELS) {

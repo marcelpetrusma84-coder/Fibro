@@ -18,7 +18,7 @@
 import * as P from './platformpakket.js?v=1'
 import { maakLevelEditor, PALET, PALET_EXTRA } from './leveleditor.js?v=1'
 import { leegLevel } from './levelbewerk.js?v=1'
-import { leesLevel, uitTeSpelen } from './platformmotor.js?v=1'
+import { leesLevel, uitTeSpelen, uitTeSpelenLos } from './platformmotor.js?v=1'
 import { vindStickers, maakUitsnede } from './studio-knippen.js?v=1'
 import { LICENTIES } from './studio-pakket.js?v=1'
 import { maakSpel, valideerSpel, maakId } from './spelmaker.js?v=5'
@@ -462,7 +462,7 @@ function openBouwer() {
   document.body.append(vol)
   editor = maakLevelEditor(vol, {
     kaart: lv.kaart, palet: [...PALET, ...PALET_EXTRA], T, tekenTegel, thema: lv.achtergrond || '', achtergrond: tekenAchtergrond,
-    kanGehaald: kaart => uitTeSpelen(leesLevel(kaart), { max: 4e5 }), opSpelen: kaart => proef(kaart),
+    kanGehaald: (kaart, stop) => uitTeSpelenLos(leesLevel(kaart), { max: 4e5, stop }), opSpelen: kaart => proef(kaart),
     opVerander: kaart => { stand().kaart = kaart; bewaar() },
     levelPaneel: plek => { paneelEl = plek; vulPaneel() },
     opKlaar: () => sluitBouwer(),

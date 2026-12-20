@@ -20,9 +20,13 @@
 //   Samen spelen met een vriend (onderaan): nieuwSamen, samenStart, samenStap, samenOntvang, samenStand.
 import { leesLevel, maakWereld, stap as motorStap, wisselBlok, nieuweSpeler } from './platformmotor.js?v=1'
 import { LEVELS } from './sprongbot-levels.js?v=1'
-import { naarCode, uitCode, controleer, MAX_NAAM } from './levelbewerk.js?v=1'
+import { naarCode, uitCode, controleer, MAX_NAAM, ALLE_TEKENS } from './levelbewerk.js?v=1'
 
 export const LEVENS = 3, MUNT = 10, STOMP = 50, DEUR = 100, TIJD_BONUS = 120, RONDE_TEMPO = 0.12, WACHT = 1.1
+// 18 dec 2026 (Marcel): de nieuwe stenen van de platformmotor (in eigen levels en Studio-levels): 💖 extra leven
+// (hoogstens MAX_LEVENS) en 🚩 checkpoint (na een val begin je daar, tot het volgende level). Samen: het hartje en de ster
+// zijn net als de munten van jullie samen (wie het pakt, haalt het bij de ander ook weg); ieder zijn eigen checkpoint.
+export const MAX_LEVENS = 5
 
 // De levels staan in sprongbot-levels.js (16 dec 2026: dan kan de 🧱 Leveleditor in Stekky Studio ze aanvullen).
 export { LEVELS }
@@ -63,7 +67,7 @@ export function tikBlok(spel, tx, ty) {
 
 function opnieuw(spel) {
   spel.bouwen = false
-  spel.w = maakWereld(levelVan(spel), { tempo: tempoVan(spel.ronde) })
+  spel.w = maakWereld(levelVan(spel), { tempo: tempoVan(spel.ronde), start: spel.checkpoint || null })
   spel.poging = 0; spel.fase = 'speel'
 }
 
@@ -75,7 +79,7 @@ export function stap(spel, dt, invoer = {}) {
     spel.wacht -= Math.max(0, Number(dt) || 0)
     if (spel.wacht > 0) return spel
     if (spel.fase === 'gehaald') {
-      spel.levelNr++
+      spel.levelNr++; spel.checkpoint = null
       if (spel.levelNr >= LEVELS.length) { spel.levelNr = 0; spel.ronde++ }
     }
     opnieuw(spel)
@@ -87,6 +91,8 @@ export function stap(spel, dt, invoer = {}) {
   for (const g of w.gebeurt) {
     if (g === 'munt') spel.poging += MUNT
     if (g === 'stomp') spel.poging += STOMP
+    if (g === 'hart') spel.levens = Math.min(MAX_LEVENS, spel.levens + 1)
+    if (g === 'checkpoint') spel.checkpoint = w.checkpoint ? { x: w.checkpoint.x, y: w.checkpoint.y } : null
     spel.gebeurt.push(g)
   }
   if (w.klaar) {
@@ -177,18 +183,19 @@ export function samenStap(spel, dt, invoer = {}) {
   const w = spel.w
   if (sm.ikAf > 0) sm.ikAf = Math.max(0, sm.ikAf - dt)
   const stil = spel.bouwen || sm.ikAf > 0 || sm.bijDeur
-  const munten0 = w.munten.map(m => m.weg), vijanden0 = w.vijanden.map(v => v.dood)
+  const munten0 = w.munten.map(m => m.weg), vijanden0 = w.vijanden.map(v => v.dood), items0 = w.items.map(i => i.weg)
   w.klaar = false
   motorStap(w, dt, stil ? {} : invoer)
   const lv = levelSleutel(spel)
   for (const i of nieuwWeg(munten0, w.munten.map(m => m.weg))) { spel.uit.push({ t: 'munt', i, lv }); if (sm.host) spel.punten += MUNT }
   for (const i of nieuwWeg(vijanden0, w.vijanden.map(v => v.dood))) { spel.uit.push({ t: 'stomp', i, lv }); if (sm.host) spel.punten += STOMP }
+  for (const i of nieuwWeg(items0, w.items.map(x => x.weg))) { spel.uit.push({ t: 'item', i, lv }); if (sm.host && w.items[i].soort === 'hart') spel.levens = Math.min(MAX_LEVENS, spel.levens + 1) }
   for (const g of w.gebeurt) if (g !== 'deur' && g !== 'dood') spel.gebeurt.push(g)
   if (w.klaar && !sm.bijDeur) { sm.bijDeur = true; spel.gebeurt.push('deur') }
   w.klaar = false
   if (w.dood) {
     w.dood = false
-    w.speler = nieuweSpeler(w.lv); sm.ikAf = WACHT; sm.bijDeur = false
+    w.speler = nieuweSpeler(w.checkpoint ? { start: w.checkpoint } : w.lv); sm.ikAf = WACHT; sm.bijDeur = false   // bij je checkpoint (18 dec 2026)
     spel.gebeurt.push('dood')
     if (sm.host) leven(spel); else spel.uit.push({ t: 'dood', lv })
   }
@@ -228,7 +235,7 @@ export function samenOntvang(spel, m) {
         af: !!m.af, bijDeur: !!m.d, bouwen: !!m.b, lv: m.lv, weg: false }
       if (!sm.host) {
         if (ditLevel && spel.fase === 'speel') {
-          if (getal(m.l, 0, LEVENS)) spel.levens = +m.l
+          if (getal(m.l, 0, MAX_LEVENS)) spel.levens = +m.l
           if (getal(m.pt, 0, 1e9)) spel.punten = +m.pt
           if (Array.isArray(m.vj)) m.vj.slice(0, w.vijanden.length).forEach((x, i) => {
             const v = w.vijanden[i]
@@ -255,8 +262,8 @@ export function samenOntvang(spel, m) {
       if (sm.host) break
       let eigen = null
       if (m.eigen) {   // een eigen level van de host: alleen als de code klopt
-        const kaart = uitCode(m.eigen.code)
-        if (!kaart || controleer(kaart).length) break
+        const kaart = uitCode(m.eigen.code, { tekens: ALLE_TEKENS })   // 18 dec 2026: ook met de nieuwe stenen
+        if (!kaart || controleer(kaart, { tekens: ALLE_TEKENS }).length) break
         eigen = { naam: m.eigen.naam, kaart, camera: m.eigen.cam === 1 }
       }
       zetEigen(spel, eigen)
@@ -282,6 +289,11 @@ export function samenOntvang(spel, m) {
     case 'munt': {
       const mu = ditLevel && w.munten[m.i]
       if (mu && !mu.weg) { mu.weg = true; sm.later.push('muntAnder'); if (sm.host) spel.punten += MUNT }
+      break
+    }
+    case 'item': {   // 18 dec 2026: de ander pakte een hartje of een ster
+      const it = ditLevel && Number.isInteger(m.i) && w.items[m.i]
+      if (it && !it.weg) { it.weg = true; sm.later.push('itemAnder'); if (sm.host && it.soort === 'hart') spel.levens = Math.min(MAX_LEVENS, spel.levens + 1) }
       break
     }
     case 'stomp': {

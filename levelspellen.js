@@ -3,7 +3,7 @@
 //   - Elk Studio-spel met platform: true (studio-spellen.js), zoals Sprongbot: levels in <id>-levels.js.
 //   - Runner & Gunner (geen Studio-spel): levels in runner-gunner-levels.js.
 // Per spel: { id, naam: [nl, en], icoon, levels (bestand met export const LEVELS), ui en laad() (het spel, met LEVELS en de editor-hulp:
-// EDITOR_PALET, editorTegel en eventueel EDITOR_THEMAS, LEVEL_HOOGTE, nieuweLevelKaart, kanGehaald, NAAR_MOTOR) }.
+// EDITOR_PALET, editorTegel en eventueel EDITOR_THEMAS, LEVEL_HOOGTE, nieuweLevelKaart, kanGehaald, kanGehaaldLos, NAAR_MOTOR) }.
 import { STUDIO_SPELLEN } from './studio-spellen.js?v=1'
 
 // laad(): het spel laden. 17 dec 2026: met een vast pad ('./runner-gunner-ui.js?v=1'), zodat bouw-site.mjs er de

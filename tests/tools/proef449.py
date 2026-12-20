@@ -115,7 +115,7 @@ try:
         if len(sys.argv) > 2: q2.screenshot(path=sys.argv[2] + '/studio-builder-tel.png')
         # ── H ── Runner & Gunner
         q.select_option('#lvSpel', 'endlessrunner')
-        check(wacht(q, "() => document.querySelectorAll('.lv-kies').length >= 2 && !document.getElementById('lvThema').parentElement.hidden", 10000) and bouw(q) and wacht(q, "() => document.querySelectorAll('.lvs-vol .lved-item').length === 11", 5000), 'H Runner & Gunner: zijn levels en zijn 11 stenen')
+        check(wacht(q, "() => document.querySelectorAll('.lv-kies').length >= 2 && !document.getElementById('lvThema').parentElement.hidden", 10000) and bouw(q) and wacht(q, "() => document.querySelectorAll('.lvs-vol .lved-item').length === 19", 5000), 'H Runner & Gunner: zijn levels en zijn 19 stenen (18 dec 2026: met de nieuwe stenen)')
         check(q.evaluate("() => !document.getElementById('lvThema').parentElement.hidden && document.getElementById('lvThema').options.length === 8 && document.getElementById('lvThema').value === 'stad'"), 'H een gebied per level (8 gebieden)')
         check(q.evaluate("() => document.querySelectorAll('.lvs-vol .lved-maat')[1].style.display === 'none'"), 'H geen ↕: vaste hoogte')
         check(wacht(q, "() => document.querySelector('.lvs-vol .lved').dataset.status === 'goed'", 8000), 'H het eerste level klopt')
@@ -134,7 +134,7 @@ try:
         best = json.load(open(dl.value.path()))
         check(dl.value.suggested_filename == 'endlessrunner.stekkylevels.json' and best['levels'][0]['thema'] == 'jungle' and best['spel'] == 'endlessrunner', 'H het levelbestand met het gebied (%s)' % best['levels'][0].get('thema'))
         q.select_option('#lvSpel', 'sprongbot')
-        check(wacht(q, "() => document.querySelectorAll('.lv-kies').length === 5 && document.getElementById('lvThema').parentElement.hidden", 8000) and bouw(q) and q.evaluate("() => document.querySelectorAll('.lvs-vol .lved-item').length") == 7, 'H terug naar Sprongbot: zijn eigen stenen, geen gebied')
+        check(wacht(q, "() => document.querySelectorAll('.lv-kies').length === 5 && document.getElementById('lvThema').parentElement.hidden", 8000) and bouw(q) and q.evaluate("() => document.querySelectorAll('.lvs-vol .lved-item').length") == 15, 'H terug naar Sprongbot: zijn eigen stenen (15, met de nieuwe), geen gebied')
         ctx.close(); ctx2.close(); b.close()
 except Exception as e:
     check(False, 'fout: %s' % e)

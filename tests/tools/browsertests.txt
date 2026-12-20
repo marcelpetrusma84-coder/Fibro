@@ -215,3 +215,4 @@ proef471 | 5 | Leveleditor op een trage telefoon: controle in stukjes, tekenen p
 proef474 | 5 | Balk onderin met vijf knoppen: Home, Vrienden, Chat, Store, Profiel (Stijl heet nu Profiel) (proef474)
 proef475 | 5 | Inloggen blijft niet hangen op Encryptie controleren: geen meldingenvraag bij het inloggen, hooguit 5 s wachten (proef475)
 proef476 | 5 | 3Dteach Plus: tekstweergave, bewaren en Home-widgets inklappen (proef476)
+proef477 | 5 | De nieuwe stenen gespeeld in Sprongbot en Runner & Gunner (ladder, trampoline, checkpoint, ster, hartje, platforms), en de groep Platforms (proef477)

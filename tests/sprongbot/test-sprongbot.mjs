@@ -387,3 +387,27 @@ console.log('Sprongbot: lopen en springen op je eigen blokken goed')
   assert.equal(S.cameraMag(g2), false, 'alleen cam: 1 telt')
   console.log('Sprongbot: camera alleen in een rustig level goed')
 }
+
+// 18 dec 2026 (Marcel): de nieuwe stenen in Sprongbot (eigen levels en Studio): hartje, checkpoint; samen ook
+{
+  const L = await import('../../levelbewerk.js')
+  const kaart = L.leegLevel(24, 10); kaart[7] = '..S..h...C....^......D..'
+  assert.deepEqual(L.controleer(kaart, { tekens: L.ALLE_TEKENS }), [])
+  const spel = S.nieuwSpel({ eigen: { naam: 'Nieuw', kaart } })
+  spel.levens = 2
+  for (let i = 0; i < 700 && spel.fase === 'speel'; i++) S.stap(spel, 1 / 60, { rechts: true })
+  assert.equal(spel.levens, 2, 'hartje (+1) en dan de stekels (-1)')
+  assert.deepEqual(spel.checkpoint, { x: 9.5, y: 8 }, 'het checkpoint is onthouden')
+  for (let i = 0; i < 90; i++) S.stap(spel, 1 / 60, {})
+  assert.equal(spel.w.speler.x, 9.5, 'na de val begin je bij de vlag')
+  // samen: een eigen level met de nieuwe stenen gaat als code mee, en een hartje is van jullie samen
+  const h = S.nieuwSamen({ host: true }), g = S.nieuwSamen({ host: false })
+  const bezorg = () => { for (const m of h.uit.splice(0)) S.samenOntvang(g, m); for (const m of g.uit.splice(0)) S.samenOntvang(h, m) }
+  h.uit.push({ t: 'hallo' }); g.uit.push({ t: 'hallo' }); bezorg()
+  S.samenStart(h, { eigen: { naam: 'Nieuw', kaart } }); bezorg(); S.samenStap(g, 1 / 60)
+  assert.ok(g.eigen && g.w.items.length === 1 && g.w.lv.checkpoints.length === 1, 'de vriend krijgt het level met de nieuwe stenen')
+  const l0 = h.levens
+  g.w.speler.x = 5.5; S.samenStap(g, 1 / 60, {}); assert.ok(g.w.items[0].weg, 'de vriend pakt het hartje'); bezorg(); S.samenStap(h, 1 / 60)
+  assert.ok(h.w.items[0].weg, 'bij de host is het ook weg'); assert.equal(h.levens, Math.min(S.MAX_LEVENS, l0 + 1), 'en jullie krijgen samen een leven erbij')
+  console.log('Sprongbot: nieuwe stenen (hartje, checkpoint, samen) goed')
+}

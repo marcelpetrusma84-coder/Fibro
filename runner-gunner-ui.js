@@ -16,6 +16,9 @@ import { maakVingers } from './platformvinger.js?v=1'
 import { openProefVenster } from './proefvenster.js?v=1'
 import { LEVELS as VASTE_LEVELS } from './runner-gunner-levels.js?v=1'
 import { maakCameraMelder } from './spelcamera.js?v=1'
+import { PALET_EXTRA } from './leveleditor.js?v=1'
+import { tekenNieuweSteen } from './platformbeeld.js?v=1'
+if (typeof window !== 'undefined') Object.assign(window.FIBRO_EN ||= {}, { 'SUPERSTER!': 'SUPER STAR!' })
 const vertaal = window.T || ((s, v) => String(s).replace(/\{(\w+)\}/g, (m, k) => (v && k in v) ? v[k] : m))
 // v124: Phaser 3.80.1 staat in de eigen repo (phaser.min.js), niet meer via cdnjs.
 // Het adres wordt bepaald vanaf dit bestand, zodat het vanaf elke pagina klopt.
@@ -808,6 +811,9 @@ export const EDITOR_PALET = [
   { teken: '~', naam: 'Vloeistof', icoon: '🌊' }, { teken: 'o', naam: 'Munt', icoon: '🪙' }, { teken: 'O', naam: 'Grote munt', icoon: '💰' },
   { teken: 'l', naam: 'Loper', icoon: '👾' }, { teken: 'f', naam: 'Vlieger', icoon: '🛸' },
   { teken: 'S', naam: 'Begin', icoon: '🏃' }, { teken: 'D', naam: 'Finish', icoon: '🏁' },
+  // 18 dec 2026 (Marcel): de nieuwe stenen (zoals in Sprongbot en het kale platformspel): bewegende en wegvallende
+  // platforms, ladder, trampoline, superster, extra leven en checkpoint. Gespeeld in LevelSpel (hieronder).
+  ...PALET_EXTRA,
 ]
 export const LEVEL_TEKENS = tekensVan(EDITOR_PALET)
 export const EDITOR_THEMAS = BIOMEN.map(B => ({ id: B.id, naam: B.naam }))
@@ -1008,6 +1014,7 @@ export async function start({ spelKanaal, benIkSpeler1, vriendNaam, isActief, in
   const SEED = seedUit((spelKanaal && (spelKanaal.topic || spelKanaal.subTopic)) || String(Date.now()))
   const aanraak = window.matchMedia && window.matchMedia('(pointer:coarse)').matches
   let huidige = null
+  wrap.rgScene = () => huidige   // voor de browsertest (proef477: de nieuwe stenen in een level)
   let spel = null
 
   /* ---------- indeling: past het veld in de ruimte die de chat overlaat ---------- */
@@ -1609,6 +1616,13 @@ var LevelSpel=new Phaser.Class({
     this.vijanden=this.physics.add.group();
     var sc=this,start={x:24,y:120};this.finish=null;
     this.levelBreed=rijen[0].length*TEGEL;
+    // 18 dec 2026 (Marcel): de nieuwe stenen
+    maakNieuweTexturen(this);
+    this.bewegGroep=this.physics.add.group({allowGravity:false,immovable:true});
+    this.wankelGroep=this.physics.add.staticGroup();this.veerGroep=this.physics.add.staticGroup();this.ladderTop=this.physics.add.staticGroup();
+    this.itemGroep=this.physics.add.group({allowGravity:false,immovable:true});
+    this.bewegers=[];this.ladderVak={};this.checkpoints=[];this.klimt=false;this.ster=0;this.rijen=rijen;
+    var eenRichting=function(t){t.body.checkCollision.down=false;t.body.checkCollision.left=false;t.body.checkCollision.right=false;return t;};
     for(var ty=0;ty<rijen.length;ty++)for(var tx=0;tx<rijen[ty].length;tx++){
       var c=rijen[ty][tx],x=tx*TEGEL,y=ty*TEGEL;
       if(c==='#'||c==='b'||c==='v'||c==='-'){
@@ -1623,12 +1637,30 @@ var LevelSpel=new Phaser.Class({
       else if(c==='l')sc.maakVijand('loper',x+8,y+2,B);
       else if(c==='f'){var v=sc.maakVijand('vlieger',x+8,y+8,B);v.basisX=x+8;v.richting=1;}
       else if(c==='S')start={x:x+8,y:y+2};
+      else if((c==='m'||c==='M')&&!(tx>0&&rijen[ty][tx-1]===c)){   // een rij dezelfde letters = één bewegend platform
+        var pl={as:c==='m'?'x':'y',v:c==='m'?1:-1,tegels:[]};
+        for(var n=tx;n<rijen[ty].length&&rijen[ty][n]===c;n++){var bt=eenRichting(sc.bewegGroep.create(n*TEGEL,y,'nw_m').setOrigin(0,0).setScale(0.5));bt.body.setSize(32,12,false);bt.setDepth(2);pl.tegels.push(bt);}
+        sc.bewegers.push(pl);
+      }
+      else if(c==='w'){var wt=eenRichting(sc.wankelGroep.create(x,y,'nw_w').setOrigin(0,0).setScale(0.5));wt.refreshBody();wt.thuisX=x;wt.wankelT=0;wt.weg=false;wt.setDepth(2);}
+      else if(c==='T'){var vt=eenRichting(sc.veerGroep.create(x,y,'nw_T').setOrigin(0,0).setScale(0.5));vt.refreshBody();vt.setDepth(2);}
+      else if(c==='H'){sc.add.image(x,y,'nw_H').setOrigin(0,0).setScale(0.5).setDepth(1);sc.ladderVak[tx+','+ty]=true;
+        if(!(ty>0&&rijen[ty-1][tx]==='H')){var lt=eenRichting(sc.ladderTop.create(x,y,'nw_H').setOrigin(0,0).setScale(0.5));lt.setVisible(false);lt.refreshBody();}}
+      else if(c==='p'||c==='h'){var it=sc.itemGroep.create(x+8,y+8,c==='p'?'nw_p':'nw_h').setScale(0.5);it.body.setAllowGravity(false);it.soort=c==='p'?'ster':'hart';it.setDepth(3);it.basisY=y+8;}
+      else if(c==='C'){sc.checkpoints.push({x:x+8,y:y+16,img:sc.add.image(x,y-TEGEL,'nw_C').setOrigin(0,0).setScale(0.5).setDepth(2)});}
       else if(c==='D'){this.finish={x:x+8,y:y+16};sc.add.image(x,y-TEGEL,'finish_'+B.id).setOrigin(0,0).setScale(0.5).setDepth(2);}
     }
     this.start=start;
     this.speler=this.physics.add.sprite(start.x,start.y,'fig_'+this.huid+'_0').setScale(0.5);
     this.zetRomp(false);this.speler.setDepth(5);
     this.physics.add.collider(this.speler,this.vast);
+    // 18 dec 2026: de nieuwe stenen
+    this.physics.add.collider(this.speler,this.bewegGroep);
+    this.physics.add.collider(this.speler,this.wankelGroep,function(s,t){ if(!t.wankelT&&!t.weg&&(s.body.blocked.down||s.body.touching.down))t.wankelT=1; },null,this);
+    this.physics.add.collider(this.speler,this.veerGroep,function(s){ if(s.body.blocked.down||s.body.touching.down){ s.setVelocityY(-this.h.sprong*1.55);this.sprongen=1;GELUID.speel('dubbel');ring(this,s.x,s.y+10);tril(15); } },null,this);
+    this.physics.add.collider(this.speler,this.ladderTop,null,function(){ return !this.klimt&&!this.omlaagNu; },this);
+    this.physics.add.overlap(this.speler,this.itemGroep,this.pakItem,null,this);
+    this.physics.add.collider(this.vijanden,this.wankelGroep);this.physics.add.collider(this.vijanden,this.veerGroep);
     this.physics.add.overlap(this.kogels,this.vast,this.raakBlok,null,this);
     this.physics.add.overlap(this.speler,this.munten,this.pak,null,this);
     this.physics.add.collider(this.vijanden,this.vast);
@@ -1642,6 +1674,13 @@ var LevelSpel=new Phaser.Class({
     tekenHarten(this.levens,h.levens);
     GELUID.grondtoon(GRONDTOON[B.id]||0);
     toonBord(lv.naam,B.neon);
+  },
+  // 18 dec 2026: superster (8 s sneller en hoger) en hartje (een leven erbij, hoogstens 2 meer dan je begon)
+  pakItem:function(s,it){
+    if(!it.active)return;
+    if(it.soort==='ster'){this.ster=8000;GELUID.speel('dikke');this.zweef(it.x,it.y-6,vertaal('SUPERSTER!'),'#ffe066');}
+    else{this.levens=Math.min(this.h.levens+2,this.levens+1);tekenHarten(this.levens,Math.max(this.h.levens,this.levens));GELUID.speel('dikke');this.zweef(it.x,it.y-6,'+1 \u2665','#ff5d9e');}
+    this.spat(it.x,it.y,[P.goud,P.wit],10);tril(20);it.destroy();
   },
   schiet:function(){
     if(this.herlaad>0||this.bevries>0)return;
@@ -1663,21 +1702,51 @@ var LevelSpel=new Phaser.Class({
     var r=rechts&&!links?1:links&&!rechts?-1:0;
     if(r)this.kijk=r;
     s.setFlipX(this.kijk<0);
-    s.setVelocityX(this.glijdt>0?this.kijk*h.loop*1.25:r*h.loop);
+    // 18 dec 2026: ladders (omhoog/omlaag), de superster, bewegende en wegvallende platforms, checkpoints
+    var omhoog=!typt&&(T.UP.isDown||T.W.isDown)||v.omhoog, omlaag=!typt&&T.DOWN.isDown||v.omlaag;
+    this.omlaagNu=omlaag;
+    var ltx=Math.floor(s.x/TEGEL), lb=s.body, bij=false;
+    for(var lty=Math.floor((lb.top+1)/TEGEL);lty<=Math.floor((lb.bottom-1)/TEGEL);lty++)if(this.ladderVak[ltx+','+lty])bij=true;
+    var onder=!!this.ladderVak[ltx+','+Math.floor((lb.bottom+1)/TEGEL)];
+    if(!this.klimt&&((omhoog&&bij)||(omlaag&&(bij||(lb.blocked.down&&onder))))){this.klimt=true;lb.setAllowGravity(false);this.sprongen=0;this.stopGlijden();}
+    if(this.klimt&&!bij&&!(omlaag&&onder)){this.klimt=false;lb.setAllowGravity(true);}
+    if((bij||onder)&&omhoog)levelSpringTik=false;
+    if(this.ster>0){this.ster-=dt;s.setTint(Math.floor(this.ster/90)%2?0xffe066:0xffffff);if(this.ster<=0)s.clearTint();}
+    var snel=this.ster>0?1.3:1;
+    s.setVelocityX(this.glijdt>0?this.kijk*h.loop*1.25:r*h.loop*snel);
+    for(var bi=0;bi<this.bewegers.length;bi++){
+      var pl=this.bewegers[bi],t0=pl.tegels[0],rij=this.rijen,vast=function(cx,cy){return cx<0||cy<0||cy>=rij.length||cx>=rij[0].length||'#bv'.indexOf(rij[cy][cx])>=0;};
+      if(pl.as==='x'){var x0=t0.x,x1=x0+pl.tegels.length*TEGEL,cx=pl.v>0?Math.floor((x1+1)/TEGEL):Math.floor((x0-1)/TEGEL);if(vast(cx,Math.floor((t0.y+1)/TEGEL)))pl.v=-pl.v;}
+      else{var cy=pl.v<0?Math.floor((t0.y-1)/TEGEL):Math.floor((t0.y+7)/TEGEL),raak=(pl.v<0&&t0.y<TEGEL)||(pl.v>0&&t0.y>HOOG-TEGEL);for(var q=0;q<pl.tegels.length&&!raak;q++)if(vast(Math.floor((pl.tegels[q].x+1)/TEGEL),cy))raak=true;if(raak)pl.v=-pl.v;}
+      for(var q2=0;q2<pl.tegels.length;q2++){if(pl.as==='x')pl.tegels[q2].setVelocity(32*pl.v,0);else pl.tegels[q2].setVelocity(0,32*pl.v);}
+    }
+    this.wankelGroep.children.each(function(t){
+      if(!t.wankelT)return;
+      t.wankelT+=dt;
+      if(!t.weg){t.x=t.thuisX+Math.sin(t.wankelT*0.06);if(t.wankelT>500){t.weg=true;t.wankelT=1;t.x=t.thuisX;t.disableBody(false,false);t.setVisible(false);GELUID.speel('val');}}
+      else if(t.wankelT>3000){t.weg=false;t.wankelT=0;t.enableBody(false,0,0,true,true);t.refreshBody();}
+    },this);
+    for(var ci=0;ci<this.checkpoints.length;ci++){var cp=this.checkpoints[ci];
+      if(this.cpNu!==cp&&Math.abs(s.x-cp.x)<10&&s.y<cp.y+4&&s.y>cp.y-40){this.cpNu=cp;this.start={x:cp.x,y:cp.y-14};cp.img.setTexture('nw_C_aan');GELUID.speel('munt');tril(20);this.zweef(cp.x,cp.y-40,'CHECKPOINT','#86efac');}}
+    this.itemGroep.children.each(function(it){if(it.active)it.y=it.basisY+Math.sin(tijd/250)*1.5;});
     if(s.body.blocked.down){this.sprongen=0;this.coyote=110;} else if(this.coyote>0)this.coyote-=dt;
-    var springToets=!typt&&(T.SPACE.isDown||T.UP.isDown||T.W.isDown);
+    var springToets=!typt&&(T.SPACE.isDown||((T.UP.isDown||T.W.isDown)&&!(bij||onder)));   // omhoog bij een ladder = klimmen
     var spring=springToets||levelSpringTik||v.spring;levelSpringTik=false;
     if(spring){if(!this.sVast){this.sVast=true;this.spring();}} else this.sVast=false;
     this.vinger=v.spring;
-    if((!typt&&T.DOWN.isDown)||v.glij)this.glij();
+    if(((!typt&&T.DOWN.isDown)||v.glij)&&!bij&&!onder&&!this.klimt)this.glij();
+    if(this.klimt){   // klimmen: geen zwaartekracht; springen = eraf
+      if(this.wacht>0&&!omhoog){this.klimt=false;lb.setAllowGravity(true);this.wacht=0;s.setVelocityY(-h.sprong*0.75);GELUID.speel('spring');}
+      else{s.setVelocityX(r*h.loop*0.45);s.setVelocityY(((omlaag?1:0)-(omhoog?1:0))*60);this.wacht=0;}
+    }
     if(!typt&&T.X.isDown){if(!this.xVast){this.xVast=true;this.schiet();}} else this.xVast=false;
     if(this.wacht>0){
       this.wacht-=dt;
       var eerste=s.body.blocked.down||this.coyote>0;
-      if(eerste&&this.sprongen===0){s.setVelocityY(-h.sprong);this.sprongen=1;this.wacht=0;this.coyote=0;GELUID.speel('spring');this.stopGlijden();}
+      if(eerste&&this.sprongen===0){s.setVelocityY(-h.sprong*(this.ster>0?1.18:1));this.sprongen=1;this.wacht=0;this.coyote=0;GELUID.speel('spring');this.stopGlijden();}
       else if(!eerste&&this.sprongen===1){s.setVelocityY(-h.tweede);this.sprongen=2;this.wacht=0;GELUID.speel('dubbel');ring(this,s.x,s.y+10);}
     }
-    if(s.body.velocity.y<0&&!(springToets||this.vinger))s.body.velocity.y+=ZWAARTE*0.5*d;
+    if(!this.klimt&&s.body.velocity.y<0&&!(springToets||this.vinger))s.body.velocity.y+=ZWAARTE*0.5*d;
     if(this.glijdt>0){this.glijdt-=dt;if(this.glijdt<=0)this.stopGlijden();}
     if(this.herlaad>0)this.herlaad-=dt;
     if(this.onraakbaar>0){this.onraakbaar-=dt;s.setVisible(Math.floor(this.onraakbaar/80)%2===0);if(this.onraakbaar<=0)s.setVisible(true);}
@@ -1726,6 +1795,7 @@ var LevelSpel=new Phaser.Class({
     GELUID.speel('val');
     if(this.levens<=0){this.einde();return;}
     this.speler.setPosition(this.start.x,this.start.y);this.speler.setVelocity(0,0);
+    if(this.klimt){this.klimt=false;this.speler.body.setAllowGravity(true);}   // terug bij het begin of je checkpoint (18 dec 2026)
     this.stopGlijden();this.onraakbaar=1500;
   },
   gehaald:function(){
@@ -1753,6 +1823,13 @@ var LevelSpel=new Phaser.Class({
   }
 });
 
+// 18 dec 2026: plaatjes voor de nieuwe stenen (platformbeeld.js tekenNieuweSteen), op dubbele scherpte
+function maakNieuweTexturen(scene){
+  var p=TEGEL*SCHERP,lijst=[['nw_m','m',p,p,0,{pijl:false}],['nw_w','w',p,p,0,{}],['nw_H','H',p,p,0,{}],['nw_T','T',p,p,0,{}],['nw_p','p',p,p,0,{}],['nw_h','h',p,p,0,{}],
+    ['nw_C','C',p,p*2,p,{}],['nw_C_aan','C',p,p*2,p,{aan:true}]];
+  lijst.forEach(function(x){ if(scene.textures.exists(x[0]))return; var t=scene.textures.createCanvas(x[0],x[2],x[3]); tekenNieuweSteen(t.getContext(),x[1],0,x[4],p,x[5]); t.refresh(); });
+}
+function tril(p){ try{ if(navigator.vibrate)navigator.vibrate(p); }catch(e){} }
 function ring(scene,x,y){
   var c=scene.add.circle(x,y,4).setStrokeStyle(1,P.cyaan,1).setDepth(4);
   scene.tweens.add({targets:c,scale:3,alpha:0,duration:260,

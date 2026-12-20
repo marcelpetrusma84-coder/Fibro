@@ -149,6 +149,6 @@ const vloer = '#'.repeat(24)
   assert.ok(L.controleer(kaart).some(f => /Onbekende tegel/.test(f)), 'Sprongbot (de gewone tekens) kent ze niet')
   const E = await import('../../leveleditor.js')
   assert.deepEqual(E.PALET_EXTRA.map(x => x.teken).sort(), [...L.TEKENS_EXTRA].sort(), 'elke nieuwe steen staat op de paarse balk')
-  assert.deepEqual(E.PALET_EXTRA.map(x => E.groepenVan(x)[0]), ['blokken', 'blokken', 'blokken', 'blokken', 'objecten', 'objecten', 'objecten', 'doel'])
+  assert.deepEqual(E.PALET_EXTRA.map(x => E.groepenVan(x)[0]), ['platforms', 'platforms', 'platforms', 'objecten', 'objecten', 'objecten', 'objecten', 'doel'], 'platforms een eigen plek, de ladder bij de objecten')
   console.log('Platformstenen: tekens, paarse balk en groepen goed')
 }

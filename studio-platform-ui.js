@@ -2,6 +2,7 @@
 //
 // In gewone woorden (Marcel: "een kale builder met placeholders, zodat je later dingen kan invoeren; standaard in Studio
 // muziek, achtergronden en achtergrondobjecten toevoegen; dat kan niet in de builder van een gewoon spel die je deelt"):
+//   0. Je spel: je kunt meer eigen spellen maken (➕ Nieuw spel, ook in de 🧱 Leveleditor) en kiezen aan welk je werkt.
 //   1. Over je spel: naam, icoon, uitleg en spelregels.
 //   2. Vakjes en decor: Speler, Vijand, Muur, Plank, Stekels, Munt, Deur en de nieuwe stenen beginnen als plekhouders
 //      (Marcels blauwdruktekeningen, platformplekhouder.js; zolang die laden een gestippeld vak). Maak een
@@ -50,16 +51,41 @@ export const TEKEN_VAKJE = { '#': 'muur', B: 'muur', '-': 'plank', '^': 'stekels
 // ---- bewaren op dit toestel (IndexedDB: de plaatjes en muziek zijn te groot voor localStorage) ----
 const DB_NAAM = 'fibro_studio_kaal'
 const open = () => new Promise((ok, nee) => { const r = indexedDB.open(DB_NAAM, 1); r.onupgradeneeded = () => r.result.createObjectStore('c'); r.onsuccess = () => ok(r.result); r.onerror = () => nee(r.error) })
-async function laadConcept() {
-  try { const d = await open(); return await new Promise(ok => { const t = d.transaction('c').objectStore('c').get('concept'); t.onsuccess = () => ok(t.result || null); t.onerror = () => ok(null) }) } catch (e) { return null }
-}
+// 18 dec 2026 (Marcel): MEER eigen spellen tegelijk. 'lijst' = [{ sleutel, naam }], 'actief' = de sleutel van het spel waar
+// je nu aan werkt, 'concept:<sleutel>' = dat spel. (Eerst was er één spel onder 'concept': dat wordt vanzelf het eerste.)
+const lees = sleutel => open().then(d => new Promise(ok => { const t = d.transaction('c').objectStore('c').get(sleutel); t.onsuccess = () => ok(t.result ?? null); t.onerror = () => ok(null) })).catch(() => null)
+const schrijfDb = (paren, weg = []) => open().then(d => new Promise(ok => { const t = d.transaction('c', 'readwrite'), st = t.objectStore('c'); for (const [k, v] of paren) st.put(v, k); for (const k of weg) st.delete(k); t.oncomplete = ok; t.onerror = ok })).catch(() => {})
+let lijst = [], actief = null   // de eigen spellen, en welk spel nu open staat
+const naamVan = x => (x.naam && x.naam[0] && x.naam[0].trim()) || 'Naamloos spel'
 let bewaarKlok = 0, bewaard = Promise.resolve()
-function bewaar() {
+function bewaarNu() {
   clearTimeout(bewaarKlok)
-  bewaarKlok = setTimeout(() => {
-    bewaard = open().then(d => new Promise(ok => { const t = d.transaction('c', 'readwrite'); t.objectStore('c').put(JSON.parse(JSON.stringify(c)), 'concept'); t.oncomplete = ok; t.onerror = ok })).catch(() => {})
-  }, 300)
+  const item = lijst.find(x => x.sleutel === actief)
+  if (item && item.naam !== naamVan(c)) { item.naam = naamVan(c); meldLijst() }
+  bewaard = schrijfDb([['concept:' + actief, JSON.parse(JSON.stringify(c))], ['lijst', lijst.map(x => ({ ...x }))], ['actief', actief]])
+  return bewaard
 }
+function bewaar() { clearTimeout(bewaarKlok); bewaarKlok = setTimeout(bewaarNu, 300) }
+// anderen (de 🧱 Leveleditor, studio-level-ui.js) horen het als de lijst verandert
+function meldLijst() {
+  const k = document.getElementById('kpSpelKies')
+  if (k) for (const o of k.options) { const x = lijst.find(y => y.sleutel === o.value); if (x) o.textContent = x.naam }
+  try { window.dispatchEvent(new CustomEvent('kaal-spellen')) } catch (e) {}
+}
+async function laadAlles() {
+  lijst = (await lees('lijst')) || []; actief = await lees('actief')
+  if (!lijst.length) {   // de eerste keer (of nog van vóór 18 dec): het ene oude spel wordt het eerste in de lijst
+    const oud = await lees('concept')
+    actief = 'k1'; lijst = [{ sleutel: 'k1', naam: naamVan(oud || {}) }]
+    if (oud) await schrijfDb([['concept:k1', oud], ['lijst', lijst], ['actief', actief]], ['concept'])
+  }
+  if (!lijst.some(x => x.sleutel === actief)) actief = lijst[0].sleutel
+  return lees('concept:' + actief)
+}
+const vrijeSleutel = () => { for (let i = 1; ; i++) if (!lijst.some(x => x.sleutel === 'k' + i)) return 'k' + i }
+// is dit spel nog helemaal leeg (geen naam, niets gebouwd, geen plaatjes)? Dan hoeft er geen nieuw bij.
+const isLeeg = x => naamVan(x) === 'Naamloos spel' && !Object.keys(x.plaatjes || {}).length && !(x.decor || []).length && !(x.achtergronden || []).length
+  && !(x.muziek || []).length && !x.beweging && (x.levels || []).length <= 1 && (!x.levels[0] || x.levels[0].kaart.join('/') === leegLevel().join('/'))
 
 let c = P.nieuwConcept(), nr = 0, doel = null   // doel: welk vakje of decor je net aantikte (daar komt het volgende stukje)
 const stukken = []   // de losgeknipte stukjes van de plaat (canvassen)
@@ -154,6 +180,17 @@ function bouw() {
   if (!houder) return
   stijl()
   houder.innerHTML = ''
+  // 0. welk eigen spel (18 dec 2026: je kunt er meer maken; ook vanuit de 🧱 Leveleditor met ➕ Nieuw spel)
+  const nieuwRij = el('div', { klas: 'rij', id: 'kpSpelNieuwRij', stijl: 'margin-top:6px;display:none' }, [
+    el('label', { klas: 'veld', stijl: 'flex:1 1 200px' }, ['Naam van je nieuwe spel', el('input', { type: 'text', id: 'kpSpelNaam', maxlength: '30', placeholder: 'bijvoorbeeld Kikkersprong',
+      onkeydown: e => { if (e.key === 'Enter') $('kpSpelMaak').click() } })]),
+    el('button', { type: 'button', klas: 'knop', id: 'kpSpelMaak', tekst: 'Maken', onclick: async () => { const n = $('kpSpelNaam').value.trim(); if (!n) { $('kpSpelNaam').focus(); return } await nieuwEigenSpel(n, { bouwen: false }) } }),
+  ])
+  houder.append(el('div', { klas: 'rij' }, [
+    el('label', { klas: 'veld', stijl: 'flex:1 1 220px' }, ['Je spel', el('select', { id: 'kpSpelKies', onchange: e => openEigenSpel(e.target.value, { bouwen: false }) },
+      lijst.map(x => el('option', { value: x.sleutel, tekst: x.naam, selected: x.sleutel === actief })))]),
+    el('button', { type: 'button', klas: 'knop stil', id: 'kpSpelNieuw', tekst: '➕ Nieuw spel', onclick: () => { const dicht = nieuwRij.style.display === 'none'; nieuwRij.style.display = dicht ? '' : 'none'; if (dicht) $('kpSpelNaam').focus() } }),
+  ]), nieuwRij)
   // 1. Over je spel
   const veld = (label, invoer) => el('label', { klas: 'veld' }, [label, invoer])
   const tekstVeld = (id, waarde, max, wijzig, ph = '') => el('input', { type: 'text', id, maxlength: String(max), value: waarde, placeholder: ph, oninput: e => { wijzig(e.target.value); bewaar() } })
@@ -492,15 +529,52 @@ function maakBestand() {
   return pakket
 }
 
+// ---- meer eigen spellen (ook voor de 🧱 Leveleditor: ➕ Nieuw spel) ----
+let gereed = Promise.resolve()
+export async function eigenSpellen() { await gereed; return lijst.map(x => ({ sleutel: x.sleutel, naam: x.naam })) }
+// een ander eigen spel openen (bouwen = meteen de bouwer over het hele scherm, met de blauwdrukken)
+export async function openEigenSpel(sleutel, { bouwen = true } = {}) {
+  await gereed
+  if (!lijst.some(x => x.sleutel === sleutel)) return false
+  if (vol) sluitBouwer()
+  if (sleutel !== actief) {
+    await bewaarNu()
+    const nieuw = await lees('concept:' + sleutel)
+    actief = sleutel; c = Object.assign(P.nieuwConcept(), nieuw || {}); if (!c.levels.length) c.levels.push(nieuwLevel())
+    nr = 0; doel = null; stukken.length = 0
+    await bewaarNu()
+  }
+  bouw()
+  const b = document.getElementById('platformBlok'); if (b) { b.open = true; b.scrollIntoView({ block: 'start' }) }
+  if (bouwen) openBouwer()
+  return true
+}
+// een nieuw eigen spel met een naam; is het spel waar je nu aan werkt nog helemaal leeg, dan krijgt dát de naam
+export async function nieuwEigenSpel(naam, { bouwen = true } = {}) {
+  await gereed
+  naam = String(naam || '').replace(/[<>"`\\]/g, '').trim().slice(0, 30)
+  if (!naam) return null
+  if (!isLeeg(c)) {
+    await bewaarNu()
+    const sleutel = vrijeSleutel()
+    lijst.push({ sleutel, naam }); actief = sleutel
+    c = P.nieuwConcept(); c.levels.push(nieuwLevel()); nr = 0; doel = null; stukken.length = 0
+  }
+  c.naam[0] = naam
+  await bewaarNu(); meldLijst()
+  await openEigenSpel(actief, { bouwen })
+  return actief
+}
+
 // ---- beginnen ----
 if (houder) {
-  laadConcept().then(opgeslagen => {
+  gereed = laadAlles().then(opgeslagen => {
     if (opgeslagen && opgeslagen.levels) c = Object.assign(P.nieuwConcept(), opgeslagen)
     if (!c.levels.length) c.levels.push(nieuwLevel())
-    bouw()
+    bouw(); meldLijst()
     PH.wanneerKlaar().then(() => { tekenKaartjes(); if (editor) editor.zetThema(stand().achtergrond || '') })
     houder.kpKlaar = true   // voor de browsertest
   })
-  houder.kpBewaard = () => bewaard   // voor de browsertest
+  houder.kpBewaard = () => (clearTimeout(bewaarKlok), bewaarNu())   // voor de browsertest
   houder.kpConcept = () => c
 }

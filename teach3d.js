@@ -891,6 +891,9 @@ export function tekenTeach3dWidget(c, { uid = '', T = globalThis.T || vul, teach
     if (e.detail > 1) return
     zetTekstweergaveDicht(!tekstInhoud.hidden)
   })
+  // Keep the accessible name stable even when the visual heading is uppercased
+  // and includes the open/closed chevron.
+  tekstToggle.setAttribute('aria-label', T('Tekst weergave'))
   tekstToggle.setAttribute('aria-expanded', 'true')
   tekstKop.append(tekstToggle)
   const tekstInhoud = maakElement('div', 'teach3d-tekstweergave-inhoud')

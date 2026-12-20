@@ -5,8 +5,8 @@
 <nav style="display:flex;gap:20px;padding:16px"><a style="color:#fff" href="?versie=basis">3Dteach</a><a style="color:#fff" href="?versie=plus">3Dteach plus</a></nav>
 <main id="demo" style="padding:16px"></main>
 <script type="module">
-import {tekenLijstWidget} from '../../widgets.js?v=1'
-import {tekenTeach3dPlusLogo} from '../../teach3d.js?v=1'
+import {tekenLijstWidget} from '../../widgets.js?v=2'
+import {tekenTeach3dPlusLogo} from '../../teach3d.js?v=2'
 const basis = new URLSearchParams(location.search).get('versie') === 'basis'
 const titel = document.createElement('h1')
 titel.textContent = basis ? '3Dteach' : '3Dteach plus'

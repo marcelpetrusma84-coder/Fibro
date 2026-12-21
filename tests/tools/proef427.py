@@ -1,11 +1,12 @@
 # proef427 (11 dec 2026, Marcel): de startpagina klaar voor nieuwe bezoekers (login.html, startpagina.js/.css).
-#  A. telefoon (390 px): onder de uitleg twee knoppen, nog vóór het inlogvak: "Nu registreren" opent Registreren,
+#  A. telefoon (390 px): onder de uitleg twee knoppen, nog vóór het inlogvak: "Stekky installeren" (21 dec 2026, in plaats van "Nu registreren"),
 #     "Bekijk Stekky eerst" gaat naar de Profiel Showcase
 #  B. de demo's: Dammen, Vier op een rij en Boter-kaas-en-eieren heten Nederlands (in het Engels: Draughts, Four in a Row,
 #     Tic-Tac-Toe); onder de demo's de zin over speelgeld
 #  C. onderaan: Privacy (privacy.html, de privacyverklaring, sinds 17 dec 2026) en Contact (over.html#contact)
 #  D. de Profiel Showcase: bovenin elk telefoontje een donkere statusbalk over de Home heen
-#  E. computer (1366 px): de twee knoppen zijn er niet (het inlogvak staat er al naast)
+#  F. smalle telefoon (360 px): het tabblad Registreren breekt niet af
+#  E. computer (1366 px): alleen Stekky installeren (het inlogvak staat er al naast)
 # Op de oude versie mislukt A al (geen knoppen).
 # python3 -I proef427.py <map>
 import sys, os; sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
@@ -34,16 +35,18 @@ with sync_playwright() as p:
 
     # ── A ── telefoon: twee knoppen bovenaan
     pg = open_start(b)
+    wacht(pg, "() => !document.getElementById('installeerVak').hidden", 4000)
     k = pg.evaluate("""() => [...document.querySelectorAll('.l-heldknop')].map(a => { const r = a.getBoundingClientRect()
       return [a.textContent.trim(), Math.round(r.top), Math.round(r.height), a.offsetParent !== null] })""")
     vak = pg.evaluate("() => Math.round(document.querySelector('.card').getBoundingClientRect().top)")
-    check(len(k) == 2 and [x[0] for x in k] == ['Nu registreren', 'Bekijk Stekky eerst'], 'A: twee knoppen (%s)' % k)
+    check(len(k) == 2 and [x[0] for x in k] == ['📲 Stekky installeren', 'Bekijk Stekky eerst'], 'A: twee knoppen (%s)' % k)
     check(all(x[3] and x[2] >= 44 and x[1] < vak and x[1] + x[2] < 844 for x in k), 'A: groot, in beeld en boven het inlogvak (%s, vak %s)' % (k, vak))
     pg.click('.l-heldknop >> text=Bekijk Stekky eerst')
     check(wacht(pg, "() => Math.abs(document.getElementById('showcase').getBoundingClientRect().top) < 90", 4000), 'A: Bekijk Stekky eerst gaat naar de Profiel Showcase')
     pg.evaluate("() => scrollTo(0, 0)")
-    pg.click('.l-heldknop-vol')
-    check(wacht(pg, "() => document.getElementById('panel-registreren').classList.contains('active')", 2000), 'A: Nu registreren opent het tabblad Registreren')
+    check(all(vak - x[1] - x[2] >= 36 for x in k), 'A: genoeg ruimte tussen de knoppen en het inlogvak (%s, vak %s)' % (k, vak))
+    pg.click('.tab >> text=Registreren')
+    check(wacht(pg, "() => document.getElementById('panel-registreren').classList.contains('active')", 2000), 'A: het tabblad Registreren vlak onder de knoppen')
 
     # ── D ── statusbalk boven de Homes
     s = pg.evaluate("() => { const c = getComputedStyle(document.querySelector('.l-telefoons .l-toestel'), '::after'); return [c.content, c.zIndex, c.backgroundImage.slice(0, 15)] }")
@@ -71,9 +74,14 @@ with sync_playwright() as p:
     check(pg.evaluate("() => document.querySelectorAll('.l-heldknop')[1].textContent.trim()") == 'Take a look first', 'A: de knop in het Engels')
     pg.context.close()
 
+    # ── F ── smalle telefoon: "Registreren" op één regel
+    pg = open_start(b, 360, 740)
+    check(pg.evaluate("() => { const t = [...document.querySelectorAll('.tabs .tab')]; return t.every(k => k.scrollWidth <= k.clientWidth && k.getBoundingClientRect().height < 50) }"), 'F: de tabbladen passen op één regel op 360 breed')
+    pg.context.close()
+
     # ── E ── computer
     pg = open_start(b, 1366, 860)
-    check(pg.evaluate("() => [...document.querySelectorAll('.l-heldknop')].every(a => a.offsetParent === null)"), 'E: op de computer geen extra knoppen')
+    check(pg.evaluate("() => document.querySelector('.l-eerst').offsetParent === null && !document.querySelector('.l-heldknoppen [data-naar-registreren]')"), 'E: op de computer alleen Stekky installeren')
     pg.context.close()
     b.close()
 

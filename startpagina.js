@@ -5,7 +5,7 @@
 //    Home, gemaakt door tests/gen/landing_profielen.py). Raak je er een aan, dan scroll je zelf; even later gaat hij weer
 //    vanzelf. Wie minder beweging wil (prefers-reduced-motion), krijgt stilstaande telefoontjes om zelf te scrollen.
 //  - Game demo's: elk spel uit SOLO_SPELLEN (solo.js) als kaartje. Tik = het echte spel, 2 minuten (speldemo.js).
-//  - De knoppen "Nu registreren" en "Maak een account" openen het tabblad Registreren en scrollen naar het inlogvak.
+//  - De knoppen "Nu registreren" (computer, bovenin) en "Maak een account" openen het tabblad Registreren en scrollen naar het inlogvak.
 // Zwaar spul (de spellenlijst, de titelschermen) laadt pas als de demo's bijna in beeld zijn.
 const T = window.T || (s => s)
 const taal = T.taal === 'en' ? 'en' : 'nl'

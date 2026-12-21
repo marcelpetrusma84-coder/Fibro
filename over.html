@@ -19,6 +19,7 @@
 <script src="lichtestand.js?v=1"></script>
 <script src="nieuweversie.js?v=1" defer></script>
 <script src="taal.js?v=231"></script>
+<script src="installatie.js?v=1"></script>
 <script src="apk.js?v=3"></script>
 <script>window.FIBRO_EN = Object.assign(window.FIBRO_EN || {}, {"Speel je schaken op het niveau Ultra, dan vraagt je toestel bij Lichess (een openbare schaakwebsite) de beste zet op. Daarvoor gaat de stand van het bord naar Lichess, zonder je naam of account. Lichess ziet daarbij wel je internetadres, zoals elke website.": "If you play chess at the Ultra level, your device asks Lichess (a public chess website) for the best move. For that, the board position goes to Lichess, without your name or account. Lichess does see your internet address, like any website.", "Contact": "Contact", "Stekky is gemaakt door Marcel. Hij is verantwoordelijk voor wat Stekky met je gegevens doet.": "Stekky is made by Marcel. He is responsible for what Stekky does with your data.", "Een vraag over je gegevens of je privacy, een klacht, of kun je niet (meer) inloggen? Mail naar <a href=\"mailto:fibro.contact@proton.me\" style=\"color:var(--accent)\">fibro.contact@proton.me</a>. Ben je ouder van iemand op Stekky en maak je je zorgen? Mail dan ook gerust.": "A question about your data or privacy, a complaint, or can't you log in (anymore)? Email <a href=\"mailto:fibro.contact@proton.me\" style=\"color:var(--accent)\">fibro.contact@proton.me</a>. Are you the parent of someone on Stekky and worried? Feel free to email too.", "Zit je op Stekky, dan kan het ook in de app: ☰ → Fout of idee melden.": "If you are on Stekky, you can also do this in the app: ☰ → Report a problem or idea."}) // v255: Lichess en contact</script>
 <script>window.FIBRO_EN = Object.assign(window.FIBRO_EN || {}, {"Het weer op de Geomon-radar komt van het <a href=\"https://dataplatform.knmi.nl/\" target=\"_blank\" rel=\"noopener\" style=\"color:var(--accent)\">KNMI</a> (CC BY 4.0), net als bij de weer-widget. De server van Stekky haalt de metingen van alle KNMI-weerstations op; je toestel kiest zelf het station dat het dichtst bij is. Je plek gaat dus nergens heen. De metingen worden 10 minuten bewaard op je toestel.": "The weather on the Geomon radar comes from the <a href=\"https://dataplatform.knmi.nl/\" target=\"_blank\" rel=\"noopener\" style=\"color:var(--accent)\">KNMI</a> (CC BY 4.0), just like the weather widget. The {app} server fetches the measurements of all KNMI weather stations; your device picks the nearest station itself. So your location goes nowhere. The measurements are kept on your device for 10 minutes."}) // Geomon: het weer (5 dec 2026, v2 12 dec: KNMI)</script>
@@ -79,6 +80,8 @@ window.FIBRO_EN['Stekky is vanaf 16 jaar. In Nederland mag een app de gegevens v
     <h2 data-t>📱 Stekky als app</h2>
     <p data-t>Zet Stekky op het startscherm van je telefoon, met een eigen icoon. Het is dezelfde Stekky, met hetzelfde account.</p>
     <p id="appBlokTekst"></p>
+    <button type="button" id="installeerKnop" hidden style="width:100%;min-height:48px;border:0;border-radius:12px;background:#8b3fd1;color:#fff;font-family:inherit;font-size:15px;font-weight:700;cursor:pointer" data-t>📲 Stekky installeren</button>
+    <p id="installeerMelding" role="status" hidden></p>
   </div>
   <script>
   // apk.js: de downloadknop alleen als de APK weer aangeboden wordt (v2: niet), anders uitleg voor het startscherm
@@ -91,10 +94,15 @@ window.FIBRO_EN['Stekky is vanaf 16 jaar. In Nederland mag een app de gegevens v
         k.style.background = 'none'; k.style.border = 'none'; k.style.padding = '0'; k.style.margin = '0'
         plek.replaceWith(k)
       } else {
-        plek.textContent = T(FibroApk.inApp() ? 'Je gebruikt Stekky nu al als app.' : 'Android: Chrome, drie puntjes, App installeren of Toevoegen aan startscherm. iPhone: Safari, deelicoon, Zet op beginscherm.')
+        if (FibroApk.inApp()) plek.textContent = T('Je gebruikt Stekky nu al als app.')
       }
     } catch (e) {}
   })()
+  </script>
+  <script type="module">
+  // 21 dec 2026: één tik installeren, of de uitleg voor jouw browser (beginscherm.js)
+  import { maakInstalleerKnop } from './beginscherm.js?v=4'
+  maakInstalleerKnop(document.getElementById('installeerKnop'), { melding: document.getElementById('installeerMelding') })
   </script>
 
   <div class="blok">

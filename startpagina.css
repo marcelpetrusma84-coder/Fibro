@@ -47,6 +47,14 @@ html { background:#1a0a2e linear-gradient(180deg,#8b3fd1 0,#6a2bab 520px,#46198a
   text-decoration:none; text-align:center; font-weight:700; font-size:14px; border:1.5px solid rgba(255,255,255,.6); color:#fff !important; }
 .l-heldknop-vol { background:#fff; border-color:#fff; color:#6a2bab !important; }
 @media (min-width: 920px) { .l-heldknoppen { display:none; } }
+/* 21 dec 2026: Stekky installeren (ook op een groot scherm) */
+.l-installeer { margin-top:10px; max-width:560px; }
+.l-installeer button { width:100%; min-height:48px; padding:12px 18px; border-radius:12px; border:1.5px solid rgba(255,255,255,.35); background:#8b3fd1; color:#fff;
+  font-family:inherit; font-size:15px; font-weight:700; cursor:pointer; }
+.l-installeer button:hover { background:#7a34bb; }
+.l-installeer button[hidden], .l-installeer p[hidden] { display:none; }
+.l-installeer p { font-size:15px; line-height:1.5; padding:12px 14px; border-radius:12px; background:rgba(255,255,255,.12); }
+@media (min-width: 920px) { .l-installeer { margin-top:20px; } .l-installeer button { width:auto; } }
 .l-punten { list-style:none; display:grid; gap:10px; max-width:560px; }
 .l-punten li { display:flex; gap:12px; align-items:flex-start; font-size:15px; line-height:1.45; background:rgba(255,255,255,.08);
   border:1px solid rgba(255,255,255,.14); border-radius:14px; padding:12px 14px; }

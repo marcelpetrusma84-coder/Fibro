@@ -25,6 +25,59 @@ export function toestel() {
   return { ios, android, app, iosVersie, anderBrowser }
 }
 
+// v5 (21 dec 2026, Marcel): "voor alle bekende browsers op Android en op de pc". Welke browser is dit?
+// Een browser binnen een andere app (Instagram, Facebook, ...) kan niets installeren: 'inapp'.
+// Vivaldi (en soms Brave) doet zich voor als Chrome; de knoppen lijken daar genoeg op, en je kunt zelf kiezen.
+export function browserSoort(nav = navigator) {
+  const ua = nav.userAgent || ''
+  if (/; wv\)|FBAN|FBAV|FB_IAB|Instagram|TikTok|musical_ly|Snapchat|LinkedInApp/i.test(ua)) return 'inapp'
+  if (/SamsungBrowser\//.test(ua)) return 'samsung'
+  if (/EdgA?\//.test(ua)) return 'edge'
+  if (/OPR\/|OPX\/|Opera/.test(ua)) return 'opera'
+  if (/Vivaldi\//.test(ua)) return 'vivaldi'
+  if (/Firefox\//.test(ua)) return 'firefox'
+  if (nav.brave) return 'brave'
+  if (/DuckDuckGo\/|Ddg\//.test(ua)) return 'anders'
+  if (/Chrome\//.test(ua)) return 'chrome'
+  if (/Macintosh/.test(ua) && /Version\/\d+.*Safari\//.test(ua)) return 'safari'
+  return 'anders'
+}
+const BROWSERS = {
+  android: [['chrome', 'Chrome'], ['samsung', 'Samsung Internet'], ['firefox', 'Firefox'], ['edge', 'Edge'], ['opera', 'Opera'], ['brave', 'Brave']],
+  computer: [['chrome', 'Chrome'], ['edge', 'Edge'], ['firefox', 'Firefox'], ['safari', 'Safari (Mac)'], ['opera', 'Opera'], ['brave', 'Brave'], ['vivaldi', 'Vivaldi']],
+}
+
+// Eén tik (startpagina, Over Stekky): kan de browser het zelf vragen, dan meteen die vraag; anders de uitleg.
+// Geeft 'geinstalleerd', 'geweigerd' (niets meer doen) of 'uitleg' terug.
+export async function installeerOfUitleg(opties = {}) {
+  const vraag = window.StekkyInstall
+  if (vraag && vraag.beschikbaar()) {
+    try { return await vraag.open() ? 'geinstalleerd' : 'geweigerd' } catch (e) {}
+  }
+  openBeginschermUitleg(opties)
+  return 'uitleg'
+}
+
+// Maak van een knop een installeerknop. Verborgen als Stekky al als app draait.
+// melding: het element voor "Stekky is geïnstalleerd" (de knop gaat dan weg).
+export function maakInstalleerKnop(knop, { melding = null, houder = knop, reden = '' } = {}) {
+  let app = toestel().app
+  try { app = app || !!(window.FibroApk && window.FibroApk.inApp()) } catch (e) {}
+  if (app) return false
+  const klaar = () => {
+    knop.hidden = true
+    if (melding) { melding.hidden = false; melding.textContent = T('Stekky is geïnstalleerd. Kijk op je beginscherm of in het appmenu naar het nieuwe icoon.') }
+  }
+  window.addEventListener('stekky-app-geinstalleerd', klaar)
+  knop.addEventListener('click', async () => {
+    if (knop.disabled) return
+    knop.disabled = true
+    try { if (await installeerOfUitleg({ reden }) === 'geinstalleerd') klaar() } finally { knop.disabled = false }
+  })
+  houder.hidden = false
+  return true
+}
+
 // Op de iPhone werken meldingen alleen in de app op het beginscherm (Safari zelf heeft geen PushManager)
 export function iphoneZonderApp() {
   const t = toestel()
@@ -106,6 +159,20 @@ const TEKENING = {
   android_3: () => scherm(`<rect x="22" y="22" width="156" height="92" rx="16" fill="#fff" stroke="#d1d1d6"/>
     ${fibroIcoon(46, 50, 26)}${tekst(66, 47, T('App installeren'), { g: 11, w: 700 })}${tekst(66, 60, 'Stekky', { g: 9.5, k: '#8e8e93' })}
     ${tekst(84, 98, T('Annuleren'), { a: 'middle', g: 10.5, k: '#5e5ce6' })}${tekst(140, 98, T('Installeren'), { a: 'middle', g: 10.5, k: '#5e5ce6', w: 700 })}${tik(140, 94, 17)}`, 136),
+  // Android, andere browsers: een menu met één regel die je nodig hebt
+  android_menu: (regel) => scherm(`<rect x="22" y="14" width="156" height="104" rx="10" fill="#fff" stroke="#d1d1d6"/>
+    ${[T('Nieuw tabblad'), T('Bladwijzers'), regel, T('Delen…')].map((r, i) => tekst(34, 35 + i * 24, r, { g: 10, w: i === 2 ? 700 : 400 })).join('')}
+    <rect x="25" y="70" width="150" height="22" rx="7" fill="none" stroke="${PAARS}" stroke-width="3"/>`, 130),
+  // Android: het menuknopje onderaan rechts (Samsung Internet: ☰)
+  android_onder: () => scherm(`${tekst(100, 46, 'Stekky', { a: 'middle', g: 13, k: '#8e8e93' })}<line x1="8" x2="192" y1="82" y2="82" stroke="#d1d1d6"/>
+    ${tekst(30, 108, '‹', { a: 'middle', g: 20, k: '#3a3a3c' })}${tekst(70, 108, '›', { a: 'middle', g: 20, k: '#c7c7cc' })}
+    <g stroke="#3a3a3c" stroke-width="2.2" stroke-linecap="round"><path d="M163 97 h14 M163 102 h14 M163 107 h14"/></g>${tik(170, 102)}`, 136),
+  // Computer: het installeerknopje rechts in de adresbalk
+  pc_balk: () => `<svg viewBox="0 0 300 110" width="100%" style="max-width:340px;display:block;margin:6px auto 0" role="img" aria-hidden="true">
+    <rect x="4" y="4" width="292" height="102" rx="10" fill="#f2f2f7" stroke="#3b2f55" stroke-width="5"/>
+    <rect x="18" y="26" width="236" height="26" rx="13" fill="#fff" stroke="#d1d1d6"/>${tekst(32, 43, 'stekky.online', { g: 11, k: '#3a3a3c' })}
+    <g stroke="#3a3a3c" stroke-width="1.6" fill="none" stroke-linecap="round" stroke-linejoin="round"><path d="M235 34 h-9 v10 h14 v-4 M230 47 h6 M238 31 v7 M235 36 l3 3 3 -3"/></g>
+    ${tekst(275, 45, '⋮', { a: 'middle', g: 18, k: '#3a3a3c', w: 700 })}${tik(233, 39, 14)}${tekst(150, 84, 'Stekky', { a: 'middle', g: 13, k: '#8e8e93' })}</svg>`,
 }
 
 // De stappen per toestel; elke stap: [tekst (mag <b> bevatten), tekening]
@@ -123,21 +190,76 @@ function stappenIphone(versie) {
     [T('Klaar! Open Stekky voortaan via het <b>nieuwe icoon</b> op je beginscherm.'), TEKENING.icoon()],
   ]
 }
-function stappenAndroid() {
+const klaarStap = () => [T('Klaar! Open Stekky voortaan via het <b>nieuwe icoon</b>.'), TEKENING.icoon()]
+const andereBrowser = () => [T('Lukt het niet, of zie je dit niet? Open Stekky dan in <b>Chrome</b> of <b>Edge</b>.'), '']
+function stappenAndroid(browser = 'chrome') {
+  const bevestig = [T('Tik op <b>Installeren</b> of <b>Toevoegen</b>.'), TEKENING.android_3()]
+  const start = T('Toevoegen aan startscherm')
+  if (browser === 'inapp') return [
+    [T('Je bekijkt Stekky nu binnen een andere app. Daar kun je niet installeren. Tik op <b>⋮</b> of <b>•••</b> en kies <b>Openen in browser</b>.'), ''],
+    [T('Tik daarna in je browser weer op <b>Stekky installeren</b>.'), ''],
+  ]
+  if (browser === 'samsung') return [
+    [T('Zie je een <b>installeerknopje</b> in de adresbalk? Tik daarop. Anders: tik rechtsonder op <b>☰</b>.'), TEKENING.android_onder()],
+    [T('Tik op <b>Pagina toevoegen aan</b> en kies <b>Startscherm</b>.'), TEKENING.android_menu(T('Pagina toevoegen aan'))],
+    bevestig, klaarStap(),
+  ]
+  if (browser === 'firefox') return [
+    [T('Tik in Firefox naast de adresbalk op <b>⋮</b> (drie puntjes).'), TEKENING.android_1()],
+    [T('Tik op <b>Installeren</b>. Zie je dat niet? Tik op <b>Meer</b> en dan op <b>Toevoegen aan startscherm</b>.'), TEKENING.android_menu(T('Installeren'))],
+    bevestig, klaarStap(),
+  ]
+  if (browser === 'edge') return [
+    [T('Tik in Edge onderaan op het <b>menu</b> (streepjes of puntjes).'), TEKENING.android_onder()],
+    [T('Tik op <b>Toevoegen aan telefoon</b> of <b>App installeren</b>. Zie je het niet? Veeg dan door het menu.'), TEKENING.android_menu(T('Toevoegen aan telefoon'))],
+    bevestig, klaarStap(),
+  ]
+  if (browser === 'opera') return [
+    [T('Tik in Opera naast de adresbalk op <b>⋮</b> (drie puntjes).'), TEKENING.android_1()],
+    [T('Tik op <b>Toevoegen aan</b> en kies <b>Startscherm</b>.'), TEKENING.android_menu(start)],
+    bevestig, klaarStap(), andereBrowser(),
+  ]
+  if (browser === 'brave') return [
+    [T('Tik in Brave op <b>⋮</b> (drie puntjes, meestal rechtsonder).'), ''],
+    [T('Tik op <b>App installeren</b> (of <b>Toevoegen aan startscherm</b>).'), TEKENING.android_2()],
+    bevestig, klaarStap(),
+  ]
+  if (browser === 'anders') return [
+    [T('Open het <b>menu</b> van je browser (vaak drie puntjes of streepjes).'), ''],
+    [T('Kies <b>App installeren</b>, <b>Installeren</b> of <b>Toevoegen aan startscherm</b>.'), TEKENING.android_menu(start)],
+    klaarStap(), andereBrowser(),
+  ]
   return [
     [T('Tik in Chrome rechtsboven op <b>⋮</b> (drie puntjes).'), TEKENING.android_1()],
     [T('Tik op <b>App installeren</b> (of <b>Toevoegen aan startscherm</b>).'), TEKENING.android_2()],
     [T('Tik op <b>Installeren</b>.'), TEKENING.android_3()],
-    [T('Klaar! Open Stekky voortaan via het <b>nieuwe icoon</b>.'), TEKENING.icoon()],
+    klaarStap(),
   ]
 }
 
-function stappenComputer() {
-  return [
-    [T('Open Stekky in Chrome of Edge en kies in het browsermenu <b>App installeren</b>.'), ''],
-    [T('Bevestig de installatie. Je computer kan dan een Stekky-icoon op het bureaublad of in het appmenu plaatsen.'), ''],
-    [T('Zie je geen installatiekeuze? Kies in het browsermenu <b>Snelkoppeling maken</b> en plaats die op je bureaublad.'), ''],
-  ]
+function stappenComputer(browser = 'chrome') {
+  const balk = [T('Klik rechts in de adresbalk op het <b>installeerknopje</b> (schermpje met een pijl).'), TEKENING.pc_balk()]
+  const bevestig = [T('Klik op <b>Installeren</b>. Stekky opent dan in een eigen venster.'), '']
+  const vast = [T('Rechtsklik onderin op het Stekky-icoon en kies <b>Vastmaken aan taakbalk</b>. Dan staat Stekky altijd klaar.'), '']
+  if (browser === 'edge') return [balk, [T('Zie je het knopje niet? Klik op <b>•••</b>, dan <b>Meer hulpprogramma’s</b>, <b>Apps</b> en <b>Deze site als app installeren</b>.'), ''], bevestig, vast]
+  if (browser === 'brave') return [balk, [T('Zie je het knopje niet? Open het <b>menu</b>, kies <b>Opslaan en delen</b> en dan <b>Stekky installeren</b>.'), ''], bevestig, vast]
+  if (browser === 'vivaldi') return [
+    [T('Klik rechts in de adresbalk op <b>Installeren</b>.'), TEKENING.pc_balk()],
+    [T('Zie je het niet? Rechtsklik bovenin op het <b>tabblad</b>, kies <b>Progressive Web Apps</b> en dan <b>Stekky installeren</b>.'), ''], bevestig, vast]
+  if (browser === 'firefox') return [
+    [T('Windows: klik rechts in de adresbalk op het knopje <b>Tabblad aan taakbalk toevoegen</b>.'), TEKENING.pc_balk()],
+    [T('Stekky krijgt een eigen venster en een icoon op je taakbalk.'), ''],
+    [T('Mac of Linux, of zie je het knopje niet? Open Stekky dan in <b>Chrome</b> of <b>Edge</b>.'), '']]
+  if (browser === 'safari') return [
+    [T('Klik bovenin in de menubalk op <b>Archief</b> en kies <b>Voeg toe aan Dock</b>.'), ''],
+    [T('Klik op <b>Voeg toe</b>. Stekky staat nu in je Dock.'), ''],
+    [T('Log in de app opnieuw in. Die heeft eigen opslag, dus zet ook je sleutel terug.'), ''],
+    [T('Zie je het niet? Dit werkt vanaf macOS Sonoma (14). Op een oudere Mac gebruik je <b>Chrome</b> of <b>Edge</b>.'), '']]
+  if (browser === 'opera') return [
+    [T('Opera op de computer kan websites niet als app installeren. Open Stekky in <b>Chrome</b> of <b>Edge</b> en klik daar op <b>Stekky installeren</b>.'), '']]
+  if (browser === 'anders' || browser === 'inapp') return [
+    [T('Open het <b>menu</b> van je browser en zoek <b>App installeren</b>.'), ''], andereBrowser()]
+  return [balk, [T('Zie je het knopje niet? Klik op <b>⋮</b>, dan <b>Casten, opslaan en delen</b> en <b>Pagina installeren als app</b>.'), ''], bevestig, vast]
 }
 
 // De uitleg openen. reden: 'meldingen' (Profiel > Meldingen aanzetten op een iPhone in Safari), 'account' (aanmelden op
@@ -159,7 +281,8 @@ export function openBeginschermUitleg({ reden = '' } = {}) {
   titel.id = 'bsTitel'
   titel.textContent = reden === 'meldingen' ? T('\u{1F514} Meldingen op je iPhone')
     : reden === 'account' ? T('\u{1F4F2} Eerst Stekky op je beginscherm')
-    : reden === 'desktop' ? T('Icon op desktop plaatsen') : T('\u{1F4F2} Stekky op je beginscherm zetten')
+    : reden === 'desktop' ? T('Icon op desktop plaatsen')
+    : !reden && !t.ios && !t.android ? T('\u{1F4F2} Stekky installeren') : T('\u{1F4F2} Stekky op je beginscherm zetten')
   kaart.appendChild(titel)
   const alinea = (html, css = '') => kaart.appendChild(el('p', 'font-size:14px;line-height:1.5;margin:0 0 12px;' + css, html))
   if (t.app) alinea(T('✓ Je gebruikt Stekky nu al als app.'), 'color:#86efac;font-weight:600')
@@ -172,11 +295,13 @@ export function openBeginschermUitleg({ reden = '' } = {}) {
   }
   if (t.anderBrowser) alinea(T('Je gebruikt nu een andere browser dan Safari. Open Stekky het makkelijkst in <b>Safari</b> en volg dan deze stappen.'), 'font-size:13px;opacity:0.9')
 
-  // keuze: iPhone (met versie) of Android
+  // keuze: iPhone (met versie), Android of computer (met browser)
   const keuzes = el('div', 'display:flex;gap:6px;flex-wrap:wrap;margin:0 0 10px')
   const stappenPlek = el('ol', 'list-style:none;margin:0;padding:0')
   let soort = t.android ? 'android' : t.ios ? 'iphone' : 'computer'
   let versie = t.iosVersie || 'ios26'
+  const eigenSoort = soort, eigenBrowser = t.ios ? null : browserSoort()
+  let browser = eigenBrowser || 'chrome'
   const knop = (label, actief, fn) => {
     const b = el('button', 'min-height:34px;padding:6px 12px;border-radius:17px;font:inherit;font-size:13px;cursor:pointer;border:1px solid ' +
       (actief ? 'var(--accent,#c084fc);background:rgba(192,132,252,0.22);color:#fff;font-weight:600' : 'rgba(255,255,255,0.18);background:transparent;color:rgba(255,255,255,0.75)'))
@@ -186,11 +311,12 @@ export function openBeginschermUitleg({ reden = '' } = {}) {
     b.onclick = fn
     return b
   }
+  const kiesSoort = (s) => { soort = s; browser = s === eigenSoort && eigenBrowser ? eigenBrowser : 'chrome'; teken() }
   let teken = function () {
     keuzes.textContent = ''
     keuzes.append(knop('iPhone', soort === 'iphone', () => { soort = 'iphone'; teken() }),
-      knop('Android', soort === 'android', () => { soort = 'android'; teken() }),
-      knop(T('Computer'), soort === 'computer', () => { soort = 'computer'; teken() }))
+      knop('Android', soort === 'android', () => kiesSoort('android')),
+      knop(T('Computer'), soort === 'computer', () => kiesSoort('computer')))
     if (soort === 'iphone') {
       const rij = el('div', 'display:flex;gap:6px;flex-wrap:wrap;align-items:center;width:100%;margin-top:4px')
       rij.appendChild(el('span', 'font-size:12px;opacity:0.7;margin-right:2px', esc(T('Jouw iOS:'))))
@@ -198,9 +324,19 @@ export function openBeginschermUitleg({ reden = '' } = {}) {
         rij.appendChild(knop(naam + (t.iosVersie === v ? ' · ' + T('deze iPhone') : ''), versie === v, () => { versie = v; teken() }))
       }
       keuzes.appendChild(rij)
+    } else {
+      const rij = el('div', 'display:flex;gap:6px;flex-wrap:wrap;align-items:center;width:100%;margin-top:4px')
+      rij.id = 'bsBrowsers'
+      rij.appendChild(el('span', 'font-size:12px;opacity:0.7;margin-right:2px', esc(T('Jouw browser:'))))
+      for (const [b, naam] of [...BROWSERS[soort], ['anders', T('Andere')]]) {
+        const k = knop(naam, browser === b, () => { browser = b; teken() })
+        k.dataset.browser = b
+        rij.appendChild(k)
+      }
+      keuzes.appendChild(rij)
     }
     stappenPlek.textContent = ''
-    const stappen = soort === 'iphone' ? stappenIphone(versie) : soort === 'android' ? stappenAndroid() : stappenComputer()
+    const stappen = soort === 'iphone' ? stappenIphone(versie) : soort === 'android' ? stappenAndroid(browser) : stappenComputer(browser)
     stappen.forEach(([html, svg], i) => {
       const li = el('li', 'border:0.5px solid var(--border,rgba(255,255,255,.15));border-radius:14px;padding:12px 12px 10px;margin:0 0 10px;background:rgba(255,255,255,0.04)')
       li.appendChild(el('div', 'display:flex;gap:10px;align-items:flex-start;font-size:14px;line-height:1.45',

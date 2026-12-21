@@ -16,6 +16,7 @@ const T = window.T || ((s, v) => String(s).replace(/\{(\w+)\}/g, (m, k) => (v &&
 Object.assign(window.FIBRO_EN = window.FIBRO_EN || {}, {
   "📲 Stekky installeren": "📲 Install {app}",
   "Jouw browser:": "Your browser:",
+  "Klopt dit niet? Kies een ander toestel of een andere browser": "Not right? Choose another device or browser",
   "Andere": "Other",
   "Pagina toevoegen aan": "Add page to",
   "Toevoegen aan telefoon": "Add to phone",
@@ -338,7 +339,14 @@ export function openBeginschermUitleg({ reden = '' } = {}) {
   if (t.anderBrowser) alinea(T('Je gebruikt nu een andere browser dan Safari. Open Stekky het makkelijkst in <b>Safari</b> en volg dan deze stappen.'), 'font-size:13px;opacity:0.9')
 
   // keuze: iPhone (met versie), Android of computer (met browser)
-  const keuzes = el('div', 'display:flex;gap:6px;flex-wrap:wrap;margin:0 0 10px')
+  // 21 dec 2026 (Marcel): Stekky weet zelf welke browser je hebt, dus de keuzes staan verborgen achter een klein linkje
+  const keuzes = el('div', 'gap:6px;flex-wrap:wrap;margin:0 0 10px;display:none')
+  keuzes.id = 'bsKeuzes'
+  const anders = el('button', 'display:block;width:100%;min-height:44px;margin:0 0 8px;padding:8px;border:0;background:none;color:var(--text,#f3e8ff);opacity:0.8;font:inherit;font-size:13px;text-decoration:underline;cursor:pointer')
+  anders.type = 'button'
+  anders.id = 'bsAnders'
+  anders.textContent = T('Klopt dit niet? Kies een ander toestel of een andere browser')
+  anders.onclick = () => { keuzes.style.display = 'flex'; anders.remove(); kaart.scrollTop = 0; keuzes.querySelector('button')?.focus() }
   const stappenPlek = el('ol', 'list-style:none;margin:0;padding:0')
   let soort = t.android ? 'android' : t.ios ? 'iphone' : 'computer'
   let versie = t.iosVersie || 'ios26'
@@ -421,7 +429,7 @@ export function openBeginschermUitleg({ reden = '' } = {}) {
   }
   window.addEventListener('stekky-install-beschikbaar', toonInstallatie)
   window.addEventListener('stekky-app-geinstalleerd', toonInstallatie)
-  kaart.append(installeer, keuzes, stappenPlek, daarna)
+  kaart.append(installeer, keuzes, stappenPlek, daarna, anders)
   kaart.appendChild(el('p', 'font-size:11.5px;opacity:0.6;margin:0 0 12px', esc(T('De tekeningen zijn vereenvoudigd: ze laten zien waar je tikt.'))))
   const sluit = el('button', 'width:100%;min-height:44px;border-radius:12px;border:0.5px solid var(--border,rgba(255,255,255,.15));background:rgba(255,255,255,0.08);color:var(--text,#fff);font-size:15px;cursor:pointer;font-family:inherit')
   sluit.type = 'button'

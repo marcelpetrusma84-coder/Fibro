@@ -2,7 +2,7 @@
 # installeren op de startpagina (login.html) en op Over Stekky.
 #   A  de browser kan het zelf vragen (Chrome, Edge, ...): één tik = meteen die vraag, geen uitleg; daarna "geïnstalleerd"
 #   B  nee gezegd: geen uitleg erachteraan, de knop blijft
-#   C  geen vraag van de browser: de uitleg opent met de stappen van jouw browser, en je kunt een andere kiezen
+#   C  geen vraag van de browser: de uitleg opent met alleen de stappen van jouw browser (kiezen kan via een linkje)
 #   D  Stekky draait al als app: geen knop
 #   E  elke browser heeft stappen en past op een telefoon van 360 breed
 #   F  in het Engels
@@ -52,6 +52,10 @@ try:
             check(wacht(q, "() => !!document.getElementById('bsBrowsers')", 4000), 'C %s %d: de uitleg opent' % (id_, breed))
             check(q.get_attribute('#bsBrowsers button[aria-pressed=true]', 'data-browser') == id_, 'C %s: jouw browser gekozen' % id_)
             check(zin in q.inner_text('#beginschermScherm'), 'C %s: de goede stappen' % id_)
+            check(not q.is_visible('#bsKeuzes'), 'C %s: je hoeft niets te kiezen' % id_)
+            if os.environ.get('FOTO'): q.screenshot(path='%s/alleen%s%d.png' % (os.environ['FOTO'], id_, breed))
+            q.click('#bsAnders')
+            check(q.is_visible('#bsKeuzes') and q.locator('#bsAnders').count() == 0, 'C %s: klopt het niet, dan kun je toch kiezen' % id_)
             for n in q.evaluate("[...document.querySelectorAll('#bsBrowsers button')].map(k => k.dataset.browser)"):
                 q.click('#bsBrowsers button[data-browser=%s]' % n)
                 goed = q.evaluate("""() => { const k = document.querySelector('#beginschermScherm [role=dialog]')
@@ -65,7 +69,7 @@ try:
         ctx, q = open_(b, ua=SAMSUNG, script="try { localStorage.setItem('fibro_taal', 'en') } catch (e) {}"); wacht(q, KLAAR)
         check('Install Stekky' in q.inner_text('#installeerKnop'), 'F Engels: de knop')
         q.click('#installeerKnop'); wacht(q, "() => !!document.getElementById('bsBrowsers')", 4000)
-        check('Your browser:' in q.inner_text('#beginschermScherm') and 'Add page to' in q.inner_text('#beginschermScherm'), 'F Engels: de stappen')
+        check('Not right?' in q.inner_text('#beginschermScherm') and 'Add page to' in q.inner_text('#beginschermScherm'), 'F Engels: de stappen')
         ctx.close()
 
         ctx, q = open_(b, script="const m = window.matchMedia.bind(window); window.matchMedia = v => /display-mode: standalone/.test(v) ? { matches: true, addEventListener() {}, addListener() {} } : m(v)")

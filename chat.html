@@ -452,7 +452,7 @@ window.veiligeUrl = function(v){
 <div class="spel-overlay" id="spelOverlay">
   <div class="spel-titel-bar" id="spelTitelBar"></div>
   <button class="spel-sluit-btn" onclick="sluitSpel()">✕</button>
-  <div class="fibro-test-badge" id="fibroTestBadge" role="status" aria-live="polite"><strong>TEST DUMMY</strong> <span id="fibroTestBadgeText">FIBRO TEST · LOKALE SIMULATIE · GEEN UITNODIGINGEN</span></div>
+  <div class="fibro-test-badge" id="fibroTestBadge" role="status" aria-live="polite"><strong>TEST DUMMY</strong> <span id="fibroTestBadgeText">STEKKY TEST · LOKALE SIMULATIE · GEEN UITNODIGINGEN</span></div>
   <div class="fibro-test-live-status" id="fibroTestLiveStatus">Lokale test gereed</div>
   <audio id="remoteAudio" autoplay playsinline style="display:none;"></audio>
   <button id="spelMuteBtn" onclick="toggleSpelMic()" style="position:absolute;top:10px;right:56px;z-index:10;background:rgba(255,255,255,0.15);border:none;border-radius:50%;width:36px;height:36px;font-size:18px;cursor:pointer;display:none;">🎤</button>
@@ -2360,7 +2360,7 @@ console.timeLog('[chat] berichten', 'opgehaald')
       try {
         const blob = await (await fetch(img.src)).blob()
         const ext = /webp/.test(blob.type) ? 'webp' : /png/.test(blob.type) ? 'png' : 'jpg'
-        const naam = 'fibro-foto-' + new Date().toISOString().slice(0, 10) + '.' + ext
+        const naam = 'stekky-foto-' + new Date().toISOString().slice(0, 10) + '.' + ext
         const file = new File([blob], naam, { type: blob.type || 'image/jpeg' })
         // iPhone en Android: het deelscherm, met 'Bewaar afbeelding'. Anders gewoon downloaden.
         if (navigator.canShare && navigator.canShare({ files: [file] })) { await navigator.share({ files: [file] }); return }
@@ -4955,7 +4955,7 @@ async function startBlockIt() {
     }
     if (fibroChessTest?.active) {
       const badge = document.getElementById('fibroTestBadgeText')
-      if (badge) badge.textContent = schaakT('FIBRO TEST · LOKALE SIMULATIE · GEEN UITNODIGINGEN')
+      if (badge) badge.textContent = schaakT('STEKKY TEST · LOKALE SIMULATIE · GEEN UITNODIGINGEN')
       overlay?.style.setProperty('--chess-test-mirror', JSON.stringify(schaakT('LOKALE TESTSPIEGEL')))
       setFibroTestStatus(laatsteFibroTestStatus.sleutel, laatsteFibroTestStatus.waarden)
       const ownLabel = document.querySelector('#spelVideoEigen .video-etiket')

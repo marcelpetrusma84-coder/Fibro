@@ -179,6 +179,11 @@
           <a class="l-heldknop l-heldknop-vol" href="#registreren" data-naar-registreren data-t>Nu registreren</a>
           <a class="l-heldknop" href="#showcase" data-t>Bekijk Stekky eerst</a>
         </div>
+        <!-- 21 dec 2026 (Marcel): Stekky installeren, op Android en de pc met één tik; anders de uitleg voor jouw browser (beginscherm.js) -->
+        <div class="l-installeer" id="installeerVak" hidden>
+          <button type="button" id="installeerKnop">📲 <span data-t>Stekky installeren</span></button>
+          <p id="installeerMelding" role="status" hidden></p>
+        </div>
       </div>
       <div class="l-vak" id="inlogvak">
       <div class="card licht-vlak">
@@ -1144,6 +1149,8 @@ window.herstelMetSleutel = async function() {
 // v248: de kaart 'Gebruik je een iPhone?' bij Registreren, alleen op een iPhone in Safari (niet als app)
 // v249: ook op Android in de browser (niet in de app of de oude APK): 'Gebruik je Android?'. Dit vervangt de APK-download.
 import { iphoneZonderApp, openBeginschermUitleg, toestel } from './beginscherm.js?v=4'
+import { maakInstalleerKnop } from './beginscherm.js?v=4'
+maakInstalleerKnop(document.getElementById('installeerKnop'), { houder: document.getElementById('installeerVak'), melding: document.getElementById('installeerMelding'), reden: iphoneZonderApp() ? 'account' : '' })
 const kaart = document.getElementById('reg-beginscherm')
 let weg = false
 try { weg = sessionStorage.getItem('fibro_reg_beginscherm_weg') === '1' } catch (e) {}

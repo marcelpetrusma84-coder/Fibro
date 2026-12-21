@@ -217,3 +217,4 @@ proef474 | 5 | Balk onderin met vijf knoppen: Home, Vrienden, Chat, Store, Profi
 proef475 | 5 | Inloggen blijft niet hangen op Encryptie controleren: geen meldingenvraag bij het inloggen, hooguit 5 s wachten (proef475)
 proef476 | 5 | 3Dteach Plus: tekstweergave, bewaren en Home-widgets inklappen (proef476)
 proef477 | 5 | De nieuwe stenen gespeeld in Sprongbot en Runner & Gunner (ladder, trampoline, checkpoint, ster, hartje, platforms), en de groep Platforms (proef477)
+proef478 | 5 | Stekky installeren: één tik op de startpagina en Over Stekky, anders stappen per browser (Android en computer) (proef478)

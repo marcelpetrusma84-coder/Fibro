@@ -2360,7 +2360,7 @@ console.timeLog('[chat] berichten', 'opgehaald')
       try {
         const blob = await (await fetch(img.src)).blob()
         const ext = /webp/.test(blob.type) ? 'webp' : /png/.test(blob.type) ? 'png' : 'jpg'
-        const naam = 'fibro-foto-' + new Date().toISOString().slice(0, 10) + '.' + ext
+        const naam = 'stekky-foto-' + new Date().toISOString().slice(0, 10) + '.' + ext
         const file = new File([blob], naam, { type: blob.type || 'image/jpeg' })
         // iPhone en Android: het deelscherm, met 'Bewaar afbeelding'. Anders gewoon downloaden.
         if (navigator.canShare && navigator.canShare({ files: [file] })) { await navigator.share({ files: [file] }); return }
@@ -4955,7 +4955,7 @@ async function startBlockIt() {
     }
     if (fibroChessTest?.active) {
       const badge = document.getElementById('fibroTestBadgeText')
-      if (badge) badge.textContent = schaakT('FIBRO TEST · LOKALE SIMULATIE · GEEN UITNODIGINGEN')
+      if (badge) badge.textContent = schaakT('STEKKY TEST · LOKALE SIMULATIE · GEEN UITNODIGINGEN')
       overlay?.style.setProperty('--chess-test-mirror', JSON.stringify(schaakT('LOKALE TESTSPIEGEL')))
       setFibroTestStatus(laatsteFibroTestStatus.sleutel, laatsteFibroTestStatus.waarden)
       const ownLabel = document.querySelector('#spelVideoEigen .video-etiket')

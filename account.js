@@ -167,7 +167,7 @@ function bestandsnaam(gebruikersnaam) {
   const n = String(gebruikersnaam || '').replace(/[^A-Za-z0-9_-]/g, '').slice(0, 30) || 'account'
   const d = new Date()
   const datum = d.getFullYear() + '-' + String(d.getMonth() + 1).padStart(2, '0') + '-' + String(d.getDate()).padStart(2, '0')
-  return 'fibro-gegevens-' + n + '-' + datum + '.json'
+  return 'stekky-gegevens-' + n + '-' + datum + '.json'
 }
 
 export function openGegevens(uid) {

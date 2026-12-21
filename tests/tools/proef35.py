@@ -131,7 +131,7 @@ with sync_playwright() as pw:
         with p.expect_download() as dl:
             p.click('#gegevensScherm button:has-text("Bestand bewaren")')
         d = dl.value; inhoud = json.loads(open(d.path(), encoding='utf-8').read())
-        check('bestandsnaam', d.suggested_filename.startswith('fibro-gegevens-Marcel-') and d.suggested_filename.endswith('.json'), d.suggested_filename)
+        check('bestandsnaam', d.suggested_filename.startswith('stekky-gegevens-Marcel-') and d.suggested_filename.endswith('.json'), d.suggested_filename)
         tk = {b['id']: (b['van'], b['naar'], b['tekst']) for b in inhoud['berichten']}
         check('eigen bericht leesbaar (met mijn sleutel)', tk.get('m1') == ('ik', 'Bram', 'Hoi Bram, hoe is het?'), tk.get('m1'))
         check('bericht van Bram leesbaar', tk.get('m2') == ('Bram', 'ik', 'Goed! En met jou?'), tk.get('m2'))
@@ -235,7 +235,7 @@ with sync_playwright() as pw:
         p2.evaluate("() => { window.__deelAntwoord = 'ok' }")
         p2.click('#gegevensScherm button:has-text("Bestand bewaren")'); p2.wait_for_timeout(300)
         g = p2.evaluate("() => window.__gedeeld")
-        check('gedeeld als JSON-bestand', len(g) == 1 and g[0]['naam'].startswith('fibro-gegevens-Marcel-') and g[0]['type'] == 'application/json' and '"tekst"' in g[0]['tekst'], [x['naam'] for x in g])
+        check('gedeeld als JSON-bestand', len(g) == 1 and g[0]['naam'].startswith('stekky-gegevens-Marcel-') and g[0]['type'] == 'application/json' and '"tekst"' in g[0]['tekst'], [x['naam'] for x in g])
         check('status zegt bewaard', 'Bewaard' in status(p2, 'gegevensScherm'), status(p2, 'gegevensScherm'))
         p2.close()
     except Stop:

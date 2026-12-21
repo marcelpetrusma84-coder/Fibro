@@ -27,3 +27,10 @@ for (const p of ['login.html', 'over.html']) {
   assert.match(s, /maakInstalleerKnop\(/, p)
 }
 console.log('ok: installeerknop, browser herkennen')
+
+// 21 dec 2026 (Marcel): in wat gebruikers zien heet de app Stekky, niet Fibro (interne namen en herstelcodes blijven)
+const uitleg = lees('beginscherm.js')
+assert.doesNotMatch(uitleg, /'fibro'|stekky\.app\b/, 'de tekeningen tonen stekky.online')
+assert.match(lees('account.js'), /'stekky-gegevens-'/)
+assert.match(lees('chat.html'), /'stekky-foto-'/)
+console.log('ok: de naam Stekky in tekeningen en downloads')

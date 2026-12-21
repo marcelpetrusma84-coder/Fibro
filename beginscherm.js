@@ -144,10 +144,10 @@ const fibroIcoon = (x, y, s = 30) => `<image href="icon-192.png?v=5" x="${x - s 
 
 // De adresbalk van Safari onderaan, per versie (y = midden van de balk)
 function safariBalk(versie, y = 118) {
-  const pil = `<rect x="44" y="${y - 13}" width="112" height="26" rx="13" fill="#fff" stroke="#d1d1d6"/>${tekst(100, y + 3.5, 'fibro', { a: 'middle', g: 11, k: '#3a3a3c' })}`
+  const pil = `<rect x="44" y="${y - 13}" width="112" height="26" rx="13" fill="#fff" stroke="#d1d1d6"/>${tekst(100, y + 3.5, 'stekky.online', { a: 'middle', g: 11, k: '#3a3a3c' })}`
   if (versie === 'ouder') {
     // een rij knoppen onder het adres: < > deel boek tabs
-    return `<rect x="10" y="${y - 40}" width="180" height="26" rx="13" fill="#fff" stroke="#d1d1d6"/>${tekst(100, y - 23.5, 'fibro', { a: 'middle', g: 11, k: '#3a3a3c' })}
+    return `<rect x="10" y="${y - 40}" width="180" height="26" rx="13" fill="#fff" stroke="#d1d1d6"/>${tekst(100, y - 23.5, 'stekky.online', { a: 'middle', g: 11, k: '#3a3a3c' })}
       ${tekst(28, y + 5, '‹', { a: 'middle', g: 20, k: '#0a84ff' })}${tekst(62, y + 5, '›', { a: 'middle', g: 20, k: '#c7c7cc' })}
       ${deelIcoon(100, y + 1)}
       <g stroke="#0a84ff" stroke-width="1.6" fill="none"><path d="M131 ${y - 5} q6 -2 8 1 q2 -3 8 -1 v12 q-6 -2 -8 1 q-2 -3 -8 -1z"/><rect x="164" y="${y - 6}" width="10" height="10" rx="2"/><rect x="167" y="${y - 9}" width="10" height="10" rx="2"/></g>`
@@ -163,9 +163,9 @@ function safariBalk(versie, y = 118) {
 
 const TEKENING = {
   // iPhone, stap 1 per versie
-  ios27_1: () => scherm(`${tekst(100, 40, 'stekky.app', { a: 'middle', g: 12, k: '#8e8e93' })}${safariBalk('ios27')}${tik(100, 118, 18)}${vinger(112, 146)}`, 160),
-  ios26_1: () => scherm(`${tekst(100, 40, 'stekky.app', { a: 'middle', g: 12, k: '#8e8e93' })}${safariBalk('ios26')}${tik(179, 118)}${vinger(186, 150)}`, 160),
-  ouder_1: () => scherm(`${tekst(100, 40, 'stekky.app', { a: 'middle', g: 12, k: '#8e8e93' })}${safariBalk('ouder')}${tik(100, 118)}${vinger(108, 150)}`, 160),
+  ios27_1: () => scherm(`${tekst(100, 40, 'stekky.online', { a: 'middle', g: 12, k: '#8e8e93' })}${safariBalk('ios27')}${tik(100, 118, 18)}${vinger(112, 146)}`, 160),
+  ios26_1: () => scherm(`${tekst(100, 40, 'stekky.online', { a: 'middle', g: 12, k: '#8e8e93' })}${safariBalk('ios26')}${tik(179, 118)}${vinger(186, 150)}`, 160),
+  ouder_1: () => scherm(`${tekst(100, 40, 'stekky.online', { a: 'middle', g: 12, k: '#8e8e93' })}${safariBalk('ouder')}${tik(100, 118)}${vinger(108, 150)}`, 160),
   // iPhone, stap 2: het menuutje met Deel
   menu: (versie) => scherm(`<rect x="${versie === 'ios27' ? 30 : 70}" y="18" width="116" height="78" rx="12" fill="#fff" stroke="#d1d1d6"/>
     ${[T('Kopieer'), T('Deel'), T('Voeg bladwijzer toe')].map((r, i) => (i ? `<line x1="${versie === 'ios27' ? 30 : 70}" x2="${versie === 'ios27' ? 146 : 186}" y1="${18 + i * 26}" y2="${18 + i * 26}" stroke="#e5e5ea"/>` : '') +
@@ -174,7 +174,7 @@ const TEKENING = {
     ${safariBalk(versie, 128)}`, 160),
   // iPhone, stap 3: het deelmenu met Zet op beginscherm
   delen: () => scherm(`<rect x="14" y="14" width="172" height="120" rx="14" fill="#fff" stroke="#d1d1d6"/>
-    ${fibroIcoon(36, 34, 22)}${tekst(54, 31, 'Stekky', { g: 10.5, w: 700 })}${tekst(54, 43, 'stekky.app', { g: 8.5, k: '#8e8e93' })}
+    ${fibroIcoon(36, 34, 22)}${tekst(54, 31, 'Stekky', { g: 10.5, w: 700 })}${tekst(54, 43, 'stekky.online', { g: 8.5, k: '#8e8e93' })}
     <line x1="14" x2="186" y1="54" y2="54" stroke="#e5e5ea"/>
     ${tekst(26, 72, T('Kopieer'), { g: 10.5 })}<line x1="14" x2="186" y1="80" y2="80" stroke="#e5e5ea"/>
     ${tekst(26, 98, T('Voeg toe aan leeslijst'), { g: 10.5 })}<line x1="14" x2="186" y1="106" y2="106" stroke="#e5e5ea"/>
@@ -184,7 +184,7 @@ const TEKENING = {
   // iPhone, stap 4: Open als webapp aan, Voeg toe
   toevoegen: () => scherm(`${tekst(24, 30, T('Annuleer'), { g: 10.5, k: '#0a84ff' })}
     ${tekst(178, 30, T('Voeg toe'), { a: 'end', g: 10.5, k: '#0a84ff', w: 700 })}<rect x="128" y="15" width="57" height="21" rx="10.5" fill="none" stroke="${PAARS}" stroke-width="3"/>${vinger(170, 58)}
-    <rect x="14" y="44" width="172" height="44" rx="12" fill="#fff"/>${fibroIcoon(38, 66, 28)}${tekst(60, 63, 'Stekky', { g: 11, w: 600 })}${tekst(60, 76, 'stekky.app', { g: 8.5, k: '#8e8e93' })}
+    <rect x="14" y="44" width="172" height="44" rx="12" fill="#fff"/>${fibroIcoon(38, 66, 28)}${tekst(60, 63, 'Stekky', { g: 11, w: 600 })}${tekst(60, 76, 'stekky.online', { g: 8.5, k: '#8e8e93' })}
     <rect x="14" y="96" width="172" height="32" rx="12" fill="#fff"/>${tekst(26, 116, T('Open als webapp'), { g: 10.5 })}
     <rect x="148" y="103" width="30" height="18" rx="9" fill="#34c759"/><circle cx="169" cy="112" r="7.5" fill="#fff"/>
     <rect x="144" y="99" width="38" height="26" rx="13" fill="none" stroke="${PAARS}" stroke-width="2.5" stroke-dasharray="4 3"/>`, 140),
@@ -193,7 +193,7 @@ const TEKENING = {
       `<rect x="${24 + k * 42}" y="${22 + r * 52}" width="30" height="30" rx="7" fill="${['#ffd60a', '#30d158', '#0a84ff', '#ff453a', '#bf5af2', '#64d2ff', '#ff9f0a', '#5e5ce6'][k + r * 4]}" opacity="0.55"/>`).join('')).join('')}
     ${fibroIcoon(81, 89, 30)}${tik(81, 89, 19)}${tekst(81, 126, 'Stekky', { a: 'middle', g: 9.5, w: 600 })}${vinger(112, 128)}`, 140),
   // Android (Chrome): ⋮ rechtsboven, App installeren, Installeren
-  android_1: () => scherm(`<rect x="14" y="16" width="146" height="26" rx="13" fill="#fff" stroke="#d1d1d6"/>${tekst(30, 33, 'stekky.app', { g: 11, k: '#3a3a3c' })}
+  android_1: () => scherm(`<rect x="14" y="16" width="146" height="26" rx="13" fill="#fff" stroke="#d1d1d6"/>${tekst(30, 33, 'stekky.online', { g: 11, k: '#3a3a3c' })}
     ${tekst(177, 34, '⋮', { a: 'middle', g: 20, k: '#3a3a3c', w: 700 })}${tik(177, 29)}${vinger(170, 72)}
     ${tekst(100, 100, 'Stekky', { a: 'middle', g: 13, k: '#8e8e93' })}`, 130),
   android_2: () => scherm(`<rect x="60" y="14" width="128" height="104" rx="10" fill="#fff" stroke="#d1d1d6"/>

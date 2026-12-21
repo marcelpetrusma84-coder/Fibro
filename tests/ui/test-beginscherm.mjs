@@ -11,6 +11,7 @@ const bs = lees('beginscherm.js'), index = lees('index.html'), profiel = lees('p
 globalThis.window = { matchMedia: () => ({ matches: false }) }
 const zet = (ua, extra = {}) => Object.defineProperty(globalThis, 'navigator', { value: { userAgent: ua, platform: 'iPhone', maxTouchPoints: 5, ...extra }, configurable: true })
 const BS = await import(new URL('../../beginscherm.js', import.meta.url))
+const EIGEN_EN = { ...globalThis.window.FIBRO_EN } // 21 dec 2026: de stappen per browser hebben hun Engels in beginscherm.js zelf
 const iphone = v => `Mozilla/5.0 (iPhone; CPU iPhone OS 18_6 like Mac OS X) AppleWebKit/605.1.15 (KHTML, like Gecko) Version/${v} Mobile/15E148 Safari/604.1`
 zet(iphone('27.0')); assert.equal(BS.toestel().iosVersie, 'ios27'); assert.equal(BS.iphoneZonderApp(), true)
 zet(iphone('26.1')); assert.equal(BS.toestel().iosVersie, 'ios26')
@@ -47,7 +48,7 @@ assert.ok(knop.indexOf('Notification.requestPermission()') < knop.indexOf('activ
 // 5. Engels voor alle teksten
 globalThis.window = {}
 new Function('window', lees('taal-en.js'))(globalThis.window)
-const EN = globalThis.window.FIBRO_EN
+const EN = { ...globalThis.window.FIBRO_EN, ...EIGEN_EN }
 const stukken = bs + index.slice(index.indexOf('async function toonBeginschermTip'), index.indexOf('toonBeginschermTip()\n')) +
   profiel.slice(profiel.indexOf('async function toonMeldStand'), profiel.indexOf('window.activeerPushNotificaties = async') + 900)
 const leesbaar = s => s.replace(/\\u\{([0-9A-F]+)\}/gi, (x, h) => String.fromCodePoint(parseInt(h, 16))).replace(/\\u([0-9a-fA-F]{4})/g, (x, h) => String.fromCharCode(parseInt(h, 16))).replace(/\\'/g, "'")
@@ -73,7 +74,7 @@ console.log('ok: Stekky op het beginscherm, met tekeningen; Meldingen aanzetten 
   assert.match(setup, /openBeginschermUitleg\(\{ reden: 'setup' \}\)/)
   globalThis.window = {}
   new Function('window', lees('taal-en.js'))(globalThis.window)
-  const EN = globalThis.window.FIBRO_EN
+  const EN = { ...globalThis.window.FIBRO_EN, ...EIGEN_EN }
   for (const m of login.matchAll(/<(?:div|button)[^>]*data-t>([^<]+)<\/(?:div|button)>/g)) if (/beginscherm|iPhone|Laat zien hoe|Toch hier/.test(m[1])) assert.ok(EN[m[1].trim()], 'Engels voor ' + m[1].slice(0, 40))
   for (const m of (setup + bs2).matchAll(/\bT\('((?:[^'\\]|\\.)*)'/g)) {
     const k = m[1].replace(/\\u\{([0-9A-F]+)\}/gi, (x, h) => String.fromCodePoint(parseInt(h, 16))).replace(/\\u([0-9a-fA-F]{4})/g, (x, h) => String.fromCharCode(parseInt(h, 16))).replace(/\\'/g, "'")

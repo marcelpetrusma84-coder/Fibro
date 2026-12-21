@@ -12,6 +12,48 @@
 // De tekeningen zijn vereenvoudigd: ze laten zien wáár je tikt, niet hoe elk scherm er precies uitziet.
 const T = window.T || ((s, v) => String(s).replace(/\{(\w+)\}/g, (m, k) => (v && k in v) ? v[k] : m))
 
+// De Engelse teksten van de stappen per browser staan hier en niet in taal-en.js: zo laadt niet iedereen ze op elke pagina
+Object.assign(window.FIBRO_EN = window.FIBRO_EN || {}, {
+  "📲 Stekky installeren": "📲 Install {app}",
+  "Jouw browser:": "Your browser:",
+  "Andere": "Other",
+  "Pagina toevoegen aan": "Add page to",
+  "Toevoegen aan telefoon": "Add to phone",
+  "Toevoegen aan startscherm": "Add to Home screen",
+  "Lukt het niet, of zie je dit niet? Open Stekky dan in <b>Chrome</b> of <b>Edge</b>.": "Doesn't work, or can't find it? Open {app} in <b>Chrome</b> or <b>Edge</b>.",
+  "Tik op <b>Installeren</b> of <b>Toevoegen</b>.": "Tap <b>Install</b> or <b>Add</b>.",
+  "Je bekijkt Stekky nu binnen een andere app. Daar kun je niet installeren. Tik op <b>⋮</b> of <b>•••</b> en kies <b>Openen in browser</b>.": "You are viewing {app} inside another app, where installing isn't possible. Tap <b>⋮</b> or <b>•••</b> and choose <b>Open in browser</b>.",
+  "Tik daarna in je browser weer op <b>Stekky installeren</b>.": "Then tap <b>Install {app}</b> again in your browser.",
+  "Zie je een <b>installeerknopje</b> in de adresbalk? Tik daarop. Anders: tik rechtsonder op <b>☰</b>.": "See an <b>install button</b> in the address bar? Tap it. Otherwise tap <b>☰</b> at the bottom right.",
+  "Tik op <b>Pagina toevoegen aan</b> en kies <b>Startscherm</b>.": "Tap <b>Add page to</b> and choose <b>Home screen</b>.",
+  "Tik in Firefox naast de adresbalk op <b>⋮</b> (drie puntjes).": "In Firefox, tap <b>⋮</b> (three dots) next to the address bar.",
+  "Tik op <b>Installeren</b>. Zie je dat niet? Tik op <b>Meer</b> en dan op <b>Toevoegen aan startscherm</b>.": "Tap <b>Install</b>. Don't see it? Tap <b>More</b>, then <b>Add to Home screen</b>.",
+  "Tik in Edge onderaan op het <b>menu</b> (streepjes of puntjes).": "In Edge, tap the <b>menu</b> at the bottom (lines or dots).",
+  "Tik op <b>Toevoegen aan telefoon</b> of <b>App installeren</b>. Zie je het niet? Veeg dan door het menu.": "Tap <b>Add to phone</b> or <b>Install app</b>. Don't see it? Swipe through the menu.",
+  "Tik in Opera naast de adresbalk op <b>⋮</b> (drie puntjes).": "In Opera, tap <b>⋮</b> (three dots) next to the address bar.",
+  "Tik op <b>Toevoegen aan</b> en kies <b>Startscherm</b>.": "Tap <b>Add to</b> and choose <b>Home screen</b>.",
+  "Tik in Brave op <b>⋮</b> (drie puntjes, meestal rechtsonder).": "In Brave, tap <b>⋮</b> (three dots, usually at the bottom right).",
+  "Open het <b>menu</b> van je browser (vaak drie puntjes of streepjes).": "Open your browser's <b>menu</b> (often three dots or lines).",
+  "Kies <b>App installeren</b>, <b>Installeren</b> of <b>Toevoegen aan startscherm</b>.": "Choose <b>Install app</b>, <b>Install</b> or <b>Add to Home screen</b>.",
+  "Klik rechts in de adresbalk op het <b>installeerknopje</b> (schermpje met een pijl).": "Click the <b>install button</b> (a screen with an arrow) at the right of the address bar.",
+  "Klik op <b>Installeren</b>. Stekky opent dan in een eigen venster.": "Click <b>Install</b>. {app} then opens in its own window.",
+  "Rechtsklik onderin op het Stekky-icoon en kies <b>Vastmaken aan taakbalk</b>. Dan staat Stekky altijd klaar.": "Right-click the {app} icon at the bottom and choose <b>Pin to taskbar</b>, so {app} is always within reach.",
+  "Zie je het knopje niet? Klik op <b>•••</b>, dan <b>Meer hulpprogramma’s</b>, <b>Apps</b> en <b>Deze site als app installeren</b>.": "Don't see the button? Click <b>•••</b>, then <b>More tools</b>, <b>Apps</b> and <b>Install this site as an app</b>.",
+  "Zie je het knopje niet? Open het <b>menu</b>, kies <b>Opslaan en delen</b> en dan <b>Stekky installeren</b>.": "Don't see the button? Open the <b>menu</b>, choose <b>Save and share</b>, then <b>Install {app}</b>.",
+  "Klik rechts in de adresbalk op <b>Installeren</b>.": "Click <b>Install</b> at the right of the address bar.",
+  "Zie je het niet? Rechtsklik bovenin op het <b>tabblad</b>, kies <b>Progressive Web Apps</b> en dan <b>Stekky installeren</b>.": "Don't see it? Right-click the <b>tab</b> at the top, choose <b>Progressive Web Apps</b>, then <b>Install {app}</b>.",
+  "Windows: klik rechts in de adresbalk op het knopje <b>Tabblad aan taakbalk toevoegen</b>.": "Windows: click the <b>Add tab to taskbar</b> button at the right of the address bar.",
+  "Stekky krijgt een eigen venster en een icoon op je taakbalk.": "{app} gets its own window and an icon on your taskbar.",
+  "Mac of Linux, of zie je het knopje niet? Open Stekky dan in <b>Chrome</b> of <b>Edge</b>.": "Mac or Linux, or don't see the button? Open {app} in <b>Chrome</b> or <b>Edge</b>.",
+  "Klik bovenin in de menubalk op <b>Archief</b> en kies <b>Voeg toe aan Dock</b>.": "In the menu bar at the top, click <b>File</b> and choose <b>Add to Dock</b>.",
+  "Klik op <b>Voeg toe</b>. Stekky staat nu in je Dock.": "Click <b>Add</b>. {app} is now in your Dock.",
+  "Log in de app opnieuw in. Die heeft eigen opslag, dus zet ook je sleutel terug.": "Log in again in the app. It has its own storage, so restore your key as well.",
+  "Zie je het niet? Dit werkt vanaf macOS Sonoma (14). Op een oudere Mac gebruik je <b>Chrome</b> of <b>Edge</b>.": "Don't see it? This works from macOS Sonoma (14). On an older Mac, use <b>Chrome</b> or <b>Edge</b>.",
+  "Opera op de computer kan websites niet als app installeren. Open Stekky in <b>Chrome</b> of <b>Edge</b> en klik daar op <b>Stekky installeren</b>.": "Opera on a computer can't install websites as apps. Open {app} in <b>Chrome</b> or <b>Edge</b> and click <b>Install {app}</b> there.",
+  "Open het <b>menu</b> van je browser en zoek <b>App installeren</b>.": "Open your browser's <b>menu</b> and look for <b>Install app</b>.",
+  "Zie je het knopje niet? Klik op <b>⋮</b>, dan <b>Casten, opslaan en delen</b> en <b>Pagina installeren als app</b>.": "Don't see the button? Click <b>⋮</b>, then <b>Cast, save and share</b> and <b>Install page as app</b>.",
+})
+
 export function toestel() {
   const ua = navigator.userAgent || ''
   const ios = /iPhone|iPad|iPod/.test(ua) || (navigator.platform === 'MacIntel' && navigator.maxTouchPoints > 1)

@@ -5,6 +5,7 @@
 #   C  geen vraag van de browser: de uitleg opent met de stappen van jouw browser, en je kunt een andere kiezen
 #   D  Stekky draait al als app: geen knop
 #   E  elke browser heeft stappen en past op een telefoon van 360 breed
+#   F  in het Engels
 # Op de oude versie was er geen knop op de startpagina.
 import sys, os; sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 from proefhulp import *
@@ -60,6 +61,12 @@ try:
             q.keyboard.press('Escape')
             if os.environ.get('FOTO'): q.wait_for_timeout(500); q.screenshot(path='%s/pagina%s%d.png' % (os.environ['FOTO'], id_, breed))
             ctx.close()
+
+        ctx, q = open_(b, ua=SAMSUNG, script="try { localStorage.setItem('fibro_taal', 'en') } catch (e) {}"); wacht(q, KLAAR)
+        check('Install Stekky' in q.inner_text('#installeerKnop'), 'F Engels: de knop')
+        q.click('#installeerKnop'); wacht(q, "() => !!document.getElementById('bsBrowsers')", 4000)
+        check('Your browser:' in q.inner_text('#beginschermScherm') and 'Add page to' in q.inner_text('#beginschermScherm'), 'F Engels: de stappen')
+        ctx.close()
 
         ctx, q = open_(b, script="const m = window.matchMedia.bind(window); window.matchMedia = v => /display-mode: standalone/.test(v) ? { matches: true, addEventListener() {}, addListener() {} } : m(v)")
         q.wait_for_timeout(1500)

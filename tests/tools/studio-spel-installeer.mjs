@@ -60,10 +60,19 @@ const BLAUWDRUK = { beurtspel: 'BLAUWDRUK-BEURTSPEL.md', kaartspel: 'BLAUWDRUK-K
 const kop = (wat) => '// ' + id + wat + ' (uit Stekky Studio, sjabloon ' + sjabloon + ') - ' + spel.naam[0] + ' ' + spel.icoon + '.\n' +
   '// BEGINSPEL uit het sjabloon. De echte regels staan in spellen/' + id + '.md: bouw die hier (zie ' + BLAUWDRUK[sjabloon] + ' en BOUWSTENEN.md).\n//\n'
 let ui = readFileSync(path.join(HOOFD, 'sjabloon-' + sjabloon + '-ui.js'), 'utf8')
-const titelRegel = ui.split('\n').find(r => r.includes('// STUDIO-TITEL'))
-if (!titelRegel) stop('Het sjabloon is veranderd: de titelregel (// STUDIO-TITEL) staat er niet meer in.')
-const inspring = titelRegel.match(/^\s*/)[0]
-ui = ui.replace(titelRegel, inspring + 'if (titel) titel.textContent = ' + JSON.stringify(spel.icoon + ' ') + ' + T(' + JSON.stringify(spel.naam[0]) + ')')
+if (sjabloon === 'platform') {   // 22 dec 2026: dun sjabloon, de basis is gedeeld (platformspel.js)
+  for (const [c, w] of [['NAAM', spel.naam[0]], ['ICOON', spel.icoon]]) {
+    const re = new RegExp('^const ' + c + ' = .*$', 'm')
+    if (!re.test(ui)) stop('Het sjabloon is veranderd: const ' + c + ' staat er niet meer in.')
+    ui = ui.replace(re, () => 'const ' + c + ' = ' + JSON.stringify(w))
+  }
+  ui = ui.replace(/^Object\.assign\(window\.FIBRO_EN.*\n/m, '')
+} else {
+  const titelRegel = ui.split('\n').find(r => r.includes('// STUDIO-TITEL'))
+  if (!titelRegel) stop('Het sjabloon is veranderd: de titelregel (// STUDIO-TITEL) staat er niet meer in.')
+  const inspring = titelRegel.match(/^\s*/)[0]
+  ui = ui.replace(titelRegel, inspring + 'if (titel) titel.textContent = ' + JSON.stringify(spel.icoon + ' ') + ' + T(' + JSON.stringify(spel.naam[0]) + ')')
+}
 // de regels van het sjabloon worden de regels van dit spel
 ui = ui.replace(new RegExp("\\./sjabloon-" + sjabloon + "\\.js\\?v=\\d+", 'g'), './' + id + '.js?v=1')
 ui = ui.replace(/const SPEL_ID = '[a-z0-9]*'/, "const SPEL_ID = '" + id + "'")   // platformspel: de sleutel van je eigen levels

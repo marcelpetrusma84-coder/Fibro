@@ -12,6 +12,7 @@ bouwstenen; bouw ze niet opnieuw:
 | Bouwsteen | Wat het doet | Komt uit |
 |---|---|---|
 | `platformmotor.js` | Lopen, springen (ook dubbel), botsen, planken, stekels, munten, vijanden, deur, zelf blokken neerzetten, de camera, en `uitTeSpelen` (kan je bij de deur komen?) | Sprongbot |
+| `platformspel.js`, `platformregels.js` | De gedeelde basis van elk platformspel uit Studio (22 dec 2026): het scherm, de knoppen, geluid, scorebord, de bouwer en de regels. Een spel heeft alleen nog zijn eigen naam, plaatjes, knoppen, soort en levels; een verbetering hier zit meteen in elk spel | sjabloon |
 | `platformvinger.js` | Besturen met je vinger. Soort `'schuif'`: schuiven = lopen, tik = springen, 2× tik = dubbele sprong. Soort `'helften'`: links vasthouden = springen, rechts tikken = actie (schieten), links snel omlaag vegen = glijden | Sprongbot en Runner & Gunner |
 | `platformatlas.js` | Alle tegels en poppetjes uit één plaatje (`maakAtlas`), een achtergrond die langzamer meeschuift (`maakAchtergrond`). Zolang een plaatje er niet is, teken je zelf iets eenvoudigs | Sprongbot |
 | `platformsamen.js` | Samen spelen: de stand van een speler als klein bericht (`spelerStand`, `leesSpelerStand`, met controle) en de "geest" van je vriend die vloeiend meebeweegt (`maakGeest`) | Sprongbot |
@@ -33,6 +34,8 @@ bouwstenen; bouw ze niet opnieuw:
    (`tests/tools/studio-spel-installeer.mjs`) zet het spel dan overal neer met een werkend beginspel uit
    `sjabloon-platform-ui.js` en `sjabloon-platform.js` ("Springer": twee korte levels, munten, een deur, 3 levens,
    score en record). In het spelbestand staat dan `"platform": true`.
+   De twee bestanden van het spel zijn dun; het echte werk zit in `platformspel.js` en `platformregels.js` (gedeeld).
+   Iets dat maar één spel nodig heeft, geef je mee als optie. Wordt een spel echt anders, dan krijgt het een eigen scherm.
 2. **Zonder Studio:** kopieer die twee sjablonen naar `<id>-ui.js` en `<id>.js`, en zet het spel in `studio-spellen.js`
    met `arcade: true`.
 3. Kies daarna welke van de twee smaken het wordt.

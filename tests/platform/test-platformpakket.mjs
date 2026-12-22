@@ -103,7 +103,10 @@ try {
   assert.deepEqual(beeld, { plaatjes: { speler: 'assets/kikkersprong/speler.webp', muur: 'assets/kikkersprong/muur.webp' },
     decor: [{ id: 'd1', naam: 'Boom', voor: false, maat: 3, bron: 'assets/kikkersprong/decor-d1.webp' }, { id: 'd2', naam: 'Gras', voor: true, maat: 1 }] })
   assert.match(ui, /^const BESTURING = null$/m, 'zonder keuze: vegen')
-  assert.match(ui, /titel\.textContent = "🐸 " \+ T\("Kikkersprong"\)/)
+  // 22 dec 2026: het spel heeft alleen zijn eigen dingen; de rest is de gedeelde basis (platformspel.js, platformregels.js)
+  assert.match(ui, /^const NAAM = "Kikkersprong"$/m); assert.match(ui, /^const ICOON = "🐸"$/m); assert.match(ui, /^const SPEL_ID = 'kikkersprong'$/m)
+  assert.match(ui, /from '\.\/platformspel\.js\?v=1'/); assert.match(readFileSync(path.join(tmp, 'kikkersprong.js'), 'utf8'), /from '\.\/platformregels\.js\?v=1'/)
+  assert.doesNotMatch(ui, /Springer|requestAnimationFrame|getContext/, 'geen kopie van de basis')
   const { LEVELS } = await import(pathToFileURL(path.join(tmp, 'kikkersprong-levels.js')).href + '?x=1')
   assert.deepEqual(LEVELS[0], { naam: ['Bos', 'Forest'], kaart: c.levels[0].kaart, achtergrond: 'assets/kikkersprong/achtergrond-a1.webp', muziek: 'assets/kikkersprong/muziek-m1.mp3', decor: c.levels[0].decor })
   const R = await import(pathToFileURL(path.join(tmp, 'kikkersprong.js')).href + '?x=1')

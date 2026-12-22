@@ -174,16 +174,13 @@
         <p class="l-bovenkop" data-t>Wat is Stekky?</p>
         <h2 id="watKop" data-t>Je eigen plekkie met widgets, vrienden &amp; games.</h2>
         <p class="l-sub" data-t>Richt je eigen startscherm in met widgets, verzorg je Geomon, chat met vrienden en speel samen live met webcam en audio.</p>
-        <!-- 11 dec 2026 (Marcel): op de telefoon eerst twee knoppen, zodat een nieuwe bezoeker niet eerst langs het inlogvak moet -->
+        <!-- 21 dec 2026 (Marcel): Stekky installeren (Android en pc met één tik, anders de uitleg voor jouw browser, beginscherm.js) en
+             op de telefoon Bekijk Stekky eerst. "Nu registreren" is hier weg: het tabblad Registreren staat er vlak onder. -->
         <div class="l-heldknoppen">
-          <a class="l-heldknop l-heldknop-vol" href="#registreren" data-naar-registreren data-t>Nu registreren</a>
-          <a class="l-heldknop" href="#showcase" data-t>Bekijk Stekky eerst</a>
+          <div class="l-installeer" id="installeerVak" hidden><button type="button" class="l-heldknop l-heldknop-vol" id="installeerKnop">📲 <span data-t>Stekky installeren</span></button></div>
+          <a class="l-heldknop l-eerst" href="#showcase" data-t>Bekijk Stekky eerst</a>
         </div>
-        <!-- 21 dec 2026 (Marcel): Stekky installeren, op Android en de pc met één tik; anders de uitleg voor jouw browser (beginscherm.js) -->
-        <div class="l-installeer" id="installeerVak" hidden>
-          <button type="button" id="installeerKnop">📲 <span data-t>Stekky installeren</span></button>
-          <p id="installeerMelding" role="status" hidden></p>
-        </div>
+        <p class="l-installeermelding" id="installeerMelding" role="status" hidden></p>
       </div>
       <div class="l-vak" id="inlogvak">
       <div class="card licht-vlak">

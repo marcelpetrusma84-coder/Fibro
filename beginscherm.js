@@ -109,6 +109,7 @@ export function maakInstalleerKnop(knop, { melding = null, houder = knop, reden 
   if (app) return false
   const klaar = () => {
     knop.hidden = true
+    houder.hidden = true
     if (melding) { melding.hidden = false; melding.textContent = T('Stekky is geïnstalleerd. Kijk op je beginscherm of in het appmenu naar het nieuwe icoon.') }
   }
   window.addEventListener('stekky-app-geinstalleerd', klaar)

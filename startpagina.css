@@ -41,20 +41,18 @@ html { background:#1a0a2e linear-gradient(180deg,#8b3fd1 0,#6a2bab 520px,#46198a
 .l-held h2 { font-family:'DM Serif Display',serif; font-weight:400; font-size:clamp(34px,8.5vw,58px); line-height:1.05; letter-spacing:-.5px; }
 .l-held h2 em { font-style:normal; color:#fde68a; }
 .l-sub { margin-top:16px; font-size:17px; line-height:1.55; color:rgba(255,255,255,.92); max-width:560px; }
-/* v3: op de telefoon eerst twee knoppen (op een groot scherm staat het inlogvak er al naast, en "Nu registreren" in de kop) */
+/* v3: op de telefoon eerst twee knoppen; op een groot scherm alleen Stekky installeren (het inlogvak staat er al naast) */
 .l-heldknoppen { display:flex; flex-wrap:wrap; gap:10px; margin-top:20px; }
 .l-heldknop { flex:1 1 auto; white-space:nowrap; display:flex; align-items:center; justify-content:center; min-height:48px; padding:12px 10px; border-radius:12px;
   text-decoration:none; text-align:center; font-weight:700; font-size:14px; border:1.5px solid rgba(255,255,255,.6); color:#fff !important; }
 .l-heldknop-vol { background:#fff; border-color:#fff; color:#6a2bab !important; }
-@media (min-width: 920px) { .l-heldknoppen { display:none; } }
-/* 21 dec 2026: Stekky installeren (ook op een groot scherm) */
-.l-installeer { margin-top:10px; max-width:560px; }
-.l-installeer button { width:100%; min-height:48px; padding:12px 18px; border-radius:12px; border:1.5px solid rgba(255,255,255,.35); background:#8b3fd1; color:#fff;
-  font-family:inherit; font-size:15px; font-weight:700; cursor:pointer; }
-.l-installeer button:hover { background:#7a34bb; }
-.l-installeer button[hidden], .l-installeer p[hidden] { display:none; }
-.l-installeer p { font-size:15px; line-height:1.5; padding:12px 14px; border-radius:12px; background:rgba(255,255,255,.12); }
-@media (min-width: 920px) { .l-installeer { margin-top:20px; } .l-installeer button { width:auto; } }
+.l-heldknoppen { margin-bottom:16px; }
+button.l-heldknop { font-family:inherit; cursor:pointer; gap:6px; }
+.l-installeer { flex:1 1 auto; display:flex; }
+.l-installeer[hidden], .l-heldknop[hidden], .l-installeermelding[hidden] { display:none; }
+.l-installeermelding { font-size:15px; line-height:1.5; margin-bottom:16px; padding:12px 14px; border-radius:12px; background:rgba(255,255,255,.12); max-width:560px; }
+@media (min-width: 920px) { .l-heldknoppen { margin-bottom:0; } .l-eerst { display:none; } .l-installeer { flex:0 0 auto; } .l-installeer .l-heldknop { padding:12px 20px; }
+  .l-installeermelding { margin:12px 0 0; } }
 .l-punten { list-style:none; display:grid; gap:10px; max-width:560px; }
 .l-punten li { display:flex; gap:12px; align-items:flex-start; font-size:15px; line-height:1.45; background:rgba(255,255,255,.08);
   border:1px solid rgba(255,255,255,.14); border-radius:14px; padding:12px 14px; }
@@ -62,6 +60,7 @@ html { background:#1a0a2e linear-gradient(180deg,#8b3fd1 0,#6a2bab 520px,#46198a
 .l-vak { width:100%; max-width:440px; justify-self:center; scroll-margin-top:84px; }
 .landing .card { padding:24px; border-radius:20px; }
 .landing .card .tabs { margin-bottom:22px; }
+.landing .card .tabs .tab { padding-left:4px; padding-right:4px; white-space:nowrap; } /* 21 dec 2026: "Registreren" brak af op een telefoon van 360 breed */
 @media (min-width: 920px) {
   .l-held .l-binnen { grid-template-columns:minmax(0,1.1fr) minmax(360px,440px); grid-template-areas:'tekst vak' 'punten vak'; grid-template-rows:auto 1fr;
     align-items:start; gap:22px 48px; padding-top:56px; padding-bottom:64px; }

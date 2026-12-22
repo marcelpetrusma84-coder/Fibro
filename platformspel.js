@@ -33,6 +33,7 @@ import { leesLevel, uitTeSpelen, uitTeSpelenLos } from './platformmotor.js?v=1'
 import { openLevelMaker } from './levelmaker.js?v=1'
 import { PALET, PALET_EXTRA } from './leveleditor.js?v=1'
 import { openProefVenster } from './proefvenster.js?v=1'
+import { maakVerderBouwen } from './verderbouwen.js?v=1'
 import { toon, ontgrendel } from './geluidmaker.js?v=1'
 import { tril } from './kaartspel-hulp.js?v=42'
 import { maakBeeld, maakAchtergronden, maakMuziek, tekenWereldExtra, tekenSter } from './platformbeeld.js?v=1'
@@ -230,12 +231,14 @@ export function maakPlatformspel({ id, naam, icoon = '🕹️', basis, regels: S
       if (spel.fase === 'over') return gameOver()
       raf = requestAnimationFrame(lus)
     }
+    const terugBouwen = maakVerderBouwen(doos, () => openMaker())   // tijdens je eigen level: 🛠️ naast ☰ en in het menu (22 dec 2026)
     let eigenLevel = null, maker = null   // een eigen level (🛠️) of het level uit Studio (proefLevel)
     function begin() {
       if (speelt) return
       ontgrendel()
       spel = eigenLevel ? S.nieuwSpel({ eigen: eigenLevel, wereld }) : S.nieuwSpel({ wereld }); speelt = true; vorige = 0
       bord.style.display = 'none'; vingers.allesLos()
+      terugBouwen.zet(!!eigenLevel && !proefLevel)
       if (knoppen) { knoppen.allesLos(); plaatsKnoppen() }
       speelMuziek()
       raf = requestAnimationFrame(lus)
@@ -259,12 +262,12 @@ export function maakPlatformspel({ id, naam, icoon = '🕹️', basis, regels: S
       doos.querySelector('.sjp-start').textContent = knop
       maakKnop.hidden = !!proefLevel || regelsOpen
       maakKnop.textContent = '🛠️ ' + (eigenLevel ? T('Verder bouwen') : T('Bouw je eigen level'))
-      bord.style.display = 'flex'
+      bord.style.display = 'flex'; terugBouwen.zet(false)   // op het bord staat de knop zelf
       if (knoppen) { knoppen.allesLos(); plaatsKnoppen() }
     }
     function openMaker() {
       if (maker || proefLevel) return
-      speelt = false; cancelAnimationFrame(raf); vingers.allesLos(); bord.style.display = 'none'; muziek.stop()
+      speelt = false; cancelAnimationFrame(raf); vingers.allesLos(); bord.style.display = 'none'; muziek.stop(); terugBouwen.zet(false)
       maker = openLevelMaker(doos, {
         sleutel: 'fibro_' + id + '_eigen', palet: editorPalet, T, kies: eigenLevel && eigenLevel.id,
         kanGehaald: (kaart, stop) => uitTeSpelenLos(leesLevel(kaart), { max: 4e5, stop, ...zoekMet }),

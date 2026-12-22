@@ -2,6 +2,7 @@
 //
 // In gewone woorden: rechtsboven staat ☰. Tik erop en je krijgt, in deze volgorde:
 //   ⏸ Pauze / ▶ Verder spelen     het spel staat stil (met een vriend: bij jullie allebei; wie pauzeerde gaat verder)
+//   🛠️ Verder bouwen              alleen als je een eigen level speelt: terug naar de bouwer (verderbouwen.js, 22 dec 2026)
 //   🔊 Geluid aan / 🔇 Geluid uit  alle geluiden en muziek van het spel (niet de stem van je vriend)
 //   🎤 Microfoon aan/uit           alleen met een vriend
 //   📹 Camera aan/uit              alleen met een vriend, in spellen met webcam
@@ -16,6 +17,7 @@
 // het seintje 'fibro-spel-pauze' (detail.aan).
 // Hoe geluid uit werkt: elk Web Audio-geluid gaat via een volumeknop per AudioContext (die staat op 0 bij uit).
 // Spraak met je vriend loopt via een <audio>-element en blijft dus te horen.
+import { verderBouwenAan, verderBouwen } from './verderbouwen.js?v=1'
 
 const T = (s, v) => (window.T || ((x, w) => String(x).replace(/\{(\w+)\}/g, (m, k) => (w && k in w) ? w[k] : m)))(s, v)
 const GELUID_SLEUTEL = 'fibro_spelgeluid'
@@ -146,6 +148,7 @@ export function maakSpelMenu(opties = {}) {
   }
   const streep = () => { const d = document.createElement('div'); d.className = 'sm-streep'; lijst.appendChild(d) }
   const pauzeItem = item('pauze', () => { sluit(); pauze(!gepauzeerd, true) })
+  const bouwItem = item('bouwen', () => { sluit(); pauze(false, true); verderBouwen() })   // 22 dec 2026 (Marcel): terug naar je eigen level
   const geluidItem = item('geluid', () => zetSpelgeluid(!geluidAan))
   const micItem = item('mic', () => { o.onMic?.(); setTimeout(werkBij, 400) })
   const camItem = item('cam', () => { o.onCam?.(); setTimeout(werkBij, 600) })
@@ -167,6 +170,7 @@ export function maakSpelMenu(opties = {}) {
   function werkBij() {
     zet(pauzeItem, gepauzeerd ? '▶️' : '⏸️', gepauzeerd ? T('Verder spelen') : T('Pauze'))
     pauzeItem.disabled = (!gepauzeerd && !o.kanPauze()) || Boolean(doorAnder)
+    bouwItem.hidden = !verderBouwenAan(); zet(bouwItem, '🛠️', T('Verder bouwen'))
     zet(geluidItem, geluidAan ? '🔊' : '🔇', geluidAan ? T('Geluid uitzetten') : T('Geluid aanzetten'))
     geluidItem.dataset.aan = String(geluidAan)
     micItem.hidden = o.solo || !o.kanMic()

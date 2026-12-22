@@ -223,3 +223,4 @@ proef480 | 6 | Stekky Studio: soorten platformspellen (klassiek, zwaardheld, sch
 proef481 | 4 | De blauwdruk-achtergrond van een kaal platformspel: elke tegel precies in een vakje, in de bouwer en in het spel (proef481)
 proef482 | 4 | De gedeelde basis van de platformspellen: twee spellen installeren en spelen, een verbetering zit in allebei (proef482)
 proef483 | 6 | Vijanden in een platformspel: vallen, stilstaan op een losse tegel en op een bewegend platform stappen (proef483)
+proef484 | 9 | De bouwer: gum, hand, ongedaan en opnieuw altijd onderaan, en tijdens het testen met één tik terug naar je level (proef484)

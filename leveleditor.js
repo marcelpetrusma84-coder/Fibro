@@ -6,8 +6,10 @@
 // In gewone woorden:
 //   - Bovenaan de paarse balk (17 dec 2026, Marcel, zoals het menu van Stijl): BOUWEN (Speler, Start/Finish, Blokken,
 //     Vijanden, Objecten, Obstakels: een tik opent een lade met de stenen van die groep, met de échte tekening),
-//     GEREEDSCHAP (gum, ✋ schuiven, ↶ ↷, groter/kleiner) en LEVEL (⚙️: maat, en wat de host erin zet; ✓ Klaar).
-//     Onder in het veld: wat je nu tekent, of het level klopt, en ▶ Uitproberen. De editor vult zijn houder helemaal:
+//     ZOOMEN (groter/kleiner) en LEVEL (⚙️: maat, en wat de host erin zet; ✓ Klaar).
+//   - Onderaan een vaste balk (22 dec 2026, Marcel): 🧽 gum, ✋ schuiven, ↶ ongedaan, ↷ opnieuw en ▶ Uitproberen. Die zie je
+//     altijd, je hoeft er niet voor te schuiven. Nog een tik op 🧽 of ✋ = weer tekenen met wat je had.
+//     Onder in het veld: wat je nu tekent en of het level klopt. De editor vult zijn houder helemaal:
 //     de host maakt die houder schermvullend (levelmaker.js, studio-level-ui.js).
 //   - Telefoon: tik of sleep met één vinger = tekenen; met twee vingers schuif je het level en zoom je in en uit.
 //     Met ✋ schuif je ook met één vinger.
@@ -47,7 +49,7 @@ if (typeof window !== 'undefined') Object.assign(window.FIBRO_EN ||= {}, {
   'Decor': 'Decor', 'Nog geen decor: voeg het toe in Stekky Studio.': 'No decor yet: add it in Stekky Studio.',
   'Bewegend platform ↔': 'Moving platform ↔', 'Bewegend platform ↕': 'Moving platform ↕', 'Wegvallend platform': 'Falling platform', 'Ladder': 'Ladder', 'Trampoline': 'Trampoline', 'Superster': 'Super star', 'Extra leven': 'Extra life', 'Checkpoint': 'Checkpoint',
   'Bouwen': 'Build', 'Gereedschap': 'Tools', 'Camera aan in dit level': 'Camera on in this level', 'Camera uit in dit level': 'Camera off in this level', 'Level': 'Level', 'Klaar': 'Done', 'Vorige': 'Previous', 'Volgende': 'Next',
-  'Inzoomen': 'Zoom in', 'Uitzoomen': 'Zoom out', 'Groter': 'Bigger', 'Kleiner': 'Smaller', 'Ongedaan': 'Undo',
+  'Inzoomen': 'Zoom in', 'Uitzoomen': 'Zoom out', 'Zoomen': 'Zoom', 'Groter': 'Bigger', 'Kleiner': 'Smaller', 'Ongedaan': 'Undo',
   'Speler': 'Player', 'Start/Finish': 'Start/Finish', 'Blokken': 'Blocks', 'Vijanden': 'Enemies', 'Objecten': 'Objects', 'Obstakels': 'Obstacles',
   'Rechtermuisknop = gum · scrollwiel = schuiven · Ctrl + scrollwiel = zoomen': 'Right mouse button = eraser · scroll wheel = move · Ctrl + scroll wheel = zoom',
 })
@@ -122,9 +124,15 @@ function zetStijl() {
   .lved-tip{position:absolute;left:10px;top:8px;font-size:11px;opacity:.6;pointer-events:none}
   .lved-keuze{position:absolute;left:10px;bottom:52px;display:flex;align-items:center;gap:8px;height:44px;padding:0 12px 0 6px;border:1px solid rgba(225,200,255,.45);border-radius:22px;background:rgba(27,16,43,.88)}
   .lved-keuze canvas{width:32px;height:32px;image-rendering:pixelated}
-  .lved-status{position:absolute;left:10px;bottom:10px;right:150px;min-height:32px;display:flex;align-items:center;padding:4px 12px;border-radius:16px;background:rgba(27,16,43,.85);font-size:13px;line-height:1.3;pointer-events:none}
+  .lved-status{position:absolute;left:10px;bottom:10px;max-width:calc(100% - 20px);box-sizing:border-box;min-height:32px;display:flex;align-items:center;padding:4px 12px;border-radius:16px;background:rgba(27,16,43,.85);font-size:13px;line-height:1.3;pointer-events:none}
   .lved-status.fout{color:#fca5a5}
-  .lved-speel{position:absolute;right:10px;bottom:10px;height:52px;padding:0 20px;border:0;border-radius:16px;background:#8b3fd1;font-weight:800;font-size:16px;box-shadow:0 4px 14px rgba(0,0,0,.45)}
+  /* de vaste balk onderaan: gum, hand, ongedaan, opnieuw en ▶ (22 dec 2026) */
+  .lved.lved .lved-onder{flex:0 0 auto;display:flex;flex-wrap:nowrap;align-items:stretch;justify-content:center;gap:3px;padding:5px;border:1px solid rgba(225,200,255,.6);border-radius:19px;background:linear-gradient(145deg,rgba(78,51,105,.97),rgba(27,16,43,.98) 70%)}
+  .lved-onder .lved-tab{flex:0 10 88px;min-width:56px;min-height:56px;padding:5px 2px;font-size:11px}
+  .lved-onder .lved-tab.aan{color:#fff;border-color:#c084fc;background:#6a2bab}
+  .lved-speel{flex:1 1 92px;min-width:0;max-width:260px;padding:4px 2px;border:0;border-radius:15px;background:#8b3fd1;font-weight:800!important;font-size:clamp(13px,3.6vw,15px)!important;line-height:1.2!important}
+  @media (min-width:600px){.lved.lved .lved-onder{gap:8px}.lved-speel{font-size:16px!important}}
+  @media (max-height:480px){.lved-onder .lved-tab{flex-direction:row;gap:6px;min-height:44px;flex-basis:110px}.lved-onder .lved-tab b{font-size:18px}}
   `
   document.head.appendChild(st)
 }
@@ -168,7 +176,8 @@ export function maakLevelEditor(houder, { kaart, palet = PALET, T = T0, tekenTeg
     + '<div class="lved-la" hidden><div class="lved-palet"></div><div class="lved-paneel" hidden><div class="lved-extra"></div><div class="lved-acties lved-maten"></div></div></div>'
     + '<div class="lved-veld"><canvas></canvas><div class="lved-tip"></div>'
     + '<button type="button" class="lved-keuze"><canvas width="64" height="64"></canvas><span></span></button>'
-    + '<div class="lved-status" aria-live="polite"></div>' + (opSpelen ? '<button type="button" class="lved-speel"></button>' : '') + '</div>'
+    + '<div class="lved-status" aria-live="polite"></div></div>'
+    + '<div class="lved-onder lved-acties" role="toolbar" aria-label="' + T('Gereedschap') + '"></div>'
   houder.append(el)
   const veld = el.querySelector('.lved-veld'), canvas = veld.querySelector('canvas'), ctx = canvas.getContext('2d')
   const statusEl = el.querySelector('.lved-status'), la = el.querySelector('.lved-la'), tabsEl = el.querySelector('.lved-tabs')
@@ -213,13 +222,19 @@ export function maakLevelEditor(houder, { kaart, palet = PALET, T = T0, tekenTeg
   const groepTabs = GROEPEN.filter(g => palet.some(x => groepenVan(x).includes(g.id)))
     .map(g => { const k = metNaam(tab(bouwen, g.icoon, T(g.naam), () => openLa(g.id)), T(g.naam)); k.dataset.groep = g.id; return k })
   if (decor) { const k = metNaam(tab(bouwen, '🌳', T('Decor'), () => openLa('decor'), 'lved-decortab'), T('Decor')); k.dataset.groep = 'decor'; groepTabs.push(k) }
-  const gereed = groep(T('Gereedschap')); gereed.classList.add('lved-acties')
-  const gumKnop = metNaam(tab(gereed, '🧽', T('Gum'), () => { kies('gum'); sluitLa() }), T('Gum'))
-  const handKnop = metNaam(tab(gereed, '✋', T('Schuiven'), () => { kies('hand'); sluitLa() }), T('Schuiven'))
+  // de vaste balk onderaan: altijd in beeld. Nog een tik op gum of hand = terug naar wat je tekende
+  const gereed = el.querySelector('.lved-onder')
+  let laatstGetekend = 'teken'
+  const wissel = soort => { kies(gereedschap === soort ? laatstGetekend : soort); sluitLa() }
+  const gumKnop = metNaam(tab(gereed, '🧽', T('Gum'), () => wissel('gum')), T('Gum'))
+  const handKnop = metNaam(tab(gereed, '✋', T('Schuiven'), () => wissel('hand')), T('Schuiven'))
   const terugKnop = metNaam(tab(gereed, '↶', T('Ongedaan maken'), ongedaan), T('Ongedaan'))
   const vooruitKnop = metNaam(tab(gereed, '↷', T('Opnieuw'), opnieuw), T('Opnieuw'))
-  metNaam(tab(gereed, '＋', T('Inzoomen'), () => zoom(1.25, canvas.width / 2, canvas.height / 2)), T('Groter'))
-  metNaam(tab(gereed, '－', T('Uitzoomen'), () => zoom(0.8, canvas.width / 2, canvas.height / 2)), T('Kleiner'))
+  const speelKnop = opSpelen ? document.createElement('button') : null
+  if (speelKnop) { speelKnop.type = 'button'; speelKnop.className = 'lved-speel'; gereed.append(speelKnop) }
+  const zoomen = groep(T('Zoomen'))
+  metNaam(tab(zoomen, '＋', T('Inzoomen'), () => zoom(1.25, canvas.width / 2, canvas.height / 2)), T('Groter'))
+  metNaam(tab(zoomen, '－', T('Uitzoomen'), () => zoom(0.8, canvas.width / 2, canvas.height / 2)), T('Kleiner'))
   const levelGroep = groep(T('Level'))
   const levelKnop = metNaam(tab(levelGroep, '⚙️', T('Level'), () => openLa('level')), T('Level'))
   // 18 dec 2026 (Marcel): 📹 op de balk: mag de camera aan in dit level (samen rustig lopen, spelcamera.js)
@@ -285,7 +300,6 @@ export function maakLevelEditor(houder, { kaart, palet = PALET, T = T0, tekenTeg
   const breedEl = maatKnop(T('Breedte'), 'b'), hoogEl = maatKnop(T('Hoogte'), 'h')
   if (vasteHoogte) hoogEl.parentElement.style.display = 'none'   // een spel met een vaste hoogte (Runner & Gunner)
   if (levelPaneel) levelPaneel(el.querySelector('.lved-extra'))   // de plek van de host: naam, gebied, levels
-  const speelKnop = el.querySelector('.lved-speel')
   if (speelKnop) { speelKnop.textContent = speelTekst || T('▶ Uitproberen'); speelKnop.onclick = () => { sluitLa(); opSpelen(api.kaart()) } }
   keuzeEl.addEventListener('click', e => { e.stopPropagation(); if (gereedschap === 'decor') { openLa('decor'); return } if (gereedschap !== 'teken') return; const g = groepenVan(palet.find(x => x.teken === gekozen) || {}); openLa(g[0]) })
 
@@ -297,10 +311,12 @@ export function maakLevelEditor(houder, { kaart, palet = PALET, T = T0, tekenTeg
   }
   function kies(soort, teken, decorId) {
     if (soort === 'decor' && !decorSoort(decorId || gekozenDecor)) soort = 'teken'
-    gereedschap = soort; if (teken) gekozen = teken; if (decorId) gekozenDecor = decorId
+    gereedschap = soort; if (soort === 'teken' || soort === 'decor') laatstGetekend = soort
+    if (teken) gekozen = teken; if (decorId) gekozenDecor = decorId
     items.forEach(k => k.classList.toggle('aan', soort === 'teken' && k.dataset.teken === gekozen))
     decorItems.forEach(k => k.classList.toggle('aan', soort === 'decor' && k.dataset.decor === gekozenDecor))
     gumKnop.classList.toggle('aan', soort === 'gum'); handKnop.classList.toggle('aan', soort === 'hand')
+    gumKnop.setAttribute('aria-pressed', String(soort === 'gum')); handKnop.setAttribute('aria-pressed', String(soort === 'hand'))
     veld.style.cursor = soort === 'hand' ? 'grab' : 'crosshair'
     keuzeTonen()
   }
@@ -446,7 +462,7 @@ export function maakLevelEditor(houder, { kaart, palet = PALET, T = T0, tekenTeg
   }
   let spatie = false
   veld.addEventListener('pointerdown', e => {
-    if (e.target.closest && e.target.closest('button')) return   // de knoppen in het veld (keuze, ▶)
+    if (e.target.closest && e.target.closest('button')) return   // de knop in het veld (keuze)
     if (!la.hidden) sluitLa()
     e.preventDefault()
     try { veld.setPointerCapture(e.pointerId) } catch (x) {}

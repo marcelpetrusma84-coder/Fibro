@@ -16,7 +16,7 @@ bouwstenen; bouw ze niet opnieuw:
 | `platformvinger.js` | Besturen met je vinger. Soort `'schuif'`: schuiven = lopen, tik = springen, 2× tik = dubbele sprong. Soort `'helften'`: links vasthouden = springen, rechts tikken = actie (schieten), links snel omlaag vegen = glijden | Sprongbot en Runner & Gunner |
 | `platformatlas.js` | Alle tegels en poppetjes uit één plaatje (`maakAtlas`), een achtergrond die langzamer meeschuift (`maakAchtergrond`). Zolang een plaatje er niet is, teken je zelf iets eenvoudigs | Sprongbot |
 | `platformsamen.js` | Samen spelen: de stand van een speler als klein bericht (`spelerStand`, `leesSpelerStand`, met controle) en de "geest" van je vriend die vloeiend meebeweegt (`maakGeest`) | Sprongbot |
-| `levelbewerk.js`, `leveleditor.js` | De leveleditor (16 dec 2026): stenen en objecten op een rooster zetten, op de telefoon en de computer, met ongedaan maken, maat, controle ("is de deur te halen?") en ▶ Uitproberen. Sinds 17 dec 2026 over het hele scherm met een paarse balk bovenaan en een la per soort (Speler, Start/Finish, Blokken, Vijanden, Objecten, Obstakels) | nieuw |
+| `levelbewerk.js`, `leveleditor.js` | De leveleditor (16 dec 2026): stenen en objecten op een rooster zetten, op de telefoon en de computer, met ongedaan maken, maat, controle ("is de deur te halen?") en ▶ Uitproberen. Sinds 17 dec 2026 over het hele scherm met een paarse balk bovenaan en een la per soort (Speler, Start/Finish, Blokken, Vijanden, Objecten, Obstakels). Sinds 22 dec 2026 een vaste balk onderaan met gum, hand, ongedaan, opnieuw en ▶ | nieuw |
 | `spelcamera.js` | 📹 Camera samen: alleen in een rustig level (`camera: true`, het vinkje in de builder); `export const EDITOR_CAMERA = true` in je `-ui.js` en `maakCameraMelder().zet(...)` tijdens samen spelen | nieuw (18 dec 2026) |
 | `platformbeeld.js`, `platformpakket.js` | Het KALE platformspel uit Studio (🧱 Kaal platformspel maken): plekhouders die je later invult met een stickerplaat, decor achter of vóór de speler, een achtergrond en muziek per level. In het sjabloon: `BEELD` en per level `achtergrond`, `muziek`, `decor` | nieuw (18 dec 2026) |
 | `levelmaker.js` | 🛠️ Bouw je eigen level in het spel zelf: je eigen levels, bewaard op je toestel | nieuw (eerst in Sprongbot) |
@@ -84,6 +84,7 @@ elk level `{ naam: [nl, en], kaart: [rijen] }`, en `platform: true` in `studio-s
 - **In het spel zelf (spelers):** een knop 🛠️ *Bouw je eigen level* met `openLevelMaker` uit `levelmaker.js` (zie
   Sprongbot: `openMaker` in `sprongbot-ui.js`). Kies welke stenen en objecten erbij horen (`palet`), en speel het level
   met de regels van het spel (`nieuwSpel({ eigen })` in `sprongbot.js`). Een eigen level telt niet voor het scorebord.
+  Tijdens het spelen ga je met 🛠️ (naast ☰ en in het ☰-menu) meteen terug naar de bouwer: `verderbouwen.js`.
 - **Een eigen level samen spelen (chat):** de uitnodiger kiest het in de bouwer (▶ *Samen dit level spelen*); het gaat
   als levelcode mee in het startbericht (`samenStart(spel, { eigen })` in `sprongbot.js`), de vriend kijkt de code na
   (`uitCode`). Samen bij de deur = gehaald. Alleen spelen gaat via spel.html, dus ook vanaf Home en het profiel van een vriend.

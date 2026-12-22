@@ -188,7 +188,7 @@ export function samenStap(spel, dt, invoer = {}) {
   motorStap(w, dt, stil ? {} : invoer)
   const lv = levelSleutel(spel)
   for (const i of nieuwWeg(munten0, w.munten.map(m => m.weg))) { spel.uit.push({ t: 'munt', i, lv }); if (sm.host) spel.punten += MUNT }
-  for (const i of nieuwWeg(vijanden0, w.vijanden.map(v => v.dood))) { spel.uit.push({ t: 'stomp', i, lv }); if (sm.host) spel.punten += STOMP }
+  for (const i of nieuwWeg(vijanden0, w.vijanden.map(v => v.dood && !v.gevallen))) { spel.uit.push({ t: 'stomp', i, lv }); if (sm.host) spel.punten += STOMP }
   for (const i of nieuwWeg(items0, w.items.map(x => x.weg))) { spel.uit.push({ t: 'item', i, lv }); if (sm.host && w.items[i].soort === 'hart') spel.levens = Math.min(MAX_LEVENS, spel.levens + 1) }
   for (const g of w.gebeurt) if (g !== 'deur' && g !== 'dood') spel.gebeurt.push(g)
   if (w.klaar && !sm.bijDeur) { sm.bijDeur = true; spel.gebeurt.push('deur') }
@@ -217,7 +217,7 @@ export function samenStand(spel) {
   const p = { t: 'p', x: r(s.x), y: r(s.y), vx: r(s.vx), vy: r(s.vy), k: s.kijk, g: s.opGrond ? 1 : 0, af: sm.ikAf > 0 ? 1 : 0,
     d: sm.bijDeur ? 1 : 0, b: spel.bouwen ? 1 : 0, lv: levelSleutel(spel), f: spel.fase }
   if (spel.eigen) p.e = 1
-  if (sm.host) { p.l = spel.levens; p.pt = spel.punten; p.vj = spel.w.vijanden.map(v => [r(v.x), v.vx, v.dood ? 1 : 0]) }
+  if (sm.host) { p.l = spel.levens; p.pt = spel.punten; p.vj = spel.w.vijanden.map(v => [r(v.x), v.vx, v.dood ? 1 : 0, r(v.y)]) }
   return p
 }
 
@@ -241,7 +241,7 @@ export function samenOntvang(spel, m) {
             const v = w.vijanden[i]
             if (!Array.isArray(x)) return
             if (x[2]) v.dood = true
-            else if (!v.dood && getal(x[0], 0, w.lv.b)) { v.x = +x[0]; v.vx = x[1] < 0 ? -1 : 1 }
+            else if (!v.dood && getal(x[0], 0, w.lv.b)) { v.x = +x[0]; v.vx = x[1] < 0 ? -1 : 1; if (x.length > 3 && getal(x[3], -5, 1000) && Math.abs(v.y - x[3]) > 0.3) { v.y = +x[3]; v.vy = 0; v.plat = v.over = null } }
           })
         }
         // nog aan het wachten, maar de host speelt al (bijvoorbeeld na een verbroken verbinding): meedoen

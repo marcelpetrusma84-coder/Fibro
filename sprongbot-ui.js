@@ -330,7 +330,7 @@ export function start({ solo, spelKanaal, benIkSpeler1 = true, vriendNaam, inhou
     if (geladen()) {
       const S = t * 1.2
       if (v.dood) { if (v.t > 0.6) return; ctx.globalAlpha = Math.max(0, 1 - v.t / 0.6) }
-      sprite(v.dood ? 'vijand_plat' : (Math.floor(v.t * 6) % 2 ? 'vijand_loop2' : 'vijand_loop1'), x - S / 2, y - S + t * 0.02, S, S, v.vx < 0)
+      sprite(v.dood ? 'vijand_plat' : (!v.stil && Math.floor(v.t * 6) % 2 ? 'vijand_loop2' : 'vijand_loop1'), x - S / 2, y - S + t * 0.02, S, S, v.vx < 0)
       ctx.globalAlpha = 1
       return
     }

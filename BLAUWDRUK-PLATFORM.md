@@ -51,6 +51,10 @@ bouwstenen; bouw ze niet opnieuw:
   paarse balk met `EDITOR_PALET = [...PALET, ...PALET_EXTRA]` (zoals het sjabloon); het sjabloon tekent ze, telt het
   extra leven en begint na een val bij het laatste checkpoint. Sprongbot en Runner & Gunner hebben ze ook (18 dec 2026).
   Tekenen: `tekenWereldExtra` uit `platformbeeld.js`; besturen: `omhoog`/`omlaag` voor de ladder.
+- **Vijanden** (22 dec 2026, Marcel): lopen heen en weer en draaien om bij een muur of rand. Staat er niets onder, dan
+  vallen ze; vallen ze uit het level, dan zijn ze weg (telt mee voor "versla alle vijanden", geeft geen punten). Op één losse
+  tegel staan ze stil en kijken ze soms om. Komt een bewegend platform tegen hun rand, dan wachten ze, stappen ze erop, en
+  bij de volgende rand weer eraf. Test: `test-platformvijanden.mjs`.
 - `maakWereld(level)` en elke beeld `stap(wereld, dt, { links, rechts, spring })`. Na een stap staat in `w.gebeurt` wat
   er gebeurde (`munt`, `spring`, `dubbel`, `land`, `stomp`, `dood`, `deur`): daar hangen geluid en trillen aan.
 - De regels (punten, levens, welk level) staan in een eigen bestand zonder scherm (`sprongbot.js`,

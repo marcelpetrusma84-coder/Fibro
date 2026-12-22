@@ -15,9 +15,13 @@
 //     plaatjes van de vakjes en de soorten decor; per level (in <id>-levels.js) een achtergrond, muziek en decor (achter
 //     of vóór de speler). Een vakje zonder plaatje = de blauwdruk-plekhouder (platformplekhouder.js; de speler loopt,
 //     rent, springt en klimt), zolang die laadt de eenvoudige vorm. Zonder BEELD: zoals altijd.
+//   - 22 dec 2026 (Marcel): BESTURING = de knoppen op het scherm (platformknoppen.js), gekozen in Studio (🎮 Besturing).
+//     Rechtop staan de knoppen onder het speelveld, liggend eroverheen; op een computer zonder aanraakscherm zie je ze
+//     niet (behalve bij ▶ Uitproberen) en doen X, C en V wat de knoppen doen. null = vegen en tikken, zoals altijd.
 import * as S from './sjabloon-platform.js?v=1'
 import { camera, SPELER, VIJAND, tegel } from './platformmotor.js?v=1'
 import { maakVingers } from './platformvinger.js?v=1'
+import { maakKnoppen, metKnoppen, KNOPPEN } from './platformknoppen.js?v=1'
 import { maakAtlas } from './platformatlas.js?v=1'
 import { leesLevel, uitTeSpelen, uitTeSpelenLos } from './platformmotor.js?v=1'
 import { openLevelMaker } from './levelmaker.js?v=1'
@@ -34,6 +38,8 @@ const ATLAS_BRON = null                // bijvoorbeeld './assets/<id>/tegels.web
 // beweging?: { lopen: ['assets/<id>/beweging-lopen-1.webp', ...], rennen, springen, klimmen },
 // decor: [{ id, naam, voor, maat, bron }] } neer (paden vanaf dit bestand). null = alleen de eenvoudige vormen.
 const BEELD = null
+// STUDIO-BESTURING: het installeerscript zet hier { lopen: 'kruis', knoppen: [{ actie: 'spring', beeld: 'a' }, ...] }
+const BESTURING = null
 const ATLAS = { muur: [0, 0, 1, 1], plank: [1, 0, 1, 1], stekels: [2, 0, 1, 1], munt: [3, 0, 1, 1], deur: [4, 0, 1, 2], speler: [5, 0, 1, 1], vijand: [6, 0, 1, 1] }
 
 // geluidjes per gebeurtenis (uit platformmotor.js en sjabloon-platform.js)
@@ -49,6 +55,10 @@ const GELUID = {
   ster: () => { for (let i = 0; i < 4; i++) toon(784 + i * 196, 0.08, { type: 'square', luid: 0.035, wacht: i * 0.06 }) },
   hart: () => { toon(523, 0.1, { type: 'triangle', luid: 0.06 }); toon(784, 0.18, { type: 'triangle', luid: 0.06, wacht: 0.09 }) },
   checkpoint: () => { toon(587, 0.1, { type: 'triangle', luid: 0.06 }); toon(880, 0.16, { type: 'triangle', luid: 0.06, wacht: 0.1 }) },
+  dash: () => toon(300, 0.14, { naar: 900, type: 'sawtooth', luid: 0.035 }),
+  slag: () => toon(700, 0.08, { naar: 250, type: 'triangle', luid: 0.06 }),
+  schot: () => toon(900, 0.09, { naar: 300, type: 'square', luid: 0.03 }),
+  raak: () => toon(220, 0.12, { naar: 110, type: 'triangle', luid: 0.08 }),
   valt: () => toon(300, 0.25, { naar: 120, type: 'triangle', luid: 0.05 }),
 }
 
@@ -59,6 +69,12 @@ Object.assign(window.FIBRO_EN ||= {}, {
   '↻ Opnieuw spelen': '↻ Play again', 'Spelregels': 'Rules', 'Terug': 'Back',
   'Schuif met je vinger naar links of rechts om te lopen. Tik om te springen, tik twee keer voor een dubbele sprong. Op de computer: pijltjes en spatie. Munt = 10 punten, deur = 50. Pas op voor stekels en putten: je hebt 3 levens.':
     'Slide your finger left or right to walk. Tap to jump, tap twice for a double jump. On a computer: arrow keys and space. Coin = 10 points, door = 50. Watch out for spikes and pits: you have 3 lives.',
+  'Links': 'Left', 'Rechts': 'Right', 'Omhoog': 'Up', 'Omlaag': 'Down', 'Springen': 'Jump', 'Rennen': 'Run', 'Dash': 'Dash', 'Slaan': 'Attack', 'Schieten': 'Shoot', 'Omlaag door een plank': 'Drop through a plank',
+  'nog een keer in de lucht = dubbele sprong': 'once more in the air = double jump', 'vasthouden = sneller': 'hold = faster', 'een korte stoot vooruit': 'a short burst forward',
+  'verslaat een vijand vlak voor je': 'beats an enemy right in front of you', 'verslaat een vijand verderop': 'beats an enemy further away', 'als je op een plank staat': 'when you stand on a plank',
+  'Loop met de knoppen links. De knoppen rechts:': 'Walk with the controls on the left. The buttons on the right:', 'toets {t}': '{t} key', 'spatie': 'space',
+  'Op de computer: pijltjes om te lopen. Munt = 10 punten, deur = 50. Pas op voor stekels en putten: je hebt 3 levens.': 'On a computer: arrow keys to walk. Coin = 10 points, door = 50. Watch out for spikes and pits: you have 3 lives.',
+  'Ladder: omhoog en omlaag. Trampoline: spring erop. Ster: even sneller en hoger. Hartje: een extra leven. Vlag: hier begin je na een val.': 'Ladder: up and down. Trampoline: jump on it. Star: faster and higher for a while. Heart: an extra life. Flag: you restart here after a fall.',
   'Ladder: houd je vinger vast en schuif omhoog of omlaag (pijltjes omhoog/omlaag). Trampoline: spring erop. Ster: even sneller en hoger. Hartje: een extra leven. Vlag: hier begin je na een val.':
     'Ladder: hold your finger and slide up or down (arrow keys up/down). Trampoline: jump on it. Star: faster and higher for a while. Heart: an extra life. Flag: you restart here after a fall.',
 })
@@ -71,15 +87,15 @@ export const EDITOR_PALET = [...PALET, ...PALET_EXTRA]
 export const LEVELS = S.LEVELS   // voor de 🧱 Leveleditor in Studio (levelspellen.js)
 // beeld (18 dec 2026): de plaatjes en het decor uit de Studio (kaal platformspel), met data-urls; level kan achtergrond,
 // muziek (urls) en decor hebben.
-export function speelLevelProef(houder, level, { opDicht = null, beeld = null } = {}) {
-  return openProefVenster(houder, { opDicht, start: vak => start({ inhoud: vak, proefLevel: level, beeld }) })
+export function speelLevelProef(houder, level, { opDicht = null, beeld = null, besturing = null } = {}) {
+  return openProefVenster(houder, { opDicht, start: vak => start({ inhoud: vak, proefLevel: level, beeld, besturing }) })
 }
 // een pad uit BEELD of uit de levels: vanaf dit bestand (een data- of blob-url blijft zoals hij is)
 const pad = u => (!u ? null : /^(data|blob):/.test(u) ? u : new URL(u, import.meta.url).href)
 const beeldMet = b => b ? { plaatjes: Object.fromEntries(Object.entries(b.plaatjes || {}).map(([k, u]) => [k, pad(u)])), decor: (b.decor || []).map(d => ({ ...d, bron: pad(d.bron) })),
   beweging: b.beweging ? Object.fromEntries(Object.entries(b.beweging).map(([r, l]) => [r, l.map(pad)])) : null } : null
 
-export function start({ solo, inhoud: eigenVak = null, proefLevel = null, beeld: eigenBeeld = null } = {}) {
+export function start({ solo, inhoud: eigenVak = null, proefLevel = null, beeld: eigenBeeld = null, besturing: eigenBesturing = null } = {}) {
   const inhoud = eigenVak || document.getElementById('spelInhoud')
   const titel = eigenVak ? null : document.getElementById('spelTitelBar')
   if (titel) titel.textContent = '🕹️ ' + T('Springer') // STUDIO-TITEL
@@ -104,10 +120,30 @@ export function start({ solo, inhoud: eigenVak = null, proefLevel = null, beeld:
   let spel = S.nieuwSpel(), speelt = false, vorige = 0, raf = 0, tegelPx = 32
   const vingers = maakVingers({ soort: SOORT, breed: () => canvas.getBoundingClientRect().width })
   const toetsen = { links: false, rechts: false, spring: false, omhoog: false, omlaag: false }
+  // de knoppen op het scherm (22 dec 2026); de acties naast springen zitten op de computer onder X, C en V
+  const besturing = eigenBesturing || BESTURING, heeftKnoppen = metKnoppen(besturing)
+  const aanraak = navigator.maxTouchPoints > 0 || (window.matchMedia && window.matchMedia('(any-pointer: coarse)').matches)
+  const knoppen = heeftKnoppen && (aanraak || eigenBesturing) ? maakKnoppen(doos, besturing, { T }) : null
+  const extra = heeftKnoppen ? besturing.knoppen.map(k => k.actie).filter(a => a !== 'spring') : []
+  const TOETS = ['x', 'c', 'v'], actieBij = key => { const k = String(key).toLowerCase(); return extra[k === 'q' ? 1 : TOETS.indexOf(k)] }   // Q: de tweede knop van een controller
+  const zoekMet = { ren: extra.includes('ren'), dash: extra.includes('dash') }
+  if (knoppen) { hulpKnop.style.bottom = 'auto'; hulpKnop.style.top = '92px'; doos.insertBefore(knoppen.el, bord) }
+  let liggend = false
+  function plaatsKnoppen() {   // rechtop: het speelveld stopt boven de knoppen; liggend: eroverheen
+    if (!knoppen) return
+    const r = doos.getBoundingClientRect(), onder = r.height > r.width ? 'calc(100% - ' + knoppen.hoogte + 'px - env(safe-area-inset-bottom))' : '100%'
+    if (canvas.style.height !== onder) canvas.style.height = onder
+    knoppen.el.style.visibility = speelt ? '' : 'hidden'
+    liggend = r.width >= r.height
+    knoppen.el.style.opacity = liggend ? '.85' : ''
+    hulpKnop.style.top = liggend ? '56px' : '92px'; hulpKnop.style.left = liggend ? 'calc(50% - 26px)' : '12px'
+  }
+  const actieTik = new Set()
   let springTik = false   // een korte druk op spatie (tussen twee beelden in) telt ook
   doos.sjpStand = () => spel   // voor de browsertest
 
   function maat() {
+    plaatsKnoppen()
     const r = canvas.getBoundingClientRect(), d = Math.min(2, window.devicePixelRatio || 1)
     canvas.width = Math.max(1, Math.round(r.width * d)); canvas.height = Math.max(1, Math.round(r.height * d))
     tegelPx = Math.max(22, Math.min(r.width / 9, r.height / 11)) * d
@@ -118,6 +154,10 @@ export function start({ solo, inhoud: eigenVak = null, proefLevel = null, beeld:
     const b = canvas.width, h = canvas.height, w = spel.w, lv = w.lv, P = tegelPx
     ctx.fillStyle = '#1a0a2e'; ctx.fillRect(0, 0, b, h)
     const cam = camera(w, b / P, h / P, { onder: 0.6 })
+    if (knoppen && liggend) {   // aan het begin en het eind schuift het level verder door, zodat je niet onder de knoppen staat
+      const rand = 185 * (b / Math.max(1, canvas.clientWidth)) / P, ruim = b / P
+      if (ruim < lv.b + rand * 2) cam.x = Math.max(-rand, Math.min(lv.b - ruim + rand, w.speler.x - ruim / 2))
+    }
     const sx = x => (x - cam.x) * P, sy = y => (y - cam.y) * P
     const info = levelInfo()
     const ag = info && info.achtergrond ? achtergronden.van(pad(info.achtergrond)) : null
@@ -140,6 +180,10 @@ export function start({ solo, inhoud: eigenVak = null, proefLevel = null, beeld:
       if (!plaatje('vijand', x, y, VIJAND.b * P, VIJAND.h * P, v.vx > 0)) { ctx.fillStyle = '#ff5c7a'; ctx.beginPath(); ctx.roundRect(x, y, VIJAND.b * P, VIJAND.h * P, P * 0.2); ctx.fill() }
     }
     const s = w.speler, x = sx(s.x - SPELER.b / 2), y = sy(s.y - SPELER.h)
+    // dash (strepen), slaan (een boog) en kogels
+    if (s.dash > 0) { ctx.fillStyle = 'rgba(232,121,249,.55)'; for (let i = 0; i < 3; i++) ctx.fillRect(sx(s.x - s.kijk * (0.5 + i * 0.15)) - (s.kijk > 0 ? P * 0.9 : 0), y + P * (0.18 + i * 0.24), P * 0.9, P * 0.07) }
+    if (s.slag > 0) { ctx.strokeStyle = '#f5d0fe'; ctx.lineWidth = P * 0.12; ctx.lineCap = 'round'; ctx.beginPath(); ctx.arc(sx(s.x + s.kijk * 0.35), y + P * 0.43, P * 0.75, s.kijk > 0 ? -1 : Math.PI - 1, s.kijk > 0 ? 1 : Math.PI + 1); ctx.stroke() }
+    for (const k of w.kogels) { ctx.fillStyle = '#e879f9'; ctx.beginPath(); ctx.arc(sx(k.x), sy(k.y), P * 0.14, 0, 7); ctx.fill(); ctx.fillStyle = '#fff'; ctx.beginPath(); ctx.arc(sx(k.x), sy(k.y), P * 0.06, 0, 7); ctx.fill() }
     tekenSter(ctx, w, sx, sy, P, SPELER.h)   // superster
     if (!(beeld && beeld.tekenSpeler(ctx, x, y, SPELER.b * P, SPELER.h * P, s, s.kijk < 0)) && !plaatje('speler', x, y, SPELER.b * P, SPELER.h * P, s.kijk < 0)) {
       ctx.fillStyle = '#5eead4'; ctx.beginPath(); ctx.roundRect(x, y, SPELER.b * P, SPELER.h * P, P * 0.18); ctx.fill()
@@ -156,12 +200,19 @@ export function start({ solo, inhoud: eigenVak = null, proefLevel = null, beeld:
     vorige = nu
     const v = vingers.invoer()
     const invoer = { links: toetsen.links || v.links, rechts: toetsen.rechts || v.rechts, spring: toetsen.spring || springTik || v.spring, omhoog: toetsen.omhoog || v.omhoog, omlaag: toetsen.omlaag || v.omlaag }
+    if (heeftKnoppen) {
+      const k = knoppen ? knoppen.invoer() : {}
+      for (const n of ['links', 'rechts', 'spring', 'omhoog', 'omlaag']) invoer[n] = invoer[n] || !!k[n]
+      for (const a of extra) { invoer[a] = !!k[a] || !!toetsen[a] || actieTik.has(a) }
+      invoer.zak = invoer.zak || invoer.omlaag   // omlaag op een plank = erdoor zakken
+      actieTik.clear()
+    }
     springTik = false
     S.stap(spel, dt, invoer)
     if (spel.gebeurt.includes('begin')) speelMuziek()   // een nieuw level: misschien andere muziek
     for (const g of spel.gebeurt) {
       if (GELUID[g]) GELUID[g]()
-      if (g === 'munt') tril(8); else if (g === 'stomp' || g === 'veer') tril(15); else if (g === 'ster' || g === 'hart' || g === 'checkpoint') tril(20); else if (g === 'dood' || g === 'over') tril([40, 60, 40])
+      if (g === 'munt') tril(8); else if (g === 'stomp' || g === 'veer' || g === 'raak') tril(15); else if (g === 'ster' || g === 'hart' || g === 'checkpoint') tril(20); else if (g === 'dood' || g === 'over') tril([40, 60, 40])
     }
     teken()
     if (spel.fase === 'over') return gameOver()
@@ -173,6 +224,7 @@ export function start({ solo, inhoud: eigenVak = null, proefLevel = null, beeld:
     ontgrendel()
     spel = eigenLevel ? S.nieuwSpel({ eigen: eigenLevel }) : S.nieuwSpel(); speelt = true; vorige = 0
     bord.style.display = 'none'; vingers.allesLos()
+    if (knoppen) { knoppen.allesLos(); plaatsKnoppen() }
     speelMuziek()
     raf = requestAnimationFrame(lus)
   }
@@ -196,13 +248,14 @@ export function start({ solo, inhoud: eigenVak = null, proefLevel = null, beeld:
     maakKnop.hidden = !!proefLevel || regelsOpen
     maakKnop.textContent = '🛠️ ' + (eigenLevel ? T('Verder bouwen') : T('Bouw je eigen level'))
     bord.style.display = 'flex'
+    if (knoppen) { knoppen.allesLos(); plaatsKnoppen() }
   }
   function openMaker() {
     if (maker || proefLevel) return
     speelt = false; cancelAnimationFrame(raf); vingers.allesLos(); bord.style.display = 'none'; muziek.stop()
     maker = openLevelMaker(doos, {
       sleutel: 'fibro_' + SPEL_ID + '_eigen', palet: EDITOR_PALET, T, kies: eigenLevel && eigenLevel.id,
-      kanGehaald: (kaart, stop) => uitTeSpelenLos(leesLevel(kaart), { max: 4e5, stop }),
+      kanGehaald: (kaart, stop) => uitTeSpelenLos(leesLevel(kaart), { max: 4e5, stop, ...zoekMet }),
       opSpelen: level => { eigenLevel = level; const m = maker; maker = null; m.dicht(); begin() },
       opDicht: () => { if (!maker) return; maker = null; eigenLevel = null; spel = S.nieuwSpel(); teken(); toonBord(T('Springer'), T('Pak de munten en ga door de deur!') + ' · ' + T('Record {n}', { n: record() }), T('Tik om te beginnen')) },
     })
@@ -212,6 +265,13 @@ export function start({ solo, inhoud: eigenVak = null, proefLevel = null, beeld:
   function toonRegels() {
     if (speelt) { speelt = false; cancelAnimationFrame(raf); vingers.allesLos(); muziek.stop() }
     regelsOpen = true
+    if (heeftKnoppen) {
+      const naam = a => KNOPPEN.find(k => k.id === a)
+      const lijst = ['spring', ...extra].map(a => T(naam(a).naam) + ' (' + T(naam(a).uitleg) + '; ' + T('toets {t}', { t: a === 'spring' ? T('spatie') : TOETS[extra.indexOf(a)].toUpperCase() }) + ')')
+      toonBord('❓ ' + T('Spelregels'), T('Loop met de knoppen links. De knoppen rechts:') + ' ' + lijst.join(', ') + '. ' + T('Op de computer: pijltjes om te lopen. Munt = 10 punten, deur = 50. Pas op voor stekels en putten: je hebt 3 levens.')
+        + ' ' + T('Ladder: omhoog en omlaag. Trampoline: spring erop. Ster: even sneller en hoger. Hartje: een extra leven. Vlag: hier begin je na een val.'), T('Terug'))
+      return
+    }
     toonBord('❓ ' + T('Spelregels'), T('Schuif met je vinger naar links of rechts om te lopen. Tik om te springen, tik twee keer voor een dubbele sprong. Op de computer: pijltjes en spatie. Munt = 10 punten, deur = 50. Pas op voor stekels en putten: je hebt 3 levens.')
       + ' ' + T('Ladder: houd je vinger vast en schuif omhoog of omlaag (pijltjes omhoog/omlaag). Trampoline: spring erop. Ster: even sneller en hoger. Hartje: een extra leven. Vlag: hier begin je na een val.'), T('Terug'))
   }
@@ -225,12 +285,13 @@ export function start({ solo, inhoud: eigenVak = null, proefLevel = null, beeld:
       if (aan && !e.repeat) springTik = true; e.preventDefault(); if (aan && !speelt && !e.repeat) startKnop()
     }
     else if (['ArrowDown', 's', 'S'].includes(e.key)) { toetsen.omlaag = aan; e.preventDefault() }
+    else if (actieBij(e.key) && !e.ctrlKey && !e.metaKey) { const a = actieBij(e.key); toetsen[a] = aan; if (aan && !e.repeat) actieTik.add(a); e.preventDefault() }
   }
   const omlaag = e => toets(e, true), omhoog = e => toets(e, false)
   window.addEventListener('keydown', omlaag); window.addEventListener('keyup', omhoog)
   // vingers: alleen op het speelveld, niet op de knoppen
   const plek = e => { const r = canvas.getBoundingClientRect(); return { x: e.clientX - r.left, y: e.clientY - r.top } }
-  doos.addEventListener('pointerdown', e => { if (!speelt || e.target !== canvas) return; const p = plek(e); vingers.neer(e.pointerId, p.x, p.y); try { doos.setPointerCapture(e.pointerId) } catch {} })
+  doos.addEventListener('pointerdown', e => { if (!speelt || knoppen || e.target !== canvas) return; const p = plek(e); vingers.neer(e.pointerId, p.x, p.y); try { doos.setPointerCapture(e.pointerId) } catch {} })
   doos.addEventListener('pointermove', e => { if (!speelt) return; const p = plek(e); vingers.beweeg(e.pointerId, p.x, p.y) })
   doos.addEventListener('pointerup', e => vingers.op(e.pointerId))
   doos.addEventListener('pointercancel', e => vingers.weg(e.pointerId))
@@ -238,7 +299,7 @@ export function start({ solo, inhoud: eigenVak = null, proefLevel = null, beeld:
   doos.querySelector('.sjp-start').onclick = e => { e.stopPropagation(); startKnop() }
   maakKnop.onclick = e => { e.stopPropagation(); openMaker() }
   hulpKnop.onclick = e => { e.stopPropagation(); toonRegels() }
-  const ro = new ResizeObserver(() => { maat(); teken() }); ro.observe(canvas)
+  const ro = new ResizeObserver(() => { maat(); teken() }); ro.observe(canvas); ro.observe(doos)
   const weg = setInterval(() => {   // opruimen als het spel dichtgaat
     if (doos.isConnected) return
     clearInterval(weg); cancelAnimationFrame(raf); ro.disconnect(); muziek.stop()

@@ -35,6 +35,12 @@ assert.equal(pk.decor[1].plaatje, undefined, 'decor zonder plaatje = plekhouder'
 assert.equal(P.vrijId(c.decor, 'd'), 'd3'); assert.equal(P.vrijId([], 'a'), 'a1')
 assert.match(P.geminiPrompt(c), /16 losse stickers/)   // 14 vakjes (18 dec 2026: ook de nieuwe stenen) en 2 decor; assert.match(P.geminiPrompt(c), /Boom: decor, 3 keer zo hoog/)
 assert.equal(P.dataGrootte('data:image/webp;base64,QUJD'), 3); assert.equal(P.dataGrootte('nee'), -1)
+// 🎮 de besturing (22 dec 2026)
+assert.equal(pk.besturing, undefined, 'vegen (standaard) staat niet in het pakket')
+const BEST = { lopen: 'kruis', knoppen: [{ actie: 'spring', beeld: 'a' }, { actie: 'dash', beeld: 'dash' }] }
+c.besturing = BEST
+assert.deepEqual(P.maakPakket(c, spel).besturing, BEST); assert.deepEqual(P.valideerPakket(P.maakPakket(c, spel)), [])
+c.besturing = { lopen: 'schuif', knoppen: [] }
 // fouten
 const fout = (wijzig, re) => { const p = JSON.parse(JSON.stringify(pk)); wijzig(p); const f = P.valideerPakket(p); assert.ok(f.some(x => re.test(x)), re + ' -> ' + f.join(' | ')) }
 fout(p => { p.formaat = 'x' }, /geen platformpakket/)
@@ -52,6 +58,8 @@ fout(p => { p.muziek[0].licentie = 'nc' }, /licentie/)
 fout(p => { p.muziek[0].bron = '' }, /bron/)
 fout(p => { p.muziek[0].mp3 = WEBP }, /geen mp3/)
 fout(p => { p.levels = [] }, /geen levels/)
+fout(p => { p.besturing = { lopen: 'kruis', knoppen: [{ actie: 'dash', beeld: 'dash' }] } }, /knop zijn om te springen/)
+fout(p => { p.besturing = { lopen: 'kruis', knoppen: [{ actie: 'spring', beeld: '"><b>' }] } }, /knop van de besturing klopt niet/)
 fout(p => { p.levels[0].kaart = p.levels[0].kaart.map(r => r.replace('D', '.')) }, /deur/)
 fout(p => { p.spel.platform = undefined }, /platformspel/)
 // de bewegende speler (18 dec 2026): alleen mee als het vel compleet is, 4 rijen van 4
@@ -89,6 +97,7 @@ try {
   const beeld = JSON.parse(/^const BEELD = (.*)$/m.exec(ui)[1])
   assert.deepEqual(beeld, { plaatjes: { speler: 'assets/kikkersprong/speler.webp', muur: 'assets/kikkersprong/muur.webp' },
     decor: [{ id: 'd1', naam: 'Boom', voor: false, maat: 3, bron: 'assets/kikkersprong/decor-d1.webp' }, { id: 'd2', naam: 'Gras', voor: true, maat: 1 }] })
+  assert.match(ui, /^const BESTURING = null$/m, 'zonder keuze: vegen')
   assert.match(ui, /titel\.textContent = "🐸 " \+ T\("Kikkersprong"\)/)
   const { LEVELS } = await import(pathToFileURL(path.join(tmp, 'kikkersprong-levels.js')).href + '?x=1')
   assert.deepEqual(LEVELS[0], { naam: ['Bos', 'Forest'], kaart: c.levels[0].kaart, achtergrond: 'assets/kikkersprong/achtergrond-a1.webp', muziek: 'assets/kikkersprong/muziek-m1.mp3', decor: c.levels[0].decor })
@@ -101,7 +110,9 @@ try {
   // later: een nieuwe versie uit Studio (de munt ingevuld, de boom weg, geen muziek meer): bijwerken, niet opnieuw maken
   const p2 = JSON.parse(JSON.stringify(pk))
   p2.plaatjes.munt = WEBP; p2.decor = p2.decor.slice(1); p2.levels[0].decor = [{ d: 'd2', x: 5, y: 7 }]; delete p2.levels[0].muziek; p2.muziek = []
+  p2.besturing = BEST
   r = draai(p2)
+  assert.deepEqual(JSON.parse(/^const BESTURING = (.*)$/m.exec(readFileSync(path.join(tmp, 'kikkersprong-ui.js'), 'utf8'))[1]), BEST, '🎮 de knoppen staan in het spel')
   assert.equal(r.status, 0, r.stderr); assert.match(r.stdout, /bijgewerkt/)
   assert.ok(existsSync(path.join(tmp, 'assets/kikkersprong/munt.webp')))
   assert.ok(!existsSync(path.join(tmp, 'assets/kikkersprong/decor-d1.webp')) && !existsSync(path.join(tmp, 'assets/kikkersprong/muziek-m1.mp3')), 'wat niet meer gebruikt wordt gaat weg')

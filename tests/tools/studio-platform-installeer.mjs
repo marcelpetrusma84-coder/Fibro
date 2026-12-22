@@ -8,6 +8,7 @@
 //   3. De plaatjes, het decor, de achtergronden en de muziek in assets/<id>/ (wat niet meer gebruikt wordt gaat weg).
 //   4. BEELD in <id>-ui.js: welke vakjes een plaatje hebben, welk decor er is en (als die er is) de bewegende speler
 //      (assets/<id>/beweging-lopen-1.webp ... beweging-klimmen-4.webp).
+//      BESTURING: de knoppen op het scherm (platformknoppen.js), als het pakket die heeft.
 //   5. De levels in <id>-levels.js, met achtergrond, muziek en decor per level.
 //   6. De bronnen van de muziek in spellen/<id>-muziek.md (CC BY: de maker moet genoemd worden).
 // Er wordt niets gepubliceerd: het gaat in een pull request; Marcel of Tijn zegt "Merge".
@@ -74,6 +75,9 @@ for (const f of readdirSync(map)) if (!geschreven.has(f) && (new RegExp('^(' + P
 
 // 4. BEELD in <id>-ui.js
 ui = ui.replace(/^const BEELD = .*$/m, 'const BEELD = ' + JSON.stringify(Object.assign({ plaatjes, decor }, beweging ? { beweging } : {})))
+const metBesturing = /^const BESTURING = .*$/m.test(ui)
+if (pakket.besturing && !metBesturing) stop(id + '-ui.js is van vóór de knoppen (22 dec 2026) en heeft geen BESTURING. Neem eerst de knoppen over uit sjabloon-platform-ui.js.')
+if (metBesturing) ui = ui.replace(/^const BESTURING = .*$/m, 'const BESTURING = ' + JSON.stringify(pakket.besturing || null))
 writeFileSync(uiPad, ui)
 
 // 5. de levels

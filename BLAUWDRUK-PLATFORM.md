@@ -104,6 +104,14 @@ elk level `{ naam: [nl, en], kaart: [rijen] }`, en `platform: true` in `studio-s
   `breed: () => canvas.getBoundingClientRect().width`). Geef `pointerdown`/`pointermove`/`pointerup`/`pointercancel`
   door (`vingers.neer`, `beweeg`, `op`, `weg`) en vraag elke beeld `vingers.invoer()` op:
   `{ links, rechts, spring, actie, glij }`. Bij pauze of game over: `vingers.allesLos()`.
+- **Of knoppen op het scherm** (22 dec 2026, Marcel): `platformknoppen.js` met zijn eigen knoppenplaat. Links lopen (twee
+  knoppen, balk, kruis, ladderknoppen of joystick), rechts hoogstens 4 acties: springen, rennen, dash, slaan, schieten en
+  door een plank zakken. Je kiest ze in Studio (🧱 Kaal platformspel, 🎮 Besturing); ze komen als `BESTURING` in
+  `<id>-ui.js`. Rechtop staat het speelveld boven de knoppen, liggend liggen ze eroverheen. De acties zelf zitten in
+  `platformmotor.js` (`ACTIE`) en werken alleen als het spel ze in de invoer geeft. Op de pc: X, C en V.
+- **Soorten spellen** (22 dec 2026, Marcel): `platformsoorten.js`. In Studio kies je bij 🎯 Soort spel een van de acht; die
+  zet de knoppen, de snelheid, de sprong, het doel (deur open, alle munten of alle vijanden) en vanzelf lopen klaar. In het
+  spel staat dat als `STIJL` in `<id>-ui.js`.
 - **Pc:** pijltjes of A/D, spatie/W/pijltje omhoog. Let op: een korte druk op spatie kan tussen twee beelden in vallen;
   onthoud hem een beeld lang (`springTik` in het sjabloon).
 - **Controller:** gaat vanzelf via `controller.js` (die maakt er toetsen van).

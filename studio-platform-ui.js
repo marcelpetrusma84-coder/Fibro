@@ -13,6 +13,10 @@
 //   3. Achtergronden en muziek: plaatjes en mp3's, die je per level kiest.
 //   4. Levels: bouwen over het hele scherm (leveleditor.js) met de groep 🌳 Decor, en onder ⚙️ Level de achtergrond en
 //      muziek. ▶ Uitproberen speelt het level in het sjabloonspel (sjabloon-platform-ui.js), met al je plaatjes.
+//   🎯 Soort spel (22 dec 2026, Marcel; platformsoorten.js): klassiek, zwaardheld, schietspel, klimspel, één knop, ...: zet
+//      de besturing, de snelheid, de sprong en het doel klaar, met een voorbeeldlevel. Alles is los te veranderen.
+//   🎮 Besturing (22 dec 2026, Marcel): vegen, of knoppen op het scherm (platformknoppen.js) met Marcels knoppenplaat: hoe je
+//      loopt (links) en welke acties er rechts zitten, met een voorbeeld van de telefoon.
 //   5. 📦 Platformpakket maken (platformpakket.js): één bestand voor Claude (tests/tools/studio-platform-installeer.mjs).
 // Alles wordt vanzelf bewaard op dit toestel (IndexedDB 'fibro_studio_kaal'), ook de plaatjes en de muziek.
 import * as P from './platformpakket.js?v=1'
@@ -24,6 +28,8 @@ import { LICENTIES } from './studio-pakket.js?v=1'
 import { maakSpel, valideerSpel, maakId } from './spelmaker.js?v=5'
 import { STUDIO_SPELLEN } from './studio-spellen.js?v=1'
 import { tekenPlekhouder } from './platformbeeld.js?v=1'
+import * as G from './platformsoorten.js?v=1'
+import * as K from './platformknoppen.js?v=1'
 import * as PH from './platformplekhouder.js?v=1'
 
 const houder = document.getElementById('kpStudio')
@@ -44,6 +50,11 @@ function el(tag, opties = {}, kinderen = []) {
 }
 const T = x => (window.T ? window.T(x) : x)
 const REGELS = 'Loop met je vinger naar links of rechts, tik om te springen (twee keer tikken = dubbele sprong). Pak de munten (10 punten) en ga door de deur (50 punten). Pas op voor stekels, putten en vijanden: je hebt 3 levens. Spring op een vijand om hem te verslaan.'
+const DOELZIN = { munten: ' De deur gaat pas open als je alle munten hebt.', vijanden: ' De deur gaat pas open als je alle vijanden hebt verslagen.' }
+const regelsNu = () => ((c.stijl.auto ? 'Je loopt vanzelf en keert om bij een muur. ' : '') + basisRegels().replace('Loop met de knoppen links en gebruik rechts:', c.stijl.auto ? 'Gebruik de knoppen:' : '$&')
+  .replace('Loop met je vinger naar links of rechts, tik om te springen', c.stijl.auto ? 'Tik om te springen' : '$&') + (DOELZIN[c.stijl.doel] || '')).replace(/ \((twee keer tikken = dubbele sprong|nog een keer springen in de lucht = dubbele sprong)\)/, c.stijl.dubbel ? '$&' : '')
+const basisRegels = () => K.metKnoppen(c.besturing) ? REGELS.replace('Loop met je vinger naar links of rechts, tik om te springen (twee keer tikken = dubbele sprong).',
+  'Loop met de knoppen links en gebruik rechts: ' + c.besturing.knoppen.map(k => K.KNOPPEN.find(x => x.id === k.actie).naam.toLowerCase()).join(', ') + ' (nog een keer springen in de lucht = dubbele sprong).') : REGELS
 // welk teken in de kaart bij welk vakje hoort (zie de kop van platformmotor.js)
 export const TEKEN_VAKJE = { '#': 'muur', B: 'muur', '-': 'plank', '^': 'stekels', o: 'munt', x: 'vijand', S: 'speler', D: 'deur',
   m: 'bewegend', M: 'bewegend', w: 'wankel', H: 'ladder', T: 'veer', p: 'ster', h: 'hart', C: 'checkpoint' }   // 18 dec 2026: de nieuwe stenen
@@ -85,7 +96,7 @@ async function laadAlles() {
 const vrijeSleutel = () => { for (let i = 1; ; i++) if (!lijst.some(x => x.sleutel === 'k' + i)) return 'k' + i }
 // is dit spel nog helemaal leeg (geen naam, niets gebouwd, geen plaatjes)? Dan hoeft er geen nieuw bij.
 const isLeeg = x => naamVan(x) === 'Naamloos spel' && !Object.keys(x.plaatjes || {}).length && !(x.decor || []).length && !(x.achtergronden || []).length
-  && !(x.muziek || []).length && !x.beweging && (x.levels || []).length <= 1 && (!x.levels[0] || x.levels[0].kaart.join('/') === leegLevel().join('/'))
+  && !(x.muziek || []).length && !x.beweging && !K.metKnoppen(x.besturing) && (x.levels || []).length <= 1 && (!x.levels[0] || x.levels[0].kaart.join('/') === leegLevel().join('/'))
 
 let c = P.nieuwConcept(), nr = 0, doel = null   // doel: welk vakje of decor je net aantikte (daar komt het volgende stukje)
 const stukken = []   // de losgeknipte stukjes van de plaat (canvassen)
@@ -134,6 +145,22 @@ function stijl() {
   .kp-stukken{display:flex;flex-wrap:wrap;gap:6px;margin-top:8px}
   .kp-stuk{width:64px;height:64px;border:1px solid var(--border,#3b2360);border-radius:10px;background:repeating-conic-gradient(#2a1745 0 25%,#1f0f38 0 50%) 0 0/12px 12px;padding:2px;cursor:pointer}
   .kp-stuk canvas{width:100%;height:100%;object-fit:contain}
+  .kp-lopen{display:grid;grid-template-columns:repeat(auto-fill,minmax(132px,1fr));gap:8px}
+  .kp-lopen button,.kp-uiterlijk button{border:1px solid var(--border,#3b2360);border-radius:14px;background:rgba(139,63,209,.08);color:inherit;font:inherit;cursor:pointer}
+  .kp-lopen button{display:flex;flex-direction:column;align-items:center;gap:4px;padding:8px 6px;font-size:13px;min-width:0}
+  .kp-lopen small{opacity:.75;font-size:11px}
+  .kp-lopen [aria-pressed=true],.kp-uiterlijk [aria-pressed=true]{outline:3px solid #c084fc;background:rgba(139,63,209,.28)}
+  .kp-stand{display:flex;flex-wrap:wrap;gap:10px;margin-top:10px}
+  .kp-stand label{display:flex;flex-direction:column;gap:4px;font-size:13px;flex:1 1 130px}
+  .kp-stand select{font:inherit;font-size:14px;min-height:44px;padding:6px;border-radius:10px;border:1px solid var(--border,#3b2360);background:#1a0a2e;color:#fff}
+  .kp-mini{height:66px;display:flex;align-items:center;justify-content:center;gap:3px;font-size:30px}
+  .kp-actie{display:flex;flex-wrap:wrap;gap:8px;align-items:center;padding:8px;border:1px solid var(--border,#3b2360);border-radius:12px;margin-top:6px}
+  .kp-actie label{display:flex;gap:8px;align-items:center;flex:1 1 200px;min-height:44px;font-size:14px}
+  .kp-actie input{width:22px;height:22px;accent-color:#8b3fd1}
+  .kp-uiterlijk{display:flex;flex-wrap:wrap;gap:4px}
+  .kp-uiterlijk button{width:50px;height:50px;display:flex;align-items:center;justify-content:center;padding:0}
+  .kp-toestel{position:relative;width:340px;max-width:100%;height:250px;margin-top:10px;border:3px solid #3b2360;border-radius:22px;background:linear-gradient(#2a1745,#12061f);overflow:hidden}
+  .kp-toestel p{margin:14px;text-align:center;font-size:12px;opacity:.75}
   .kp-lijst{display:flex;flex-direction:column;gap:8px}
   .kp-beweging{display:flex;flex-direction:column;gap:6px}
   .kp-bwrij{display:flex;align-items:center;gap:6px}
@@ -206,7 +233,7 @@ function bouw() {
     ]),
     veld('Spelregels', el('textarea', { id: 'kpRegels', rows: '3', maxlength: '2000', stijl: 'font:inherit;font-size:13px;padding:8px;border-radius:10px;background:#1a0a2e;color:#fff;border:1px solid var(--border)', oninput: e => { c.regels = e.target.value; bewaar() } })),
   )
-  $('kpRegels').value = c.regels || REGELS
+  $('kpRegels').value = c.regels || regelsNu()
 
   // 2. Vakjes en decor
   houder.append(el('h3', { tekst: '2. Vakjes en decor' }),
@@ -251,6 +278,9 @@ function bouw() {
     el('div', { klas: 'kp-stukken', id: 'kpStukken' }))
   toonStukken()
   bouwBeweging()
+
+  bouwSoort()
+  bouwBesturing()
 
   // 3. Achtergronden en muziek
   houder.append(el('h3', { tekst: '3. Achtergronden en muziek' }),
@@ -305,6 +335,76 @@ function toonLevels() {
     tekst: (i + 1) + '. ' + (lv.naam[0] || '…') + (lv.achtergrond ? ' 🖼️' : '') + (lv.muziek ? ' 🎵' : '') + (lv.decor && lv.decor.length ? ' 🌳' : ''), onclick: () => { nr = i; toonLevels() } })))
   $('kpLevelNieuw').disabled = c.levels.length >= 30
   $('kpLevelWeg').disabled = c.levels.length <= 1
+}
+
+// ---- 🎯 de soort spel (22 dec 2026) ----
+const isLeegLevel = l => !!l && l.kaart.join('/') === leegLevel().join('/')
+function bouwSoort() {
+  houder.append(el('h3', { tekst: '🎯 Soort spel' }), el('div', { id: 'kpSoort' }))
+  tekenSoort()
+}
+function naKeuze() { bewaar(); tekenSoort(); tekenBesturing(); if (!c.regels) $('kpRegels').value = regelsNu() }
+function kiesSoort(id) {
+  c.stijl = G.stijlVan(id); c.besturing = G.besturingVan(id)
+  // een nog leeg level wordt het voorbeeldlevel; wat je al bouwde blijft staan
+  if (isLeegLevel(stand())) { c.levels[nr] = G.levelVan(id); toonLevels() }
+  naKeuze()
+}
+function tekenSoort() {
+  const vak = $('kpSoort'), s = c.stijl
+  const kies = (id, label, lijst, waarde, zet) => el('label', {}, [label, el('select', { id, onchange: e => { zet(lijst[e.target.selectedIndex][0]); naKeuze() } }, lijst.map(x => el('option', { tekst: x[1], selected: x[0] === waarde })))])
+  vak.innerHTML = ''
+  vak.append(el('p', { klas: 'uitleg', tekst: 'Kies wat voor spel het wordt. Dat zet de knoppen, de snelheid en het doel klaar. Je kunt daarna alles nog los veranderen; de levels die je al bouwde blijven staan.' }),
+    el('div', { klas: 'kp-lopen', id: 'kpSoorten' }, G.SOORTEN.map(x => el('button', { type: 'button', 'data-soort': x.id, 'aria-pressed': String(s.soort === x.id && K.metKnoppen(c.besturing)), onclick: () => kiesSoort(x.id) },
+      [el('span', { stijl: 'font-size:28px', tekst: x.icoon }), el('span', { tekst: x.naam }), el('small', { tekst: x.uitleg })]))),
+    el('div', { klas: 'kp-stand' }, [
+      kies('kpSnel', 'Snelheid', G.SNEL, s.snel, v => { s.snel = v }),
+      kies('kpHoog', 'Springen', G.HOOG, s.hoog, v => { s.hoog = v }),
+      kies('kpDubbel', 'Dubbele sprong', [[true, 'Ja'], [false, 'Nee']], s.dubbel, v => { s.dubbel = v }),
+      kies('kpAuto', 'Vanzelf lopen', [[false, 'Nee'], [true, 'Ja']], s.auto, v => { s.auto = v; if (!v && c.besturing.lopen === 'geen') c.besturing.lopen = 'rond' }),
+      kies('kpDoel', 'Wanneer mag je door de deur?', G.DOELEN, s.doel, v => { s.doel = v }),
+    ]),
+    el('button', { type: 'button', klas: 'knop stil', id: 'kpVoorbeeld', stijl: 'margin-top:10px', tekst: '➕ Voorbeeldlevel van deze soort', disabled: c.levels.length >= 30, onclick: () => { c.levels.splice(nr + 1, 0, G.levelVan(c.stijl.soort)); nr++; bewaar(); toonLevels(); tekenSoort() } }))
+}
+
+// ---- 🎮 de besturing (22 dec 2026): vegen, of knoppen op het scherm ----
+function bouwBesturing() {
+  const vak = el('div', { id: 'kpBesturing' })
+  houder.append(el('h3', { tekst: '🎮 Besturing' }), vak)
+  tekenBesturing(vak)
+}
+const MINI = { rond: ['rond-links', 'rond-rechts'], balk: ['balk-links', 'balk-rechts'], kruis: ['kruis-links', 'kruis-op', 'kruis-neer', 'kruis-rechts'], wijd: ['wijd-links', 'wijd-op', 'wijd-neer', 'wijd-rechts'], ladder: ['rond-links', 'rond-rechts', 'ladder-op', 'ladder-neer'], stok: ['stok'] }
+function tekenBesturing(vak = $('kpBesturing')) {
+  const b = c.besturing
+  // na elke keuze: bewaren, opnieuw tekenen en de spelregels bijwerken (als je ze niet zelf schreef)
+  const zet = naKeuze
+  const plaat = (beeld, m) => K.kleed(el('span', { 'aria-hidden': 'true' }), beeld, m, m)
+  vak.innerHTML = ''
+  vak.append(el('p', { klas: 'uitleg', tekst: 'Hoe loop je? Kies vegen, of knoppen op het scherm. Bij knoppen kies je ook welke acties er rechts zitten.' }),
+    el('div', { klas: 'kp-lopen', id: 'kpLopen' }, K.LOPEN.map(l => el('button', { type: 'button', 'data-lopen': l.id, 'aria-pressed': String(b.lopen === l.id), onclick: () => {
+      b.lopen = l.id
+      if (l.id === 'geen') c.stijl.auto = true
+      if (!K.metKnoppen(b)) b.knoppen = []; else if (!b.knoppen.length) b.knoppen = [{ actie: 'spring', beeld: 'schoen' }]
+      zet()
+    } }, [el('span', { klas: 'kp-mini' }, MINI[l.id] ? MINI[l.id].map(n => plaat(n, l.id === 'stok' ? 62 : MINI[l.id].length > 2 ? 28 : 46)) : [l.id === 'geen' ? '🏃' : '👆']), el('span', { tekst: l.naam }), el('small', { tekst: l.uitleg })]))))
+  if (!K.metKnoppen(b)) return
+  vak.append(el('p', { klas: 'uitleg', stijl: 'margin-top:12px', tekst: 'Knoppen rechts (hoogstens ' + K.MAX_KNOPPEN + '). Zet een actie aan en kies hoe de knop eruitziet.' }))
+  for (const s of K.KNOPPEN) {
+    const k = b.knoppen.find(x => x.actie === s.id), bezet = b.knoppen.filter(x => x !== k).map(x => x.beeld)
+    vak.append(el('div', { klas: 'kp-actie', 'data-actie': s.id }, [
+      el('label', {}, [el('input', { type: 'checkbox', checked: !!k, disabled: s.id === 'spring' || (!k && b.knoppen.length >= K.MAX_KNOPPEN), onchange: e => {
+        if (e.target.checked) b.knoppen.push({ actie: s.id, beeld: s.beelden.find(x => !bezet.includes(x)) }); else b.knoppen = b.knoppen.filter(x => x !== k)
+        zet()
+      } }), el('span', {}, [el('b', { tekst: s.naam }), ' · ' + s.uitleg])]),
+      k && el('div', { klas: 'kp-uiterlijk' }, s.beelden.map(x => el('button', { type: 'button', 'data-beeld': x, 'aria-label': 'Uiterlijk ' + x, 'aria-pressed': String(k.beeld === x), disabled: bezet.includes(x), stijl: bezet.includes(x) ? 'opacity:.3' : '', onclick: () => { k.beeld = x; zet() } }, [plaat(x, 42)]))),
+    ]))
+  }
+  const toestel = el('div', { klas: 'kp-toestel', id: 'kpToestel' }, [el('p', { tekst: 'Zo staat het op een telefoon. Probeer het echt met ▶ Uitproberen in de builder.' })])
+  // het voorbeeld is 360 breed getekend en krimpt mee op een smalle telefoon
+  const binnen = el('div', { stijl: 'position:absolute;left:0;bottom:0;width:360px;height:190px;transform-origin:0 100%' })
+  toestel.append(binnen); vak.append(toestel); K.maakKnoppen(binnen, b)
+  const pas = () => { if (toestel.clientWidth) binnen.style.transform = 'scale(' + Math.min(1, toestel.clientWidth / 360) + ')' }
+  new ResizeObserver(pas).observe(toestel); pas()
 }
 
 // ---- 🏃 de bewegende speler: één vel met 4 rijen van 4 plaatjes (lopen, rennen, springen, ladder) ----
@@ -462,7 +562,7 @@ function openBouwer() {
   document.body.append(vol)
   editor = maakLevelEditor(vol, {
     kaart: lv.kaart, palet: [...PALET, ...PALET_EXTRA], T, tekenTegel, thema: lv.achtergrond || '', achtergrond: tekenAchtergrond,
-    kanGehaald: (kaart, stop) => uitTeSpelenLos(leesLevel(kaart), { max: 4e5, stop }), opSpelen: kaart => proef(kaart),
+    kanGehaald: (kaart, stop) => uitTeSpelenLos(leesLevel(kaart), { max: 4e5, stop, ...G.wereldOpties(c.stijl, c.besturing).zoek }), opSpelen: kaart => proef(kaart),
     opVerander: kaart => { stand().kaart = kaart; bewaar() },
     levelPaneel: plek => { paneelEl = plek; vulPaneel() },
     opKlaar: () => sluitBouwer(),
@@ -503,7 +603,7 @@ const beeldVoorProef = () => ({ plaatjes: { ...c.plaatjes }, beweging: P.bewegin
 async function proef(kaart) {
   const lv = stand(), m = await import('./sjabloon-platform-ui.js?v=1')
   const a = c.achtergronden.find(x => x.id === lv.achtergrond), mz = c.muziek.find(x => x.id === lv.muziek)
-  return m.speelLevelProef(document.body, { naam: lv.naam, kaart, decor: (editor && editor.decor()) || lv.decor || [], achtergrond: a ? a.plaatje : null, muziek: mz ? mz.mp3 : null }, { beeld: beeldVoorProef() })
+  return m.speelLevelProef(document.body, { naam: lv.naam, kaart, decor: (editor && editor.decor()) || lv.decor || [], achtergrond: a ? a.plaatje : null, muziek: mz ? mz.mp3 : null }, { beeld: beeldVoorProef(), besturing: K.metKnoppen(c.besturing) ? JSON.parse(JSON.stringify(c.besturing)) : null, stijl: { ...c.stijl } })
 }
 
 // ---- 📦 het pakket ----
@@ -516,7 +616,7 @@ function spelIcoon() {
 function maakBestand() {
   const m = $('kpMelding')
   const spel = maakSpel({ soort: 'arcade', platform: true, naam: c.naam[0], naamEn: c.naam[1], icoon: c.icoon, uitleg: c.uitleg[0], uitlegEn: c.uitleg[1],
-    regels: c.regels || REGELS, doel: 'Pak de munten en ga door de deur.', met: { vriend: false }, spraak: 'uit', plaatje: spelIcoon(), id: maakId(c.naam[0]) })
+    regels: c.regels || regelsNu(), doel: 'Pak de munten en ga door de deur.', met: { vriend: false }, spraak: 'uit', plaatje: spelIcoon(), id: maakId(c.naam[0]) })
   const pakket = P.maakPakket(c, spel)
   const f = P.valideerPakket(pakket, { spelOk: s => valideerSpel(s, { bestaand: STUDIO_SPELLEN.filter(x => x.id !== s.id).map(x => x.id) }) })
   if (f.length) { m.className = 'melding fout'; m.textContent = 'Nog niet goed:'; m.append(el('ul', {}, f.slice(0, 12).map(t => el('li', { tekst: t })))); return null }

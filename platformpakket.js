@@ -14,10 +14,14 @@
 //     decor: [ { id: 'd1', naam, voor: true|false, maat: 1..4 (zo veel tegels hoog), plaatje?: data-url } ],
 //     achtergronden: [ { id: 'a1', naam, plaatje: data-url } ],
 //     muziek: [ { id: 'm1', naam, mp3: 'data:audio/mpeg;base64,...', bron, licentie (zie studio-pakket.js LICENTIES) } ],
+//     besturing?: { lopen, knoppen: [{ actie, beeld }] }   (22 dec 2026: knoppen op het scherm, platformknoppen.js; zonder = vegen)
+//     stijl?: { soort, snel, hoog, dubbel, doel, auto }   (22 dec 2026: de soort spel, platformsoorten.js; zonder = gewoon)
 //     levels: [ { naam: [nl, en], kaart: [rijen], achtergrond?: 'a1', muziek?: 'm1', decor?: [ { d: 'd1', x, y } ] } ] }
 // Decor staat op een vakje van het rooster (x, y zoals in de kaart). Het plaatje staat met de onderkant op dat vakje
 // en is 'maat' tegels hoog. Je kunt er niet tegenaan lopen.
 import { controleer, MAX_LEVELS, MAX_NAAM, ALLE_TEKENS } from './levelbewerk.js?v=1'
+import { valideerBesturing, metKnoppen, STANDAARD } from './platformknoppen.js?v=1'
+import { valideerStijl, GEWOON } from './platformsoorten.js?v=1'
 import { LICENTIES } from './studio-pakket.js?v=1'
 
 export const FORMAAT = 'stekky-platformpakket'
@@ -72,7 +76,7 @@ const isMp3 = d => /^data:audio\/(mpeg|mp3);base64,/.test(String(d || ''))
 
 // een nieuw, leeg concept (zo begint de Studio)
 export function nieuwConcept() {
-  return { naam: ['', ''], icoon: '🏃', uitleg: ['', ''], plaatjes: {}, beweging: null, decor: [], achtergronden: [], muziek: [], levels: [] }
+  return { naam: ['', ''], icoon: '🏃', uitleg: ['', ''], plaatjes: {}, beweging: null, decor: [], achtergronden: [], muziek: [], levels: [], besturing: { ...STANDAARD, knoppen: [] }, stijl: { ...GEWOON } }
 }
 // het volgende vrije id ('d3', 'a2', 'm1')
 export function vrijId(lijst, letter) {
@@ -120,6 +124,9 @@ export function valideerPakket(p, { spelOk = null } = {}) {
       else if (dataGrootte(d) > MAX_FRAME) f.push('Bewegende speler, ' + r + ' ' + (i + 1) + ': het plaatje is te groot (hoogstens 60 kB).')
     })
   }
+  // de besturing (mag ontbreken: vegen en tikken)
+  if (p.besturing !== undefined) f.push(...valideerBesturing(p.besturing))
+  if (p.stijl !== undefined || (p.besturing && p.besturing.lopen === 'geen')) f.push(...valideerStijl(p.stijl || GEWOON, p.besturing))
   // decor
   const decor = Array.isArray(p.decor) ? p.decor : (f.push('Het decor ontbreekt.'), [])
   if (decor.length > MAX_DECOR_SOORTEN) f.push('Hoogstens ' + MAX_DECOR_SOORTEN + ' soorten decor.')
@@ -178,8 +185,11 @@ export function maakPakket(concept, spel) {
   for (const k of VAKJE_IDS) if (concept.plaatjes && concept.plaatjes[k]) plaatjes[k] = concept.plaatjes[k]
   const decor = (concept.decor || []).map(d => Object.assign({ id: d.id, naam: String(d.naam || '').trim(), voor: !!d.voor, maat: Math.max(1, Math.min(MAX_DECOR_MAAT, Math.round(d.maat) || 1)) }, d.plaatje ? { plaatje: d.plaatje } : {}))
   const soorten = decor.map(d => d.id)
+  const st = { ...GEWOON, ...(concept.stijl || {}) }, stijl = Object.fromEntries(Object.keys(GEWOON).map(k => [k, st[k]]))
   return {
     formaat: FORMAAT, versie: 1, spel,
+    ...(Object.keys(GEWOON).some(k => stijl[k] !== GEWOON[k]) ? { stijl } : {}),
+    ...(metKnoppen(concept.besturing) ? { besturing: { lopen: concept.besturing.lopen, knoppen: concept.besturing.knoppen.map(k => ({ actie: k.actie, beeld: k.beeld })) } } : {}),
     plaatjes, decor,
     ...(bewegingCompleet(concept.beweging) ? { beweging: Object.fromEntries(BEWEGING_IDS.map(r => [r, concept.beweging[r].slice()])) } : {}),
     achtergronden: (concept.achtergronden || []).map(a => ({ id: a.id, naam: String(a.naam || '').trim(), plaatje: a.plaatje })),

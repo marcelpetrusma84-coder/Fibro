@@ -157,7 +157,7 @@ try {
   assert.match(readFileSync(path.join(tmp, 'spellen/springer.md'), 'utf8'), /sjabloon-arcade-ui\.js/)
   assert.equal(vind('hopper').arcade, true, 'een platformspel is een arcadespel')
   assert.match(readFileSync(path.join(tmp, 'hopper-ui.js'), 'utf8'), /from '\.\/hopper\.js\?v=1'/, 'het platform-sjabloon met zijn eigen regels')
-  assert.match(readFileSync(path.join(tmp, 'hopper-ui.js'), 'utf8'), /from '\.\/platformvinger\.js\?v=1'/, 'met de bouwstenen')
+  assert.match(readFileSync(path.join(tmp, 'hopper-ui.js'), 'utf8'), /from '\.\/platformspel\.js\?v=1'/, 'met de gedeelde basis (22 dec 2026: geen eigen kopie meer)')
   assert.match(readFileSync(path.join(tmp, 'hopper-ui.js'), 'utf8'), /const SPEL_ID = 'hopper'/, 'de eigen levels onder het eigen id')
   assert.match(readFileSync(path.join(tmp, 'hopper.js'), 'utf8'), /from '\.\/hopper-levels\.js\?v=1'/, 'de regels gebruiken de eigen levels')
   assert.match(readFileSync(path.join(tmp, 'hopper-levels.js'), 'utf8'), /export const LEVELS = /, 'de levels van het platform-sjabloon, in hopper-levels.js')

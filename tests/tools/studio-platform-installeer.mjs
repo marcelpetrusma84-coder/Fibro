@@ -77,8 +77,8 @@ for (const f of readdirSync(map)) if (!geschreven.has(f) && (new RegExp('^(' + P
 // 4. BEELD in <id>-ui.js
 ui = ui.replace(/^const BEELD = .*$/m, 'const BEELD = ' + JSON.stringify(Object.assign({ plaatjes, decor }, beweging ? { beweging } : {})))
 const metBesturing = /^const BESTURING = .*$/m.test(ui)
-if (pakket.besturing && !metBesturing) stop(id + '-ui.js is van vóór de knoppen (22 dec 2026) en heeft geen BESTURING. Neem eerst de knoppen over uit sjabloon-platform-ui.js.')
-if (pakket.stijl && !/^const STIJL = .*$/m.test(ui)) stop(id + '-ui.js heeft geen STIJL (de soort spel). Neem die eerst over uit sjabloon-platform-ui.js.')
+if (pakket.besturing && !metBesturing) stop(id + '-ui.js is van vóór de knoppen (22 dec 2026) en heeft geen BESTURING. Maak het bestand opnieuw uit sjabloon-platform-ui.js.')
+if (pakket.stijl && !/^const STIJL = .*$/m.test(ui)) stop(id + '-ui.js heeft geen STIJL (de soort spel). Maak het bestand opnieuw uit sjabloon-platform-ui.js.')
 ui = ui.replace(/^const STIJL = .*$/m, 'const STIJL = ' + JSON.stringify(pakket.stijl || null))
 if (metBesturing) ui = ui.replace(/^const BESTURING = .*$/m, 'const BESTURING = ' + JSON.stringify(pakket.besturing || null))
 writeFileSync(uiPad, ui)

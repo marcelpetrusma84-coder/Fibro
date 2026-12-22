@@ -221,3 +221,4 @@ proef478 | 5 | Stekky installeren: één tik op de startpagina en Over Stekky, a
 proef479 | 5 | Stekky Studio: de besturing van een platformspel kiezen (kruis, balk, joystick, springen, dash, slaan) en ermee spelen (proef479)
 proef480 | 6 | Stekky Studio: soorten platformspellen (klassiek, zwaardheld, schietspel, klimspel, één knop, ...) kiezen en spelen (proef480)
 proef481 | 4 | De blauwdruk-achtergrond van een kaal platformspel: elke tegel precies in een vakje, in de bouwer en in het spel (proef481)
+proef482 | 4 | De gedeelde basis van de platformspellen: twee spellen installeren en spelen, een verbetering zit in allebei (proef482)

@@ -23,6 +23,7 @@ import { camera, SPELER, VIJAND, tegel } from './platformmotor.js?v=1'
 import { maakVingers } from './platformvinger.js?v=1'
 import { maakKnoppen, metKnoppen, KNOPPEN } from './platformknoppen.js?v=1'
 import { wereldOpties, GEWOON } from './platformsoorten.js?v=1'
+import { tekenBlauwdruk } from './platformblauwdruk.js?v=1'
 import { maakAtlas } from './platformatlas.js?v=1'
 import { leesLevel, uitTeSpelen, uitTeSpelenLos } from './platformmotor.js?v=1'
 import { openLevelMaker } from './levelmaker.js?v=1'
@@ -153,6 +154,8 @@ export function start({ solo, inhoud: eigenVak = null, proefLevel = null, beeld:
   }
   const actieTik = new Set()
   let springTik = false   // een korte druk op spatie (tussen twee beelden in) telt ook
+  let rooster = null   // waar tegel (0,0) ligt en hoe groot een tegel is
+  doos.sjpRooster = () => rooster
   doos.sjpStand = () => spel   // voor de browsertest
 
   function maat() {
@@ -172,9 +175,11 @@ export function start({ solo, inhoud: eigenVak = null, proefLevel = null, beeld:
       if (ruim < lv.b + rand * 2) cam.x = Math.max(-rand, Math.min(lv.b - ruim + rand, w.speler.x - ruim / 2))
     }
     const sx = x => (x - cam.x) * P, sy = y => (y - cam.y) * P
+    rooster = { x: sx(0), y: sy(0), P }
     const info = levelInfo()
     const ag = info && info.achtergrond ? achtergronden.van(pad(info.achtergrond)) : null
     if (ag) ag.teken(ctx, b, h, cam.x * P * 0.35, { donker: null })   // de achtergrond schuift langzamer mee (diepte)
+    else if (beeld) tekenBlauwdruk(ctx, Math.floor(sx(0)), Math.floor(sy(0)), P, [0, 0, b, h])   // kaal spel zonder achtergrond: de blauwdruk, één vakje = één tegel (22 dec 2026)
     if (beeld && info && info.decor) beeld.tekenDecor(ctx, info.decor, { sx, sy, P, voor: false })   // decor achter de speler
     for (let ty = Math.floor(cam.y); ty < cam.y + h / P + 1; ty++) for (let tx = Math.floor(cam.x); tx < cam.x + b / P + 1; tx++) {
       const c = tegel(lv, tx, ty), x = Math.floor(sx(tx)), y = Math.floor(sy(ty)), p = Math.ceil(P)

@@ -28,7 +28,7 @@
 //   (lichtestand.js, window.stekkyLicht) een gewone scherpte in plaats van 2x.
 //     speelTekst: de tekst op de speelknop (standaard ▶ Uitproberen)
 //     vasteHoogte: het level is altijd zo hoog (geen ↕); thema: gaat mee naar tekenTegel (ed.zetThema(t) verandert het)
-//     achtergrond: (ctx, b, h, schuif, thema) tekent de achtergrond van het spel achter het level
+//     achtergrond: (ctx, b, h, schuif, thema, tegel) (tegel = hoe groot een vakje is, 22 dec 2026) tekent de achtergrond van het spel achter het level
 //     De tegels die je mag zetten komen uit het palet (plus leeg).
 //   ed.kaart() -> rijen   ed.zet(rijen)   ed.vernietig()   ed.el
 import * as L from './levelbewerk.js?v=1'
@@ -362,7 +362,7 @@ export function maakLevelEditor(houder, { kaart, palet = PALET, T = T0, tekenTeg
     ctx.fillStyle = '#1a0a2e'; ctx.fillRect(x0, y0, B() * p, H() * p)
     if (achtergrond) {   // de achtergrond van het spel (bijvoorbeeld het gebied van Runner & Gunner), alleen achter het level
       ctx.save(); ctx.beginPath(); ctx.rect(x0, y0, B() * p, H() * p); ctx.clip(); ctx.translate(x0, y0)
-      try { achtergrond(ctx, B() * p, H() * p, 0, thema) } catch (e) {}
+      try { achtergrond(ctx, B() * p, H() * p, 0, thema, p) } catch (e) {}
       ctx.restore()
     }
     // rooster

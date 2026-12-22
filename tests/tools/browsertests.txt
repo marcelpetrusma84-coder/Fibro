@@ -220,3 +220,4 @@ proef477 | 5 | De nieuwe stenen gespeeld in Sprongbot en Runner & Gunner (ladder
 proef478 | 5 | Stekky installeren: één tik op de startpagina en Over Stekky, anders stappen per browser (Android en computer) (proef478)
 proef479 | 5 | Stekky Studio: de besturing van een platformspel kiezen (kruis, balk, joystick, springen, dash, slaan) en ermee spelen (proef479)
 proef480 | 6 | Stekky Studio: soorten platformspellen (klassiek, zwaardheld, schietspel, klimspel, één knop, ...) kiezen en spelen (proef480)
+proef481 | 4 | De blauwdruk-achtergrond van een kaal platformspel: elke tegel precies in een vakje, in de bouwer en in het spel (proef481)

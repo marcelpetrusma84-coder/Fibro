@@ -28,6 +28,7 @@ import { LICENTIES } from './studio-pakket.js?v=1'
 import { maakSpel, valideerSpel, maakId } from './spelmaker.js?v=5'
 import { STUDIO_SPELLEN } from './studio-spellen.js?v=1'
 import { tekenPlekhouder } from './platformbeeld.js?v=1'
+import * as BD from './platformblauwdruk.js?v=1'
 import * as G from './platformsoorten.js?v=1'
 import * as K from './platformknoppen.js?v=1'
 import * as PH from './platformplekhouder.js?v=1'
@@ -284,7 +285,7 @@ function bouw() {
 
   // 3. Achtergronden en muziek
   houder.append(el('h3', { tekst: '3. Achtergronden en muziek' }),
-    el('p', { klas: 'uitleg', tekst: 'Per level kies je straks (bij ⚙️ Level in de builder) een achtergrond en muziek. De achtergrond schuift langzamer mee, dat geeft diepte. Muziek: een mp3 van hoogstens 2 MB; vul in waar hij vandaan komt.' }))
+    el('p', { klas: 'uitleg', tekst: 'Per level kies je straks (bij ⚙️ Level in de builder) een achtergrond en muziek. Zonder eigen achtergrond zie je de blauwdruk, waarin elke tegel precies in een vakje past. Een eigen achtergrond schuift langzamer mee, dat geeft diepte. Muziek: een mp3 van hoogstens 2 MB; vul in waar hij vandaan komt.' }))
   const ag = el('div', { klas: 'kp-lijst', id: 'kpAchtergronden' })
   for (const a of c.achtergronden) ag.append(el('div', { klas: 'kp-rij', 'data-achtergrond': a.id }, [
     el('img', { src: a.plaatje, alt: '' }),
@@ -548,7 +549,8 @@ function tekenStuk(ctx, id, x, y, p) {
   if (klaar(i)) { const b = h * i.naturalWidth / i.naturalHeight; ctx.drawImage(i, x + p / 2 - b / 2, y + p - h, b, h) }
   else tekenPlekhouder(ctx, x, y + p - h, p, h, d.naam)
 }
-function tekenAchtergrond(ctx, b, h, schuif, id) {
+function tekenAchtergrond(ctx, b, h, schuif, id, tegel) {
+  if (!id) { BD.tekenBlauwdruk(ctx, 0, 0, tegel, [0, 0, b, h]); return }   // geen eigen achtergrond: Marcels blauwdruk, één vakje = één tegel
   const a = c.achtergronden.find(x => x.id === id), i = a && beeld(a.plaatje)
   if (!klaar(i)) return
   const s = h / i.naturalHeight, bb = i.naturalWidth * s
@@ -584,8 +586,8 @@ function vulPaneel() {
   if (!paneelEl) return
   const lv = stand()
   paneelEl.innerHTML = ''
-  const kies = (id, label, lijst, waarde, zet) => el('label', {}, [label, el('select', { id, onchange: e => zet(e.target.value || undefined) },
-    [el('option', { value: '', tekst: '— geen —' }), ...lijst.map(x => el('option', { value: x.id, tekst: x.naam, selected: x.id === waarde }))])])
+  const kies = (id, label, lijst, waarde, zet, leeg = '— geen —') => el('label', {}, [label, el('select', { id, onchange: e => zet(e.target.value || undefined) },
+    [el('option', { value: '', tekst: leeg }), ...lijst.map(x => el('option', { value: x.id, tekst: x.naam, selected: x.id === waarde }))])])
   paneelEl.append(el('div', { klas: 'kp-paneel' }, [
     el('div', { klas: 'kp-welk' }, [
       el('button', { type: 'button', id: 'kpVolVorige', 'aria-label': 'Vorig level', tekst: '‹', disabled: nr === 0, onclick: () => wisselLevel(nr - 1) }),
@@ -594,7 +596,7 @@ function vulPaneel() {
     ]),
     el('label', {}, ['Naam (Nederlands)', el('input', { type: 'text', id: 'kpVolNl', maxlength: '30', value: lv.naam[0], oninput: e => { lv.naam[0] = e.target.value; bewaar() } })]),
     el('label', {}, ['Naam (Engels)', el('input', { type: 'text', id: 'kpVolEn', maxlength: '30', value: lv.naam[1], oninput: e => { lv.naam[1] = e.target.value; bewaar() } })]),
-    kies('kpVolAchtergrond', '🖼️ Achtergrond', c.achtergronden, lv.achtergrond, v => { if (v) lv.achtergrond = v; else delete lv.achtergrond; bewaar(); if (editor) editor.zetThema(v || '') }),
+    kies('kpVolAchtergrond', '🖼️ Achtergrond', c.achtergronden, lv.achtergrond, v => { if (v) lv.achtergrond = v; else delete lv.achtergrond; bewaar(); if (editor) editor.zetThema(v || '') }, 'Blauwdruk (elk vakje = één tegel)'),
     kies('kpVolMuziek', '🎵 Muziek', c.muziek, lv.muziek, v => { if (v) lv.muziek = v; else delete lv.muziek; bewaar() }),
   ]))
 }
@@ -672,7 +674,7 @@ if (houder) {
     if (opgeslagen && opgeslagen.levels) c = Object.assign(P.nieuwConcept(), opgeslagen)
     if (!c.levels.length) c.levels.push(nieuwLevel())
     bouw(); meldLijst()
-    PH.wanneerKlaar().then(() => { tekenKaartjes(); if (editor) editor.zetThema(stand().achtergrond || '') })
+    Promise.all([PH.wanneerKlaar(), BD.wanneerKlaar()]).then(() => { tekenKaartjes(); if (editor) editor.zetThema(stand().achtergrond || '') })
     houder.kpKlaar = true   // voor de browsertest
   })
   houder.kpBewaard = () => (clearTimeout(bewaarKlok), bewaarNu())   // voor de browsertest

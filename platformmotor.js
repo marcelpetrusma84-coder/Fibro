@@ -21,7 +21,10 @@
 //     Wie onder uit het level valt, is af.
 //   - 22 dec 2026 (Marcel, de knoppen uit platformknoppen.js): meer acties, alleen als het spel ze in de invoer geeft:
 //       ren (vasthouden = sneller), dash (één druk = een korte stoot vooruit, ook in de lucht), slaan (vijanden vlak voor
-//       je), schiet (kogels: w.kogels), zak (door een plank omlaag). Gebeurtenissen: dash, slag, schot, raak, zak.
+//       je), schiet (kogels: w.kogels), zak (door een plank omlaag), glij (een sliding: vijanden omver), pak (een vijand oppakken, nog een keer =
+//       gooien: raakt andere vijanden). Gebeurtenissen: dash, slag, schot, raak, zak, glij, pak, gooi, open.
+//   - Soorten spellen (22 dec 2026, platformsoorten.js): maakWereld(lv, { snel, hoog, doel, auto }): harder lopen, hoger
+//     springen, de deur pas open als alle munten of vijanden weg zijn (w.open), of vanzelf lopen (omkeren bij een muur).
 //   - Alles is rekenen, zonder scherm, zodat het in een Node-test na te lopen is. De eenheid is één tegel.
 //   - Fijn springen op een telefoon: je mag nog net springen als je al van een rand af bent (COYOTE), een sprong die je
 //     iets te vroeg indrukt telt nog als je landt (BUFFER), en loslaten = minder hoog (KORT).
@@ -58,7 +61,8 @@ export const NATUUR = {
   vijandLoop: 2,
 }
 // de acties van de knoppen (22 dec 2026)
-export const ACTIE = { ren: 1.45, dashTijd: 0.16, dashSnel: 2.7, dashWacht: 0.7, slagTijd: 0.18, slagWacht: 0.35, slagVer: 1.3, kogel: 14, kogelTijd: 1.1, kogelWacht: 0.3, zakTijd: 0.18 }
+export const ACTIE = { ren: 1.45, dashTijd: 0.16, dashSnel: 2.7, dashWacht: 0.7, slagTijd: 0.18, slagWacht: 0.35, slagVer: 1.3, kogel: 14, kogelTijd: 1.1, kogelWacht: 0.3, zakTijd: 0.18,
+  glijTijd: 0.45, glijSnel: 1.6, glijWacht: 0.75, pakVer: 0.75, gooiX: 14, gooiY: 3.5 }
 export const SPELER = { b: 0.68, h: 0.86 }
 export const VIJAND = { b: 0.84, h: 0.66 }
 const STEKEL = 0.42   // zo dik is de strook van een stekel die je raakt (van de 1 tegel)
@@ -103,7 +107,7 @@ export const tegel = (lv, tx, ty) => (ty < 0 || ty >= lv.h || tx < 0 || tx >= lv
 export const isVast = (lv, tx, ty) => { const c = tegel(lv, tx, ty); return c === '#' || c === 'B' }   // links, rechts en boven = muur; onder = niks
 
 // start (18 dec 2026): een checkpoint ({ x, y }) om na een val daar te beginnen
-export function maakWereld(lv0, { tempo = 1, dubbel = true, start = null } = {}) {
+export function maakWereld(lv0, { tempo = 1, dubbel = true, start = null, snel = 1, hoog = 1, doel = 'deur', auto = false } = {}) {
   const lv = { ...lv0, rijen: lv0.rijen.map(r => r.slice()) }   // eigen kopie: blokken neerzetten raakt het level zelf niet
   const cp = start ? (lv.checkpoints || []).find(c => c.x === start.x && c.y === start.y) || null : null
   return {
@@ -112,7 +116,7 @@ export function maakWereld(lv0, { tempo = 1, dubbel = true, start = null } = {})
     speler: nieuweSpeler(cp ? { start: cp } : lv),
     platforms: (lv.platforms || []).map(p => ({ ...p, v: p.as === 'x' ? 1 : -1, dx: 0, dy: 0 })),
     items: (lv.items || []).map(i => ({ ...i, weg: false })),
-    wankel: new Map(), weg: new Set(), checkpoint: cp, kogels: [],
+    wankel: new Map(), weg: new Set(), checkpoint: cp, kogels: [], snel, hoog, doel, auto, open: doel === 'deur',
   }
 }
 
@@ -146,7 +150,7 @@ export function wisselBlok(w, tx, ty) {
 // een speler op de beginplek (ook om opnieuw te beginnen na een val, bij samen spelen)
 export const nieuweSpeler = lv => ({ x: lv.start.x, y: lv.start.y, vx: 0, vy: 0, opGrond: true, kijk: 1, coyote: 0, buffer: 0,
   wasSpring: false, kort: false, dubbel: 1, t: 0, klimt: false, ster: 0, plat: null,
-  dash: 0, dashWacht: 0, slag: 0, slagWacht: 0, schietWacht: 0, zak: 0, was: {} })
+  dash: 0, dashWacht: 0, slag: 0, slagWacht: 0, schietWacht: 0, zak: 0, glij: 0, glijWacht: 0, draagt: null, blok: false, richt: 1, was: {} })
 // een tegel zoals hij nu is: een weggevallen platform is even leeg
 const tegelW = (w, tx, ty) => (w.weg.size && w.weg.has(tx + ',' + ty)) ? '.' : tegel(w.lv, tx, ty)
 
@@ -246,7 +250,22 @@ function stapActies(w, dt, inv) {
     s.schietWacht = ACTIE.kogelWacht
     w.kogels.push({ x: s.x + s.kijk * half, y: s.y - SPELER.h * 0.5, vx: s.kijk, t: 0 }); w.gebeurt.push('schot')
   }
-  const raak = vak => { for (const v of w.vijanden) if (!v.dood && raakt(vak, vakVijand(v))) { v.dood = true; v.t = 0; w.gebeurt.push('raak'); return true } return false }
+  const raak = vak => { for (const v of w.vijanden) if (!v.dood && !v.vast && !v.gooi && raakt(vak, vakVijand(v))) { v.dood = true; v.t = 0; w.gebeurt.push('raak'); return true } return false }
+  if (s.glij > 0) raak({ x: s.kijk > 0 ? s.x : s.x - half - 0.35, y: s.y - SPELER.h * 0.6, b: half + 0.35, h: SPELER.h * 0.6 })
+  // pakken en gooien
+  if (druk(s, inv, 'pak')) {
+    if (s.draagt) { const v = s.draagt; s.draagt = null; v.vast = false; v.gooi = { vx: s.kijk * ACTIE.gooiX, vy: -ACTIE.gooiY, t: 0 }; v.x = s.x + s.kijk * 0.3; v.y = s.y - 0.2; w.gebeurt.push('gooi') }
+    else {
+      const vak = { x: s.kijk > 0 ? s.x : s.x - half - ACTIE.pakVer, y: s.y - SPELER.h, b: half + ACTIE.pakVer, h: SPELER.h + 0.1 }
+      const v = w.vijanden.find(q => !q.dood && !q.vast && !q.gooi && raakt(vak, vakVijand(q)))
+      if (v) { v.vast = true; s.draagt = v; w.gebeurt.push('pak') }
+    }
+  }
+  if (s.draagt) { s.draagt.x = s.x; s.draagt.y = s.y - SPELER.h + 0.02 }
+  for (const v of w.vijanden) if (v.gooi && !v.dood) {
+    const g = v.gooi; g.t += dt; g.vy += NATUUR.zwaarte * 0.6 * dt; v.x += g.vx * dt; v.y += g.vy * dt
+    if (raak(vakVijand(v)) || g.t > 2 || isVast(w.lv, Math.floor(v.x + Math.sign(g.vx) * 0.4), Math.floor(v.y - 0.3)) || (g.vy > 0 && isVast(w.lv, Math.floor(v.x), Math.floor(v.y)))) { v.dood = true; v.t = 0; w.gebeurt.push('raak') }
+  }
   if (s.slag > 0) raak({ x: s.kijk > 0 ? s.x : s.x - half - ACTIE.slagVer, y: s.y - SPELER.h, b: half + ACTIE.slagVer, h: SPELER.h })
   if (w.kogels.length) w.kogels = w.kogels.filter(k => {
     k.t += dt; k.x += k.vx * ACTIE.kogel * dt
@@ -266,7 +285,7 @@ function stapSpeler(w, dt, inv) {
   if (s.klimt) {
     const nieuwK = inv.spring && !s.wasSpring && !inv.omhoog
     s.wasSpring = !!inv.spring
-    if (nieuwK) { s.klimt = false; s.vy = -N.sprong * 0.75 * Math.sqrt(t); s.kort = true; w.gebeurt.push('spring') }
+    if (nieuwK) { s.klimt = false; s.vy = -N.sprong * w.hoog * 0.75 * Math.sqrt(t); s.kort = true; w.gebeurt.push('spring') }
     else {
       if (richting) s.kijk = richting
       s.vx = richting * N.loop * 0.45 * t
@@ -281,18 +300,23 @@ function stapSpeler(w, dt, inv) {
   if (druk(s, inv, 'dash') && !s.dashWacht) { s.dash = ACTIE.dashTijd; s.dashWacht = ACTIE.dashWacht; s.kort = true; w.gebeurt.push('dash') }
   if (s.dash > 0) {
     s.dash = Math.max(0, s.dash - dt)
-    s.vx = s.kijk * N.loop * ACTIE.dashSnel * t; s.vy = 0; s.wasSpring = !!inv.spring
+    s.vx = s.kijk * N.loop * w.snel * ACTIE.dashSnel * t; s.vy = 0; s.wasSpring = !!inv.spring
     const r = schuif(w, s, SPELER, s.vx * dt, 0.001)
     s.opGrond = r.grond; s.plat = r.plat; s.coyote = 0
     if (r.blokX) s.dash = 0
-    if (!s.dash) s.vx = s.kijk * N.loop * t
+    s.blok = r.blokX
+    if (!s.dash) s.vx = s.kijk * N.loop * w.snel * t
     return
   }
   // zak: door een plank (of platform) heen omlaag
   s.zak = Math.max(0, s.zak - dt)
   if (druk(s, inv, 'zak') && s.opGrond && !isVast(w.lv, Math.floor(s.x), Math.floor(s.y + 1e-6))) { s.zak = ACTIE.zakTijd; s.opGrond = false; s.coyote = 0; s.plat = null; w.gebeurt.push('zak') }
-  const max = N.loop * t * (ster ? EXTRA.sterLoop : 1) * (inv.ren ? ACTIE.ren : 1)
-  if (richting) {
+  // glijden: op de grond een stukje hard vooruit
+  s.glijWacht = Math.max(0, s.glijWacht - dt); s.glij = Math.max(0, s.glij - dt)
+  if (druk(s, inv, 'glij') && s.opGrond && !s.glijWacht) { s.glij = ACTIE.glijTijd; s.glijWacht = ACTIE.glijWacht; w.gebeurt.push('glij') }
+  const max = N.loop * w.snel * t * (s.glij > 0 ? ACTIE.glijSnel : 1) * (ster ? EXTRA.sterLoop : 1) * (inv.ren ? ACTIE.ren : 1)
+  if (s.glij > 0) s.vx = s.kijk * max
+  else if (richting) {
     s.kijk = richting
     s.vx += richting * (s.opGrond ? N.versnel : N.versnelLucht) * t * dt
     s.vx = Math.max(-max, Math.min(max, s.vx))
@@ -307,17 +331,18 @@ function stapSpeler(w, dt, inv) {
   else s.buffer = Math.max(0, s.buffer - dt)
   s.coyote = s.opGrond ? N.COYOTE : Math.max(0, s.coyote - dt)
   if (s.buffer > 0 && s.coyote > 0) {
-    s.vy = -N.sprong * Math.sqrt(t) * (ster ? EXTRA.sterSprong : 1); s.buffer = 0; s.coyote = 0; s.opGrond = false; s.kort = false; s.plat = null
+    s.vy = -N.sprong * w.hoog * Math.sqrt(t) * (ster ? EXTRA.sterSprong : 1); s.buffer = 0; s.coyote = 0; s.opGrond = false; s.kort = false; s.plat = null
     w.gebeurt.push('spring')
   } else if (s.buffer > 0 && nieuw && !s.opGrond && w.dubbel && s.dubbel > 0) {
     // dubbel springen: in de lucht nog één keer
-    s.vy = -N.sprong * N.DUBBEL * Math.sqrt(t); s.buffer = 0; s.dubbel = 0; s.kort = false
+    s.vy = -N.sprong * w.hoog * N.DUBBEL * Math.sqrt(t); s.buffer = 0; s.dubbel = 0; s.kort = false
     w.gebeurt.push('dubbel')
   }
   if (!inv.spring && s.vy < 0 && !s.kort) { s.vy *= N.KORT; s.kort = true }   // loslaten = minder hoog
   s.vy = Math.min(N.maxVal * Math.sqrt(t), s.vy + N.zwaarte * t * dt)
   const wasGrond = s.opGrond
   const r = schuif(w, s, SPELER, s.vx * dt, s.vy * dt, { omlaag: !!inv.omlaag, zak: s.zak > 0 })
+  s.blok = r.blokX
   if (r.blokX) s.vx = 0
   if (r.plafond) s.vy = 0
   if (r.grond && r.veer) {   // trampoline: heel hoog opveren
@@ -332,6 +357,7 @@ function stapVijanden(w, dt) {
   const lv = w.lv
   for (const v of w.vijanden) {
     if (v.dood) { v.t += dt; continue }
+    if (v.vast || v.gooi) continue
     v.t += dt
     const voor = v.x + v.vx * (VIJAND.b / 2 + 0.05)
     const tx = Math.floor(voor), ty = Math.floor(v.y - 0.01), onder = Math.floor(v.y + 0.01)
@@ -362,14 +388,15 @@ function botsingen(w) {
     if (Math.abs(c.x - s.x) < 0.5 && s.y > c.y - 1.6 && s.y - SPELER.h < c.y) { w.checkpoint = c; w.gebeurt.push('checkpoint') }
   }
   for (const v of w.vijanden) {
-    if (v.dood || !raakt(vs, vakVijand(v))) continue
+    if (v.dood || v.vast || v.gooi || !raakt(vs, vakVijand(v))) continue
     // erop springen: je valt en je voeten zitten in de bovenste helft van de vijand
     if (s.vy > 0 && s.y <= v.y - VIJAND.h * 0.45) {
       v.dood = true; v.t = 0; s.vy = -NATUURSPRONG(w); s.kort = true; s.dubbel = 1; w.gebeurt.push('stomp')
     } else { w.dood = 'vijand'; return }
   }
+  if (!w.open && (w.doel === 'munten' ? w.munten : w.vijanden).every(x => x.weg || x.dood)) { w.open = true; w.gebeurt.push('open') }
   const d = w.lv.deur
-  if (d && Math.abs(d.x - s.x) < 0.45 && s.y > d.y - 1.2 && s.y - SPELER.h < d.y) { w.klaar = true; w.gebeurt.push('deur') }
+  if (d && w.open && Math.abs(d.x - s.x) < 0.45 && s.y > d.y - 1.2 && s.y - SPELER.h < d.y) { w.klaar = true; w.gebeurt.push('deur') }
 }
 const NATUURSPRONG = w => NATUUR.stompSprong * Math.sqrt(w.tempo)
 
@@ -383,6 +410,11 @@ export function stap(w, dt, invoer = {}) {
     const d = Math.min(SUB, rest)
     rest -= d; w.tijd += d; w.speler.t += d
     if (w.platforms.length) stapPlatforms(w, d)
+    if (w.auto) {   // vanzelf lopen; tegen een muur = omkeren
+      const s = w.speler
+      if (s.blok && s.opGrond) { s.richt = -s.richt; s.blok = false; s.glij = 0 }
+      invoer = { ...invoer, links: s.richt < 0, rechts: s.richt > 0 }
+    }
     stapSpeler(w, d, invoer)
     if (w.wankel.size || w.speler.opGrond) stapWankel(w, d)
     stapActies(w, d, invoer)
@@ -426,9 +458,9 @@ export function uitTeSpelenLos(lv, { stop = null, ...opties } = {}) {
   })
 }
 // ren / dash (22 dec 2026): het spel heeft die knop, dus zoek ook met rennen en met een dash hoog in de sprong
-function * zoekDeur(lv, { max = 5e6, dubbel = true, ren = false, dash = false } = {}) {
+function * zoekDeur(lv, { max = 5e6, dubbel = true, ren = false, dash = false, snel = 1, hoog = 1, auto = false } = {}) {
   if (!lv || !lv.deur) return false
-  const begin = maakWereld({ ...lv, vijanden: [] }, { dubbel })
+  const begin = maakWereld({ ...lv, vijanden: [] }, { dubbel, snel, hoog, auto })
   // 18 dec 2026: de nieuwe stenen hebben eigen stand (platforms, wegvallers, items) die mee moet in de kopie
   const kopie = w => {
     const k = { ...w, vijanden: [], platforms: w.platforms.map(p => ({ ...p })), items: w.items.map(i => ({ ...i })), weg: new Set(w.weg),
@@ -436,11 +468,11 @@ function * zoekDeur(lv, { max = 5e6, dubbel = true, ren = false, dash = false } 
     k.speler = { ...w.speler, was: { ...w.speler.was }, plat: w.speler.plat ? k.platforms[w.platforms.indexOf(w.speler.plat)] : null }
     return k
   }
-  const sleutel = w => Math.round(w.speler.x * 4) + ',' + Math.round(w.speler.y * 4) + (w.speler.klimt ? 'k' : '') + (w.speler.ster > 0 ? '*' : '')
+  const sleutel = w => Math.round(w.speler.x * 4) + ',' + Math.round(w.speler.y * 4) + (w.speler.klimt ? 'k' : '') + (w.auto && w.speler.richt < 0 ? '<' : '') + (w.speler.ster > 0 ? '*' : '')
     + (w.platforms.length ? '|' + w.platforms.map(p => Math.round(p.x * 2) + ',' + Math.round(p.y * 2) + (p.v > 0 ? '+' : '-')).join(';') : '')
   const ladders = lv.rijen.some(r => r.includes('H'))
   const acties = []
-  for (const r of [-1, 0, 1]) for (const sp of [0, 0.08, 0.2, 0.5]) for (const duur of [0.15, 0.4, 0.8]) acties.push({ r, sp, duur })
+  for (const r of auto ? [1] : [-1, 0, 1]) for (const sp of [0, 0.08, 0.2, 0.5]) for (const duur of [0.15, 0.4, 0.8]) acties.push({ r, sp, duur })
   if (ren) for (const r of [-1, 1]) for (const sp of [0.2, 0.5]) for (const duur of [0.4, 0.8]) acties.push({ r, sp, duur, ren: 1 })
   if (dash) for (const r of [-1, 1]) for (const sp of [0.08, 0.5]) acties.push({ r, sp, duur: 0.8, dash: 0.3 })
   if (ladders) for (const r of [-1, 0, 1]) { acties.push({ r, sp: 0, duur: 1.2, op: 1 }); acties.push({ r, sp: 0, duur: 1.2, neer: 1 }) }

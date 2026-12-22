@@ -5,12 +5,13 @@
 // In gewone woorden:
 //   - links LOPEN: 'schuif' (geen knoppen: vegen en tikken, platformvinger.js), of een van LOPEN: twee ronde knoppen, een
 //     balk, een kruis (dicht of wijd), of een joystick. Je duim mag van knop naar knop schuiven zonder los te laten.
-//   - rechts hoogstens 4 ACTIES (KNOPPEN): springen, rennen, dash, slaan, schieten, door een plank zakken. Elke actie
+//   - rechts hoogstens 4 ACTIES (KNOPPEN): springen, rennen, dash, slaan, schieten, door een plank
+//     zakken, glijden, pakken en gooien. Elke actie
 //     heeft een paar uiterlijken (JUMP met schoen, vleugel of pijl, of gewoon A, B, X, Y).
 //   - de besturing van een spel: { lopen: 'kruis', knoppen: [{ actie: 'spring', beeld: 'a' }, ...] }. Zonder besturing (of
 //     lopen 'schuif'): zoals altijd, met je vinger. valideerBesturing zegt in gewone woorden wat er niet klopt.
 //   - maakKnoppen(houder, besturing, { T }) -> { el, invoer(), allesLos(), hoogte, weg() }
-//     invoer() = { links, rechts, omhoog, omlaag, spring, ren, dash, slaan, schiet, zak } voor stap() van platformmotor.js.
+//     invoer() = { links, rechts, omhoog, omlaag, spring, ren, dash, slaan, schiet, zak, glij, pak } voor stap() van platformmotor.js.
 import { PLEKKEN, VEL } from './platformknoppen-plekken.js?v=1'
 
 const LETTERS = ['a', 'b', 'x', 'y']
@@ -22,6 +23,7 @@ export const LOPEN = [
   { id: 'wijd', naam: 'Wijd kruis', uitleg: 'Grotere pijlen, verder uit elkaar' },
   { id: 'ladder', naam: 'Links, rechts en ladder', uitleg: 'Ronde knoppen met ladderknoppen erboven' },
   { id: 'stok', naam: 'Joystick', uitleg: 'Eén duim, alle kanten op' },
+  { id: 'geen', naam: 'Geen (vanzelf lopen)', uitleg: 'Alleen de knoppen rechts' },
 ]
 export const KNOPPEN = [
   { id: 'spring', naam: 'Springen', beelden: ['schoen', 'vleugel', 'pijl', 'dubbel', ...LETTERS], uitleg: 'nog een keer in de lucht = dubbele sprong' },
@@ -30,6 +32,8 @@ export const KNOPPEN = [
   { id: 'slaan', naam: 'Slaan', beelden: ['zwaard', 'vuist', 'knal', ...LETTERS], uitleg: 'verslaat een vijand vlak voor je' },
   { id: 'schiet', naam: 'Schieten', beelden: ['schiet', 'knal', ...LETTERS], uitleg: 'verslaat een vijand verderop' },
   { id: 'zak', naam: 'Omlaag door een plank', beelden: ['zak', ...LETTERS], uitleg: 'als je op een plank staat' },
+  { id: 'glij', naam: 'Glijden', beelden: ['glij', 'knal', ...LETTERS], uitleg: 'een sliding, vijanden gaan omver' },
+  { id: 'pak', naam: 'Pakken en gooien', beelden: ['pak', 'vuist', ...LETTERS], uitleg: 'pak een vijand, druk nog eens = gooien' },
 ]
 export const MAX_KNOPPEN = 4
 export const STANDAARD = { lopen: 'schuif', knoppen: [] }
@@ -65,6 +69,7 @@ function links(lopen) {
   if (lopen === 'balk') return { b: 164, delen: [['links', 'balk-links', 0, H - 112, 82, 68], ['rechts', 'balk-rechts', 80, H - 112, 82, 68]] }
   if (lopen === 'kruis') return { b: 162, delen: [['omhoog', 'kruis-op', 53, H - 166, 58, 72], ['links', 'kruis-links', 0, H - 112, 72, 58], ['rechts', 'kruis-rechts', 90, H - 112, 72, 58], ['omlaag', 'kruis-neer', 53, H - 74, 58, 72]] }
   if (lopen === 'wijd') return { b: 172, delen: [['omhoog', 'wijd-op', 58, H - 172, 56, 68], ['links', 'wijd-links', 0, H - 114, 68, 56], ['rechts', 'wijd-rechts', 104, H - 114, 68, 56], ['omlaag', 'wijd-neer', 58, H - 68, 56, 68]] }
+  if (lopen === 'geen') return { b: 0, delen: [] }
   return { b: 150, stok: true, delen: [['stok', 'stok', 0, H - 156, 150, 150]] }
 }
 function rechts(n) {   // de eerste knop (springen) staat het makkelijkst onder je duim; x vanaf rechts

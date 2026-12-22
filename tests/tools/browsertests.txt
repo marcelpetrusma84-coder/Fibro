@@ -219,3 +219,4 @@ proef476 | 5 | 3Dteach Plus: tekstweergave, bewaren en Home-widgets inklappen (p
 proef477 | 5 | De nieuwe stenen gespeeld in Sprongbot en Runner & Gunner (ladder, trampoline, checkpoint, ster, hartje, platforms), en de groep Platforms (proef477)
 proef478 | 5 | Stekky installeren: één tik op de startpagina en Over Stekky, anders stappen per browser (Android en computer) (proef478)
 proef479 | 5 | Stekky Studio: de besturing van een platformspel kiezen (kruis, balk, joystick, springen, dash, slaan) en ermee spelen (proef479)
+proef480 | 6 | Stekky Studio: soorten platformspellen (klassiek, zwaardheld, schietspel, klimspel, één knop, ...) kiezen en spelen (proef480)

@@ -23,10 +23,11 @@ export const level = i => GELEZEN[i % GELEZEN.length]
 
 // eigen: een zelfgebouwd level ({ naam, kaart }, 🛠️ of ▶ Uitproberen in Studio): één level; de deur = gewonnen
 // (fase 'over', spel.gewonnen). Telt niet voor het scorebord.
-export function nieuwSpel({ eigen } = {}) {
-  const spel = { levelNr: 0, ronde: 0, levens: LEVENS, punten: 0, poging: 0, fase: 'speel', wacht: 0, gebeurt: [] }
+// wereld (22 dec 2026): de soort spel voor de motor ({ snel, hoog, dubbel, doel, auto }, platformsoorten.js)
+export function nieuwSpel({ eigen, wereld = {} } = {}) {
+  const spel = { levelNr: 0, ronde: 0, levens: LEVENS, punten: 0, poging: 0, fase: 'speel', wacht: 0, gebeurt: [], wereld }
   if (eigen) { spel.eigen = { naam: String(eigen.naam || '').slice(0, 30), lv: leesLevel(eigen.kaart) }; spel.gewonnen = false }
-  spel.w = maakWereld(levelVan(spel))
+  spel.w = maakWereld(levelVan(spel), wereld)
   return spel
 }
 const levelVan = spel => spel.eigen ? spel.eigen.lv : level(spel.levelNr)
@@ -39,7 +40,7 @@ export function stap(spel, dt, invoer = {}) {
     spel.wacht -= Math.max(0, Number(dt) || 0)
     if (spel.wacht > 0) return spel
     if (spel.fase === 'gehaald') { spel.checkpoint = null; if (++spel.levelNr >= LEVELS.length) { spel.levelNr = 0; spel.ronde++ } }
-    spel.w = maakWereld(levelVan(spel), { tempo: 1 + spel.ronde * 0.12, start: spel.checkpoint || null })
+    spel.w = maakWereld(levelVan(spel), { ...spel.wereld, tempo: 1 + spel.ronde * 0.12, start: spel.checkpoint || null })
     spel.poging = 0; spel.fase = 'speel'; spel.gebeurt.push('begin')
     return spel
   }

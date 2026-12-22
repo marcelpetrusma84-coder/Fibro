@@ -40,6 +40,9 @@ assert.equal(pk.besturing, undefined, 'vegen (standaard) staat niet in het pakke
 const BEST = { lopen: 'kruis', knoppen: [{ actie: 'spring', beeld: 'a' }, { actie: 'dash', beeld: 'dash' }] }
 c.besturing = BEST
 assert.deepEqual(P.maakPakket(c, spel).besturing, BEST); assert.deepEqual(P.valideerPakket(P.maakPakket(c, spel)), [])
+assert.equal(pk.stijl, undefined, 'een gewoon spel: geen stijl in het pakket')
+const STIJL = { soort: 'klim', snel: 0.8, hoog: 0.88, dubbel: false, doel: 'munten', auto: false }
+c.stijl = STIJL; assert.deepEqual(P.maakPakket(c, spel).stijl, STIJL); assert.deepEqual(P.valideerPakket(P.maakPakket(c, spel)), []); c.stijl = undefined
 c.besturing = { lopen: 'schuif', knoppen: [] }
 // fouten
 const fout = (wijzig, re) => { const p = JSON.parse(JSON.stringify(pk)); wijzig(p); const f = P.valideerPakket(p); assert.ok(f.some(x => re.test(x)), re + ' -> ' + f.join(' | ')) }
@@ -58,6 +61,8 @@ fout(p => { p.muziek[0].licentie = 'nc' }, /licentie/)
 fout(p => { p.muziek[0].bron = '' }, /bron/)
 fout(p => { p.muziek[0].mp3 = WEBP }, /geen mp3/)
 fout(p => { p.levels = [] }, /geen levels/)
+fout(p => { p.stijl = { soort: 'x' } }, /soort spel klopt niet/)
+fout(p => { p.besturing = { lopen: 'geen', knoppen: [{ actie: 'spring', beeld: 'a' }] } }, /vanzelf lopen/)
 fout(p => { p.besturing = { lopen: 'kruis', knoppen: [{ actie: 'dash', beeld: 'dash' }] } }, /knop zijn om te springen/)
 fout(p => { p.besturing = { lopen: 'kruis', knoppen: [{ actie: 'spring', beeld: '"><b>' }] } }, /knop van de besturing klopt niet/)
 fout(p => { p.levels[0].kaart = p.levels[0].kaart.map(r => r.replace('D', '.')) }, /deur/)
@@ -110,9 +115,10 @@ try {
   // later: een nieuwe versie uit Studio (de munt ingevuld, de boom weg, geen muziek meer): bijwerken, niet opnieuw maken
   const p2 = JSON.parse(JSON.stringify(pk))
   p2.plaatjes.munt = WEBP; p2.decor = p2.decor.slice(1); p2.levels[0].decor = [{ d: 'd2', x: 5, y: 7 }]; delete p2.levels[0].muziek; p2.muziek = []
-  p2.besturing = BEST
+  p2.besturing = BEST; p2.stijl = STIJL
   r = draai(p2)
   assert.deepEqual(JSON.parse(/^const BESTURING = (.*)$/m.exec(readFileSync(path.join(tmp, 'kikkersprong-ui.js'), 'utf8'))[1]), BEST, '🎮 de knoppen staan in het spel')
+  assert.deepEqual(JSON.parse(/^const STIJL = (.*)$/m.exec(readFileSync(path.join(tmp, 'kikkersprong-ui.js'), 'utf8'))[1]), STIJL, '🎯 de soort spel staat in het spel')
   assert.equal(r.status, 0, r.stderr); assert.match(r.stdout, /bijgewerkt/)
   assert.ok(existsSync(path.join(tmp, 'assets/kikkersprong/munt.webp')))
   assert.ok(!existsSync(path.join(tmp, 'assets/kikkersprong/decor-d1.webp')) && !existsSync(path.join(tmp, 'assets/kikkersprong/muziek-m1.mp3')), 'wat niet meer gebruikt wordt gaat weg')

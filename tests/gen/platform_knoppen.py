@@ -3,7 +3,7 @@
 # assets/platform-knoppen/atlas.webp en de plekken in platformknoppen-plekken.js. Gebruikt door platformknoppen.js.
 #   python3 tests/gen/platform_knoppen.py
 # De joystick wordt twee plaatjes: 'stok' (de schijf, het midden dichtgemaakt) en 'dop' (het knopje dat beweegt).
-# Grab, slide en swap staan wel op de plaat, maar het spel kent die acties (nog) niet: die gaan niet mee.
+# Swap staat wel op de plaat, maar het spel kent die actie (nog) niet: die gaat niet mee.
 import json, os
 import cv2, numpy as np
 HIER = os.path.dirname(os.path.abspath(__file__)); REPO = os.path.normpath(os.path.join(HIER, '..', '..'))
@@ -17,7 +17,7 @@ PUNTEN = {
   'ladder-op': (409, 510), 'ladder-neer': (409, 690), 'dubbel': (565, 500), 'zak': (565, 640),
   'schoen': (777, 113), 'vleugel': (929, 113), 'pijl': (1081, 113), 'a': (1230, 70),
   'dash': (777, 271), 'ren': (929, 271), 'zwaard': (1081, 271), 'b': (1230, 230),
-  'schiet': (766, 417), 'knal': (1125, 417), 'vuist': (985, 645), 'x': (1143, 600), 'y': (1200, 545),
+  'schiet': (766, 417), 'pak': (885, 417), 'glij': (1005, 417), 'knal': (1125, 417), 'vuist': (985, 645), 'x': (1143, 600), 'y': (1200, 545),
 }
 _, lab, stats, _ = cv2.connectedComponentsWithStats((im.max(axis=2) > 12).astype(np.uint8), connectivity=8)
 

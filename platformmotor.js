@@ -6,7 +6,8 @@
 //   - Een level is gewoon tekst: elke regel is een rij tegels. Zo maak je een nieuw level in een teksteditor:
 //       #  muur of vloer            -  plank (je springt er van onderen doorheen en kunt erop staan)
 //       ^  stekels (de punt wijst vanzelf van de muur af)
-//       o  munt                     x  vijand (loopt heen en weer, draait om bij een muur of een rand)
+//       o  munt                     x  vijand (loopt heen en weer, draait om bij een muur of een rand; valt als er niets
+//                                      onder hem is, staat stil op één losse tegel, stapt op bewegende platforms: 22 dec 2026)
 //       D  de deur (het einde)      S  waar je begint          .  (of spatie) niks
 //       B  een blok dat de speler zelf neerzette (vast, zoals een muur; zetBlok / haalBlok)
 //     Nieuw (18 dec 2026, Marcel; voor het kale platformspel uit Studio; Sprongbot gebruikt ze niet):
@@ -112,7 +113,7 @@ export function maakWereld(lv0, { tempo = 1, dubbel = true, start = null, snel =
   const cp = start ? (lv.checkpoints || []).find(c => c.x === start.x && c.y === start.y) || null : null
   return {
     lv, tempo, dubbel, blokken: 0, tijd: 0, klaar: false, dood: false, gebeurt: [], munten: lv.munten.map(m => ({ ...m, weg: false })),
-    vijanden: lv.vijanden.map(v => ({ x: v.x, y: v.y, vx: -1, dood: false, t: 0 })),
+    vijanden: lv.vijanden.map(v => ({ x: v.x, y: v.y, vx: -1, vy: 0, dood: false, t: 0, grond: false, stil: false, plat: null, over: null, kijkT: 0, kijkNr: 0 })),
     speler: nieuweSpeler(cp ? { start: cp } : lv),
     platforms: (lv.platforms || []).map(p => ({ ...p, v: p.as === 'x' ? 1 : -1, dx: 0, dy: 0 })),
     items: (lv.items || []).map(i => ({ ...i, weg: false })),
@@ -218,6 +219,12 @@ function stapPlatforms(w, dt) {
     if (s.plat === p && s.opGrond) {
       if (p.dx) schuif(w, s, SPELER, p.dx, 0)
       s.y += p.dy
+    }
+    for (const v of w.vijanden) if (v.plat === p && !v.dood && !v.over) {   // vijanden rijden ook mee (22 dec 2026)
+      if (p.dx) schuif(w, v, VIJAND, p.dx, 0)
+      const top = Math.floor(v.y + p.dy - VIJAND.h)   // tegen het plafond gedrukt: hij valt van het platform af
+      if (p.dy < 0 && (isVast(lv, Math.floor(v.x - VIJAND.b / 2 + 0.01), top) || isVast(lv, Math.floor(v.x + VIJAND.b / 2 - 0.01), top))) { v.plat = null; v.y += 0.05 }
+      else v.y += p.dy
     }
   }
 }
@@ -353,18 +360,99 @@ function stapSpeler(w, dt, inv) {
   // nog steeds op de grond als we stilstaan? (schuif ziet dat alleen bij een beetje vallen; dat doet de zwaarte al)
 }
 
-function stapVijanden(w, dt) {
-  const lv = w.lv
-  for (const v of w.vijanden) {
-    if (v.dood) { v.t += dt; continue }
-    if (v.vast || v.gooi) continue
-    v.t += dt
-    const voor = v.x + v.vx * (VIJAND.b / 2 + 0.05)
-    const tx = Math.floor(voor), ty = Math.floor(v.y - 0.01), onder = Math.floor(v.y + 0.01)
-    const grondVoor = isVast(lv, tx, onder) || '-wT'.includes(tegel(lv, tx, onder))
-    if (isVast(lv, tx, ty) || !grondVoor) v.vx = -v.vx
-    v.x += v.vx * NATUUR.vijandLoop * w.tempo * dt
+// ---- vijanden (22 dec 2026, Marcel) ----
+// Ze lopen heen en weer en draaien om bij een muur of een rand. Staat er niets onder, dan vallen ze (uit het level = weg).
+// Kunnen ze geen kant op (één losse tegel), dan staan ze stil en kijken af en toe de andere kant op. Komt er een bewegend
+// platform tegen de rand waar ze staan, dan stappen ze erop, rijden mee, en stappen er bij een andere rand weer af.
+const VH = VIJAND.b / 2
+const vlak = (a, b) => Math.abs(a - b) < 0.09   // even hoog genoeg om over te stappen
+// is er een muur op x, op de hoogte van deze vijand? (gemeten vanaf de tegel waar hij op staat, ook als een platform nét verschilt)
+const muurBij = (w, v, x) => { const y = Math.abs(v.y - Math.round(v.y)) < 0.09 ? Math.round(v.y) : v.y; return isVast(w.lv, Math.floor(x), Math.floor(y - 0.01)) }
+// kan een vijand op deze tegel staan?
+function draagt(w, tx, ty) {
+  const c = tegelW(w, tx, ty)
+  return c === '#' || c === 'B' || c === '-' || c === 'w' || c === 'T' || (c === 'H' && tegel(w.lv, tx, ty - 1) !== 'H')
+}
+const tegelBij = (w, v, x) => vlak(v.y, Math.round(v.y)) && draagt(w, Math.floor(x), Math.round(v.y))
+const platformBij = (w, v, x) => w.platforms.find(p => x >= p.x && x <= p.x + p.b && vlak(p.y, v.y)) || null
+const WACHTVER = 5   // zoveel tegels ver kijkt hij uit naar een platform (of naar de grond, als hij erop staat)
+// komt er een platform naar deze rand toe? Dan wacht hij even
+const platformKomt = (w, x, y, r) => w.platforms.some(p => p.as === 'x'
+  ? vlak(p.y, y) && p.v === -r && (r > 0 ? p.x > x && p.x - x < WACHTVER : p.x + p.b < x && x - p.x - p.b < WACHTVER)
+  : x + r * 0.2 >= p.x && x + r * 0.2 <= p.x + p.b && Math.abs(p.y - y) < WACHTVER && Math.sign(y - p.y) === p.v)
+// en op een platform: brengt het hem zo naar vaste grond aan deze kant?
+function grondKomt(w, v, r) {
+  const p = v.plat, rand = r > 0 ? p.x + p.b : p.x
+  if (p.as === 'x') {
+    if (p.v !== r) return false
+    for (let n = 0; n <= WACHTVER; n++) { const tx = Math.floor(rand + r * (n + 0.1)); if (isVast(w.lv, tx, Math.round(p.y) - 1)) return false; if (draagt(w, tx, Math.round(p.y))) return true }
+    return false
   }
+  const tx = Math.floor(rand + r * 0.2)
+  for (let n = 0; n <= WACHTVER; n++) { const ty = p.v > 0 ? Math.ceil(p.y - 0.05) + n : Math.floor(p.y + 0.05) - n; if (draagt(w, tx, ty) && !isVast(w.lv, tx, ty - 1)) return true }
+  return false
+}
+// steeds hetzelfde "toeval" (voor elke vijand anders), zodat samen spelen en testen kloppen
+const toeval = (a, b) => { const n = Math.sin(a * 127.1 + b * 311.7 + 7) * 43758.5453; return n - Math.floor(n) }
+
+function stapVijand(w, v, nr, dt) {
+  v.t += dt
+  // bezig met overstappen: vlot van de rand op het platform, of andersom
+  if (v.over) {
+    const o = v.over, y = o.p ? o.p.y : o.y
+    o.t += dt
+    if (o.t < 0.6 && Math.abs(y - v.y) < 0.6) {
+      const doel = o.p ? (o.r > 0 ? o.p.x : o.p.x + o.p.b) + o.r * Math.min(VH + 0.06, o.p.b / 2) : o.x
+      v.x += Math.sign(doel - v.x) * Math.min(Math.abs(doel - v.x), 5.5 * dt); v.y = y; v.vy = 0; v.grond = true; v.plat = o.p
+      if (Math.abs(doel - v.x) < 0.01) v.over = null
+      return
+    }
+    v.over = null
+  }
+  // vallen: staat er iets onder hem?
+  v.vy = Math.min(NATUUR.maxVal, v.vy + NATUUR.zwaarte * dt)
+  const val = schuif(w, v, VIJAND, 0, v.vy * dt)
+  v.grond = val.grond
+  if (!val.grond) {
+    v.plat = null; v.stil = true
+    if (v.y - VIJAND.h > w.lv.h + 0.5) { v.dood = true; v.gevallen = true; v.t = 0 }
+    return
+  }
+  v.vy = 0
+  // hij rijdt mee met een platform als zijn midden erop staat, of als er verder niets onder hem is
+  v.plat = val.plat && (Math.abs(v.x - val.plat.x - val.plat.b / 2) <= val.plat.b / 2 || !(tegelBij(w, v, v.x - VH + 0.02) || tegelBij(w, v, v.x + VH - 0.02))) ? val.plat : null
+  const r = Math.sign(v.vx); v.stil = !r
+  if (!r) return
+  const verder = (kant, extra) => { const x = v.x + kant * (VH + extra); return !muurBij(w, v, x) && !!(tegelBij(w, v, x) || platformBij(w, v, x)) }
+  const klem = !verder(1, 0.3) && !verder(-1, 0.3)
+  // overstappen kan alleen aan de rand van waar hij nu op staat
+  for (const kant of klem ? [r, -r] : [r]) {
+    const x = v.x + kant * (VH + 0.05), voet = klem ? (v.plat ? (kant > 0 ? v.plat.x + v.plat.b : v.plat.x) : (kant > 0 ? Math.floor(v.x) + 1 : Math.floor(v.x))) + kant * 0.08 : x + kant * 0.07   // wat speling: een platform draait soms een haartje vóór de rand om
+    if (muurBij(w, v, voet)) continue
+    const p = platformBij(w, v, voet)
+    if (!v.plat && p && !tegelBij(w, v, voet)) { v.vx = kant; v.stil = true; v.over = { p, r: kant, t: 0 }; return }
+    if (v.plat && tegelBij(w, v, voet)) { v.vx = kant; v.over = { p: null, r: kant, t: 0, y: Math.round(v.y), x: (kant > 0 ? v.plat.x + v.plat.b : v.plat.x) + kant * (VH + 0.1) }; return }
+  }
+  if (klem) {   // geen kant op: stil staan en af en toe omkijken
+    v.stil = true; v.kijkT -= dt
+    if (v.kijkT <= 0) { v.kijkNr++; v.kijkT = 0.8 + toeval(nr, v.kijkNr) * 2.4; if (v.kijkNr > 1) v.vx = -r }
+    return
+  }
+  v.kijkT = 0; v.kijkNr = 0
+  if (!verder(r, 0.05)) {
+    const rand = v.x + r * (VH + 0.05)
+    if (v.plat ? grondKomt(w, v, r) : !muurBij(w, v, rand) && platformKomt(w, rand, v.y, r)) { v.stil = true; return }
+    v.vx = -r
+    if (!verder(-r, 0.05)) return
+  }
+  schuif(w, v, VIJAND, Math.sign(v.vx) * NATUUR.vijandLoop * w.tempo * dt, 0)
+}
+function stapVijanden(w, dt) {
+  w.vijanden.forEach((v, nr) => {
+    if (v.dood) { v.t += dt; return }
+    if (v.vast || v.gooi) { v.over = v.plat = null; v.vy = 0; return }
+    stapVijand(w, v, nr, dt)
+  })
 }
 
 function botsingen(w) {

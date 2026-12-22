@@ -6,7 +6,7 @@ const menu = lees('spelmenu.js'), chat = lees('chat.html'), spel = lees('spel.ht
 
 // de volgorde in het menu
 const volgorde = [...menu.matchAll(/const (\w+)Item = item\('(\w+)'/g)].map(m => m[2])
-assert.deepEqual(volgorde, ['pauze', 'geluid', 'mic', 'cam', 'scores', 'menu', 'exit']) // 26 nov 2026: scores (🏆, alleen als het spel een scorebord heeft)
+assert.deepEqual(volgorde, ['pauze', 'bouwen', 'geluid', 'mic', 'cam', 'scores', 'menu', 'exit']) // 26 nov 2026: scores (🏆, alleen als het spel een scorebord heeft); 22 dec 2026: bouwen (🛠️, alleen als je een eigen level speelt)
 // de kranen voor pauze en geluid, en het seintje voor spellen die zelf iets willen doen
 assert.match(menu, /window\.requestAnimationFrame = function/)
 assert.match(menu, /performance\.now = spelNu/)

@@ -14,6 +14,7 @@ import { leesLevel, uitTeSpelen, uitTeSpelenLos } from './platformmotor.js?v=1'
 import { openLevelMaker, eigenLevels } from './levelmaker.js?v=1'
 import { maakVingers } from './platformvinger.js?v=1'
 import { openProefVenster } from './proefvenster.js?v=1'
+import { maakVerderBouwen } from './verderbouwen.js?v=1'
 import { LEVELS as VASTE_LEVELS } from './runner-gunner-levels.js?v=1'
 import { maakCameraMelder } from './spelcamera.js?v=1'
 import { PALET_EXTRA } from './leveleditor.js?v=1'
@@ -952,7 +953,9 @@ export async function start({ spelKanaal, benIkSpeler1, vriendNaam, isActief, in
   const schoneNaam = n => String(n || '').replace(/[<>"`\\]/g, '').trim().slice(0, 30) || 'LEVEL'
   function kiesLevel(l) {
     gekozenLevel = { naam: schoneNaam(Array.isArray(l.naam) ? l.naam[Engels() ? 1 : 0] : l.naam), kaart: l.kaart.slice(),
-      thema: EDITOR_THEMAS.some(t => t.id === l.thema) ? l.thema : BIOMEN[0].id, camera: l.camera === true }
+      thema: EDITOR_THEMAS.some(t => t.id === l.thema) ? l.thema : BIOMEN[0].id, camera: l.camera === true,
+      eigenId: l.id && eigen().pak(l.id) ? l.id : null }   // een eigen level: dan kun je terug naar de bouwer
+    terugBouwen.zet(false)
     modus = 'level'
     levelLijst.hidden = true
     werkStartscherm()
@@ -974,12 +977,21 @@ export async function start({ spelKanaal, benIkSpeler1, vriendNaam, isActief, in
   levelKnop.addEventListener('click', e => { e.stopPropagation(); GELUID.wek(); if (leider) toonLevelLijst() })
   // 18 dec 2026 (Marcel): samen in een rustig level (📹 in de builder) mag de camera aan (spelcamera.js, chat.html)
   const camMelder = maakCameraMelder()
+  // 22 dec 2026 (Marcel): speel je alleen je eigen level, dan met één tik terug om het aan te passen (🛠️ naast ☰ en in het menu)
+  const terugBouwen = maakVerderBouwen(wrap, () => {
+    GELUID.muziek(false)
+    huidige = null
+    if (spel) { try { spel.destroy(true) } catch (e) {} spel = null }
+    laag.hidden = false; laag.querySelector('h1').textContent = 'RUNNER & GUNNER'; laag.querySelector('p').textContent = ''
+    werkStartscherm(); openBouwer()
+  }, { ouder: document.body })
   function openBouwer() {
     if (maker) return
+    terugBouwen.zet(false)
     levelLijst.hidden = true
     camMelder.uit()
     maker = openLevelMaker(wrap, {
-      sleutel: EIGEN_SLEUTEL, palet: EDITOR_PALET, T: vertaal, tekenTegel: editorTegel, achtergrond: editorAchtergrond, themas: EDITOR_THEMAS,
+      sleutel: EIGEN_SLEUTEL, kies: gekozenLevel && gekozenLevel.eigenId, palet: EDITOR_PALET, T: vertaal, tekenTegel: editorTegel, achtergrond: editorAchtergrond, themas: EDITOR_THEMAS,
       nieuweKaart: nieuweLevelKaart, vasteHoogte: LEVEL_HOOGTE, kanGehaald: (kaart, stop) => kanGehaaldLos(kaart, 4e5, stop), metCamera: true,
       speelTekst: kanaalOk ? '▶ ' + vertaal('Samen dit level spelen') : '▶ ' + vertaal('Spelen'),
       opSpelen: level => { const m = maker; maker = null; m.dicht(); kiesLevel(level); startKnop.click() },
@@ -2233,6 +2245,7 @@ function zetAanraking(scene){
     GELUID.wek()
     if (!leider || aftellen || kiezen || !partnerKlaar) return
     partnerKlaar = !kanaalOk
+    terugBouwen.zet(false)   // tijdens het aftellen niet
     const echtStarten = () => {
       const h = held
       const bericht = { h }
@@ -2256,6 +2269,7 @@ function zetAanraking(scene){
     const verh = veld.clientWidth / Math.max(1, veld.clientHeight)
     BREED = Math.round(Math.min(640, Math.max(320, HOOG * verh)) / 2) * 2
     laag.hidden = true
+    terugBouwen.zet(!kanaalOk && !proefLevel && modus === 'level' && !!gekozenLevel && !!gekozenLevel.eigenId)
     wrap.classList.toggle('levels', modus === 'level' && !!gekozenLevel)
     levelVingers.allesLos()
     scoreVak.textContent = '0000000'; metersVak.textContent = '0M'
@@ -2299,7 +2313,7 @@ function zetAanraking(scene){
     }
     clearInterval(waker)
     clearInterval(popKlok)
-    document.body.classList.remove('rg-vol')
+    document.body.classList.remove('rg-vol'); terugBouwen.weg()
     GELUID.stop()
     window.removeEventListener('keydown', wekGeluid)
     window.removeEventListener('resize', indeling)

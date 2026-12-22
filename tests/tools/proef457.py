@@ -125,6 +125,12 @@ try:
             q.click('.lved-speel')
             check('G ▶ Spelen = je eigen level', wacht(q, "() => { const s = %s; return s && s.levelModus && !s.af && s.lv.thema === 'ijs' && s.speler }" % SC, 15000))
             check('G precies jouw level', q.evaluate(SC + '.lv.kaart') == kaart and q.evaluate(SC + '.vijanden.countActive()') == 1)
+            # 22 dec 2026 (Marcel): tijdens het testen met één tik terug naar hetzelfde level
+            q.wait_for_timeout(300); q.click('.verder-bouwen')
+            check('G 🛠️ naast ☰ = hetzelfde level weer in de bouwer', wacht(q, "() => document.querySelector('.lvm .lved') && getComputedStyle(document.querySelector('.verder-bouwen')).display === 'none'", 4000)
+                  and q.evaluate("() => document.querySelector('.rg').rgMaker.editor.kaart()") == kaart and not q.evaluate("() => !!" + SC))
+            q.click('.lved-speel')
+            check('G en weer spelen', wacht(q, "() => { const s = %s; return s && s.levelModus && !s.af && s.speler }" % SC, 15000) and q.evaluate(SC + '.lv.kaart') == kaart)
             ctx.close()
             # ── H ── samen
             ctx = br.new_context(viewport={'width': 390, 'height': 844}, has_touch=True, bypass_csp=True)

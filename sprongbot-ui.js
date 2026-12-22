@@ -23,6 +23,7 @@ import * as S from './sprongbot.js?v=1'
 import { camera, SPELER, VIJAND, tegel, MAX_BLOKKEN, leesLevel, uitTeSpelen, uitTeSpelenLos } from './platformmotor.js?v=1'
 import { openLevelMaker } from './levelmaker.js?v=1'
 import { openProefVenster } from './proefvenster.js?v=1'
+import { maakVerderBouwen } from './verderbouwen.js?v=1'
 import { PALET, PALET_EXTRA } from './leveleditor.js?v=1'
 import { tekenWereldExtra, tekenSter } from './platformbeeld.js?v=1'
 import { toon, ruis, ontgrendel } from './geluidmaker.js?v=1'
@@ -531,6 +532,7 @@ export function start({ solo, spelKanaal, benIkSpeler1 = true, vriendNaam, inhou
     }
     knop.hidden = !sm.host
   }
+  const terugBouwen = maakVerderBouwen(doos, () => openMaker())   // tijdens je eigen level (alleen): 🛠️ naast ☰ en in het menu (22 dec 2026)
   function begin() {
     if (speelt) return
     if (samen) { if (spel.samen.anderKlaar) { ontgrendel(); S.samenStart(spel, { eigen: eigenLevel }) } return }
@@ -538,6 +540,7 @@ export function start({ solo, spelKanaal, benIkSpeler1 = true, vriendNaam, inhou
     spel = eigenLevel ? S.nieuwSpel({ eigen: eigenLevel }) : S.nieuwSpel(); speelt = true; vorige = 0
     vingers.allesLos()
     bord.hidden = true
+    terugBouwen.zet(!!eigenLevel && !proefLevel)
     meld(S.levelNaam(spel, ENGELS() ? 1 : 0), '', 1500)
     raf = requestAnimationFrame(lus)
   }
@@ -661,7 +664,7 @@ export function start({ solo, spelKanaal, benIkSpeler1 = true, vriendNaam, inhou
   // ---- 🛠️ Bouw je eigen level (16 dec 2026, Marcel): levelmaker.js + leveleditor.js, met Sprongbots eigen plaatjes ----
   function openMaker() {
     if (maker || (samen && (!spel.samen.host || speelt))) return
-    speelt = false; vingers.allesLos()
+    speelt = false; vingers.allesLos(); terugBouwen.zet(false)
     if (!samen) cancelAnimationFrame(raf)   // samen loopt de lus door (berichten, de vriend)
     bord.hidden = true; melding.style.opacity = '0'
     maker = openLevelMaker(doos, {

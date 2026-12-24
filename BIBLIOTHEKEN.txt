@@ -49,6 +49,16 @@ https://github.com/iamkun/tower_game
 Licentie cooljs: ISC, Copyright (c) iamkun - vendor/torenbouw/LICENSE-cooljs.txt. https://www.npmjs.com/package/cooljs
 
 
+edelmijn.js (de basis van de match-regels van Edelmijn)
+-------------------------------------------------------
+Niet ongewijzigd: een bord zonder matches om mee te beginnen, rijen van 3 of meer vinden, stenen laten vallen en
+aanvullen, nagaan of een wissel een match geeft en of er nog zetten zijn, komen uit "match3" van remarkablegames
+(src/game.ts), omgezet naar JavaScript. De speciale stenen, obstakels, doelen, karretjes, levels, het tekenwerk en het
+scherm (edelmijn-levels.js, edelmijn-teken.js, edelmijn-ui.js) zijn nieuw, voor Stekky.
+Licentie: MIT, Copyright (c) 2026 Menglin "Mark" Xu. De licentietekst staat in de kop van edelmijn.js.
+https://github.com/remarkablegames/match3
+
+
 supabase-lib.js
 ---------------
 supabase-js 2.113.0, gebundeld met esbuild (zie de kop van het bestand).

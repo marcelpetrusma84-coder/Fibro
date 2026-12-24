@@ -229,3 +229,4 @@ proef486 | 8 | 2048: vegen en toetsen, samenvoegen, winnen en doorspelen, game o
 proef487 | 10 | Parity: uitleg, vegen/tikken/toetsen, level halen en het scorebord, voortgang, zwarte vakjes, regels, Engels en de maker in de Store (proef487)
 proef488 | 12 | Sudoku: niveau kiezen, invullen, grijze cijfers, proberen, fouten tonen, oplossen en het scorebord, bewaren, Engels en de maker in de Store (proef488)
 proef489 | 14 | Torenbouw: laden, past onder het ☰-menu, verdiepingen laten vallen (tik, spatie, pijltje), perfect geeft meer punten, game over naar het scorebord, opnieuw, Engels en de makers in de Store (proef489)
+proef490 | 16 | Edelmijn: startkaart, vegen/tikken/toetsen, zet zonder match terug, boor maken, level halen met sterren en het scorebord, de kaart, geen zetten meer, regels, Engels en de maker in de Store (proef490)

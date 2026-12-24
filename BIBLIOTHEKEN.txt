@@ -59,6 +59,16 @@ Licentie: MIT, Copyright (c) 2026 Menglin "Mark" Xu. De licentietekst staat in d
 https://github.com/remarkablegames/match3
 
 
+elematter.js (de regels van Elematter)
+--------------------------------------
+Omgezet naar JavaScript zonder scherm: het pad, de 20 golven, de vier torens met hun waarden, de vijanden, de kogels, de
+scherven en de "volgende golf"-bonus komen uit "Elematter" van Jack Rugile (js13k 2014), met dezelfde getallen. Golf 15
+heeft nu echt zijn baas (in het origineel stond daar een tikfout). Het thema (de wezens en het Hartkristal), het tekenwerk en
+het scherm (elematter-teken.js, elematter-ui.js) zijn nieuw, voor Stekky (het origineel tekende blokjes met HTML en CSS).
+Licentie: MIT, Copyright (c) 2014 Jack Rugile. De licentietekst staat in de kop van elematter.js.
+https://github.com/js13kGames/elematter
+
+
 supabase-lib.js
 ---------------
 supabase-js 2.113.0, gebundeld met esbuild (zie de kop van het bestand).

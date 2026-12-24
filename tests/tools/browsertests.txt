@@ -226,3 +226,4 @@ proef483 | 6 | Vijanden in een platformspel: vallen, stilstaan op een losse tege
 proef484 | 9 | De bouwer: gum, hand, ongedaan en opnieuw altijd onderaan, en tijdens het testen met één tik terug naar je level (proef484)
 proef485 | 6 | 🖼️ Op de kast: vanuit de chat een foto op de tablet van een vriend zetten, het grote scherm en het hartje terug (proef485)
 proef486 | 8 | 2048: vegen en toetsen, samenvoegen, winnen en doorspelen, game over naar het scorebord, verder spelen en de spelregels (proef486)
+proef487 | 10 | Parity: uitleg, vegen/tikken/toetsen, level halen en het scorebord, voortgang, zwarte vakjes, regels, Engels en de maker in de Store (proef487)

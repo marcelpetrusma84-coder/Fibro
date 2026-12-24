@@ -1,0 +1,123 @@
+// parity-levels.js - de 100 levels van Parity (24 dec 2026, Marcel). Hoort bij parity.js en parity-ui.js.
+//
+// Overgenomen uit story.json van "Parity" van Abe Fehr (https://github.com/abejfehr/parity): per level de negen getallen
+// (van linksboven naar rechtsonder, rij voor rij), de kleuren ('w' wit, 'b' zwart; leeg = alles wit), waar je begint
+// (x, y) en een oplossing ('l' links, 'r' rechts, 'u' omhoog, 'd' omlaag). 80 oplossingen komen uit het origineel; die
+// van de levels 1 tot en met 11 en 51 tot en met 59 hadden er geen en zijn berekend (de kortste weg, met een zoektocht).
+//
+// The MIT License (MIT)
+// Copyright (c) 2014 Abe Fehr
+// Permission is hereby granted, free of charge, to any person obtaining a copy of this software and associated
+// documentation files (the "Software"), to deal in the Software without restriction, including without limitation the
+// rights to use, copy, modify, merge, publish, distribute, sublicense, and/or sell copies of the Software, and to permit
+// persons to whom the Software is furnished to do so, subject to the following conditions:
+// The above copyright notice and this permission notice shall be included in all copies or substantial portions of the
+// Software.
+// THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR IMPLIED, INCLUDING BUT NOT LIMITED TO THE
+// WARRANTIES OF MERCHANTABILITY, FITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT. IN NO EVENT SHALL THE AUTHORS OR
+// COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR
+// OTHERWISE, ARISING FROM, OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE SOFTWARE.
+//
+// [getallen, kleuren, startX, startY, oplossing]
+export const LEVELS = [
+  [[1,0,0,1,1,0,1,1,0], "", 0, 0, "rrdd"],
+  [[1,0,1,0,0,0,0,0,0], "", 0, 0, "rdrdllu"],
+  [[1,2,2,2,3,2,3,2,2], "", 0, 2, "rruulldu"],
+  [[3,4,3,1,3,2,1,1,2], "", 0, 0, "drruddlrllrluduu"],
+  [[1,-1,0,0,-1,0,0,1,0], "", 1, 2, "ruuldudld"],
+  [[2,0,1,2,-3,-2,2,1,2], "", 1, 2, "ruududlrlrldlruududuld"],
+  [[4,3,3,3,1,2,5,3,5], "", 0, 2, "rruudududlduudududdluudud"],
+  [[-7,-9,-7,-8,-12,-9,-6,-7,-7], "", 1, 2, "ruudlrlduudududlud"],
+  [[6,4,5,5,3,4,5,4,5], "", 2, 1, "duududdluudududdlrluud"],
+  [[9,7,8,8,5,6,9,8,7], "", 0, 1, "rrduuddluududl"],
+  [[5,4,6,3,0,4,4,4,6], "", 2, 0, "dlrlduduududlduduu"],
+  [[-1,-4,1,1,0,3,3,3,3], "", 2, 1, "lurlldurlrrlduldru"],
+  [[-4,-5,-4,-5,-6,-4,-8,-9,-5], "", 1, 2, "lrlrrludlrluru"],
+  [[7,6,8,8,7,7,9,8,8], "", 2, 0, "lldduurddruduulrdlduul"],
+  [[9,11,13,9,11,13,12,12,12], "", 1, 0, "dludrlurlrlddrr"],
+  [[-5,-3,0,-4,-1,0,-4,-2,0], "", 0, 1, "udurlrldrulddrlrlud"],
+  [[2,0,3,0,-4,1,0,1,3], "", 0, 1, "rrlrldlrluudrudududld"],
+  [[9,9,10,4,7,10,8,10,11], "", 0, 2, "ududuudrldurdulrrullr"],
+  [[-2,-1,1,0,2,2,3,3,3], "", 0, 2, "uudurldurrdullrd"],
+  [[-4,-7,-7,-4,-9,-9,-3,-3,-4], "", 1, 2, "urlrlurldrlrulldrrulrdd"],
+  [[4,1,1,2,-1,-1,2,0,1], "", 2, 2, "ulrlrdlruulrlddrlludrulrurd"],
+  [[-6,-6,-5,-6,-9,-10,-5,-6,-8], "", 2, 2, "uluddrududulrllu"],
+  [[6,6,4,6,4,1,6,3,2], "", 1, 2, "urdlrlrulrududdl"],
+  [[6,5,7,5,2,7,5,4,7], "", 1, 0, "dulrddludrudulr"],
+  [[-2,-4,-3,-1,-2,-4,-1,-1,-1], "", 2, 0, "lrddlluurrllrdrlrud"],
+  [[2,-1,0,1,-3,-1,3,1,1], "", 2, 1, "dullrduudlurddurulrdduul"],
+  [[-4,-7,-5,-4,-5,-4,-4,-5,-4], "", 2, 2, "udlluurrldduurl"],
+  [[6,7,8,4,6,7,5,7,7], "", 1, 0, "ldduuddudruudrd"],
+  [[0,1,4,-2,0,4,1,2,4], "", 0, 1, "urddulduudrdluurlrdldu"],
+  [[0,-2,0,0,-1,1,-1,-2,-1], "", 2, 1, "dlrllruudurlldd"],
+  [[3,-1,-2,3,-1,-3,3,0,-1], "", 2, 0, "lrduddudlruulddruuldrlduur"],
+  [[-2,-2,-2,-2,-3,-4,-3,-4,-2], "", 1, 1, "druudlrullrlddurdlrlrrul"],
+  [[-3,-7,-7,-3,-7,-8,-2,-2,-4], "", 2, 1, "ulrlrddudulrllrrludulrrdu"],
+  [[6,4,3,3,1,1,3,2,4], "", 2, 0, "dludldrrullrrudulrddllrudlu"],
+  [[2,3,5,4,6,5,8,8,6], "", 2, 1, "ullrdlurrdllurldudurrddud"],
+  [[11,8,9,10,9,11,11,10,11], "", 2, 1, "ulrldlurddrlluduurrlddruudl"],
+  [[4,5,5,0,4,5,1,3,4], "", 1, 2, "lrrlrllurruldlududdudud"],
+  [[-3,-6,-6,-3,-5,-8,-3,-5,-9], "", 2, 1, "ulrddududlrlrudulurld"],
+  [[12,10,12,11,12,13,12,11,12], "", 1, 1, "lurrddlrluurldulddudr"],
+  [[11,10,12,10,9,11,11,11,12], "", 2, 0, "ldudluddrurldluurrdd"],
+  [[8,7,5,8,5,2,6,5,6], "", 0, 1, "rrudlurddulruddllrlr"],
+  [[-5,-4,-5,-7,-4,-7,-6,-4,-4], "", 0, 0, "rldduuddudrurduudud"],
+  [[-7,-6,-5,-12,-13,-7,-6,-5,-5], "", 0, 1, "rudlrrllduudrludrlrrl"],
+  [[8,8,14,12,10,13,14,13,14], "", 1, 0, "lrlrlrlrldrdulrrlulr"],
+  [[-1,-1,1,-3,-6,0,-1,-3,1], "", 1, 0, "dudlrrlduldrluurldrdud"],
+  [[6,5,6,5,3,7,6,4,7], "", 1, 1, "lrdudlurduulrr"],
+  [[3,2,3,4,1,-2,4,2,-1], "", 2, 1, "ldrlrulrlulrrddududu"],
+  [[1,1,2,-3,0,2,-2,0,2], "", 2, 2, "llurdlududuurdl"],
+  [[3,1,0,1,1,1,2,2,3], "", 2, 2, "uudulrllddurldrudrulur"],
+  [[6,6,5,4,4,3,5,5,5], "", 1, 2, "rllurrlruddllurrulld"],
+  [[0,3,0,3,-2,3,0,2,0], "wbwbwbwbw", 2, 2, "uuddluududlduu"],
+  [[7,2,6,3,9,1,7,3,7], "bwbwbwbwb", 1, 1, "rduduudludududdlrluudu"],
+  [[5,0,2,6,7,4,5,1,2], "bwwbbbbww", 1, 0, "rlrldududdrlrlluud"],
+  [[10,11,9,6,5,10,8,6,6], "bbbwwbbww", 0, 2, "rruuddluududuldud"],
+  [[7,1,11,4,13,11,4,3,7], "bwbwbbwwb", 2, 1, "udududududdluduudududududdluduu"],
+  [[5,8,6,1,-3,6,4,1,2], "bbbwwbbww", 1, 1, "drlrluruduldudududlrlrlu"],
+  [[9,11,9,7,3,10,9,5,6], "bbbwwbbww", 2, 0, "ddlrlrluduududlrlr"],
+  [[9,11,9,3,2,10,8,5,6], "bbbwwbbww", 0, 2, "rludurrudududlududulrlrld"],
+  [[10,8,11,7,15,7,12,8,11], "bwbwbwbwb", 1, 1, "rduudlduduududldudu"],
+  [[5,5,5,4,-1,1,7,3,5], "wbbwwwbww", 0, 1, "durrldurlrlrldl"],
+  [[1,0,-1,8,4,5,9,5,1], "wwwbbbbbw", 0, 2, "rlrlrlududurrllduduurrlrdudd"],
+  [[18,19,11,20,9,11,17,15,14], "bbwbwwbbw", 1, 2, "lurrudlulddrluurldudrrlurlrldl"],
+  [[9,11,15,21,19,14,13,12,13], "wwbbbwwww", 2, 2, "lrudlulurdulrlrldrluddrluudr"],
+  [[0,6,-3,4,7,4,4,-3,0], "wbwbbbbww", 1, 1, "rdllrulrdlruurlrdlrulrllddurud"],
+  [[5,7,4,-5,-2,-2,-3,0,0], "bbbwwwwbw", 0, 1, "urlrrlrlrdlruldluddududuurlr"],
+  [[21,15,18,22,14,16,17,17,17], "bwbbwwbww", 2, 1, "llurdrulldudrlud"],
+  [[20,23,15,20,22,16,19,19,19], "bbwbbwwbb", 2, 1, "uduldudurlldrrud"],
+  [[18,7,11,17,9,17,16,12,14], "bwwbwbbww", 0, 1, "udrrldrluudrulrlrldulrlddruurl"],
+  [[5,0,11,6,2,3,7,6,8], "wwbwwwbwb", 2, 0, "ldrulrlrdluddurduulldurdu"],
+  [[9,8,6,9,10,5,10,13,13], "wwwwbwbbb", 2, 2, "uulrdldruuddllrrlr"],
+  [[-3,0,-6,-4,0,1,-4,-5,-7], "bbwwbbwww", 1, 2, "uudurllrrddulrduldru"],
+  [[12,15,13,11,12,10,10,9,9], "bbbwbwwww", 0, 0, "rrllrrldrdllrr"],
+  [[-10,-11,-6,-10,-13,-5,-10,-13,-13], "bwbwwbbww", 1, 0, "rdlrlurduddlrlrluru"],
+  [[5,3,1,-3,-4,-4,1,5,-3], "bbwwwwwbw", 1, 2, "ruuddullurdrdlulududdrulrdrudul"],
+  [[-1,-3,-5,-11,-9,-6,-8,-2,-4], "bbbwwwwbb", 0, 2, "urrdlulruldudurlddrlurdl"],
+  [[24,13,17,23,23,19,19,20,19], "bwwbbwbbb", 1, 1, "dulurdlrlrurllrldurlrr"],
+  [[5,6,7,11,2,8,3,13,6], "wwwbwbwbw", 0, 2, "rrlulurdlrdlrlrlrurllduu"],
+  [[4,-2,0,2,0,-1,2,-1,-1], "bwwbwwbww", 0, 1, "uddruulrlrrddlru"],
+  [[-3,-16,-11,-4,-3,-9,-7,-6,-9], "bwwbbwbbw", 0, 1, "rurldlurrlddudluududurdlurlrddl"],
+  [[11,9,14,12,6,16,11,10,11], "wwbbwbbwb", 1, 1, "uddurudllrurdlrud"],
+  [[-10,-10,0,-12,-4,0,-5,-7,-7], "wwbwbbbbw", 0, 0, "rrdlrududllrrudulrdulldduduudu"],
+  [[17,23,24,19,22,27,18,19,14], "wbbbbbwbw", 2, 2, "uduulrdlrudduludurlrdulldrdrudu"],
+  [[8,8,7,9,11,6,4,17,12], "bbwbbwwbb", 1, 1, "drlrlududludrudlrruuddll"],
+  [[7,7,10,12,12,11,7,8,10], "wwwbbbwwb", 1, 1, "rlldruulrlrlddrl"],
+  [[-12,-8,-9,-15,-4,-9,-13,-5,-12], "wbbwbbwbw", 1, 0, "dluddrududluudrurldrdlrllur"],
+  [[9,12,13,6,8,12,11,11,14], "wwwwwwwwb", 1, 2, "rlurllduududrlrulduddru"],
+  [[9,9,13,8,13,16,9,9,8], "bwbwbbbbw", 1, 0, "rdduudllrrudlrlru"],
+  [[4,-2,-1,-7,-4,0,3,3,0], "bwwwwbbbw", 0, 0, "drdludruldruludududrurll"],
+  [[2,-1,3,-2,-6,5,3,1,3], "bwbwwbbwb", 1, 2, "rulrlrlurldlrldurudlrd"],
+  [[-2,-4,-6,-13,-1,-6,-8,-2,-8], "bbwwbbwbw", 0, 2, "urluddrulurldrlrldrrlrluul"],
+  [[-5,-12,-7,-5,-6,-8,-9,-8,-8], "bwbbbbwbw", 1, 1, "ulrdlduruldurr"],
+  [[13,11,11,13,10,10,12,17,11], "wwwbwwwbw", 1, 1, "dlrrlurduulrlddur"],
+  [[-5,-8,-2,-5,-1,-9,-5,-4,-6], "wwbwbwwbw", 2, 2, "luurduldrlrdulur"],
+  [[-9,-9,-10,-14,-10,-7,-3,-6,-6], "wwwwwbbbb", 1, 0, "rddudllududududruldrr"],
+  [[0,1,-2,4,-7,1,3,-6,0], "bbwbwbbwb", 1, 1, "lurdldrudlrludurrdluduruldl"],
+  [[9,11,12,8,4,2,9,8,5], "bbbwwwwww", 1, 0, "rdlrlrudduuldlrudrdlrud"],
+  [[11,20,13,13,12,11,17,11,11], "wbwwwwbww", 2, 1, "llurlrlddrruduldlrrudlurulrllr"],
+  [[15,12,13,11,13,12,10,16,16], "bwwwwwwbb", 1, 0, "lrlddrrudlludrr"],
+  [[11,11,10,16,6,8,5,17,8], "bbwbwwwbw", 1, 0, "drlldududrudlrludrulrruddlrlr"],
+  [[4,2,8,10,11,6,7,4,6], "wwbbbwbww", 2, 1, "luldudrldrulrurlrldd"],
+]

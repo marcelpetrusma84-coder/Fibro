@@ -1,0 +1,35 @@
+{
+  "formaat": "stekky-spel",
+  "versie": 1,
+  "id": "tegels2048",
+  "soort": "arcade",
+  "naam": [
+    "2048",
+    "2048"
+  ],
+  "icoon": "🔢",
+  "uitleg": [
+    "Het bekende puzzelspel: veeg de tegels en tel ze op tot 2048. Twee dezelfde getallen worden er één. Simpel, maar je blijft spelen. Ook goed als wachtspelletje.",
+    "The famous puzzle game: swipe the tiles and add them up to 2048. Two equal numbers become one. Simple, but you keep playing. Also great as a waiting game."
+  ],
+  "regels": "2048 speel je alleen. Je speelt op een bord van 4 bij 4 vakjes.\n\nVeeg met je vinger naar links, rechts, omhoog of omlaag (of gebruik de pijltjes of W, A, S en D). Alle tegels schuiven dan zo ver mogelijk die kant op.\nBotsen twee tegels met hetzelfde getal, dan worden ze één tegel met het dubbele getal: 2 en 2 worden 4, 4 en 4 worden 8, enzovoort. Dat getal krijg je erbij als punten.\nNa elke zet komt er een nieuwe tegel bij (meestal een 2, soms een 4).\nHaal je de tegel 2048, dan heb je gewonnen. Je mag daarna gewoon doorspelen voor meer punten.\nKan er geen tegel meer schuiven, dan is het spel voorbij.\n\nGebaseerd op 2048 van Gabriele Cirulli (MIT-licentie).",
+  "doel": "De tegel 2048 halen en zoveel mogelijk punten scoren.",
+  "met": {
+    "spelmenu": true,
+    "vriend": false,
+    "computer": true,
+    "chatbalk": false,
+    "webcam": false,
+    "store": true
+  },
+  "spraak": "uit",
+  "extras": [
+    "uitleg",
+    "opnieuw",
+    "trillen",
+    "score",
+    "geluid",
+    "animaties"
+  ],
+  "titel": ""
+}

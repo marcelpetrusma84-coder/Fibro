@@ -9,6 +9,15 @@ origineel is).
 Lettertypen: zie lettertypen/LICENTIES.txt (SIL Open Font License 1.1).
 
 
+tegels2048.js (spelregels van 2048)
+-----------------------------------
+Niet ongewijzigd: de spelregels (schuiven, samenvoegen, nieuwe tegels, winnen en verliezen) komen uit "2048" van
+Gabriele Cirulli (js/game_manager.js, grid.js en tile.js), omgezet naar een module zonder scherm. Het scherm
+(tegels2048-ui.js) is nieuw, in de stijl van Stekky.
+Licentie: MIT, Copyright (c) 2014 Gabriele Cirulli. De volledige licentietekst staat in de kop van tegels2048.js.
+https://github.com/gabrielecirulli/2048
+
+
 supabase-lib.js
 ---------------
 supabase-js 2.113.0, gebundeld met esbuild (zie de kop van het bestand).

@@ -576,6 +576,7 @@ window.veiligeUrl = function(v){
   var huidigeUser = null
   var huidigProfiel = null
   var geselecteerdeVriend = null
+  var kiesKastVriend = () => {} // 24 dec 2026: de knop 'Zet iets op de kast' (opdekaststuren.js)
   var vriendPublicKey = null
   var mijnPrivateKey = null
   var realtimeKanaal = null
@@ -788,6 +789,12 @@ window.veiligeUrl = function(v){
       .then(r => r, e => ({ data: null, error: e }))
 
     startTypenEnVinkjes() // v261
+    // 24 dec 2026: iets op de kast van een vriend zetten (opdekaststuren.js); de knop staat er alleen als hij een kast heeft
+    import('./opdekaststuren.js?v=1').then(m => {
+      kiesKastVriend = m.koppelKastKnop({ uid: huidigeUser.id, voor: document.getElementById('fotoStatus') })
+      kiesKastVriend(geselecteerdeVriend)
+      m.startHartjes(huidigeUser.id)
+    }).catch(e => console.warn('[opdekast]', e))
 
     // ── P2P foto initialiseren ──
     initP2pFoto(huidigeUser.id, {
@@ -1363,6 +1370,7 @@ window.veiligeUrl = function(v){
     screenshotVerzoek.kiesGesprek(vriendId)
     geselecteerdeVriend = { id: vriendId, naam: vriendNaam, avatar: vriendAvatar }
     window.geselecteerdeVriend = geselecteerdeVriend
+    kiesKastVriend(geselecteerdeVriend)
     onlineOvergang.kies(vriendId, bekendeOnlineStand(vriendId))
     try { // v258: de chat met de nieuwe vriend is open: index.html hoeft er niet meer heen te sturen
       const nk = 'fibro_nieuwe_vriend_' + huidigeUser.id, nv = JSON.parse(localStorage.getItem(nk) || 'null')
@@ -2837,6 +2845,7 @@ console.timeLog('[chat] berichten', 'opgehaald')
     if (geselecteerdeVriend) {
       geselecteerdeVriend = null
       window.geselecteerdeVriend = null
+      kiesKastVriend(null)
       syncMetVriend(null)
       vriendPublicKey = null
       werkVerzendknopBij()

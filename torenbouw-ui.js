@@ -76,10 +76,25 @@ export function start({ solo, torenTest } = {}) {   // torenTest: alleen voor de
   const laagOpen = () => laag.style.display === 'flex'
 
   // Een nieuw spel: de motor van het origineel op ons canvas
+  // Hoe groot het speelveld mag zijn. Op de iPhone is het scherm bij het starten soms nog niet op zijn echte maat
+  // (de pagina is dan maar een klein stukje hoog): neem dan de hoogte van het venster.
+  function ruimte() {
+    const r = doos.getBoundingClientRect()
+    const breed = r.width > 100 ? r.width : window.innerWidth
+    const hoog = r.height > 200 ? r.height : Math.max(r.height, window.innerHeight - Math.max(0, r.top))
+    return TB.canvasMaat(breed, hoog - 58)   // bovenin blijft ruimte voor het ☰-menu
+  }
+  // Het veld passend maken zonder het spel opnieuw te beginnen: het canvas wordt groter of kleiner getoond.
+  function pasAan() {
+    if (!maat) return
+    const nu = ruimte(), f = Math.min(nu.breed / maat.breed, nu.hoog / maat.hoog)
+    const b = Math.floor(maat.breed * f), h = Math.floor(maat.hoog * f)
+    Object.assign(vak.style, { width: b + 'px', height: h + 'px' })
+    const c = vak.querySelector('canvas'); if (c) Object.assign(c.style, { width: b + 'px', height: h + 'px' })
+  }
   function maak() {
     if (spel) spel.stop()
-    const r = doos.getBoundingClientRect()
-    maat = TB.canvasMaat(r.width, r.height - 58)   // bovenin blijft ruimte voor het ☰-menu
+    maat = ruimte()
     Object.assign(vak.style, { width: maat.breed + 'px', height: maat.hoog + 'px' })
     // het canvas opnieuw, zodat er geen oude tekening of luisteraar aan zit
     const oud = vak.querySelector('canvas'), canvas = document.createElement('canvas'); canvas.id = 'torenbouwCanvas'
@@ -133,14 +148,30 @@ export function start({ solo, torenTest } = {}) {   // torenTest: alleen voor de
   // pauze via het ☰-menu: de motor staat dan ook stil (de klok van het origineel telt de pauze niet mee)
   const pauze = e => { const aan = !!(e.detail && e.detail.aan); if (spel && spel.paused !== aan) spel.togglePaused() }
   window.addEventListener('fibro-spel-pauze', pauze)
+  // Verandert de maat van het scherm (draaien, de adresbalk, of de iPhone die pas na het starten zijn echte maat weet)?
+  // Is er nog niet gespeeld, dan bouwen we het veld opnieuw op de goede maat (scherp); anders passen we het aan.
+  let maatTik = 0
+  const opMaat = () => {
+    if (!doos.isConnected || !maat) return
+    const nu = ruimte()
+    if (Math.abs(nu.hoog - maat.hoog) < 4 && Math.abs(nu.breed - maat.breed) < 4) return pasAan()
+    const bezig = spel && spel.getVariable('GAME_START_NOW')
+    if (!bezig && !voorbij) maak(); else pasAan()
+  }
+  const kijkMaat = () => { clearTimeout(maatTik); maatTik = setTimeout(opMaat, 120) }
+  const kijker = typeof ResizeObserver === 'function' ? new ResizeObserver(kijkMaat) : null
+  if (kijker) kijker.observe(doos)
+  window.addEventListener('resize', kijkMaat)
   // opruimen als het spel dichtgaat
   const weg = setInterval(() => {
     if (doos.isConnected) return
-    clearInterval(weg); if (spel) spel.stop()
+    clearInterval(weg); if (spel) spel.stop(); if (kijker) kijker.disconnect(); window.removeEventListener('resize', kijkMaat)
     window.removeEventListener('keydown', toets, true); window.removeEventListener('fibro-spel-pauze', pauze)
   }, 1000)
 
   maak()
+  // nog een keer kijken als de pagina klaar is met opbouwen (de iPhone)
+  requestAnimationFrame(() => requestAnimationFrame(opMaat))
   toonLaag('🏗️ ' + T('Torenbouw'), T('Bouw de hoogste toren! Tik op het goede moment om de verdieping te laten vallen.') + '\n' + T('Record {n}', { n: record() }), [['▶ ' + T('Start'), begin]])
   // voor de browsertest
   window.__torenbouw = { spel: () => spel, punten: () => punten, verdiepingen: () => verdiepingen, voorbij: () => voorbij, geladen: () => geladen }

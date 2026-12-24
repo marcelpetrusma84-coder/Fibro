@@ -1,6 +1,7 @@
 # proef489 (24 dec 2026, Marcel): Torenbouw (torenbouw-ui.js op Tower Building in vendor/torenbouw/).
 #  A. het spel start via spel.html (demo, zonder account): de plaatjes laden, een startscherm met ▶ Start
 #  B. het canvas staat onder het ☰-menu en past op een telefoon van 360 x 640; op een breed scherm hoogstens 2 : 3
+#  B. ook als de pagina pas na het starten zijn echte maat krijgt (iPhone), en tijdens het spelen als de maat verandert
 #  C. met een kraan die stil hangt (alleen voor de test) valt elke verdieping perfect: tikken, spatie en pijltje omlaag
 #     laten de verdieping vallen, de toren groeit en de punten tellen op (25, 75, 150: perfect op een rij geeft meer)
 #  D. een tik op ❓ (of het ☰-menu) laat geen verdieping vallen; zolang een laag open is gebeurt er niets
@@ -56,6 +57,22 @@ try:
         wacht(q, "() => window.__torenbouw && window.__torenbouw.geladen()", 15000)
         r = q.locator('.tbw-vak canvas').bounding_box()
         check(r['height'] / r['width'] >= 1.49 and abs((r['x'] + r['width'] / 2) - 640) < 2, 'B op een breed scherm: 2 : 3 in het midden (%s)' % r)
+        ctx.close()
+        # iPhone (24 dec 2026): bij het starten is de pagina soms nog maar een klein stukje hoog; daarna krijgt hij zijn
+        # echte maat. Het veld moet dan groot worden (niet een klein blokje onderin), en ook bij draaien meegaan.
+        ctx = context(b, 390, 844, has_touch=True)
+        q = lege_spelpagina(ctx, 'iphone')
+        q.evaluate("() => { const i = document.getElementById('spelInhoud'); i.style.height = '160px'; i.style.position = 'relative' }")
+        start_spel(q, 'torenbouw-ui.js', {'solo': 'record:0'})
+        wacht(q, "() => window.__torenbouw && window.__torenbouw.geladen()", 15000)
+        q.evaluate("() => { document.getElementById('spelInhoud').style.height = '844px' }")
+        check(wacht(q, "() => document.querySelector('.tbw-vak canvas').getBoundingClientRect().height > 700", 3000), 'B iPhone: de pagina wordt pas later groot, het veld groeit mee (%s)' % q.locator('.tbw-vak canvas').bounding_box())
+        r = q.locator('.tbw-vak canvas').bounding_box()
+        check(r['y'] >= 56 and r['width'] >= 380, 'B iPhone: het veld vult het scherm onder het ☰-menu (%s)' % r)
+        q.locator('.tbw-laag .rij button').click()
+        q.wait_for_timeout(300)
+        q.evaluate("() => { document.getElementById('spelInhoud').style.height = '600px' }")
+        check(wacht(q, "() => document.querySelector('.tbw-vak canvas').getBoundingClientRect().height < 560", 3000) and q.evaluate("() => window.__torenbouw.spel().getVariable('GAME_START_NOW')"), 'B tijdens het spelen kleiner: het veld past zich aan, het spel gaat door (%s)' % q.locator('.tbw-vak canvas').bounding_box())
         ctx.close()
 
         # ── C, D, E ── met een kraan die stil hangt

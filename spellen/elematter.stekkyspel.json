@@ -1,0 +1,35 @@
+{
+  "formaat": "stekky-spel",
+  "versie": 1,
+  "id": "elematter",
+  "soort": "arcade",
+  "naam": [
+    "Elematter",
+    "Elematter"
+  ],
+  "icoon": "🔮",
+  "uitleg": [
+    "Torenverdediging met vier elementen: bouw torens van aarde, water, lucht en vuur langs het pad en hou 20 golven vijanden tegen. Elk element is sterk tegen een ander. Elke 5 golven komt er een baas.",
+    "Tower defence with four elements: build towers of earth, water, air and fire along the path and hold off 20 waves of enemies. Each element is strong against another. Every 5 waves a boss comes."
+  ],
+  "regels": "Elematter speel je alleen. Vijanden lopen over het pad. Komt er een aan het eind, dan ben je een leven kwijt. Na 13 levens is het voorbij.\n\nTik op een vrij vakje om een toren te bouwen. Een toren schiet vanzelf. Elk element is 50% sterker tegen één ander: aarde tegen lucht, lucht tegen water, water tegen vuur en vuur tegen aarde. Water maakt vijanden ook trager.\nVerslagen vijanden geven scherven. Daarmee bouw je meer, of je upgradet een toren (2 keer) of verkoopt hem (75% terug).\nMet \"volgende golf nu\" komt de volgende golf meteen en krijg je een bonus. Elke 5 golven komt er een baas.\n\nGebaseerd op Elematter van Jack Rugile (MIT-licentie).",
+  "doel": "Alle 20 golven overleven, met zoveel mogelijk levens en scherven over.",
+  "met": {
+    "spelmenu": true,
+    "vriend": false,
+    "computer": true,
+    "chatbalk": false,
+    "webcam": false,
+    "store": true
+  },
+  "spraak": "uit",
+  "extras": [
+    "uitleg",
+    "opnieuw",
+    "trillen",
+    "score",
+    "geluid",
+    "animaties"
+  ],
+  "titel": ""
+}

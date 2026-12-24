@@ -1,0 +1,35 @@
+{
+  "formaat": "stekky-spel",
+  "versie": 1,
+  "id": "tanks",
+  "soort": "arcade",
+  "naam": [
+    "Tanks of Freedom",
+    "Tanks of Freedom"
+  ],
+  "icoon": "🪖",
+  "uitleg": [
+    "Strategie in pixelart: twee legers met soldaten, tanks en helikopters vechten om de kaart. Neem gebouwen in, maak eenheden en verover het hoofdkwartier van de ander. 11 kaarten, tegen de computer of samen op één telefoon.",
+    "Pixel-art strategy: two armies of soldiers, tanks and helicopters fight over the map. Capture buildings, build units and take the other side's headquarters. 11 maps, against the computer or together on one phone."
+  ],
+  "regels": "Tanks of Freedom is een beurtspel met twee legers. Win door met een soldaat het hoofdkwartier van de ander in te nemen.\n\nElke beurt krijg je actiepunten (AP) van je gebouwen. Lopen kost 1 AP per vakje, aanvallen en innemen 1 AP. Een soldaat neemt gebouwen in; in gebouwen maak je soldaten, tanks en helikopters. Wie aangevallen wordt en het overleeft, slaat terug. Je ziet alleen wat je eenheden kunnen zien.\n\nGebaseerd op Tanks of Freedom van P1X (MIT-licentie).",
+  "doel": "Het hoofdkwartier van de ander innemen.",
+  "met": {
+    "spelmenu": true,
+    "vriend": false,
+    "computer": true,
+    "chatbalk": false,
+    "webcam": false,
+    "store": true
+  },
+  "spraak": "uit",
+  "extras": [
+    "uitleg",
+    "opnieuw",
+    "trillen",
+    "score",
+    "geluid",
+    "animaties"
+  ],
+  "titel": ""
+}

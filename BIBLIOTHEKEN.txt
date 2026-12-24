@@ -78,6 +78,18 @@ Licentie: MIT, Copyright (c) 2021 Radovan Janjic. De licentietekst staat in de k
 https://github.com/rjanjic/js-solitaire
 
 
+tanks.js, tanks-kaarten.js, tanks-teken.js en assets/tanks/ (Tanks of Freedom)
+-------------------------------------------------------------------------------
+De spelregels (eenheden, gebouwen, actiepunten, terugslaan, innemen), de 11 kaarten en de manier van tekenen zijn omgezet
+uit "Tanks of Freedom" van P1X (Godot, GDScript) naar JavaScript. De pixelart in assets/tanks/ (tegels, gebouwen,
+eenheden, ontploffingen, portretten) is van het origineel. De computerspeler, het scherm (tanks-ui.js) en de punten zijn
+nieuw, voor Stekky. De muziek en geluiden van het origineel (CC BY-SA 4.0) gebruiken we niet: Stekky maakt eigen
+geluiden. De verhaal-kaarten (campagne) zijn weggelaten.
+Licentie: MIT, Copyright (c) P1X, en die geldt voor de code en de plaatjes. De licentietekst staat in de kop van tanks.js
+en in assets/tanks/LICENSE.txt.
+https://github.com/w84death/Tanks-of-Freedom
+
+
 supabase-lib.js
 ---------------
 supabase-js 2.113.0, gebundeld met esbuild (zie de kop van het bestand).

@@ -90,6 +90,19 @@ en in assets/tanks/LICENSE.txt.
 https://github.com/w84death/Tanks-of-Freedom
 
 
+duelyst.js, duelyst-kaarten.js, duelyst-plaatjes.js en assets/duelyst/ (OpenDuelyst)
+-------------------------------------------------------------------------------------
+De spelregels (veld van 9 bij 5, mana, manabronnen, omruilen, vervangen, bloedspreuk, lopen, aanvallen, terugslaan,
+artefacten) en de sleutelwoorden zijn omgezet uit OpenDuelyst (CoffeeScript: gameSession.coffee, gameSetup.coffee,
+config.js en de modifiers). De kaarten, hun waarden en de zes startdecks komen uit de kaartbestanden van het origineel.
+De plaatjes en animaties in assets/duelyst/kaarten/ zijn uit de sprite-bladen van het origineel gesneden
+(tests/gen/duelyst_plaatjes.py), de arena's uit de battlemaps. De computerspeler, het scherm (duelyst-ui.js), de
+geluiden en de punten zijn nieuw, voor Stekky.
+Licentie: CC0 1.0 (Counterplay Games gaf de code en de plaatjes vrij, zonder voorwaarden). De licentietekst staat in
+assets/duelyst/LICENSE.txt. De naam "Duelyst" gebruiken we niet als spelnaam; het spel heet OpenDuelyst, zoals het project.
+https://github.com/open-duelyst/duelyst
+
+
 supabase-lib.js
 ---------------
 supabase-js 2.113.0, gebundeld met esbuild (zie de kop van het bestand).

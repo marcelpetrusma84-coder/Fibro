@@ -18,6 +18,15 @@ Licentie: MIT, Copyright (c) 2014 Gabriele Cirulli. De volledige licentietekst s
 https://github.com/gabrielecirulli/2048
 
 
+parity.js en parity-levels.js (spelregels en levels van Parity)
+---------------------------------------------------------------
+Niet ongewijzigd: de spelregels (scripts/modules/Board.js) en de 100 levels (story.json) komen uit "Parity" van Abe Fehr,
+omgezet naar modules zonder scherm. De uitleg is vertaald; 20 levels zonder oplossing kregen een berekende oplossing.
+Het scherm (parity-ui.js) is nieuw, in de stijl van Stekky.
+Licentie: MIT, Copyright (c) 2014 Abe Fehr. De volledige licentietekst staat in de kop van parity-levels.js.
+https://github.com/abejfehr/parity
+
+
 supabase-lib.js
 ---------------
 supabase-js 2.113.0, gebundeld met esbuild (zie de kop van het bestand).

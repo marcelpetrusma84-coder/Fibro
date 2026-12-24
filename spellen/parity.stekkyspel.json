@@ -1,0 +1,35 @@
+{
+  "formaat": "stekky-spel",
+  "versie": 1,
+  "id": "parity",
+  "soort": "arcade",
+  "naam": [
+    "Parity",
+    "Parity"
+  ],
+  "icoon": "🟰",
+  "uitleg": [
+    "Een slimme getallenpuzzel met 100 levels: verschuif je keuze over het bord en maak alle negen getallen gelijk. Elke stap telt er één bij. Makkelijk om te leren, lastig om te winnen.",
+    "A clever number puzzle with 100 levels: move your selection across the board and make all nine numbers equal. Every step adds one. Easy to learn, hard to beat."
+  ],
+  "regels": "Parity speel je alleen. Je ziet een bord van 3 bij 3 vakjes met getallen. Het doel: maak alle negen getallen precies gelijk.\n\nEén vakje is altijd gekozen (met een rand eromheen). Veeg naar links, rechts, omhoog of omlaag, of tik op een vakje ernaast, om de keuze een vakje te verplaatsen. Op de computer: de pijltjes of W, A, S en D.\nHet vakje waar je naartoe gaat, krijgt er 1 bij.\nVanaf level 51 zijn er ook zwarte vakjes: stap je daarop, dan gaat er juist 1 af.\nVast? Met ↻ begin je het level opnieuw. Er zijn 100 levels; met de knop Levels kies je een level dat je al gehaald hebt.\n\nGebaseerd op Parity van Abe Fehr (MIT-licentie).",
+  "doel": "Alle 100 levels uitspelen.",
+  "met": {
+    "spelmenu": true,
+    "vriend": false,
+    "computer": true,
+    "chatbalk": false,
+    "webcam": false,
+    "store": true
+  },
+  "spraak": "uit",
+  "extras": [
+    "uitleg",
+    "opnieuw",
+    "trillen",
+    "score",
+    "geluid",
+    "animaties"
+  ],
+  "titel": ""
+}

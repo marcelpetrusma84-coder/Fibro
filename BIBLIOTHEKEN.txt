@@ -27,6 +27,15 @@ Licentie: MIT, Copyright (c) 2014 Abe Fehr. De volledige licentietekst staat in 
 https://github.com/abejfehr/parity
 
 
+sudoku.js (puzzelmaker en spelregels van Sudoku)
+------------------------------------------------
+Niet ongewijzigd: de puzzelmaker (een oplossing maken, vakjes leeg maken zolang er één oplossing blijft, de vier
+niveaus), welke cijfers in een vakje kunnen en het proberen met blauwe cijfers komen uit "sudoku-js" van Thomas
+Baruchel (sudoku.js), omgezet naar een module zonder scherm en zonder jQuery. Het scherm (sudoku-ui.js) is nieuw.
+Licentie: MIT, Copyright (c) 2017 Thomas Baruchel. De volledige licentietekst staat in de kop van sudoku.js.
+https://github.com/baruchel/sudoku-js
+
+
 supabase-lib.js
 ---------------
 supabase-js 2.113.0, gebundeld met esbuild (zie de kop van het bestand).

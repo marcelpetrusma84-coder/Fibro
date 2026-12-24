@@ -1,0 +1,35 @@
+{
+  "formaat": "stekky-spel",
+  "versie": 1,
+  "id": "sudoku",
+  "soort": "arcade",
+  "naam": [
+    "Sudoku",
+    "Sudoku"
+  ],
+  "icoon": "🧩",
+  "uitleg": [
+    "De klassieke cijferpuzzel: vul het bord zo dat elk cijfer in elke rij, kolom en elk blok één keer staat. Vier niveaus, van makkelijk tot heel moeilijk, en altijd een nieuwe puzzel.",
+    "The classic number puzzle: fill the board so every digit appears once in every row, column and box. Four levels, from easy to very hard, and always a new puzzle."
+  ],
+  "regels": "Sudoku speel je alleen. Het bord heeft 9 bij 9 vakjes, in 9 blokken van 3 bij 3.\n\nVul elk leeg vakje met een cijfer van 1 tot en met 9. In elke rij, elke kolom en elk blok van 3 bij 3 komt elk cijfer precies één keer voor. Elke puzzel heeft maar één oplossing.\nTik op een leeg vakje en daarna op een cijfer. Cijfers die daar niet kunnen (omdat ze al in die rij, kolom of dat blok staan), zijn grijs. Met ⌫ maak je een vakje weer leeg. Op de computer: pijltjes en de cijfertoetsen.\nTwijfel je? Zet Proberen aan: je cijfers worden blauw. Klopt het, kies dan Houden; zo niet, dan haalt Weghalen alle blauwe cijfers weer weg.\nVier niveaus: Makkelijk, Normaal, Moeilijk en Heel moeilijk. Hoe moeilijker en hoe sneller, hoe meer punten. Gebruik je Fouten tonen, dan krijg je minder punten; met Oplossen krijg je geen punten.\n\nGebaseerd op sudoku-js van Thomas Baruchel (MIT-licentie).",
+  "doel": "De puzzel zo snel mogelijk oplossen.",
+  "met": {
+    "spelmenu": true,
+    "vriend": false,
+    "computer": true,
+    "chatbalk": false,
+    "webcam": false,
+    "store": true
+  },
+  "spraak": "uit",
+  "extras": [
+    "uitleg",
+    "opnieuw",
+    "trillen",
+    "score",
+    "geluid",
+    "animaties"
+  ],
+  "titel": ""
+}

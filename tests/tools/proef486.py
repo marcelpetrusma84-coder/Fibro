@@ -7,6 +7,7 @@
 #  F. geen zetten meer: het spel is voorbij, de score gaat naar het scorebord (één keer), ↻ Nieuw spel
 #  G. je potje blijft bewaard: weg en terug = verder spelen
 #  H. ❓ toont de spelregels (met de naam van de maker van het origineel), in het Engels ook
+#  J. in de Stekky Store staat bij 2048 de maker en de licentie, met een link naar de broncode (ook in het Engels)
 #  I. geen paginafouten
 # python3 -I proef486.py <map>
 import sys, os; sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
@@ -24,6 +25,21 @@ def veeg(q, dx, dy):
     q.mouse.move(x, y); q.mouse.down(); q.mouse.move(x + dx / 2, y + dy / 2); q.mouse.move(x + dx, y + dy); q.mouse.up()
 def laag(q):
     return q.evaluate("() => { const l = document.querySelector('.t48-laag'); return l && getComputedStyle(l).display !== 'none' ? l.querySelector('h2').textContent + ' | ' + l.querySelector('p').textContent : '' }")
+
+UID = 'aaaaaaaa-0000-4000-8000-000000000486'
+S_ = sessie(UID)
+def supabase(route, u, body):
+    if '/auth/v1/user' in u: return route.fulfill(status=200, json=S_['user'])
+    return None
+def store(b, taal):
+    ctx = context(b, 390, 844, has_touch=True)
+    nep_supabase(ctx, supabase)
+    inloggen(ctx, S_, taal=taal)
+    pg = nieuwe_pagina(ctx, 'store-' + taal)
+    pg.goto(BASIS + 'store.html')
+    wacht(pg, "() => !!document.querySelector('.item[data-id=tegels2048]')", 15000)
+    return ctx, pg
+BRON = "() => { const e = document.querySelector('.item[data-id=tegels2048] .item-bron'); const a = e && e.querySelector('a'); return e ? [e.textContent, a && a.href, a && a.target, a && a.rel] : null }"
 
 try:
     with sync_playwright() as p:
@@ -125,6 +141,18 @@ try:
         q.click('.t48-hulp')
         check('Swipe' in laag(q) and 'Gabriele Cirulli' in laag(q), 'H Engels: %s' % laag(q)[:80])
         check(q.locator('.t48-vak small').first.text_content() == 'Score' and q.locator('.t48-vak small').nth(1).text_content() == 'Best', 'H Engels: Score en Best')
+        ctx.close()
+
+        # ── J ── de Store
+        ctx, pg = store(b, 'nl')
+        bron = pg.evaluate(BRON)
+        check(bron is not None and 'Gebaseerd op 2048 van Gabriele Cirulli (MIT-licentie).' in bron[0], 'J Store: de maker en de licentie (%s)' % bron)
+        check(bron is not None and bron[1] == 'https://github.com/gabrielecirulli/2048' and bron[2] == '_blank' and 'noopener' in (bron[3] or ''), 'J Store: link naar de broncode, in een nieuw venster')
+        check(pg.evaluate("() => !document.querySelector('.item[data-id=sprongbot] .item-bron')"), 'J Store: een eigen spel (Sprongbot) heeft geen regel over een maker')
+        ctx.close()
+        ctx, pg = store(b, 'en')
+        bron = pg.evaluate(BRON)
+        check(bron is not None and 'Based on 2048 by Gabriele Cirulli (MIT licence).' in bron[0] and 'Source code' in bron[0], 'J Store Engels: %s' % (bron and bron[0]))
         ctx.close(); b.close()
 except Exception as e:
     check(False, 'fout: %s' % e)

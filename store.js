@@ -49,7 +49,8 @@ export const STORE_GAMES = [
     uitleg: 'Versla de twaalf boeren, vrouwen en heren uit het kasteel. Alleen, of in de chat met een vriend: samen, als wedstrijd of als duel. Elke soort kaart heeft een eigen kracht.' },
   // 25 nov 2026: spellen uit Stekky Studio
   ...STUDIO_SPELLEN.map(s => ({ id: s.id, soort: 'game', titel: s.naam[0], widget: 'spel_' + s.id, homeIcoon: s.icoon, icoon: studioIcoon(s),
-    uitleg: s.uitleg[0], uitlegEn: s.uitleg[1], studio: true })),
+    uitleg: s.uitleg[0], uitlegEn: s.uitleg[1], studio: true, bron: s.bron || null })),
+  // 24 dec 2026 (Marcel): komt een spel (deels) van iemand anders (bron: spel, maker, licentie, url), dan staat dat in de Store
 ]
 // Stickers (13 nov 2026): een vel van 12 bewegende stickers met geluid (STORE_VELLEN in stickervellen.js). Na downloaden
 // staat het bij Stijl > Stickers; zet je het daar aan, dan staat het in de stickerkeuze van de chat bij 'Winkel'.

@@ -28,7 +28,7 @@ Grotere uitleg staat in [BLAUWDRUK-BEURTSPEL.md](BLAUWDRUK-BEURTSPEL.md), [BLAUW
 | Bouwsteen | Wat het doet |
 |---|---|
 | `tests/tools/studio-spel-installeer.mjs` | **De snelste weg.** Zet een spel (een `.stekkyspel.json`, uit Studio of zelf gemaakt) overal in de app: Store, chat, spel.html, Home, widgets, uitnodigingen, spelicoon, titelscherm, scorebord. Plus een werkend beginspel en de bouwopdracht `spellen/<id>.md`. |
-| `studio-spellen.js` | De lijst van spellen uit Studio. Eén regel = het spel staat overal. Opties: `max` (groep, tot 6), `zonderKanaal` (alleen spelen, geen niveaus), `titel` (titelscherm van een ander spel). |
+| `studio-spellen.js` | De lijst van spellen uit Studio. Eén regel = het spel staat overal. Opties: `max` (groep, tot 6), `zonderKanaal` (alleen spelen, geen niveaus), `titel` (titelscherm van een ander spel), `bron` (24 dec 2026: komt het spel van iemand anders, dan `{ spel, maker, licentie, url }`; de Store zet er "Gebaseerd op … van … (…-licentie)" en een link naar de broncode onder, zoals bij 2048. Zet de licentie ook in BIBLIOTHEKEN.txt). |
 | `solo.js` | Tegen de computer (spel.html): `SOLO_SPELLEN`, het nagemaakte spelkanaal `maakSoloKanaal`, en kant-en-klare computerspelers (`kaartspelBot` voor kaartspellen met `computerStap`). |
 | `spel.html` | Het startscherm van een spel (niveaus, ▶ Start, 👤 vriend, 👥 groep, 📤 Delen, 🏆 Scores). Zet ook `window.fibroSoloUitslag`, `window.fibroSoloScore` en `window.fibroCasino` klaar. |
 | **Sjablonen: een werkend beginspel per soort** | De installer kiest het vanzelf (`sjabloonVoor` in `spelmaker.js`); zonder Studio kopieer je ze zelf. |

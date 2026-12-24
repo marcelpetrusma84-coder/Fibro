@@ -1,0 +1,35 @@
+{
+  "formaat": "stekky-spel",
+  "versie": 1,
+  "id": "edelmijn",
+  "soort": "arcade",
+  "naam": [
+    "Edelmijn",
+    "Gem Mine"
+  ],
+  "icoon": "⛏️",
+  "uitleg": [
+    "Drie op een rij in een mijn: wissel edelstenen, maak boren, TNT en nucleair, sla rotsen kapot en laat mijnkarretjes zakken. 30 levels, van de Bovenmijn tot de Kristalgrot.",
+    "Match three in a mine: swap gems, make drills, TNT and nuclear, smash rocks and lower mine carts. 30 levels, from the Upper Mine to the Crystal Cave."
+  ],
+  "regels": "Edelmijn speel je alleen. Je graaft dieper en dieper een mijn in, langs 30 levels.\n\nWissel twee edelstenen naast elkaar (vegen of op allebei tikken). Drie of meer van dezelfde kleur op een rij verdwijnen.\nVier op een rechte rij geeft een boor (een hele rij of kolom weg), een L- of T-vorm geeft TNT (3 bij 3 weg), vijf op een rij geeft nucleair (wissel hem met een steen: alle stenen van die kleur weg). Twee speciale stenen met elkaar wisselen geeft een extra grote klap.\nIn de mijn: rotsblokken en graniet gaan kapot door een match ernaast, een steen in rots komt los als hij zelf in een match zit, een houten stut gaat weg door een match ernaast, aarde graaf je weg met een match erop, en mijnkarretjes laat je naar beneden zakken.\nElk level heeft doelen en een aantal zetten. Zetten die over zijn, worden bonuspunten. Meer punten geeft meer sterren.\n\nGebaseerd op match3 van remarkablegames (MIT-licentie).",
+  "doel": "Alle 30 levels halen, met zoveel mogelijk sterren.",
+  "met": {
+    "spelmenu": true,
+    "vriend": false,
+    "computer": true,
+    "chatbalk": false,
+    "webcam": false,
+    "store": true
+  },
+  "spraak": "uit",
+  "extras": [
+    "uitleg",
+    "opnieuw",
+    "trillen",
+    "score",
+    "geluid",
+    "animaties"
+  ],
+  "titel": ""
+}

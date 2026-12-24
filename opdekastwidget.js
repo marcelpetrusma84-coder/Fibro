@@ -13,6 +13,28 @@ import { startParen } from './paren.js?v=2'
 import { lokaleVriendNaam } from './sync.js?v=270'
 import { maakWeerOphaler, weerBeeld, VERS_MS } from './weerwidget.js?v=3'
 
+// Engels (hier en niet in taal-en.js: dat bestand zit aan zijn grens, en zo laadt het alleen mee als je het gebruikt)
+if (typeof window !== 'undefined') Object.assign(window.FIBRO_EN ||= {}, {
+  "Log in om je kast te gebruiken.": "Log in to use your shelf.",
+  "Vandaag om {tijd}": "Today at {tijd}",
+  "Gisteren om {tijd}": "Yesterday at {tijd}",
+  "Foto van {naam}": "Photo from {naam}",
+  "Ik vind dit mooi": "I like this",
+  "Nog leeg. Je vrienden zetten hier iets op vanuit jullie chat.": "Still empty. Your friends can put something here from your chat.",
+  "Kies eerst wie hier een foto of berichtje op mag zetten.": "First choose who may put a photo or message here.",
+  "Weg?": "Remove?",
+  "Van de kast halen": "Take it off the shelf",
+  "⛶ Groot scherm": "⛶ Full screen",
+  "Kies vrienden": "Choose friends",
+  "Wie mag er iets op zetten?": "Who may put something here?",
+  "Wie mag er iets op je kast zetten?": "Who may put something on your shelf?",
+  "Je hebt nog geen vrienden in Stekky, of er is even geen internet.": "You have no friends in {app} yet, or there is no internet right now.",
+  "Op de kast": "On the shelf",
+  "Sluiten: 3 tellen vasthouden": "Close: hold for 3 seconds",
+  "Houd 3 tellen vast om te sluiten": "Hold for 3 seconds to close",
+  "Hier komen foto's en berichtjes van je vrienden.": "Photos and messages from your friends will appear here.",
+})
+
 export const WISSEL_MS = 60000
 export const HOUD_MS = 3000
 const vul = (s, w) => String(s).replace(/\{(\w+)\}/g, (m, k) => (w && k in w ? w[k] : m))

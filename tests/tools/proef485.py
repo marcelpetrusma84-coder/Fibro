@@ -9,6 +9,7 @@
 #  G  's nachts donker, een tik = even kijken; 3 tellen vasthouden = dicht
 #  H  is Bram er even niet, dan komt het hartje als hij weer in Stekky komt
 #  I  Marcel haalt Bram van de lijst: zijn foto's zijn weg en Bram krijgt niets meer op de kast
+#  J  in het Engels
 # python3 -I proef485.py <map>
 import sys, os; sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 from proefhulp import *
@@ -100,5 +101,10 @@ with sync_playwright() as p:
     q.goto(BASIS + 'chat.html?vriend=' + MARCEL); wacht(q, KNOP, 15000); q.wait_for_timeout(3000)
     r = stuur('Mag ik nog?')
     check('staat nu niet aan' in r and 'Mag ik' not in m.inner_text('.odk'), 'I Bram komt er niet meer op (%s)' % r)
+    # ── J ── in het Engels
+    q.evaluate("localStorage.setItem('fibro_taal', 'en')"); m.evaluate("localStorage.setItem('fibro_taal', 'en')")
+    q.goto(BASIS + 'chat.html?vriend=' + MARCEL); m.goto(BASIS + 'index.html')
+    check(wacht(m, "() => document.querySelector('.odk')?.innerText.includes('Choose friends')", 20000), 'J Engels: de widget')
+    check(wacht(q, "() => document.getElementById('opDeKastKnop')?.textContent.includes(\"Put something on Marcel's shelf\")", 20000), 'J Engels: de knop in de chat')
     b.close()
 klaar()

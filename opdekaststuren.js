@@ -8,6 +8,22 @@ import { zoekKast, zetOpKast, luisterHartjes, MAX_TEKST } from './opdekast.js?v=
 import { opOnline } from './paren.js?v=2'
 import { lokaleVriendNaam } from './sync.js?v=270'
 
+// Engels (hier en niet in taal-en.js: dat bestand zit aan zijn grens, en zo laadt het alleen mee als je het gebruikt)
+if (typeof window !== 'undefined') Object.assign(window.FIBRO_EN ||= {}, {
+  "🖼️ Op de kast bij {naam}": "🖼️ On {naam}'s shelf",
+  "📷 Kies een foto": "📷 Choose a photo",
+  "Typ er iets bij (mag ook zonder foto)": "Add a message (a photo is optional)",
+  "Zet op de kast": "Put on the shelf",
+  "Je gekozen foto": "Your chosen photo",
+  "Deze foto lukt niet. Kies een andere.": "This photo does not work. Choose another one.",
+  "Onderweg naar de kast…": "On its way to the shelf…",
+  "✅ Het staat op de kast!": "✅ It is on the shelf!",
+  "De kast van {naam} staat nu niet aan. Probeer het later nog eens.": "{naam}'s shelf is not on right now. Try again later.",
+  "Het is niet aangekomen. Probeer het nog eens.": "It did not arrive. Please try again.",
+  "🖼️ Zet iets op de kast bij {naam}": "🖼️ Put something on {naam}'s shelf",
+  "❤️ {naam} vindt mooi wat je op de kast zette!": "❤️ {naam} likes what you put on the shelf!",
+})
+
 const T = (s, v) => (globalThis.T || ((x, w) => String(x).replace(/\{(\w+)\}/g, (m, k) => (w && k in w ? w[k] : m))))(s, v)
 const maak = (tag, klas, tekst) => { const e = document.createElement(tag); if (klas) e.className = klas; if (tekst != null) e.textContent = tekst; return e }
 
@@ -25,7 +41,7 @@ function zetStijl() {
 .kst-stuur,.kst-nee{min-height:50px;border:0;border-radius:14px;color:#fff;font:inherit;font-size:16px;font-weight:800;cursor:pointer}
 .kst-stuur{background:#8b3fd1}.kst-stuur:disabled{opacity:.45}.kst-nee{background:none;min-height:44px;font-weight:600}
 .kst-meld{min-height:20px;margin:0;font-size:14px;text-align:center}
-.kst-hart{position:fixed;left:12px;right:12px;top:calc(env(safe-area-inset-top,0px) + 14px);z-index:9999;max-width:420px;margin:0 auto;padding:14px 16px;border-radius:16px;background:#8b3fd1;color:#fff;font-size:16px;font-weight:700;text-align:center;box-shadow:0 8px 30px #0008}`
+.kst-hart{position:fixed;left:12px;right:12px;top:calc(env(safe-area-inset-top,0px) + 14px);z-index:10002;max-width:420px;margin:0 auto;padding:14px 16px;border-radius:16px;background:#8b3fd1;color:#fff;font-size:16px;font-weight:700;text-align:center;box-shadow:0 8px 30px #0008}`
   document.head.append(s)
 }
 

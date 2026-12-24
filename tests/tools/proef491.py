@@ -1,6 +1,7 @@
 # proef491 (24 dec 2026, Marcel): Elematter (elematter-ui.js op de regels in elematter.js).
 #  A. het spel start via spel.html (demo, zonder account): een startscherm met ▶ Start; kop met 13 levens, 500 scherven, golf 0/20
 #  B. het veld staat onder het ☰-menu en past op 360 x 640 (staand: een kwartslag gedraaid); op een breed scherm liggend
+#  B. ook als de pagina pas na het starten zijn echte maat krijgt (iPhone)
 #  C. tik op een vrij vakje: het bouwmenu; Vuur bouwen kost 250; tik op het pad: geen menu; tik op een toren: upgraden
 #     (te duur = uit) en verkopen (75% terug)
 #  D. toetsen: pijltjes + Enter opent het menu bij het vakje, 2 bouwt water, Esc sluit
@@ -61,6 +62,15 @@ try:
         wacht(q, "() => !!window.__elematter", 10000)
         r = q.locator('.elw-veld canvas').bounding_box()
         check(not q.evaluate("() => window.__elematter.staand()") and r['width'] > r['height'] and r['y'] >= 56, 'B breed: liggend (%s)' % r)
+        ctx.close()
+        # iPhone (24 dec 2026): de pagina is bij het starten soms nog klein en wordt pas later groot
+        ctx = context(b, 390, 844, has_touch=True)
+        q = lege_spelpagina(ctx, 'iphone')
+        q.evaluate("() => { const i = document.getElementById('spelInhoud'); i.style.height = '160px'; i.style.position = 'relative' }")
+        start_spel(q, 'elematter-ui.js', {'solo': 'record:0'})
+        wacht(q, "() => !!window.__elematter", 10000)
+        q.evaluate("() => { document.getElementById('spelInhoud').style.height = '844px' }")
+        check(wacht(q, "() => document.querySelector('.elw-veld canvas').getBoundingClientRect().height > 450", 3000), 'B iPhone: het veld groeit mee als de pagina later groot wordt (%s)' % q.locator('.elw-veld canvas').bounding_box())
         ctx.close()
 
         # ── C, D, E, F ──

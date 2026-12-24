@@ -407,6 +407,9 @@ export function start({ solo } = {}) {
   window.addEventListener('fibro-spel-pauze', pauze)
   const opnieuwMaat = () => { if (doos.isConnected) maat() }
   window.addEventListener('resize', opnieuwMaat)
+  // ook als alleen het speelvlak van maat verandert (de iPhone weet zijn echte maat soms pas na het starten)
+  const kijker = typeof ResizeObserver === 'function' ? new ResizeObserver(opnieuwMaat) : null
+  if (kijker) kijker.observe(veld)
 
   // ——— de lus: 60 tikken per seconde, ×2 en ×3 doen er meer per keer ———
   let vorige = performance.now(), rest = 0
@@ -425,6 +428,7 @@ export function start({ solo } = {}) {
   function cleanup() {
     cancelAnimationFrame(raf)
     window.removeEventListener('keydown', toets, true); window.removeEventListener('fibro-spel-pauze', pauze); window.removeEventListener('resize', opnieuwMaat)
+    if (kijker) kijker.disconnect()
   }
 
   nieuw()

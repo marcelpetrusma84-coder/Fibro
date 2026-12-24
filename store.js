@@ -165,15 +165,10 @@ export function zetGameWidgetUit(uid, widget) {
     if (p && Array.isArray(p.widgets)) { p.widgets = p.widgets.filter(w => w !== widget); localStorage.setItem(sleutelP, JSON.stringify(p)) }
   } catch (e) {}
 }
-// 17 nov 2026: na downloaden komt een game meteen op Home (in "Jouw profiel"), tenzij daar geen ruimte meer is. Home
-// is 4 vakjes breed; we tellen de vakjes die de widgets nu gebruiken (breed × hoog). Een game is 2 × 1.
-// HOME_MAX_VAKJES = 12 rijen van 4. Past hij niet meer, dan zet je hem zelf aan bij Profiel > Widgets > Spellen.
-// Geeft 'aan' (staat nu op Home), 'al' (stond er al) of 'vol' (geen ruimte meer).
-export const HOME_MAX_VAKJES = 48
-export function vakjesInGebruik(layout) {
-  return (Array.isArray(layout) ? layout : []).filter(w => w && w.aan)
-    .reduce((n, w) => n + Math.max(1, Math.min(4, Number(w.w) || 2)) * Math.max(1, Number(w.h) || 1), 0)
-}
+// 17 nov 2026: na downloaden komt een game meteen op Home (in "Jouw profiel"), achteraan. Home is 4 vakjes breed; een
+// game is 2 × 1. 24 dec 2026 (Marcel): altijd, ook als Home al vol staat (Home scrolt gewoon verder). Eerst was er een
+// grens van 12 rijen; daarboven kwam een download niet op Home, en dat wilde Marcel niet.
+// Geeft 'aan' (staat nu op Home) of 'al' (stond er al).
 export function zetGameWidgetAan(uid, game, ls = localStorage) {
   const def = { id: game.widget, icon: game.homeIcoon || '🎮', titel: game.titel, w: game.w || 2, h: game.h || 1 } // v15: een widget heeft zijn eigen maat
   try {
@@ -184,7 +179,6 @@ export function zetGameWidgetAan(uid, game, ls = localStorage) {
     if (!Array.isArray(l)) l = []
     if (l.some(w => w && w.id === def.id && w.aan)) return 'al'
     l = l.filter(w => w && w.id !== def.id)
-    if (vakjesInGebruik(l) + def.w * def.h > HOME_MAX_VAKJES) return 'vol'
     const volgorde = l.reduce((m, w) => Math.max(m, Number(w.volgorde) || 0), -1) + 1
     l.push(Object.assign({}, def, { volgorde, aan: true }))
     ls.setItem(sleutelL, JSON.stringify(l))
@@ -194,7 +188,7 @@ export function zetGameWidgetAan(uid, game, ls = localStorage) {
     const p = JSON.parse(ls.getItem(sleutelP) || 'null')
     if (p && Array.isArray(p.widgets) && !p.widgets.includes(def.id)) { p.widgets.push(def.id); ls.setItem(sleutelP, JSON.stringify(p)) }
     return 'aan'
-  } catch (e) { return 'vol' }
+  } catch (e) { return 'mislukt' }
 }
 // Een game uit de store staat aan als hij gedownload is EN de widget aan staat (op dit toestel)
 export const gameAan = (uid, game) => bewaardeDownloads(uid).has(game.id) && gameWidgetAan(uid, game.widget)

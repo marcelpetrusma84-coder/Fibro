@@ -1,5 +1,5 @@
-// node tests/store/test-game-op-home.mjs (17 nov 2026) - een game uit de Store komt na downloaden meteen op Home,
-// tenzij daar geen ruimte meer is; en een gedownloade game kun je meesturen met een uitnodigingslink (alleen spelen).
+// node tests/store/test-game-op-home.mjs (17 nov 2026) - een game uit de Store komt na downloaden meteen op Home
+// (24 dec 2026: altijd, ook als Home al vol staat); en een gedownloade game kun je meesturen met een uitnodigingslink (alleen spelen).
 import { readFileSync } from 'node:fs'
 import assert from 'node:assert/strict'
 
@@ -7,7 +7,7 @@ const opslag = new Map()
 const ls = { getItem: k => opslag.has(k) ? opslag.get(k) : null, setItem: (k, v) => opslag.set(k, String(v)), removeItem: k => opslag.delete(k),
   get length () { return opslag.size }, key: i => [...opslag.keys()][i] ?? null }
 globalThis.localStorage = ls
-const { zetGameWidgetAan, vakjesInGebruik, HOME_MAX_VAKJES, STORE_GAMES, gameWidgetAan } = await import('../../store.js')
+const { zetGameWidgetAan, STORE_GAMES, gameWidgetAan } = await import('../../store.js')
 const lees = f => readFileSync(new URL('../../' + f, import.meta.url), 'utf8')
 const UID = '11111111-2222-4333-8444-555555555555'
 const L = 'fibro_widgets_profiel_' + UID, P = 'fibro_profiel_' + UID
@@ -27,15 +27,14 @@ await test('download: game komt achteraan op Home en bij de schakelaars van Stij
   assert.equal(zetGameWidgetAan(UID, pesten), 'al', 'niet dubbel')
   assert.equal(JSON.parse(ls.getItem(L)).length, 3)
 })
-await test('geen ruimte meer op Home: niets veranderen', async () => {
-  const vol = Array.from({ length: 12 }, (_, i) => ({ id: 'w' + i, w: 4, h: 1, volgorde: i, aan: true }))
-  assert.equal(vakjesInGebruik(vol), HOME_MAX_VAKJES)
+await test('Home staat al vol (24 dec 2026): de game komt er toch bij, achteraan', async () => {
+  const vol = Array.from({ length: 30 }, (_, i) => ({ id: 'w' + i, w: 4, h: 1, volgorde: i, aan: true }))
   ls.setItem(L, JSON.stringify(vol))
-  assert.equal(zetGameWidgetAan(UID, toepen), 'vol')
-  assert.equal(JSON.parse(ls.getItem(L)).length, 12)
-  // precies nog 2 vakjes vrij: past wel
-  ls.setItem(L, JSON.stringify(vol.slice(0, 11).concat([{ id: 'x', w: 2, h: 1, volgorde: 11, aan: true }])))
   assert.equal(zetGameWidgetAan(UID, toepen), 'aan')
+  const l = JSON.parse(ls.getItem(L))
+  assert.equal(l.length, 31); assert.equal(l[30].id, 'spel_toepen'); assert.equal(l[30].volgorde, 30); assert.ok(l[30].aan)
+  assert.equal(gameWidgetAan(UID, 'spel_toepen'), true)
+  assert.doesNotMatch(lees('store.html'), /geen ruimte meer/, 'geen melding "geen ruimte" meer in de Store')
 })
 await test('nog nooit een indeling (oud account): alleen de game; Stijl zonder schakelaars blijft zo', async () => {
   assert.equal(zetGameWidgetAan(UID, pesten), 'aan')
@@ -61,7 +60,7 @@ await test('uitnodiging: gedownloade games meesturen, invite.html laat ze alleen
 await test('nieuwe zinnen staan in het Engels', async () => {
   const en = lees('taal-en.js')
   for (const z of ['Gedownload! {naam} staat nu op je beginscherm.', '🔗 Delen met uitnodigingslink',
-    'Gedownload! Er is geen ruimte meer op je beginscherm. Haal iets weg, of zet hem aan bij Profiel → Widgets → Spellen.']) assert.ok(en.includes(JSON.stringify(z) + ':'), z)
+  ]) assert.ok(en.includes(JSON.stringify(z) + ':'), z)
 })
 
 // 18 nov 2026: een widget uit de Store (PeerTube) gaat net zo, maar met zijn eigen maat (4 × 3)
@@ -77,9 +76,9 @@ await test('widget uit de Store: op Home met zijn eigen maat, Verwijderen haalt 
   assert.equal(storeWidgetItem('peertube'), pt)
   zetGameWidgetUit(UID, 'peertube')
   assert.equal(gameWidgetAan(UID, 'peertube'), false)
-  // 4 × 3 = 12 vakjes: past niet als er nog maar 8 vrij zijn
+  // 24 dec 2026: ook een grote widget (4 × 3) komt erbij als Home al vol staat
   ls.setItem(L, JSON.stringify(Array.from({ length: 10 }, (_, i) => ({ id: 'w' + i, w: 4, h: 1, volgorde: i, aan: true }))))
-  assert.equal(zetGameWidgetAan(UID, pt), 'vol')
+  assert.equal(zetGameWidgetAan(UID, pt), 'aan')
   const st = lees('store.html')
   assert.match(st, /it\.soort === 'widget'\) kaart\.innerHTML/)
   assert.match(st, /\(it\.soort === 'game' \|\| it\.soort === 'widget'\) \? zetGameWidgetAan\(mijnId, it\)/)
@@ -89,8 +88,7 @@ await test('widget uit de Store: op Home met zijn eigen maat, Verwijderen haalt 
   assert.match(pr, /const game=storeWidgetItem\(id\)/)
   assert.match(lees('store.js'), /const game = storeWidgetItem\(id\)[^\n]*\n  if \(game\) zetGameWidgetUit\(uid, game\.widget\)/)
   const en = lees('taal-en.js')
-  for (const z of [pt.uitleg, 'Uit de Store: video van PeerTube, laadt pas na een tik', 'PeerTube verwijderen',
-    'Gedownload! Er is geen ruimte meer op je beginscherm. Haal iets weg, of zet hem aan bij Profiel → Widgets.']) assert.ok(en.includes(JSON.stringify(z) + ':'), z)
+  for (const z of [pt.uitleg, 'Uit de Store: video van PeerTube, laadt pas na een tik', 'PeerTube verwijderen']) assert.ok(en.includes(JSON.stringify(z) + ':'), z)
 })
 
 console.log(`\n${ok} van ${ok} goed`)

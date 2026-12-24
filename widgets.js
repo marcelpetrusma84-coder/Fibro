@@ -48,6 +48,10 @@ export const WIDGET_LIJST = [
   { id: 'knmiweer', icoon: '\u26C5', titel: 'Weer', titelEn: 'Weather', w: 4, h: 2, bestand: './weerwidget.js?v=3', teken: 'tekenWeerWidget', persoonlijk: true,
     uitleg: ['Het weer van nu op Home, gemeten door het KNMI bij het weerstation dat het dichtst bij je is: temperatuur, wind, regen en een tip zoals "Paraplu mee!". Elke 10 minuten nieuw. Je locatie blijft op je telefoon: we onthouden alleen het station.',
       'The weather right now on Home, measured by the KNMI (Dutch weather service) at the weather station closest to you: temperature, wind, rain and a tip like "Take an umbrella!". New every 10 minutes. Your location stays on your phone: we only remember the station.'] },
+  // 24 dec 2026 (Marcel): "Stekky op de kast": een oude tablet als fotolijst waar je vrienden iets op zetten (opdekastwidget.js)
+  { id: 'opdekast', icoon: '\u{1F5BC}\uFE0F', titel: 'Op de kast', titelEn: 'On the shelf', w: 4, h: 4, bestand: './opdekastwidget.js?v=1', teken: 'tekenOpDeKastWidget', persoonlijk: true,
+    uitleg: ['Maak van een oude tablet of telefoon een levende fotolijst, bijvoorbeeld bij opa en oma. Vrienden die jij kiest, zetten er vanuit jullie chat een foto of berichtje op. Tik op het hart en zij zien dat je het mooi vindt. Foto\'s gaan rechtstreeks van toestel naar toestel, dus de tablet moet aanstaan met Stekky open op Home.',
+      'Turn an old tablet or phone into a living photo frame, for example at your grandparents\' home. Friends you choose put a photo or short message on it from your chat. Tap the heart and they see that you like it. Photos go directly from device to device, so the tablet must be on with Stekky open on Home.'] },
   // 8 dec 2026 (Marcel): drie oude widgets van Home weer beschikbaar (tijdwidgets.js). Persoonlijk: jouw klok, datum en batterij.
   { id: 'klok', icoon: '\u{1F30D}', titel: 'Wereldklok', titelEn: 'World clock', w: 4, h: 2, bestand: './tijdwidgets.js?v=79', teken: 'tekenWereldklok', persoonlijk: true,
     uitleg: ['Hoe laat is het in Tokio, New York of Kaapstad? Kies je eigen steden en zie in één keer hoe laat het daar is, en of het er al morgen is.',

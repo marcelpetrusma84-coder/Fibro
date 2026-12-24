@@ -224,3 +224,4 @@ proef481 | 4 | De blauwdruk-achtergrond van een kaal platformspel: elke tegel pr
 proef482 | 4 | De gedeelde basis van de platformspellen: twee spellen installeren en spelen, een verbetering zit in allebei (proef482)
 proef483 | 6 | Vijanden in een platformspel: vallen, stilstaan op een losse tegel en op een bewegend platform stappen (proef483)
 proef484 | 9 | De bouwer: gum, hand, ongedaan en opnieuw altijd onderaan, en tijdens het testen met één tik terug naar je level (proef484)
+proef485 | 6 | 🖼️ Op de kast: vanuit de chat een foto op de tablet van een vriend zetten, het grote scherm en het hartje terug (proef485)

@@ -7,6 +7,14 @@ import { ICE_SERVERS } from './ice-config.js?v=149'
 // kanaal per vriendenpaar, in plaats van het openbare kanaal fibro-aanwezigheid.
 import { startParen, isOnline, heeftKenmerk, opBericht, stuurNaar, zetKenmerk } from './paren.js?v=2'
 
+// 24 dec 2026: maakFotoLijn({ kenmerk, signaal, adres }) geeft een eigen lijn, los van de foto's in de chat ("Op de kast",
+// opdekast.js). kenmerk: wat de ander in zijn aanwezigheid moet hebben (null = alleen online). signaal: de naam van de
+// berichten waarmee ze elkaar vinden. adres: de naam van deze pagina; met richt(vriendId, adres) gaat een foto naar
+// precies één toestel van je vriend. De gewone functies onderaan zijn de lijn van de chat, zoals altijd.
+export function maakFotoLijn({ kenmerk = 'foto', signaal = 'p2p-signaal', adres = null } = {}) {
+const doelen = new Map() // vriendId -> adres van zijn pagina
+function richt(vriendId, naar) { if (naar) doelen.set(vriendId, naar); else doelen.delete(vriendId) }
+
 let huidigeUserId = null
 let signaalAfmelden = null
 
@@ -20,15 +28,15 @@ let onStatusCallback = null         // (vriendId, status) — voor UI-feedback
 // ════════════════════════════════
 // INIT: aanwezigheid (via paren.js) + signaling-listener
 // ════════════════════════════════
-export function initP2pFoto(userId, callbacks = {}) {
+function initP2pFoto(userId, callbacks = {}) {
   huidigeUserId = userId
   onFotoOntvangenCallback = callbacks.onFotoOntvangen || null
   onStatusCallback = callbacks.onStatus || null
 
   // Vrienden zien zo dat deze pagina foto's kan ontvangen
-  zetKenmerk('foto', true)
+  if (kenmerk) zetKenmerk(kenmerk, true)
   if (!signaalAfmelden) {
-    signaalAfmelden = opBericht('p2p-signaal', (bericht, vanVriendId) => {
+    signaalAfmelden = opBericht(signaal, (bericht, vanVriendId) => {
       verwerkSignaal(vanVriendId, bericht).catch((e) => console.warn('[p2pfoto] signaal fout:', e))
     })
   }
@@ -36,8 +44,8 @@ export function initP2pFoto(userId, callbacks = {}) {
 }
 
 // Online met een pagina die foto's kan ontvangen (chat of profiel)
-export function isVriendOnline(vriendId) {
-  return isOnline(vriendId) && heeftKenmerk(vriendId, 'foto')
+function isVriendOnline(vriendId) {
+  return isOnline(vriendId) && (!kenmerk || heeftKenmerk(vriendId, kenmerk))
 }
 
 function meldStatus(vriendId, status) {
@@ -49,12 +57,14 @@ function meldStatus(vriendId, status) {
 // ════════════════════════════════
 async function stuurSignaal(naarVriendId, type, data) {
   // JSON-kopie: een RTCIceCandidate of RTCSessionDescription wordt zo een gewoon object
-  await stuurNaar(naarVriendId, 'p2p-signaal', JSON.parse(JSON.stringify({ type, data })))
+  const voor = doelen.get(naarVriendId)
+  await stuurNaar(naarVriendId, signaal, JSON.parse(JSON.stringify(voor ? { type, data, voor } : { type, data })))
 }
 
 async function verwerkSignaal(van, bericht) {
   // van komt van paren.js: alleen de vriend van dat kanaal kan het sturen
-  const { type, data } = bericht || {}
+  const { type, data, voor } = bericht || {}
+  if (voor && voor !== adres) return // voor een andere pagina of een ander toestel van mij
 
   if (type === 'offer') {
     await accepteerVerbinding(van, data)
@@ -157,7 +167,7 @@ async function maakVerbindingNaar(vriendId) {
 // ════════════════════════════════
 const CHUNK_GROOTTE = 16 * 1024 // 16KB per chunk, veilige marge onder WebRTC-limieten
 
-export async function stuurFotoP2P(vriendId, blob, metadata = {}) {
+async function stuurFotoP2P(vriendId, blob, metadata = {}) {
   if (!isVriendOnline(vriendId)) {
     throw new Error('OFFLINE')
   }
@@ -240,13 +250,20 @@ function verwerkOntvangenData(vriendId, data) {
 // ════════════════════════════════
 // Opruimen
 // ════════════════════════════════
-export function sluitP2pVerbinding(vriendId) {
+function sluitP2pVerbinding(vriendId) {
   const v = verbindingen[vriendId]
   if (v?.dataChannel) v.dataChannel.close()
   if (v?.pc) v.pc.close()
   delete verbindingen[vriendId]
 }
 
-export function sluitAlleP2pVerbindingen() {
+function sluitAlleP2pVerbindingen() {
   Object.keys(verbindingen).forEach(sluitP2pVerbinding)
 }
+
+return { initP2pFoto, isVriendOnline, stuurFotoP2P, sluitP2pVerbinding, sluitAlleP2pVerbindingen, richt }
+}
+
+// De lijn van de chat (en van je profiel)
+const chatLijn = maakFotoLijn()
+export const { initP2pFoto, isVriendOnline, stuurFotoP2P, sluitP2pVerbinding, sluitAlleP2pVerbindingen } = chatLijn

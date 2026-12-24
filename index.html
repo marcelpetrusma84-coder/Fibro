@@ -3116,6 +3116,8 @@ init().then(() => {
   // 16 dec 2026: als de pagina rustig is (de widget heeft de namen van de spellen uit het titelscherm nodig)
   laadRustig(() => Promise.all([import('./speltijdwidget.js?v=1'), laadTitelscherm()]).then(([m, ts]) => m.startSpeltijdWidget({ supabase, uid: window._uid, slot: document.getElementById('speltijd-slot'),
     spelNaam: ts.titelNaam, spelIcoonSrc })).catch(e => console.warn('[speltijd]', e)))
+  // 24 dec 2026: een hartje voor wat jij op iemands kast zette (opdekaststuren.js)
+  laadRustig(() => { if (window._uid) import('./opdekaststuren.js?v=1').then(m => m.startHartjes(window._uid)).catch(e => console.warn('[opdekast]', e)) })
   // 26 nov 2026: de kaart 'Speel met een vriend' (startkaart.js): alleen tot je een uitnodiging voor een spel verstuurde
   ;(async () => {
     try {

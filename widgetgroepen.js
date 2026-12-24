@@ -12,7 +12,7 @@
 export const GROEPEN = ['sociaal', 'widgets', 'games']
 export const SOCIAAL = ['gastenboek', 'gastenboek_effen', 'mood', 'muziek', 'video', 'fotos', 'fotos2x2', 'fotosgroot',
   'fotosbanner', 'fotos1x3', 'fotosfeatured', 'fotosmasonry', 'fotoszwevend', 'poll', 'quiz', 'quote', 'vragen', 'links',
-  'locatie', 'agenda', 'achievements', 'mastodon', 'peertube']
+  'locatie', 'agenda', 'achievements', 'mastodon', 'peertube', 'opdekast']
 const GAMES = ['casino', 'game']
 const SLEUTEL = 'fibro_widgetgroep'
 

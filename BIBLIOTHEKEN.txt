@@ -36,6 +36,19 @@ Licentie: MIT, Copyright (c) 2017 Thomas Baruchel. De volledige licentietekst st
 https://github.com/baruchel/sudoku-js
 
 
+vendor/torenbouw/ en assets/torenbouw/ (Torenbouw = Tower Building)
+--------------------------------------------------------------------
+vendor/torenbouw/spel/: de code van "Tower Building" van BMQB (src/*.js), vendor/torenbouw/cooljs/: de spelmotor
+cooljs 1.0.2 van iamkun (npm). assets/torenbouw/: de plaatjes en geluiden van Tower Building (zonder de
+achtergrondmuziek, het Chinese lettertype en de plaatjes met Chinese tekst).
+Bijna ongewijzigd. Wat er voor Stekky anders is, staat bovenaan vendor/torenbouw/spel/index.js en
+vendor/torenbouw/cooljs/engine.js (imports met .js, alleen tikken op het canvas, stoppen, geluid via het ☰-menu,
+het lettertype en de teksten 'floor' en 'Click!' vertaald). Het scherm eromheen (torenbouw-ui.js) is nieuw.
+Licentie Tower Building: MIT, Copyright (c) 2018 BMQB, Inc - vendor/torenbouw/LICENSE.txt.
+https://github.com/iamkun/tower_game
+Licentie cooljs: ISC, Copyright (c) iamkun - vendor/torenbouw/LICENSE-cooljs.txt. https://www.npmjs.com/package/cooljs
+
+
 supabase-lib.js
 ---------------
 supabase-js 2.113.0, gebundeld met esbuild (zie de kop van het bestand).

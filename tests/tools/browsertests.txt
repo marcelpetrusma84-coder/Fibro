@@ -228,3 +228,4 @@ proef485 | 6 | 🖼️ Op de kast: vanuit de chat een foto op de tablet van een 
 proef486 | 8 | 2048: vegen en toetsen, samenvoegen, winnen en doorspelen, game over naar het scorebord, verder spelen en de spelregels (proef486)
 proef487 | 10 | Parity: uitleg, vegen/tikken/toetsen, level halen en het scorebord, voortgang, zwarte vakjes, regels, Engels en de maker in de Store (proef487)
 proef488 | 12 | Sudoku: niveau kiezen, invullen, grijze cijfers, proberen, fouten tonen, oplossen en het scorebord, bewaren, Engels en de maker in de Store (proef488)
+proef489 | 14 | Torenbouw: laden, past onder het ☰-menu, verdiepingen laten vallen (tik, spatie, pijltje), perfect geeft meer punten, game over naar het scorebord, opnieuw, Engels en de makers in de Store (proef489)

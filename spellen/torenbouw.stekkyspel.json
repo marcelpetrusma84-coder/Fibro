@@ -1,0 +1,35 @@
+{
+  "formaat": "stekky-spel",
+  "versie": 1,
+  "id": "torenbouw",
+  "soort": "arcade",
+  "naam": [
+    "Torenbouw",
+    "Tower Building"
+  ],
+  "icoon": "🏗️",
+  "uitleg": [
+    "Bouw de hoogste toren: tik op het goede moment en laat de verdieping van de kraan vallen. Precies in het midden is perfect en geeft extra punten. Drie keer mis en het is voorbij.",
+    "Build the tallest tower: tap at the right moment and drop the floor from the crane. Right in the middle is perfect and gives extra points. Miss three times and it's over."
+  ],
+  "regels": "Torenbouw speel je alleen. Een kraan zwaait een verdieping heen en weer boven je toren.\n\nTik op het scherm (of druk op de spatiebalk) om de verdieping los te laten. Valt hij op de toren, dan is je toren een verdieping hoger.\nValt hij er precies goed op (bijna recht in het midden), dan is dat perfect: dan krijg je extra punten, en hoe vaker achter elkaar perfect, hoe meer.\nMis je de toren, of valt de verdieping eraf, dan ben je een hartje kwijt. Na 3 hartjes is het spel voorbij.\nHoe hoger de toren, hoe sneller en wijder de kraan zwaait, en de toren gaat zelf ook een beetje heen en weer.\n\nGebaseerd op Tower Building van BMQB (MIT-licentie), met de spelmotor cooljs van iamkun (ISC-licentie).",
+  "doel": "De hoogste toren bouwen en zoveel mogelijk punten halen.",
+  "met": {
+    "spelmenu": true,
+    "vriend": false,
+    "computer": true,
+    "chatbalk": false,
+    "webcam": false,
+    "store": true
+  },
+  "spraak": "uit",
+  "extras": [
+    "uitleg",
+    "opnieuw",
+    "trillen",
+    "score",
+    "geluid",
+    "animaties"
+  ],
+  "titel": ""
+}

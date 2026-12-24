@@ -1,13 +1,14 @@
 // elematter-ui.js - het scherm van Elematter 🔮 (24 dec 2026, Marcel). Begonnen uit het arcade-sjabloon van Stekky Studio.
 // De regels staan in elematter.js (omgezet uit Elematter van Jack Rugile, MIT, zie BIBLIOTHEKEN.txt). Het origineel
-// tekende met HTML en CSS; hier tekenen we alles zelf op een canvas, in de stijl van het origineel (draaiende torens,
-// gekleurde blokjes), met grote knoppen voor de telefoon.
+// tekende met HTML en CSS en gekleurde blokjes; Stekky heeft een eigen thema (getekend in elematter-teken.js): de wezens
+// van de vier elementen willen het Hartkristal stelen. Grote knoppen voor de telefoon.
 //
 // Op een staand scherm draait het veld een kwartslag (15 breed, 20 hoog), zodat de vakjes groot genoeg zijn om te tikken.
 // Tik op een vrij vakje: bouwen. Tik op een toren: upgraden of verkopen. Onderin: ▶/⏸, de snelheid (×1, ×2, ×3) en
 // "volgende golf nu" (met een bonus die langzaam minder wordt). Toetsen: pijltjes + Enter, 1-4 bouwen, U upgraden,
 // V verkopen, P spelen/pauze, N volgende golf, S snelheid, Esc sluiten.
 import * as E from './elematter.js?v=1'
+import * as Teken from './elematter-teken.js?v=1'
 import { kaartGeluid, tril } from './kaartspel-hulp.js?v=42'
 import { toon, ruis, ontgrendel } from './geluidmaker.js?v=1'
 
@@ -17,20 +18,20 @@ Object.assign(window.FIBRO_EN ||= {}, {
   'Start': 'Start', 'Sluiten': 'Close', 'Terug naar het spel': 'Back to the game', 'Record {n}': 'Best {n}',
   'Golf {n}/{t}': 'Wave {n}/{t}', 'Volgende golf': 'Next wave', 'Volgende golf nu': 'Next wave now', 'Laatste golf': 'Last wave',
   'Bouw een toren': 'Build a tower', 'sterk tegen {x}': 'strong vs {x}', 'Schade': 'Damage', 'Bereik': 'Range', 'Snelheid': 'Speed',
-  'Upgraden': 'Upgrade', 'Verkopen': 'Sell', 'Max': 'Max', 'Level {n}': 'Level {n}', 'maakt vijanden trager': 'slows enemies down',
+  'Upgraden': 'Upgrade', 'Verkopen': 'Sell', 'Max': 'Max', 'Level {n}': 'Level {n}', 'maakt wezens trager': 'slows creatures down',
   'Gewonnen!': 'You won!', 'Verloren': 'You lost', '🏆 Nieuw record: {n}!': '🏆 New record: {n}!',
   '{n} punten': '{n} points', '{g} van de {t} golven gehaald': '{g} of {t} waves survived',
   'Nog {l} levens en {s} scherven over.': '{l} lives and {s} fragments left.',
   'Druk op ▶ als je klaar bent': 'Press ▶ when you are ready', 'Pauze': 'Paused', 'Te duur': 'Too expensive',
-  'Hou de vijanden tegen met torens van de vier elementen: aarde, water, lucht en vuur. Overleef 20 golven!':
-    'Stop the enemies with towers of the four elements: earth, water, air and fire. Survive 20 waves!',
-  'Bouw eerst een paar torens langs het pad. Druk dan op ▶.': 'First build a few towers along the path. Then press ▶.',
-  'Vijanden lopen over het pad. Komt er een aan het eind, dan ben je een leven kwijt. Na 13 levens is het voorbij.':
-    'Enemies walk along the path. If one reaches the end, you lose a life. After 13 lives it is over.',
-  'Tik op een vrij vakje om een toren te bouwen. Een toren schiet vanzelf op vijanden in de buurt. Elk element is 50% sterker tegen één ander: aarde tegen lucht, lucht tegen water, water tegen vuur en vuur tegen aarde. Water maakt vijanden ook trager.':
-    'Tap a free square to build a tower. A tower shoots enemies nearby by itself. Each element is 50% stronger against one other: earth against air, air against water, water against fire and fire against earth. Water also slows enemies down.',
-  'Elke vijand die je verslaat, geeft scherven. Daarmee bouw je meer torens, of tik je op een toren om hem te upgraden (2 keer) of te verkopen (je krijgt 75% terug).':
-    'Every enemy you defeat gives fragments. Use them to build more towers, or tap a tower to upgrade it (twice) or sell it (you get 75% back).',
+  'De wezens van de vier elementen willen het Hartkristal stelen! Bouw torens van aarde, water, lucht en vuur langs de oude weg en hou 20 golven tegen.':
+    'The creatures of the four elements want to steal the Heart Crystal! Build towers of earth, water, air and fire along the old road and hold off 20 waves.',
+  'Bouw eerst een paar torens langs de weg. Druk dan op ▶.': 'First build a few towers along the road. Then press ▶.',
+  'Modderklodders, waterdruppels, wolkjes en vuurvonkjes lopen over de weg naar het Hartkristal. Komt er een bij het kristal, dan ben je een leven kwijt. Na 13 levens is het voorbij.':
+    'Mud blobs, water drops, little clouds and fire sparks walk along the road to the Heart Crystal. If one reaches the crystal, you lose a life. After 13 lives it is over.',
+  'Tik op een vrij vakje om een toren te bouwen: een steenzuil (aarde), een fontein (water), een windmolentje (lucht) of een vuurschaal (vuur). Een toren schiet vanzelf op wezens in de buurt. Elk element is 50% sterker tegen één ander: aarde tegen lucht, lucht tegen water, water tegen vuur en vuur tegen aarde. Water maakt wezens ook trager.':
+    'Tap a free square to build a tower: a stone pillar (earth), a fountain (water), a little windmill (air) or a fire bowl (fire). A tower shoots creatures nearby by itself. Each element is 50% stronger against one other: earth against air, air against water, water against fire and fire against earth. Water also slows creatures down.',
+  'Elk wezen dat je verslaat, geeft scherven. Daarmee bouw je meer torens, of tik je op een toren om hem te upgraden (2 keer) of te verkopen (je krijgt 75% terug).':
+    'Every creature you defeat gives fragments. Use them to build more towers, or tap a tower to upgrade it (twice) or sell it (you get 75% back).',
   'Met "volgende golf nu" komt de volgende golf meteen, en krijg je een bonus: hoe sneller, hoe meer. Elke 5 golven komt er een baas. Met ×2 en ×3 gaat alles sneller.':
     'With "next wave now" the next wave comes right away and you get a bonus: the sooner, the more. Every 5 waves a boss comes. With ×2 and ×3 everything goes faster.',
   'Punten: 100 per golf die je haalt. Win je, dan krijg je er 100 per leven en al je scherven bij.':
@@ -39,8 +40,7 @@ Object.assign(window.FIBRO_EN ||= {}, {
 })
 
 const NAAM = { e: 'Aarde', w: 'Water', a: 'Lucht', f: 'Vuur' }
-const KLEUR = { e: 'hsl(120,90%,60%)', w: 'hsl(200,90%,60%)', a: 'hsl(60,90%,60%)', f: 'hsl(0,90%,60%)' }
-const DONKER = { e: 'hsl(120,60%,22%)', w: 'hsl(200,60%,24%)', a: 'hsl(60,55%,24%)', f: 'hsl(0,60%,26%)' }
+const KLEUR = Teken.KLEUR
 const ICOON = { e: '🌿', w: '💧', a: '🌪️', f: '🔥' }
 const TOETS = { 1: 'e', 2: 'w', 3: 'a', 4: 'f' }
 
@@ -48,10 +48,10 @@ const GELUID = {
   bouw: () => { toon(330, 0.08, { type: 'triangle', luid: 0.05 }); toon(495, 0.1, { type: 'triangle', luid: 0.05, wacht: 0.06 }) },
   upgrade: () => { toon(440, 0.08, { luid: 0.05 }); toon(660, 0.08, { luid: 0.05, wacht: 0.07 }); toon(880, 0.12, { luid: 0.05, wacht: 0.14 }) },
   verkoop: () => toon(520, 0.12, { type: 'triangle', naar: 260, luid: 0.05 }),
-  schiet: { e: () => toon(140, 0.06, { type: 'square', naar: 90, luid: 0.012 }), w: () => ruis(0.07, { van: 3000, naar: 1200, q: 4, luid: 0.05 }),
+  schiet: { e: () => toon(120, 0.09, { naar: 60, luid: 0.06 }), w: () => toon(480, 0.07, { naar: 980, luid: 0.035 }),
     a: () => ruis(0.09, { van: 6000, naar: 2500, q: 1, luid: 0.04 }), f: () => ruis(0.1, { soort: 'lowpass', van: 1800, naar: 300, luid: 0.08 }) },
   dood: (baas) => baas ? (ruis(0.8, { soort: 'lowpass', van: 1200, naar: 60, luid: 0.4 }), toon(110, 0.7, { naar: 40, luid: 0.14 })) : toon(620, 0.06, { type: 'triangle', naar: 900, luid: 0.025 }),
-  leven: () => toon(220, 0.25, { type: 'sawtooth', naar: 110, luid: 0.05 }),
+  leven: () => { toon(1320, 0.18, { type: 'triangle', naar: 660, luid: 0.05 }); ruis(0.15, { van: 5000, naar: 2000, q: 2, luid: 0.08 }) },
   golf: () => { toon(392, 0.12, { luid: 0.05 }); toon(523, 0.18, { luid: 0.05, wacht: 0.1 }) },
   nee: () => toon(150, 0.14, { type: 'square', luid: 0.025 }),
 }
@@ -112,7 +112,7 @@ export function start({ solo } = {}) {
 
   let spel = null, snelheid = 1, gepauzeerd = false, voorbij = false, gemeld = false
   let staand = false, vak = 24, achtergrond = null, keuze = null, cursor = { k: 3, r: 3 }, toonCursor = false
-  let deeltjes = [], teksten = [], beeld = 0, raf = 0
+  let deeltjes = [], teksten = [], beeld = 0, raf = 0, kristalGeraakt = 0
 
   // ——— veld: logisch (k, r) ↔ scherm. Staand: een kwartslag gedraaid (kolom ↔ rij). ———
   const breedVakken = () => staand ? E.RIJEN : E.KOLOMMEN, hoogVakken = () => staand ? E.KOLOMMEN : E.RIJEN
@@ -137,46 +137,28 @@ export function start({ solo } = {}) {
     const c = document.createElement('canvas'); c.width = bw * dpr; c.height = bh * dpr
     const g = c.getContext('2d'); g.setTransform(dpr, 0, 0, dpr, 0, 0)
     g.fillStyle = '#0d0618'; g.fillRect(0, 0, bw, bh)
-    for (let k = 0; k < E.KOLOMMEN; k++) for (let r = 0; r < E.RIJEN; r++) {
-      const [x, y] = naarScherm(k * E.VAK, r * E.VAK)
-      if (E.isPad(k, r)) { g.fillStyle = '#3b2a55'; g.fillRect(x, y, vak, vak) }
-      else { g.fillStyle = (k + r) % 2 ? '#1c0f30' : '#190d2b'; g.fillRect(x + 1, y + 1, vak - 2, vak - 2) }
-    }
-    // de lijn van het pad, met begin en eind
-    g.strokeStyle = '#ffffff22'; g.lineWidth = Math.max(2, vak * 0.12); g.setLineDash([vak * 0.25, vak * 0.25]); g.beginPath()
-    E.PAD.forEach(([k, r], i) => { const [x, y] = naarScherm(k * E.VAK + E.VAK / 2, r * E.VAK + E.VAK / 2); i ? g.lineTo(x, y) : g.moveTo(x, y) })
-    g.stroke(); g.setLineDash([])
-    const eind = E.PAD[E.PAD.length - 1], [ex, ey] = naarScherm(eind[0] * E.VAK + E.VAK / 2, Math.min(E.RIJEN - 1, eind[1]) * E.VAK + E.VAK / 2)
-    g.fillStyle = '#ff4d6d'; g.font = `${Math.round(vak * 0.7)}px sans-serif`; g.textAlign = 'center'; g.textBaseline = 'middle'; g.fillText('❤️', ex, ey)
+    Teken.achtergrond(g, { kolommen: E.KOLOMMEN, rijen: E.RIJEN, vak, isPad: E.isPad, pad: E.PAD, naarVak: (k, r) => naarScherm(k * E.VAK, r * E.VAK) })
     return c
   }
 
   // ——— tekenen ———
-  function tekenToren(t, nu) {
+  function tekenBereik(t) {
+    const [x, y] = naarScherm(t.cx, t.cy)
+    ctx.fillStyle = 'rgba(255,255,255,.1)'; ctx.strokeStyle = KLEUR[t.soort]; ctx.lineWidth = 1.5
+    ctx.beginPath(); ctx.arc(x, y, t.rng * vak / E.VAK, 0, 7); ctx.fill(); ctx.stroke()
+  }
+  function tekenToren(t) {
     const [x, y] = naarScherm(t.cx, t.cy), s = vak / E.VAK
-    const geselecteerd = keuze && keuze.toren === t
-    if (geselecteerd) { ctx.fillStyle = KLEUR[t.soort].replace('hsl', 'hsla').replace(')', ',0.12)'); ctx.strokeStyle = KLEUR[t.soort]; ctx.lineWidth = 1.5; ctx.beginPath(); ctx.arc(x, y, t.rng * s, 0, 7); ctx.fill(); ctx.stroke() }
-    // voet (draait langzaam), loop (naar het doel), kern (klopt)
-    ctx.save(); ctx.translate(x, y)
-    ctx.save(); ctx.rotate(-nu * 0.025); ctx.fillStyle = DONKER[t.soort]; const v = 15 * s; ctx.fillRect(-v, -v, v * 2, v * 2); ctx.restore()
-    ctx.save(); ctx.rotate(hoekScherm(t.hoek)); ctx.fillStyle = '#e9e3f5'; ctx.fillRect(0, -3.5 * s, 18 * s, 7 * s); ctx.restore()
-    ctx.fillStyle = '#2a1450'; ctx.beginPath(); ctx.arc(0, 0, 10 * s, 0, 7); ctx.fill()
-    const klop = t.doel ? 0.75 + Math.sin(nu * 0.75) * 0.12 : 0.55 + Math.sin(nu / 30) * 0.15
-    ctx.fillStyle = KLEUR[t.soort]; ctx.beginPath(); ctx.arc(0, 0, 8 * s * klop, 0, 7); ctx.fill()
-    ctx.restore()
-    // level-streepjes
-    for (let i = 0; i <= t.level; i++) { ctx.fillStyle = KLEUR[t.soort]; const [lx, ly] = naarScherm(t.cx - 12 + i * 9, t.cy + 17); ctx.fillRect(lx - 3 * s, ly - 1.5 * s, 6 * s, 3 * s) }
-    if (E.kanUpgraden(spel, t)) { ctx.fillStyle = '#fff'; ctx.font = `bold ${Math.round(11 * s + 4)}px sans-serif`; ctx.textAlign = 'center'; const [ux, uy] = naarScherm(t.cx + 14, t.cy - 14); ctx.fillText('▲', ux, uy + 4) }
+    Teken.toren(ctx, t.soort, x, y + 4 * s, s, { hoek: hoekScherm(t.hoek), t: beeld, level: t.level, actief: !!t.doel, nr: t.id })
+    if (E.kanUpgraden(spel, t)) {
+      const [ux, uy] = naarScherm(t.cx + 14, t.cy - 14)
+      ctx.fillStyle = '#8b3fd1'; ctx.beginPath(); ctx.arc(ux, uy, 4.5 * s + 1.5, 0, 7); ctx.fill()
+      ctx.fillStyle = '#fff'; ctx.font = `bold ${Math.round(6 * s + 3)}px sans-serif`; ctx.textAlign = 'center'; ctx.textBaseline = 'middle'; ctx.fillText('▲', ux, uy + 0.5); ctx.textBaseline = 'alphabetic'
+    }
   }
   function tekenVijand(v) {
-    const [x, y] = naarScherm(v.cx, v.cy), s = vak / E.VAK, g = v.grootte * s
-    ctx.save(); ctx.translate(x, y); ctx.rotate(hoekScherm(v.draai) + Math.PI / 4)
-    ctx.fillStyle = v.geraakt ? '#fff' : KLEUR[v.soort]; ctx.fillRect(-g / 2, -g / 2, g, g)
-    const binnen = g * 0.7 * Math.max(0, v.hp / v.hpTotaal)
-    ctx.fillStyle = DONKER[v.soort]; ctx.fillRect(-binnen / 2, -binnen / 2, binnen, binnen)
-    if (v.traag) { ctx.strokeStyle = 'hsl(200,90%,75%)'; ctx.lineWidth = 2; ctx.strokeRect(-g / 2 - 2, -g / 2 - 2, g + 4, g + 4) }
-    ctx.restore()
-    if (v.baas) { const b = 30 * s; ctx.fillStyle = '#000a'; ctx.fillRect(x - b / 2, y - g - 6, b, 4); ctx.fillStyle = KLEUR[v.soort]; ctx.fillRect(x - b / 2, y - g - 6, b * Math.max(0, v.hp / v.hpTotaal), 4) }
+    const [x, y] = naarScherm(v.cx, v.cy)
+    Teken.wezen(ctx, v.soort, x, y, vak / E.VAK, { grootte: v.grootte, hoek: hoekScherm(v.draai), t: beeld, nr: v.id, geraakt: v.geraakt > 0, traag: v.traag > 0, baas: v.baas, hp: v.hp / v.hpTotaal })
   }
   function teken() {
     beeld++
@@ -191,15 +173,16 @@ export function start({ solo } = {}) {
       ctx.strokeStyle = '#fff'; ctx.lineWidth = 2; ctx.setLineDash(keuze ? [] : [4, 3]); ctx.strokeRect(x + 1.5, y + 1.5, vak - 3, vak - 3); ctx.setLineDash([])
       if (keuze && keuze.bouwen && keuze.soort) { const [cx, cy] = naarScherm(plek.k * E.VAK + E.VAK / 2, plek.r * E.VAK + E.VAK / 2); ctx.strokeStyle = KLEUR[keuze.soort]; ctx.beginPath(); ctx.arc(cx, cy, E.TORENS[keuze.soort].stats[0].rng * vak / E.VAK, 0, 7); ctx.stroke() }
     }
-    const nu = spel.tik
-    for (const t of spel.torens) tekenToren(t, beeld)
-    for (const v of spel.vijanden) tekenVijand(v)
-    for (const b of spel.kogels) {
-      const [x, y] = naarScherm(b.x + 3, b.y + 3), g = 6 * vak / E.VAK
-      ctx.save(); ctx.translate(x, y); ctx.rotate(hoekScherm(b.hoek) + Math.PI / 4); ctx.fillStyle = KLEUR[b.soort]; ctx.fillRect(-g / 2, -g / 2, g, g); ctx.restore()
-    }
+    // het Hartkristal aan het eind van de weg
+    const eind = E.PAD[E.PAD.length - 1], [kx, ky] = naarScherm(eind[0] * E.VAK + E.VAK / 2, Math.min(E.RIJEN - 1, eind[1]) * E.VAK + E.VAK / 2)
+    Teken.kristal(ctx, kx, ky, vak / E.VAK, beeld, kristalGeraakt > 0); if (kristalGeraakt > 0) kristalGeraakt--
+    if (keuze && keuze.toren) tekenBereik(keuze.toren)
+    // van boven naar beneden, zodat wat lager staat ervoor komt
+    const dingen = [...spel.torens.map(t => ({ y: naarScherm(t.cx, t.cy)[1], doe: () => tekenToren(t) })), ...spel.vijanden.map(v => ({ y: naarScherm(v.cx, v.cy)[1], doe: () => tekenVijand(v) }))]
+    dingen.sort((a, b) => a.y - b.y).forEach(d => d.doe())
+    for (const b of spel.kogels) { const [x, y] = naarScherm(b.x + 3, b.y + 3); Teken.schot(ctx, b.soort, x, y, vak / E.VAK, { hoek: hoekScherm(b.hoek), t: beeld }) }
     deeltjes = deeltjes.filter(d => (d.t -= 1) > 0)
-    for (const d of deeltjes) { d.x += d.vx; d.y += d.vy; d.vx *= 0.94; d.vy *= 0.94; ctx.globalAlpha = Math.min(1, d.t / 20); ctx.fillStyle = d.kleur; ctx.fillRect(d.x - d.g / 2, d.y - d.g / 2, d.g, d.g) }
+    for (const d of deeltjes) { d.x += d.vx; d.y += d.vy; d.vx *= 0.94; d.vy *= 0.94; ctx.globalAlpha = Math.min(1, d.t / 20); ctx.fillStyle = d.kleur; ctx.beginPath(); ctx.arc(d.x, d.y, d.g * (0.5 + d.t / 90), 0, 7); ctx.fill() }
     teksten = teksten.filter(d => (d.t -= 1) > 0)
     ctx.font = `bold ${Math.max(11, Math.round(vak * 0.45))}px sans-serif`; ctx.textAlign = 'center'
     for (const d of teksten) { d.y -= 0.5; ctx.globalAlpha = Math.min(1, d.t / 20); ctx.fillStyle = d.kleur; ctx.fillText(d.tekst, d.x, d.y) }
@@ -208,7 +191,6 @@ export function start({ solo } = {}) {
       ctx.fillStyle = '#0008'; ctx.fillRect(0, bh / 2 - 22, bw, 44); ctx.fillStyle = '#fff'; ctx.font = 'bold 20px sans-serif'; ctx.textAlign = 'center'; ctx.textBaseline = 'middle'
       ctx.fillText('⏸ ' + T('Pauze'), bw / 2, bh / 2); ctx.textBaseline = 'alphabetic'
     }
-    void nu
   }
 
   function knal(x, y, kleur, n, baas) {
@@ -255,7 +237,7 @@ export function start({ solo } = {}) {
         const b = document.createElement('button'); b.type = 'button'; b.style.setProperty('--k', KLEUR[s]); b.dataset.element = s
         const m = E.METERS[s]
         b.innerHTML = `<span class="n"><span>${ICOON[s]} ${T(NAAM[s])}</span><span>💠 ${E.prijs(s)}</span></span>` +
-          `<span class="s">${T('sterk tegen {x}', { x: T(NAAM[E.TORENS[s].sterk]).toLowerCase() })}${s === 'w' ? ' · ' + T('maakt vijanden trager') : ''}</span>` +
+          `<span class="s">${T('sterk tegen {x}', { x: T(NAAM[E.TORENS[s].sterk]).toLowerCase() })}${s === 'w' ? ' · ' + T('maakt wezens trager') : ''}</span>` +
           `<span style="display:flex;gap:8px;flex-wrap:wrap">${meter(T('Schade'), m.dmg, KLEUR[s])}${meter(T('Bereik'), m.rng, KLEUR[s])}${meter(T('Snelheid'), m.rte, KLEUR[s])}</span>`
         b.setAttribute('aria-label', `${i + 1}: ${T(NAAM[s])}, ${E.prijs(s)}`)
         b.disabled = spel.scherven < E.prijs(s)
@@ -340,7 +322,7 @@ export function start({ solo } = {}) {
       else if (g.soort === 'schiet') { if (performance.now() - schietGeluid > 70) { schietGeluid = performance.now(); GELUID.schiet[g.element]() } }
       else if (g.soort === 'raak') knal(g.x, g.y, KLEUR[g.element], 3)
       else if (g.soort === 'dood') { knal(g.x, g.y, KLEUR[g.element], g.baas ? 50 : 12, g.baas); GELUID.dood(g.baas); if (g.baas) tril([40, 30, 60]); const [x, y] = naarScherm(g.x, g.y); teksten.push({ x, y, tekst: '+' + g.waarde, kleur: '#c084fc', t: 45 }) }
-      else if (g.soort === 'leven') { GELUID.leven(); tril(60) }
+      else if (g.soort === 'leven') { GELUID.leven(); tril(60); kristalGeraakt = 24 }
       else if (g.soort === 'golf') { if (g.golf > 1) GELUID.golf() }
       else if (g.soort === 'gewonnen' || g.soort === 'verloren') einde()
     }
@@ -380,9 +362,9 @@ export function start({ solo } = {}) {
     wasBezig = !!(spel && spel.bezig)
     if (wasBezig) E.startStop(spel)
     toonLaag('❓ ' + T('Spelregels'), [
-      T('Vijanden lopen over het pad. Komt er een aan het eind, dan ben je een leven kwijt. Na 13 levens is het voorbij.'),
-      T('Tik op een vrij vakje om een toren te bouwen. Een toren schiet vanzelf op vijanden in de buurt. Elk element is 50% sterker tegen één ander: aarde tegen lucht, lucht tegen water, water tegen vuur en vuur tegen aarde. Water maakt vijanden ook trager.'),
-      T('Elke vijand die je verslaat, geeft scherven. Daarmee bouw je meer torens, of tik je op een toren om hem te upgraden (2 keer) of te verkopen (je krijgt 75% terug).'),
+      T('Modderklodders, waterdruppels, wolkjes en vuurvonkjes lopen over de weg naar het Hartkristal. Komt er een bij het kristal, dan ben je een leven kwijt. Na 13 levens is het voorbij.'),
+      T('Tik op een vrij vakje om een toren te bouwen: een steenzuil (aarde), een fontein (water), een windmolentje (lucht) of een vuurschaal (vuur). Een toren schiet vanzelf op wezens in de buurt. Elk element is 50% sterker tegen één ander: aarde tegen lucht, lucht tegen water, water tegen vuur en vuur tegen aarde. Water maakt wezens ook trager.'),
+      T('Elk wezen dat je verslaat, geeft scherven. Daarmee bouw je meer torens, of tik je op een toren om hem te upgraden (2 keer) of te verkopen (je krijgt 75% terug).'),
       T('Met "volgende golf nu" komt de volgende golf meteen, en krijg je een bonus: hoe sneller, hoe meer. Elke 5 golven komt er een baas. Met ×2 en ×3 gaat alles sneller.'),
       T('Punten: 100 per golf die je haalt. Win je, dan krijg je er 100 per leven en al je scherven bij.'),
       T('Gebaseerd op Elematter van Jack Rugile (MIT-licentie).'),
@@ -448,8 +430,8 @@ export function start({ solo } = {}) {
   nieuw()
   maat()
   raf = requestAnimationFrame(lus)
-  toonLaag('🔮 ' + T('Elematter'), T('Hou de vijanden tegen met torens van de vier elementen: aarde, water, lucht en vuur. Overleef 20 golven!') + '\n\n' +
-    T('Bouw eerst een paar torens langs het pad. Druk dan op ▶.') + '\n' + T('Record {n}', { n: record() }), [['▶ ' + T('Start'), sluitLaag]])
+  toonLaag('🔮 ' + T('Elematter'), T('De wezens van de vier elementen willen het Hartkristal stelen! Bouw torens van aarde, water, lucht en vuur langs de oude weg en hou 20 golven tegen.') + '\n\n' +
+    T('Bouw eerst een paar torens langs de weg. Druk dan op ▶.') + '\n' + T('Record {n}', { n: record() }), [['▶ ' + T('Start'), sluitLaag]])
 
   // voor de browsertest
   window.__elematter = {

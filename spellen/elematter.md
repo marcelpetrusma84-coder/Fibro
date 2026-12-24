@@ -7,8 +7,8 @@
 - Soort: Arcadespel
 - Id: `elematter`
 - Naam: Elematter (Engels: Elematter)
-- Store, Nederlands: Torenverdediging met vier elementen: bouw torens van aarde, water, lucht en vuur langs het pad en hou 20 golven vijanden tegen. Elk element is sterk tegen een ander. Elke 5 golven komt er een baas.
-- Store, Engels: Tower defence with four elements: build towers of earth, water, air and fire along the path and hold off 20 waves of enemies. Each element is strong against another. Every 5 waves a boss comes.
+- Store, Nederlands: De wezens van de vier elementen willen het Hartkristal stelen! Bouw torens van aarde, water, lucht en vuur langs de oude weg en hou 20 golven tegen. Elk element is sterk tegen een ander, en elke 5 golven komt er een baas.
+- Store, Engels: The creatures of the four elements want to steal the Heart Crystal! Build towers of earth, water, air and fire along the old road and hold off 20 waves. Each element is strong against another, and every 5 waves a boss comes.
 - Doel: Alle 20 golven overleven, met zoveel mogelijk levens en scherven over.
 
 ## Spelregels

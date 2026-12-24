@@ -9,8 +9,8 @@
   ],
   "icoon": "🔮",
   "uitleg": [
-    "Torenverdediging met vier elementen: bouw torens van aarde, water, lucht en vuur langs het pad en hou 20 golven vijanden tegen. Elk element is sterk tegen een ander. Elke 5 golven komt er een baas.",
-    "Tower defence with four elements: build towers of earth, water, air and fire along the path and hold off 20 waves of enemies. Each element is strong against another. Every 5 waves a boss comes."
+    "De wezens van de vier elementen willen het Hartkristal stelen! Bouw torens van aarde, water, lucht en vuur langs de oude weg en hou 20 golven tegen. Elk element is sterk tegen een ander, en elke 5 golven komt er een baas.",
+    "The creatures of the four elements want to steal the Heart Crystal! Build towers of earth, water, air and fire along the old road and hold off 20 waves. Each element is strong against another, and every 5 waves a boss comes."
   ],
   "regels": "Elematter speel je alleen. Vijanden lopen over het pad. Komt er een aan het eind, dan ben je een leven kwijt. Na 13 levens is het voorbij.\n\nTik op een vrij vakje om een toren te bouwen. Een toren schiet vanzelf. Elk element is 50% sterker tegen één ander: aarde tegen lucht, lucht tegen water, water tegen vuur en vuur tegen aarde. Water maakt vijanden ook trager.\nVerslagen vijanden geven scherven. Daarmee bouw je meer, of je upgradet een toren (2 keer) of verkoopt hem (75% terug).\nMet \"volgende golf nu\" komt de volgende golf meteen en krijg je een bonus. Elke 5 golven komt er een baas.\n\nGebaseerd op Elematter van Jack Rugile (MIT-licentie).",
   "doel": "Alle 20 golven overleven, met zoveel mogelijk levens en scherven over.",

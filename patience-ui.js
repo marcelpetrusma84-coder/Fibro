@@ -3,8 +3,8 @@
 // BIBLIOTHEKEN.txt). De kaarten zijn die van Stekky (kaartSvg en achterkantSvg uit kaartspel-hulp.js), in de kaartstijl
 // die je zelf gekozen hebt.
 //
-// Spelen: tik op een kaart en hij gaat naar de eerste plek waar hij past (een eindstapel, anders een rij). Of sleep hem
-// (met een rij eronder) waar je wilt. Tik op de stapel om te trekken. Onderin: ↶ ongedaan, 💡 hint, ✨ afmaken,
+// Spelen: sleep een kaart (met de open kaarten eronder) waar je wilt; mag het daar niet, dan gaat hij terug. Tik op de
+// stapel om te trekken. (Tikken op een kaart doet niets: Marcel wilde geen "tik = naar de beste plek".) Onderin: ↶ ongedaan, 💡 hint, ✨ afmaken,
 // ↻ nieuw spel. Toetsen: T of spatie = trekken, U of Ctrl+Z = ongedaan, H = hint, A = afmaken.
 // Je potje blijft bewaard (fibro_patience_potje), ook als je het spel dichtdoet.
 import * as P from './patience.js?v=1'
@@ -25,8 +25,8 @@ Object.assign(window.FIBRO_EN ||= {}, {
   'Leg alle kaarten op de vier stapels rechtsboven: per kleur, van aas tot heer.': 'Put all cards on the four piles at the top right: by suit, from ace to king.',
   'In de rijen leg je kaarten om en om rood en zwart, steeds één lager (een rode 9 op een zwarte 10). Je mag ook een hele rij open kaarten tegelijk verplaatsen. Op een lege rij mag alleen een heer. Gaat er een kaart weg, dan draait de kaart eronder om.':
     'In the rows you place cards alternating red and black, one lower each time (a red 9 on a black 10). You may also move a whole run of open cards at once. Only a king may go on an empty row. When a card leaves, the card below it turns over.',
-  'Tik op een kaart: hij gaat vanzelf naar de beste plek. Of sleep hem waar je wilt. Tik op de stapel linksboven om kaarten te trekken.':
-    'Tap a card: it goes to the best place by itself. Or drag it where you want. Tap the deck at the top left to draw cards.',
+  'Sleep een kaart naar de plek waar je hem wilt hebben. Mag hij daar niet liggen, dan gaat hij terug. Tik op de stapel linksboven om kaarten te trekken.':
+    'Drag a card to where you want it. If it is not allowed there, it goes back. Tap the deck at the top left to draw cards.',
   'Makkelijk: 1 kaart trekken. Normaal: 3 kaarten. Moeilijk: 3 kaarten, en maar 3 keer de stapel rond.':
     'Easy: draw 1 card. Normal: 3 cards. Hard: 3 cards, and only 3 passes through the deck.',
   'Punten: +10 voor een kaart op een eindstapel, +5 van de stapel naar een rij en voor een kaart die omgaat, -15 terug van een eindstapel, en een tijdbonus als je wint. Op het scorebord komen je punten als je wint.':
@@ -58,8 +58,6 @@ export function start({ solo } = {}) {
     .pa-kaart.sleep{transition:none;box-shadow:0 8px 20px #000a}
     .pa-kaart.dicht{cursor:default}
     .pa-kaart.hint,.pa-plek.hint{box-shadow:0 0 0 3px #fde047,0 0 14px #fde047}
-    .pa-kaart.nee{animation:panee .3s}
-    @keyframes panee{25%{translate:-4px 0}75%{translate:4px 0}}
     .pa-balk{display:flex;gap:6px;padding:8px;width:100%;max-width:640px;box-sizing:border-box;justify-content:center}
     .pa-balk button,.pa-knop{border:0;border-radius:14px;background:#8b3fd1;color:#fff;font:inherit;font-weight:800;font-size:15px;min-height:50px;padding:0 10px;flex:1;line-height:1.05}
     .pa-balk button:disabled{opacity:.4}
@@ -220,17 +218,6 @@ export function start({ solo } = {}) {
     if (res.terug && spel.rondes !== Infinity) toonMelding(T('Nog {n} keer de stapel rond', { n: spel.rondes - spel.rond - 1 }))
     naZet(res)
   }
-  function nee(id) {
-    const el = kaartEl.get(id); if (!el) return
-    el.classList.remove('nee'); void el.offsetWidth; el.classList.add('nee')
-    kaartGeluid.nee && kaartGeluid.nee(); tril(20)
-  }
-  function tikKaart(id) {
-    const van = vanVan.get(id)
-    if (!van) { if (spel.stapel.includes(id)) doeTrek(); return }
-    const naar = P.besteDoel(spel, van)
-    if (!naar || !doeZet(van, naar)) nee(id)
-  }
 
   // ——— slepen ———
   let sleep = null
@@ -268,7 +255,7 @@ export function start({ solo } = {}) {
   function los(e) {
     if (!sleep) return
     const s = sleep
-    if (!s.bezig) { sleep = null; tikKaart(s.id); return }
+    if (!s.bezig) { sleep = null; return }   // gewoon tikken op een kaart doet niets
     const naar = doelOnder(e.clientX - s.sx, e.clientY - s.sy)
     s.ids.forEach(id => kaartEl.get(id).classList.remove('sleep'))
     sleep = null
@@ -373,7 +360,7 @@ export function start({ solo } = {}) {
     toonLaag('❓ ' + T('Spelregels'), [
       T('Leg alle kaarten op de vier stapels rechtsboven: per kleur, van aas tot heer.'),
       T('In de rijen leg je kaarten om en om rood en zwart, steeds één lager (een rode 9 op een zwarte 10). Je mag ook een hele rij open kaarten tegelijk verplaatsen. Op een lege rij mag alleen een heer. Gaat er een kaart weg, dan draait de kaart eronder om.'),
-      T('Tik op een kaart: hij gaat vanzelf naar de beste plek. Of sleep hem waar je wilt. Tik op de stapel linksboven om kaarten te trekken.'),
+      T('Sleep een kaart naar de plek waar je hem wilt hebben. Mag hij daar niet liggen, dan gaat hij terug. Tik op de stapel linksboven om kaarten te trekken.'),
       T('Makkelijk: 1 kaart trekken. Normaal: 3 kaarten. Moeilijk: 3 kaarten, en maar 3 keer de stapel rond.'),
       T('Punten: +10 voor een kaart op een eindstapel, +5 van de stapel naar een rij en voor een kaart die omgaat, -15 terug van een eindstapel, en een tijdbonus als je wint. Op het scorebord komen je punten als je wint.'),
       T('Gebaseerd op js-solitaire van Radovan Janjic (MIT-licentie).'),
@@ -416,7 +403,7 @@ export function start({ solo } = {}) {
   // voor de browsertest
   window.__patience = {
     spel: () => spel, P, maten: () => maten, voorbij: () => voorbij, kaart: id => kaartEl.get(id), teken: () => teken(), bewaar,
-    zet: (van, naar) => doeZet(van, naar), trek: () => doeTrek(), tik: id => tikKaart(id),
+    zet: (van, naar) => doeZet(van, naar), trek: () => doeTrek(),
     // een eigen spel klaarzetten (de test)
     zetSpel: s => { for (const el of kaartEl.values()) el.remove(); kaartEl.clear(); spel = s; voorbij = false; bezigAfmaken = false; sluitLaag(); teken(); bewaar() },
   }

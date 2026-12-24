@@ -2,8 +2,8 @@
 #  A. het spel start via spel.html (demo): kies een niveau (makkelijk, normaal, moeilijk); normaal deelt 28 kaarten in
 #     7 rijen en 24 op de stapel
 #  B. past op 360 x 640 (onder het ☰-menu, 7 rijen naast elkaar, boven de knoppen) en op een breed scherm
-#  C. tik op de stapel: 3 kaarten; tik op een kaart: naar de beste plek (een aas naar een eindstapel, een kaart op een
-#     rij); een kaart die nergens past schudt en blijft liggen
+#  C. tik op de stapel: 3 kaarten; tikken op een kaart doet niets (Marcel: geen "tik = naar de beste plek"); slepen:
+#     een aas naar een eindstapel, de getrokken heer naar een lege rij
 #  D. slepen: een rij open kaarten naar een andere rij; loslaten op een plek waar het niet mag: terug
 #  E. ↶ maakt een zet ongedaan; 💡 licht een zet op
 #  F. het potje blijft bewaard: opnieuw openen = "Verder spelen" met dezelfde kaarten
@@ -88,13 +88,16 @@ try:
         st = plek(q, 'stapel'); q.mouse.click(st['x'] + st['width'] / 2, st['y'] + st['height'] / 2); q.wait_for_timeout(300)
         s = q.evaluate(S)
         check(s['open'] == ['k9', 'r7', 'hH'] and s['stapel'] == 2, 'C tik op de stapel: 3 kaarten getrokken (%s)' % s['open'])
-        # C: tikken
-        tik_kaart(q, 'hA')
-        check(q.evaluate(S)['eind'][0] == ['hA'], 'C tik op de aas: naar een eindstapel (%s)' % q.evaluate(S)['eind'])
-        tik_kaart(q, 'hH')
-        check(q.evaluate(S)['rijen'][0] == ['hH'], 'C tik op de getrokken heer: naar de lege rij (%s)' % q.evaluate(S)['rijen'][0])
-        tik_kaart(q, 'k4')
-        check(q.evaluate(S)['rijen'][4] == ['#s5', 'k4'] and q.evaluate("() => document.querySelector('.pa-kaart[data-id=k4]').classList.contains('nee')"), 'C een kaart die nergens past, schudt en blijft liggen')
+        # C: tikken op een kaart doet niets, slepen wel
+        voor = q.evaluate(S)
+        tik_kaart(q, 'hA'); tik_kaart(q, 'hH')
+        check(q.evaluate(S) == voor, 'C tikken op een kaart doet niets (geen "naar de beste plek")')
+        e0 = plek(q, 'eind0')
+        sleep(q, 'hA', (e0['x'] + e0['width'] / 2, e0['y'] + e0['height'] / 2))
+        check(q.evaluate(S)['eind'][0] == ['hA'], 'C de aas naar een eindstapel gesleept (%s)' % q.evaluate(S)['eind'])
+        r0 = plek(q, 'rij0')
+        sleep(q, 'hH', (r0['x'] + r0['width'] / 2, r0['y'] + r0['height'] / 2))
+        check(q.evaluate(S)['rijen'][0] == ['hH'], 'C de getrokken heer naar de lege rij gesleept (%s)' % q.evaluate(S)['rijen'][0])
         s = q.evaluate(S)
         check(s['punten'] == 15, 'C de punten: +10 eindstapel, +5 van de stapel naar een rij (%s)' % s['punten'])
         # D: slepen (de rode 9 met de zwarte 8 eronder naar de zwarte 10)
@@ -149,11 +152,13 @@ try:
           s.eind = [[], [], [], []]; s.stapel = ['k4', 'k2']; s.open = []; s.rond = 2
           s.rijen = [[o('h5')], [o('r9')], [], [], [], [], []]; window.__patience.zetSpel(s) }""")
         st = plek(q, 'stapel'); q.mouse.click(st['x'] + st['width'] / 2, st['y'] + st['height'] / 2); q.wait_for_timeout(200)
-        tik_kaart(q, 'k4')
+        h5 = q.evaluate("() => document.querySelector('.pa-kaart[data-id=h5]').getBoundingClientRect().toJSON()")
+        sleep(q, 'k4', (h5['x'] + h5['width'] / 2, h5['y'] + h5['height'] * 0.6))
         check(wacht(q, "() => getComputedStyle(document.querySelector('.pa-melding')).display !== 'none' && document.querySelector('.pa-melding').textContent.includes('Geen zetten meer')", 3000), 'H geen zetten meer: een melding')
         # I: regels
         q.locator('.pa-hulp').click()
         check('Radovan Janjic' in laag(q) and 'heer' in laag(q), 'I ❓ toont de spelregels met de maker')
+        check('Sleep een kaart' in laag(q) and 'beste plek' not in laag(q), 'I de regels zeggen: slepen')
         kies(q, 0)
         check(laag(q) == '', 'I terug naar het spel')
         ctx.close()

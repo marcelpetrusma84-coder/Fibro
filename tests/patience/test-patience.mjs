@@ -1,5 +1,5 @@
 // Patience (Klondike, 24 dec 2026): de regels in patience.js. Delen, waar een kaart heen mag, trekken (1 of 3), de
-// stapel rond (bij moeilijk maar 3 keer), ongedaan maken, tikken = de beste plek, de hint, afmaken, geen zetten meer
+// stapel rond (bij moeilijk maar 3 keer), ongedaan maken, de hint, afmaken, geen zetten meer
 // en de punten.
 import assert from 'node:assert/strict'
 import * as P from '../../patience.js'
@@ -84,17 +84,6 @@ function leeg(niveau = 'normaal') { const s = P.nieuwSpel(niveau, maakRng(1)); s
   assert.equal(JSON.stringify([s.stapel, s.open, s.rijen]), voor)
   assert.equal(P.ongedaan(s), false)
   assert.equal(s.rondes, Infinity, 'het niveau blijft goed na ongedaan')
-}
-
-// 6. Tikken: de beste plek (eerst een eindstapel, dan een rij, een heer pas naar een lege rij)
-{
-  const s = leeg()
-  s.rijen[0] = [open('hA')]; s.rijen[1] = [open('s3')]; s.rijen[2] = [open('r2')]; s.rijen[3] = [dicht('k5'), open('kH')]
-  assert.deepEqual(P.besteDoel(s, { plek: 'rij', rij: 0, index: 0 }), { plek: 'eind', e: 0 })
-  assert.deepEqual(P.besteDoel(s, { plek: 'rij', rij: 2, index: 0 }), { plek: 'rij', rij: 1 })
-  assert.deepEqual(P.besteDoel(s, { plek: 'rij', rij: 3, index: 1 }), { plek: 'rij', rij: 4 }, 'een heer naar de eerste lege rij')
-  s.rijen[3] = [open('kH')]
-  assert.equal(P.besteDoel(s, { plek: 'rij', rij: 3, index: 0 }), null, 'een heer die al bovenaan ligt: niet heen en weer')
 }
 
 // 7. Hint, afmaken en winnen

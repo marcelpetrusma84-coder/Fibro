@@ -3,8 +3,8 @@
 //
 // De regels zijn gebaseerd op "js-solitaire" van Radovan Janjic (https://github.com/rjanjic/js-solitaire): het delen
 // (7 rijen, de bovenste kaart open), waar een kaart heen mag (op een kaart van de andere kleur die één hoger is, een
-// heer op een lege rij, een aas en dan dezelfde kleur op volgorde naar de vier eindstapels), tikken = de kaart gaat naar
-// de eerste plek waar hij past, en 3 kaarten tegelijk trekken. Nieuw voor Stekky: 1 of 3 trekken als niveau, het aantal
+// heer op een lege rij, een aas en dan dezelfde kleur op volgorde naar de vier eindstapels) en 3 kaarten tegelijk
+// trekken. (Tikken = de kaart gaat vanzelf ergens heen, zoals in het origineel, wilde Marcel niet: je sleept.) Nieuw voor Stekky: 1 of 3 trekken als niveau, het aantal
 // keer de stapel rond, ongedaan maken, een hint, automatisch afmaken, de punten en "geen zetten meer". De kaartplaatjes
 // van het origineel gebruiken we niet.
 //
@@ -164,20 +164,6 @@ export function ongedaan(spel) {
   const tijd = spel.tijd
   Object.assign(spel, oud, { geschiedenis: spel.geschiedenis, tijd, zetten: oud.zetten + 1 })
   return true
-}
-
-// Tikken op een kaart: waar gaat hij heen? Eerst een eindstapel (één kaart), dan een rij met kaarten, dan een lege rij.
-// Zoals het origineel: de eerste plek die past.
-export function besteDoel(spel, van) {
-  const kaarten = oppakken(spel, van)
-  if (!kaarten.length) return null
-  if (kaarten.length === 1 && van.plek !== 'eind') for (let e = 0; e < 4; e++) if (magZet(spel, van, { plek: 'eind', e })) return { plek: 'eind', e }
-  for (let r = 0; r < 7; r++) if (spel.rijen[r].length && magZet(spel, van, { plek: 'rij', rij: r })) return { plek: 'rij', rij: r }
-  // een heer naar een lege rij, maar niet als hij al bovenaan een rij ligt (dat schiet niets op)
-  if (!(van.plek === 'rij' && van.index === 0)) {
-    for (let r = 0; r < 7; r++) if (!spel.rijen[r].length && magZet(spel, van, { plek: 'rij', rij: r })) return { plek: 'rij', rij: r }
-  }
-  return null
 }
 
 // Een hint: een zet die echt helpt (geen heen-en-weer). Geeft { van, naar } of { trek: true } of null.

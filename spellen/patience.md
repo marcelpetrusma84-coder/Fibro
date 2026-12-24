@@ -7,8 +7,8 @@
 - Soort: Arcadespel
 - Id: `patience`
 - Naam: Patience (Engels: Solitaire)
-- Store, Nederlands: Het bekende kaartspel voor één: leg alle kaarten per kleur van aas tot heer op de vier stapels. Tik of sleep, met ongedaan maken, een hint en automatisch afmaken. Makkelijk (1 kaart trekken), normaal (3) of moeilijk.
-- Store, Engels: The classic card game for one: put all cards by suit from ace to king on the four piles. Tap or drag, with undo, a hint and auto-finish. Easy (draw 1), normal (draw 3) or hard.
+- Store, Nederlands: Het bekende kaartspel voor één: leg alle kaarten per kleur van aas tot heer op de vier stapels. Sleep de kaarten, met ongedaan maken, een hint en automatisch afmaken. Makkelijk (1 kaart trekken), normaal (3) of moeilijk.
+- Store, Engels: The classic card game for one: put all cards by suit from ace to king on the four piles. Drag the cards, with undo, a hint and auto-finish. Easy (draw 1), normal (draw 3) or hard.
 - Doel: Alle 52 kaarten op de vier eindstapels, met zoveel mogelijk punten.
 
 ## Spelregels
@@ -16,7 +16,7 @@
 Patience (Klondike) speel je alleen. Leg alle kaarten op de vier stapels rechtsboven: per kleur, van aas tot heer.
 
 In de rijen leg je kaarten om en om rood en zwart, steeds één lager. Een hele rij open kaarten mag je tegelijk verplaatsen. Op een lege rij mag alleen een heer. Gaat er een kaart weg, dan draait de kaart eronder om.
-Tik op een kaart en hij gaat naar de beste plek, of sleep hem. Tik op de stapel om te trekken.
+Sleep een kaart waar je hem wilt hebben. Tik op de stapel om te trekken.
 Makkelijk: 1 kaart trekken. Normaal: 3. Moeilijk: 3, en maar 3 keer de stapel rond.
 
 Gebaseerd op js-solitaire van Radovan Janjic (MIT-licentie).

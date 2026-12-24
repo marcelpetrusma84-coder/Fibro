@@ -1,0 +1,35 @@
+{
+  "formaat": "stekky-spel",
+  "versie": 1,
+  "id": "patience",
+  "soort": "arcade",
+  "naam": [
+    "Patience",
+    "Solitaire"
+  ],
+  "icoon": "🃏",
+  "uitleg": [
+    "Het bekende kaartspel voor één: leg alle kaarten per kleur van aas tot heer op de vier stapels. Sleep de kaarten, met ongedaan maken, een hint en automatisch afmaken. Makkelijk (1 kaart trekken), normaal (3) of moeilijk.",
+    "The classic card game for one: put all cards by suit from ace to king on the four piles. Drag the cards, with undo, a hint and auto-finish. Easy (draw 1), normal (draw 3) or hard."
+  ],
+  "regels": "Patience (Klondike) speel je alleen. Leg alle kaarten op de vier stapels rechtsboven: per kleur, van aas tot heer.\n\nIn de rijen leg je kaarten om en om rood en zwart, steeds één lager. Een hele rij open kaarten mag je tegelijk verplaatsen. Op een lege rij mag alleen een heer. Gaat er een kaart weg, dan draait de kaart eronder om.\nSleep een kaart waar je hem wilt hebben. Tik op de stapel om te trekken.\nMakkelijk: 1 kaart trekken. Normaal: 3. Moeilijk: 3, en maar 3 keer de stapel rond.\n\nGebaseerd op js-solitaire van Radovan Janjic (MIT-licentie).",
+  "doel": "Alle 52 kaarten op de vier eindstapels, met zoveel mogelijk punten.",
+  "met": {
+    "spelmenu": true,
+    "vriend": false,
+    "computer": true,
+    "chatbalk": false,
+    "webcam": false,
+    "store": true
+  },
+  "spraak": "uit",
+  "extras": [
+    "uitleg",
+    "opnieuw",
+    "trillen",
+    "score",
+    "geluid",
+    "animaties"
+  ],
+  "titel": ""
+}

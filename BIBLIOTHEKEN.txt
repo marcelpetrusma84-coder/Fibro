@@ -69,6 +69,15 @@ Licentie: MIT, Copyright (c) 2014 Jack Rugile. De licentietekst staat in de kop 
 https://github.com/js13kGames/elematter
 
 
+patience.js (de regels van Patience)
+------------------------------------
+De regels zijn gebaseerd op "js-solitaire" van Radovan Janjic: het delen (7 rijen, de bovenste kaart open), waar een kaart heen mag en 3 kaarten tegelijk trekken. Omgezet naar regels zonder scherm.
+Nieuw voor Stekky: de niveaus, ongedaan maken, de hint, afmaken, de punten, "geen zetten meer" en het scherm
+(patience-ui.js). De kaartplaatjes van het origineel gebruiken we niet: Patience gebruikt de kaarten van Stekky.
+Licentie: MIT, Copyright (c) 2021 Radovan Janjic. De licentietekst staat in de kop van patience.js.
+https://github.com/rjanjic/js-solitaire
+
+
 supabase-lib.js
 ---------------
 supabase-js 2.113.0, gebundeld met esbuild (zie de kop van het bestand).

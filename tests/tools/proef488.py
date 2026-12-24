@@ -111,7 +111,11 @@ try:
         check('Kies een niveau' in laag(q), 'F ↻ Nieuwe puzzel: een niveau kiezen')
 
         # G Oplossen = geen punten
+        # Esc op "Kies een niveau" na een opgeloste puzzel: geen nieuwe puzzel beginnen (dat deed hij eerst wel: het
+        # moeilijkste niveau, dat later het spel verving; 24 dec 2026)
         q.keyboard.press('Escape')
+        q.wait_for_timeout(300)
+        check('Kies een niveau' in laag(q), 'F Esc op "Kies een niveau": er begint geen nieuwe puzzel (%s)' % laag(q))
         leeg = q.evaluate(MAAK, 5)
         q.click('.sdk-oplossen')
         check('geen punten' in laag(q), 'G Oplossen vraagt het eerst')

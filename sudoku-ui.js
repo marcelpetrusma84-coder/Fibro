@@ -200,6 +200,8 @@ export function start({ solo } = {}) {
       knoppen.push([T('Terug naar het spel'), sluitLaag, true])
     }
     toonLaag(T('Kies een niveau'), '', knoppen)
+    // een niveau-knop start een nieuwe puzzel: die mag Esc niet indrukken (24 dec 2026)
+    laag.querySelectorAll('.rij button').forEach((b, i) => { if (i < Object.keys(S.NIVEAUS).length) b.dataset.niveau = '1' })
   }
   async function nieuwePuzzel(niveau) {
     if (bezig) return
@@ -268,7 +270,7 @@ export function start({ solo } = {}) {
   // toetsen: pijltjes, cijfers, 0/⌫/Delete, P = proberen (een controller via controller.js geeft pijltjes)
   const toets = e => {
     if (e.ctrlKey || e.metaKey || e.altKey) return
-    if (laagOpen()) { if (e.key === 'Escape') { const k = [...laag.querySelectorAll('.rij button')].pop(); if (k && spel) k.click(); e.preventDefault() } return }
+    if (laagOpen()) { if (e.key === 'Escape') { const k = [...laag.querySelectorAll('.rij button')].pop(); if (k && spel && !k.dataset.niveau) k.click(); e.preventDefault() } return }
     if (!spel) return
     const pijl = { ArrowUp: -9, ArrowDown: 9, ArrowLeft: -1, ArrowRight: 1 }[e.key]
     if (pijl) {

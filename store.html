@@ -233,13 +233,12 @@ async function download(it, knop) {
     return
   }
   mijn.add(it.id)
-  // 17 nov 2026: een game komt meteen op Home, tenzij daar geen ruimte meer is (store.js zetGameWidgetAan)
+  // 17 nov 2026: een game komt meteen op Home (store.js zetGameWidgetAan); 24 dec 2026: altijd, ook als Home vol staat
   const opHome = (it.soort === 'game' || it.soort === 'widget') ? zetGameWidgetAan(mijnId, it) : '' // 18 nov 2026: ook een widget
+  void opHome
   toonMelding(it.soort === 'lettertype' ? T('Gedownload! Kies ze bij Profiel → Lettertype.')
-    : it.soort === 'game' ? (opHome === 'vol' ? T('Gedownload! Er is geen ruimte meer op je beginscherm. Haal iets weg, of zet hem aan bij Profiel → Widgets → Spellen.')
-      : T('Gedownload! {naam} staat nu op je beginscherm.', { naam: it.titel }))
-    : it.soort === 'widget' ? (opHome === 'vol' ? T('Gedownload! Er is geen ruimte meer op je beginscherm. Haal iets weg, of zet hem aan bij Profiel → Widgets.')
-      : T('Gedownload! {naam} staat nu op je beginscherm.', { naam: T(it.titel) }))
+    : it.soort === 'game' ? T('Gedownload! {naam} staat nu op je beginscherm.', { naam: it.titel })
+    : it.soort === 'widget' ? T('Gedownload! {naam} staat nu op je beginscherm.', { naam: T(it.titel) })
     : it.soort === 'sticker' ? T('Gedownload! Zet ze aan bij Profiel → Stickers, dan staan ze in de chat.') : T('Gedownload!'), true)
   bouwLijst()
 }

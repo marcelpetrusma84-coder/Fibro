@@ -232,3 +232,4 @@ proef489 | 14 | Torenbouw: laden, past onder het ☰-menu, verdiepingen laten va
 proef490 | 16 | Edelmijn: startkaart, vegen/tikken/toetsen, zet zonder match terug, boor maken, level halen met sterren en het scorebord, de kaart, geen zetten meer, regels, Engels en de maker in de Store (proef490)
 proef491 | 3 | Elematter: startscherm, past op 360 x 640 (gedraaid), bouwen, upgraden, verkopen, toetsen, spelen/pauze/×2, volgende golf nu, winnen met het scorebord, verliezen, regels, Engels en de maker in de Store (proef491)
 proef492 | 5 | Patience: niveau kiezen, delen, past op 360 x 640, trekken, tikken naar de beste plek, slepen, ongedaan, hint, bewaard potje, afmaken en winnen met het scorebord, geen zetten meer, regels, Engels en de maker in de Store (proef492)
+proef493 | 6 | Store: wat je downloadt staat meteen op Home, ook als Home al vol staat (spel en widget) (proef493)

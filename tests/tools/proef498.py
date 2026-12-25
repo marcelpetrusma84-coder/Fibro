@@ -130,6 +130,9 @@ try:
         # 25 dec 2026 (Marcel zag geen tegenstanders): bij de start staan ze om je heen, met een naambordje erboven
         rooster = q.evaluate("() => { const r = window.__hexgl.race(), ik = window.__hexgl.hexGL().components.shipControls.dummy.position; return r.schepen.filter(s => !s.ik).map(s => [Math.round(s.ctrl.dummy.position.z - ik.z), Boolean(s.bord && s.bord.visible), s.bord && s.bord.parent === s.mesh]) }")
         check(any(z == 0 for z, _, _ in rooster) and all(b and p for _, b, p in rooster), 'H bij de start: een tegenstander naast je, allemaal met een naambordje (%s)' % rooster)
+        # 25 dec 2026 (op Marcels iPhone waren de schepen onzichtbaar): hetzelfde soort materiaal als jouw schip, een eigen lak en een motorvlam
+        mat = q.evaluate("() => window.__hexgl.race().schepen.filter(s => !s.ik).map(s => [s.mesh.material instanceof THREE.MeshBasicMaterial, s.mesh.material.map.image.tagName, s.mesh.children.length >= 2])")
+        check(all(m == [True, 'CANVAS', True] for m in mat), 'H de tegenstanders: zichtbaar materiaal, eigen lak, motorvlam (%s)' % mat)
         q.evaluate("() => { const h = window.__hexgl.hexGL(); h.versnel = 3; h.maxLaps = 1; window.__hexgl.race().automaat(true) }")
         check(wacht(q, "() => window.__hexgl.hexGL().gameplay && window.__hexgl.hexGL().components.shipControls.active", 20000) and wacht(q, "() => window.__hexgl.hexGL().gameplay", 100), 'H aftellen klaar')
         q.evaluate("() => { window.__hexgl.hexGL().gameplay.maxLaps = 1 }")

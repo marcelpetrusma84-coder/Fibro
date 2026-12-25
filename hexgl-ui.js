@@ -205,7 +205,7 @@ export function start({ solo, spelKanaal, benIkSpeler1 = true, vriendNaam, spele
     .hx-neon{position:absolute;inset:0;z-index:6;pointer-events:none;display:none;font-family:Audiowide,sans-serif;color:#fff}
     .hx-buhne.race .hx-neon.aan{display:block}
     .hx-neon .tijd{position:absolute;left:50%;top:8px;transform:translateX(-50%);font-size:22px;letter-spacing:1px;text-shadow:0 0 12px #8b3fd1,0 2px 6px #000}
-    .hx-neon .ronde{position:absolute;right:60px;top:12px;font-size:15px;padding:4px 10px;border-radius:999px;background:rgba(26,10,46,.55);border:1px solid rgba(192,132,252,.6)}
+    .hx-neon .ronde{position:absolute;right:12px;top:58px;font-size:15px;padding:4px 10px;border-radius:999px;background:rgba(26,10,46,.55);border:1px solid rgba(192,132,252,.6)}
     .hx-neon .onder{position:absolute;left:50%;bottom:10px;transform:translateX(-50%);width:min(320px,70vw);display:flex;align-items:flex-end;gap:10px}
     .hx-neon .snel{min-width:76px;text-align:right;line-height:1}
     .hx-neon .snel b{font-size:34px;font-weight:400;text-shadow:0 0 14px #38e8ff,0 2px 6px #000}

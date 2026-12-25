@@ -32,6 +32,33 @@ ok(JSON.stringify(H.leesInstellingen(null)) === JSON.stringify(st) && H.leesInst
 ok(H.RACES.sprint === 1 && H.RACES.grandprix === 3 && H.KWALITEIT.length === 4 && H.KLASSEN.length === 2, 'races, kwaliteit, klassen')
 ok(typeof H.bot().ontvang === 'function', 'arcade: een lege computerspeler')
 
+// ——— racen tegen de computer (25 dec 2026) ———
+const { LIJN, LENGTE } = await import('../../hexgl-baan.js')
+ok(LIJN.length > 500 && LENGTE > 20000 && LIJN.every(p => p.length === 4 && p[3] >= 20), 'de lijn over de baan (' + LIJN.length + ' punten, halve breedte minstens 20)')
+for (let i = 0; i < LIJN.length; i++) { const a = LIJN[i], b = LIJN[(i + 1) % LIJN.length]; if (Math.hypot(b[0] - a[0], b[2] - a[2]) > 60) ok(false, 'de lijn springt bij punt ' + i) }
+ok(Math.hypot(LIJN[0][0] + 2268, LIJN[0][2] + 886) < 40, 'de lijn begint bij de startplek')
+ok(H.dichtstbij(LIJN, LIJN[123][0] + 3, LIJN[123][2] - 2) === 123 && H.dichtstbij(LIJN, LIJN[5][0], LIJN[5][2], 0) === 5 && H.dichtstbij(LIJN, LIJN[2][0], LIJN[2][2], LIJN.length - 3) === 2, 'dichtstbij (ook over het begin heen)')
+ok(H.rondeStap(LIJN.length - 2, 1, LIJN.length) === 1 && H.rondeStap(1, LIJN.length - 2, LIJN.length) === -1 && H.rondeStap(100, 104, LIJN.length) === 0, 'rondeStap')
+ok(JSON.stringify(H.rangorde([{ id: 'a', afstand: 50 }, { id: 'b', afstand: 900, binnen: 61000 }, { id: 'c', afstand: 70 }, { id: 'd', afstand: 2000, kapot: true }, { id: 'e', afstand: 950, binnen: 59000 }])) === '["e","b","c","a","d"]', 'rangorde: binnen op tijd, dan het verst, kapot achteraan')
+ok(Math.abs(H.stuurFout(0, 0, 0, 10, 10) - Math.PI / 4) < 1e-9 && Math.abs(H.stuurFout(3, 0, 0, 0, -1) - (Math.PI - 3)) < 1e-9 && Math.abs(H.stuurFout(-3, 0, 0, 0, -1) + (Math.PI - 3)) < 1e-9, 'stuurFout (−π tot π)')
+const [zx, zz] = H.zijkant([[0, 0, 0, 30], [0, 0, 10, 30], [0, 0, 20, 30]], 1)
+ok(zx === 1 && zz === 0, 'zijkant: links van de rijrichting (+z) is +x')
+const R = H.bochtStralen(LIJN)
+ok(R.length === LIJN.length && Math.min(...R) > 100 && Math.min(...R) < 400, 'bochtStralen (scherpste bocht ' + Math.round(Math.min(...R)) + ')')
+let zaad = 7; const rnd = () => (zaad = (zaad * 16807) % 2147483647) / 2147483647
+const tel = (plaats, aantal) => { const t = {}; for (let i = 0; i < 4000; i++) { const p = H.kiesPowerup(rnd, plaats, aantal); t[p] = (t[p] || 0) + 1 } return t }
+const voor = tel(1, 4), achter = tel(4, 4)
+ok(Object.keys(voor).length === 6 && Object.keys(voor).every(k => k in H.POWERUPS), 'alle zes power-ups komen voor')
+ok(achter.raket > voor.raket * 2 && voor.schild > achter.schild * 2, 'achteraan vaker een raket, voorop vaker een schild')
+const plekken = H.powerupPlekken(LIJN.length)
+ok(plekken.length >= 15 && plekken.every(p => p.index > 0 && p.index < LIJN.length && [-14, 0, 14].includes(p.baan) && LIJN[p.index][3] > 14 + 8), 'de blokken liggen op de baan')
+ok(JSON.stringify(H.leesWinst({ makkelijk: 2, normaal: 'x', moeilijk: -1 })) === '{"makkelijk":2,"normaal":0,"moeilijk":0}' && H.leesWinst(null).normaal === 0, 'overwinningen per niveau')
+ok(H.NIVEAUS.every(n => H.NIVEAU[n].tempo > 0.7 && H.NIVEAU[n].tempo <= 1) && H.NIVEAU.makkelijk.tempo < H.NIVEAU.normaal.tempo && H.NIVEAU.normaal.tempo < H.NIVEAU.moeilijk.tempo, 'makkelijk is trager dan moeilijk')
+ok(H.COMPUTER_NAMEN.length >= 5 && H.COMPUTER_KLEUREN.length >= 5, '5 computerschepen met naam en kleur')
+const sc = lees('vendor/hexgl/bkcore/hexgl/ShipControls.js')
+ok(sc.includes('var touch = this.auto || bkcore.touch') && sc.includes('!ctx.computer && bkcore.controllers.GamepadController') && (sc.match(/if\(!this\.stil\)/g) || []).length >= 4, 'ShipControls: computerschepen sturen zelf, zonder toetsen en geluid')
+ok(lees('vendor/hexgl/bkcore/hexgl/tracks/Cityscape.js').includes('if(ctx.extra) ctx.extra.update(dt)'), 'Cityscape: elk beeld de computerschepen')
+
 // ——— de bestanden ———
 for (const s of H.SCRIPTS) {
   const f = s.replace(/^\.\//, '').split('?')[0]

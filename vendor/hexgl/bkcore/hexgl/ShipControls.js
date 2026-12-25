@@ -12,6 +12,10 @@ bkcore.hexgl.ShipControls = function(ctx)
 {
 	var self = this;
 	var domElement = ctx.document;
+	// Stekky (25 dec 2026): een computerschip (ctx.computer) rijdt met dezelfde natuurkunde, maar luistert niet naar
+	// toetsen, duimen of een controller (het stuurt met this.auto) en maakt geen geluid (this.stil).
+	this.auto = null;
+	this.stil = !!ctx.computer;
 
 	this.active = true;
 	this.destroyed = false;
@@ -219,7 +223,7 @@ bkcore.hexgl.ShipControls = function(ctx)
 	// a gamepad that is plugged in just works; a page may be denied asking for one
 	this.pad = { x: 0, forward: false, left: false, right: false, select: false };
 	try {
-		if(bkcore.controllers.GamepadController.isCompatible())
+		if(!ctx.computer && bkcore.controllers.GamepadController.isCompatible())
 		{
 			var pad = this.pad;
 			var gamepad = new bkcore.controllers.GamepadController(function(c) {
@@ -339,6 +343,8 @@ bkcore.hexgl.ShipControls = function(ctx)
 	};
 };
 
+bkcore.hexgl.ShipControls.GEEN_PAD = { x: 0, forward: false, left: false, right: false, select: false };
+
 bkcore.hexgl.ShipControls.prototype.control = function(threeMesh)
 {
 	this.mesh = threeMesh;
@@ -390,9 +396,12 @@ bkcore.hexgl.ShipControls.prototype.terminate = function()
 
 bkcore.hexgl.ShipControls.prototype.destroy = function()
 {
-	bkcore.Audio.play('destroyed');
-	bkcore.Audio.stop('bg');
-	bkcore.Audio.stop('wind');
+	if(!this.stil)
+	{
+		bkcore.Audio.play('destroyed');
+		bkcore.Audio.stop('bg');
+		bkcore.Audio.stop('wind');
+	}
 
 	this.active = false;
 	this.destroyed = true;
@@ -440,7 +449,7 @@ bkcore.hexgl.ShipControls.prototype.update = function(dt)
 	if(this.active)
 	{
 
-		var touch = bkcore.touch, pad = this.pad;
+		var touch = this.auto || bkcore.touch, pad = this.auto ? bkcore.hexgl.ShipControls.GEEN_PAD : this.pad;
 		if(this.gamepadController != null && !this.gamepadController.updateAvailable())
 		{
 			pad.x = 0;
@@ -592,8 +601,11 @@ bkcore.hexgl.ShipControls.prototype.update = function(dt)
 	}
 
 	//Update listener position
-	bkcore.Audio.setListenerPos(this.movement);
-	bkcore.Audio.setListenerVelocity(this.currentVelocity);
+	if(!this.stil)
+	{
+		bkcore.Audio.setListenerPos(this.movement);
+		bkcore.Audio.setListenerVelocity(this.currentVelocity);
+	}
 };
 
 bkcore.hexgl.ShipControls.prototype.teleport = function(pos, quat)
@@ -643,7 +655,7 @@ bkcore.hexgl.ShipControls.prototype.boosterCheck = function(dt)
 	this.boost -= this.boosterDecay * dt;
 	if(this.boost < 0){
 		this.boost = 0.0;
-		bkcore.Audio.stop('boost');
+		if(!this.stil) bkcore.Audio.stop('boost');
 	}
 
 	var x = Math.round(this.collisionMap.pixels.width/2 + this.dummy.position.x * this.collisionPixelRatio);
@@ -653,7 +665,7 @@ bkcore.hexgl.ShipControls.prototype.boosterCheck = function(dt)
 	var color = this.collisionMap.getPixel(x, z);
 
 	if(color.r == 255 && color.g < 127 && color.b < 127) {
-		bkcore.Audio.play('boost');
+		if(!this.stil) bkcore.Audio.play('boost');
 		this.boost = this.boosterSpeed;
 	}
 
@@ -682,7 +694,7 @@ bkcore.hexgl.ShipControls.prototype.collisionCheck = function(dt)
 
 	if(collision.r < 255)
 	{
-		bkcore.Audio.play('crash');
+		if(!this.stil) bkcore.Audio.play('crash');
 
 		// Shield
 		var sr = (this.getRealSpeed() / this.maxSpeed);

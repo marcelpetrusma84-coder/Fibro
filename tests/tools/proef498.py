@@ -8,6 +8,8 @@
 #     geen punten; ↻ Nog een keer en de Grand Prix
 #  F. instellingen: kwaliteit en klasse blijven bewaard, de baan wordt opnieuw klaargezet
 #  G. spelregels met de makers; dicht = de race stopt; Engels; de makers in de Store
+#  H. race tegen de computer (25 dec 2026): niveau en aantal kiezen, de computerschepen rijden zelf de baan rond, je
+#     plaats linksboven, power-ups (blok oppakken, knop, raket, mijn, schild), de uitslag met plaatsen, winst per niveau
 # Op de oude versie (zonder HexGL) mislukt alles.
 # python3 -I proef498.py <map>
 import sys, os; sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
@@ -38,7 +40,7 @@ try:
         q.goto(BASIS + 'spel.html?spel=hexgl&demo=1')
         wacht(q, "() => !!document.getElementById('startKnop')", 10000); q.click('#startKnop')
         check(wacht(q, "() => !!window.__hexgl", 10000), 'A spel.html start HexGL')
-        check(keuzes(q) == ['sprint', 'grandprix', 'instellingen', 'regels'] and 'HexGL' in laag(q), 'A het startscherm: %s' % keuzes(q))
+        check(keuzes(q) == ['sprint', 'grandprix', 'computer', 'instellingen', 'regels'] and 'HexGL' in laag(q), 'A het startscherm: %s' % keuzes(q))
         check(wacht(q, "() => window.__hexgl.klaar()", 60000), 'A de baan is geladen (achter het startscherm)')
         ctx.close()
 
@@ -89,7 +91,7 @@ try:
         q.evaluate("() => window.__hexgl.einde(120000, true, 3)")
         check('12.500 punten' in laag(q), 'E Grand Prix in 2 minuten = 12.500 punten (%s)' % laag(q))
         q.locator('.hx-laag button[data-keus=menu]').click()
-        check(keuzes(q) == ['sprint', 'grandprix', 'instellingen', 'regels'] and 'Record 100' in laag(q), 'E Menu: het startscherm met je record (%s)' % laag(q))
+        check(keuzes(q) == ['sprint', 'grandprix', 'computer', 'instellingen', 'regels'] and 'Record 100' in laag(q), 'E Menu: het startscherm met je record (%s)' % laag(q))
         # ── F ── instellingen
         q.locator('.hx-laag button[data-keus=instellingen]').click()
         oud = q.evaluate("() => window.__hexgl.instellingen()")
@@ -109,6 +111,43 @@ try:
         check(q.evaluate("() => window.__hexgl.toestand()") == 'race', 'G nog een race')
         q.evaluate("() => { document.getElementById('spelInhoud').innerHTML = '' }")
         check(wacht(q, "() => !window.__hexgl.hexGL().active", 3000), 'G spel dicht: de race stopt')
+        ctx.close()
+
+        # ── H ── race tegen de computer (klein venster: de test tekent langzaam; versnel = meer stappen per beeld)
+        ctx = context(b, 480, 270, has_touch=True)
+        q = lege_spelpagina(ctx, 'computer')
+        start_spel(q, 'hexgl-ui.js', {'solo': 'record:0'})
+        check(wacht(q, "() => window.__hexgl && window.__hexgl.klaar()", 60000), 'H geladen')
+        q.locator('.hx-laag button[data-keus=computer]').click()
+        check(keuzes(q) == ['makkelijk', 'normaal', 'moeilijk', 'terug'] and 'Gewonnen: 0× makkelijk' in laag(q), 'H niveau kiezen (%s)' % keuzes(q))
+        q.locator('.hx-laag button[data-keus=moeilijk]').click()
+        check(keuzes(q) == ['aantal-1', 'aantal-3', 'aantal-5', 'terug'], 'H tegen hoeveel schepen')
+        q.locator('.hx-laag button[data-keus=aantal-3]').click()
+        r = q.evaluate("() => { const r = window.__hexgl.race(); return r && [r.schepen.length, r.projectielen().blokken, window.__hexgl.rondes()] }")
+        check(r and r[0] == 4 and r[1] > 10 and r[2] == 3, 'H 3 computerschepen, blokken op de baan, 3 rondes (%s)' % r)
+        check(wacht(q, "() => document.querySelector('.hx-plaats').textContent.endsWith('/4')", 3000) and q.locator('.hx-plaats').is_visible(), 'H je plaats linksboven: %s' % q.locator('.hx-plaats').text_content())
+        q.evaluate("() => { const h = window.__hexgl.hexGL(); h.versnel = 3; h.maxLaps = 1; window.__hexgl.race().automaat(true) }")
+        check(wacht(q, "() => window.__hexgl.hexGL().gameplay && window.__hexgl.hexGL().components.shipControls.active", 20000) and wacht(q, "() => window.__hexgl.hexGL().gameplay", 100), 'H aftellen klaar')
+        q.evaluate("() => { window.__hexgl.hexGL().gameplay.maxLaps = 1 }")
+        check(wacht(q, "() => window.__hexgl.race().schepen.filter(s => !s.ik).every(s => s.index > 60 && s.index < 700 && s.ronde === 0)", 30000), 'H de computerschepen rijden zelf de baan op')
+        check(wacht(q, "() => document.querySelector('.hx-item').classList.contains('vol')", 30000), 'H door een blok: een power-up op de knop (%s)' % q.locator('.hx-item').text_content())
+        q.locator('.hx-item').click()
+        check(not q.evaluate("() => document.querySelector('.hx-item').classList.contains('vol')") and q.evaluate("() => window.__hexgl.race().item()") is None, 'H knop: power-up gebruikt')
+        q.evaluate("() => window.__hexgl.race().geefItem('mijn')"); q.keyboard.press('Space')
+        check(q.evaluate("() => window.__hexgl.race().projectielen().mijnen") >= 1, 'H spatie: een mijn achter je op de baan')
+        q.evaluate("() => window.__hexgl.race().geefItem('raket')"); q.keyboard.press('Space')
+        check(q.evaluate("() => window.__hexgl.race().projectielen().raketten") >= 1, 'H een raket vliegt weg')
+        q.evaluate("() => window.__hexgl.race().geefItem('schild')"); q.keyboard.press('Space')
+        schepen = q.evaluate("() => window.__hexgl.race().schepen.map(s => [s.id, s.ronde, s.index, s.kapot])")
+        check(wacht(q, "() => window.__hexgl.toestand() === 'einde'", 120000), 'H na 1 ronde: de finish (%s)' % schepen)
+        t = laag(q)
+        check(('Gewonnen' in t or 'plaats' in t) and '1. ' in t and '4. ' in t and 'Jij' in t, 'H de uitslag met plaatsen: %s' % t.replace('\n', ' / '))
+        check(q.evaluate("() => window.__scores") == [], 'H tegen de computer: geen punten op het scorebord (dat is de tijdrit)')
+        w = q.evaluate("() => [window.__hexgl.winst().moeilijk, JSON.parse(localStorage.getItem('fibro_hexgl_winst') || 'null')]")
+        check(('Gewonnen' in t) == (w[0] == 1) and (w[0] == 0 or w[1]['moeilijk'] == 1), 'H gewonnen telt mee per niveau (%s)' % w)
+        check(keuzes(q) == ['nogeens', 'wissel', 'menu'], 'H knoppen na de race')
+        q.locator('.hx-laag button[data-keus=menu]').click()
+        check(q.evaluate("() => window.__hexgl.race() === null") and not q.locator('.hx-plaats').is_visible(), 'H Menu: de computerschepen zijn weg')
         ctx.close()
 
         ctx = context(b, 844, 390, has_touch=True)

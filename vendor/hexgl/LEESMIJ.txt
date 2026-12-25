@@ -25,3 +25,9 @@ Wat er voor Stekky anders is dan in de opgeknapte versie (25 dec 2026):
 - bkcore/hexgl/tracks/Cityscape.js: de plaatjes zijn WebP (tests/gen/hexgl_plaatjes.py: van 5,9 naar 2,6 MB; op de
   telefoon ongeveer 1 MB). De botsing- en hoogtekaart zijn verliesvrije WebP (elke pixel gelijk). Plaatjes die in
   textures.full/ precies hetzelfde waren als in textures/, staan er maar één keer.
+
+Racen tegen de computer en power-ups (25 dec 2026, hexgl-race.js):
+- bkcore/hexgl/ShipControls.js: een computerschip (ctx.computer) stuurt met this.auto (net als de duimen) in plaats van
+  toetsen, duimen of een controller, en maakt geen geluid (this.stil). Verder dezelfde natuurkunde als jouw schip.
+- bkcore/hexgl/tracks/Cityscape.js: elk beeld na jouw schip ook ctx.extra.update(dt) (de computerschepen, blokken,
+  raketten en mijnen). ctx.versnel = meer stappen per beeld, alleen voor de browsertest (die tekent heel langzaam).

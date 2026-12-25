@@ -60,6 +60,9 @@ scherm eromheen (hexgl-ui.js) en de punten (hexgl.js) zijn nieuw, voor Stekky.
 Licentie: MIT, Copyright (c) 2015 Thibaut Despoulain - vendor/hexgl/LICENSE.txt (in 2015 omgezet van CC BY-NC 3.0 naar
 MIT; de oude tekst staat nog bovenaan een paar bestanden). Het basismodel van het schip (HexMKI) is van Charnel, een
 plaatje van de baan van Nobiax.
+De andere schepen in de garage en van de computer (vendor/hexgl/schepen/): "Ultimate Spaceships" van Quaternius, CC0
+(https://quaternius.com, via https://github.com/Malcolmnixon/Quaternius-Ultimate-Spaceships-Pack), omgezet met
+tests/gen/hexgl_schepen.py.
 Plaatjes voor de look Neon nacht (vendor/hexgl/textures.neon/): gemaakt door Marcel Petrusma met Gemini (25 dec 2026),
 op de uitslag van de originele plaatjes van Nobiax (de baan) en Charnel (het schip).
 Geluiden (vendor/hexgl/audio/LICENSE.txt): boost van IFartInUrGeneralDirection, wind van kangaroovindaloo en destroyed

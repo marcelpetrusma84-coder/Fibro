@@ -45,3 +45,6 @@ De look Neon nacht (25 dec 2026, hexgl-neon.js):
   originele plaatjes (de baan en het startbord van Nobiax, het schip van Charnel, de torens nieuw): baan, toren-1,
   toren-2 (gespiegeld), startbord, startpoort, versnelling, motorvlam en schip (alleen jouw schip; de computerschepen
   en het spook houden het origineel, zodat ze er anders uitzien). De -klein versies (512) zijn voor de laagste kwaliteit. Met de look Klassiek worden ze niet gebruikt.
+
+Andere schepen (25 dec 2026, hexgl-schepen.js): vendor/hexgl/schepen/ heeft 11 schepen van Quaternius ("Ultimate
+Spaceships", CC0), omgezet met tests/gen/hexgl_schepen.py (vorm als JSON, kleuren als WebP, groot en klein).

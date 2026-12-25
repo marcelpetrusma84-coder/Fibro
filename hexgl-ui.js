@@ -30,6 +30,7 @@ import { maakOpnemer, maakSpookSchip } from './hexgl-spook.js?v=1'
 import { zetLak } from './hexgl-lak.js?v=1'
 import { maakHerstart } from './hexgl-herstart.js?v=1'
 import { LIJN } from './hexgl-baan.js?v=1'
+import { laadModel, zetEigenModel, TEGEN_MODELLEN } from './hexgl-schepen.js?v=1'
 import { kleurNeon, maakNeonEffecten, laadNeonPlaatjes } from './hexgl-neon.js?v=1'
 
 // met de groep: de kleur van elk schip (zetel 1 tot 6) en de strook waarop je begint (opzij van het midden)
@@ -56,6 +57,10 @@ Object.assign(window.FIBRO_EN ||= {}, {
   'Jij bent de laatste die over is!': 'You are the last one left!', 'Eruit: {p}e plaats': 'Out: place {p}', 'Andere spelsoort': 'Other game mode',
   '{n} punten': '{n} points', 'Race {r} van {n}: {p}e': 'Race {r} of {n}: place {p}', 'Race {r} van {n}': 'Race {r} of {n}',
   'Jij bent kampioen!': 'You are the champion!', '{naam} is kampioen': '{naam} is the champion', 'Nieuw kampioenschap': 'New championship',
+  'Alleen op de Feisar': 'Only on the Feisar', 'Klein en vlug: snel weg en scherp in de bocht, maar breekbaar.': 'Small and quick: fast off the line and sharp in corners, but fragile.',
+  'Een vliegende schotel: rond en stevig, rustig in de bocht.': 'A flying saucer: round and sturdy, calm in corners.', 'Snel weg en stevig, een goede allesrijder.': 'Quick off the line and sturdy, a good all-rounder.',
+  'Snel en stabiel, met een sterke boost.': 'Fast and stable, with a strong boost.', 'Heel snel en wendbaar, maar je moet de rand ontwijken.': 'Very fast and agile, but you must avoid the walls.',
+  'Het snelste schip van allemaal, voor wie alles heeft gehaald.': 'The fastest ship of all, for those who achieved everything.',
   'Garage': 'Garage', 'Snelheid': 'Speed', 'Optrekken': 'Acceleration', 'Bochten': 'Cornering', 'Stevig': 'Sturdy',
   'Medaillepunten: {n}': 'Medal points: {n}', 'Uitdagingen: {n}': 'Challenges: {n}', 'Lak': 'Paint', 'Sticker': 'Sticker', 'Geen': 'None',
   'Je ziet het meteen aan je schip achter dit scherm.': 'You see it right away on your ship behind this screen.', 'Nieuw in de garage: {namen}': 'New in the garage: {namen}',
@@ -113,8 +118,8 @@ Object.assign(window.FIBRO_EN ||= {}, {
     'Every wall you touch costs shield. When the shield is gone (or you fall off the track), your ship blows up and is back on the track a moment later; that costs time. The speed pads on the track make you faster.',
   'Sprint is 1 ronde, de Grand Prix 3. Hoe sneller je bent, hoe meer punten (1 ronde in 50 seconden is 10.000 punten). In de klasse Snel ga je harder.':
     'The sprint is 1 lap, the Grand Prix 3. The faster you are, the more points (1 lap in 50 seconds is 10,000 points). In the Pro class you go faster.',
-  'Gebaseerd op HexGL van Thibaut Despoulain, opgeknapt door Marat Arguinbaev (MIT-licentie). Het schip: Charnel. De baan: Nobiax. Geluid: mu6k, qubodup, kangaroovindaloo, beman87, IFartInUrGeneralDirection en Licson.':
-    'Based on HexGL by Thibaut Despoulain, restored by Marat Arguinbaev (MIT licence). The ship: Charnel. The track: Nobiax. Sound: mu6k, qubodup, kangaroovindaloo, beman87, IFartInUrGeneralDirection and Licson.',
+  'Gebaseerd op HexGL van Thibaut Despoulain, opgeknapt door Marat Arguinbaev (MIT-licentie). Het schip: Charnel. De andere schepen: Quaternius (CC0). De baan: Nobiax. Neon nacht: Marcel. Geluid: mu6k, qubodup, kangaroovindaloo, beman87, IFartInUrGeneralDirection en Licson.':
+    'Based on HexGL by Thibaut Despoulain, restored by Marat Arguinbaev (MIT licence). The ship: Charnel. The other ships: Quaternius (CC0). The track: Nobiax. Neon night: Marcel. Sound: mu6k, qubodup, kangaroovindaloo, beman87, IFartInUrGeneralDirection and Licson.',
   'Race tegen de computer': 'Race the computer', 'Met power-ups, 3 rondes': 'With power-ups, 3 laps', 'Tegen hoeveel schepen?': 'Against how many ships?',
   '1 tegenstander': '1 opponent', '{n} tegenstanders': '{n} opponents', 'Gewonnen: {m}× makkelijk, {n}× normaal, {s}× moeilijk': 'Won: {m}× easy, {n}× normal, {s}× hard',
   'Rij door de paarse blokken voor een power-up. Gebruik hem met de knop rechts of de spatiebalk.': 'Drive through the purple blocks for a power-up. Use it with the button on the right or the space bar.',
@@ -308,6 +313,7 @@ export function start({ solo, spelKanaal, benIkSpeler1 = true, vriendNaam, spele
         klaar = true; voortgang(1)
         if (race2) { try { race2.stop() } catch (e) { } race2 = null }
         maakOmploffen()
+        laadTegenModellen()
         neonFx = instellingen.look === 'neon' ? maakNeonEffecten(hexGL, LIJN) : null
         zetNeonHud()
         pasLakToe()
@@ -524,11 +530,24 @@ export function start({ solo, spelKanaal, benIkSpeler1 = true, vriendNaam, spele
   // ——— de garage: schip, lak, sticker ———
   const bol = n => '●'.repeat(n) + '○'.repeat(5 - n)
   function bewaarGarage() { garageOpslag.bewaar(garage); pasLakToe() }
+  // je schip uit de garage: de Feisar met lak en sticker, of een ander model (hexgl-schepen.js) in de kleur van je lak
+  let modelBeurt = 0
   function pasLakToe() {
     if (!hexGL || !klaar) return
-    zetLak(hexGL, H.lakVan(garage.lak), H.stickerVan(garage.sticker))
-    // buiten de race tekent HexGL niet: één beeld, zodat je het nieuwe schip achter het scherm ziet
-    if (toestand !== 'race') try { hexGL.composers.game.render(0) } catch (e) { }
+    const sch = H.schipVan(garage.schip), lak = H.lakVan(garage.lak), mijn = hexGL, beurt = ++modelBeurt
+    const teken = () => { if (toestand !== 'race') try { hexGL.composers.game.render(0) } catch (e) { } }   // buiten de race tekent HexGL niet
+    if (!sch.model) { zetEigenModel(hexGL, null); zetLak(hexGL, lak, H.stickerVan(garage.sticker)); teken(); return }
+    laadModel(sch.model, bkcore.BASIS, instellingen.kwaliteit === 0).then(m => {
+      if (mijn !== hexGL || beurt !== modelBeurt) return   // intussen iets anders gekozen
+      zetEigenModel(hexGL, m, lak.hoofd ? parseInt(lak.hoofd.slice(1), 16) : null)
+      teken()
+    })
+  }
+  // de modellen van de computerschepen, vooraf (na het laden van de baan)
+  let tegenModellen = []
+  function laadTegenModellen() {
+    const mijn = hexGL
+    Promise.all(TEGEN_MODELLEN.map(n => laadModel(n, bkcore.BASIS, true))).then(l => { if (mijn === hexGL) tegenModellen = l.filter(Boolean) })
   }
   function slotTekst(d) { const [zin, w] = H.vrijTekst(d); return '🔒 ' + T(zin, w) }
   function garageScherm(bekijk) {
@@ -545,7 +564,7 @@ export function start({ solo, spelKanaal, benIkSpeler1 = true, vriendNaam, spele
     spellaag.toon('🚀 ' + T('Garage'), tekst.join('\n'), [
       ...H.SCHEPEN.map(s2 => [(H.isVrij(s2, st) ? '' : '🔒 ') + s2.naam + (s2.id === garage.schip ? ' ✓' : ''), () => kiesSchip(s2), H.isVrij(s2, st) ? T(s2.tekst) : slotTekst(s2).slice(3), 'schip-' + s2.id]),
       ['🎨 ' + T('Lak') + ': ' + T(H.lakVan(garage.lak).naam), lakScherm, true, 'lak'],
-      ['⭐ ' + T('Sticker') + ': ' + (H.stickerVan(garage.sticker).teken || T('Geen')), stickerScherm, true, 'sticker'],
+      ['⭐ ' + T('Sticker') + ': ' + (H.stickerVan(garage.sticker).teken || T('Geen')), stickerScherm, H.schipVan(garage.schip).model ? T('Alleen op de Feisar') : true, 'sticker'],
       [T('Terug'), titelScherm, true, 'terug'],
     ], { lijst: true })
   }
@@ -832,7 +851,7 @@ export function start({ solo, spelKanaal, benIkSpeler1 = true, vriendNaam, spele
     if (!computer) { zetTijdrit(); return }
     if (spookSchip) { spookSchip.stop(); spookSchip = null }
     if (!race2) {
-      race2 = maakRace(hexGL, { computers: computer.aantal, niveau: computer.niveau, powerups: true, herstart,
+      race2 = maakRace(hexGL, { computers: computer.aantal, niveau: computer.niveau, powerups: true, herstart, modellen: tegenModellen,
         uitschakel: spelsoort === 'uitschakel', opUit: (weg, plaats) => uitgeschakeld(weg, plaats),
         opMelding: t => meld(t), opPowerup: item => { itemKnop.textContent = item ? H.POWERUPS[item].icoon : ''; itemKnop.classList.toggle('vol', !!item) },
         opGeraakt: door => { tril([40, 30, 60]); meld(door === 'storing' ? T('Storing!') : T('Geraakt!')) } })
@@ -878,7 +897,7 @@ export function start({ solo, spelKanaal, benIkSpeler1 = true, vriendNaam, spele
       T('Garage: kies je schip (elk schip is ergens beter in), een lak en een sticker. Nieuwe schepen en lakken speel je vrij met medailles, stickers met dagelijkse uitdagingen. De computerschepen rijden altijd als de klasse.'),
       T('Medailles: rij de sprint of Grand Prix snel genoeg voor brons, zilver of goud (per klasse). Tegen de computer: brons voor winnen op makkelijk, zilver op normaal, goud op moeilijk. Elke dag is er een nieuwe uitdaging, voor iedereen dezelfde; haal je hem dagen op rij, dan groeit je reeks 🔥.'),
       T('Spookschip: je beste sprint en Grand Prix worden bewaard. Kies 👻 en race tegen je eigen beste rit, of tegen die van een vriend. Race je in de chat samen met een vriend, dan krijgen jullie vanzelf elkaars beste rit.'),
-      T('Gebaseerd op HexGL van Thibaut Despoulain, opgeknapt door Marat Arguinbaev (MIT-licentie). Het schip: Charnel. De baan: Nobiax. Geluid: mu6k, qubodup, kangaroovindaloo, beman87, IFartInUrGeneralDirection en Licson.'),
+      T('Gebaseerd op HexGL van Thibaut Despoulain, opgeknapt door Marat Arguinbaev (MIT-licentie). Het schip: Charnel. De andere schepen: Quaternius (CC0). De baan: Nobiax. Neon nacht: Marcel. Geluid: mu6k, qubodup, kangaroovindaloo, beman87, IFartInUrGeneralDirection en Licson.'),
     ].join('\n\n'), [[T('Terug'), terug, undefined, 'terug']], { lijst: true })
   }
 

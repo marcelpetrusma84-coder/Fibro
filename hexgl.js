@@ -342,13 +342,20 @@ export const huidigeReeks = (dag, datum) => dag.laatst === datum || dag.laatst =
 // de topsnelheid (top), het optrekken (optrek), de bochten (bocht), hoeveel schild de rand kost (schild: lager =
 // steviger) en de boost. Vrijspelen met medaillepunten (brons 1, zilver 2, goud 3; vier tijdritten en de computer,
 // samen hoogstens 15) of met gehaalde dagelijkse uitdagingen.
+// Sinds 25 dec 2026 heeft elk schip (behalve de Feisar) een eigen 3D-model (model: hexgl-schepen.js).
 export const SCHEPEN = [
   { id: 'feisar', naam: 'Feisar', tekst: 'Het eerste schip: overal even goed in.', top: 1, optrek: 1, bocht: 1, schild: 1, boost: 1, vrij: { soort: 'start' } },
-  { id: 'bolwerk', naam: 'Bolwerk', tekst: 'Zwaar en stevig: de rand kost veel minder schild.', top: 0.97, optrek: 0.9, bocht: 0.95, schild: 0.55, boost: 1, vrij: { soort: 'computer' } },
-  { id: 'zwaluw', naam: 'Zwaluw', tekst: 'Wendbaar: scherpe bochten zonder remmen.', top: 0.98, optrek: 1.05, bocht: 1.18, schild: 1.1, boost: 1, vrij: { soort: 'punten', n: 3 } },
-  { id: 'pijl', naam: 'Pijl', tekst: 'De hoogste topsnelheid, maar zwaar in de bocht.', top: 1.07, optrek: 0.95, bocht: 0.9, schild: 1.1, boost: 1, vrij: { soort: 'punten', n: 6 } },
-  { id: 'donder', naam: 'Donder', tekst: 'Snel weg en een sterke boost, maar breekbaar.', top: 1.03, optrek: 1.3, bocht: 1, schild: 1.35, boost: 1.3, vrij: { soort: 'punten', n: 10 } },
-  { id: 'zenit', naam: 'Zenit', tekst: 'Van alles een beetje beter.', top: 1.05, optrek: 1.1, bocht: 1.08, schild: 0.85, boost: 1.1, vrij: { soort: 'dagen', n: 7 } },
+  { id: 'bolwerk', naam: 'Bolwerk', model: 'imperial', tekst: 'Zwaar en stevig: de rand kost veel minder schild.', top: 0.97, optrek: 0.9, bocht: 0.95, schild: 0.55, boost: 1, vrij: { soort: 'computer' } },
+  { id: 'mug', naam: 'Mug', model: 'bob', tekst: 'Klein en vlug: snel weg en scherp in de bocht, maar breekbaar.', top: 0.97, optrek: 1.2, bocht: 1.2, schild: 1.3, boost: 1, vrij: { soort: 'dagen', n: 2 } },
+  { id: 'zwaluw', naam: 'Zwaluw', model: 'striker', tekst: 'Wendbaar: scherpe bochten zonder remmen.', top: 0.98, optrek: 1.05, bocht: 1.18, schild: 1.1, boost: 1, vrij: { soort: 'punten', n: 3 } },
+  { id: 'schotel', naam: 'Schotel', model: 'pancake', tekst: 'Een vliegende schotel: rond en stevig, rustig in de bocht.', top: 0.98, optrek: 0.95, bocht: 1, schild: 0.65, boost: 1.05, vrij: { soort: 'punten', n: 4 } },
+  { id: 'rebel', naam: 'Rebel', model: 'insurgent', tekst: 'Snel weg en stevig, een goede allesrijder.', top: 1, optrek: 1.15, bocht: 1.05, schild: 0.85, boost: 1, vrij: { soort: 'dagen', n: 4 } },
+  { id: 'pijl', naam: 'Pijl', model: 'dispatcher', tekst: 'De hoogste topsnelheid, maar zwaar in de bocht.', top: 1.07, optrek: 0.95, bocht: 0.9, schild: 1.1, boost: 1, vrij: { soort: 'punten', n: 6 } },
+  { id: 'havik', naam: 'Havik', model: 'challenger', tekst: 'Snel en stabiel, met een sterke boost.', top: 1.04, optrek: 1.05, bocht: 0.97, schild: 1, boost: 1.15, vrij: { soort: 'punten', n: 8 } },
+  { id: 'donder', naam: 'Donder', model: 'spitfire', tekst: 'Snel weg en een sterke boost, maar breekbaar.', top: 1.03, optrek: 1.3, bocht: 1, schild: 1.35, boost: 1.3, vrij: { soort: 'punten', n: 10 } },
+  { id: 'schaduw', naam: 'Schaduw', model: 'omen', tekst: 'Heel snel en wendbaar, maar je moet de rand ontwijken.', top: 1.06, optrek: 1, bocht: 1.05, schild: 1.2, boost: 1.05, vrij: { soort: 'punten', n: 12 } },
+  { id: 'zenit', naam: 'Zenit', model: 'zenith', tekst: 'Van alles een beetje beter.', top: 1.05, optrek: 1.1, bocht: 1.08, schild: 0.85, boost: 1.1, vrij: { soort: 'dagen', n: 7 } },
+  { id: 'schaar', naam: 'Schaar', model: 'executioner', tekst: 'Het snelste schip van allemaal, voor wie alles heeft gehaald.', top: 1.09, optrek: 1.1, bocht: 0.95, schild: 1.15, boost: 1.1, vrij: { soort: 'punten', n: 15 } },
 ]
 // een lak: drie kleuren voor de lichte delen (hoofd), de donkere delen (tweede) en de oranje strepen (accent)
 export const LAKKEN = [

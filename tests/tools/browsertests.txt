@@ -234,3 +234,4 @@ proef491 | 3 | Elematter: startscherm, past op 360 x 640 (gedraaid), bouwen, upg
 proef492 | 5 | Patience: niveau kiezen, delen, past op 360 x 640, trekken, tikken naar de beste plek, slepen, ongedaan, hint, bewaard potje, afmaken en winnen met het scorebord, geen zetten meer, regels, Engels en de maker in de Store (proef492)
 proef493 | 6 | Store: wat je downloadt staat meteen op Home, ook als Home al vol staat (spel en widget) (proef493)
 proef494 | 7 | Tanks of Freedom: kaart en tegenstander kiezen, lopen, aanvallen, innemen, maken, computerbeurt, winnen, bewaren, Engels, maker in de Store (proef494)
+proef495 | 8 | OpenDuelyst: leger en tegenstander kiezen, omruilen, kaart spelen, lopen, aanvallen, vervangen, spreuk, bloedspreuk, computerbeurt, winnen, samen, bewaren, Engels, maker in de Store (proef495)

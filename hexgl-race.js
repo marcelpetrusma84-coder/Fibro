@@ -228,7 +228,7 @@ export function maakRace(hexGL, { computers = 3, niveau = 'normaal', powerups = 
   function volgVriend(s, dt) {
     const d = s.doel; if (!d) { s.mesh.visible = false; return }
     s.mesh.visible = true
-    const f = Math.min(1, 0.35 * dt)
+    const f = Math.min(1, 0.5 * dt)
     s.mesh.position.x += (d.x - s.mesh.position.x) * f; s.mesh.position.y += (d.y - s.mesh.position.y) * f; s.mesh.position.z += (d.z - s.mesh.position.z) * f
     s.mesh.quaternion.slerpSelf(d.q, f)
     if (s.bol) { s.bol.visible = s.effect.schild > klok(); if (s.bol.visible) s.bol.position.copy(s.mesh.position) }

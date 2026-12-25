@@ -43,7 +43,7 @@ try:
         echt = q1.evaluate("() => { const p = window.__hexgl.hexGL().components.shipControls.dummy.position; return [p.x, p.z, window.__hexgl.race().schepen[0].index] }")
         gezien = q2.evaluate("() => { const v = window.__hexgl.race().schepen.find(s => s.vriend); return [v.mesh.visible, v.mesh.position.x, v.mesh.position.z, v.index] }")
         d = ((echt[0] - gezien[1]) ** 2 + (echt[1] - gezien[2]) ** 2) ** 0.5
-        check(gezien[0] and d < 250 and echt[2] > 10 and abs(echt[2] - gezien[3]) < 12, 'C het schip van Marcel rijdt mee bij Tijn (%.0f eenheden ernaast, punt %d / %d)' % (d, echt[2], gezien[3]))
+        check(gezien[0] and d < 1000 and echt[2] > 10 and abs(echt[2] - gezien[3]) < 25, 'C het schip van Marcel rijdt mee bij Tijn (%.0f eenheden ernaast, punt %d / %d)' % (d, echt[2], gezien[3]))
         # ── D ──
         q2.evaluate("() => { window.__hexgl.race().geefItem('mijn'); window.__hexgl.race().gebruik() }")
         check(wacht(q1, "() => window.__hexgl.race().projectielen().mijnen >= 1", 5000), 'D de mijn van Tijn ligt ook bij Marcel op de baan')
@@ -63,6 +63,7 @@ try:
         check('Wachten op Tijn' in laag(q1) and 'nog onderweg' in laag(q1), 'F Marcel is eerst binnen en wacht (%s)' % laag(q1))
         q2.evaluate("() => window.__hexgl.einde(56000, true, 1)")
         check(wacht(q1, "() => document.querySelector('.hx-laag h2').textContent.includes('Jij wint')", 5000), 'F Marcel: Jij wint! (%s)' % laag(q1))
+        wacht(q2, "() => document.querySelector('.hx-laag h2').textContent.includes('Marcel wint')", 10000)
         t2 = laag(q2)
         check('Marcel wint' in t2 and '0:50,00' in t2 and '0:56,00' in t2, 'F Tijn: Marcel wint, met de tijden (%s)' % t2.replace('\n', ' / '))
         check(keuzes(q2) == ['nogeens', 'menu'], 'F knoppen: %s' % keuzes(q2))

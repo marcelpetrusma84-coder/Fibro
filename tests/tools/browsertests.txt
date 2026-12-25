@@ -241,3 +241,4 @@ proef498 | 11 | HexGL: startscherm, de baan laadt erachter, racen met gas, duime
 proef499 | 12 | HexGL samen met een vriend: twee telefoons, race kiezen, tegelijk beginnen, het andere schip rijdt mee, power-ups tussen de telefoons, geen pauze samen, uitslag, nog een keer (proef499)
 proef500 | 13 | HexGL met de groep: twee telefoons en een computer, race kiezen, eigen stroken, het computerschip van de gastheer rijdt overal mee, power-ups op dat schip, uitslag met iedereen, naar het menu = kapot (proef500)
 proef501 | 14 | HexGL tegen een spookschip: je rit opnemen, je beste rit bewaren, tegen je spook racen (sneller/langzamer), ritten ruilen met een vriend (ook in stukjes), zijn klasse, Engels (proef501)
+proef502 | 15 | HexGL medailles en de dagelijkse uitdaging: de opdracht op het startscherm, ▶ doe de uitdaging (in de goede klasse), brons/zilver/goud, één keer per dag, de reeks, tegen de computer, power-ups tellen, Engels (proef502)

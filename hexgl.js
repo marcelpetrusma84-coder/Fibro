@@ -11,6 +11,7 @@
 //   KWALITEIT            laag, middel, hoog, ultra (de 3D-beelden); beginInstellingen() kiest middel op een telefoon
 //   leesInstellingen(o)  een bewaarde instelling nakijken (onbekend = de standaard)
 //   SCRIPTS              de bestanden van HexGL, in de volgorde waarin ze geladen moeten worden
+import { seedUit, rng } from './zaadje.js?v=1'
 export const RACES = { sprint: 1, grandprix: 3 }
 export const KLASSEN = ['rustig', 'snel']
 export const KWALITEIT = ['laag', 'middel', 'hoog', 'ultra']
@@ -258,3 +259,79 @@ export function beterSpook(oudTekst, nieuw) {
 }
 // het verschil met het spook in woorden: "1,23 s"
 export function verschilTekst(ms) { return (Math.abs(ms) / 1000).toFixed(2).replace('.', ',') + ' s' }
+
+// ——— Medailles en de dagelijkse uitdaging (25 dec 2026, Marcel) ———
+// Medailles voor de tijdrit: per ronde een grens voor brons, zilver en goud (in ms), per klasse (0 Rustig, 1 Snel).
+// Gemeten met de computer die netjes rijdt (die remt voor elke bocht): Rustig 1:14 per ronde, Snel 0:59. Een Grand
+// Prix (3 rondes) is 2,9 keer zo lang (je begint maar één keer stil).
+export const MEDAILLES = ['brons', 'zilver', 'goud']
+export const MEDAILLE_NAAM = { brons: 'Brons', zilver: 'Zilver', goud: 'Goud' }
+export const MEDAILLE_ICOON = { brons: '🥉', zilver: '🥈', goud: '🥇' }
+export const MEDAILLE_GRENS = { 0: { brons: 85000, zilver: 75000, goud: 68000 }, 1: { brons: 70000, zilver: 60000, goud: 54000 } }
+export function medailleGrens(medaille, rondes, klasse) {
+  const g = MEDAILLE_GRENS[klasse === 1 ? 1 : 0][medaille]; if (!g) return 0
+  return rondes === 3 ? Math.round(g * 2.9) : g
+}
+export function medaille(ms, rondes, klasse) {
+  if (!(ms > 0)) return null
+  for (const m of ['goud', 'zilver', 'brons']) if (ms < medailleGrens(m, rondes, klasse)) return m
+  return null
+}
+export const beterMedaille = (nieuw, oud) => MEDAILLES.indexOf(nieuw) > MEDAILLES.indexOf(oud)
+export const medailleSleutel = (rondes, klasse) => (rondes === 3 ? 3 : 1) + '-' + (klasse === 1 ? 1 : 0)
+export function leesMedailles(x) {
+  const uit = {}
+  if (x && typeof x === 'object') for (const r of [1, 3]) for (const k of [0, 1]) { const s = medailleSleutel(r, k); if (MEDAILLES.includes(x[s])) uit[s] = x[s] }
+  return uit
+}
+// tegen de computer: winnen op makkelijk = brons, normaal = zilver, moeilijk = goud
+export function computerMedaille(winst) {
+  return winst && winst.moeilijk > 0 ? 'goud' : winst && winst.normaal > 0 ? 'zilver' : winst && winst.makkelijk > 0 ? 'brons' : null
+}
+
+// De uitdaging van vandaag: voor iedereen dezelfde (het zaadje is de datum, zaadje.js). Soorten:
+//   tijd      een sprint in een klasse, sneller dan een tijd (de zilvergrens, soms de goudgrens)
+//   schild    een Grand Prix uitrijden met nog minstens zoveel schild
+//   winnen    winnen tegen de computer (niveau, aantal schepen)
+//   powerups  in een race tegen de computer minstens n power-ups gebruiken en bij de eerste drie eindigen
+export function datumTekst(d = new Date()) {
+  return d.getFullYear() + '-' + String(d.getMonth() + 1).padStart(2, '0') + '-' + String(d.getDate()).padStart(2, '0')
+}
+export function gisteren(datum) {
+  const [j, m, d] = String(datum).split('-').map(Number), x = new Date(j, m - 1, d - 1)
+  return datumTekst(x)
+}
+export function dagUitdaging(datum) {
+  const r = rng(seedUit('hexgl-dag-' + datum)), soort = ['tijd', 'schild', 'winnen', 'powerups'][Math.floor(r() * 4)]
+  if (soort === 'tijd') { const klasse = r() < 0.5 ? 0 : 1, m = r() < 0.3 ? 'goud' : 'zilver'; return { datum, soort, rondes: 1, klasse, ms: medailleGrens(m, 1, klasse) } }
+  if (soort === 'schild') return { datum, soort, rondes: 3, schild: [0.4, 0.5, 0.6][Math.floor(r() * 3)] }
+  if (soort === 'winnen') return { datum, soort, niveau: r() < 0.6 ? 'normaal' : 'moeilijk', aantal: r() < 0.5 ? 3 : 5 }
+  return { datum, soort, n: 3 + Math.floor(r() * 3), plaats: 3 }
+}
+// de uitdaging in woorden: [Nederlandse zin (de sleutel voor taal.js), invulwaarden]
+export function uitdagingTekst(u) {
+  if (u.soort === 'tijd') return ['Rij een sprint in de klasse {k} sneller dan {t}.', { k: u.klasse === 1 ? 'Snel' : 'Rustig', t: tijdTekst(u.ms) }]
+  if (u.soort === 'schild') return ['Rij een Grand Prix uit met nog minstens {p}% schild.', { p: Math.round(u.schild * 100) }]
+  if (u.soort === 'winnen') return ['Win tegen {a} computerschepen op {n}.', { a: u.aantal, n: u.niveau }]
+  return ['Gebruik {n} power-ups in één race tegen de computer en eindig bij de eerste drie.', { n: u.n }]
+}
+// gehaald? uitslag = { modus: 'tijdrit'|'computer', rondes, klasse, ms, gefinisht, schild, plaats, niveau, aantal, powerups }
+export function haaltUitdaging(u, x) {
+  if (!u || !x || !x.gefinisht) return false
+  if (u.soort === 'tijd') return x.modus === 'tijdrit' && x.rondes === 1 && x.klasse === u.klasse && x.ms < u.ms
+  if (u.soort === 'schild') return (x.modus === 'tijdrit' || x.modus === 'computer') && x.rondes === 3 && x.schild >= u.schild
+  if (u.soort === 'winnen') return x.modus === 'computer' && x.plaats === 1 && x.aantal >= u.aantal && NIVEAUS.indexOf(x.niveau) >= NIVEAUS.indexOf(u.niveau)
+  if (u.soort === 'powerups') return x.modus === 'computer' && x.powerups >= u.n && x.plaats >= 1 && x.plaats <= u.plaats
+  return false
+}
+// hoe vaak op rij: { laatst: datum van de laatst gehaalde, reeks, totaal }
+export function leesDag(x) {
+  const ok = x && typeof x === 'object' && /^\d{4}-\d{2}-\d{2}$/.test(x.laatst)
+  return ok ? { laatst: x.laatst, reeks: Math.max(1, Math.floor(Number(x.reeks)) || 1), totaal: Math.max(1, Math.floor(Number(x.totaal)) || 1) } : { laatst: null, reeks: 0, totaal: 0 }
+}
+export function dagGehaald(dag, datum) {
+  if (dag.laatst === datum) return dag
+  return { laatst: datum, reeks: dag.laatst === gisteren(datum) ? dag.reeks + 1 : 1, totaal: dag.totaal + 1 }
+}
+// de reeks die nu nog telt (gisteren of vandaag gehaald; anders 0)
+export const huidigeReeks = (dag, datum) => dag.laatst === datum || dag.laatst === gisteren(datum) ? dag.reeks : 0

@@ -132,6 +132,33 @@ ok(lees('hexgl-race.js').includes('function bordje(mesh, naam, kleur)'), 'naambo
   ok(JSON.stringify(H.leesSpoken(null)) === '{"eigen":{},"vrienden":{}}', 'spook: niets bewaard')
   ok(lees('hexgl-ui.js').includes("['👻 ' + T('Tegen een spookschip'), spookScherm,") && lees('hexgl-ui.js').includes("net.stuurZeker({ t: 'spook', r, i, n: delen.length, d })"), 'spook: op het startscherm, en ruilen met een vriend')
 }
+// medailles en de dagelijkse uitdaging (25 dec 2026)
+ok(H.medaille(67000, 1, 0) === 'goud' && H.medaille(70000, 1, 0) === 'zilver' && H.medaille(80000, 1, 0) === 'brons' && H.medaille(90000, 1, 0) === null, 'medaille: sprint Rustig')
+ok(H.medaille(53000, 1, 1) === 'goud' && H.medaille(67000, 1, 1) === 'brons' && H.medaille(0, 1, 1) === null, 'medaille: sprint Snel')
+ok(H.medailleGrens('goud', 3, 0) === Math.round(68000 * 2.9) && H.medaille(196000, 3, 0) === 'goud', 'medaille: Grand Prix = 2,9 keer')
+ok(H.beterMedaille('goud', 'zilver') && H.beterMedaille('brons', undefined) && !H.beterMedaille('brons', 'zilver') && !H.beterMedaille(null, 'brons'), 'medaille: beter')
+ok(JSON.stringify(H.leesMedailles({ '1-0': 'goud', '3-1': 'plastic', x: 'goud' })) === '{"1-0":"goud"}', 'medaille: bewaren')
+ok(H.computerMedaille({ makkelijk: 2, normaal: 0, moeilijk: 0 }) === 'brons' && H.computerMedaille({ makkelijk: 0, normaal: 1, moeilijk: 0 }) === 'zilver' && H.computerMedaille({ makkelijk: 0, normaal: 0, moeilijk: 1 }) === 'goud' && H.computerMedaille({ makkelijk: 0, normaal: 0, moeilijk: 0 }) === null, 'medaille: tegen de computer')
+ok(H.datumTekst(new Date(2027, 0, 7)) === '2027-01-07' && H.gisteren('2027-01-01') === '2026-12-31' && H.gisteren('2028-03-01') === '2028-02-29', 'datum en gisteren')
+{
+  const soorten = new Set()
+  for (let d = 1; d <= 60; d++) { const u = H.dagUitdaging(H.datumTekst(new Date(2027, 0, d))); soorten.add(u.soort); ok(JSON.stringify(u) === JSON.stringify(H.dagUitdaging(u.datum)), 'uitdaging: elke keer dezelfde (' + u.datum + ')') }
+  ok(soorten.size === 4, 'uitdaging: alle 4 soorten komen voor')
+  const u = H.dagUitdaging('2027-01-07')
+  ok(u.soort === 'tijd' && u.klasse === 1 && u.ms === 60000 && H.uitdagingTekst(u)[0].includes('sneller dan {t}'), 'uitdaging: 7 jan 2027')
+  ok(H.haaltUitdaging(u, { modus: 'tijdrit', rondes: 1, klasse: 1, ms: 59000, gefinisht: true }) && !H.haaltUitdaging(u, { modus: 'tijdrit', rondes: 1, klasse: 0, ms: 59000, gefinisht: true }) && !H.haaltUitdaging(u, { modus: 'tijdrit', rondes: 1, klasse: 1, ms: 61000, gefinisht: true }) && !H.haaltUitdaging(u, { modus: 'tijdrit', rondes: 1, klasse: 1, ms: 59000, gefinisht: false }), 'uitdaging: tijd')
+  const w = { soort: 'winnen', niveau: 'normaal', aantal: 5 }
+  ok(H.haaltUitdaging(w, { modus: 'computer', gefinisht: true, plaats: 1, niveau: 'moeilijk', aantal: 5 }) && !H.haaltUitdaging(w, { modus: 'computer', gefinisht: true, plaats: 1, niveau: 'makkelijk', aantal: 5 }) && !H.haaltUitdaging(w, { modus: 'computer', gefinisht: true, plaats: 2, niveau: 'normaal', aantal: 5 }) && !H.haaltUitdaging(w, { modus: 'computer', gefinisht: true, plaats: 1, niveau: 'normaal', aantal: 3 }), 'uitdaging: winnen')
+  const sc = { soort: 'schild', rondes: 3, schild: 0.5 }
+  ok(H.haaltUitdaging(sc, { modus: 'tijdrit', rondes: 3, gefinisht: true, schild: 0.5 }) && !H.haaltUitdaging(sc, { modus: 'tijdrit', rondes: 1, gefinisht: true, schild: 1 }) && !H.haaltUitdaging(sc, { modus: 'samen', rondes: 3, gefinisht: true, schild: 1 }), 'uitdaging: schild')
+  const pu = { soort: 'powerups', n: 4, plaats: 3 }
+  ok(H.haaltUitdaging(pu, { modus: 'computer', gefinisht: true, plaats: 3, powerups: 4 }) && !H.haaltUitdaging(pu, { modus: 'computer', gefinisht: true, plaats: 4, powerups: 9 }) && !H.haaltUitdaging(pu, { modus: 'computer', gefinisht: true, plaats: 1, powerups: 3 }), 'uitdaging: power-ups')
+  let dag = H.leesDag(null)
+  ok(dag.laatst === null && dag.reeks === 0 && H.huidigeReeks(dag, '2027-01-07') === 0, 'reeks: nog niets')
+  dag = H.dagGehaald(dag, '2027-01-07'); dag = H.dagGehaald(dag, '2027-01-07'); dag = H.dagGehaald(dag, '2027-01-08')
+  ok(dag.reeks === 2 && dag.totaal === 2 && H.huidigeReeks(dag, '2027-01-09') === 2 && H.huidigeReeks(dag, '2027-01-10') === 0, 'reeks: op rij, één keer per dag, en weg na een dag overslaan')
+  ok(H.dagGehaald(dag, '2027-01-10').reeks === 1 && H.leesDag({ laatst: 'gisteren', reeks: 5 }).reeks === 0, 'reeks: opnieuw, en kapot bewaard')
+}
 // met de groep (25 dec 2026): 2 tot 6, in de groepschat
 ok(s.max === 6 && s.met.vriend, 'met de groep: max 6')
 const G = await import('../../groepkaartspel.js')

@@ -9,8 +9,9 @@ import * as H from './hexgl.js?v=1'
 const klaar = new Map()   // per lak+sticker het doek (één keer rekenen)
 function hexNaar(h) { const n = parseInt(String(h).slice(1), 16); return [n >> 16 & 255, n >> 8 & 255, n & 255] }
 
-export function lakDoek(img, lak, sticker) {
-  const sleutel = (img.width || 0) + ':' + lak.id + ':' + sticker.id
+export function lakDoek(img, lak, sticker, neon = false) {
+  const sleutel = (img.width || 0) + ':' + (neon ? 'neon' : 'oud') + ':' + lak.id + ':' + sticker.id
+  const deelVan = neon ? H.lakDeelNeon : H.lakDeel, helder = neon ? H.LAK_HELDER_NEON : H.LAK_HELDER
   if (klaar.has(sleutel)) return klaar.get(sleutel)
   const doek = document.createElement('canvas'); doek.width = img.width; doek.height = img.height
   const g = doek.getContext('2d'); g.drawImage(img, 0, 0)
@@ -18,8 +19,8 @@ export function lakDoek(img, lak, sticker) {
     const d = g.getImageData(0, 0, doek.width, doek.height), p = d.data
     const kl = { hoofd: hexNaar(lak.hoofd), tweede: hexNaar(lak.tweede), accent: hexNaar(lak.accent) }
     for (let i = 0; i < p.length; i += 4) {
-      const deel = H.lakDeel(p[i], p[i + 1], p[i + 2]); if (!deel) continue
-      const f = Math.max(p[i], p[i + 1], p[i + 2]) / 255 / H.LAK_HELDER[deel], k = kl[deel]
+      const deel = deelVan(p[i], p[i + 1], p[i + 2]); if (!deel) continue
+      const f = Math.max(p[i], p[i + 1], p[i + 2]) / 255 / helder[deel], k = kl[deel]
       p[i] = Math.min(255, k[0] * f); p[i + 1] = Math.min(255, k[1] * f); p[i + 2] = Math.min(255, k[2] * f)
     }
     g.putImageData(d, 0, 0)
@@ -43,10 +44,12 @@ export function lakDoek(img, lak, sticker) {
 export function zetLak(hexGL, lak, sticker) {
   try {
     const c = hexGL.components && hexGL.components.shipControls, mesh = c && c.mesh; if (!mesh) return false
-    const orig = hexGL.track.lib.get('textures', 'ship.feisar.diffuse'), mat = mesh.material
+    // met Neon nacht: Marcels schip (hexgl-neon.js zet het in hexGL.neonSchip) als basis, anders het origineel
+    const orig = hexGL.track.lib.get('textures', 'ship.feisar.diffuse'), mat = mesh.material, neon = hexGL.neonSchip || null
     let tex = orig
-    if (lak.hoofd || sticker.teken) {
-      const doek = lakDoek(orig.image, lak, sticker)
+    if (neon && !lak.hoofd && !sticker.teken) tex = hexGL.__neonSchipTex || (hexGL.__neonSchipTex = Object.assign(new THREE.Texture(neon), { needsUpdate: true }))
+    else if (lak.hoofd || sticker.teken) {
+      const doek = lakDoek(neon || orig.image, lak, sticker, !!neon)
       tex = doek.__tex || (doek.__tex = new THREE.Texture(doek))
       tex.needsUpdate = true
     }

@@ -32,6 +32,26 @@ import * as H from './hexgl.js?v=1'
 const N = LIJN.length
 const STRAAL = H.bochtStralen(LIJN)
 
+// een naambordje (THREE.Sprite) boven een schip: de naam in wit, met de kleur van het schip eronder
+export function maakBordje(mesh, naam, kleur) {
+  try {
+    const doek = document.createElement('canvas'); doek.width = 256; doek.height = 64
+    const g = doek.getContext('2d'), hex = '#' + ('00000' + (kleur >>> 0).toString(16)).slice(-6)
+    g.font = '900 34px Audiowide, sans-serif'; g.textAlign = 'center'; g.textBaseline = 'middle'
+    const w = Math.min(248, g.measureText(naam).width + 34)
+    g.fillStyle = 'rgba(26,10,46,0.78)'; g.fillRect(128 - w / 2, 8, w, 48)
+    g.fillStyle = hex; g.fillRect(128 - w / 2, 52, w, 4)
+    g.fillStyle = '#fff'; g.fillText(naam, 128, 32)
+    const tex = new THREE.Texture(doek); tex.needsUpdate = true
+    const sp = new THREE.Sprite({ map: tex, useScreenCoordinates: false, color: 0xffffff })
+    sp.scale.set(0.03, 0.0075, 1); sp.position.set(0, 3.5, 0)
+    mesh.add(sp)
+    return sp
+  } catch (e) { return null }
+}
+// de tijd sinds Go! (de klok van HexGL begint opnieuw bij Go! en bij de finish: daarna tellen we door)
+export function raceKlok(hexGL) { const g = hexGL.gameplay; if (!g) return 0; return g.step === 100 ? (g.finishTime || 0) + g.timer.time.elapsed : g.step === 4 ? g.timer.time.elapsed : 0 }
+
 export function maakRace(hexGL, { computers = 3, niveau = 'normaal', powerups = true, toeval = Math.random, opMelding = () => {}, opPowerup = () => {}, opGeraakt = () => {},
   vrienden = [], opStuur = () => {}, computerIds = null, computerNamen = null, stuurComputers = false, mijnId = 'ik', ikOpzij = 0 } = {}) {
   const track = hexGL.track, lib = track.lib
@@ -39,28 +59,13 @@ export function maakRace(hexGL, { computers = 3, niveau = 'normaal', powerups = 
   const speler = hexGL.components.shipControls
   const nv = H.NIVEAU[niveau] || H.NIVEAU.normaal
   // de tijd sinds Go! (de klok van HexGL begint opnieuw bij Go! en bij de finish: daarna tellen we door)
-  const klok = () => { const g = hexGL.gameplay; if (!g) return 0; return g.step === 100 ? (g.finishTime || 0) + g.timer.time.elapsed : g.step === 4 ? g.timer.time.elapsed : 0 }
+  const klok = () => raceKlok(hexGL)
   const objecten = []   // alles wat we in de scène zetten (om weer weg te halen)
   const voeg = m => { scene.add(m); objecten.push(m); return m }
 
   // een naambordje boven een schip (zo zie je wie het is, ook van ver)
   const bordjes = []
-  function bordje(mesh, naam, kleur) {
-    try {
-      const doek = document.createElement('canvas'); doek.width = 256; doek.height = 64
-      const g = doek.getContext('2d'), hex = '#' + ('00000' + (kleur >>> 0).toString(16)).slice(-6)
-      g.font = '900 34px Audiowide, sans-serif'; g.textAlign = 'center'; g.textBaseline = 'middle'
-      const w = Math.min(248, g.measureText(naam).width + 34)
-      g.fillStyle = 'rgba(26,10,46,0.78)'; g.beginPath(); g.rect(128 - w / 2, 8, w, 48); g.fill()
-      g.fillStyle = hex; g.fillRect(128 - w / 2, 52, w, 4)
-      g.fillStyle = '#fff'; g.fillText(naam, 128, 32)
-      const tex = new THREE.Texture(doek); tex.needsUpdate = true
-      const sp = new THREE.Sprite({ map: tex, useScreenCoordinates: false, color: 0xffffff })
-      sp.scale.set(0.03, 0.0075, 1); sp.position.set(0, 3.5, 0)
-      mesh.add(sp); bordjes.push(sp)
-      return sp
-    } catch (e) { return null }
-  }
+  function bordje(mesh, naam, kleur) { const sp = maakBordje(mesh, naam, kleur); if (sp) bordjes.push(sp); return sp }
 
   // ——— de schepen ———
   const schepen = []

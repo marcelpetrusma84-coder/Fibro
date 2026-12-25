@@ -26,12 +26,22 @@ import { maakPotje } from './potje.js?v=1'
 import { volgMaat } from './canvasmaat.js?v=1'
 import { tril } from './kaartspel-hulp.js?v=42'
 import { maakRace } from './hexgl-race.js?v=1'
+import { maakOpnemer, maakSpookSchip } from './hexgl-spook.js?v=1'
 
 // met de groep: de kleur van elk schip (zetel 1 tot 6) en de strook waarop je begint (opzij van het midden)
 const GROEP_KLEUREN = [0xffffff, 0xff5a6e, 0x5ad1ff, 0xffd25a, 0x7dff8a, 0xff9a3c]
 const GROEP_STROOK = [-10, 10, -3, 3, -17, 17]
 const T = (s, v) => (window.T || ((x, w) => String(x).replace(/\{(\w+)\}/g, (m, k) => (w && k in w) ? w[k] : m)))(s, v)
 Object.assign(window.FIBRO_EN ||= {}, {
+  'Tegen een spookschip': 'Against a ghost ship', 'Je beste rit, of die van een vriend': 'Your best run, or a friend\'s',
+  'Grand Prix': 'Grand Prix', 'Sprint': 'Sprint', 'Je eigen beste': 'Your own best',
+  'Race tegen een eerdere rit. Het spook rijdt doorzichtig mee, precies zoals toen.': 'Race an earlier run. The ghost rides along see-through, exactly as it went.',
+  'Je hebt nog geen spookschip. Rij een sprint of Grand Prix: je beste rit wordt je spookschip.': 'You have no ghost ship yet. Drive a sprint or Grand Prix: your best run becomes your ghost.',
+  'Race je in de chat samen met een vriend, dan krijgen jullie elkaars beste rit.': 'Race a friend in the chat and you swap your best runs.',
+  'Je hebt nu het spookschip van {naam}': 'You now have {naam}\'s ghost ship', 'Je nieuwe spookschip: deze rit': 'Your new ghost ship: this run',
+  '{t} sneller dan het spook van {naam}!': '{t} faster than {naam}\'s ghost!', '{t} langzamer dan het spook van {naam}': '{t} slower than {naam}\'s ghost',
+  'Precies even snel als het spook!': 'Exactly as fast as the ghost!', '{t} sneller dan je eigen spook!': '{t} faster than your own ghost!', '{t} langzamer dan je eigen spook': '{t} slower than your own ghost',
+  'Spookschip: je beste sprint en Grand Prix worden bewaard. Kies 👻 en race tegen je eigen beste rit, of tegen die van een vriend. Race je in de chat samen met een vriend, dan krijgen jullie vanzelf elkaars beste rit.': 'Ghost ship: your best sprint and Grand Prix are saved. Pick 👻 and race your own best run, or a friend\'s. Race a friend in the chat and you automatically swap your best runs.',
   'Racen met de groep': 'Racing with the group', 'Kies een race. Iedereen rijdt mee.': 'Pick a race. Everyone joins in.',
   'De computer rijdt mee op de lege plek.': 'The computer drives in the empty spot.', 'De computer rijdt mee op de {n} lege plekken.': 'The computer drives in the {n} empty spots.', 'Wachten op de anderen…': 'Waiting for the others…',
   'Niet iedereen heeft de baan al geladen.': 'Not everyone has loaded the track yet.', 'Nog onderweg: {namen}': 'Still racing: {namen}',
@@ -80,6 +90,7 @@ Object.assign(window.FIBRO_EN ||= {}, {
 const HUD_WOORD = { 'Get ready': 'Klaar?', 'Lap {n}': 'Ronde {n}', 'Final lap': 'Laatste ronde', 'Finish': 'Finish', 'Destroyed': 'Kapot', 'Go!': 'Go!' }
 const KWALITEIT_NAAM = ['Laag', 'Middel', 'Hoog', 'Ultra'], KLASSE_NAAM = ['Rustig', 'Snel']
 const instellingenOpslag = maakPotje('fibro_hexgl_instellingen')
+const spookOpslag = maakPotje('fibro_hexgl_spook')   // spookschepen: je beste ritten en die van vrienden (hexgl.js, leesSpoken)
 const winstOpslag = maakPotje('fibro_hexgl_winst')   // overwinningen tegen de computer, per niveau
 
 function heeftWebGL() {
@@ -173,6 +184,8 @@ export function start({ solo, spelKanaal, benIkSpeler1 = true, vriendNaam, spele
   let losTouch = null, opnieuwTimer = 0, vastTimer = 0, laadDeel = 0, dicht = false
   let race2 = null, computer = null, plaatsTimer = 0, meldTimer = 0   // computer: { niveau, aantal } bij een race tegen de computer
   let winst = H.leesWinst(winstOpslag.lees())
+  // spookschip: wat bewaard is, waar je nu tegen rijdt ({ naam, spook }), de opname van je rit, en wat er van een vriend binnenkomt
+  let spoken = H.leesSpoken(spookOpslag.lees()), spookKeus = null, opnemer = null, spookSchip = null, spookDelen = {}, spookGestuurd = false
   // samen: de verbinding (spelnet.js) en wat we van de vriend weten
   let net = null, vriendKlaar = false, vriendGezien = false, klaarZetels = new Set(), goTimer = 0, raceId = 0, wachtGo = null, laatsteSnel = 0, laatsteHallo = 0, samenTimer = 0, uitslagKlaar = false
   const itemKnop = doos.querySelector('.hx-item'), plaatsEl = doos.querySelector('.hx-plaats'), meldEl = doos.querySelector('.hx-melding')
@@ -249,6 +262,7 @@ export function start({ solo, spelKanaal, benIkSpeler1 = true, vriendNaam, spele
       ['▶ ' + T('Sprint · 1 ronde'), () => kies(1), T('Ongeveer een minuut'), 'sprint'],
       ['🏆 ' + T('Grand Prix · 3 rondes'), () => kies(3), T('Drie keer rond de stad'), 'grandprix'],
       ['🤖 ' + T('Race tegen de computer'), computerScherm, T('Met power-ups, 3 rondes'), 'computer'],
+      ['👻 ' + T('Tegen een spookschip'), spookScherm, T('Je beste rit, of die van een vriend'), 'spook'],
       ['⚙️ ' + T('Instellingen'), instellingenScherm, true, 'instellingen'],
       ['❓ ' + T('Spelregels'), () => regels(titelScherm), true, 'regels'],
     ], { lijst: true })
@@ -259,7 +273,55 @@ export function start({ solo, spelKanaal, benIkSpeler1 = true, vriendNaam, spele
       vast ? [[T('Opnieuw proberen'), () => { toonLaden(false); if (window.bkcore && bkcore.hexgl && hexGL) maakKlaar(hexGL.track.lib && hexGL.track.lib.states); else begin() }, undefined, 'opnieuw'], [T('Terug'), titelScherm, true, 'terug']]
         : [[T('Terug'), titelScherm, true, 'terug']], { lijst: true })
   }
-  function kies(n, tegen = null) {
+  // ——— spookschip ———
+  const rondesNaam = r => Number(r) === 3 ? T('Grand Prix') : T('Sprint')
+  function spookScherm() {
+    zetToestand('titel'); spookKeus = null
+    const knoppen = []
+    for (const r of ['1', '3']) { const sp = H.leesSpook(spoken.eigen[r]); if (sp) knoppen.push(['👻 ' + T('Je eigen beste') + ' · ' + rondesNaam(r), () => kiesSpook(T('Jij'), sp, true), H.tijdTekst(sp.ms), 'eigen-' + r]) }
+    for (const [naam, v] of Object.entries(spoken.vrienden)) for (const r of ['1', '3']) {
+      const sp = H.leesSpook(v[r]); if (sp) knoppen.push(['👻 ' + naam + ' · ' + rondesNaam(r), () => kiesSpook(naam, sp), H.tijdTekst(sp.ms), 'vriend-' + r])
+    }
+    const tekst = knoppen.length ? T('Race tegen een eerdere rit. Het spook rijdt doorzichtig mee, precies zoals toen.')
+      : T('Je hebt nog geen spookschip. Rij een sprint of Grand Prix: je beste rit wordt je spookschip.')
+    spellaag.toon('👻 ' + T('Tegen een spookschip'), tekst + '\n' + T('Race je in de chat samen met een vriend, dan krijgen jullie elkaars beste rit.'),
+      [...knoppen.slice(0, 12), [T('Terug'), titelScherm, true, 'terug']], { lijst: true })
+  }
+  function kiesSpook(naam, sp, eigen = false) { kies(sp.rondes, null, { naam, spook: sp, eigen }) }
+  function bewaarSpoken() { spookOpslag.bewaar(spoken) }
+  // samen met een vriend: elkaar je beste ritten sturen (in stukjes, spelnet stuurt hooguit 16000 tekens per bericht)
+  function stuurSpoken() {
+    if (!net || groep || spookGestuurd) return
+    spookGestuurd = true
+    for (const r of ['1', '3']) {
+      const tekst = spoken.eigen[r]; if (!tekst) continue
+      const delen = H.deelTekst(tekst)
+      delen.forEach((d, i) => net.stuurZeker({ t: 'spook', r, i, n: delen.length, d }))
+    }
+  }
+  function ontvangSpook(m) {
+    const r = m.r === '3' ? '3' : m.r === '1' ? '1' : null, n = Number(m.n), i = Number(m.i)
+    if (!r || !Number.isInteger(n) || n < 1 || n > 40 || !Number.isInteger(i) || i < 0 || i >= n || typeof m.d !== 'string') return
+    const b = spookDelen[r] && spookDelen[r].n === n ? spookDelen[r] : (spookDelen[r] = { n, d: [] })
+    b.d[i] = m.d
+    const tekst = H.plakDelen(b.d, n); if (!tekst) return
+    delete spookDelen[r]
+    if (!H.leesSpook(tekst)) return
+    const v = spoken.vrienden[vriend] || {}
+    spoken.vrienden[vriend] = { ...v, [r]: tekst, wanneer: Date.now() }
+    spoken = H.leesSpoken(spoken); bewaarSpoken()
+    meld('👻 ' + T('Je hebt nu het spookschip van {naam}', { naam: vriend }), 2200)
+  }
+  // de tijdrit: je rit opnemen, en eventueel het spook laten meerijden
+  function zetTijdrit() {
+    if (spookSchip) { spookSchip.stop(); spookSchip = null }
+    if (!opnemer) opnemer = maakOpnemer(hexGL)
+    opnemer.reset()
+    if (spookKeus) spookSchip = maakSpookSchip(hexGL, spookKeus.spook, { naam: spookKeus.naam, kleur: 0xc084fc })
+    hexGL.extra = { update: () => { opnemer.update(); if (spookSchip) spookSchip.update() } }
+  }
+  function kies(n, tegen = null, spook = null) {
+    spookKeus = spook
     rondes = n; computer = tegen
     if (klaar) race(n)
     else { wil = n; toonLaden(false) }
@@ -308,7 +370,7 @@ export function start({ solo, spelKanaal, benIkSpeler1 = true, vriendNaam, spele
     if (!m || typeof m !== 'object') return
     if (groep && z !== 1 && (m.t === 'race' || m.t === 'go')) return   // alleen zetel 1 kiest en start
     if (m.t === 'hallo') {
-      const nieuw = !vriendGezien && (!groep || benIkSpeler1 || z === 1); if (nieuw) vriendGezien = true
+      const nieuw = !vriendGezien && (!groep || benIkSpeler1 || z === 1); if (nieuw) { vriendGezien = true; stuurSpoken() }
       if (m.klaar && wachtGo && benIkSpeler1 && m.id === wachtGo.id) { vriendKlaar = true; klaarZetels.add(z); probeerGo() }
       if (nieuw && toestand === 'titel') samenScherm()
       return
@@ -327,6 +389,7 @@ export function start({ solo, spelKanaal, benIkSpeler1 = true, vriendNaam, spele
       if (klaar) { wachtGo = null; startSamen() } else wachtGo.go = true   // met de groep: ik laad nog, ik begin zodra het kan
       return
     }
+    if (m.t === 'spook') { if (!groep) ontvangSpook(m); return }
     if (m.t === 'opnieuw') {
       if (benIkSpeler1 && (toestand === 'einde' || toestand === 'titel')) { meld(T('{naam} wil nog een keer!', { naam: groep ? (spelers[z - 1] && spelers[z - 1].naam) || '' : vriend }), 1800); kiesSamen(rondes) }
       return
@@ -420,7 +483,8 @@ export function start({ solo, spelKanaal, benIkSpeler1 = true, vriendNaam, spele
     buhne.classList.toggle('computer', !!computer)
     itemKnop.classList.remove('vol')
     clearInterval(plaatsTimer)
-    if (!computer) return
+    if (!computer) { zetTijdrit(); return }
+    if (spookSchip) { spookSchip.stop(); spookSchip = null }
     if (!race2) {
       race2 = maakRace(hexGL, { computers: computer.aantal, niveau: computer.niveau, powerups: true,
         opMelding: t => meld(t), opPowerup: item => { itemKnop.textContent = item ? H.POWERUPS[item].icoon : ''; itemKnop.classList.toggle('vol', !!item) },
@@ -457,6 +521,7 @@ export function start({ solo, spelKanaal, benIkSpeler1 = true, vriendNaam, spele
       T('Elke keer dat je de rand raakt, kost dat schild. Is het schild op, dan is je schip kapot. Over de versnellingsstroken op de baan ga je sneller.'),
       T('Sprint is 1 ronde, de Grand Prix 3. Hoe sneller je bent, hoe meer punten (1 ronde in 50 seconden is 10.000 punten). In de klasse Snel ga je harder.'),
       T('Power-ups (in de race tegen de computer): 🛡️ schild (even onkwetsbaar), 🚀 raket (naar het schip vóór je), ⚡ boost, 💣 mijn (achter je op de baan), 🔧 reparatie (schild weer vol) en 🌀 storing (schepen in de buurt sturen even slecht). De tijdrit is zonder power-ups, zo blijft het scorebord eerlijk.'),
+      T('Spookschip: je beste sprint en Grand Prix worden bewaard. Kies 👻 en race tegen je eigen beste rit, of tegen die van een vriend. Race je in de chat samen met een vriend, dan krijgen jullie vanzelf elkaars beste rit.'),
       T('Gebaseerd op HexGL van Thibaut Despoulain, opgeknapt door Marat Arguinbaev (MIT-licentie). Het schip: Charnel. De baan: Nobiax. Geluid: mu6k, qubodup, kangaroovindaloo, beman87, IFartInUrGeneralDirection en Licson.'),
     ].join('\n\n'), [[T('Terug'), terug, undefined, 'terug']], { lijst: true })
   }
@@ -466,7 +531,7 @@ export function start({ solo, spelKanaal, benIkSpeler1 = true, vriendNaam, spele
     wil = null; rondes = n
     spellaag.sluit()
     bkcore.touch.release()
-    hexGL.difficulty = instellingen.klasse
+    hexGL.difficulty = spookKeus ? spookKeus.spook.klasse : instellingen.klasse   // tegen een spook: zijn klasse (eerlijk)
     hexGL.tweakShipControls()
     hexGL.displayHUD = instellingen.meters
     const [b, h] = maat(); hexGL.resize(b, h)
@@ -499,6 +564,8 @@ export function start({ solo, spelKanaal, benIkSpeler1 = true, vriendNaam, spele
     if (toestand === 'race' && hexGL && !eigenPauze && !menuPauze) hexGL.setPaused(false)
   }
   function naarMenu() {
+    if (spookSchip) { spookSchip.stop(); spookSchip = null }
+    spookKeus = null
     if (samen && net && toestand === 'race' && race2) net.stuurZeker({ t: 'kapot' })   // de anderen wachten dan niet op jou
     if (race2) { race2.stop(); race2 = null }
     computer = null; buhne.classList.remove('computer'); itemKnop.classList.remove('vol'); clearInterval(plaatsTimer)
@@ -526,6 +593,14 @@ export function start({ solo, spelKanaal, benIkSpeler1 = true, vriendNaam, spele
       spellaag.toon('💥 ' + T('Schip kapot'), T('Elke keer dat je de rand raakt, kost dat schild. Rem in scherpe bochten met Q of E, of trek je linkerduim verder opzij.'), knoppen, { lijst: true })
       return
     }
+    // je rit als spookschip: je beste per sprint en Grand Prix
+    const klasseNu = hexGL.difficulty === 1 ? 1 : 0, spookTekst = opnemer && opnemer.aantal() ? opnemer.tekst(ms, aantal, klasseNu) : null
+    let spookRegel = ''
+    if (spookTekst && H.beterSpook(spoken.eigen[aantal], { ms })) { spoken.eigen[aantal] = spookTekst; bewaarSpoken(); spookRegel = '👻 ' + T('Je nieuwe spookschip: deze rit') }
+    const sneller = spookKeus && spookKeus.eigen ? '{t} sneller dan je eigen spook!' : '{t} sneller dan het spook van {naam}!'
+    const langzamer = spookKeus && spookKeus.eigen ? '{t} langzamer dan je eigen spook' : '{t} langzamer dan het spook van {naam}'
+    if (spookKeus) spookRegel = (ms < spookKeus.spook.ms ? '👻 ' + T(sneller, { t: H.verschilTekst(spookKeus.spook.ms - ms), naam: spookKeus.naam })
+      : ms > spookKeus.spook.ms ? '👻 ' + T(langzamer, { t: H.verschilTekst(ms - spookKeus.spook.ms), naam: spookKeus.naam }) : '👻 ' + T('Precies even snel als het spook!')) + (spookRegel ? '\n' + spookRegel : '')
     const pt = H.punten(ms, aantal), oud = record()
     const nieuw = solo && typeof solo.nieuweScore === 'function' ? solo.nieuweScore(pt) : false   // ook naar het scorebord
     if (nieuw) { try { bkcore.Audio.playPB() } catch (e) { } }
@@ -533,9 +608,10 @@ export function start({ solo, spelKanaal, benIkSpeler1 = true, vriendNaam, spele
     const regelsTekst = [T('Tijd {t} · {n} punten', { t: H.tijdTekst(ms), n: pt.toLocaleString(document.documentElement.lang === 'en' ? 'en' : 'nl') })]
     if (rondeTijden && rondeTijden.length > 1) regelsTekst.push(rondeTijden.map((t, i) => T('Ronde {r}: {t}', { r: i + 1, t: H.tijdTekst(t) })).join('\n'))
     if (Math.max(oud, pt)) regelsTekst.push(T('Record {n}', { n: Math.max(oud, pt) }))
+    if (spookRegel) regelsTekst.push(spookRegel)
     spellaag.toon(nieuw ? T('🏆 Nieuw record: {n}!', { n: pt }) : '🏁 ' + T('Gefinisht!'), regelsTekst.join('\n'), knoppen, { lijst: true })
   }
-  function kiesNa(n) { rondes = n; opnieuw() }
+  function kiesNa(n) { rondes = n; spookKeus = null; opnieuw() }
   function eindeComputer(gefinisht, ms) {
     const lijst = race2.uitslag(ms, !gefinisht), plaats = lijst.findIndex(r => r.ik) + 1
     if (gefinisht && plaats === 1) { winst[computer.niveau]++; winstOpslag.bewaar(winst); try { bkcore.Audio.playPB() } catch (e) { } }
@@ -586,7 +662,7 @@ export function start({ solo, spelKanaal, benIkSpeler1 = true, vriendNaam, spele
   window.__hexgl = {
     H, toestand: () => toestand, klaar: () => klaar, hexGL: () => hexGL, rondes: () => rondes, instellingen: () => ({ ...instellingen }),
     pauze: () => ({ eigen: eigenPauze, menu: menuPauze, hexgl: !!(hexGL && hexGL.paused) }),
-    race: () => race2, computer: () => computer, naarMenu, winst: () => ({ ...winst }), samen: () => ({ samen, groep, mijnZetel: groep ? mijnZetel : 0, vriendGezien, vriendKlaar, klaarZetels: [...klaarZetels], net: net && net.modus() }),
+    race: () => race2, computer: () => computer, naarMenu, spoken: () => H.leesSpoken(spoken), spookKeus: () => spookKeus, spookSchip: () => spookSchip, opnemer: () => opnemer, winst: () => ({ ...winst }), samen: () => ({ samen, groep, mijnZetel: groep ? mijnZetel : 0, vriendGezien, vriendKlaar, klaarZetels: [...klaarZetels], net: net && net.modus() }),
     einde: (ms, gefinisht = true, aantal = rondes) => { if (hexGL) { hexGL.active = false } onRaceEnd(gefinisht ? 1 : 2, ms, [ms], aantal) },
   }
 }

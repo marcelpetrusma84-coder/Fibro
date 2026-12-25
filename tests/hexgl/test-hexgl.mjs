@@ -107,6 +107,31 @@ ok(H.elastiek(175, H.NIVEAU.moeilijk.elastiek) > H.elastiek(175, H.NIVEAU.makkel
 ok(H.elastiek(NaN) === 1 && H.elastiek(100, 0) === 1, 'elastiek: rare invoer')
 ok(H.STARTROOSTER.length === 5 && H.STARTROOSTER.some(([x, z]) => z === 0) && H.STARTROOSTER[0][1] > 0, 'startrooster: schuin vóór je, naast je en achter je')
 ok(lees('hexgl-race.js').includes('function bordje(mesh, naam, kleur)'), 'naambordjes boven de schepen')
+// spookschip (25 dec 2026): inpakken, uitpakken, tussenstanden, in stukjes, bewaren
+{
+  const punten = []; for (let i = 0; i < 600; i++) punten.push([-2268.04 + i * 3.31, 386 + Math.sin(i), -886 + i * 7.7, 0, Math.sin(i / 90), 0, Math.cos(i / 90)])
+  const tekst = H.pakSpook({ rondes: 1, klasse: 1, ms: 59950, punten }), sp = H.leesSpook(tekst)
+  ok(tekst.startsWith('s1;1;1;59950;') && tekst.length < 16000, 'spook: ingepakt is klein (' + tekst.length + ' tekens voor een minuut)')
+  ok(sp && sp.punten.length === 600 && sp.rondes === 1 && sp.klasse === 1 && sp.ms === 59950, 'spook: weer uitgepakt')
+  ok(punten.every((p, i) => p.every((v, k) => Math.abs(v - sp.punten[i][k]) <= (k < 3 ? 0.051 : 0.00051))), 'spook: de plek op 0,1 en de stand op 0,001 precies')
+  const t = H.spookOp(sp, 1234), a2 = sp.punten[12], b2 = sp.punten[13]
+  ok(t && Math.abs(t[0] - (a2[0] + (b2[0] - a2[0]) * 0.34)) < 1e-9 && Math.abs(Math.hypot(t[3], t[4], t[5], t[6]) - 1) < 1e-9, 'spook: tussen twee punten in, de stand lengte 1')
+  ok(H.spookOp(sp, -1) === null && H.spookOp(sp, 60000) === null && H.spookOp(sp, 59950) !== null, 'spook: voor de start en na de finish niets')
+  ok(H.spookOp(sp, 59999) === null && H.spookOp(sp, 0)[0] === sp.punten[0][0], 'spook: begint op het eerste punt')
+  for (const fout of [null, 5, '', 's2;1;0;100;0,0,0,0,0,0,0', 's1;2;0;100;0,0,0,0,0,0,0', 's1;1;0;0;0,0,0,0,0,0,0', 's1;1;0;100;0,0,0', 's1;1;0;100;0,0,0,0,0,0,<b>', 's1;1;0;100;0,0,0,0,0,0,0;x'])
+    ok(H.leesSpook(fout) === null, 'spook: fout tekst afgewezen: ' + String(fout).slice(0, 30))
+  ok(H.pakSpook({ rondes: 1, klasse: 0, ms: 0, punten }) === null && H.pakSpook({ rondes: 1, klasse: 0, ms: 5, punten: [] }) === null, 'spook: zonder rit niets')
+  const delen = H.deelTekst(tekst + tekst + tekst, 12000)
+  ok(delen.length === Math.ceil(tekst.length * 3 / 12000) && delen.every(d => d.length <= 12000) && H.plakDelen(delen, delen.length) === tekst + tekst + tekst, 'spook: in stukjes en weer aan elkaar')
+  ok(H.plakDelen([delen[0]], delen.length) === null && H.plakDelen([undefined, delen[1]], 2) === null, 'spook: een stukje mist: nog niet')
+  ok(H.beterSpook(null, { ms: 5 }) && H.beterSpook(tekst, { ms: 59000 }) && !H.beterSpook(tekst, { ms: 60000 }) && !H.beterSpook(tekst, null), 'spook: alleen een snellere rit')
+  ok(H.verschilTekst(1234) === '1,23 s' && H.verschilTekst(-500) === '0,50 s', 'spook: het verschil in woorden')
+  const veel = {}; for (let i = 0; i < 14; i++) veel['vriend' + i] = { 1: tekst, wanneer: i }
+  const l = H.leesSpoken({ eigen: { 1: tekst, 3: 'kapot' }, vrienden: { ...veel, leeg: { 1: 'x' }, ['x'.repeat(70)]: { 1: tekst } } })
+  ok(l.eigen['1'] === tekst && !l.eigen['3'] && Object.keys(l.vrienden).length === 10 && l.vrienden.vriend13 && !l.vrienden.vriend3 && !l.vrienden.leeg, 'spook: bewaren: hoogstens 10 vrienden, de nieuwste, kapotte weg')
+  ok(JSON.stringify(H.leesSpoken(null)) === '{"eigen":{},"vrienden":{}}', 'spook: niets bewaard')
+  ok(lees('hexgl-ui.js').includes("['👻 ' + T('Tegen een spookschip'), spookScherm,") && lees('hexgl-ui.js').includes("net.stuurZeker({ t: 'spook', r, i, n: delen.length, d })"), 'spook: op het startscherm, en ruilen met een vriend')
+}
 // met de groep (25 dec 2026): 2 tot 6, in de groepschat
 ok(s.max === 6 && s.met.vriend, 'met de groep: max 6')
 const G = await import('../../groepkaartspel.js')

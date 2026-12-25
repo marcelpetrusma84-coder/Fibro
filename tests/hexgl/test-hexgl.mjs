@@ -23,10 +23,11 @@ ok(Number.isInteger(H.punten(53217, 1)), 'hele punten')
 // ——— tijd ———
 ok(H.tijdTekst(50000) === '0:50,00' && H.tijdTekst(83456) === '1:23,45' && H.tijdTekst(-1) === '0:00,00' && H.tijdTekst(605000) === '10:05,00', 'tijdTekst')
 // ——— instellingen ———
-ok(JSON.stringify(H.beginInstellingen({ aanraak: true })) === '{"kwaliteit":1,"klasse":0,"meters":true}', 'telefoon begint op middel')
+ok(JSON.stringify(H.beginInstellingen({ aanraak: true })) === '{"kwaliteit":1,"klasse":0,"meters":true,"look":"neon"}', 'telefoon begint op middel, in Neon nacht')   // 25 dec 2026: look erbij
 ok(H.beginInstellingen({ aanraak: false }).kwaliteit === 3, 'computer begint op ultra')
 const st = H.beginInstellingen()
-ok(JSON.stringify(H.leesInstellingen({ kwaliteit: 2, klasse: 1, meters: false })) === '{"kwaliteit":2,"klasse":1,"meters":false}', 'bewaarde instellingen')
+ok(JSON.stringify(H.leesInstellingen({ kwaliteit: 2, klasse: 1, meters: false, look: 'klassiek' })) === '{"kwaliteit":2,"klasse":1,"meters":false,"look":"klassiek"}', 'bewaarde instellingen')
+ok(H.leesInstellingen({ look: 'disco' }).look === 'neon' && H.leesInstellingen({ kwaliteit: 2 }).look === 'neon', 'look: onbekend of niet bewaard = Neon nacht')
 ok(JSON.stringify(H.leesInstellingen({ kwaliteit: 9, klasse: 'x', meters: 'ja' })) === JSON.stringify(st), 'foute instellingen = de standaard')
 ok(JSON.stringify(H.leesInstellingen(null)) === JSON.stringify(st) && H.leesInstellingen('kapot').kwaliteit === st.kwaliteit, 'niets bewaard')
 ok(H.RACES.sprint === 1 && H.RACES.grandprix === 3 && H.KWALITEIT.length === 4 && H.KLASSEN.length === 2, 'races, kwaliteit, klassen')
@@ -202,6 +203,20 @@ ok(H.datumTekst(new Date(2027, 0, 7)) === '2027-01-07' && H.gisteren('2027-01-01
   ok(JSON.stringify(H.leesModi(null)) === JSON.stringify({ uitschakel: { makkelijk: 0, normaal: 0, moeilijk: 0 }, kampioen: { makkelijk: 0, normaal: 0, moeilijk: 0 }, overleven: 0, klok: 0 }), 'spelsoorten: nog niets')
   const sc = lees('vendor/hexgl/bkcore/hexgl/ShipControls.js')
   ok(sc.includes('if(this.opKapot && this.opKapot(this))') && sc.includes('zelf.falling && zelf.opKapot && zelf.opKapot(zelf)'), 'omploffen: ShipControls vraagt het eerst (schild op, of van de baan)')
+}
+// Neon nacht (25 dec 2026)
+{
+  const N = await import('../../hexgl-neon.js')
+  const goud = N.neonBaan(200, 160, 80), blauw = N.neonBaan(40, 90, 120), grijs = N.neonBaan(120, 120, 120)
+  ok(goud[0] > 200 && goud[2] > 150 && goud[1] < 120, 'neon: de gouden strepen worden roze')
+  ok(blauw[2] > blauw[0] && blauw[1] > 100, 'neon: de blauwe lampjes worden cyaan')
+  ok(grijs[2] > grijs[0] && grijs[0] < 130 && grijs[2] < 200, 'neon: de rest wordt donker paars')
+  const { LIJN } = await import('../../hexgl-baan.js')
+  const isBaan = (x, z) => Math.hypot(x - LIJN[0][0], z - LIJN[0][2]) < 30   // een rondje van 30 om het eerste punt
+  const r = N.neonRandPunten(LIJN, 1, isBaan), l = N.neonRandPunten(LIJN, -1, isBaan)
+  ok(r.length === LIJN.length && Math.abs(Math.hypot(r[0][0] - LIJN[0][0], r[0][2] - LIJN[0][2]) - 27) < 2.1 && Math.abs(Math.hypot(l[0][0] - LIJN[0][0], l[0][2] - LIJN[0][2]) - 27) < 2.1, 'neon: de rand ligt waar de baan ophoudt')
+  ok(Math.sign((r[0][0] - LIJN[0][0]) * (l[0][0] - LIJN[0][0]) + (r[0][2] - LIJN[0][2]) * (l[0][2] - LIJN[0][2])) === -1, 'neon: links en rechts aan de andere kant')
+  ok(lees('vendor/hexgl/bkcore/hexgl/tracks/Cityscape.js').includes('ctx.neon ? 0x0c0618 : 0x458ab1'), 'neon: een donkere rand om het beeld')
 }
 // met de groep (25 dec 2026): 2 tot 6, in de groepschat
 ok(s.max === 6 && s.met.vriend, 'met de groep: max 6')

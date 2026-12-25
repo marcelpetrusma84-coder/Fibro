@@ -30,6 +30,7 @@ import { maakOpnemer, maakSpookSchip } from './hexgl-spook.js?v=1'
 import { zetLak } from './hexgl-lak.js?v=1'
 import { maakHerstart } from './hexgl-herstart.js?v=1'
 import { LIJN } from './hexgl-baan.js?v=1'
+import { kleurNeon, maakNeonEffecten } from './hexgl-neon.js?v=1'
 
 // met de groep: de kleur van elk schip (zetel 1 tot 6) en de strook waarop je begint (opzij van het midden)
 const GROEP_KLEUREN = [0xffffff, 0xff5a6e, 0x5ad1ff, 0xffd25a, 0x7dff8a, 0xff9a3c]
@@ -38,6 +39,8 @@ const T = (s, v) => (window.T || ((x, w) => String(x).replace(/\{(\w+)\}/g, (m, 
 Object.assign(window.FIBRO_EN ||= {}, {
   'Garage: kies je schip (elk schip is ergens beter in), een lak en een sticker. Nieuwe schepen en lakken speel je vrij met medailles, stickers met dagelijkse uitdagingen. De computerschepen rijden altijd als de klasse.': 'Garage: pick your ship (each one is better at something), a paint and a sticker. Unlock new ships and paints with medals, stickers with daily challenges. Computer ships always drive as the class.',
   'Spelsoorten (🎮): Uitschakelrace (elke ronde valt de laatste af), Overleven (ontploffen is het einde), Tegen de klok (elk checkpoint geeft seconden erbij) en Kampioenschap (4 races, punten per plaats).': 'Game modes (🎮): Elimination (the last one drops out every lap), Survival (blowing up is the end), Time attack (every checkpoint adds seconds) and Championship (4 races, points per place).',
+  'Look: Neon nacht (standaard) of Klassiek, in ⚙️ Instellingen. Ziet het er op een oudere telefoon schokkerig uit, kies dan een lagere kwaliteit.': 'Look: Neon night (default) or Classic, in ⚙️ Settings. If it stutters on an older phone, pick a lower quality.',
+  'Ronde {r}': 'Lap {r}', 'Look: {k}': 'Look: {k}', 'Neon nacht': 'Neon night', 'Klassiek': 'Classic',
   'Spelsoorten': 'Game modes', 'Uitschakelen, overleven, tegen de klok, kampioenschap': 'Elimination, survival, time attack, championship',
   'Tegen de computer, met power-ups. Ontplof je, dan sta je even later weer op de baan (behalve bij Overleven).': 'Against the computer, with power-ups. If you blow up, you are back on the track a moment later (except in Survival).',
   'Uitschakelrace': 'Elimination', 'Elke ronde valt de laatste af. Gewonnen: {n}×': 'The last one drops out every lap. Won: {n}×',
@@ -199,6 +202,25 @@ export function start({ solo, spelKanaal, benIkSpeler1 = true, vriendNaam, spele
     .hx-balk{position:absolute;left:0;right:0;bottom:0;height:4px;z-index:21;background:#ffffff14;pointer-events:none;transition:opacity .4s}
     .hx-balk i{display:block;height:100%;width:100%;background:#c084fc;transform-origin:left;transform:scaleX(0);transition:transform .2s}
     .hx-balk.klaar{opacity:0}
+    .hx-neon{position:absolute;inset:0;z-index:6;pointer-events:none;display:none;font-family:Audiowide,sans-serif;color:#fff}
+    .hx-buhne.race .hx-neon.aan{display:block}
+    .hx-neon .tijd{position:absolute;left:50%;top:8px;transform:translateX(-50%);font-size:22px;letter-spacing:1px;text-shadow:0 0 12px #8b3fd1,0 2px 6px #000}
+    .hx-neon .ronde{position:absolute;right:60px;top:12px;font-size:15px;padding:4px 10px;border-radius:999px;background:rgba(26,10,46,.55);border:1px solid rgba(192,132,252,.6)}
+    .hx-neon .onder{position:absolute;left:50%;bottom:10px;transform:translateX(-50%);width:min(320px,70vw);display:flex;align-items:flex-end;gap:10px}
+    .hx-neon .snel{min-width:76px;text-align:right;line-height:1}
+    .hx-neon .snel b{font-size:34px;font-weight:400;text-shadow:0 0 14px #38e8ff,0 2px 6px #000}
+    .hx-neon .snel small{display:block;font-size:10px;opacity:.7;letter-spacing:2px}
+    .hx-neon .balken{flex:1;display:flex;flex-direction:column;gap:6px;padding-bottom:4px}
+    .hx-neon .balk{height:8px;border-radius:999px;background:rgba(26,10,46,.6);border:1px solid rgba(192,132,252,.35);overflow:hidden}
+    .hx-neon .balk i{display:block;height:100%;width:0;border-radius:999px;transition:width .08s linear}
+    .hx-neon .balk.s i{background:linear-gradient(90deg,#38e8ff,#8b3fd1)}
+    .hx-neon .balk.h i{background:linear-gradient(90deg,#c084fc,#ff3fd1)}
+    .hx-neon .balk.h.laag i{background:#ff3b5c;box-shadow:0 0 10px #ff3b5c}
+    .hx-neon .balk.s.boost i{background:linear-gradient(90deg,#fff,#38e8ff);box-shadow:0 0 12px #38e8ff}
+    .hx-neon .bord{position:absolute;left:50%;top:38%;transform:translate(-50%,-50%);font-size:44px;letter-spacing:2px;text-shadow:0 0 18px #ff3fd1,0 0 4px #fff;opacity:0;transition:opacity .2s;white-space:nowrap}
+    .hx-neon .bord.aan{opacity:1}
+    .hx-neon .strepen{position:absolute;inset:0;opacity:0;transition:opacity .25s;background:repeating-conic-gradient(from 0deg at 50% 55%,rgba(255,255,255,0) 0deg 4deg,rgba(192,240,255,.10) 4deg 5deg);-webkit-mask:radial-gradient(circle at 50% 55%,transparent 30%,#000 75%);mask:radial-gradient(circle at 50% 55%,transparent 30%,#000 75%)}
+    .hx-neon .strepen.aan{opacity:1}
     .hx-plaats{position:absolute;left:12px;top:46px;z-index:7;font:900 30px Audiowide,sans-serif;color:#fff;text-shadow:0 2px 8px #000;display:none;pointer-events:none}
     .hx-plaats small{font-size:16px;opacity:.8}
     .hx-buhne.race.computer .hx-plaats{display:block}
@@ -215,7 +237,7 @@ export function start({ solo, spelKanaal, benIkSpeler1 = true, vriendNaam, spele
       <div class="hx-main"></div><div class="hx-overlay"></div>
       <div class="hx-pad hx-stuur"><svg class="hx-knop" viewBox="0 0 46 20" aria-hidden="true"><path d="M10 3 3 10l7 7M36 3l7 7-7 7"/></svg><span></span></div>
       <div class="hx-pad hx-gas"><svg viewBox="0 0 46 20" aria-hidden="true"><path d="m14 12 9-8 9 8M14 18l9-8 9 8"/></svg><span></span></div>
-      <div class="hx-plaats"></div><button type="button" class="hx-item" aria-label="Power-up"></button><div class="hx-melding"></div><div class="hx-klok" style="display:none"></div>
+      <div class="hx-plaats"></div><button type="button" class="hx-item" aria-label="Power-up"></button><div class="hx-melding"></div><div class="hx-neon"><div class="strepen"></div><div class="tijd"></div><div class="ronde"></div><div class="bord"></div><div class="onder"><div class="snel"><b>0</b><small>KM/U</small></div><div class="balken"><div class="balk s"><i></i></div><div class="balk h"><i></i></div></div></div></div><div class="hx-klok" style="display:none"></div>
     </div>
     <div class="hx-laag"><h2></h2><p></p><div class="rij"></div></div>
     <div class="hx-balk"><i></i></div>
@@ -229,7 +251,7 @@ export function start({ solo, spelKanaal, benIkSpeler1 = true, vriendNaam, spele
   let hexGL = null, klaar = false, wil = null, rondes = 1, toestand = 'titel', eigenPauze = false, menuPauze = false
   let losTouch = null, opnieuwTimer = 0, vastTimer = 0, laadDeel = 0, dicht = false
   // spelsoort: null (gewoon) | 'uitschakel' | 'overleven' | 'klok' | 'kampioen'; herstart: omploffen en terug (hexgl-herstart.js)
-  let herstart = null, spelsoort = null, klokRace = null, kampioen = null, modi = H.leesModi(modiOpslag.lees()), uitUitslag = null
+  let neonFx = null, herstart = null, spelsoort = null, klokRace = null, kampioen = null, modi = H.leesModi(modiOpslag.lees()), uitUitslag = null
   let race2 = null, computer = null, plaatsTimer = 0, meldTimer = 0   // computer: { niveau, aantal } bij een race tegen de computer
   let winst = H.leesWinst(winstOpslag.lees())
   // spookschip: wat bewaard is, waar je nu tegen rijdt ({ naam, spook }), de opname van je rit, en wat er van een vriend binnenkomt
@@ -244,7 +266,7 @@ export function start({ solo, spelKanaal, benIkSpeler1 = true, vriendNaam, spele
   let spoken = H.leesSpoken(spookOpslag.lees()), spookKeus = null, opnemer = null, spookSchip = null, spookDelen = {}, spookGestuurd = false
   // samen: de verbinding (spelnet.js) en wat we van de vriend weten
   let net = null, vriendKlaar = false, vriendGezien = false, klaarZetels = new Set(), goTimer = 0, raceId = 0, wachtGo = null, laatsteSnel = 0, laatsteHallo = 0, samenTimer = 0, uitslagKlaar = false
-  const itemKnop = doos.querySelector('.hx-item'), plaatsEl = doos.querySelector('.hx-plaats'), meldEl = doos.querySelector('.hx-melding'), klokEl = doos.querySelector('.hx-klok')
+  const itemKnop = doos.querySelector('.hx-item'), plaatsEl = doos.querySelector('.hx-plaats'), meldEl = doos.querySelector('.hx-melding'), neonEl = doos.querySelector('.hx-neon'), klokEl = doos.querySelector('.hx-klok')
   function meld(tekst, ms = 1100) { meldEl.textContent = tekst; meldEl.classList.add('aan'); clearTimeout(meldTimer); meldTimer = setTimeout(() => meldEl.classList.remove('aan'), ms) }
   itemKnop.onclick = e => { e.stopPropagation(); if (race2 && toestand === 'race' && !eigenPauze && !menuPauze) race2.gebruik() }
   const maat = () => { const r = doos.getBoundingClientRect(); return [Math.max(100, Math.round(r.width)), Math.max(100, Math.round(r.height))] }
@@ -275,10 +297,13 @@ export function start({ solo, spelKanaal, benIkSpeler1 = true, vriendNaam, spele
       stuck: vast,
       onLoad() {
         if (mijn !== hexGL || dicht) return   // de kwaliteit is intussen veranderd, of het spel is dicht
+        if (instellingen.look === 'neon') kleurNeon(hexGL)   // Neon nacht: de plaatjes opnieuw kleuren, vóór init
         hexGL.init(); hexGL.warm()
         klaar = true; voortgang(1)
         if (race2) { try { race2.stop() } catch (e) { } race2 = null }
         maakOmploffen()
+        neonFx = instellingen.look === 'neon' ? maakNeonEffecten(hexGL, LIJN) : null
+        zetNeonHud()
         pasLakToe()
         hexGL.track.loadSounds()
         if (samen) {
@@ -338,7 +363,37 @@ export function start({ solo, spelKanaal, benIkSpeler1 = true, vriendNaam, spele
   }
   // ——— omploffen en de spelsoorten ———
   const ikCtrl = () => hexGL && hexGL.components && hexGL.components.shipControls
-  function zetExtra(x) { hexGL.extra = { update: dt => { if (herstart) herstart.update(); x.update(dt) } } }
+  function zetExtra(x) { if (neonFx) neonFx.reset(); hexGL.extra = { update: dt => { if (herstart) herstart.update(); if (neonFx) { neonFx.update(); neonHud() } x.update(dt) } } }
+  // Neon nacht: onze eigen meters (in de stijl van Stekky) in plaats van die van HexGL; de woorden (Get ready, 3, 2, 1,
+  // Go!, Ronde 2) komen groot in het midden
+  let bordTimer = 0
+  function zetNeonHud() {
+    const neon = instellingen.look === 'neon'
+    neonEl.classList.toggle('aan', neon && instellingen.meters)
+    if (!hexGL.hud) return
+    hexGL.hud.canvas.style.display = neon ? 'none' : ''
+    if (neon && !hexGL.hud.__neon) {
+      const hud = hexGL.hud, oud = hud.display
+      hud.display = function (msg, duur) {
+        oud.call(hud, msg, duur)
+        const bord = neonEl.querySelector('.bord'); bord.textContent = msg; bord.classList.add('aan')
+        clearTimeout(bordTimer); bordTimer = setTimeout(() => bord.classList.remove('aan'), duur ? duur * 1000 : 1000)
+      }
+      hud.__neon = true
+    }
+  }
+  function neonHud() {
+    const c = ikCtrl(), g = hexGL.gameplay; if (!c || !g || !instellingen.meters) return
+    const ms = raceKlokNu()
+    neonEl.querySelector('.tijd').textContent = H.tijdTekst(ms)
+    neonEl.querySelector('.ronde').textContent = (hexGL.maxLaps >= 99 ? T('Ronde {r}', { r: g.lap }) : T('Ronde {r}', { r: g.lap }) + '/' + hexGL.maxLaps)
+    neonEl.querySelector('.snel b').textContent = Math.round(c.getRealSpeed(100))
+    const sr = Math.min(1, c.getRealSpeedRatio()), sh = c.getShieldRatio()
+    const bs = neonEl.querySelector('.balk.s'), bh = neonEl.querySelector('.balk.h')
+    bs.firstChild.style.width = Math.round(sr * 100) + '%'; bs.classList.toggle('boost', c.boost > 0)
+    bh.firstChild.style.width = Math.round(sh * 100) + '%'; bh.classList.toggle('laag', sh < 0.25)
+    neonEl.querySelector('.strepen').classList.toggle('aan', c.boost > 0 || sr > 0.92)
+  }
   function maakOmploffen() {
     herstart = maakHerstart(hexGL, {
       mag: c => !(spelsoort === 'overleven' && c === ikCtrl()),   // overleven: omploffen is het einde
@@ -794,13 +849,18 @@ export function start({ solo, spelKanaal, benIkSpeler1 = true, vriendNaam, spele
         klaar = false; clearTimeout(opnieuwTimer)
         if (window.bkcore && bkcore.hexgl && bkcore.hexgl.HexGL) opnieuwTimer = setTimeout(() => maakKlaar(), 700)   // als je klaar bent met kiezen
       }, undefined, 'kwaliteit'],
+      [T('Look: {k}', { k: T(instellingen.look === 'neon' ? 'Neon nacht' : 'Klassiek') }), () => {
+        instellingen.look = instellingen.look === 'neon' ? 'klassiek' : 'neon'; bewaarInstellingen(); instellingenScherm()
+        klaar = false; clearTimeout(opnieuwTimer)   // de plaatjes moeten opnieuw geladen worden
+        if (window.bkcore && bkcore.hexgl && bkcore.hexgl.HexGL) opnieuwTimer = setTimeout(() => maakKlaar(), 700)
+      }, undefined, 'look'],
       [T('Meters: {k}', { k: aanUit(instellingen.meters) }), () => { instellingen.meters = !instellingen.meters; bewaarInstellingen(); instellingenScherm() }, undefined, 'meters'],
       [T('Terug'), titelScherm, true, 'terug'],
     ], { lijst: true })
   }
   function bewaarInstellingen() {
     instellingenOpslag.bewaar(instellingen)
-    if (hexGL) { hexGL.displayHUD = instellingen.meters; if (hexGL.hud) hexGL.hud.visible = instellingen.meters }
+    if (hexGL) { hexGL.displayHUD = instellingen.meters; if (hexGL.hud) hexGL.hud.visible = instellingen.meters; zetNeonHud() }
   }
   function regels(terug) {
     spellaag.toon('❓ ' + T('Spelregels'), [
@@ -810,6 +870,7 @@ export function start({ solo, spelKanaal, benIkSpeler1 = true, vriendNaam, spele
       T('Elke keer dat je de rand raakt, kost dat schild. Is het schild op (of val je van de baan), dan ploft je schip om en sta je even later weer op de baan; dat kost tijd. Over de versnellingsstroken op de baan ga je sneller.'),
       T('Sprint is 1 ronde, de Grand Prix 3. Hoe sneller je bent, hoe meer punten (1 ronde in 50 seconden is 10.000 punten). In de klasse Snel ga je harder.'),
       T('Power-ups (in de race tegen de computer): 🛡️ schild (even onkwetsbaar), 🚀 raket (naar het schip vóór je), ⚡ boost, 💣 mijn (achter je op de baan), 🔧 reparatie (schild weer vol) en 🌀 storing (schepen in de buurt sturen even slecht). De tijdrit is zonder power-ups, zo blijft het scorebord eerlijk.'),
+      T('Look: Neon nacht (standaard) of Klassiek, in ⚙️ Instellingen. Ziet het er op een oudere telefoon schokkerig uit, kies dan een lagere kwaliteit.'),
       T('Spelsoorten (🎮): Uitschakelrace (elke ronde valt de laatste af), Overleven (ontploffen is het einde), Tegen de klok (elk checkpoint geeft seconden erbij) en Kampioenschap (4 races, punten per plaats).'),
       T('Garage: kies je schip (elk schip is ergens beter in), een lak en een sticker. Nieuwe schepen en lakken speel je vrij met medailles, stickers met dagelijkse uitdagingen. De computerschepen rijden altijd als de klasse.'),
       T('Medailles: rij de sprint of Grand Prix snel genoeg voor brons, zilver of goud (per klasse). Tegen de computer: brons voor winnen op makkelijk, zilver op normaal, goud op moeilijk. Elke dag is er een nieuwe uitdaging, voor iedereen dezelfde; haal je hem dagen op rij, dan groeit je reeks 🔥.'),
@@ -974,7 +1035,7 @@ export function start({ solo, spelKanaal, benIkSpeler1 = true, vriendNaam, spele
   window.__hexgl = {
     H, toestand: () => toestand, klaar: () => klaar, hexGL: () => hexGL, rondes: () => rondes, instellingen: () => ({ ...instellingen }),
     pauze: () => ({ eigen: eigenPauze, menu: menuPauze, hexgl: !!(hexGL && hexGL.paused) }),
-    race: () => race2, computer: () => computer, naarMenu, herstart: () => herstart, spelsoort: () => spelsoort, klokRace: () => klokRace, kampioen: () => kampioen, modi: () => H.leesModi(modi), garage: () => ({ ...garage }), medailles: () => ({ ...medailles }), dag: () => ({ ...dag }), uitdaging, spoken: () => H.leesSpoken(spoken), spookKeus: () => spookKeus, spookSchip: () => spookSchip, opnemer: () => opnemer, winst: () => ({ ...winst }), samen: () => ({ samen, groep, mijnZetel: groep ? mijnZetel : 0, vriendGezien, vriendKlaar, klaarZetels: [...klaarZetels], net: net && net.modus() }),
+    race: () => race2, computer: () => computer, naarMenu, neon: () => neonFx, herstart: () => herstart, spelsoort: () => spelsoort, klokRace: () => klokRace, kampioen: () => kampioen, modi: () => H.leesModi(modi), garage: () => ({ ...garage }), medailles: () => ({ ...medailles }), dag: () => ({ ...dag }), uitdaging, spoken: () => H.leesSpoken(spoken), spookKeus: () => spookKeus, spookSchip: () => spookSchip, opnemer: () => opnemer, winst: () => ({ ...winst }), samen: () => ({ samen, groep, mijnZetel: groep ? mijnZetel : 0, vriendGezien, vriendKlaar, klaarZetels: [...klaarZetels], net: net && net.modus() }),
     einde: (ms, gefinisht = true, aantal = rondes) => { if (hexGL) { hexGL.active = false } onRaceEnd(gefinisht ? 1 : 2, ms, [ms], aantal) },
   }
 }

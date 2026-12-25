@@ -180,3 +180,81 @@ export function bochtStralen(lijn, om = 3) {
   }
   return R
 }
+
+// ——— Spookschip (25 dec 2026, Marcel): je beste rit, of die van een vriend, rijdt als doorzichtig schip mee ———
+// Een rit is elke SPOOK_STAP ms de plek en de stand van je schip: [x, y, z, qx, qy, qz, qw]. Ingepakt als tekst
+// (pakSpook): "s1;rondes;klasse;ms;" + alle getallen (plek op 0,1 en stand op 0,001 afgerond, als verschil met het
+// vorige getal, in het 36-tallig stelsel) met komma's. Zo is een sprint ongeveer 10 kB: klein genoeg om te bewaren en
+// in stukjes naar een vriend te sturen (deelTekst / plakDelen, spelnet stuurt hooguit 16000 tekens per bericht).
+export const SPOOK_STAP = 100
+export const SPOOK_MAX = 30 * 60 * 1000 / SPOOK_STAP   // hoogstens 30 minuten
+export function pakSpook({ rondes, klasse, ms, punten }) {
+  if (!Array.isArray(punten) || !punten.length || !(ms > 0)) return null
+  const vorig = [0, 0, 0, 0, 0, 0, 0], uit = []
+  for (const p of punten.slice(0, SPOOK_MAX)) for (let k = 0; k < 7; k++) {
+    const v = Math.round((Number(p[k]) || 0) * (k < 3 ? 10 : 1000))
+    uit.push((v - vorig[k]).toString(36)); vorig[k] = v
+  }
+  return 's1;' + (rondes === 3 ? 3 : 1) + ';' + (klasse === 1 ? 1 : 0) + ';' + Math.round(ms) + ';' + uit.join(',')
+}
+export function leesSpook(tekst) {
+  if (typeof tekst !== 'string' || tekst.length > 400000) return null
+  const d = tekst.split(';')
+  if (d.length !== 5 || d[0] !== 's1' || !['1', '3'].includes(d[1]) || !['0', '1'].includes(d[2])) return null
+  const ms = Number(d[3]); if (!Number.isInteger(ms) || ms <= 0 || ms > 30 * 60 * 1000) return null
+  const getallen = d[4].split(',')
+  if (getallen.length % 7 || !getallen.length || getallen.length / 7 > SPOOK_MAX) return null
+  const vorig = [0, 0, 0, 0, 0, 0, 0], punten = []
+  for (let i = 0; i < getallen.length; i += 7) {
+    const p = []
+    for (let k = 0; k < 7; k++) {
+      if (!/^-?[0-9a-z]{1,8}$/.test(getallen[i + k])) return null
+      vorig[k] += parseInt(getallen[i + k], 36); p.push(vorig[k] / (k < 3 ? 10 : 1000))
+    }
+    punten.push(p)
+  }
+  return { rondes: Number(d[1]), klasse: Number(d[2]), ms, punten }
+}
+// waar het spook is op tijd t (ms sinds Go!): tussen twee opgenomen punten in (null = voor de start of na de finish)
+export function spookOp(spook, t) {
+  if (!spook || !spook.punten.length || !(t >= 0) || t > spook.ms) return null
+  const f = t / SPOOK_STAP, i = Math.min(spook.punten.length - 1, Math.floor(f)), j = Math.min(spook.punten.length - 1, i + 1), a = f - Math.floor(f)
+  const p = spook.punten[i], q = spook.punten[j]
+  const pos = [0, 1, 2].map(k => p[k] + (q[k] - p[k]) * a)
+  // de stand: de korte kant op mengen en weer lengte 1 maken
+  const teken = p[3] * q[3] + p[4] * q[4] + p[5] * q[5] + p[6] * q[6] < 0 ? -1 : 1
+  const r = [3, 4, 5, 6].map(k => p[k] + (teken * q[k] - p[k]) * a), l = Math.hypot(...r) || 1
+  return pos.concat(r.map(v => v / l))
+}
+export function deelTekst(tekst, max = 12000) {
+  const delen = []
+  for (let i = 0; i < tekst.length; i += max) delen.push(tekst.slice(i, i + max))
+  return delen
+}
+export function plakDelen(delen, aantal) {
+  if (!Array.isArray(delen) || delen.length < aantal) return null
+  for (let i = 0; i < aantal; i++) if (typeof delen[i] !== 'string') return null
+  return delen.slice(0, aantal).join('')
+}
+// de bewaarde spookschepen: { eigen: { 1: tekst, 3: tekst }, vrienden: { naam: { 1, 3, wanneer } } } (hoogstens 10 vrienden)
+export function leesSpoken(x) {
+  const uit = { eigen: {}, vrienden: {} }
+  if (!x || typeof x !== 'object') return uit
+  for (const r of ['1', '3']) if (x.eigen && leesSpook(x.eigen[r])) uit.eigen[r] = x.eigen[r]
+  const lijst = Object.entries(x.vrienden && typeof x.vrienden === 'object' ? x.vrienden : {})
+    .filter(([naam, v]) => typeof naam === 'string' && naam.length <= 60 && v && typeof v === 'object')
+    .sort((a, b) => (Number(b[1].wanneer) || 0) - (Number(a[1].wanneer) || 0)).slice(0, 10)
+  for (const [naam, v] of lijst) {
+    const w = { wanneer: Number(v.wanneer) || 0 }
+    for (const r of ['1', '3']) if (leesSpook(v[r])) w[r] = v[r]
+    if (w['1'] || w['3']) uit.vrienden[naam] = w
+  }
+  return uit
+}
+// is deze nieuwe rit beter dan de bewaarde (sneller, of er was er nog geen)?
+export function beterSpook(oudTekst, nieuw) {
+  const oud = leesSpook(oudTekst)
+  return Boolean(nieuw && nieuw.ms > 0 && (!oud || nieuw.ms < oud.ms))
+}
+// het verschil met het spook in woorden: "1,23 s"
+export function verschilTekst(ms) { return (Math.abs(ms) / 1000).toFixed(2).replace('.', ',') + ' s' }

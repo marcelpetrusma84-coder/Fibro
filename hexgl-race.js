@@ -200,10 +200,10 @@ export function maakRace(hexGL, { computers = 3, niveau = 'normaal', powerups = 
     }
   }
 
-  function startPlek(k) {   // het startrooster: achter en naast je
-    const rij = Math.floor((k + 1) / 2), kant = k % 2 ? -1 : 1
+  function startPlek(k) {   // het startrooster: de computerschepen vóór je, twee naast elkaar (jij begint achteraan)
+    const rij = 1 + Math.floor(k / 2), kant = k % 2 ? -1 : 1
     const sp = track.spawn
-    return new THREE.Vector3(sp.x + kant * 16, sp.y, sp.z - rij * 34)
+    return new THREE.Vector3(sp.x + kant * 14, sp.y, sp.z + rij * 30)
   }
   function reset() {
     const t = klok()

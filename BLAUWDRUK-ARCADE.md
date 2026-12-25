@@ -24,6 +24,17 @@ Flapper (`flappy-ui.js`), Block It (`blockit-ui.js`), The Swarm (`swarm-ui.js`).
    aan het eind van een potje bewaart een nieuw record én zet de score op het scorebord (`spelscores.js`).
 5. **Geluid en trillen:** `kaartGeluid` en `tril` uit `kaartspel-hulp.js`, of een eigen geluid met Web Audio.
 6. **Opruimen:** als het spel dichtgaat (het vak is uit de pagina), de lus stoppen en de toetsen loslaten.
+7. **Bouwstenen** (25 dec 2026, BOUWSTENEN.md "Voor elk spel"): het start-, regels-, menu- en eindscherm met
+   `spellaag.js`, de maat van het canvas met `canvasmaat.js` (het sjabloon doet dat al), een potje bewaren met
+   `potje.js`, zwevende getallen en ontploffingen met `effecten.js`, bewegende figuren met `spriteanimatie.js`.
+
+## Tegen de computer (winnen per niveau)
+
+Speel je tegen de computer en win of verlies je, zonder punten (een beurtspel als Tanks of Freedom of OpenDuelyst)?
+Zet dan `"scoresoort": "winst"` bij het spel in `studio-spellen.js`. Kies makkelijk, normaal en moeilijk in je eigen
+startscherm (`kiesTegenstander` uit `spellaag.js`) en meld aan het eind
+`window.fibroSoloUitslag(gewonnen ? 'winst' : 'verlies', { niveau })`: het scorebord telt dan winnen per niveau
+(CLAUDE.md, "Vaste keuzes"). Een spel uit open source overnemen: [BLAUWDRUK-OVERNEMEN.md](BLAUWDRUK-OVERNEMEN.md).
 
 ## Klaar is
 

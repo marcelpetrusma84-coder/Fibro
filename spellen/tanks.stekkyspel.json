@@ -31,5 +31,12 @@
     "geluid",
     "animaties"
   ],
-  "titel": ""
+  "titel": "",
+  "scoresoort": "winst",
+  "bron": {
+    "spel": "Tanks of Freedom",
+    "maker": "P1X",
+    "licentie": "MIT",
+    "url": "https://github.com/w84death/Tanks-of-Freedom"
+  }
 }

@@ -4,11 +4,14 @@
 // laatste stokje pakt, verliest). Het staat nog nergens in het menu. Kopieer dit bestand als je een nieuw
 // beurtspel maakt, en volg BLAUWDRUK-BEURTSPEL.md. Alles wat elk beurtspel nodig heeft zit hier al in:
 //   - start({ Bordgeluid, spelKanaal, benIkSpeler1, vriendNaam }): dezelfde aanroep als de andere spellen;
-//   - het protocol over het spelkanaal: 'zet', 'vraag-stand', 'stand', 'opnieuw' (zie onder);
+//   - het protocol over het spelkanaal: 'zet', 'vraag-stand', 'stand', 'opnieuw' (25 dec 2026: met de bouwsteen
+//     beurtnet.js; die stuurt bij elke zet de hele stand, vraagt elke 3 s de stand op als je wacht, en handelt de
+//     berichten op volgorde af, ook als je een zet laat zien met een animatie);
 //   - ruimte voor de webcamrondjes (beurtspel-hulp.js) en de rode rand als iemand verliest;
 //   - teksten met T(...) zodat ze in het Engels kunnen (taal-en.js).
 // De chatbalk en de webcam doet chat.html vanzelf zodra de naam van het spel in BEURTSPELLEN staat.
 import { webcamRuimte, opWebcamWissel, meldGeslagen } from './beurtspel-hulp.js?v=1'
+import { maakBeurtNet } from './beurtnet.js?v=1'
 
 const T = window.T || ((s, v) => String(s).replace(/\{(\w+)\}/g, (m, k) => (v && k in v) ? v[k] : m))
 const BEGIN = 15
@@ -23,7 +26,7 @@ export function start({ Bordgeluid, spelKanaal, benIkSpeler1, vriendNaam }) {
 
     // ── De stand van het spel. Alles wat de ander moet weten, zit in dit ene object. ──
     let staat = { over: BEGIN, aanZet: 1 }
-    let spelId = 0, nr = 0, gameOver = false
+    let gameOver = false
 
     inhoud.innerHTML = '<div class="sj-spel" style="display:flex;flex-direction:column;align-items:center;gap:14px;color:#fff;font-family:system-ui,sans-serif">'
         + '<div class="sj-status" role="status" aria-live="polite" style="font-weight:700;min-height:22px;text-align:center"></div>'
@@ -36,8 +39,6 @@ export function start({ Bordgeluid, spelKanaal, benIkSpeler1, vriendNaam }) {
     const stokjesEl = inhoud.querySelector('.sj-stokjes')
     const knoppenEl = inhoud.querySelector('.sj-knoppen')
     const opnieuwBtn = inhoud.querySelector('.sj-opnieuw')
-    const stuur = (event, payload) => { try { spelKanaal.send({ type: 'broadcast', event, payload }) } catch (e) {} }
-    const nieuwer = (id, n) => id > spelId || (id === spelId && n > nr)
 
     // ── Tekenen ──
     function teken() {
@@ -73,49 +74,31 @@ export function start({ Bordgeluid, spelKanaal, benIkSpeler1, vriendNaam }) {
         if (gameOver || staat.aanZet !== ik || n < 1 || n > 3 || n > staat.over) return
         try { Bordgeluid?.knop?.() } catch (e) {}
         staat = { over: staat.over - n, aanZet: ik === 1 ? 2 : 1 }
-        nr++
         controleerEinde(ik)
         // BLAUWDRUK: stuur de HELE stand mee (niet alleen de zet). Raakt er een bericht zoek, dan klopt het toch.
-        stuur('zet', { staat, nr, spelId, einde: gameOver || undefined })
+        net.stuurZet(staat, [], { einde: gameOver || undefined })
         teken()
     }
 
-    // ── Berichten van de ander (of de computer) ──
-    spelKanaal.on('broadcast', { event: 'zet' }, msg => {
-        const p = msg.payload || {}
-        if (!p.staat || !nieuwer(p.spelId ?? spelId, p.nr ?? nr + 1)) return
-        if (gameOver && (p.spelId ?? spelId) === spelId) return
-        const wieDeed = staat.aanZet
-        spelId = p.spelId ?? spelId; nr = p.nr ?? nr + 1
-        staat = { ...p.staat }
-        controleerEinde(wieDeed)
-        teken()
+    // ── Berichten van de ander (of de computer): beurtnet.js ──
+    // ontvang krijgt alleen standen die nieuwer zijn dan wat je hebt, één voor één. Wie achterloopt, vraagt elke 3 s
+    // de stand op (wachtIk); wie verder is, stuurt hem terug (huidig).
+    const net = maakBeurtNet(spelKanaal, {
+        ontvang(nieuweStaat, { nieuw, stand }) {
+            if (gameOver && !nieuw && !stand) return   // dit potje is al voorbij
+            staat = { ...nieuweStaat }; gameOver = false
+            controleerEinde(staat.aanZet === 1 ? 2 : 1)   // wie de laatste zet deed
+            teken()
+        },
+        huidig: () => staat,
+        wachtIk: () => !gameOver && staat.aanZet !== ik,
+        levend: () => { if (spelEl.isConnected) return true; stopWebcam(); return false },
+        opnieuw: () => nieuwSpel(),
     })
-    // Wie achterloopt, vraagt de stand op; wie verder is, stuurt hem terug.
-    spelKanaal.on('broadcast', { event: 'vraag-stand' }, msg => {
-        const p = msg.payload || {}
-        if (spelId > (p.spelId ?? 0) || (spelId === (p.spelId ?? 0) && nr > (p.nr ?? 0))) stuur('stand', { staat, nr, spelId })
-    })
-    spelKanaal.on('broadcast', { event: 'stand' }, msg => {
-        const p = msg.payload || {}
-        if (!p.staat || !nieuwer(p.spelId ?? 0, p.nr ?? 0)) return
-        spelId = p.spelId; nr = p.nr; staat = { ...p.staat }; gameOver = false
-        controleerEinde(staat.aanZet === 1 ? 2 : 1)
-        teken()
-    })
-    function nieuwSpel(id) { staat = { over: BEGIN, aanZet: 1 }; spelId = id; nr = 0; gameOver = false; teken() }
-    spelKanaal.on('broadcast', { event: 'opnieuw' }, msg => {
-        const id = (msg.payload && msg.payload.spelId) || spelId + 1
-        if (id > spelId) nieuwSpel(id)
-    })
-    opnieuwBtn.onclick = () => { const id = Math.max(Date.now(), spelId + 1); nieuwSpel(id); stuur('opnieuw', { spelId: id }) }
+    function nieuwSpel() { staat = { over: BEGIN, aanZet: 1 }; gameOver = false; teken() }
+    opnieuwBtn.onclick = () => { net.opnieuw(); nieuwSpel() }
 
     // BLAUWDRUK: opnieuw tekenen als de webcamrondjes verschijnen of verdwijnen
     const stopWebcam = opWebcamWissel(teken)
-    // Elke 3 s de stand opvragen als je wacht; stoppen zodra het spel gesloten is.
-    const timer = setInterval(() => {
-        if (!spelEl.isConnected) { clearInterval(timer); stopWebcam(); return }
-        if (!gameOver && staat.aanZet !== ik) stuur('vraag-stand', { spelId, nr })
-    }, 3000)
-    nieuwSpel(0)
+    nieuwSpel()
 }

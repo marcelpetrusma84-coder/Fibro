@@ -17,6 +17,8 @@
 // tot: 'einde' (einde van deze beurt), 'mijnBeurt' (tot het begin van de volgende beurt van speler `van`).
 import { KAARTEN, STARTDECKS, GENERAAL, GENERAALS, LEGERS, DECK_GROOTTE, MAX_ZELFDE, WERKINGEN } from './duelyst-kaarten.js?v=1'
 export { KAARTEN, STARTDECKS, GENERAAL, GENERAALS, LEGERS, DECK_GROOTTE, MAX_ZELFDE }
+import { volgendToeval, kiesUit, schudMet } from './zaadje.js?v=1'
+import { besteZet } from './computerzoek.js?v=1'
 
 export const BREED = 9, HOOG = 5, MAX_MANA = 9, MAX_HAND = 6, BEGIN_HAND = 5, MAX_ARTEFACTEN = 3, ARTEFACT_DUUR = 3
 export const BRONNEN = [[4, 0], [4, 4], [5, 2]]
@@ -25,14 +27,8 @@ const RONDOM = [[-1, -1], [0, -1], [1, -1], [-1, 0], [1, 0], [-1, 1], [0, 1], [1
 const RECHT = [[1, 0], [-1, 0], [0, 1], [0, -1]]
 export const opVeld = (x, y) => x >= 0 && y >= 0 && x < BREED && y < HOOG
 
-// ——— toeval (met zaadje, zodat de tests en het bewaren steeds hetzelfde doen) ———
-function toeval(spel) {
-  let t = (spel.zaad = (spel.zaad + 0x6D2B79F5) >>> 0)
-  t = Math.imul(t ^ (t >>> 15), t | 1); t ^= t + Math.imul(t ^ (t >>> 7), t | 61)
-  return ((t ^ (t >>> 14)) >>> 0) / 4294967296
-}
-const kies = (spel, lijst) => (lijst.length ? lijst[Math.floor(toeval(spel) * lijst.length)] : null)
-function schud(spel, lijst) { for (let i = lijst.length - 1; i > 0; i--) { const j = Math.floor(toeval(spel) * (i + 1));[lijst[i], lijst[j]] = [lijst[j], lijst[i]] } return lijst }
+// ——— toeval (met zaadje, zodat de tests en het bewaren steeds hetzelfde doen): zaadje.js ———
+const toeval = volgendToeval, kies = kiesUit, schud = schudMet
 
 // ——— een nieuw spel ———
 // decks: [{ leger, generaal, kaarten: [ids] }, …] (zonder generaal). Zonder decks: de startdecks.
@@ -950,51 +946,37 @@ export function waarde(spel, p) {
   return w
 }
 
-// Kies de beste zet voor p (of null = klaar). Makkelijk kiest soms iets slechters en ziet minder.
-export function computerZet(spel, p, diep = false) {
-  const zetten = alleZetten(spel, p, false)
-  if (!zetten.length) return null
-  const nu = waarde(spel, p)
-  let best = null, bestW = -Infinity
-  const ruis = spel.niveau === 'makkelijk' ? 14 : spel.niveau === 'normaal' ? 5 : 0
-  const lijst = []
-  for (const z of zetten) {
-    const k = kopie(spel)
-    let gelukt = false
-    try { gelukt = doeZet(k, p, z) } catch (err) { gelukt = false }
-    if (!gelukt) continue
-    if (k.winnaar === p) return z
-    let w = waarde(k, p)
-    // Lopen en dan aanvallen: kijk een stap verder (niet op makkelijk).
-    if (z.soort === 'loop' && spel.niveau !== 'makkelijk') {
-      const e = eenheidMet(k, z.id)
-      for (const [x, y] of aanvalDoelen(k, e)) {
-        const k2 = kopie(k)
-        try { if (!valAan(k2, z.id, x, y)) continue } catch (err) { continue }
-        if (k2.winnaar === p) return z
-        w = Math.max(w, waarde(k2, p) - 0.5)
+// Kies de beste zet voor p (of null = klaar). Makkelijk kiest soms iets slechters en ziet minder. Het zoeken zelf doet
+// computerzoek.js: elke zet op een kopie proberen; moeilijk speelt voor de 4 beste zetten de rest van de beurt uit.
+export function computerZet(spel, p) {
+  return besteZet(spel, p, {
+    zetten: (s, q) => alleZetten(s, q, false),
+    doe: doeZet,
+    waarde,
+    kopie,
+    gewonnen: (s, q) => s.winnaar === q,
+    toeval,
+    niveau: spel.niveau,
+    nogAanZet: (s, q) => s.winnaar === null && s.aan === q,
+    bonus(s, q, z, k) {
+      let b = 0
+      // Lopen en dan aanvallen: kijk een stap verder (niet op makkelijk).
+      if (z.soort === 'loop' && s.niveau !== 'makkelijk') {
+        const e = eenheidMet(k, z.id), nu = waarde(k, q)
+        let w = nu
+        for (const [x, y] of aanvalDoelen(k, e)) {
+          const k2 = kopie(k)
+          try { if (!valAan(k2, z.id, x, y)) continue } catch (err) { continue }
+          if (k2.winnaar === q) return Infinity
+          w = Math.max(w, waarde(k2, q) - 0.5)
+        }
+        b += w - nu
       }
-    }
-    // Een kaart spelen is meestal goed: mana die je overhoudt is weg.
-    if (z.soort === 'speel') { const id = z.index === 'bloed' ? KAARTEN[spel.spelers[p].generaal].bloed : spel.spelers[p].hand[z.index]; w += 1.5 + (KAARTEN[id].mana || 0) * 0.6 }
-    w += (toeval(spel) - 0.5) * ruis
-    lijst.push({ z, w, k })
-    if (w > bestW) { bestW = w; best = z }
-  }
-  // Moeilijk: speel voor de 4 beste zetten de rest van de beurt uit en kijk wat er aan het eind van overblijft.
-  if (spel.niveau === 'moeilijk' && !diep && lijst.length > 1) {
-    lijst.sort((a, b) => b.w - a.w)
-    let rbest = null, rw = -Infinity
-    for (const { z, k } of lijst.slice(0, 4)) {
-      let n = 0
-      while (n++ < 10 && k.winnaar === null && k.aan === p) { const z2 = computerZet(k, p, true); if (!z2) break; try { if (!doeZet(k, p, z2)) break } catch (err) { break } }
-      const w = waarde(k, p)
-      if (w > rw) { rw = w; rbest = z }
-    }
-    return rw > nu - 0.5 ? rbest : null
-  }
-  if (!best || bestW < nu - (spel.niveau === 'makkelijk' ? 6 : 0.5)) return null
-  return best
+      // Een kaart spelen is meestal goed: mana die je overhoudt is weg.
+      if (z.soort === 'speel') { const id = z.index === 'bloed' ? KAARTEN[s.spelers[q].generaal].bloed : s.spelers[q].hand[z.index]; b += 1.5 + (KAARTEN[id].mana || 0) * 0.6 }
+      return b
+    },
+  })
 }
 
 // Een hele beurt voor de computer (zonder animaties; voor de test). Geeft het aantal zetten.

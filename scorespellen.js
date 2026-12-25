@@ -24,10 +24,14 @@ const INFO = {
 // Alle spellen die een scorebord kunnen hebben (ook als het in Studio uit staat), met naam, icoon en soort
 export function alleScoreSpellen() {
   const studio = STUDIO_SPELLEN.filter(s => s.soort === 'kaart' || s.soort === 'arcade')   // 27 nov 2026: ook arcade (punten)
-    .map(s => ({ id: s.id, naam: s.naam[0], icoon: s.icoon, soort: s.soort === 'arcade' ? 'punten' : 'winst', studio: true }))
+    .map(s => ({ id: s.id, naam: s.naam[0], icoon: s.icoon, soort: studioSoort(s), studio: true }))
   return [...PUNTEN.map(id => ({ id, naam: INFO[id][0], icoon: INFO[id][1], soort: 'punten' })),
     ...WINST.map(id => ({ id, naam: INFO[id][0], icoon: INFO[id][1], soort: 'winst' })), ...studio]
 }
+// Een studio-spel: een kaartspel telt overwinningen, een arcadespel punten. 25 dec 2026: een arcadespel dat je tegen de
+// computer wint of verliest (Tanks of Freedom, OpenDuelyst) zet "scoresoort": "winst" in studio-spellen.js: dan telt
+// winnen per niveau (CLAUDE.md, vaste keuzes) en meldt het spel zich met window.fibroSoloUitslag(uitslag, { niveau }).
+const studioSoort = s => (s.scoresoort === 'winst' || s.scoresoort === 'punten' ? s.scoresoort : s.soort === 'arcade' ? 'punten' : 'winst')
 export const scoreSpelInfo = id => alleScoreSpellen().find(s => s.id === id) || null
 
 // Wat Studio voor dit spel koos: { aan, stijl, titel } (zonder keuze: aan, neon, geen eigen titel)
@@ -44,8 +48,7 @@ export function scoreSoort(spelId) {
   // Stekky Studio: een kaartspel tegen de computer telt overwinningen. Studio kan het scorebord per spel uitzetten
   // (scorebord: false in studio-spellen.js).
   const studio = STUDIO_SPELLEN.find(s => s.id === id)
-  if (studio && studio.soort === 'kaart' && studio.scorebord !== false) return 'winst'
-  if (studio && studio.soort === 'arcade' && studio.scorebord !== false) return 'punten'   // 27 nov 2026
+  if (studio && (studio.soort === 'kaart' || studio.soort === 'arcade') && studio.scorebord !== false) return studioSoort(studio)   // arcade: 27 nov 2026
   return null
 }
 

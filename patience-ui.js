@@ -10,6 +10,9 @@
 import * as P from './patience.js?v=1'
 import { kaartSvg, achterkantSvg, kaartNaam, zetStijl, kaartGeluid, tril } from './kaartspel-hulp.js?v=42'
 import { ontgrendel } from './geluidmaker.js?v=1'
+import { maakSpelLaag } from './spellaag.js?v=1'
+import { maakPotje } from './potje.js?v=1'
+import { volgMaat } from './canvasmaat.js?v=1'
 
 const T = (s, v) => (window.T || ((x, w) => String(x).replace(/\{(\w+)\}/g, (m, k) => (w && k in w) ? w[k] : m)))(s, v)
 Object.assign(window.FIBRO_EN ||= {}, {
@@ -37,8 +40,11 @@ const SLEUTEL = 'fibro_patience_potje', NIVEAU_SLEUTEL = 'fibro_patience_niveau'
 const NIVEAU_NAAM = { makkelijk: 'Makkelijk', normaal: 'Normaal', moeilijk: 'Moeilijk' }
 const NIVEAU_UITLEG = { makkelijk: '1 kaart trekken', normaal: '3 kaarten trekken', moeilijk: '3 kaarten, maar 3 keer de stapel rond' }
 const tijdTekst = s => Math.floor(s / 60) + ':' + String(s % 60).padStart(2, '0')
-const bewaarJson = spel => JSON.stringify({ ...spel, geschiedenis: spel.geschiedenis.slice(-60) }, (k, v) => v === Infinity ? 'Infinity' : v)
-const leesJson = t => JSON.parse(t, (k, v) => v === 'Infinity' ? Infinity : v)
+// potje.js: het potje (Infinity = de stapel onbeperkt rond) en het laatste niveau
+const potje = maakPotje(SLEUTEL, { inpakken: spel => ({ ...spel, geschiedenis: spel.geschiedenis.slice(-60) }),
+  vervang: (k, v) => (v === Infinity ? 'Infinity' : v), herstel: (k, v) => (v === 'Infinity' ? Infinity : v),
+  geldig: s => !!(s && s.rijen && s.eind && !s.gewonnen) })
+const niveauOpslag = maakPotje(NIVEAU_SLEUTEL, { ruw: true, geldig: n => !!P.NIVEAUS[n] })
 
 export function start({ solo } = {}) {
   const inhoud = document.getElementById('spelInhoud')
@@ -100,8 +106,10 @@ export function start({ solo } = {}) {
   plekken.stapel.addEventListener('pointerdown', e => { e.preventDefault(); if (!laagOpen()) doeTrek() })
 
   // ——— maten ———
-  function maat() {
-    const r = bord.getBoundingClientRect()
+  // canvasmaat.js: groeit mee met het scherm (ook als het vak op een iPhone bij het begin nog geen maat heeft)
+  let volger = null
+  function opMaat(m) {
+    const r = { width: m.breed, height: m.hoog }
     const W = Math.max(200, r.width - 8), H = Math.max(200, r.height)
     const gat = W < 420 ? 4 : 8
     let w = Math.floor((W - 6 * gat) / 7)
@@ -193,7 +201,7 @@ export function start({ solo } = {}) {
     melding.textContent = tekst; melding.style.display = 'block'
     clearTimeout(toonMelding.t); toonMelding.t = setTimeout(() => { melding.style.display = 'none' }, ms)
   }
-  const bewaar = () => { try { if (spel && !voorbij) localStorage.setItem(SLEUTEL, bewaarJson(spel)); else localStorage.removeItem(SLEUTEL) } catch (e) {} }
+  const bewaar = () => { if (spel && !voorbij) potje.bewaar(spel); else potje.wis() }
 
   // ——— zetten ———
   function naZet(res) {
@@ -326,22 +334,13 @@ export function start({ solo } = {}) {
   }
 
   // ——— lagen ———
-  function toonLaag(kop, tekst, knoppen) {
-    laag.querySelector('h2').textContent = kop
-    laag.querySelector('p').textContent = tekst
-    const rij = laag.querySelector('.rij'); rij.innerHTML = ''
-    for (const [label, doe, klein] of knoppen) {
-      const b = document.createElement('button'); b.type = 'button'; b.className = 'pa-knop'; b.textContent = label
-      if (klein) { const s = document.createElement('small'); s.textContent = klein; b.appendChild(s) }
-      b.onclick = e => { e.stopPropagation(); ontgrendel(); doe() }
-      rij.appendChild(b)
-    }
-    laag.style.display = 'flex'
-  }
-  const sluitLaag = () => { laag.style.display = 'none' }
-  const laagOpen = () => laag.style.display === 'flex'
+  // spellaag.js: knoppen [tekst, doe, klein]
+  const spellaag = maakSpelLaag(laag, { knopKlasse: 'pa-knop', opKnop: ontgrendel })
+  const toonLaag = (kop, tekst, knoppen) => spellaag.toon(kop, tekst, knoppen)
+  const sluitLaag = () => spellaag.sluit()
+  const laagOpen = () => spellaag.open()
   function nieuwSpel(niveau) {
-    try { localStorage.setItem(NIVEAU_SLEUTEL, niveau) } catch (e) {}
+    niveauOpslag.bewaar(niveau)
     for (const el of kaartEl.values()) el.remove()
     kaartEl.clear()
     spel = P.nieuwSpel(niveau); voorbij = false; bezigAfmaken = false
@@ -387,16 +386,13 @@ export function start({ solo } = {}) {
     if (!spel || voorbij || gepauzeerd || laagOpen() || document.hidden || spel.zetten === 0) return
     spel.tijd++; werkKopBij(); if (spel.tijd % 5 === 0) bewaar()
   }, 1000)
-  const ro = typeof ResizeObserver === 'function' ? new ResizeObserver(() => maat()) : null
-  if (ro) ro.observe(bord)
-  function opruimen() { clearInterval(klok); if (ro) ro.disconnect(); window.removeEventListener('keydown', toets, true); window.removeEventListener('fibro-spel-pauze', pauze) }
+  function opruimen() { clearInterval(klok); if (volger) volger.stop(); window.removeEventListener('keydown', toets, true); window.removeEventListener('fibro-spel-pauze', pauze) }
 
   // ——— begin: een bewaard potje, of een nieuw spel ———
-  let oud = null
-  try { const t = localStorage.getItem(SLEUTEL); if (t) oud = leesJson(t) } catch (e) {}
-  if (oud && oud.rijen && oud.eind && !oud.gewonnen) { spel = oud; spel.geschiedenis ||= [] }
-  else { let n = 'normaal'; try { n = localStorage.getItem(NIVEAU_SLEUTEL) || 'normaal' } catch (e) {}; spel = P.nieuwSpel(P.NIVEAUS[n] ? n : 'normaal') }
-  maat()
+  const oud = potje.lees()
+  if (oud) { spel = oud; spel.geschiedenis ||= [] }
+  else spel = P.nieuwSpel(niveauOpslag.lees() || 'normaal')
+  volger = volgMaat(bord, opMaat, { minBreed: 100, minHoog: 100 })
   kiesNiveau(!!oud && spel === oud)
   if (!(oud && spel === oud)) bewaar()
 

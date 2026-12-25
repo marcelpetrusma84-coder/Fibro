@@ -21,7 +21,7 @@ Gebaseerd op Tanks of Freedom van P1X (MIT-licentie).
 
 ## Arcade
 
-- Alleen spelen, met punten en een record (`solo.nieuweScore`, ook naar het scorebord).
+- Tegen de computer op makkelijk, normaal en moeilijk; het scorebord telt winnen per niveau: `window.fibroSoloUitslag(gewonnen ? 'winst' : 'verlies', { niveau })` (geen punten; 25 dec 2026).
 - Besturen met toetsen, je vinger en een controller (controller.js). Pauze gaat vanzelf via het ☰-menu (requestAnimationFrame).
 
 ## Wat erin zit

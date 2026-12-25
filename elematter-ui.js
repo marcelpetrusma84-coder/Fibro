@@ -11,6 +11,8 @@ import * as E from './elematter.js?v=1'
 import * as Teken from './elematter-teken.js?v=1'
 import { kaartGeluid, tril } from './kaartspel-hulp.js?v=42'
 import { toon, ruis, ontgrendel } from './geluidmaker.js?v=1'
+import { maakSpelLaag } from './spellaag.js?v=1'
+import { volgMaat } from './canvasmaat.js?v=1'
 
 const T = (s, v) => (window.T || ((x, w) => String(x).replace(/\{(\w+)\}/g, (m, k) => (w && k in w) ? w[k] : m)))(s, v)
 Object.assign(window.FIBRO_EN ||= {}, {
@@ -120,13 +122,14 @@ export function start({ solo } = {}) {
   const hoekScherm = h => staand ? Math.atan2(Math.cos(h), Math.sin(h)) : h
   const vakVanScherm = (sx, sy) => { const c = Math.floor(sx / vak), r = Math.floor(sy / vak); return staand ? { k: r, r: c } : { k: c, r } }
 
-  function maat() {
-    const r = veld.getBoundingClientRect()
-    const w = Math.max(100, r.width - 8), h = Math.max(100, r.height - 4)
+  // canvasmaat.js: groeit mee met het scherm (de iPhone weet zijn echte maat soms pas na het starten)
+  let volger = null
+  function opMaat(r) {
+    const w = Math.max(100, r.breed - 8), h = Math.max(100, r.hoog - 4)
     const liggend = Math.floor(Math.min(w / E.KOLOMMEN, h / E.RIJEN)), rechtop = Math.floor(Math.min(w / E.RIJEN, h / E.KOLOMMEN))
     staand = rechtop > liggend
     vak = Math.max(10, Math.min(48, staand ? rechtop : liggend))
-    const dpr = Math.min(2, window.devicePixelRatio || 1)
+    const dpr = r.dpr
     const bw = breedVakken() * vak, bh = hoogVakken() * vak
     canvas.width = bw * dpr; canvas.height = bh * dpr; canvas.style.width = bw + 'px'; canvas.style.height = bh + 'px'
     ctx.setTransform(dpr, 0, 0, dpr, 0, 0)
@@ -344,19 +347,11 @@ export function start({ solo } = {}) {
   }
 
   // ——— lagen (start, regels, einde) ———
-  function toonLaag(kop, tekst, knoppen) {
-    laag.querySelector('h2').textContent = kop
-    laag.querySelector('p').textContent = tekst
-    const rij = laag.querySelector('.rij'); rij.innerHTML = ''
-    for (const [label, doe] of knoppen) {
-      const b = document.createElement('button'); b.type = 'button'; b.className = 'elw-knop'; b.textContent = label
-      b.onclick = e => { e.stopPropagation(); ontgrendel(); doe() }
-      rij.appendChild(b)
-    }
-    laag.style.display = 'flex'
-  }
-  const sluitLaag = () => { laag.style.display = 'none' }
-  const laagOpen = () => laag.style.display === 'flex'
+  // spellaag.js: knoppen [tekst, doe]
+  const spellaag = maakSpelLaag(laag, { knopKlasse: 'elw-knop', opKnop: ontgrendel })
+  const toonLaag = (kop, tekst, knoppen) => spellaag.toon(kop, tekst, knoppen)
+  const sluitLaag = () => spellaag.sluit()
+  const laagOpen = () => spellaag.open()
   let wasBezig = false
   function toonRegels() {
     wasBezig = !!(spel && spel.bezig)
@@ -405,11 +400,6 @@ export function start({ solo } = {}) {
   // pauze via het ☰-menu
   const pauze = e => { gepauzeerd = !!(e.detail && e.detail.aan) }
   window.addEventListener('fibro-spel-pauze', pauze)
-  const opnieuwMaat = () => { if (doos.isConnected) maat() }
-  window.addEventListener('resize', opnieuwMaat)
-  // ook als alleen het speelvlak van maat verandert (de iPhone weet zijn echte maat soms pas na het starten)
-  const kijker = typeof ResizeObserver === 'function' ? new ResizeObserver(opnieuwMaat) : null
-  if (kijker) kijker.observe(veld)
 
   // ——— de lus: 60 tikken per seconde, ×2 en ×3 doen er meer per keer ———
   let vorige = performance.now(), rest = 0
@@ -427,12 +417,12 @@ export function start({ solo } = {}) {
   }
   function cleanup() {
     cancelAnimationFrame(raf)
-    window.removeEventListener('keydown', toets, true); window.removeEventListener('fibro-spel-pauze', pauze); window.removeEventListener('resize', opnieuwMaat)
-    if (kijker) kijker.disconnect()
+    window.removeEventListener('keydown', toets, true); window.removeEventListener('fibro-spel-pauze', pauze)
+    if (volger) volger.stop()
   }
 
   nieuw()
-  maat()
+  volger = volgMaat(veld, opMaat, { minBreed: 100, minHoog: 100 })
   raf = requestAnimationFrame(lus)
   toonLaag('🔮 ' + T('Elematter'), T('De wezens van de vier elementen willen het Hartkristal stelen! Bouw torens van aarde, water, lucht en vuur langs de oude weg en hou 20 golven tegen.') + '\n\n' +
     T('Bouw eerst een paar torens langs de weg. Druk dan op ▶.') + '\n' + T('Record {n}', { n: record() }), [['▶ ' + T('Start'), sluitLaag]])

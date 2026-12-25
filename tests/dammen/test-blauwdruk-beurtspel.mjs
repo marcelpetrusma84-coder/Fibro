@@ -23,7 +23,10 @@ assert.match(hulp, /new CustomEvent\('fibro-spel-geslagen'/)
 
 const sj = lees('sjabloon-beurtspel-ui.js')
 assert.match(sj, /export function start\(\{ Bordgeluid, spelKanaal, benIkSpeler1, vriendNaam \}\)/)
-for (const ev of ['zet', 'vraag-stand', 'stand', 'opnieuw']) assert.match(sj, new RegExp("event: '" + ev + "'"), 'sjabloon luistert naar ' + ev)
+// 25 dec 2026: het protocol zit in de bouwsteen beurtnet.js (ook voor OpenDuelyst); het sjabloon gebruikt die
+assert.match(sj, /import \{ maakBeurtNet \} from '\.\/beurtnet\.js\?v=1'/, 'sjabloon gebruikt beurtnet.js')
+const net = lees('beurtnet.js')
+for (const ev of ['zet', 'vraag-stand', 'stand', 'opnieuw']) assert.match(net, new RegExp("on\\('" + ev + "'"), 'beurtnet luistert naar ' + ev)
 assert.match(sj, /beurtspel-hulp\.js\?v=1/)
 const en = lees('taal-en.js')
 for (const m of sj.matchAll(/\bT\('((?:[^'\\]|\\.)*)'/g)) assert.ok(en.includes(JSON.stringify(m[1]) + ':'), 'Engels voor: ' + m[1])

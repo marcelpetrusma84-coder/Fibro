@@ -126,12 +126,14 @@ KANAAL = """(ik, naam) => {
 
 def start_spel(q, bestand, opties=None):
     """import('./<bestand>') en start(opties). Met opties['kanaal'] = [nr, naam] krijgt het spel een KANAAL als spelKanaal.
-    Met opties['solo'] = 'record:7' krijgt het een nagemaakte solo (scores komen in window.__scores)."""
+    Met opties['solo'] = 'record:7' krijgt het een nagemaakte solo (scores komen in window.__scores, en wat het spel met
+    window.fibroSoloUitslag meldt (winst per niveau) in window.__uitslag als [uitslag, niveau])."""
     q.evaluate("""async ([bestand, o, maak]) => { await import('./taal.js').catch(() => {})
         o = o || {}
         if (o.kanaal) { o.spelKanaal = (0, eval)('(' + maak + ')')(o.kanaal[0], o.kanaal[1]); delete o.kanaal }
         if (typeof o.solo === 'string' && o.solo.startsWith('record:')) { const r = +o.solo.slice(7); window.__scores = []
-            o.solo = { record: () => r, nieuweScore: n => { window.__scores.push(n); return n > r } } }
+            o.solo = { record: () => r, nieuweScore: n => { window.__scores.push(n); return n > r } }
+            window.__uitslag = []; if (!window.fibroSoloUitslag) window.fibroSoloUitslag = (u, w) => window.__uitslag.push([u, (w && w.niveau) || '']) }
         ;(await import('./' + bestand)).start(o) }""", [bestand, opties, KANAAL])
 
 

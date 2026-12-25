@@ -16,7 +16,7 @@ import { toon, ruis, ontgrendel } from './geluidmaker.js?v=1'
 
 const T = (s, v) => (window.T || ((x, w) => String(x).replace(/\{(\w+)\}/g, (m, k) => (w && k in w) ? w[k] : m)))(s, v)
 Object.assign(window.FIBRO_EN ||= {}, {
-  'Kies je leger': 'Choose your faction', 'Er komt een {naam} uit': 'A {naam} will hatch', 'Gedispeld': 'Dispelled', 'Provoceer': 'Provoke', 'Vliegen': 'Flying', 'Afstand': 'Ranged', 'Dubbel': 'Celerity', 'Razernij': 'Frenzy', 'Knal': 'Blast', 'Rugsteek': 'Backstab', 'Krachtveld': 'Forcefield', 'Spreuk-immuun': 'Spell immune', 'Kan niet lopen': 'Can\'t move', 'Slaat niet terug': 'No counterattack', 'Vernietigt': 'Destroys', 'Niet tegen generaals': 'Not against Generals',
+  'Kies je leger': 'Choose your faction', 'je vriend': 'your friend', 'Wachten op {naam}…': 'Waiting for {naam}…', '{naam} kiest een deck.': '{naam} is choosing a deck.', '{naam} heeft een deck gekozen.': '{naam} has chosen a deck.', '{naam} ruilt kaarten om.': '{naam} is swapping cards.', 'Ander deck': 'Other deck', '{naam} wil nog een keer!': '{naam} wants to play again!', 'Er komt een {naam} uit': 'A {naam} will hatch', 'Gedispeld': 'Dispelled', 'Provoceer': 'Provoke', 'Vliegen': 'Flying', 'Afstand': 'Ranged', 'Dubbel': 'Celerity', 'Razernij': 'Frenzy', 'Knal': 'Blast', 'Rugsteek': 'Backstab', 'Krachtveld': 'Forcefield', 'Spreuk-immuun': 'Spell immune', 'Kan niet lopen': 'Can\'t move', 'Slaat niet terug': 'No counterattack', 'Vernietigt': 'Destroys', 'Niet tegen generaals': 'Not against Generals',
   'Decks: kies een kant-en-klaar deck of bouw er zelf een bij Mijn decks: je generaal en 39 kaarten van je leger of neutraal, max 3 dezelfde. Alle 299 kaarten van de basisset doen mee.': 'Decks: pick a ready-made deck or build your own under My decks: your General and 39 cards of your faction or neutral, max 3 of the same. All 299 cards of the core set are in.', 'Kies je deck': 'Choose your deck', 'Speler 2: kies je deck': 'Player 2: choose your deck', 'kant-en-klaar': 'ready-made', 'Mijn decks': 'My decks', 'Mijn deck': 'My deck', 'Bouw je eigen decks met alle kaarten': 'Build your own decks with all cards', 'Kies een doel voor de openingszet': 'Choose a target for the Opening Gambit', 'Kies een vakje voor de openingszet': 'Choose a square for the Opening Gambit', 'Deze kaart kun je niet vervangen': 'This card cannot be replaced', '{naam} is nu de generaal!': '{naam} is now the General!', 'Artefact kapot: {naam}': 'Artifact broken: {naam}', 'Speler 2: kies je leger': 'Player 2: choose your faction', 'Tegen wie?': 'Against whom?',
   'Makkelijk': 'Easy', 'Normaal': 'Normal', 'Moeilijk': 'Hard', 'Samen op één telefoon': 'Together on one phone',
   'Tegen de computer': 'Against the computer', 'Verder spelen': 'Continue', 'Nieuw spel': 'New game', 'Terug': 'Back',
@@ -73,7 +73,13 @@ const GELUID = {
   genees: () => [660, 880].forEach((f, i) => toon(f, 0.12, { type: 'sine', luid: 0.04, wacht: i * 0.07 })),
 }
 
-export function start({ solo } = {}) {
+export function start({ solo, spelKanaal, benIkSpeler1 = true, vriendNaam } = {}) {
+  // Online met een vriend (25 dec 2026, stap 3): elke zet gaat met de hele stand over het spelkanaal (zoals in
+  // sjabloon-beurtspel-ui.js: 'zet', 'vraag-stand', 'stand', 'opnieuw'), plus 'deck' om de decks uit te wisselen.
+  // Speler 1 maakt het spel. Speler 2 ziet het veld gespiegeld, zodat jij altijd links staat.
+  const online = !!spelKanaal && !solo, ikOnline = benIkSpeler1 ? 0 : 1
+  const vriend = vriendNaam || T('je vriend')
+  const spiegel = online && ikOnline === 1
   const inhoud = document.getElementById('spelInhoud')
   const titel = document.getElementById('spelTitelBar')
   if (titel) titel.textContent = '⚔️ ' + 'OpenDuelyst' // STUDIO-TITEL
@@ -84,6 +90,7 @@ export function start({ solo } = {}) {
     .du-kop{display:flex;gap:6px;align-items:center;padding:0 8px 6px;font-weight:800;font-size:14px}
     .du-sp{display:flex;align-items:center;gap:6px;background:#2a1450;border-radius:12px;padding:5px 9px;white-space:nowrap;min-width:0}
     .du-sp.aan{box-shadow:0 0 0 2px var(--k)}
+    .du.spiegel .du-sp1{order:-1}
     .du-sp i{display:inline-block;width:10px;height:10px;border-radius:50%;background:var(--k);flex:none}
     .du-sp .du-art{font-size:12px;opacity:.9}
     .du-kop .du-menu{margin-left:auto;min-width:44px;min-height:40px;border:0;border-radius:12px;background:#3a1d66;color:#fff;font-size:18px;flex:none}
@@ -135,9 +142,12 @@ export function start({ solo } = {}) {
   const doos = inhoud.querySelector('.du'), veld = doos.querySelector('.du-veld'), canvas = veld.querySelector('canvas'), g = canvas.getContext('2d')
   const info = doos.querySelector('.du-info'), hand = doos.querySelector('.du-hand'), laag = doos.querySelector('.du-laag'), melding = doos.querySelector('.du-melding')
   const knopEinde = doos.querySelector('.du-einde'), knopBloed = doos.querySelector('.du-bloed')
+  doos.classList.toggle('spiegel', spiegel)
   knopEinde.textContent = T('Einde beurt'); knopBloed.querySelector('span').textContent = T('Bloedspreuk')
 
   let spel = null, keuze = null, bezig = false, voorbij = false, gepauzeerd = false, wachtOpWissel = false
+  const isMij = p => (online ? p === ikOnline : !spel.computer[p])
+  const sx = x => (spiegel ? 8 - x : x)
   let beeld = new Map(), effecten = [], tijd0 = performance.now(), arena = null, bronPlaat = null
   const dpr = Math.min(2, window.devicePixelRatio || 1)
 
@@ -180,8 +190,8 @@ export function start({ solo } = {}) {
   const ro = typeof ResizeObserver === 'function' ? new ResizeObserver(maat) : null
   if (ro) ro.observe(veld)
   window.addEventListener('resize', maat)
-  const vakMidden = (x, y) => [BX + (x + 0.5) * TS, BY + (y + 0.5) * TS]
-  function vakOp(sx, sy) { const x = Math.floor((sx - BX) / TS), y = Math.floor((sy - BY) / TS); return S.opVeld(x, y) ? [x, y] : null }
+  const vakMidden = (x, y) => [BX + (sx(x) + 0.5) * TS, BY + (y + 0.5) * TS]
+  function vakOp(px, py) { const x = Math.floor((px - BX) / TS), y = Math.floor((py - BY) / TS); return S.opVeld(x, y) ? [sx(x), y] : null }
 
   // ——— beeld: wat het scherm laat zien (loopt achter op het spel tijdens animaties) ———
   function bouwBeeld() {
@@ -226,23 +236,23 @@ export function start({ solo } = {}) {
     for (const b of spel.bronnen) {
       const [cx, cy] = vakMidden(b.x, b.y)
       const p = 0.5 + 0.5 * Math.sin(nu / 400)
-      g.fillStyle = `rgba(60,150,255,${0.18 + 0.12 * p})`; g.fillRect(BX + b.x * TS + 2, BY + b.y * TS + 2, TS - 4, TS - 4)
+      g.fillStyle = `rgba(60,150,255,${0.18 + 0.12 * p})`; g.fillRect(BX + sx(b.x) * TS + 2, BY + b.y * TS + 2, TS - 4, TS - 4)
       if (bronPlaat.complete && bronPlaat.naturalWidth) { const s = TS * 0.62; g.drawImage(bronPlaat, cx - s / 2, cy - s / 2, s, s) }
     }
     // schaduwkruip
     for (const k of spel.kruip) {
-      g.fillStyle = 'rgba(110,40,190,.45)'; g.fillRect(BX + k.x * TS + 2, BY + k.y * TS + 2, TS - 4, TS - 4)
-      g.strokeStyle = KLEUR[k.speler]; g.lineWidth = 2; g.strokeRect(BX + k.x * TS + 3, BY + k.y * TS + 3, TS - 6, TS - 6)
+      g.fillStyle = 'rgba(110,40,190,.45)'; g.fillRect(BX + sx(k.x) * TS + 2, BY + k.y * TS + 2, TS - 4, TS - 4)
+      g.strokeStyle = KLEUR[k.speler]; g.lineWidth = 2; g.strokeRect(BX + sx(k.x) * TS + 3, BY + k.y * TS + 3, TS - 6, TS - 6)
     }
     // markeringen
     const m = markeringen()
     const kleurM = { loop: 'rgba(255,255,255,.28)', aanval: 'rgba(255,70,90,.42)', neer: 'rgba(255,255,255,.28)', doel: 'rgba(255,214,90,.40)', tweede: 'rgba(120,220,255,.36)', plek: 'rgba(192,132,252,.45)' }
     for (const [soort, vakken] of Object.entries(m)) for (const [x, y] of vakken) {
-      g.fillStyle = kleurM[soort]; g.fillRect(BX + x * TS + 3, BY + y * TS + 3, TS - 6, TS - 6)
+      g.fillStyle = kleurM[soort]; g.fillRect(BX + sx(x) * TS + 3, BY + y * TS + 3, TS - 6, TS - 6)
     }
     if (keuze && keuze.soort === 'eenheid') {
       const b = beeld.get(keuze.id)
-      if (b) { g.strokeStyle = '#c084fc'; g.lineWidth = 3; g.strokeRect(BX + b.x * TS + 2.5, BY + b.y * TS + 2.5, TS - 5, TS - 5) }
+      if (b) { g.strokeStyle = '#c084fc'; g.lineWidth = 3; g.strokeRect(BX + sx(b.x) * TS + 2.5, BY + b.y * TS + 2.5, TS - 5, TS - 5) }
     }
     // eenheden (van achter naar voren)
     const lijst = [...beeld.values()].sort((a, b) => a.y - b.y)
@@ -255,7 +265,7 @@ export function start({ solo } = {}) {
       const t = b.anim === 'breathing' ? nu + b.id * 137 : nu - b.t0
       const nr = b.anim === 'breathing' || b.anim === 'walk' ? frameNu(b.kaart, b.anim, t) : Math.floor(t / ((PLAATJES[b.kaart]?.a[b.anim] || [0, 1, 80])[2]))
       const verdoofd = e && e.verdoofd > 0
-      tekenFrame(g, b.kaart, b.anim, nr, cx, voet + TS * 0.3, schaal * (KAARTEN[b.kaart].generaal ? 1.08 : 1), b.speler === 1, 'voet', b.alfa)
+      tekenFrame(g, b.kaart, b.anim, nr, cx, voet + TS * 0.3, schaal * (KAARTEN[b.kaart].generaal ? 1.08 : 1), (b.speler === 1) !== spiegel, 'voet', b.alfa)
       if (verdoofd) { g.font = `${Math.round(TS * 0.3)}px sans-serif`; g.textAlign = 'center'; g.fillText('💫', cx, cy - TS * 0.42) }
       if (b.anim === 'death') continue
       // aanval en leven
@@ -264,7 +274,7 @@ export function start({ solo } = {}) {
       bol(cx - TS * 0.3, yb, r, '#f5c542', '#3a2a00', atk)
       bol(cx + TS * 0.3, yb, r, '#e2384d', '#fff', Math.max(0, b.hp))
       g.fillStyle = KLEUR[b.speler]; g.fillRect(cx - TS * 0.12, yb + r * 0.55, TS * 0.24, 3)
-      if (e && e.speler === spel.aan && !spel.computer[spel.aan] && !voorbij && (S.magAanvallen(spel, e) || S.magLopen(spel, e)) && !bezig) {
+      if (e && e.speler === spel.aan && isMij(spel.aan) && !voorbij && (S.magAanvallen(spel, e) || S.magLopen(spel, e)) && !bezig) {
         g.fillStyle = '#59d17a'; g.beginPath(); g.arc(cx, cy - TS * 0.44, 3, 0, Math.PI * 2); g.fill()
       }
     }
@@ -280,7 +290,7 @@ export function start({ solo } = {}) {
       } else if (f.soort === 'spreuk') {
         tekenFrame(g, f.kaart, 'active', Math.floor((nu - f.t0) / ((PLAATJES[f.kaart]?.a.active || [0, 1, 80])[2])), f.x, f.y, TS / 48 * 0.9, false, 'midden')
       } else if (f.soort === 'flits') {
-        g.fillStyle = f.kleur.replace('A', String(0.6 * (1 - t))); g.fillRect(BX + f.vx * TS, BY + f.vy * TS, TS, TS)
+        g.fillStyle = f.kleur.replace('A', String(0.6 * (1 - t))); g.fillRect(BX + sx(f.vx) * TS, BY + f.vy * TS, TS, TS)
       }
     }
   }
@@ -297,7 +307,7 @@ export function start({ solo } = {}) {
     const p = spel.aan
     if (keuze.soort === 'eenheid') {
       const e = S.eenheidMet(spel, keuze.id)
-      if (e && e.speler === p && !spel.computer[p]) { m.loop = S.loopVakken(spel, e); m.aanval = S.aanvalDoelen(spel, e) }
+      if (e && e.speler === p && isMij(p)) { m.loop = S.loopVakken(spel, e); m.aanval = S.aanvalDoelen(spel, e) }
     } else if (keuze.soort === 'kaart' || keuze.soort === 'bloed') {
       const id = kaartIdKeuze(); const inf = S.kaartInfo(spel, p, id, keuze.soort === 'bloed')
       if (keuze.gambit2) m.tweede = S.vervolgTweede(spel, p, id, keuze.gambit[0], keuze.gambit[1], keuze.gambit2[0], keuze.gambit2[1])
@@ -311,14 +321,14 @@ export function start({ solo } = {}) {
   const kaartIdKeuze = () => keuze.soort === 'bloed' ? KAARTEN[spel.spelers[spel.aan].generaal].bloed : spel.spelers[spel.aan].hand[keuze.index]
 
   // ——— kop, hand, info ———
-  const naamVan = p => spel.computer[p] ? T('Computer') : spel.computer[1 - p] ? T('Jij') : T('Speler ' + (p + 1))
+  const naamVan = p => online ? (p === ikOnline ? T('Jij') : vriend) : spel.computer[p] ? T('Computer') : spel.computer[1 - p] ? T('Jij') : T('Speler ' + (p + 1))
   function tekenKop() {
     if (!spel) return
     for (const p of [0, 1]) {
       const el = doos.querySelector('.du-sp' + p), s = spel.spelers[p], gen = S.generaalVan(spel, p)
       el.style.setProperty('--k', KLEUR[p]); el.classList.toggle('aan', spel.aan === p && !voorbij)
       const art = s.artefacten.map(a => '🛡' + a.duur).join(' ')
-      el.innerHTML = `<i></i>${naamVan(p)} ❤️${gen ? S.leven(spel, gen) : 0} 💧${s.mana}/${s.maxMana}${art ? ` <span class="du-art">${art}</span>` : ''}`
+      el.innerHTML = `<i></i>${naamVan(p)} ❤️${gen ? S.leven(spel, gen) : 0} 💧${s.mana}/${s.maxMana}${spel.aan === p ? klokTekst() : ''}${art ? ` <span class="du-art">${art}</span>` : ''}`
     }
   }
   function kaartCanvas(c, id, groot = false, prijs = null) {
@@ -344,7 +354,7 @@ export function start({ solo } = {}) {
   function tekenHand() {
     if (!spel) { hand.innerHTML = ''; return }
     const p = zichtbareSpeler(), s = spel.spelers[p]
-    const verborgen = spel.computer[p] || wachtOpWissel
+    const verborgen = (!online && spel.computer[p]) || wachtOpWissel
     hand.innerHTML = ''
     for (let i = 0; i < 6; i++) {
       const b = document.createElement('button'); b.type = 'button'; b.className = 'du-kaart'; b.dataset.i = i
@@ -364,15 +374,15 @@ export function start({ solo } = {}) {
     knopBloed.classList.toggle('kies', !!keuze && keuze.soort === 'bloed')
     knopBloed.disabled = verborgen || voorbij
     knopBloed.title = bl.naam
-    const mijnBeurt = spel.aan === p && !spel.computer[p] && !bezig && !voorbij && !wachtOpWissel
+    const mijnBeurt = spel.aan === p && isMij(p) && spel.fase === 'spel' && !bezig && !voorbij && !wachtOpWissel
     knopEinde.disabled = !mijnBeurt
     knopEinde.classList.toggle('pols', mijnBeurt && !S.alleZetten(spel, p).some(z => z.soort !== 'loop'))
   }
-  const zichtbareSpeler = () => (spel.computer[1] ? 0 : spel.computer[0] ? 1 : spel.aan)
+  const zichtbareSpeler = () => (online ? ikOnline : spel.computer[1] ? 0 : spel.computer[0] ? 1 : spel.aan)
   function toonInfo(id, eenheid) {
     if (!id) {
       const p = zichtbareSpeler()
-      info.innerHTML = spel && !voorbij ? `<div class="du-i-tekst">${spel.aan === p && !spel.computer[spel.aan] ? T('Jouw beurt') : T('{wie} is aan zet…', { wie: naamVan(spel.aan) })} · ${T('Deck: {n}', { n: spel.spelers[p].deck.length })}</div>` : ''
+      info.innerHTML = spel && !voorbij ? `<div class="du-i-tekst">${spel.aan === p && isMij(spel.aan) ? T('Jouw beurt') : T('{wie} is aan zet…', { wie: naamVan(spel.aan) })} · ${T('Deck: {n}', { n: spel.spelers[p].deck.length })}</div>` : ''
       return
     }
     const k = KAARTEN[id]
@@ -405,7 +415,7 @@ export function start({ solo } = {}) {
     if (!spel || bezig || voorbij || wachtOpWissel) return
     ontgrendel()
     const p = spel.aan
-    if (spel.computer[p]) return
+    if (!isMij(p)) return
     if (keuze && keuze.soort === 'kaart' && keuze.index === i) { keuze = null; ververs(); return }
     const id = spel.spelers[p].hand[i]
     if (!id) return
@@ -421,7 +431,7 @@ export function start({ solo } = {}) {
     if (!spel || bezig || voorbij || wachtOpWissel) return
     ontgrendel()
     const p = spel.aan, s = spel.spelers[p]
-    if (spel.computer[p]) return
+    if (!isMij(p)) return
     if (keuze && keuze.soort === 'bloed') { keuze = null; ververs(); return }
     const id = KAARTEN[s.generaal].bloed
     if (!s.bloedKlaar) { toonInfo(id); meld(T('Bloedspreuk is nog niet klaar')); return }
@@ -440,7 +450,7 @@ export function start({ solo } = {}) {
     ontgrendel()
     const p = spel.aan
     const op = S.eenheidOp(spel, x, y)
-    if (spel.computer[p]) { if (op) toonInfo(op.kaart, op); return }
+    if (!isMij(p)) { if (op) toonInfo(op.kaart, op); return }
     if (keuze && (keuze.soort === 'kaart' || keuze.soort === 'bloed')) {
       const id = kaartIdKeuze(), k = KAARTEN[id], inf = S.kaartInfo(spel, p, id, keuze.soort === 'bloed')
       const index = keuze.soort === 'bloed' ? 'bloed' : keuze.index
@@ -489,6 +499,7 @@ export function start({ solo } = {}) {
     const i = keuze.index
     S.vervang(spel, spel.aan, i)
     keuze = null; S.gebeurtenissen(spel); GELUID.kies(); tril(10)
+    if (online) stuurZet([])
     await laadAlles(spel); bewaar(); ververs()
   }
 
@@ -500,7 +511,9 @@ export function start({ solo } = {}) {
     const p = spel.aan
     const ok = S.doeZet(spel, p, z)
     if (!ok) { bezig = false; GELUID.fout(); ververs(); return false }
-    await speelAf(S.gebeurtenissen(spel))
+    const gebeurd = S.gebeurtenissen(spel)
+    if (online) stuurZet(gebeurd)
+    await speelAf(gebeurd)
     synchroniseer()
     bezig = false
     bewaar(); ververs(); toonInfo(null)
@@ -565,9 +578,9 @@ export function start({ solo } = {}) {
         if (k.soort !== 'eenheid') {
           const [cx, cy] = gb.x != null ? vakMidden(gb.x, gb.y) : (() => { const gen = S.generaalVan(spel, gb.speler); return gen ? vakMidden(gen.x, gen.y) : [W / 2, H / 2] })()
           effect({ soort: 'spreuk', kaart: gb.kaart, x: cx, y: cy, duur: Math.min(1400, animDuur(gb.kaart, 'active') || 800) })
-          if (spel.computer[gb.speler]) meld(k.naam)
+          if (!isMij(gb.speler)) meld(k.naam)
           GELUID.spreuk(); await wacht(Math.min(650, (animDuur(gb.kaart, 'active') || 600) * 0.6))
-        } else if (spel.computer[gb.speler]) meld(k.naam, 1200)
+        } else if (!isMij(gb.speler)) meld(k.naam, 1200)
       } else if (gb.soort === 'bron') {
         effect({ soort: 'flits', vx: gb.x, vy: gb.y, kleur: 'rgba(80,170,255,A)', duur: 600 })
         const [cx, cy] = vakMidden(gb.x, gb.y); effect({ soort: 'getal', tekst: T('+1 mana'), kleur: '#6fd0ff', x: cx, y: cy, duur: 1000 })
@@ -597,7 +610,7 @@ export function start({ solo } = {}) {
       } else if (gb.soort === 'rust' && b) {
         effect({ soort: 'flits', vx: b.x, vy: b.y, kleur: 'rgba(89,209,122,A)', duur: 500 }); await wacht(150)
       } else if (gb.soort === 'verdoofd') { await wacht(150) }
-      else if (gb.soort === 'verbrand' && !spel.computer[gb.speler]) meld(T('Kaart verbrand: je hand is vol'))
+      else if (gb.soort === 'verbrand' && isMij(gb.speler)) meld(T('Kaart verbrand: je hand is vol'))
       vuil = true; tekenKop()
     }
   }
@@ -605,11 +618,14 @@ export function start({ solo } = {}) {
 
   // ——— beurten ———
   async function eindeBeurt() {
-    if (!spel || bezig || voorbij || wachtOpWissel || spel.computer[spel.aan]) return
+    if (!spel || bezig || voorbij || wachtOpWissel || !isMij(spel.aan) || spel.fase !== 'spel') return
     keuze = null
     bezig = true
     S.eindeBeurt(spel)
-    await speelAf(S.gebeurtenissen(spel)); synchroniseer()
+    spel.beurtStart = Date.now()
+    const gebeurd = S.gebeurtenissen(spel)
+    if (online) stuurZet(gebeurd)
+    await speelAf(gebeurd); synchroniseer()
     bezig = false
     bewaar(); ververs()
     await naBeurtWissel()
@@ -617,6 +633,7 @@ export function start({ solo } = {}) {
   async function naBeurtWissel() {
     if (spel.winnaar !== null) { await einde(); return }
     GELUID.beurt()
+    if (online) { if (isMij(spel.aan)) meld(T('Jouw beurt')); ververs(); return }
     if (spel.computer[spel.aan]) { await computerBeurt(); return }
     if (!spel.computer[0] && !spel.computer[1]) { await wissel(); return }
     meld(T('Jouw beurt')); ververs()
@@ -651,10 +668,11 @@ export function start({ solo } = {}) {
     if (voorbij) return
     voorbij = true; keuze = null; ververs()
     const w = spel.winnaar
-    const mens = spel.computer[0] ? 1 : spel.computer[1] ? 0 : null
+    const mens = online ? ikOnline : spel.computer[0] ? 1 : spel.computer[1] ? 0 : null
     let kop, regels = []
     let pt = 0
     if (mens === null) kop = T('{wie} wint!', { wie: naamVan(w) })
+    else if (w === mens && online) kop = '🏆 ' + T('Gewonnen!')
     else if (w === mens) {
       pt = S.punten(spel, mens)
       const oud = record()
@@ -667,13 +685,122 @@ export function start({ solo } = {}) {
     try { localStorage.removeItem(SLEUTEL) } catch (e) { }
     tril(w === mens ? [30, 40, 30] : 60)
     await wacht(900)
-    toonLaag(kop, regels.join('\n'), [['↻ ' + T('Nieuw spel'), () => kiesLeger()], ['❓ ' + T('Spelregels'), () => toonRegels(() => einde2(kop, regels))]], true)
+    toonLaag(kop, regels.join('\n'), [['↻ ' + T('Nieuw spel'), () => opnieuw()], ['❓ ' + T('Spelregels'), () => toonRegels(() => einde2(kop, regels))]], true)
   }
-  function einde2(kop, regels) { toonLaag(kop, regels.join('\n'), [['↻ ' + T('Nieuw spel'), () => kiesLeger()], ['❓ ' + T('Spelregels'), () => toonRegels(() => einde2(kop, regels))]], true) }
+  function einde2(kop, regels) { toonLaag(kop, regels.join('\n'), [['↻ ' + T('Nieuw spel'), () => opnieuw()], ['❓ ' + T('Spelregels'), () => toonRegels(() => einde2(kop, regels))]], true) }
 
   // ——— bewaren ———
-  function bewaar() { try { if (spel && spel.winnaar === null) localStorage.setItem(SLEUTEL, JSON.stringify({ ...spel, gebeurd: [] })) } catch (e) { } }
+  function bewaar() { try { if (!online && spel && spel.winnaar === null) localStorage.setItem(SLEUTEL, JSON.stringify({ ...spel, gebeurd: [] })) } catch (e) { } }
   function bewaard() { try { const s = JSON.parse(localStorage.getItem(SLEUTEL) || 'null'); return s && s.spelers && s.winnaar === null ? s : null } catch (e) { return null } }
+
+  // ——— online met een vriend ———
+  const BEURTTIJD = 90 // seconden per beurt (zoals in Duelyst); daarna eindigt je beurt vanzelf
+  let testMis = 0 // voor de browsertest: zoveel zetten 'raken zoek'
+  let nr = 0, spelId = 0, ronde = 0, mijnDeck = null, vriendDeck = null, vriendKlaar = false, rij = Promise.resolve(), omruilBezig = false
+  const stuur = (event, payload) => { try { spelKanaal.send({ type: 'broadcast', event, payload }) } catch (e) { } }
+  const nieuwer = (id, n) => id > spelId || (id === spelId && n > nr)
+  function stuurZet(gebeurd) { nr++; stuur('zet', { spel: { ...spel, gebeurd: [] }, gebeurd, nr, spelId }) }
+  function kiesDeckOnline(deck) {
+    mijnDeck = deck
+    stuur('deck', { deck, ronde })
+    if (ikOnline === 0 && vriendDeck) { maakOnline(); return }
+    toonLaag(T('Wachten op {naam}…', { naam: vriend }), vriendKlaar ? '' : T('{naam} kiest een deck.', { naam: vriend }), [[T('Ander deck'), () => { mijnDeck = null; kiesLeger() }, { keus: 'ander' }]], true)
+  }
+  async function maakOnline() {
+    const sp = S.nieuwSpel({ decks: [mijnDeck, vriendDeck], niveau: 'normaal', computer: [false, false] })
+    sp.arena = Math.floor(Math.random() * 5)
+    spelId = Math.max(Date.now(), spelId + 1, ronde + 1); nr = 0
+    mijnDeck = vriendDeck = null; vriendKlaar = false
+    spel = sp
+    stuurZet([])
+    await laad(sp)
+  }
+  // Omruilen gaat om de beurt: eerst speler 1, dan speler 2.
+  function omruilOnline() {
+    if (!spel || spel.fase !== 'omruilen' || omruilBezig) return
+    const aanDeBeurt = spel.omgeruild[0] ? 1 : 0
+    if (aanDeBeurt !== ikOnline) { toonLaag(T('Wachten op {naam}…', { naam: vriend }), T('{naam} ruilt kaarten om.', { naam: vriend }), [], true); return }
+    omruilBezig = true
+    kiesOmruil(ikOnline, T('Ruil kaarten om')).then(async weg => {
+      omruilBezig = false
+      if (!spel || spel.fase !== 'omruilen' || spel.omgeruild[ikOnline]) return
+      S.omruilen(spel, ikOnline, weg)
+      if (spel.fase === 'spel') spel.beurtStart = Date.now()
+      const g = S.gebeurtenissen(spel)
+      stuurZet(g)
+      await laadAlles(spel); bouwBeeld(); ververs()
+      if (spel.fase === 'omruilen') omruilOnline()
+      else { GELUID.beurt(); meld(isMij(spel.aan) ? T('Jouw beurt') : T('Versla de generaal van de ander!'), 2400) }
+    })
+  }
+  async function ontvang(p) {
+    if (!p || !p.spel || !nieuwer(p.spelId ?? 0, p.nr ?? 0)) return
+    const zelfde = p.spelId === spelId && p.nr === nr + 1 && spel && spel.fase === 'spel' && p.spel.fase === 'spel'
+    const nieuw = p.spelId !== spelId || !spel
+    const wasMijn = spel && spel.fase === 'spel' && isMij(spel.aan)
+    spelId = p.spelId; nr = p.nr
+    const sp = JSON.parse(JSON.stringify(p.spel))
+    if (nieuw) { voorbij = false; keuze = null; effecten = []; omruilBezig = false; mijnDeck = vriendDeck = null; vriendKlaar = false; sluitLaag(); laadArena(sp.arena ?? 0); maat() }
+    await laadAlles(sp)
+    if (zelfde && (p.gebeurd || []).length) { spel = sp; bezig = true; await speelAf(p.gebeurd); synchroniseer(); bezig = false }
+    else { spel = sp; bouwBeeld() }
+    ververs()
+    if (spel.winnaar !== null) { await einde(); return }
+    if (spel.fase === 'omruilen') { omruilOnline(); return }
+    if (laag.style.display === 'flex' && !voorbij && laag.querySelector('h2').textContent.startsWith(T('Wachten op {naam}…', { naam: vriend }).slice(0, 6))) sluitLaag()
+    if (!wasMijn && isMij(spel.aan)) { GELUID.beurt(); meld(T('Jouw beurt')) }
+  }
+  function opnieuw() {
+    if (!online) { kiesLeger(); return }
+    ronde = Math.max(Date.now(), ronde + 1, spelId + 1)
+    mijnDeck = vriendDeck = null; vriendKlaar = false
+    stuur('opnieuw', { ronde })
+    kiesLeger()
+  }
+  if (online) {
+    spelKanaal.on('broadcast', { event: 'zet' }, m => { if (testMis > 0) { testMis--; return } const p = m.payload; rij = rij.then(() => ontvang(p)).catch(() => {}) })
+    spelKanaal.on('broadcast', { event: 'stand' }, m => { const p = m.payload; rij = rij.then(() => ontvang({ ...p, gebeurd: [] })).catch(() => {}) })
+    spelKanaal.on('broadcast', { event: 'vraag-stand' }, m => {
+      const p = m.payload || {}
+      if (spel && (spelId > (p.spelId ?? 0) || (spelId === (p.spelId ?? 0) && nr > (p.nr ?? 0)))) stuur('stand', { spel: { ...spel, gebeurd: [] }, nr, spelId })
+    })
+    spelKanaal.on('broadcast', { event: 'deck' }, m => {
+      const p = m.payload || {}
+      if (!p.deck || S.deckFouten(p.deck).length) return
+      if ((p.ronde ?? 0) > ronde && (voorbij || !spel)) { ronde = p.ronde }
+      if ((p.ronde ?? 0) !== ronde) return
+      if (spel && !voorbij && spelId > ronde) return // er loopt al een spel
+      vriendKlaar = true
+      if (ikOnline === 0) { vriendDeck = p.deck; if (mijnDeck) maakOnline(); else if (laag.style.display === 'flex' && !mijnDeck) kiesLeger() }
+    })
+    spelKanaal.on('broadcast', { event: 'opnieuw' }, m => {
+      const p = m.payload || {}
+      if ((p.ronde ?? 0) <= ronde) return
+      ronde = p.ronde; mijnDeck = vriendDeck = null; vriendKlaar = false
+      if (voorbij || !spel) { kiesLeger(); meld(T('{naam} wil nog een keer!', { naam: vriend }), 2400) }
+    })
+  }
+  // Elke seconde: de beurtklok. Elke 3 seconden: de stand opvragen als je wacht, of je deck nog eens sturen.
+  let tel = 0
+  const klokTimer = online ? setInterval(() => {
+    if (!doos.isConnected) { clearInterval(klokTimer); return }
+    tel++
+    if (spel && spel.fase === 'spel' && !voorbij && spel.beurtStart) {
+      if (gepauzeerd) spel.beurtStart += 1000
+      tekenKop()
+      if (isMij(spel.aan) && !bezig && !gepauzeerd && Date.now() - spel.beurtStart > BEURTTIJD * 1000) { keuze = null; sluitLaag(); eindeBeurt() }
+    }
+    if (tel % 3 === 0) {
+      if (mijnDeck && (!spel || voorbij || spelId <= ronde)) stuur('deck', { deck: mijnDeck, ronde })
+      const wacht2 = !spel || voorbij ? false : spel.fase === 'omruilen' ? (spel.omgeruild[0] ? 1 : 0) !== ikOnline : !isMij(spel.aan)
+      if (wacht2 || (mijnDeck && ikOnline === 1)) stuur('vraag-stand', { spelId, nr })
+    }
+  }, 1000) : null
+  const klokTekst = () => {
+    if (!online || !spel || spel.fase !== 'spel' || voorbij || !spel.beurtStart) return ''
+    const rest = Math.max(0, Math.ceil(BEURTTIJD - (Date.now() - spel.beurtStart) / 1000))
+    return ` ⏱${rest}`
+  }
 
   // ——— lagen (menu's) ———
   function toonLaag(kop, tekst, knoppen, midden = false, lijst = true) {
@@ -711,14 +838,15 @@ export function start({ solo } = {}) {
       b.onclick = () => { ontgrendel(); f() }
       rij.appendChild(b); return b
     }
-    if (!tweede && oud) knopje('verder', '▶ ' + T('Verder spelen') + `<small>${T(LEGERS[oud.spelers[0].leger].naam)} – ${T(LEGERS[oud.spelers[1].leger].naam)}</small>`, () => { sluitLaag(); laad(oud) })
-    const gekozenDeck = deck => { if (tweede) start2(gekozen.computer, gekozen.niveau, gekozen.deck, deck); else { gekozen = { deck }; kiesTegenstander() } }
+    if (!tweede && oud && !online) knopje('verder', '▶ ' + T('Verder spelen') + `<small>${T(LEGERS[oud.spelers[0].leger].naam)} – ${T(LEGERS[oud.spelers[1].leger].naam)}</small>`, () => { sluitLaag(); laad(oud) })
+    const gekozenDeck = deck => { if (online) { kiesDeckOnline(deck); return } if (tweede) start2(gekozen.computer, gekozen.niveau, gekozen.deck, deck); else { gekozen = { deck }; kiesTegenstander() } }
     leesDecks().forEach((d, i) => {
       if (!deckKlaar(d)) return
       const b = knopje('deck-' + i, `<span></span><small>${T(LEGERS[d.leger].naam)} · ${KAARTEN[d.generaal].naam}</small>`, () => gekozenDeck(d), LEGERS[d.leger].kleur, d.generaal)
       b.querySelector('span').textContent = '🃏 ' + (d.naam || T('Mijn deck'))
     })
     for (const l of LEGERS.slice(1)) knopje('leger-' + l.id, `${T(l.naam)}<small>${KAARTEN[GENERAAL[l.id]].naam} · ${T('kant-en-klaar')}<br>${T(l.uitleg[0])}</small>`, () => gekozenDeck(klaarDeck(l.id)), l.kleur, GENERAAL[l.id])
+    if (online && vriendKlaar) { const p = document.createElement('p'); p.className = 'mid'; p.textContent = T('{naam} heeft een deck gekozen.', { naam: vriend }); rij.parentNode.insertBefore(p, rij) }
     if (!tweede) knopje('decks', '🃏 ' + T('Mijn decks') + `<small>${T('Bouw je eigen decks met alle kaarten')}</small>`, () => { sluitLaag(); openDecks({ doos, teken: { kaartCanvas, generaal: generaalCanvas }, terug: () => kiesLeger(), geluid: GELUID.kies }) }, '#c084fc')
   }
   function kiesTegenstander() {
@@ -747,37 +875,42 @@ export function start({ solo } = {}) {
     maat()
     await laadAlles(spel)
     bouwBeeld(); ververs()
+    if (online) { if (spel.fase === 'omruilen') omruilOnline(); return }
     if (spel.fase === 'omruilen') await omruilFase()
     else if (spel.computer[spel.aan]) await computerBeurt()
     else if (!spel.computer[0] && !spel.computer[1]) await wissel()
   }
 
+  // Het omruil-scherm: tik op tot 2 kaarten; geeft de gekozen indexen.
+  function kiesOmruil(p, titelTekst) {
+    return new Promise(r => {
+      const weg = new Set()
+      const knoppen = [[T('Houden'), () => { sluitLaag(); r([...weg]) }, { keus: 'houden' }]]
+      toonLaag(titelTekst, T('Tik op tot 2 kaarten die je wilt omruilen.'), knoppen, true)
+      const om = document.createElement('div'); om.className = 'du-om'
+      laag.insertBefore(om, laag.querySelector('.rij'))
+      const knop = laag.querySelector('.rij button')
+      spel.spelers[p].hand.forEach((id, i) => {
+        const b = document.createElement('button'); b.type = 'button'; b.className = 'du-kaart'; b.dataset.i = i
+        const c = document.createElement('canvas'); b.appendChild(c); om.appendChild(b)
+        requestAnimationFrame(() => kaartCanvas(c, id, true))
+        b.onclick = () => {
+          if (weg.has(i)) weg.delete(i); else if (weg.size < 2) weg.add(i)
+          b.classList.toggle('weg', weg.has(i)); GELUID.kies()
+          knop.textContent = weg.size ? T('Omruilen ({n})', { n: weg.size }) : T('Houden')
+        }
+      })
+    })
+  }
   // Aan het begin: tot 2 kaarten omruilen.
   async function omruilFase() {
     for (const p of [0, 1]) {
       if (spel.omgeruild[p]) continue
       if (spel.computer[p]) { S.computerOmruilen(spel, p); continue }
       if (!spel.computer[0] && !spel.computer[1]) await wissel(p)
-      await new Promise(r => {
-        const weg = new Set()
-        const titelTekst = (!spel.computer[0] && !spel.computer[1] ? naamVan(p) + ': ' : '') + T('Ruil kaarten om')
-        const knoppen = [[T('Houden'), () => klaar(), { keus: 'houden' }]]
-        toonLaag(titelTekst, T('Tik op tot 2 kaarten die je wilt omruilen.'), knoppen, true)
-        const om = document.createElement('div'); om.className = 'du-om'
-        laag.insertBefore(om, laag.querySelector('.rij'))
-        const knop = laag.querySelector('.rij button')
-        spel.spelers[p].hand.forEach((id, i) => {
-          const b = document.createElement('button'); b.type = 'button'; b.className = 'du-kaart'; b.dataset.i = i
-          const c = document.createElement('canvas'); b.appendChild(c); om.appendChild(b)
-          requestAnimationFrame(() => kaartCanvas(c, id, true))
-          b.onclick = () => {
-            if (weg.has(i)) weg.delete(i); else if (weg.size < 2) weg.add(i)
-            b.classList.toggle('weg', weg.has(i)); GELUID.kies()
-            knop.textContent = weg.size ? T('Omruilen ({n})', { n: weg.size }) : T('Houden')
-          }
-        })
-        function klaar() { S.omruilen(spel, p, [...weg]); sluitLaag(); r() }
-      })
+      const titelTekst = (!spel.computer[0] && !spel.computer[1] ? naamVan(p) + ': ' : '') + T('Ruil kaarten om')
+      const weg = await kiesOmruil(p, titelTekst)
+      S.omruilen(spel, p, weg)
     }
     S.gebeurtenissen(spel)
     await laadAlles(spel); bouwBeeld(); bewaar(); ververs()
@@ -804,8 +937,8 @@ export function start({ solo } = {}) {
     toonLaag('⚔️ OpenDuelyst', '', [
       [T('Terug naar het spel'), () => sluitLaag()],
       ['❓ ' + T('Spelregels'), () => toonRegels(toonMenu)],
-      ['↻ ' + T('Nieuw spel'), () => kiesLeger()],
-      ['🏳️ ' + T('Opgeven'), () => toonLaag(T('Opgeven'), T('Weet je het zeker? Dan wint de ander.'), [[T('Ja, opgeven'), () => { sluitLaag(); S.geefOp(spel, spel.computer[0] ? 1 : spel.computer[1] ? 0 : spel.aan); einde() }], [T('Nee'), () => toonMenu()]], true)],
+      ...(online ? [] : [['↻ ' + T('Nieuw spel'), () => kiesLeger()]]),
+      ['🏳️ ' + T('Opgeven'), () => toonLaag(T('Opgeven'), T('Weet je het zeker? Dan wint de ander.'), [[T('Ja, opgeven'), () => { sluitLaag(); S.geefOp(spel, online ? ikOnline : spel.computer[0] ? 1 : spel.computer[1] ? 0 : spel.aan); if (online) stuurZet(S.gebeurtenissen(spel)); einde() }], [T('Nee'), () => toonMenu()]], true)],
     ])
   }
   doos.querySelector('.du-menu').onclick = () => { ontgrendel(); toonMenu() }
@@ -840,10 +973,10 @@ export function start({ solo } = {}) {
   // test-haakje
   window.__duelyst = {
     S, spel: () => spel, bezig: () => bezig, voorbij: () => voorbij, keuze: () => keuze, klaar: () => !!spel && !bezig,
-    tik, kiesKaart, kiesBloed, eindeBeurt: () => eindeBeurt(), nieuw, laad, vervang,
+    tik, kiesKaart, kiesBloed, eindeBeurt: () => eindeBeurt(), nieuw, laad, vervang, online: { ik: ikOnline, nr: () => nr, spelId: () => spelId, ronde: () => ronde, mis: n => { testMis = n } },
     scherm: (x, y) => { const [cx, cy] = vakMidden(x, y), r = canvas.getBoundingClientRect(); return { x: r.left + cx, y: r.top + cy } },
   }
 
   kiesLeger()
-  return () => { lopend = false; window.removeEventListener('keydown', toets); window.removeEventListener('fibro-spel-pauze', pauze); window.removeEventListener('resize', maat); if (ro) ro.disconnect() }
+  return () => { lopend = false; if (klokTimer) clearInterval(klokTimer); window.removeEventListener('keydown', toets); window.removeEventListener('fibro-spel-pauze', pauze); window.removeEventListener('resize', maat); if (ro) ro.disconnect() }
 }

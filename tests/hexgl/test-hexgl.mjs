@@ -159,6 +159,29 @@ ok(H.datumTekst(new Date(2027, 0, 7)) === '2027-01-07' && H.gisteren('2027-01-01
   ok(dag.reeks === 2 && dag.totaal === 2 && H.huidigeReeks(dag, '2027-01-09') === 2 && H.huidigeReeks(dag, '2027-01-10') === 0, 'reeks: op rij, één keer per dag, en weg na een dag overslaan')
   ok(H.dagGehaald(dag, '2027-01-10').reeks === 1 && H.leesDag({ laatst: 'gisteren', reeks: 5 }).reeks === 0, 'reeks: opnieuw, en kapot bewaard')
 }
+// de garage (25 dec 2026): schepen, lak, stickers, vrijspelen
+{
+  const leeg = { medailles: {}, winst: { makkelijk: 0, normaal: 0, moeilijk: 0 }, dag: null }
+  ok(H.SCHEPEN.length === 6 && new Set(H.SCHEPEN.map(s => s.id)).size === 6 && H.SCHEPEN[0].id === 'feisar', 'garage: 6 schepen, de Feisar eerst')
+  ok(H.SCHEPEN.every(s => !H.COMPUTER_NAMEN.includes(s.naam)), 'garage: geen schip heet als een computerschip')
+  ok(H.SCHEPEN.filter(s => H.isVrij(s, leeg)).map(s => s.id).join() === 'feisar' && H.LAKKEN.filter(s => H.isVrij(s, leeg)).length === 4 && H.STICKERS.filter(s => H.isVrij(s, leeg)).length === 3, 'garage: in het begin vrij: de Feisar, 4 lakken, 3 stickers')
+  ok(H.medaillePunten({ '1-0': 'goud', '1-1': 'zilver', '3-0': 'brons', x: 'goud' }, { makkelijk: 0, normaal: 1, moeilijk: 0 }) === 8, 'garage: medaillepunten (goud 3, zilver 2, brons 1, en de computer)')
+  ok(H.medaillePunten({ '1-0': 'goud', '1-1': 'goud', '3-0': 'goud', '3-1': 'goud' }, { makkelijk: 0, normaal: 0, moeilijk: 1 }) === 15, 'garage: hoogstens 15 punten')
+  const st = n => ({ ...leeg, medailles: n >= 3 ? { '1-0': 'goud' } : {}, winst: { makkelijk: n >= 1 ? 1 : 0, normaal: 0, moeilijk: 0 } })
+  ok(H.isVrij(H.schipVan('bolwerk'), st(1)) && !H.isVrij(H.schipVan('zwaluw'), st(1)) && H.isVrij(H.schipVan('zwaluw'), st(3)), 'garage: Bolwerk na een winst, Zwaluw bij 3 punten')
+  ok(H.isVrij(H.schipVan('zenit'), { ...leeg, dag: { laatst: '2027-01-07', reeks: 1, totaal: 7 } }) && !H.isVrij(H.schipVan('zenit'), { ...leeg, dag: { laatst: '2027-01-07', reeks: 1, totaal: 6 } }), 'garage: Zenit na 7 uitdagingen')
+  ok(H.vrijTekst(H.schipVan('pijl'))[0] === 'Haal {n} medaillepunten.' && H.vrijTekst(H.stickerVan('raket'))[0] === 'Haal {n} dagelijkse uitdaging.', 'garage: hoe je iets vrijspeelt')
+  ok(JSON.stringify(H.leesGarage({ schip: 'zenit', lak: 'rood', sticker: 'ster' }, leeg)) === '{"schip":"feisar","lak":"rood","sticker":"ster"}' && JSON.stringify(H.leesGarage(null, leeg)) === '{"schip":"feisar","lak":"origineel","sticker":"geen"}', 'garage: op slot of niets bewaard = het eerste')
+  const basis = { maxSpeed: 7, boosterSpeed: 3.5, thrust: 0.02, angularSpeed: 0.0125, airAngularSpeed: 0.0135, shieldDamage: 0.06, airResist: 0.02 }
+  const z = H.schipWaarden(basis, H.schipVan('donder'))
+  ok(Math.abs(z.maxSpeed - 7.21) < 1e-9 && Math.abs(z.boosterSpeed - 3.5 * 1.03 * 1.3) < 1e-9 && Math.abs(z.thrust - 0.026) < 1e-9 && Math.abs(z.shieldDamage - 0.081) < 1e-9 && z.airResist === 0.02 && basis.maxSpeed === 7, 'garage: de eigenschappen van de Donder (en de klasse blijft heel)')
+  ok(JSON.stringify(H.schipWaarden(basis, H.schipVan('feisar'))) === JSON.stringify(basis), 'garage: de Feisar = de klasse')
+  ok(Object.values(H.schipBalkjes(H.SCHEPEN[0])).every(n => n === 3) && H.SCHEPEN.every(s => Object.values(H.schipBalkjes(s)).every(n => n >= 1 && n <= 5)), 'garage: balkjes 1 tot 5, de Feisar overal 3')
+  ok(H.schipBalkjes(H.schipVan('pijl')).snelheid === 5 && H.schipBalkjes(H.schipVan('bolwerk')).stevig === 5 && H.schipBalkjes(H.schipVan('zwaluw')).bochten === 5, 'garage: elk schip is ergens het best in')
+  ok(H.lakDeel(73, 165, 203) === 'hoofd' && H.lakDeel(40, 70, 85) === 'tweede' && H.lakDeel(240, 100, 30) === 'accent' && H.lakDeel(250, 250, 250) === null && H.lakDeel(10, 10, 10) === null, 'garage: welke delen een lak krijgen')
+  ok(H.LAKKEN.slice(1).every(l => /^#[0-9a-f]{6}$/.test(l.hoofd) && /^#[0-9a-f]{6}$/.test(l.tweede) && /^#[0-9a-f]{6}$/.test(l.accent)), 'garage: elke lak heeft drie kleuren')
+  ok(lees('hexgl-race.js').includes('(hexGL.basisSchip || speler)[k]'), 'garage: de computer krijgt de klasse, niet jouw schip')
+}
 // met de groep (25 dec 2026): 2 tot 6, in de groepschat
 ok(s.max === 6 && s.met.vriend, 'met de groep: max 6')
 const G = await import('../../groepkaartspel.js')

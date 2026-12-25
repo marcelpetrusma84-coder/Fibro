@@ -335,3 +335,103 @@ export function dagGehaald(dag, datum) {
 }
 // de reeks die nu nog telt (gisteren of vandaag gehaald; anders 0)
 export const huidigeReeks = (dag, datum) => dag.laatst === datum || dag.laatst === gisteren(datum) ? dag.reeks : 0
+
+// ——— De garage (25 dec 2026, Marcel): meer schepen, kleuren (lak) en stickers, vrij te spelen ———
+// Er is één 3D-schip (de Feisar uit HexGL); de andere schepen zijn dat schip met andere eigenschappen: een factor op
+// de topsnelheid (top), het optrekken (optrek), de bochten (bocht), hoeveel schild de rand kost (schild: lager =
+// steviger) en de boost. Vrijspelen met medaillepunten (brons 1, zilver 2, goud 3; vier tijdritten en de computer,
+// samen hoogstens 15) of met gehaalde dagelijkse uitdagingen.
+export const SCHEPEN = [
+  { id: 'feisar', naam: 'Feisar', tekst: 'Het eerste schip: overal even goed in.', top: 1, optrek: 1, bocht: 1, schild: 1, boost: 1, vrij: { soort: 'start' } },
+  { id: 'bolwerk', naam: 'Bolwerk', tekst: 'Zwaar en stevig: de rand kost veel minder schild.', top: 0.97, optrek: 0.9, bocht: 0.95, schild: 0.55, boost: 1, vrij: { soort: 'computer' } },
+  { id: 'zwaluw', naam: 'Zwaluw', tekst: 'Wendbaar: scherpe bochten zonder remmen.', top: 0.98, optrek: 1.05, bocht: 1.18, schild: 1.1, boost: 1, vrij: { soort: 'punten', n: 3 } },
+  { id: 'pijl', naam: 'Pijl', tekst: 'De hoogste topsnelheid, maar zwaar in de bocht.', top: 1.07, optrek: 0.95, bocht: 0.9, schild: 1.1, boost: 1, vrij: { soort: 'punten', n: 6 } },
+  { id: 'donder', naam: 'Donder', tekst: 'Snel weg en een sterke boost, maar breekbaar.', top: 1.03, optrek: 1.3, bocht: 1, schild: 1.35, boost: 1.3, vrij: { soort: 'punten', n: 10 } },
+  { id: 'zenit', naam: 'Zenit', tekst: 'Van alles een beetje beter.', top: 1.05, optrek: 1.1, bocht: 1.08, schild: 0.85, boost: 1.1, vrij: { soort: 'dagen', n: 7 } },
+]
+// een lak: drie kleuren voor de lichte delen (hoofd), de donkere delen (tweede) en de oranje strepen (accent)
+export const LAKKEN = [
+  { id: 'origineel', naam: 'Origineel', vrij: { soort: 'start' } },
+  { id: 'rood', naam: 'Rood', hoofd: '#e0393e', tweede: '#3a1a1e', accent: '#ffd23f', vrij: { soort: 'start' } },
+  { id: 'groen', naam: 'Groen', hoofd: '#3fc46a', tweede: '#173326', accent: '#f4f4f4', vrij: { soort: 'start' } },
+  { id: 'geel', naam: 'Geel', hoofd: '#ffc93c', tweede: '#33302a', accent: '#e0393e', vrij: { soort: 'start' } },
+  { id: 'stekky', naam: 'Stekky', hoofd: '#a45ae6', tweede: '#1a0a2e', accent: '#c084fc', vrij: { soort: 'punten', n: 2 } },
+  { id: 'nacht', naam: 'Nacht', hoofd: '#2b2b33', tweede: '#0d0d12', accent: '#ffcc33', vrij: { soort: 'punten', n: 5 } },
+  { id: 'ijs', naam: 'IJs', hoofd: '#e8f4ff', tweede: '#5c86b8', accent: '#38c8ff', vrij: { soort: 'punten', n: 8 } },
+  { id: 'goud', naam: 'Goud', hoofd: '#e8b93c', tweede: '#5a3f12', accent: '#fff3c4', vrij: { soort: 'punten', n: 12 } },
+]
+// een sticker op de neus en de zijkanten (op de plek van het HTML5-logo; 'geen' = dat logo blijft)
+export const STICKERS = [
+  { id: 'geen', teken: '', naam: 'Geen', vrij: { soort: 'start' } },
+  { id: 'ster', teken: '⭐', naam: 'Ster', vrij: { soort: 'start' } },
+  { id: 'vuur', teken: '🔥', naam: 'Vuur', vrij: { soort: 'start' } },
+  { id: 'raket', teken: '🚀', naam: 'Raket', vrij: { soort: 'dagen', n: 1 } },
+  { id: 'kroon', teken: '👑', naam: 'Kroon', vrij: { soort: 'dagen', n: 3 } },
+  { id: 'draak', teken: '🐉', naam: 'Draak', vrij: { soort: 'dagen', n: 5 } },
+  { id: 'diamant', teken: '💎', naam: 'Diamant', vrij: { soort: 'dagen', n: 10 } },
+  { id: 'eenhoorn', teken: '🦄', naam: 'Eenhoorn', vrij: { soort: 'dagen', n: 15 } },
+]
+const MEDAILLE_PUNT = { brons: 1, zilver: 2, goud: 3 }
+export function medaillePunten(medailles, winst) {
+  let n = 0
+  for (const m of Object.values(leesMedailles(medailles))) n += MEDAILLE_PUNT[m] || 0
+  const c = computerMedaille(winst); if (c) n += MEDAILLE_PUNT[c]
+  return n
+}
+// stand = { medailles, winst, dag }: wat heb je gehaald
+export function isVrij(ding, stand) {
+  const v = ding && ding.vrij; if (!v) return false
+  if (v.soort === 'start') return true
+  if (v.soort === 'computer') return !!computerMedaille(stand.winst)
+  if (v.soort === 'punten') return medaillePunten(stand.medailles, stand.winst) >= v.n
+  if (v.soort === 'dagen') return (leesDag(stand.dag).totaal || 0) >= v.n
+  return false
+}
+export function vrijTekst(ding) {
+  const v = ding.vrij
+  if (v.soort === 'computer') return ['Win een race tegen de computer.', {}]
+  if (v.soort === 'punten') return [v.n === 1 ? 'Haal {n} medaillepunt.' : 'Haal {n} medaillepunten.', { n: v.n }]
+  if (v.soort === 'dagen') return [v.n === 1 ? 'Haal {n} dagelijkse uitdaging.' : 'Haal {n} dagelijkse uitdagingen.', { n: v.n }]
+  return ['', {}]
+}
+// wat je gekozen hebt, en alleen als het vrij is (anders het eerste)
+export function leesGarage(x, stand) {
+  const kies = (lijst, id) => { const d = lijst.find(d => d.id === id); return d && isVrij(d, stand) ? d.id : lijst[0].id }
+  const o = x && typeof x === 'object' ? x : {}
+  return { schip: kies(SCHEPEN, o.schip), lak: kies(LAKKEN, o.lak), sticker: kies(STICKERS, o.sticker) }
+}
+export const schipVan = id => SCHEPEN.find(s => s.id === id) || SCHEPEN[0]
+export const lakVan = id => LAKKEN.find(s => s.id === id) || LAKKEN[0]
+export const stickerVan = id => STICKERS.find(s => s.id === id) || STICKERS[0]
+// de eigenschappen van HexGL (na de klasse) maal die van het schip
+export const SCHIP_SLEUTELS = ['airResist', 'airDrift', 'thrust', 'airBrake', 'maxSpeed', 'boosterSpeed', 'boosterDecay', 'angularSpeed', 'airAngularSpeed', 'rollAngle', 'shieldDamage', 'collisionSpeedDecrease', 'collisionSpeedDecreaseCoef', 'rollLerp', 'driftLerp', 'angularLerp']
+export function schipWaarden(basis, schip) {
+  const s = schip || SCHEPEN[0], uit = { ...basis }
+  uit.maxSpeed = basis.maxSpeed * s.top
+  uit.boosterSpeed = basis.boosterSpeed * s.top * s.boost
+  uit.thrust = basis.thrust * s.optrek
+  uit.angularSpeed = basis.angularSpeed * s.bocht
+  uit.airAngularSpeed = basis.airAngularSpeed * s.bocht
+  uit.shieldDamage = basis.shieldDamage * s.schild
+  return uit
+}
+// de balkjes in de garage: 1 tot 5 (de Feisar is overal 3)
+export function schipBalkjes(schip) {
+  const b = x => Math.max(1, Math.min(5, Math.round(3 + x)))
+  return { snelheid: b((schip.top - 1) * 30), optrekken: b((schip.optrek - 1) * 7), bochten: b((schip.bocht - 1) * 11), stevig: b((1 - schip.schild) * 4.5) }
+}
+// de lak: welke kleur (hoofd, tweede, accent) een pixel van het origineel krijgt, of null (blijft zoals hij is)
+export function lakDeel(r, g, b) {
+  const max = Math.max(r, g, b), min = Math.min(r, g, b), v = max / 255, s = max ? (max - min) / max : 0
+  if (s < 0.25) return null   // wit, grijs, zwart
+  let h = 0
+  if (max === r) h = 60 * (((g - b) / (max - min)) % 6); else if (max === g) h = 60 * ((b - r) / (max - min) + 2); else h = 60 * ((r - g) / (max - min) + 4)
+  if (h < 0) h += 360
+  if (h >= 5 && h <= 45 && s > 0.5) return 'accent'
+  if (h >= 170 && h <= 235) return v >= 0.5 ? 'hoofd' : 'tweede'
+  return null
+}
+// hoe licht dat deel in het origineel gemiddeld is: zo blijft de schaduw van het origineel over
+export const LAK_HELDER = { hoofd: 0.76, tweede: 0.31, accent: 0.84 }
+// de plekken van het HTML5-logo op de textuur (in delen van de breedte): [midden x, midden y, maat, gedraaid]
+export const STICKER_PLEKKEN = [[155 / 512, 193 / 512, 40 / 512, true], [485.5 / 512, 249 / 512, 30 / 512, false], [485.5 / 512, 342 / 512, 30 / 512, false]]

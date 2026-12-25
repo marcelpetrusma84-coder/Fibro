@@ -27,12 +27,23 @@ import { volgMaat } from './canvasmaat.js?v=1'
 import { tril } from './kaartspel-hulp.js?v=42'
 import { maakRace } from './hexgl-race.js?v=1'
 import { maakOpnemer, maakSpookSchip } from './hexgl-spook.js?v=1'
+import { zetLak } from './hexgl-lak.js?v=1'
 
 // met de groep: de kleur van elk schip (zetel 1 tot 6) en de strook waarop je begint (opzij van het midden)
 const GROEP_KLEUREN = [0xffffff, 0xff5a6e, 0x5ad1ff, 0xffd25a, 0x7dff8a, 0xff9a3c]
 const GROEP_STROOK = [-10, 10, -3, 3, -17, 17]
 const T = (s, v) => (window.T || ((x, w) => String(x).replace(/\{(\w+)\}/g, (m, k) => (w && k in w) ? w[k] : m)))(s, v)
 Object.assign(window.FIBRO_EN ||= {}, {
+  'Garage: kies je schip (elk schip is ergens beter in), een lak en een sticker. Nieuwe schepen en lakken speel je vrij met medailles, stickers met dagelijkse uitdagingen. De computerschepen rijden altijd als de klasse.': 'Garage: pick your ship (each one is better at something), a paint and a sticker. Unlock new ships and paints with medals, stickers with daily challenges. Computer ships always drive as the class.',
+  'Garage': 'Garage', 'Snelheid': 'Speed', 'Optrekken': 'Acceleration', 'Bochten': 'Cornering', 'Stevig': 'Sturdy',
+  'Medaillepunten: {n}': 'Medal points: {n}', 'Uitdagingen: {n}': 'Challenges: {n}', 'Lak': 'Paint', 'Sticker': 'Sticker', 'Geen': 'None',
+  'Je ziet het meteen aan je schip achter dit scherm.': 'You see it right away on your ship behind this screen.', 'Nieuw in de garage: {namen}': 'New in the garage: {namen}',
+  'Het eerste schip: overal even goed in.': 'The first ship: equally good at everything.', 'Zwaar en stevig: de rand kost veel minder schild.': 'Heavy and sturdy: the walls cost much less shield.',
+  'Wendbaar: scherpe bochten zonder remmen.': 'Agile: sharp corners without braking.', 'De hoogste topsnelheid, maar zwaar in de bocht.': 'The highest top speed, but heavy in corners.',
+  'Snel weg en een sterke boost, maar breekbaar.': 'Quick off the line and a strong boost, but fragile.', 'Van alles een beetje beter.': 'A bit better at everything.',
+  'Win een race tegen de computer.': 'Win a race against the computer.', 'Haal {n} medaillepunt.': 'Earn {n} medal point.', 'Haal {n} medaillepunten.': 'Earn {n} medal points.',
+  'Haal {n} dagelijkse uitdaging.': 'Complete {n} daily challenge.', 'Haal {n} dagelijkse uitdagingen.': 'Complete {n} daily challenges.',
+  'Origineel': 'Original', 'Rood': 'Red', 'Groen': 'Green', 'Geel': 'Yellow', 'Nacht': 'Night', 'IJs': 'Ice', 'Ster': 'Star', 'Vuur': 'Fire', 'Raket': 'Rocket', 'Kroon': 'Crown', 'Draak': 'Dragon', 'Diamant': 'Diamond', 'Eenhoorn': 'Unicorn',
   'Medailles: rij de sprint of Grand Prix snel genoeg voor brons, zilver of goud (per klasse). Tegen de computer: brons voor winnen op makkelijk, zilver op normaal, goud op moeilijk. Elke dag is er een nieuwe uitdaging, voor iedereen dezelfde; haal je hem dagen op rij, dan groeit je reeks 🔥.': 'Medals: drive the sprint or Grand Prix fast enough for bronze, silver or gold (per class). Against the computer: bronze for winning on easy, silver on normal, gold on hard. Every day there is a new challenge, the same for everyone; complete it several days in a row and your streak 🔥 grows.',
   'makkelijk': 'easy', 'normaal': 'normal', 'moeilijk': 'hard', 'Uitdaging en medailles': 'Challenge and medals', 'Vandaag gehaald ✅': 'Done today ✅', 'Elke dag een nieuwe opdracht': 'A new task every day',
   'Vandaag': 'Today', 'Gehaald!': 'Done!', '{n} dag op rij': '{n} day in a row', '{n} dagen op rij': '{n} days in a row',
@@ -103,6 +114,7 @@ const KWALITEIT_NAAM = ['Laag', 'Middel', 'Hoog', 'Ultra'], KLASSE_NAAM = ['Rust
 const instellingenOpslag = maakPotje('fibro_hexgl_instellingen')
 const spookOpslag = maakPotje('fibro_hexgl_spook')   // spookschepen: je beste ritten en die van vrienden (hexgl.js, leesSpoken)
 const medailleOpslag = maakPotje('fibro_hexgl_medailles')   // je beste medaille per sprint/Grand Prix en klasse
+const garageOpslag = maakPotje('fibro_hexgl_garage')   // je schip, lak en sticker (hexgl.js: leesGarage)
 const dagOpslag = maakPotje('fibro_hexgl_dag')   // de dagelijkse uitdaging: wanneer gehaald, hoe vaak op rij
 const winstOpslag = maakPotje('fibro_hexgl_winst')   // overwinningen tegen de computer, per niveau
 
@@ -199,7 +211,11 @@ export function start({ solo, spelKanaal, benIkSpeler1 = true, vriendNaam, spele
   let winst = H.leesWinst(winstOpslag.lees())
   // spookschip: wat bewaard is, waar je nu tegen rijdt ({ naam, spook }), de opname van je rit, en wat er van een vriend binnenkomt
   let medailles = H.leesMedailles(medailleOpslag.lees()), dag = H.leesDag(dagOpslag.lees()), klasseKeus = null   // klasseKeus: de klasse van de uitdaging
-  const vandaag = () => window.__hexglDatum || H.datumTekst()   // (de browsertest kan de datum kiezen)
+  const vandaag = () => window.__hexglDatum || H.datumTekst()
+  const stand = () => ({ medailles, winst, dag })
+  let garage = H.leesGarage(garageOpslag.lees(), stand())
+  const vrijeIds = () => [...H.SCHEPEN, ...H.LAKKEN, ...H.STICKERS].filter(d => H.isVrij(d, stand())).map(d => d.id)
+  let vrijVoor = vrijeIds()   // (de browsertest kan de datum kiezen)
   const uitdaging = () => H.dagUitdaging(vandaag())
   const uitdagingZin = u => { const [zin, w] = H.uitdagingTekst(u); return T(zin, { ...w, k: w.k ? T(w.k) : '', n: typeof w.n === 'string' ? T(w.n) : w.n }) }
   let spoken = H.leesSpoken(spookOpslag.lees()), spookKeus = null, opnemer = null, spookSchip = null, spookDelen = {}, spookGestuurd = false
@@ -238,6 +254,7 @@ export function start({ solo, spelKanaal, benIkSpeler1 = true, vriendNaam, spele
         if (mijn !== hexGL || dicht) return   // de kwaliteit is intussen veranderd, of het spel is dicht
         hexGL.init(); hexGL.warm()
         klaar = true; voortgang(1)
+        pasLakToe()
         hexGL.track.loadSounds()
         if (samen) {
           if (!benIkSpeler1 && wachtGo && wachtGo.go) { wachtGo = null; startSamen(); return }   // de anderen rijden al
@@ -282,6 +299,7 @@ export function start({ solo, spelKanaal, benIkSpeler1 = true, vriendNaam, spele
       ['🤖 ' + T('Race tegen de computer'), computerScherm, T('Met power-ups, 3 rondes'), 'computer'],
       ['👻 ' + T('Tegen een spookschip'), spookScherm, T('Je beste rit, of die van een vriend'), 'spook'],
       ['🏅 ' + T('Uitdaging en medailles'), dagScherm, gedaan ? T('Vandaag gehaald ✅') : T('Elke dag een nieuwe opdracht'), 'dag'],
+      ['🚀 ' + T('Garage'), garageScherm, H.schipVan(garage.schip).naam + ' · ' + T(H.lakVan(garage.lak).naam), 'garage'],
       ['⚙️ ' + T('Instellingen'), instellingenScherm, true, 'instellingen'],
       ['❓ ' + T('Spelregels'), () => regels(titelScherm), true, 'regels'],
     ], { lijst: true })
@@ -292,6 +310,57 @@ export function start({ solo, spelKanaal, benIkSpeler1 = true, vriendNaam, spele
       vast ? [[T('Opnieuw proberen'), () => { toonLaden(false); if (window.bkcore && bkcore.hexgl && hexGL) maakKlaar(hexGL.track.lib && hexGL.track.lib.states); else begin() }, undefined, 'opnieuw'], [T('Terug'), titelScherm, true, 'terug']]
         : [[T('Terug'), titelScherm, true, 'terug']], { lijst: true })
   }
+  // ——— de garage: schip, lak, sticker ———
+  const bol = n => '●'.repeat(n) + '○'.repeat(5 - n)
+  function bewaarGarage() { garageOpslag.bewaar(garage); pasLakToe() }
+  function pasLakToe() {
+    if (!hexGL || !klaar) return
+    zetLak(hexGL, H.lakVan(garage.lak), H.stickerVan(garage.sticker))
+    // buiten de race tekent HexGL niet: één beeld, zodat je het nieuwe schip achter het scherm ziet
+    if (toestand !== 'race') try { hexGL.composers.game.render(0) } catch (e) { }
+  }
+  function slotTekst(d) { const [zin, w] = H.vrijTekst(d); return '🔒 ' + T(zin, w) }
+  function garageScherm(bekijk) {
+    zetToestand('titel')
+    const st = stand(), sch = H.schipVan(bekijk || garage.schip), b = H.schipBalkjes(sch), vrij = H.isVrij(sch, st)
+    const tekst = [
+      '🚀 ' + sch.naam + (sch.id === garage.schip ? ' ✓' : vrij ? '' : ' 🔒'),
+      T(sch.tekst),
+      T('Snelheid') + ' ' + bol(b.snelheid) + ' · ' + T('Optrekken') + ' ' + bol(b.optrekken),
+      T('Bochten') + ' ' + bol(b.bochten) + ' · ' + T('Stevig') + ' ' + bol(b.stevig),
+      vrij ? '' : slotTekst(sch),
+      T('Medaillepunten: {n}', { n: H.medaillePunten(medailles, winst) }) + ' · ' + T('Uitdagingen: {n}', { n: dag.totaal || 0 }),
+    ].filter(Boolean)
+    spellaag.toon('🚀 ' + T('Garage'), tekst.join('\n'), [
+      ...H.SCHEPEN.map(s2 => [(H.isVrij(s2, st) ? '' : '🔒 ') + s2.naam + (s2.id === garage.schip ? ' ✓' : ''), () => kiesSchip(s2), H.isVrij(s2, st) ? T(s2.tekst) : slotTekst(s2).slice(3), 'schip-' + s2.id]),
+      ['🎨 ' + T('Lak') + ': ' + T(H.lakVan(garage.lak).naam), lakScherm, true, 'lak'],
+      ['⭐ ' + T('Sticker') + ': ' + (H.stickerVan(garage.sticker).teken || T('Geen')), stickerScherm, true, 'sticker'],
+      [T('Terug'), titelScherm, true, 'terug'],
+    ], { lijst: true })
+  }
+  function kiesSchip(s2) {
+    if (H.isVrij(s2, stand())) { garage.schip = s2.id; bewaarGarage(); tril(20) } else tril([20, 30, 20])
+    garageScherm(s2.id)
+  }
+  function lijstScherm(kop, lijst, sleutel, naam) {
+    const st = stand()
+    spellaag.toon(kop, T('Je ziet het meteen aan je schip achter dit scherm.'), [
+      ...lijst.map(d => [(H.isVrij(d, st) ? '' : '🔒 ') + naam(d) + (d.id === garage[sleutel] ? ' ✓' : ''), () => {
+        if (H.isVrij(d, st)) { garage[sleutel] = d.id; bewaarGarage(); tril(20); lijstScherm(kop, lijst, sleutel, naam) } else { meld(slotTekst(d), 2200); tril([20, 30, 20]) }
+      }, H.isVrij(d, st) ? true : slotTekst(d).slice(3), sleutel + '-' + d.id]),
+      [T('Terug'), () => garageScherm(), true, 'terug'],
+    ], { lijst: true })
+  }
+  const lakScherm = () => lijstScherm('🎨 ' + T('Lak'), H.LAKKEN, 'lak', d => T(d.naam))
+  const stickerScherm = () => lijstScherm('⭐ ' + T('Sticker'), H.STICKERS, 'sticker', d => (d.teken ? d.teken + ' ' : '') + T(d.naam))
+  // na een race: is er iets nieuws vrij in de garage? (een regel voor het eindscherm, of '')
+  function nieuwVrij() {
+    const nu = vrijeIds(), nieuw = nu.filter(id => !vrijVoor.includes(id)); vrijVoor = nu
+    if (!nieuw.length) return ''
+    const namen = nieuw.map(id => { const d = [...H.SCHEPEN, ...H.LAKKEN, ...H.STICKERS].find(x => x.id === id); return d.teken ? d.teken : H.SCHEPEN.includes(d) ? d.naam : T(d.naam) })
+    return '🔓 ' + T('Nieuw in de garage: {namen}', { namen: namen.join(', ') })
+  }
+
   // ——— de dagelijkse uitdaging en de medailles ———
   function dagScherm() {
     zetToestand('titel')
@@ -583,6 +652,7 @@ export function start({ solo, spelKanaal, benIkSpeler1 = true, vriendNaam, spele
       T('Elke keer dat je de rand raakt, kost dat schild. Is het schild op, dan is je schip kapot. Over de versnellingsstroken op de baan ga je sneller.'),
       T('Sprint is 1 ronde, de Grand Prix 3. Hoe sneller je bent, hoe meer punten (1 ronde in 50 seconden is 10.000 punten). In de klasse Snel ga je harder.'),
       T('Power-ups (in de race tegen de computer): 🛡️ schild (even onkwetsbaar), 🚀 raket (naar het schip vóór je), ⚡ boost, 💣 mijn (achter je op de baan), 🔧 reparatie (schild weer vol) en 🌀 storing (schepen in de buurt sturen even slecht). De tijdrit is zonder power-ups, zo blijft het scorebord eerlijk.'),
+      T('Garage: kies je schip (elk schip is ergens beter in), een lak en een sticker. Nieuwe schepen en lakken speel je vrij met medailles, stickers met dagelijkse uitdagingen. De computerschepen rijden altijd als de klasse.'),
       T('Medailles: rij de sprint of Grand Prix snel genoeg voor brons, zilver of goud (per klasse). Tegen de computer: brons voor winnen op makkelijk, zilver op normaal, goud op moeilijk. Elke dag is er een nieuwe uitdaging, voor iedereen dezelfde; haal je hem dagen op rij, dan groeit je reeks 🔥.'),
       T('Spookschip: je beste sprint en Grand Prix worden bewaard. Kies 👻 en race tegen je eigen beste rit, of tegen die van een vriend. Race je in de chat samen met een vriend, dan krijgen jullie vanzelf elkaars beste rit.'),
       T('Gebaseerd op HexGL van Thibaut Despoulain, opgeknapt door Marat Arguinbaev (MIT-licentie). Het schip: Charnel. De baan: Nobiax. Geluid: mu6k, qubodup, kangaroovindaloo, beman87, IFartInUrGeneralDirection en Licson.'),
@@ -596,6 +666,12 @@ export function start({ solo, spelKanaal, benIkSpeler1 = true, vriendNaam, spele
     bkcore.touch.release()
     hexGL.difficulty = spookKeus ? spookKeus.spook.klasse : klasseKeus != null ? klasseKeus : instellingen.klasse   // tegen een spook: zijn klasse (eerlijk)
     hexGL.tweakShipControls()
+    {   // je schip uit de garage: de eigenschappen van de klasse maal die van het schip (de computer krijgt de klasse)
+      const c = hexGL.components.shipControls, basis = {}
+      for (const k of H.SCHIP_SLEUTELS) basis[k] = c[k]
+      hexGL.basisSchip = basis
+      Object.assign(c, H.schipWaarden(basis, H.schipVan(garage.schip)))
+    }
     hexGL.displayHUD = instellingen.meters
     const [b, h] = maat(); hexGL.resize(b, h)
     zetToestand('race'); eigenPauze = false
@@ -673,8 +749,9 @@ export function start({ solo, spelKanaal, benIkSpeler1 = true, vriendNaam, spele
     if (Math.max(oud, pt)) regelsTekst.push(T('Record {n}', { n: Math.max(oud, pt) }))
     if (spookRegel) regelsTekst.push(spookRegel)
     regelsTekst.push(...medailleRegels(ms, aantal, klasseNu))
-    const dagRegel = kijkUitdaging({ modus: 'tijdrit', rondes: aantal, klasse: klasseNu, ms, gefinisht: true, schild: hexGL.components.shipControls.shield })
-    if (dagRegel) regelsTekst.push(dagRegel)
+    const dagRegel0 = kijkUitdaging({ modus: 'tijdrit', rondes: aantal, klasse: klasseNu, ms, gefinisht: true, schild: hexGL.components.shipControls.shield })
+    if (dagRegel0) regelsTekst.push(dagRegel0)
+    const vrijRegel = nieuwVrij(); if (vrijRegel) regelsTekst.push(vrijRegel)
     spellaag.toon(nieuw ? T('🏆 Nieuw record: {n}!', { n: pt }) : '🏁 ' + T('Gefinisht!'), regelsTekst.join('\n'), knoppen, { lijst: true })
   }
   function kiesNa(n) { rondes = n; spookKeus = null; klasseKeus = null; opnieuw() }
@@ -689,6 +766,7 @@ export function start({ solo, spelKanaal, benIkSpeler1 = true, vriendNaam, spele
     if (nieuweMedaille !== oudeMedaille) regels2.push(H.MEDAILLE_ICOON[nieuweMedaille] + ' ' + T('Nieuwe medaille: {m}!', { m: T(H.MEDAILLE_NAAM[nieuweMedaille]) }))
     const dagRegel = kijkUitdaging({ modus: 'computer', rondes: hexGL.maxLaps === 1 ? 1 : 3, ms, gefinisht, schild: hexGL.components.shipControls.shield, plaats, niveau: computer.niveau, aantal: computer.aantal, powerups: race2.gebruikt() })
     if (dagRegel) regels2.push(dagRegel)
+    const vrijRegel = nieuwVrij(); if (vrijRegel) regels2.push(vrijRegel)
     spellaag.toon(kop, regels2.join('\n'), [
       ['↻ ' + T('Nog een keer'), opnieuw, undefined, 'nogeens'],
       [T('Andere tegenstanders'), computerScherm, true, 'wissel'],
@@ -733,7 +811,7 @@ export function start({ solo, spelKanaal, benIkSpeler1 = true, vriendNaam, spele
   window.__hexgl = {
     H, toestand: () => toestand, klaar: () => klaar, hexGL: () => hexGL, rondes: () => rondes, instellingen: () => ({ ...instellingen }),
     pauze: () => ({ eigen: eigenPauze, menu: menuPauze, hexgl: !!(hexGL && hexGL.paused) }),
-    race: () => race2, computer: () => computer, naarMenu, medailles: () => ({ ...medailles }), dag: () => ({ ...dag }), uitdaging, spoken: () => H.leesSpoken(spoken), spookKeus: () => spookKeus, spookSchip: () => spookSchip, opnemer: () => opnemer, winst: () => ({ ...winst }), samen: () => ({ samen, groep, mijnZetel: groep ? mijnZetel : 0, vriendGezien, vriendKlaar, klaarZetels: [...klaarZetels], net: net && net.modus() }),
+    race: () => race2, computer: () => computer, naarMenu, garage: () => ({ ...garage }), medailles: () => ({ ...medailles }), dag: () => ({ ...dag }), uitdaging, spoken: () => H.leesSpoken(spoken), spookKeus: () => spookKeus, spookSchip: () => spookSchip, opnemer: () => opnemer, winst: () => ({ ...winst }), samen: () => ({ samen, groep, mijnZetel: groep ? mijnZetel : 0, vriendGezien, vriendKlaar, klaarZetels: [...klaarZetels], net: net && net.modus() }),
     einde: (ms, gefinisht = true, aantal = rondes) => { if (hexGL) { hexGL.active = false } onRaceEnd(gefinisht ? 1 : 2, ms, [ms], aantal) },
   }
 }

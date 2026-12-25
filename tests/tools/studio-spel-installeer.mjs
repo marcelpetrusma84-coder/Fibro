@@ -108,7 +108,11 @@ writeFileSync(dataPad, bron.replace(lijst, () => 'export const STUDIO_SPELLEN = 
 
 // 5. De bouwopdracht
 mkdirSync(path.join(HOOFD, 'spellen'), { recursive: true })
-writeFileSync(path.join(HOOFD, 'spellen', id + '.md'), bouwopdracht(spel))
+let opdracht = bouwopdracht(spel)
+// met --eigen-code is er geen beginspel uit een sjabloon: de code staat er al
+if (eigenCode) opdracht = opdracht.replace(/heeft een werkend beginspel uit `sjabloon-[a-z]+-ui\.js` in `[a-z0-9]+-ui\.js` \(en `[a-z0-9]+\.js`\)\. Vervang dat beginspel door de echte regels hieronder\./,
+  'gebruikt de eigen (of overgenomen) code in `' + id + '-ui.js` en `' + id + '.js` (installeerscript met --eigen-code).')
+writeFileSync(path.join(HOOFD, 'spellen', id + '.md'), opdracht)
 const zonderPlaatje = { ...spel }; delete zonderPlaatje.plaatje
 writeFileSync(path.join(HOOFD, 'spellen', id + '.stekkyspel.json'), JSON.stringify(zonderPlaatje, null, 2) + '\n')
 

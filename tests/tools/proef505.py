@@ -1,5 +1,5 @@
 # proef505 (25 dec 2026, Marcel): HexGL 🏁 de look "Neon nacht" (standaard), en Klassiek in Instellingen.
-#  A. standaard Neon nacht: de baan, de torens en de lucht zijn opnieuw gekleurd (doeken in plaats van de plaatjes),
+#  A. standaard Neon nacht: eigen plaatjes voor de baan, de torens en het startbord; de lucht opnieuw getekend,
 #     geen honingraat over het beeld, neonranden langs de baan
 #  B. onze eigen meters: tijd, ronde, snelheid en schild lopen mee; die van HexGL zijn weg
 #  C. de woorden van HexGL (Get ready, Go!) komen groot in het midden
@@ -30,7 +30,10 @@ try:
         check(wacht(q, "() => window.__hexgl && window.__hexgl.klaar()", 90000), 'de baan is geladen')
         # ── A ──
         check(q.evaluate("() => window.__hexgl.instellingen().look") == 'neon', 'A standaard: Neon nacht')
-        check(q.evaluate(PLAATJES) == ['CANVAS', 'CANVAS', 'CANVAS', 'CANVAS'], 'A de baan, de torens, de lucht en het beeld opnieuw gekleurd')
+        check(q.evaluate(PLAATJES) == ['IMG', 'IMG', 'CANVAS', 'CANVAS'], 'A de lucht en het beeld opnieuw gekleurd')
+        # 25 dec 2026: de baan, de torens en het startbord zijn eigen plaatjes (textures.neon/, gemaakt met Gemini)
+        eigen = q.evaluate("() => { const lib = window.__hexgl.hexGL().track.lib; return ['track.cityscape.diffuse', 'track.cityscape.scrapers1.diffuse', 'track.cityscape.scrapers2.diffuse', 'track.cityscape.start.banner'].map(k => { const i = lib.get('textures', k).image; return i.src.split('/').pop() + ':' + i.naturalWidth }) }")
+        check(eigen == ['baan-klein.webp?v=1:512', 'toren-1-klein.webp?v=1:512', 'toren-2-klein.webp?v=1:512', 'startbord.webp?v=1:1400'] or eigen == ['baan.webp?v=1:1024', 'toren-1.webp?v=1:1024', 'toren-2.webp?v=1:1024', 'startbord.webp?v=1:1400'], 'A de eigen plaatjes voor de baan, de torens en het startbord (%s)' % eigen)
         check(q.evaluate("() => window.__hexgl.hexGL().neon === true"), 'A HexGL weet dat het Neon nacht is (de rand om het beeld)')
         randen = q.evaluate("() => { const r = window.__hexgl.neon().randen; return r.map(m => [m.geometry.vertices.length, m.parent === window.__hexgl.hexGL().manager.get('game').scene]) }")
         check(len(randen) == 2 and all(n > 1500 and inscene for n, inscene in randen), 'A neonranden langs de baan (%s)' % randen)

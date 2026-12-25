@@ -217,6 +217,11 @@ ok(H.datumTekst(new Date(2027, 0, 7)) === '2027-01-07' && H.gisteren('2027-01-01
   ok(r.length === LIJN.length && Math.abs(Math.hypot(r[0][0] - LIJN[0][0], r[0][2] - LIJN[0][2]) - 27) < 2.1 && Math.abs(Math.hypot(l[0][0] - LIJN[0][0], l[0][2] - LIJN[0][2]) - 27) < 2.1, 'neon: de rand ligt waar de baan ophoudt')
   ok(Math.sign((r[0][0] - LIJN[0][0]) * (l[0][0] - LIJN[0][0]) + (r[0][2] - LIJN[0][2]) * (l[0][2] - LIJN[0][2])) === -1, 'neon: links en rechts aan de andere kant')
   ok(lees('vendor/hexgl/bkcore/hexgl/tracks/Cityscape.js').includes('ctx.neon ? 0x0c0618 : 0x458ab1'), 'neon: een donkere rand om het beeld')
+  for (const [sleutel, naam] of Object.entries(N.NEON_PLAATJES)) for (const klein of [false, true]) {
+    const pad = N.neonPad(naam, klein).split('?')[0]
+    ok(existsSync(path.join(REPO, 'vendor/hexgl', pad)), 'neon: eigen plaatje ' + pad + ' (' + sleutel + ')')
+  }
+  ok(N.neonPad('baan', true) === 'textures.neon/baan-klein.webp?v=1' && N.neonPad('startbord', true) === 'textures.neon/startbord.webp?v=1', 'neon: klein voor de laagste kwaliteit (het startbord heeft er geen)')
 }
 // met de groep (25 dec 2026): 2 tot 6, in de groepschat
 ok(s.max === 6 && s.met.vriend, 'met de groep: max 6')

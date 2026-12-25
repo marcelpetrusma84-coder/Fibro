@@ -98,7 +98,7 @@ export function elastiek(gat, sterkte = 1) {
 }
 // Het startrooster tegen de computer: [opzij, vooruit] vanaf jouw plek. Jij staat in het midden van het veld, zodat je
 // de tegenstanders bij de start ziet (eerst schuin vóór je, dan naast je, de vijfde achter je).
-export const STARTROOSTER = [[-14, 30], [14, 30], [14, 0], [-14, 0], [0, -30]]
+export const STARTROOSTER = [[-7, 24], [7, 24], [14, 0], [-14, 0], [0, -26]]   // (25 dec: dichterbij, zodat je ze goed ziet)
 export const COMPUTER_NAMEN = ['Vonk', 'Komeet', 'Bliksem', 'Nova', 'Orkaan']
 export const COMPUTER_KLEUREN = [0xff5a6e, 0x3aa0ff, 0x59d17a, 0xffc53d, 0xc084fc]
 export const POWERUPS = {

@@ -28,9 +28,43 @@
 // een trage verbinding later, en geen gedoe op de smalle baan).
 import { LIJN, LENGTE } from './hexgl-baan.js?v=1'
 import * as H from './hexgl.js?v=1'
+import { lakDoek } from './hexgl-lak.js?v=1'
 
 const N = LIJN.length
 const STRAAL = H.bochtStralen(LIJN)
+
+// Een computerschip of vriend (25 dec 2026, op Marcels telefoon waren ze onzichtbaar, alleen de naambordjes):
+// geen MeshLambertMaterial meer (dat tekende de iPhone niet), maar hetzelfde soort materiaal als jouw schip
+// (MeshBasicMaterial), met een eigen lak in zijn kleur (hexgl-lak.js) en een motorvlam erachter, net als jij.
+const lakkenPerLib = new WeakMap()   // per keer laden (een nieuwe kwaliteit = een nieuwe bibliotheek en een nieuw WebGL)
+function hexKleur(k, f = 1) { const c = [k >> 16 & 255, k >> 8 & 255, k & 255].map(v => Math.round(Math.min(255, v * f))); return '#' + c.map(v => v.toString(16).padStart(2, '0')).join('') }
+export function schipMateriaal(lib, kleur) {
+  if (!lakkenPerLib.has(lib)) lakkenPerLib.set(lib, new Map())
+  const lakken = lakkenPerLib.get(lib)
+  if (lakken.has(kleur)) return lakken.get(kleur)
+  const orig = lib.get('textures', 'ship.feisar.diffuse')
+  let map = orig
+  try {
+    const doek = lakDoek(orig.image, { id: 'tegen-' + kleur, hoofd: hexKleur(kleur), tweede: hexKleur(kleur, 0.28), accent: '#ffffff' }, { id: 'geen', teken: '' })
+    map = new THREE.Texture(doek); map.needsUpdate = true
+  } catch (e) { map = orig }
+  const mat = new THREE.MeshBasicMaterial({ map })
+  lakken.set(kleur, mat)
+  return mat
+}
+export function maakTegenSchip(hexGL, kleur) {
+  const lib = hexGL.track.lib
+  const mesh = new THREE.Mesh(lib.get('geometries', 'ship.feisar'), schipMateriaal(lib, kleur))
+  try {   // de motorvlam, zoals bij jouw schip (Cityscape.js: 0, 0.665, -3.8)
+    const vlamMat = (hexGL.track.materials && hexGL.track.materials.booster) || new THREE.MeshBasicMaterial({ map: lib.get('textures', 'booster.diffuse'), transparent: true })
+    const vlam = new THREE.Mesh(lib.get('geometries', 'booster'), vlamMat)
+    vlam.position.set(0, 0.665, -3.8); vlam.depthWrite = false
+    const gloed = new THREE.Sprite({ map: lib.get('textures', 'booster.sprite'), blending: THREE.AdditiveBlending, useScreenCoordinates: false, color: 0xffffff })
+    gloed.scale.set(0.02, 0.02, 0.02); gloed.mergeWith3D = false
+    vlam.add(gloed); mesh.add(vlam)
+  } catch (e) { }
+  return mesh
+}
 
 // een naambordje (THREE.Sprite) boven een schip: de naam in wit, met de kleur van het schip eronder
 export function maakBordje(mesh, naam, kleur) {
@@ -73,8 +107,7 @@ export function maakRace(hexGL, { computers = 3, niveau = 'normaal', powerups = 
   schepen.push(ikSchip)
   for (let i = 0; i < computers; i++) {
     const kleur = H.COMPUTER_KLEUREN[i % H.COMPUTER_KLEUREN.length]
-    const mat = new THREE.MeshLambertMaterial({ map: lib.get('textures', 'ship.feisar.diffuse'), color: kleur, ambient: kleur })
-    const mesh = voeg(new THREE.Mesh(lib.get('geometries', 'ship.feisar'), mat))
+    const mesh = voeg(maakTegenSchip(hexGL, kleur))
     const ctrl = new bkcore.hexgl.ShipControls({ document: document.createElement('div'), controlType: 0, computer: true, restart() {} })
     for (const k of ['airResist', 'airDrift', 'thrust', 'airBrake', 'maxSpeed', 'boosterSpeed', 'boosterDecay', 'angularSpeed', 'airAngularSpeed', 'rollAngle', 'shieldDamage', 'collisionSpeedDecrease', 'collisionSpeedDecreaseCoef', 'rollLerp', 'driftLerp', 'angularLerp']) ctrl[k] = (hexGL.basisSchip || speler)[k]   // de klasse, niet jouw schip uit de garage
     ctrl.maxSpeed = (hexGL.basisSchip || speler).maxSpeed * nv.tempo * (0.985 + 0.03 * toeval())
@@ -92,8 +125,7 @@ export function maakRace(hexGL, { computers = 3, niveau = 'normaal', powerups = 
   // ——— de vrienden: een schip dat volgt wat zijn telefoon stuurt ———
   for (const v of vrienden) {
     const kleur = v.kleur || 0xc084fc
-    const mat = new THREE.MeshLambertMaterial({ map: lib.get('textures', 'ship.feisar.diffuse'), color: kleur, ambient: kleur })
-    const mesh = voeg(new THREE.Mesh(lib.get('geometries', 'ship.feisar'), mat))
+    const mesh = voeg(maakTegenSchip(hexGL, kleur))
     mesh.useQuaternion = true
     mesh.visible = false
     const bord = bordje(mesh, v.naam, kleur)

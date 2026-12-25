@@ -182,6 +182,7 @@ ok(H.datumTekst(new Date(2027, 0, 7)) === '2027-01-07' && H.gisteren('2027-01-01
   ok(H.lakDeelNeon(140, 60, 210) === 'hoofd' && H.lakDeelNeon(30, 40, 80) === 'tweede' && H.lakDeelNeon(80, 220, 240) === 'accent' && H.lakDeelNeon(240, 240, 240) === null, 'garage: de delen van het Neon-schip (paars, donkerblauw, cyaan)')
   ok(H.lakDeel(73, 165, 203) === 'hoofd' && H.lakDeel(40, 70, 85) === 'tweede' && H.lakDeel(240, 100, 30) === 'accent' && H.lakDeel(250, 250, 250) === null && H.lakDeel(10, 10, 10) === null, 'garage: welke delen een lak krijgen')
   ok(H.LAKKEN.slice(1).every(l => /^#[0-9a-f]{6}$/.test(l.hoofd) && /^#[0-9a-f]{6}$/.test(l.tweede) && /^#[0-9a-f]{6}$/.test(l.accent)), 'garage: elke lak heeft drie kleuren')
+  ok(!lees('hexgl-race.js').includes('new THREE.MeshLambertMaterial') && lees('hexgl-race.js').includes('export function maakTegenSchip'), 'tegenstanders: geen MeshLambertMaterial (dat tekent de iPhone niet)')
   ok(lees('hexgl-race.js').includes('(hexGL.basisSchip || speler)[k]'), 'garage: de computer krijgt de klasse, niet jouw schip')
 }
 // omploffen en spelsoorten (25 dec 2026)

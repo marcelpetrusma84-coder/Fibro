@@ -5,15 +5,15 @@
   "soort": "arcade",
   "max": 6,
   "naam": [
-    "HexGL",
-    "HexGL"
+    "HexGP",
+    "HexGP"
   ],
   "icoon": "🏁",
   "uitleg": [
     "Racen in 3D: stuur je zwevende schip met hoge snelheid door een futuristische stad. Tijdrit voor het scorebord, race tegen de computer, met een vriend of met je hele groep (tot 6), met power-ups als schild, raketten en boost. Duimbesturing op je telefoon.",
     "3D racing: steer your hovering ship at high speed through a futuristic city. Time trial for the scoreboard, race the computer, a friend or your whole group (up to 6), with power-ups like shields, rockets and boost. Thumb controls on your phone."
   ],
-  "regels": "HexGL is een race in 3D. Je stuurt een zwevend schip over een baan door een stad en probeert zo snel mogelijk te finishen.\n\nOp de telefoon geef je gas met je rechterduim en stuur je met je linkerduim (verder opzij is de luchtrem). Met toetsen: W of pijltje omhoog gas, A en D sturen, Q en E luchtrem. Elke botsing met de rand kost schild; is het op, dan is je schip kapot. Versnellingsstroken maken je sneller.\n\nSprint: 1 ronde. Grand Prix: 3 rondes. Hoe sneller, hoe meer punten (1 ronde in 50 seconden is 10.000 punten).\n\nGebaseerd op HexGL van Thibaut Despoulain, opgeknapt door Marat Arguinbaev (MIT-licentie).",
+  "regels": "HexGP is een race in 3D. Je stuurt een zwevend schip over een baan door een stad en probeert zo snel mogelijk te finishen.\n\nOp de telefoon geef je gas met je rechterduim en stuur je met je linkerduim (verder opzij is de luchtrem). Met toetsen: W of pijltje omhoog gas, A en D sturen, Q en E luchtrem. Elke botsing met de rand kost schild; is het op, dan is je schip kapot. Versnellingsstroken maken je sneller.\n\nSprint: 1 ronde. Grand Prix: 3 rondes. Hoe sneller, hoe meer punten (1 ronde in 50 seconden is 10.000 punten).\n\nGebaseerd op HexGL van Thibaut Despoulain, opgeknapt door Marat Arguinbaev (MIT-licentie).",
   "doel": "Zo snel mogelijk finishen.",
   "met": {
     "spelmenu": true,

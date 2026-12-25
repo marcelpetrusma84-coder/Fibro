@@ -1,4 +1,4 @@
-# Bouwopdracht: HexGL (🏁)
+# Bouwopdracht: HexGP (🏁)
 
 *Gemaakt in Stekky Studio. Bouw dit spel volgens BLAUWDRUK-ARCADE.md en kijk eerst in BOUWSTENEN.md wat er al is. Het spel staat al overal aangemeld (studio-spellen.js) en gebruikt de eigen (of overgenomen) code in `hexgl-ui.js` en `hexgl.js` (installeerscript met --eigen-code).*
 
@@ -6,14 +6,14 @@
 
 - Soort: Arcadespel
 - Id: `hexgl`
-- Naam: HexGL (Engels: HexGL)
+- Naam: HexGP (Engels: HexGP; tot 26 dec 2026 heette het HexGL. Het id blijft `hexgl`, zodat scores, medailles en garages bewaard blijven)
 - Store, Nederlands: Racen in 3D: stuur je zwevende schip met hoge snelheid door een futuristische stad. Raak de rand niet te vaak, want dat kost schild. Sprint van 1 ronde of Grand Prix van 3 rondes, met duimbesturing op je telefoon.
 - Store, Engels: 3D racing: steer your hovering ship at high speed through a futuristic city. Don't hit the walls too often, it costs shield. A 1-lap sprint or a 3-lap Grand Prix, with thumb controls on your phone.
 - Doel: Zo snel mogelijk finishen.
 
 ## Spelregels
 
-HexGL is een race in 3D. Je stuurt een zwevend schip over een baan door een stad en probeert zo snel mogelijk te finishen.
+HexGP is een race in 3D. Je stuurt een zwevend schip over een baan door een stad en probeert zo snel mogelijk te finishen.
 
 Op de telefoon geef je gas met je rechterduim en stuur je met je linkerduim (verder opzij is de luchtrem). Met toetsen: W of pijltje omhoog gas, A en D sturen, Q en E luchtrem. Elke botsing met de rand kost schild; is het op, dan is je schip kapot. Versnellingsstroken maken je sneller.
 

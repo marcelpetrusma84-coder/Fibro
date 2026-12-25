@@ -243,3 +243,4 @@ proef500 | 13 | HexGL met de groep: twee telefoons en een computer, race kiezen,
 proef501 | 14 | HexGL tegen een spookschip: je rit opnemen, je beste rit bewaren, tegen je spook racen (sneller/langzamer), ritten ruilen met een vriend (ook in stukjes), zijn klasse, Engels (proef501)
 proef502 | 15 | HexGL medailles en de dagelijkse uitdaging: de opdracht op het startscherm, ▶ doe de uitdaging (in de goede klasse), brons/zilver/goud, één keer per dag, de reeks, tegen de computer, power-ups tellen, Engels (proef502)
 proef503 | 16 | HexGL garage: schepen met eigen eigenschappen, op slot tot je medailles of uitdagingen hebt, lak en sticker op je schip, de computer houdt de klasse, vrijgespeeld na een medaille, Engels (proef503)
+proef504 | 70 | HexGL omploffen en terug op de baan (ook van de baan vallen, ook de computer), en de spelsoorten: Overleven, Uitschakelrace, Tegen de klok, Kampioenschap, Engels (proef504)

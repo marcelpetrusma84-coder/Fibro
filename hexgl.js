@@ -435,3 +435,49 @@ export function lakDeel(r, g, b) {
 export const LAK_HELDER = { hoofd: 0.76, tweede: 0.31, accent: 0.84 }
 // de plekken van het HTML5-logo op de textuur (in delen van de breedte): [midden x, midden y, maat, gedraaid]
 export const STICKER_PLEKKEN = [[155 / 512, 193 / 512, 40 / 512, true], [485.5 / 512, 249 / 512, 30 / 512, false], [485.5 / 512, 342 / 512, 30 / 512, false]]
+
+// ——— Omploffen en spelsoorten (25 dec 2026, Marcel) ———
+// Is je schild op (of val je van de baan), dan ploft je schip om en sta je na HERSTART_MS weer op de baan: een stukje
+// terug op de lijn, recht vooruit, met een vol schild. Alleen bij Overleven is omploffen het einde.
+export const HERSTART_MS = 1800
+// waar je terugkomt: twee punten terug op de lijn, met de kant waar de baan heen gaat (yaw, zoals atan2(x, z))
+export function terugPlek(lijn, index, terug = 2) {
+  const n = lijn.length, i = ((Math.round(index) - terug) % n + n) % n, p = lijn[i], q = lijn[(i + 1) % n]
+  return { x: p[0], y: p[1], z: p[2], yaw: Math.atan2(q[0] - p[0], q[2] - p[2]), index: i }
+}
+// HexGL zet de draaiing van een schip als (0, y, 0, 1) en maakt dat lengte 1: y = tan(yaw / 2) geeft precies die yaw
+export const yawNaarDraai = yaw => Math.max(-1e6, Math.min(1e6, Math.tan(yaw / 2)))
+
+export const SPELSOORTEN = ['uitschakel', 'overleven', 'klok', 'kampioen']
+// Tegen de klok: je begint met een paar seconden; elk checkpoint (elke KLOK_STAP punten van de lijn, 10 per ronde)
+// geeft er seconden bij, elke ronde iets minder. Gemeten: een ronde is 1:14 (Rustig) of 0:59 (Snel), zie MEDAILLE_GRENS.
+export const KLOK_STAP = 80
+const rondeTijd = klasse => klasse === 1 ? 59000 : 74000
+export const klokStart = klasse => Math.round(rondeTijd(klasse) * KLOK_STAP / 802 * 3)
+export function klokBonus(k, klasse) {   // k = het hoeveelste checkpoint (0 = het eerste)
+  const ronde = Math.floor(k / 10), f = Math.max(0.7, 1 - 0.04 * ronde)
+  return Math.round(rondeTijd(klasse) * KLOK_STAP / 802 * f / 100) * 100
+}
+// Kampioenschap: KAMPIOEN_RACES sprints tegen 5 computerschepen; punten per plaats
+export const KAMPIOEN_RACES = 4
+export const KAMPIOEN_PUNTEN = [10, 8, 6, 4, 2, 1]
+export function kampioenTel(punten, uitslag) {   // uitslag = namen in volgorde (1e plaats eerst)
+  const uit = { ...punten }
+  uitslag.forEach((naam, i) => { uit[naam] = (uit[naam] || 0) + (KAMPIOEN_PUNTEN[i] || 0) })
+  return uit
+}
+export function kampioenStand(punten, laatste = []) {   // gelijk = wie in de laatste race beter was
+  return Object.entries(punten).sort((a, b) => b[1] - a[1] || laatste.indexOf(a[0]) - laatste.indexOf(b[0])).map(([naam, p]) => ({ naam, punten: p }))
+}
+// Uitschakelrace: elke keer dat de eerste een ronde af heeft, valt de laatste af (wie het minst ver is)
+export function uitschakelLaatste(schepen) {   // schepen: [{ id, ver }] van wie nog meedoet
+  let slechtste = null
+  for (const s of schepen) if (!slechtste || s.ver < slechtste.ver) slechtste = s
+  return slechtste ? slechtste.id : null
+}
+// je records per spelsoort: { uitschakel: { makkelijk, normaal, moeilijk }, kampioen: {…}, overleven: rondes, klok: checkpoints }
+export function leesModi(x) {
+  const o = x && typeof x === 'object' ? x : {}, getal = v => Number.isFinite(Number(v)) && Number(v) > 0 ? Number(v) : 0
+  const perNiveau = v => { const w = {}; for (const n of NIVEAUS) w[n] = Number.isInteger(v && v[n]) && v[n] > 0 ? v[n] : 0; return w }
+  return { uitschakel: perNiveau(o.uitschakel), kampioen: perNiveau(o.kampioen), overleven: Math.round(getal(o.overleven) * 100) / 100, klok: Math.floor(getal(o.klok)) }
+}

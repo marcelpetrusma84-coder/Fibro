@@ -102,7 +102,7 @@ bkcore.hexgl.HUD.prototype.display = function(msg, duration)
 
 bkcore.hexgl.HUD.prototype.updateLap = function(current, total)
 {
-	this.lap = current + this.lapSeparator + total;
+	this.lap = total >= 99 ? String(current) : current + this.lapSeparator + total;   // Stekky: zonder einde (99) alleen de ronde
 }
 
 bkcore.hexgl.HUD.prototype.resetLap = function()

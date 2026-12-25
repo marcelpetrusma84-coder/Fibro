@@ -9,7 +9,9 @@ const G = await import('../../groepkaartspel.js').catch(e => ({ fout: e }))
 assert.ok(!G.fout, String(G.fout))
 const lijst = G.groepSpellen().map(s => s.id)
 assert.ok(lijst.includes('eenendertigen'), 'Eenendertigen kan met de groep')
-for (const s of G.groepSpellen()) assert.ok(s.max > 2 && s.max <= 6 && s.soort === 'kaart', s.id + ': 3 tot 6 spelers')
+// 25 dec 2026: ook arcadespellen (HexGL racen met de groep), niet alleen kaartspellen
+for (const s of G.groepSpellen()) assert.ok(s.max > 2 && s.max <= 6 && (s.soort === 'kaart' || s.soort === 'arcade'), s.id + ': 3 tot 6 spelers')
+assert.ok(lijst.includes('hexgl'), 'HexGL kan met de groep')
 console.log('PASS: de spellen voor de groep: ' + lijst.join(', '))
 
 const groep = lees('groep.html')

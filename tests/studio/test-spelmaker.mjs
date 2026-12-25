@@ -166,6 +166,30 @@ try {
   writeFileSync(json, JSON.stringify({ ...spel, id: 'tweede', plaatje: undefined })); r = draai(json)
   assert.notEqual(r.status, 0); assert.match(r.stderr, /spelicoon ontbreekt/)
   writeFileSync(json, '{kapot'); r = draai(json); assert.notEqual(r.status, 0); assert.match(r.stderr, /geen geldige JSON/)
+  // 25 dec 2026 (BLAUWDRUK-OVERNEMEN.md): een overgenomen spel met eigen code, een bron voor de Store en winnen per niveau
+  const eigen = "export function start() { /* overgenomen */ }\n"
+  writeFileSync(path.join(tmp, 'overgenomen-ui.js'), eigen); writeFileSync(path.join(tmp, 'overgenomen.js'), '// regels\n')
+  const arcadeBron = { ...spel, id: 'overgenomen', soort: 'arcade', kaarten: undefined, met: { ...spel.met, vriend: false, chatbalk: false, webcam: false }, spraak: 'uit',
+    scoresoort: 'winst', bron: { spel: 'Origineel', maker: 'Iemand', licentie: 'MIT', url: 'https://github.com/iemand/origineel' } }
+  writeFileSync(json, JSON.stringify(arcadeBron)); r = draai(json)
+  assert.notEqual(r.status, 0, 'zonder --eigen-code: niet over je eigen code heen'); assert.match(r.stderr, /--eigen-code/)
+  const draaiEigen = f => spawnSync(process.execPath, [path.join(REPO, 'tests/tools/studio-spel-installeer.mjs'), f, '--eigen-code', '--map', tmp, '--zonder-versies'], { encoding: 'utf8' })
+  writeFileSync(json, JSON.stringify({ ...arcadeBron, bron: { ...arcadeBron.bron, licentie: 'GPL-3.0' } })); r = draaiEigen(json)
+  assert.notEqual(r.status, 0, 'GPL mag niet'); assert.match(r.stderr, /licentie mag niet/)
+  writeFileSync(json, JSON.stringify({ ...arcadeBron, soort: 'beurt', bord: '8 bij 8' })); r = draaiEigen(json)
+  assert.notEqual(r.status, 0, 'scoresoort alleen bij arcade'); assert.match(r.stderr, /Scoresoort/)
+  writeFileSync(json, JSON.stringify(arcadeBron)); r = draaiEigen(json)
+  assert.equal(r.status, 0, r.stderr); assert.match(r.stdout, /je eigen code is gebleven/)
+  assert.equal(readFileSync(path.join(tmp, 'overgenomen-ui.js'), 'utf8'), eigen, 'de eigen code is niet overschreven')
+  assert.equal(readFileSync(path.join(tmp, 'overgenomen.js'), 'utf8'), '// regels\n')
+  const D3 = await import(pathToFileURL(path.join(tmp, 'studio-spellen.js')).href + '?x=3')
+  const og = D3.STUDIO_SPELLEN.find(x => x.id === 'overgenomen')
+  assert.deepEqual(og.bron, arcadeBron.bron, 'de bron staat bij het spel (voor de Store)'); assert.equal(og.scoresoort, 'winst'); assert.equal(og.arcade, true)
+  const mdOg = readFileSync(path.join(tmp, 'spellen/overgenomen.md'), 'utf8')
+  assert.match(mdOg, /## Overgenomen[\s\S]*Origineel van Iemand \(MIT\)[\s\S]*BLAUWDRUK-OVERNEMEN\.md/); assert.match(mdOg, /fibroSoloUitslag/)
+  assert.match(mdOg, /gebruikt de eigen \(of overgenomen\) code in `overgenomen-ui\.js`/); assert.doesNotMatch(mdOg, /Vervang dat beginspel/)
+  writeFileSync(path.join(tmp, 'zonder.stekkyspel.json'), JSON.stringify({ ...arcadeBron, id: 'zondercode' })); r = draaiEigen(path.join(tmp, 'zonder.stekkyspel.json'))
+  assert.notEqual(r.status, 0, '--eigen-code zonder code'); assert.match(r.stderr, /moet zondercode-ui\.js er al staan/)
 } finally { rmSync(tmp, { recursive: true, force: true }) }
 console.log('PASS: het installatiescript zet het spel in de app en schrijft de bouwopdracht')
 

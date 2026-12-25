@@ -49,6 +49,28 @@ https://github.com/iamkun/tower_game
 Licentie cooljs: ISC, Copyright (c) iamkun - vendor/torenbouw/LICENSE-cooljs.txt. https://www.npmjs.com/package/cooljs
 
 
+vendor/hexgl/ (HexGL)
+---------------------
+De 3D-race HexGL van Thibaut Despoulain (https://github.com/BKcore/HexGL), in de opgeknapte "Arcade Edition" van
+Marat Arguinbaev (https://github.com/marginsystems/HexGL, december 2026): de code van de race (bkcore/), de modellen
+(geometries/) en plaatjes (textures/, textures.full/) van de baan Cityscape en het schip, en de geluiden (audio/).
+Bijna ongewijzigd; wat er voor Stekky anders is (de bestanden vanaf vendor/hexgl/, duimknoppen koppelen, de woorden in
+beeld vertaald, het lettertype, de plaatjes als WebP, de geluiden ook als MP3), staat in vendor/hexgl/LEESMIJ.txt. Het
+scherm eromheen (hexgl-ui.js) en de punten (hexgl.js) zijn nieuw, voor Stekky.
+Licentie: MIT, Copyright (c) 2015 Thibaut Despoulain - vendor/hexgl/LICENSE.txt (in 2015 omgezet van CC BY-NC 3.0 naar
+MIT; de oude tekst staat nog bovenaan een paar bestanden). Het basismodel van het schip (HexMKI) is van Charnel, een
+plaatje van de baan van Nobiax.
+De andere schepen in de garage en van de computer (vendor/hexgl/schepen/): "Ultimate Spaceships" van Quaternius, CC0
+(https://quaternius.com, via https://github.com/Malcolmnixon/Quaternius-Ultimate-Spaceships-Pack), omgezet met
+tests/gen/hexgl_schepen.py.
+Plaatjes voor de look Neon nacht (vendor/hexgl/textures.neon/): gemaakt door Marcel Petrusma met Gemini (25 dec 2026),
+op de uitslag van de originele plaatjes van Nobiax (de baan) en Charnel (het schip).
+Geluiden (vendor/hexgl/audio/LICENSE.txt): boost van IFartInUrGeneralDirection, wind van kangaroovindaloo en destroyed
+van beman87 (alle drie CC BY 3.0), crash van qubodup en de muziek bg van mu6k (publiek domein); bewerkt door Licson.
+Three.js (revisie 50dev, MIT, Copyright (c) 2010-2012 three.js authors) - vendor/hexgl/libs/LICENSE-three.txt; de
+"film"-shader in ShaderExtras.js: CC BY 3.0.
+
+
 edelmijn.js (de basis van de match-regels van Edelmijn)
 -------------------------------------------------------
 Niet ongewijzigd: een bord zonder matches om mee te beginnen, rijen van 3 of meer vinden, stenen laten vallen en
@@ -82,7 +104,7 @@ tanks.js, tanks-kaarten.js, tanks-teken.js en assets/tanks/ (Tanks of Freedom)
 -------------------------------------------------------------------------------
 De spelregels (eenheden, gebouwen, actiepunten, terugslaan, innemen), de 11 kaarten en de manier van tekenen zijn omgezet
 uit "Tanks of Freedom" van P1X (Godot, GDScript) naar JavaScript. De pixelart in assets/tanks/ (tegels, gebouwen,
-eenheden, ontploffingen, portretten) is van het origineel. De computerspeler, het scherm (tanks-ui.js) en de punten zijn
+eenheden, ontploffingen, portretten) is van het origineel. De computerspeler, het scherm (tanks-ui.js) en het scorebord zijn
 nieuw, voor Stekky. De muziek en geluiden van het origineel (CC BY-SA 4.0) gebruiken we niet: Stekky maakt eigen
 geluiden. De verhaal-kaarten (campagne) zijn weggelaten.
 Licentie: MIT, Copyright (c) P1X, en die geldt voor de code en de plaatjes. De licentietekst staat in de kop van tanks.js
@@ -98,7 +120,7 @@ config.js en de modifiers). Alle 368 kaarten van de basisset (met hun waarden en
 startdecks komen uit de kaartbestanden van het origineel (tests/gen/duelyst_kaartdata.py); de Nederlandse teksten zijn nieuw.
 De plaatjes en animaties in assets/duelyst/kaarten/ zijn uit de sprite-bladen van het origineel gesneden
 (tests/gen/duelyst_plaatjes.py), de arena's uit de battlemaps. De computerspeler, het scherm (duelyst-ui.js), de
-deckbouwer (duelyst-decks.js), de geluiden en de punten zijn nieuw, voor Stekky.
+deckbouwer (duelyst-decks.js), de geluiden en het scorebord zijn nieuw, voor Stekky.
 Licentie: CC0 1.0 (Counterplay Games gaf de code en de plaatjes vrij, zonder voorwaarden). De licentietekst staat in
 assets/duelyst/LICENSE.txt. De naam "Duelyst" gebruiken we niet als spelnaam; het spel heet OpenDuelyst, zoals het project.
 https://github.com/open-duelyst/duelyst

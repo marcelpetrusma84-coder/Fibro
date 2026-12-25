@@ -1,0 +1,1063 @@
+// hexgl-ui.js - het scherm van HexGL 🏁 in Stekky (25 dec 2026, Marcel). De race zelf is HexGL van Thibaut Despoulain
+// (MIT), in de opgeknapte versie van Marat Arguinbaev (github.com/marginsystems/HexGL, MIT): bijna ongewijzigd in
+// vendor/hexgl/ (wat er voor Stekky veranderde, staat in vendor/hexgl/LEESMIJ.txt). De rekenregels: hexgl.js.
+//
+// Wat dit bestand doet: het start-, regels-, instellingen- en eindscherm (spellaag.js), de scripts van HexGL laden terwijl
+// je het startscherm ziet (dan begint de race meteen), duimbesturing op de telefoon (bkcore.touch), pauze via ☰ (de
+// klok van de race loopt op echte tijd, dus die zetten we zelf stil), trillen bij een botsing, de woorden in beeld in
+// het Nederlands of Engels, en de punten naar je record en het scorebord (solo.nieuweScore).
+// Toetsen: W of ↑ gas, A/D of ←/→ sturen, Q/E luchtrem, S of ↓ remmen, Esc of P pauze, R opnieuw, Enter = start.
+//
+// Samen met een vriend (25 dec 2026, vanuit de chat: start({ spelKanaal, benIkSpeler1, vriendNaam }) zonder solo):
+// snelle berichten met spelnet.js (rechtstreeks tussen de telefoons). Wie uitnodigde (speler 1) kiest de race; als
+// allebei de baan geladen hebben, beginnen ze tegelijk. Elke telefoon rekent zijn eigen schip; het andere schip volgt
+// wat de vriend stuurt (hexgl-race.js). Berichten (zeker): hallo { klaar }, race { id, rondes, klasse }, klaar { id },
+// go { id }, binnen { ms }, kapot, opnieuw, en de power-ups (raak, storing, mijn). Snel: 's' = de plek van je schip.
+// Pauze kan samen niet (de klok van de ander loopt door); je eigen klok loopt dan ook door.
+//
+// Met de groep (25 dec 2026, vanuit de groepschat: start({ spelKanaal, spelers, mijnZetel }), groepkaartspel.js):
+// 2 tot 6 schepen. Alles gaat over het groepskanaal (event 'hxg', { z: mijn zetel, m: bericht }), want spelnet.js is
+// voor twee. Zetel 1 (wie de wachtkamer opende) kiest de race, wacht tot iedereen de baan geladen heeft (hoogstens 25
+// seconden) en rijdt ook de computerschepen op de lege plekken: hun plek gaat mee in zijn bericht ('cs'). Je plek
+// stuur je 4 keer per seconde (het groepskanaal is langzamer dan spelnet). Elk schip begint op een eigen strook.
+import * as H from './hexgl.js?v=1'
+import { maakSpelLaag, kiesTegenstander } from './spellaag.js?v=1'
+import { maakPotje } from './potje.js?v=1'
+import { volgMaat } from './canvasmaat.js?v=1'
+import { tril } from './kaartspel-hulp.js?v=42'
+import { maakRace } from './hexgl-race.js?v=1'
+import { maakOpnemer, maakSpookSchip } from './hexgl-spook.js?v=1'
+import { zetLak } from './hexgl-lak.js?v=1'
+import { maakHerstart } from './hexgl-herstart.js?v=1'
+import { LIJN } from './hexgl-baan.js?v=1'
+import { laadModel, zetEigenModel, TEGEN_MODELLEN } from './hexgl-schepen.js?v=1'
+import { kleurNeon, maakNeonEffecten, laadNeonPlaatjes } from './hexgl-neon.js?v=1'
+
+// met de groep: de kleur van elk schip (zetel 1 tot 6) en de strook waarop je begint (opzij van het midden)
+const GROEP_KLEUREN = [0xffffff, 0xff5a6e, 0x5ad1ff, 0xffd25a, 0x7dff8a, 0xff9a3c]
+const GROEP_STROOK = [-10, 10, -3, 3, -17, 17]
+const T = (s, v) => (window.T || ((x, w) => String(x).replace(/\{(\w+)\}/g, (m, k) => (w && k in w) ? w[k] : m)))(s, v)
+Object.assign(window.FIBRO_EN ||= {}, {
+  'Garage: kies je schip (elk schip is ergens beter in), een lak en een sticker. Nieuwe schepen en lakken speel je vrij met medailles, stickers met dagelijkse uitdagingen. De computerschepen rijden altijd als de klasse.': 'Garage: pick your ship (each one is better at something), a paint and a sticker. Unlock new ships and paints with medals, stickers with daily challenges. Computer ships always drive as the class.',
+  'Spelsoorten (🎮): Uitschakelrace (elke ronde valt de laatste af), Overleven (ontploffen is het einde), Tegen de klok (elk checkpoint geeft seconden erbij) en Kampioenschap (4 races, punten per plaats).': 'Game modes (🎮): Elimination (the last one drops out every lap), Survival (blowing up is the end), Time attack (every checkpoint adds seconds) and Championship (4 races, points per place).',
+  'Look: Neon nacht (standaard) of Klassiek, in ⚙️ Instellingen. Ziet het er op een oudere telefoon schokkerig uit, kies dan een lagere kwaliteit.': 'Look: Neon night (default) or Classic, in ⚙️ Settings. If it stutters on an older phone, pick a lower quality.',
+  'Ronde {r}': 'Lap {r}', 'Look: {k}': 'Look: {k}', 'Neon nacht': 'Neon night', 'Klassiek': 'Classic',
+  'Spelsoorten': 'Game modes', 'Uitschakelen, overleven, tegen de klok, kampioenschap': 'Elimination, survival, time attack, championship',
+  'Tegen de computer, met power-ups. Ontplof je, dan sta je even later weer op de baan (behalve bij Overleven).': 'Against the computer, with power-ups. If you blow up, you are back on the track a moment later (except in Survival).',
+  'Uitschakelrace': 'Elimination', 'Elke ronde valt de laatste af. Gewonnen: {n}×': 'The last one drops out every lap. Won: {n}×',
+  'Overleven': 'Survival', 'Ontploffen is het einde. Record: {n} rondes': 'Blowing up is the end. Record: {n} laps',
+  'Tegen de klok': 'Time attack', 'Elk checkpoint geeft tijd. Record: {n} checkpoints': 'Every checkpoint gives time. Record: {n} checkpoints',
+  'Kampioenschap': 'Championship', '{n} races, punten per plaats. Kampioen: {k}×': '{n} races, points per place. Champion: {k}×',
+  'Tegen 5 computerschepen. Heeft de eerste een ronde af, dan valt de laatste af. Ben jij de laatste die over is, dan win je.': 'Against 5 computer ships. When the leader finishes a lap, the last one drops out. Be the last one left to win.',
+  'Tegen 5 computerschepen, zonder einde. De rand kost meer schild. Ontplof je, dan is het voorbij. Hoeveel rondes hou je het vol?': 'Against 5 computer ships, without an end. Walls cost more shield. If you blow up, it is over. How many laps can you last?',
+  '{n} sprints tegen 5 computerschepen. Per race punten: 10, 8, 6, 4, 2, 1. Wie na de laatste race de meeste punten heeft, is kampioen.': '{n} sprints against 5 computer ships. Points per race: 10, 8, 6, 4, 2, 1. Most points after the last race is champion.',
+  'Jij bent eruit!': 'You are out!', '{naam} is eruit': '{naam} is out', 'De tijd is op!': 'Time is up!', 'Opgeblazen!': 'Blown up!',
+  '{n} checkpoints': '{n} checkpoints', 'Je reed {t} lang.': 'You drove for {t}.', 'Nieuw record!': 'New record!', 'Record: {n} checkpoints': 'Record: {n} checkpoints',
+  '{n} rondes overleefd': '{n} laps survived', 'Je hield het {t} vol.': 'You lasted {t}.', 'Record: {n} rondes': 'Record: {n} laps',
+  'Jij bent de laatste die over is!': 'You are the last one left!', 'Eruit: {p}e plaats': 'Out: place {p}', 'Andere spelsoort': 'Other game mode',
+  '{n} punten': '{n} points', 'Race {r} van {n}: {p}e': 'Race {r} of {n}: place {p}', 'Race {r} van {n}': 'Race {r} of {n}',
+  'Jij bent kampioen!': 'You are the champion!', '{naam} is kampioen': '{naam} is the champion', 'Nieuw kampioenschap': 'New championship',
+  'Alleen op de Feisar': 'Only on the Feisar', 'Klein en vlug: snel weg en scherp in de bocht, maar breekbaar.': 'Small and quick: fast off the line and sharp in corners, but fragile.',
+  'Een vliegende schotel: rond en stevig, rustig in de bocht.': 'A flying saucer: round and sturdy, calm in corners.', 'Snel weg en stevig, een goede allesrijder.': 'Quick off the line and sturdy, a good all-rounder.',
+  'Snel en stabiel, met een sterke boost.': 'Fast and stable, with a strong boost.', 'Heel snel en wendbaar, maar je moet de rand ontwijken.': 'Very fast and agile, but you must avoid the walls.',
+  'Het snelste schip van allemaal, voor wie alles heeft gehaald.': 'The fastest ship of all, for those who achieved everything.',
+  'Garage': 'Garage', 'Snelheid': 'Speed', 'Optrekken': 'Acceleration', 'Bochten': 'Cornering', 'Stevig': 'Sturdy',
+  'Medaillepunten: {n}': 'Medal points: {n}', 'Uitdagingen: {n}': 'Challenges: {n}', 'Lak': 'Paint', 'Sticker': 'Sticker', 'Geen': 'None',
+  'Je ziet het meteen aan je schip achter dit scherm.': 'You see it right away on your ship behind this screen.', 'Nieuw in de garage: {namen}': 'New in the garage: {namen}',
+  'Het eerste schip: overal even goed in.': 'The first ship: equally good at everything.', 'Zwaar en stevig: de rand kost veel minder schild.': 'Heavy and sturdy: the walls cost much less shield.',
+  'Wendbaar: scherpe bochten zonder remmen.': 'Agile: sharp corners without braking.', 'De hoogste topsnelheid, maar zwaar in de bocht.': 'The highest top speed, but heavy in corners.',
+  'Snel weg en een sterke boost, maar breekbaar.': 'Quick off the line and a strong boost, but fragile.', 'Van alles een beetje beter.': 'A bit better at everything.',
+  'Win een race tegen de computer.': 'Win a race against the computer.', 'Haal {n} medaillepunt.': 'Earn {n} medal point.', 'Haal {n} medaillepunten.': 'Earn {n} medal points.',
+  'Haal {n} dagelijkse uitdaging.': 'Complete {n} daily challenge.', 'Haal {n} dagelijkse uitdagingen.': 'Complete {n} daily challenges.',
+  'Origineel': 'Original', 'Rood': 'Red', 'Groen': 'Green', 'Geel': 'Yellow', 'Nacht': 'Night', 'IJs': 'Ice', 'Ster': 'Star', 'Vuur': 'Fire', 'Raket': 'Rocket', 'Kroon': 'Crown', 'Draak': 'Dragon', 'Diamant': 'Diamond', 'Eenhoorn': 'Unicorn',
+  'Medailles: rij de sprint of Grand Prix snel genoeg voor brons, zilver of goud (per klasse). Tegen de computer: brons voor winnen op makkelijk, zilver op normaal, goud op moeilijk. Elke dag is er een nieuwe uitdaging, voor iedereen dezelfde; haal je hem dagen op rij, dan groeit je reeks 🔥.': 'Medals: drive the sprint or Grand Prix fast enough for bronze, silver or gold (per class). Against the computer: bronze for winning on easy, silver on normal, gold on hard. Every day there is a new challenge, the same for everyone; complete it several days in a row and your streak 🔥 grows.',
+  'makkelijk': 'easy', 'normaal': 'normal', 'moeilijk': 'hard', 'Uitdaging en medailles': 'Challenge and medals', 'Vandaag gehaald ✅': 'Done today ✅', 'Elke dag een nieuwe opdracht': 'A new task every day',
+  'Vandaag': 'Today', 'Gehaald!': 'Done!', '{n} dag op rij': '{n} day in a row', '{n} dagen op rij': '{n} days in a row',
+  'Tegen de computer': 'Against the computer', 'Doe de uitdaging': 'Take the challenge',
+  'brons': 'bronze', 'zilver': 'silver', 'goud': 'gold', 'Brons': 'Bronze', 'Zilver': 'Silver', 'Goud': 'Gold',
+  'Goud in een sprint: onder {n} (Rustig) of {s} (Snel). Tegen de computer: brons = winnen op makkelijk, zilver op normaal, goud op moeilijk.': 'Gold in a sprint: under {n} (Casual) or {s} (Pro). Against the computer: bronze = win on easy, silver on normal, gold on hard.',
+  'Uitdaging van vandaag gehaald!': 'Today\'s challenge done!', 'Nieuwe medaille: {m}!': 'New medal: {m}!', 'Voor {m}: onder {t}': 'For {m}: under {t}',
+  'Rij een sprint in de klasse {k} sneller dan {t}.': 'Drive a sprint in class {k} faster than {t}.',
+  'Rij een Grand Prix uit met nog minstens {p}% schild.': 'Finish a Grand Prix with at least {p}% shield left.',
+  'Win tegen {a} computerschepen op {n}.': 'Beat {a} computer ships on {n}.',
+  'Gebruik {n} power-ups in één race tegen de computer en eindig bij de eerste drie.': 'Use {n} power-ups in one race against the computer and finish in the top three.',
+  'Tegen een spookschip': 'Against a ghost ship', 'Je beste rit, of die van een vriend': 'Your best run, or a friend\'s',
+  'Grand Prix': 'Grand Prix', 'Sprint': 'Sprint', 'Je eigen beste': 'Your own best',
+  'Race tegen een eerdere rit. Het spook rijdt doorzichtig mee, precies zoals toen.': 'Race an earlier run. The ghost rides along see-through, exactly as it went.',
+  'Je hebt nog geen spookschip. Rij een sprint of Grand Prix: je beste rit wordt je spookschip.': 'You have no ghost ship yet. Drive a sprint or Grand Prix: your best run becomes your ghost.',
+  'Race je in de chat samen met een vriend, dan krijgen jullie elkaars beste rit.': 'Race a friend in the chat and you swap your best runs.',
+  'Je hebt nu het spookschip van {naam}': 'You now have {naam}\'s ghost ship', 'Je nieuwe spookschip: deze rit': 'Your new ghost ship: this run',
+  '{t} sneller dan het spook van {naam}!': '{t} faster than {naam}\'s ghost!', '{t} langzamer dan het spook van {naam}': '{t} slower than {naam}\'s ghost',
+  'Precies even snel als het spook!': 'Exactly as fast as the ghost!', '{t} sneller dan je eigen spook!': '{t} faster than your own ghost!', '{t} langzamer dan je eigen spook': '{t} slower than your own ghost',
+  'Spookschip: je beste sprint en Grand Prix worden bewaard. Kies 👻 en race tegen je eigen beste rit, of tegen die van een vriend. Race je in de chat samen met een vriend, dan krijgen jullie vanzelf elkaars beste rit.': 'Ghost ship: your best sprint and Grand Prix are saved. Pick 👻 and race your own best run, or a friend\'s. Race a friend in the chat and you automatically swap your best runs.',
+  'Racen met de groep': 'Racing with the group', 'Kies een race. Iedereen rijdt mee.': 'Pick a race. Everyone joins in.',
+  'De computer rijdt mee op de lege plek.': 'The computer drives in the empty spot.', 'De computer rijdt mee op de {n} lege plekken.': 'The computer drives in the {n} empty spots.', 'Wachten op de anderen…': 'Waiting for the others…',
+  'Niet iedereen heeft de baan al geladen.': 'Not everyone has loaded the track yet.', 'Nog onderweg: {namen}': 'Still racing: {namen}',
+  'de groep': 'the group', 'de gastheer': 'the host', 'Speler {n}': 'Player {n}',
+  'Race met je zwevende schip door de stad. Haal de finish zo snel als je kunt.': 'Race your hovering ship through the city. Reach the finish as fast as you can.',
+  'Sprint · 1 ronde': 'Sprint · 1 lap', 'Grand Prix · 3 rondes': 'Grand Prix · 3 laps', 'Ongeveer een minuut': 'About a minute',
+  'Drie keer rond de stad': 'Three times around the city', 'Instellingen': 'Settings', 'Spelregels': 'How to play',
+  'Record {n}': 'Best {n}', 'Laden… {n}%': 'Loading… {n}%', 'De baan wordt klaargezet.': 'Getting the track ready.',
+  'Opnieuw proberen': 'Try again', 'Terug': 'Back', 'Klasse: {k}': 'Class: {k}', 'Kwaliteit: {k}': 'Quality: {k}',
+  'Meters: {k}': 'Dials: {k}', 'aan': 'on', 'uit': 'off', 'Rustig': 'Casual', 'Snel': 'Pro', 'Laag': 'Low', 'Middel': 'Mid',
+  'Hoog': 'High', 'Ultra': 'Ultra', 'Snel is harder en moeilijker. Een lagere kwaliteit is soepeler op een oudere telefoon.':
+    'Pro is faster and harder. A lower quality runs smoother on an older phone.',
+  'Gefinisht!': 'Finished!', '🏆 Nieuw record: {n}!': '🏆 New record: {n}!', 'Tijd {t} · {n} punten': 'Time {t} · {n} points',
+  'Ronde {r}: {t}': 'Lap {r}: {t}', 'Nog een keer': 'Race again', 'Probeer de Grand Prix': 'Try the Grand Prix',
+  'Probeer de sprint': 'Try the sprint', 'Menu': 'Menu', 'Schip kapot': 'Ship destroyed',
+  'Elke keer dat je de rand raakt, kost dat schild. Rem in scherpe bochten met Q of E, of trek je linkerduim verder opzij.':
+    'Every wall you touch costs shield. In tight corners, air brake with Q or E, or pull your left thumb further out.',
+  'Pauze': 'Paused', 'Verder': 'Resume', 'Opnieuw': 'Restart', 'Sturen': 'Steer', 'Gas': 'Thrust',
+  'Je toestel kan geen 3D tonen (WebGL), dus HexGL werkt hier niet.': 'Your device cannot show 3D (WebGL), so HexGL does not work here.',
+  'Race met je zwevende schip over de baan door de stad. Haal de finish zo snel als je kunt.': 'Race your hovering ship along the track through the city. Reach the finish as fast as you can.',
+  'Telefoon: houd rechts op het scherm je duim neer voor gas. Sturen doe je met je linkerduim: schuif hem opzij. Schuif verder voor de luchtrem in een scherpe bocht.':
+    'Phone: hold your thumb on the right of the screen to thrust. Steer with your left thumb: slide it sideways. Slide further out to air brake in a tight corner.',
+  'Toetsen: W of ↑ gas, A en D of ← en → sturen, Q en E luchtrem, S of ↓ remmen, Esc pauze, R opnieuw. Een controller werkt ook.':
+    'Keys: W or ↑ thrust, A and D or ← and → steer, Q and E air brake, S or ↓ brake, Esc pause, R restart. A gamepad works too.',
+  'Elke keer dat je de rand raakt, kost dat schild. Is het schild op (of val je van de baan), dan ploft je schip om en sta je even later weer op de baan; dat kost tijd. Over de versnellingsstroken op de baan ga je sneller.':
+    'Every wall you touch costs shield. When the shield is gone (or you fall off the track), your ship blows up and is back on the track a moment later; that costs time. The speed pads on the track make you faster.',
+  'Sprint is 1 ronde, de Grand Prix 3. Hoe sneller je bent, hoe meer punten (1 ronde in 50 seconden is 10.000 punten). In de klasse Snel ga je harder.':
+    'The sprint is 1 lap, the Grand Prix 3. The faster you are, the more points (1 lap in 50 seconds is 10,000 points). In the Pro class you go faster.',
+  'Gebaseerd op HexGL van Thibaut Despoulain, opgeknapt door Marat Arguinbaev (MIT-licentie). Het schip: Charnel. De andere schepen: Quaternius (CC0). De baan: Nobiax. Neon nacht: Marcel. Geluid: mu6k, qubodup, kangaroovindaloo, beman87, IFartInUrGeneralDirection en Licson.':
+    'Based on HexGL by Thibaut Despoulain, restored by Marat Arguinbaev (MIT licence). The ship: Charnel. The other ships: Quaternius (CC0). The track: Nobiax. Neon night: Marcel. Sound: mu6k, qubodup, kangaroovindaloo, beman87, IFartInUrGeneralDirection and Licson.',
+  'Race tegen de computer': 'Race the computer', 'Met power-ups, 3 rondes': 'With power-ups, 3 laps', 'Tegen hoeveel schepen?': 'Against how many ships?',
+  '1 tegenstander': '1 opponent', '{n} tegenstanders': '{n} opponents', 'Gewonnen: {m}× makkelijk, {n}× normaal, {s}× moeilijk': 'Won: {m}× easy, {n}× normal, {s}× hard',
+  'Rij door de paarse blokken voor een power-up. Gebruik hem met de knop rechts of de spatiebalk.': 'Drive through the purple blocks for a power-up. Use it with the button on the right or the space bar.',
+  '{p}e plaats': 'Place {p}', '🥇 Gewonnen!': '🥇 You won!', 'Jij': 'You', 'Geraakt!': 'Hit!', 'Storing!': 'Jammed!', 'Andere tegenstanders': 'Other opponents',
+  'Power-ups (in de race tegen de computer): 🛡️ schild (even onkwetsbaar), 🚀 raket (naar het schip vóór je), ⚡ boost, 💣 mijn (achter je op de baan), 🔧 reparatie (schild weer vol) en 🌀 storing (schepen in de buurt sturen even slecht). De tijdrit is zonder power-ups, zo blijft het scorebord eerlijk.':
+    'Power-ups (in the race against the computer): 🛡️ shield (briefly invulnerable), 🚀 rocket (at the ship in front of you), ⚡ boost, 💣 mine (behind you on the track), 🔧 repair (full shield) and 🌀 jammer (nearby ships steer badly for a while). The time trial has no power-ups, so the scoreboard stays fair.',
+  '(geschat)': '(estimated)', 'kapot': 'destroyed',
+  'Samen racen met {naam}': 'Race with {naam}', 'Kies een race. {naam} rijdt mee.': 'Choose a race. {naam} races along.',
+  'Wachten tot {naam} een race kiest…': 'Waiting for {naam} to choose a race…', 'Wachten op {naam}…': 'Waiting for {naam}…',
+  '{naam} laadt de baan nog.': '{naam} is still loading the track.', 'Verbinden met {naam}…': 'Connecting to {naam}…',
+  '{naam} wint!': '{naam} wins!', 'Jij wint!': 'You win!', '{naam} is nog onderweg.': '{naam} is still racing.', '{naam} wil nog een keer!': '{naam} wants to race again!',
+  'Met power-ups, tegen elkaar': 'With power-ups, against each other',
+  // de woorden die HexGL zelf in beeld zet (bkcore.tekst)
+  'Klaar?': 'Get ready', 'Ronde {n}': 'Lap {n}', 'Laatste ronde': 'Final lap', 'Finish': 'Finish', 'Kapot': 'Destroyed', 'Go!': 'Go!',
+})
+const HUD_WOORD = { 'Get ready': 'Klaar?', 'Lap {n}': 'Ronde {n}', 'Final lap': 'Laatste ronde', 'Finish': 'Finish', 'Destroyed': 'Kapot', 'Go!': 'Go!' }
+const KWALITEIT_NAAM = ['Laag', 'Middel', 'Hoog', 'Ultra'], KLASSE_NAAM = ['Rustig', 'Snel']
+const instellingenOpslag = maakPotje('fibro_hexgl_instellingen')
+const spookOpslag = maakPotje('fibro_hexgl_spook')   // spookschepen: je beste ritten en die van vrienden (hexgl.js, leesSpoken)
+const medailleOpslag = maakPotje('fibro_hexgl_medailles')   // je beste medaille per sprint/Grand Prix en klasse
+const modiOpslag = maakPotje('fibro_hexgl_modi')   // je records per spelsoort (hexgl.js: leesModi)
+const garageOpslag = maakPotje('fibro_hexgl_garage')   // je schip, lak en sticker (hexgl.js: leesGarage)
+const dagOpslag = maakPotje('fibro_hexgl_dag')   // de dagelijkse uitdaging: wanneer gehaald, hoe vaak op rij
+const winstOpslag = maakPotje('fibro_hexgl_winst')   // overwinningen tegen de computer, per niveau
+
+function heeftWebGL() {
+  try { const c = document.createElement('canvas'); return !!(c.getContext('webgl') || c.getContext('experimental-webgl')) } catch (e) { return false }
+}
+// De scripts van HexGL: gewone scripts (geen modules), één voor één, en maar één keer per pagina.
+let scriptsKlaar = null
+function laadScripts() {
+  if (window.bkcore && window.bkcore.hexgl && window.bkcore.hexgl.HexGL) return Promise.resolve()
+  if (scriptsKlaar) return scriptsKlaar
+  scriptsKlaar = H.SCRIPTS.reduce((vorige, pad) => vorige.then(() => new Promise((klaar, mis) => {
+    const s = document.createElement('script')
+    s.src = new URL(pad, import.meta.url).href
+    s.async = false
+    s.onload = () => klaar(); s.onerror = () => mis(new Error('HexGL: ' + pad))
+    document.head.appendChild(s)
+  })), Promise.resolve()).catch(e => { scriptsKlaar = null; throw e })
+  return scriptsKlaar
+}
+
+export function start({ solo, spelKanaal, benIkSpeler1 = true, vriendNaam, spelers, mijnZetel } = {}) {
+  const samen = !!spelKanaal && !solo
+  const groep = samen && Array.isArray(spelers) && spelers.length > 1 && mijnZetel >= 1 && mijnZetel <= spelers.length
+  if (groep) benIkSpeler1 = mijnZetel === 1
+  const zid = z => 'z' + z   // het id van een schip met de groep
+  const mensZetels = groep ? spelers.map((sp, i) => i + 1).filter(z => !spelers[z - 1].computer && z !== mijnZetel) : []
+  const computerZetels = groep ? spelers.map((sp, i) => i + 1).filter(z => spelers[z - 1].computer) : []
+  const vriend = groep ? (benIkSpeler1 ? T('de groep') : (spelers[0].naam || T('de gastheer'))) : vriendNaam || T('je vriend')
+  const inhoud = document.getElementById('spelInhoud')
+  const titel = document.getElementById('spelTitelBar')
+  if (titel) titel.textContent = '🏁 ' + 'HexGL' // STUDIO-TITEL
+  const record = () => (solo && typeof solo.record === 'function' ? Number(solo.record()) || 0 : 0)
+  if (!document.getElementById('hexgl-letter')) {   // Audiowide (lettertypen/, OFL) voor de meters in beeld
+    const l = document.createElement('link'); l.id = 'hexgl-letter'; l.rel = 'stylesheet'; l.href = new URL('./lettertypen/audiowide.css?v=1', import.meta.url).href
+    document.head.appendChild(l)
+  }
+
+  inhoud.innerHTML = `<style>
+    .hx{position:absolute;inset:0;background:#000;color:#fff;overflow:hidden;user-select:none;-webkit-user-select:none;font-family:inherit}
+    .hx-buhne{position:absolute;inset:0;touch-action:none}
+    .hx-main,.hx-overlay{position:absolute;inset:0}
+    .hx-main canvas{display:block}
+    .hx-overlay{z-index:5;pointer-events:none}
+    .hx-overlay canvas{position:absolute;inset:0}
+    .hx-pad{position:absolute;bottom:calc(var(--dials,80px) + 18px);z-index:6;width:104px;height:92px;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:5px;
+      clip-path:polygon(25% 0,75% 0,100% 50%,75% 100%,25% 100%,0 50%);background:rgba(26,10,46,.45);color:rgba(255,255,255,.9);font-size:15px;font-weight:800;letter-spacing:.06em;line-height:1;
+      pointer-events:none;opacity:0;transition:opacity 260ms ease,background-color 140ms ease,transform 220ms cubic-bezier(.3,1.5,.5,1)}
+    .hx-buhne.touch.race .hx-pad{opacity:1}
+    .hx-pad.on{background-color:rgba(139,63,209,.7);transform:scale(1.06)}
+    .hx-pad.air{background-color:rgba(192,132,252,.85)}
+    .hx-pad svg{width:46px;height:20px;fill:none;stroke:currentColor;stroke-width:2.5;stroke-linecap:round;stroke-linejoin:round}
+    .hx-stuur{left:16px}.hx-gas{right:16px}
+    .hx-knop{display:block;transition:transform 90ms ease-out}
+    @media (max-height:420px){.hx-pad{width:84px;height:74px;font-size:13px}}
+    .hx-laag{position:absolute;inset:0;z-index:20;background:rgba(26,10,46,.88);display:none;flex-direction:column;align-items:center;justify-content:flex-start;gap:10px;padding:64px 16px 16px;text-align:center;box-sizing:border-box;overflow:auto}
+    .hx-laag h2{margin:0;font-size:26px}
+    .hx-laag p{margin:0;opacity:.92;max-width:520px;line-height:1.45;white-space:pre-line}
+    .hx-laag .rij{display:grid;grid-template-columns:1fr;gap:8px;width:min(340px,100%)}
+    .hx-knop2{border:0;border-radius:14px;background:#8b3fd1;color:#fff;font:inherit;font-weight:800;font-size:17px;min-height:52px;padding:6px 14px}
+    .hx-knop2 small{display:block;font-weight:600;font-size:12px;opacity:.85;margin-top:2px}
+    .hx-knop2.licht{background:#3a1d66}
+    .hx-balk{position:absolute;left:0;right:0;bottom:0;height:4px;z-index:21;background:#ffffff14;pointer-events:none;transition:opacity .4s}
+    .hx-balk i{display:block;height:100%;width:100%;background:#c084fc;transform-origin:left;transform:scaleX(0);transition:transform .2s}
+    .hx-balk.klaar{opacity:0}
+    .hx-neon{position:absolute;inset:0;z-index:6;pointer-events:none;display:none;font-family:Audiowide,sans-serif;color:#fff}
+    .hx-buhne.race .hx-neon.aan{display:block}
+    .hx-neon .tijd{position:absolute;left:50%;top:8px;transform:translateX(-50%);font-size:22px;letter-spacing:1px;text-shadow:0 0 12px #8b3fd1,0 2px 6px #000}
+    .hx-neon .ronde{position:absolute;right:12px;top:58px;font-size:15px;padding:4px 10px;border-radius:999px;background:rgba(26,10,46,.55);border:1px solid rgba(192,132,252,.6)}
+    .hx-neon .onder{position:absolute;left:50%;bottom:10px;transform:translateX(-50%);width:min(320px,70vw);display:flex;align-items:flex-end;gap:10px}
+    .hx-neon .snel{min-width:76px;text-align:right;line-height:1}
+    .hx-neon .snel b{font-size:34px;font-weight:400;text-shadow:0 0 14px #38e8ff,0 2px 6px #000}
+    .hx-neon .snel small{display:block;font-size:10px;opacity:.7;letter-spacing:2px}
+    .hx-neon .balken{flex:1;display:flex;flex-direction:column;gap:6px;padding-bottom:4px}
+    .hx-neon .balk{height:8px;border-radius:999px;background:rgba(26,10,46,.6);border:1px solid rgba(192,132,252,.35);overflow:hidden}
+    .hx-neon .balk i{display:block;height:100%;width:0;border-radius:999px;transition:width .08s linear}
+    .hx-neon .balk.s i{background:linear-gradient(90deg,#38e8ff,#8b3fd1)}
+    .hx-neon .balk.h i{background:linear-gradient(90deg,#c084fc,#ff3fd1)}
+    .hx-neon .balk.h.laag i{background:#ff3b5c;box-shadow:0 0 10px #ff3b5c}
+    .hx-neon .balk.s.boost i{background:linear-gradient(90deg,#fff,#38e8ff);box-shadow:0 0 12px #38e8ff}
+    .hx-neon .bord{position:absolute;left:50%;top:38%;transform:translate(-50%,-50%);font-size:44px;letter-spacing:2px;text-shadow:0 0 18px #ff3fd1,0 0 4px #fff;opacity:0;transition:opacity .2s;white-space:nowrap}
+    .hx-neon .bord.aan{opacity:1}
+    .hx-neon .strepen{position:absolute;inset:0;opacity:0;transition:opacity .25s;background:repeating-conic-gradient(from 0deg at 50% 55%,rgba(255,255,255,0) 0deg 4deg,rgba(192,240,255,.10) 4deg 5deg);-webkit-mask:radial-gradient(circle at 50% 55%,transparent 30%,#000 75%);mask:radial-gradient(circle at 50% 55%,transparent 30%,#000 75%)}
+    .hx-neon .strepen.aan{opacity:1}
+    .hx-plaats{position:absolute;left:12px;top:46px;z-index:7;font:900 30px Audiowide,sans-serif;color:#fff;text-shadow:0 2px 8px #000;display:none;pointer-events:none}
+    .hx-plaats small{font-size:16px;opacity:.8}
+    .hx-buhne.race.computer .hx-plaats{display:block}
+    .hx-item{position:absolute;right:30px;bottom:calc(var(--dials,80px) + 128px);z-index:8;width:68px;height:68px;border-radius:50%;border:3px solid #c084fc;background:rgba(26,10,46,.7);font-size:34px;line-height:1;display:none;align-items:center;justify-content:center;padding:0;touch-action:manipulation}
+    .hx-item.vol{display:flex}
+    .hx-melding{position:absolute;left:50%;top:30%;transform:translateX(-50%);z-index:9;font:900 28px Audiowide,sans-serif;color:#fff;text-shadow:0 2px 10px #000;pointer-events:none;opacity:0;transition:opacity .25s}
+    .hx-melding.aan{opacity:1}
+    .hx-klok{position:absolute;left:50%;top:15%;transform:translateX(-50%);z-index:9;font:900 34px Audiowide,sans-serif;color:#fff;text-shadow:0 2px 10px #000;pointer-events:none}
+    .hx-klok.krap{color:#ff5a6e}
+    @media (max-height:420px){.hx-item{bottom:calc(var(--dials,60px) + 96px);width:56px;height:56px;font-size:28px}}
+  </style>
+  <div class="hx">
+    <div class="hx-buhne">
+      <div class="hx-main"></div><div class="hx-overlay"></div>
+      <div class="hx-pad hx-stuur"><svg class="hx-knop" viewBox="0 0 46 20" aria-hidden="true"><path d="M10 3 3 10l7 7M36 3l7 7-7 7"/></svg><span></span></div>
+      <div class="hx-pad hx-gas"><svg viewBox="0 0 46 20" aria-hidden="true"><path d="m14 12 9-8 9 8M14 18l9-8 9 8"/></svg><span></span></div>
+      <div class="hx-plaats"></div><button type="button" class="hx-item" aria-label="Power-up"></button><div class="hx-melding"></div><div class="hx-neon"><div class="strepen"></div><div class="tijd"></div><div class="ronde"></div><div class="bord"></div><div class="onder"><div class="snel"><b>0</b><small>KM/U</small></div><div class="balken"><div class="balk s"><i></i></div><div class="balk h"><i></i></div></div></div></div><div class="hx-klok" style="display:none"></div>
+    </div>
+    <div class="hx-laag"><h2></h2><p></p><div class="rij"></div></div>
+    <div class="hx-balk"><i></i></div>
+  </div>`
+  const doos = inhoud.querySelector('.hx'), buhne = doos.querySelector('.hx-buhne'), balk = doos.querySelector('.hx-balk')
+  doos.querySelector('.hx-stuur span').textContent = T('Sturen')
+  doos.querySelector('.hx-gas span').textContent = T('Gas')
+  const spellaag = maakSpelLaag(doos.querySelector('.hx-laag'), { knopKlasse: 'hx-knop2', opKnop: () => { if (window.bkcore && bkcore.Audio) { bkcore.Audio.unlock(); bkcore.Audio.playClick() } } })
+
+  let instellingen = H.leesInstellingen(instellingenOpslag.lees(), H.beginInstellingen({ aanraak: window.matchMedia('(hover: none) and (pointer: coarse)').matches }))
+  let hexGL = null, klaar = false, wil = null, rondes = 1, toestand = 'titel', eigenPauze = false, menuPauze = false
+  let losTouch = null, opnieuwTimer = 0, vastTimer = 0, laadDeel = 0, dicht = false
+  // spelsoort: null (gewoon) | 'uitschakel' | 'overleven' | 'klok' | 'kampioen'; herstart: omploffen en terug (hexgl-herstart.js)
+  let neonFx = null, herstart = null, spelsoort = null, klokRace = null, kampioen = null, modi = H.leesModi(modiOpslag.lees()), uitUitslag = null
+  let race2 = null, computer = null, plaatsTimer = 0, meldTimer = 0   // computer: { niveau, aantal } bij een race tegen de computer
+  let winst = H.leesWinst(winstOpslag.lees())
+  // spookschip: wat bewaard is, waar je nu tegen rijdt ({ naam, spook }), de opname van je rit, en wat er van een vriend binnenkomt
+  let medailles = H.leesMedailles(medailleOpslag.lees()), dag = H.leesDag(dagOpslag.lees()), klasseKeus = null   // klasseKeus: de klasse van de uitdaging
+  const vandaag = () => window.__hexglDatum || H.datumTekst()
+  const stand = () => ({ medailles, winst, dag })
+  let garage = H.leesGarage(garageOpslag.lees(), stand())
+  const vrijeIds = () => [...H.SCHEPEN, ...H.LAKKEN, ...H.STICKERS].filter(d => H.isVrij(d, stand())).map(d => d.id)
+  let vrijVoor = vrijeIds()   // (de browsertest kan de datum kiezen)
+  const uitdaging = () => H.dagUitdaging(vandaag())
+  const uitdagingZin = u => { const [zin, w] = H.uitdagingTekst(u); return T(zin, { ...w, k: w.k ? T(w.k) : '', n: typeof w.n === 'string' ? T(w.n) : w.n }) }
+  let spoken = H.leesSpoken(spookOpslag.lees()), spookKeus = null, opnemer = null, spookSchip = null, spookDelen = {}, spookGestuurd = false
+  // samen: de verbinding (spelnet.js) en wat we van de vriend weten
+  let net = null, vriendKlaar = false, vriendGezien = false, klaarZetels = new Set(), goTimer = 0, raceId = 0, wachtGo = null, laatsteSnel = 0, laatsteHallo = 0, samenTimer = 0, uitslagKlaar = false
+  const itemKnop = doos.querySelector('.hx-item'), plaatsEl = doos.querySelector('.hx-plaats'), meldEl = doos.querySelector('.hx-melding'), neonEl = doos.querySelector('.hx-neon'), klokEl = doos.querySelector('.hx-klok')
+  function meld(tekst, ms = 1100) { meldEl.textContent = tekst; meldEl.classList.add('aan'); clearTimeout(meldTimer); meldTimer = setTimeout(() => meldEl.classList.remove('aan'), ms) }
+  itemKnop.onclick = e => { e.stopPropagation(); if (race2 && toestand === 'race' && !eigenPauze && !menuPauze) race2.gebruik() }
+  const maat = () => { const r = doos.getBoundingClientRect(); return [Math.max(100, Math.round(r.width)), Math.max(100, Math.round(r.height))] }
+  const zetToestand = t => { toestand = t; buhne.classList.toggle('race', t === 'race') }
+
+  // ——— laden (achter het startscherm) ———
+  function voortgang(deel) {
+    laadDeel = deel
+    balk.querySelector('i').style.transform = 'scaleX(' + deel + ')'
+    balk.classList.toggle('klaar', deel >= 1)
+    if (toestand === 'laden') doos.querySelector('.hx-laag p').textContent = T('De baan wordt klaargezet.') + '\n' + T('Laden… {n}%', { n: Math.round(deel * 100) })
+    clearTimeout(vastTimer)
+    if (deel < 1) vastTimer = setTimeout(() => { if (toestand === 'laden') toonLaden(true) }, 20000)
+  }
+  function maakKlaar(vast) {
+    clearTimeout(opnieuwTimer); opnieuwTimer = 0
+    klaar = false
+    if (hexGL) { try { hexGL.dispose() } catch (e) { } }
+    doos.querySelector('.hx-main').innerHTML = ''; doos.querySelector('.hx-overlay').innerHTML = ''
+    voortgang(0)
+    const [b, h] = maat()
+    const mijn = hexGL = new bkcore.hexgl.HexGL({
+      document, width: b, height: h, container: doos.querySelector('.hx-main'), overlay: doos.querySelector('.hx-overlay'),
+      gameover: null, quality: instellingen.kwaliteit, difficulty: instellingen.klasse, hud: instellingen.meters,
+      controlType: 0, godmode: false, maxLaps: rondes, track: 'Cityscape', onRaceEnd,
+    })
+    // Neon nacht: de eigen plaatjes (textures.neon/) laden we tegelijk met HexGL
+    const neonPlaatjes = instellingen.look === 'neon' ? laadNeonPlaatjes(bkcore.BASIS, instellingen.kwaliteit === 0) : Promise.resolve({})
+    hexGL.load({
+      stuck: vast,
+      onLoad() { neonPlaatjes.then(eigen => geladen(eigen)) },
+      onError(s) { console.warn('HexGL: kon niet laden: ' + s) },
+      onProgress(p) { if (mijn === hexGL) voortgang(p.total ? p.loaded / p.total : 0) },
+    })
+    function geladen(eigen) {
+        if (mijn !== hexGL || dicht) return   // de kwaliteit is intussen veranderd, of het spel is dicht
+        if (instellingen.look === 'neon') kleurNeon(hexGL, eigen)   // Neon nacht: de plaatjes, vóór init
+        hexGL.init(); hexGL.warm()
+        klaar = true; voortgang(1)
+        if (race2) { try { race2.stop() } catch (e) { } race2 = null }
+        maakOmploffen()
+        laadTegenModellen()
+        neonFx = instellingen.look === 'neon' ? maakNeonEffecten(hexGL, LIJN) : null
+        zetNeonHud()
+        pasLakToe()
+        hexGL.track.loadSounds()
+        if (samen) {
+          if (!benIkSpeler1 && wachtGo && wachtGo.go) { wachtGo = null; startSamen(); return }   // de anderen rijden al
+          if (!benIkSpeler1 && wachtGo && net) net.stuurZeker({ t: 'klaar', id: wachtGo.id })
+          if (toestand === 'laden') wachtScherm()
+          probeerGo()
+          return
+        }
+        if (wil) race(wil)
+    }
+  }
+  function begin() {
+    if (!heeftWebGL()) { spellaag.toon('🏁 HexGL', T('Je toestel kan geen 3D tonen (WebGL), dus HexGL werkt hier niet.'), []); return }
+    laadScripts().then(() => {
+      if (dicht) return
+      bkcore.BASIS = new URL('./vendor/hexgl/', import.meta.url).href
+      bkcore.LETTER = 'Audiowide'
+      bkcore.HUD_RECHTS = document.getElementById('spelMenuKnop') ? 52 : 0   // de rondeteller niet onder het ☰-menu
+      bkcore.tekst = w => T(HUD_WOORD[w] || w)
+      // trillen bij een botsing en als je schip kapot gaat
+      if (!bkcore.Audio.__stekky) {
+        const speel = bkcore.Audio.play
+        bkcore.Audio.play = function (id) { if (id === 'crash') tril(30); else if (id === 'destroyed') tril([60, 40, 90]); return speel.apply(this, arguments) }
+        bkcore.Audio.__stekky = true
+      }
+      losTouch = bkcore.touch.koppel(buhne, doos.querySelector('.hx-stuur'), doos.querySelector('.hx-knop'), doos.querySelector('.hx-gas'))
+      maakKlaar()
+    }).catch(e => { console.warn(e); if (toestand === 'laden') toonLaden(true) })
+  }
+
+  // ——— de schermen ———
+  function titelScherm() {
+    zetToestand('titel'); wil = null
+    if (samen) return samenScherm()
+    const u = uitdaging(), gedaan = dag.laatst === vandaag()
+    spellaag.toon('🏁 HexGL', T('Race met je zwevende schip door de stad. Haal de finish zo snel als je kunt.') + (record() ? '\n' + T('Record {n}', { n: record() }) : '') + '\n📅 ' + uitdagingZin(u) + (gedaan ? ' ✅' : ''), [
+      ['▶ ' + T('Sprint · 1 ronde'), () => kies(1), T('Ongeveer een minuut'), 'sprint'],
+      ['🏆 ' + T('Grand Prix · 3 rondes'), () => kies(3), T('Drie keer rond de stad'), 'grandprix'],
+      ['🤖 ' + T('Race tegen de computer'), computerScherm, T('Met power-ups, 3 rondes'), 'computer'],
+      ['👻 ' + T('Tegen een spookschip'), spookScherm, T('Je beste rit, of die van een vriend'), 'spook'],
+      ['🏅 ' + T('Uitdaging en medailles'), dagScherm, gedaan ? T('Vandaag gehaald ✅') : T('Elke dag een nieuwe opdracht'), 'dag'],
+      ['🎮 ' + T('Spelsoorten'), modiScherm, T('Uitschakelen, overleven, tegen de klok, kampioenschap'), 'modi'],
+      ['🚀 ' + T('Garage'), garageScherm, H.schipVan(garage.schip).naam + ' · ' + T(H.lakVan(garage.lak).naam), 'garage'],
+      ['⚙️ ' + T('Instellingen'), instellingenScherm, true, 'instellingen'],
+      ['❓ ' + T('Spelregels'), () => regels(titelScherm), true, 'regels'],
+    ], { lijst: true })
+  }
+  function toonLaden(vast) {
+    zetToestand('laden')
+    spellaag.toon('🏁 HexGL', T('De baan wordt klaargezet.') + '\n' + T('Laden… {n}%', { n: Math.round(laadDeel * 100) }),
+      vast ? [[T('Opnieuw proberen'), () => { toonLaden(false); if (window.bkcore && bkcore.hexgl && hexGL) maakKlaar(hexGL.track.lib && hexGL.track.lib.states); else begin() }, undefined, 'opnieuw'], [T('Terug'), titelScherm, true, 'terug']]
+        : [[T('Terug'), titelScherm, true, 'terug']], { lijst: true })
+  }
+  // ——— omploffen en de spelsoorten ———
+  const ikCtrl = () => hexGL && hexGL.components && hexGL.components.shipControls
+  function zetExtra(x) { if (neonFx) neonFx.reset(); hexGL.extra = { update: dt => { if (herstart) herstart.update(); if (neonFx) { neonFx.update(); neonHud() } x.update(dt) } } }
+  // Neon nacht: onze eigen meters (in de stijl van Stekky) in plaats van die van HexGL; de woorden (Get ready, 3, 2, 1,
+  // Go!, Ronde 2) komen groot in het midden
+  let bordTimer = 0
+  function zetNeonHud() {
+    const neon = instellingen.look === 'neon'
+    neonEl.classList.toggle('aan', neon && instellingen.meters)
+    if (!hexGL.hud) return
+    hexGL.hud.canvas.style.display = neon ? 'none' : ''
+    if (neon && !hexGL.hud.__neon) {
+      const hud = hexGL.hud, oud = hud.display
+      hud.display = function (msg, duur) {
+        oud.call(hud, msg, duur)
+        const bord = neonEl.querySelector('.bord'); bord.textContent = msg; bord.classList.add('aan')
+        clearTimeout(bordTimer); bordTimer = setTimeout(() => bord.classList.remove('aan'), duur ? duur * 1000 : 1000)
+      }
+      hud.__neon = true
+    }
+  }
+  function neonHud() {
+    const c = ikCtrl(), g = hexGL.gameplay; if (!c || !g || !instellingen.meters) return
+    const ms = raceKlokNu()
+    neonEl.querySelector('.tijd').textContent = H.tijdTekst(ms)
+    neonEl.querySelector('.ronde').textContent = (hexGL.maxLaps >= 99 ? T('Ronde {r}', { r: g.lap }) : T('Ronde {r}', { r: g.lap }) + '/' + hexGL.maxLaps)
+    neonEl.querySelector('.snel b').textContent = Math.round(c.getRealSpeed(100))
+    const sr = Math.min(1, c.getRealSpeedRatio()), sh = c.getShieldRatio()
+    const bs = neonEl.querySelector('.balk.s'), bh = neonEl.querySelector('.balk.h')
+    bs.firstChild.style.width = Math.round(sr * 100) + '%'; bs.classList.toggle('boost', c.boost > 0)
+    bh.firstChild.style.width = Math.round(sh * 100) + '%'; bh.classList.toggle('laag', sh < 0.25)
+    neonEl.querySelector('.strepen').classList.toggle('aan', c.boost > 0 || sr > 0.92)
+  }
+  function maakOmploffen() {
+    herstart = maakHerstart(hexGL, {
+      mag: c => !(spelsoort === 'overleven' && c === ikCtrl()),   // overleven: omploffen is het einde
+      opBoem: c => {
+        if (c !== ikCtrl()) return
+        try { bkcore.Audio.play('destroyed') } catch (e) { }
+        tril([60, 40, 120]); meld('💥 ' + T('Opgeblazen!'), H.HERSTART_MS)
+        if (samen && net) net.stuurZeker({ t: 'boem' })
+      },
+    })
+    herstart.koppel(ikCtrl())
+  }
+  const ronden = v => (Math.round(v * 10) / 10).toLocaleString(document.documentElement.lang === 'en' ? 'en' : 'nl')
+  function modiScherm() {
+    zetToestand('titel'); spelsoort = null; kampioen = null
+    const kampioenTitels = modi.kampioen.makkelijk + modi.kampioen.normaal + modi.kampioen.moeilijk, uitWinst = modi.uitschakel.makkelijk + modi.uitschakel.normaal + modi.uitschakel.moeilijk
+    spellaag.toon('🎮 ' + T('Spelsoorten'), T('Tegen de computer, met power-ups. Ontplof je, dan sta je even later weer op de baan (behalve bij Overleven).'), [
+      ['❌ ' + T('Uitschakelrace'), () => kiesNiveau('uitschakel'), T('Elke ronde valt de laatste af. Gewonnen: {n}×', { n: uitWinst }), 'uitschakel'],
+      ['💀 ' + T('Overleven'), () => kiesNiveau('overleven'), T('Ontploffen is het einde. Record: {n} rondes', { n: ronden(modi.overleven) }), 'overleven'],
+      ['⏱️ ' + T('Tegen de klok'), () => kies(99, null, null, null, 'klok'), T('Elk checkpoint geeft tijd. Record: {n} checkpoints', { n: modi.klok }), 'klok'],
+      ['🏆 ' + T('Kampioenschap'), () => kiesNiveau('kampioen'), T('{n} races, punten per plaats. Kampioen: {k}×', { n: H.KAMPIOEN_RACES, k: kampioenTitels }), 'kampioen'],
+      [T('Terug'), titelScherm, true, 'terug'],
+    ], { lijst: true })
+  }
+  function kiesNiveau(soort) {
+    const kop = { uitschakel: '❌ ' + T('Uitschakelrace'), overleven: '💀 ' + T('Overleven'), kampioen: '🏆 ' + T('Kampioenschap') }[soort]
+    const tekst = {
+      uitschakel: T('Tegen 5 computerschepen. Heeft de eerste een ronde af, dan valt de laatste af. Ben jij de laatste die over is, dan win je.'),
+      overleven: T('Tegen 5 computerschepen, zonder einde. De rand kost meer schild. Ontplof je, dan is het voorbij. Hoeveel rondes hou je het vol?'),
+      kampioen: T('{n} sprints tegen 5 computerschepen. Per race punten: 10, 8, 6, 4, 2, 1. Wie na de laatste race de meeste punten heeft, is kampioen.', { n: H.KAMPIOEN_RACES }),
+    }[soort]
+    kiesTegenstander(spellaag, { kop, samen: false, terug: modiScherm, tekst, kies: niveau => {
+      if (soort === 'kampioen') { kampioen = { niveau, race: 1, punten: {}, laatste: [] }; kies(1, { niveau, aantal: 5 }, null, null, 'kampioen') }
+      else kies(soort === 'uitschakel' ? 5 : 99, { niveau, aantal: 5 }, null, null, soort)
+    } })
+  }
+  // uitschakelrace: iemand valt af (plaats = hoeveel er nog over waren)
+  function uitgeschakeld(weg, plaats) {
+    if (toestand !== 'race' || uitUitslag) return
+    if (weg.ik) { uitUitslag = { plaats }; meld('❌ ' + T('Jij bent eruit!'), 2000) }
+    else if (plaats === 2) uitUitslag = { plaats: 1 }   // alleen jij nog over
+    else { meld('❌ ' + T('{naam} is eruit', { naam: weg.naam }), 1600); return }
+    try { hexGL.gameplay.end(hexGL.gameplay.results.FINISH) } catch (e) { }
+  }
+  // tegen de klok: elk checkpoint geeft tijd; is de tijd op, dan is het einde
+  function maakKlokRace() {
+    const N = LIJN.length, klasse = hexGL.difficulty === 1 ? 1 : 0
+    let index = -1, ronde = 0, begin = null, k = 0, bonus = 0, op = false
+    const rest = () => H.klokStart(klasse) + bonus - raceKlokNu()
+    const k2 = {
+      update() {
+        const c = ikCtrl(), g = hexGL.gameplay; if (!c || !g) return
+        const p = c.dummy.position, nieuw = H.dichtstbij(LIJN, p.x, p.z, index)
+        if (index >= 0) ronde += H.rondeStap(index, nieuw, N)
+        else if (nieuw > N / 2) ronde = -1
+        index = nieuw
+        const ver = ronde * N + index
+        if (begin == null) begin = ver
+        if (g.step === 4 && !op) {
+          while (ver - begin >= (k + 1) * H.KLOK_STAP) { const b = H.klokBonus(k, klasse); bonus += b; k++; meld('+' + H.verschilTekst(b), 900); tril(15) }
+          if (rest() <= 0) { op = true; meld('⏱️ ' + T('De tijd is op!'), 2000); try { g.end(g.results.FINISH) } catch (e) { } }
+        }
+        const r = Math.max(0, g.step === 4 ? rest() : g.step === 100 ? 0 : H.klokStart(klasse))
+        klokEl.textContent = (r / 1000).toFixed(1).replace('.', ',')
+        klokEl.classList.toggle('krap', r < 5000)
+      },
+      checkpoints: () => k, bonus: () => bonus, rest, op: () => op,
+    }
+    return k2
+  }
+  function raceKlokNu() { const g = hexGL.gameplay; if (!g) return 0; return g.step === 100 ? (g.finishTime || 0) + g.timer.time.elapsed : g.step === 4 ? g.timer.time.elapsed : 0 }
+  function bewaarModi() { modiOpslag.bewaar(modi) }
+  // het einde van een race in een spelsoort
+  function eindeSpelsoort(gefinisht, ms) {
+    klokEl.style.display = 'none'; itemKnop.classList.remove('vol')
+    const nogeens = ['↻ ' + T('Nog een keer'), () => herhaal(), undefined, 'nogeens'], menu = [T('Menu'), naarMenu, true, 'menu'], andere = [T('Andere spelsoort'), modiScherm, true, 'wissel']
+    if (spelsoort === 'klok') {
+      const n = klokRace ? klokRace.checkpoints() : 0, nieuw = n > modi.klok
+      if (nieuw) { modi.klok = n; bewaarModi() }
+      tril(nieuw ? [30, 40, 30, 40, 80] : [30, 40, 30])
+      spellaag.toon('⏱️ ' + T('{n} checkpoints', { n }), T('Je reed {t} lang.', { t: H.tijdTekst(ms) }) + '\n' + (nieuw ? '🏆 ' + T('Nieuw record!') : T('Record: {n} checkpoints', { n: modi.klok })), [nogeens, andere, menu], { lijst: true })
+      return
+    }
+    if (spelsoort === 'overleven') {
+      const ik = race2 ? race2.stand().find(r => r.ik) : null, n = Math.max(0, (ik ? ik.afstand : 0) / LIJN.length), nieuw = n > modi.overleven + 0.001
+      if (nieuw) { modi.overleven = Math.round(n * 100) / 100; bewaarModi() }
+      tril(nieuw ? [30, 40, 30, 40, 80] : [30, 40, 30])
+      spellaag.toon('💀 ' + T('{n} rondes overleefd', { n: ronden(n) }), T('Je hield het {t} vol.', { t: H.tijdTekst(ms) }) + '\n' + (nieuw ? '🏆 ' + T('Nieuw record!') : T('Record: {n} rondes', { n: ronden(modi.overleven) })), [nogeens, andere, menu], { lijst: true })
+      return
+    }
+    if (spelsoort === 'uitschakel') {
+      const plaats = uitUitslag ? uitUitslag.plaats : 1
+      if (plaats === 1) { modi.uitschakel[computer.niveau]++; bewaarModi(); try { bkcore.Audio.playPB() } catch (e) { } }
+      tril(plaats === 1 ? [30, 40, 30, 40, 80] : [30, 40, 30])
+      const weg = race2 ? race2.schepen.filter(s2 => s2.uit && !s2.ik).sort((a, b) => b.uit - a.uit).map(s2 => s2.uit + '. ' + s2.naam) : []
+      spellaag.toon(plaats === 1 ? '🥇 ' + T('Jij bent de laatste die over is!') : '❌ ' + T('Eruit: {p}e plaats', { p: plaats }),
+        [T('Gewonnen: {m}× makkelijk, {n}× normaal, {s}× moeilijk', { m: modi.uitschakel.makkelijk, n: modi.uitschakel.normaal, s: modi.uitschakel.moeilijk }), ...weg.reverse()].join('\n'), [nogeens, andere, menu], { lijst: true })
+      return
+    }
+    if (spelsoort === 'kampioen' && kampioen) {
+      const lijst = race2.uitslag(ms, !gefinisht), namen = lijst.map(r => r.ik ? T('Jij') : r.naam)
+      kampioen.punten = H.kampioenTel(kampioen.punten, namen); kampioen.laatste = namen
+      const stand = H.kampioenStand(kampioen.punten, namen), plaats = namen.indexOf(T('Jij')) + 1
+      const tabel = stand.map((r, i) => (i + 1) + '. ' + r.naam + '  ' + T('{n} punten', { n: r.punten }))
+      const klaarK = kampioen.race >= H.KAMPIOEN_RACES
+      tril([30, 40, 30])
+      if (!klaarK) {
+        const r = kampioen.race
+        spellaag.toon('🏆 ' + T('Race {r} van {n}: {p}e', { r, n: H.KAMPIOEN_RACES, p: plaats }), tabel.join('\n'), [
+          ['▶ ' + T('Race {r} van {n}', { r: r + 1, n: H.KAMPIOEN_RACES }), () => { kampioen.race++; opnieuw() }, undefined, 'volgende'], menu,
+        ], { lijst: true })
+        return
+      }
+      const ikKampioen = stand[0].naam === T('Jij')
+      if (ikKampioen) { modi.kampioen[kampioen.niveau]++; bewaarModi(); try { bkcore.Audio.playPB() } catch (e) { } tril([30, 40, 30, 40, 30, 40, 120]) }
+      spellaag.toon(ikKampioen ? '🏆 ' + T('Jij bent kampioen!') : '🏆 ' + T('{naam} is kampioen', { naam: stand[0].naam }), tabel.join('\n'), [
+        ['↻ ' + T('Nieuw kampioenschap'), () => { kampioen = { niveau: kampioen.niveau, race: 1, punten: {}, laatste: [] }; opnieuw() }, undefined, 'nogeens'], andere, menu,
+      ], { lijst: true })
+      return
+    }
+    naarMenu()
+  }
+  function herhaal() { uitUitslag = null; opnieuw() }
+
+  // ——— de garage: schip, lak, sticker ———
+  const bol = n => '●'.repeat(n) + '○'.repeat(5 - n)
+  function bewaarGarage() { garageOpslag.bewaar(garage); pasLakToe() }
+  // je schip uit de garage: de Feisar met lak en sticker, of een ander model (hexgl-schepen.js) in de kleur van je lak
+  let modelBeurt = 0
+  function pasLakToe() {
+    if (!hexGL || !klaar) return
+    const sch = H.schipVan(garage.schip), lak = H.lakVan(garage.lak), mijn = hexGL, beurt = ++modelBeurt
+    const teken = () => { if (toestand !== 'race') try { hexGL.composers.game.render(0) } catch (e) { } }   // buiten de race tekent HexGL niet
+    if (!sch.model) { zetEigenModel(hexGL, null); zetLak(hexGL, lak, H.stickerVan(garage.sticker)); teken(); return }
+    laadModel(sch.model, bkcore.BASIS, instellingen.kwaliteit === 0).then(m => {
+      if (mijn !== hexGL || beurt !== modelBeurt) return   // intussen iets anders gekozen
+      zetEigenModel(hexGL, m, lak.hoofd ? parseInt(lak.hoofd.slice(1), 16) : null)
+      teken()
+    })
+  }
+  // de modellen van de computerschepen, vooraf (na het laden van de baan)
+  let tegenModellen = []
+  function laadTegenModellen() {
+    const mijn = hexGL
+    Promise.all(TEGEN_MODELLEN.map(n => laadModel(n, bkcore.BASIS, true))).then(l => { if (mijn === hexGL) tegenModellen = l.filter(Boolean) })
+  }
+  function slotTekst(d) { const [zin, w] = H.vrijTekst(d); return '🔒 ' + T(zin, w) }
+  function garageScherm(bekijk) {
+    zetToestand('titel')
+    const st = stand(), sch = H.schipVan(bekijk || garage.schip), b = H.schipBalkjes(sch), vrij = H.isVrij(sch, st)
+    const tekst = [
+      '🚀 ' + sch.naam + (sch.id === garage.schip ? ' ✓' : vrij ? '' : ' 🔒'),
+      T(sch.tekst),
+      T('Snelheid') + ' ' + bol(b.snelheid) + ' · ' + T('Optrekken') + ' ' + bol(b.optrekken),
+      T('Bochten') + ' ' + bol(b.bochten) + ' · ' + T('Stevig') + ' ' + bol(b.stevig),
+      vrij ? '' : slotTekst(sch),
+      T('Medaillepunten: {n}', { n: H.medaillePunten(medailles, winst) }) + ' · ' + T('Uitdagingen: {n}', { n: dag.totaal || 0 }),
+    ].filter(Boolean)
+    spellaag.toon('🚀 ' + T('Garage'), tekst.join('\n'), [
+      ...H.SCHEPEN.map(s2 => [(H.isVrij(s2, st) ? '' : '🔒 ') + s2.naam + (s2.id === garage.schip ? ' ✓' : ''), () => kiesSchip(s2), H.isVrij(s2, st) ? T(s2.tekst) : slotTekst(s2).slice(3), 'schip-' + s2.id]),
+      ['🎨 ' + T('Lak') + ': ' + T(H.lakVan(garage.lak).naam), lakScherm, true, 'lak'],
+      ['⭐ ' + T('Sticker') + ': ' + (H.stickerVan(garage.sticker).teken || T('Geen')), stickerScherm, H.schipVan(garage.schip).model ? T('Alleen op de Feisar') : true, 'sticker'],
+      [T('Terug'), titelScherm, true, 'terug'],
+    ], { lijst: true })
+  }
+  function kiesSchip(s2) {
+    if (H.isVrij(s2, stand())) { garage.schip = s2.id; bewaarGarage(); tril(20) } else tril([20, 30, 20])
+    garageScherm(s2.id)
+  }
+  function lijstScherm(kop, lijst, sleutel, naam) {
+    const st = stand()
+    spellaag.toon(kop, T('Je ziet het meteen aan je schip achter dit scherm.'), [
+      ...lijst.map(d => [(H.isVrij(d, st) ? '' : '🔒 ') + naam(d) + (d.id === garage[sleutel] ? ' ✓' : ''), () => {
+        if (H.isVrij(d, st)) { garage[sleutel] = d.id; bewaarGarage(); tril(20); lijstScherm(kop, lijst, sleutel, naam) } else { meld(slotTekst(d), 2200); tril([20, 30, 20]) }
+      }, H.isVrij(d, st) ? true : slotTekst(d).slice(3), sleutel + '-' + d.id]),
+      [T('Terug'), () => garageScherm(), true, 'terug'],
+    ], { lijst: true })
+  }
+  const lakScherm = () => lijstScherm('🎨 ' + T('Lak'), H.LAKKEN, 'lak', d => T(d.naam))
+  const stickerScherm = () => lijstScherm('⭐ ' + T('Sticker'), H.STICKERS, 'sticker', d => (d.teken ? d.teken + ' ' : '') + T(d.naam))
+  // na een race: is er iets nieuws vrij in de garage? (een regel voor het eindscherm, of '')
+  function nieuwVrij() {
+    const nu = vrijeIds(), nieuw = nu.filter(id => !vrijVoor.includes(id)); vrijVoor = nu
+    if (!nieuw.length) return ''
+    const namen = nieuw.map(id => { const d = [...H.SCHEPEN, ...H.LAKKEN, ...H.STICKERS].find(x => x.id === id); return d.teken ? d.teken : H.SCHEPEN.includes(d) ? d.naam : T(d.naam) })
+    return '🔓 ' + T('Nieuw in de garage: {namen}', { namen: namen.join(', ') })
+  }
+
+  // ——— de dagelijkse uitdaging en de medailles ———
+  function dagScherm() {
+    zetToestand('titel')
+    const u = uitdaging(), gedaan = dag.laatst === vandaag(), reeks = H.huidigeReeks(dag, vandaag())
+    const m = s => medailles[s] ? H.MEDAILLE_ICOON[medailles[s]] + ' ' + T(H.MEDAILLE_NAAM[medailles[s]]) : '—'
+    const regels2 = [
+      '📅 ' + T('Vandaag') + ': ' + uitdagingZin(u) + (gedaan ? '\n✅ ' + T('Gehaald!') : ''),
+      reeks ? '🔥 ' + T(reeks === 1 ? '{n} dag op rij' : '{n} dagen op rij', { n: reeks }) : null,
+      '',
+      T('Sprint') + ': ' + T('Rustig') + ' ' + m('1-0') + ' · ' + T('Snel') + ' ' + m('1-1'),
+      T('Grand Prix') + ': ' + T('Rustig') + ' ' + m('3-0') + ' · ' + T('Snel') + ' ' + m('3-1'),
+      T('Tegen de computer') + ': ' + (H.computerMedaille(winst) ? H.MEDAILLE_ICOON[H.computerMedaille(winst)] + ' ' + T(H.MEDAILLE_NAAM[H.computerMedaille(winst)]) : '—'),
+      '',
+      T('Goud in een sprint: onder {n} (Rustig) of {s} (Snel). Tegen de computer: brons = winnen op makkelijk, zilver op normaal, goud op moeilijk.', { n: H.tijdTekst(H.medailleGrens('goud', 1, 0)), s: H.tijdTekst(H.medailleGrens('goud', 1, 1)) }),
+    ].filter(x => x != null)
+    spellaag.toon('🏅 ' + T('Uitdaging en medailles'), regels2.join('\n'), [
+      ...(gedaan ? [] : [['▶ ' + T('Doe de uitdaging'), () => doeUitdaging(u), undefined, 'doen']]),
+      [T('Terug'), titelScherm, true, 'terug'],
+    ], { lijst: true })
+  }
+  function doeUitdaging(u) {
+    if (u.soort === 'tijd') kies(1, null, null, u.klasse)
+    else if (u.soort === 'schild') kies(3)
+    else if (u.soort === 'winnen') kies(3, { niveau: u.niveau, aantal: u.aantal })
+    else kies(3, { niveau: 'normaal', aantal: 3 })
+  }
+  // na een race: de uitdaging van vandaag gehaald? (een regel voor het eindscherm, of '')
+  function kijkUitdaging(x) {
+    const nu = vandaag()
+    if (dag.laatst === nu || !H.haaltUitdaging(uitdaging(), x)) return ''
+    dag = H.dagGehaald(dag, nu); dagOpslag.bewaar(dag)
+    tril([30, 40, 30, 40, 30, 40, 120])
+    return '📅 ' + T('Uitdaging van vandaag gehaald!') + ' 🔥 ' + T(dag.reeks === 1 ? '{n} dag op rij' : '{n} dagen op rij', { n: dag.reeks })
+  }
+  function medailleRegels(ms, aantal, klasse) {
+    const m = H.medaille(ms, aantal, klasse), sleutel = H.medailleSleutel(aantal, klasse), uit = []
+    if (m && H.beterMedaille(m, medailles[sleutel])) { medailles[sleutel] = m; medailleOpslag.bewaar(medailles); uit.push(H.MEDAILLE_ICOON[m] + ' ' + T('Nieuwe medaille: {m}!', { m: T(H.MEDAILLE_NAAM[m]) })) }
+    else if (m) uit.push(H.MEDAILLE_ICOON[m] + ' ' + T(H.MEDAILLE_NAAM[m]))
+    const volgende = H.MEDAILLES[H.MEDAILLES.indexOf(m) + 1]
+    if (volgende) uit.push(T('Voor {m}: onder {t}', { m: T(volgende), t: H.tijdTekst(H.medailleGrens(volgende, aantal, klasse)) }))
+    return uit
+  }
+
+  // ——— spookschip ———
+  const rondesNaam = r => Number(r) === 3 ? T('Grand Prix') : T('Sprint')
+  function spookScherm() {
+    zetToestand('titel'); spookKeus = null
+    const knoppen = []
+    for (const r of ['1', '3']) { const sp = H.leesSpook(spoken.eigen[r]); if (sp) knoppen.push(['👻 ' + T('Je eigen beste') + ' · ' + rondesNaam(r), () => kiesSpook(T('Jij'), sp, true), H.tijdTekst(sp.ms), 'eigen-' + r]) }
+    for (const [naam, v] of Object.entries(spoken.vrienden)) for (const r of ['1', '3']) {
+      const sp = H.leesSpook(v[r]); if (sp) knoppen.push(['👻 ' + naam + ' · ' + rondesNaam(r), () => kiesSpook(naam, sp), H.tijdTekst(sp.ms), 'vriend-' + r])
+    }
+    const tekst = knoppen.length ? T('Race tegen een eerdere rit. Het spook rijdt doorzichtig mee, precies zoals toen.')
+      : T('Je hebt nog geen spookschip. Rij een sprint of Grand Prix: je beste rit wordt je spookschip.')
+    spellaag.toon('👻 ' + T('Tegen een spookschip'), tekst + '\n' + T('Race je in de chat samen met een vriend, dan krijgen jullie elkaars beste rit.'),
+      [...knoppen.slice(0, 12), [T('Terug'), titelScherm, true, 'terug']], { lijst: true })
+  }
+  function kiesSpook(naam, sp, eigen = false) { kies(sp.rondes, null, { naam, spook: sp, eigen }) }
+  function bewaarSpoken() { spookOpslag.bewaar(spoken) }
+  // samen met een vriend: elkaar je beste ritten sturen (in stukjes, spelnet stuurt hooguit 16000 tekens per bericht)
+  function stuurSpoken() {
+    if (!net || groep || spookGestuurd) return
+    spookGestuurd = true
+    for (const r of ['1', '3']) {
+      const tekst = spoken.eigen[r]; if (!tekst) continue
+      const delen = H.deelTekst(tekst)
+      delen.forEach((d, i) => net.stuurZeker({ t: 'spook', r, i, n: delen.length, d }))
+    }
+  }
+  function ontvangSpook(m) {
+    const r = m.r === '3' ? '3' : m.r === '1' ? '1' : null, n = Number(m.n), i = Number(m.i)
+    if (!r || !Number.isInteger(n) || n < 1 || n > 40 || !Number.isInteger(i) || i < 0 || i >= n || typeof m.d !== 'string') return
+    const b = spookDelen[r] && spookDelen[r].n === n ? spookDelen[r] : (spookDelen[r] = { n, d: [] })
+    b.d[i] = m.d
+    const tekst = H.plakDelen(b.d, n); if (!tekst) return
+    delete spookDelen[r]
+    if (!H.leesSpook(tekst)) return
+    const v = spoken.vrienden[vriend] || {}
+    spoken.vrienden[vriend] = { ...v, [r]: tekst, wanneer: Date.now() }
+    spoken = H.leesSpoken(spoken); bewaarSpoken()
+    meld('👻 ' + T('Je hebt nu het spookschip van {naam}', { naam: vriend }), 2200)
+  }
+  // de tijdrit: je rit opnemen, en eventueel het spook laten meerijden
+  function zetTijdrit() {
+    if (spookSchip) { spookSchip.stop(); spookSchip = null }
+    if (!opnemer) opnemer = maakOpnemer(hexGL)
+    opnemer.reset()
+    if (spookKeus) spookSchip = maakSpookSchip(hexGL, spookKeus.spook, { naam: spookKeus.naam, kleur: 0xc084fc })
+    klokRace = spelsoort === 'klok' ? maakKlokRace() : null
+    klokEl.style.display = klokRace ? '' : 'none'
+    zetExtra({ update: () => { opnemer.update(); if (spookSchip) spookSchip.update(); if (klokRace) klokRace.update() } })
+  }
+  function kies(n, tegen = null, spook = null, klasse = null, soort = null) {
+    spookKeus = spook; klasseKeus = klasse; spelsoort = soort; uitUitslag = null
+    if (soort !== 'kampioen') kampioen = null
+    rondes = n; computer = tegen
+    if (klaar) race(n)
+    else { wil = n; toonLaden(false) }
+  }
+  // ——— samen met een vriend ———
+  function samenKop() { return groep ? '🏁 ' + T('Racen met de groep') : '🏁 ' + T('Samen racen met {naam}', { naam: vriend }) }
+  function samenScherm() {
+    zetToestand('titel')
+    if (!benIkSpeler1) {
+      spellaag.toon(samenKop(), (vriendGezien ? T('Wachten tot {naam} een race kiest…', { naam: vriend }) : T('Verbinden met {naam}…', { naam: vriend })) + '\n' + T('Met power-ups, tegen elkaar'),
+        [['⚙️ ' + T('Instellingen'), instellingenScherm, true, 'instellingen'], ['❓ ' + T('Spelregels'), () => regels(samenScherm), true, 'regels']], { lijst: true })
+      return
+    }
+    spellaag.toon(samenKop(), (groep ? T('Kies een race. Iedereen rijdt mee.') + (computerZetels.length ? '\n' + (computerZetels.length === 1 ? T('De computer rijdt mee op de lege plek.') : T('De computer rijdt mee op de {n} lege plekken.', { n: computerZetels.length })) : '') : T('Kies een race. {naam} rijdt mee.', { naam: vriend })) + '\n' + T('Met power-ups, tegen elkaar'), [
+      ['▶ ' + T('Sprint · 1 ronde'), () => kiesSamen(1), T('Ongeveer een minuut'), 'sprint'],
+      ['🏆 ' + T('Grand Prix · 3 rondes'), () => kiesSamen(3), T('Drie keer rond de stad'), 'grandprix'],
+      ['⚙️ ' + T('Instellingen'), instellingenScherm, true, 'instellingen'],
+      ['❓ ' + T('Spelregels'), () => regels(samenScherm), true, 'regels'],
+    ], { lijst: true })
+  }
+  function kiesSamen(n) {   // speler 1: de race kiezen, en wachten tot allebei klaar zijn
+    rondes = n; raceId = Date.now() % 1e9; vriendKlaar = false; klaarZetels = new Set()
+    wachtGo = { id: raceId, rondes: n, klasse: instellingen.klasse }
+    net.stuurZeker({ t: 'race', ...wachtGo })
+    wachtScherm()
+    clearTimeout(goTimer)
+    if (groep) goTimer = setTimeout(() => probeerGo(true), 25000)   // wie dan nog laadt, begint als hij klaar is
+    probeerGo()
+  }
+  function wachtScherm() {
+    zetToestand('laden')
+    spellaag.toon('🏁 ' + (groep ? T('Wachten op de anderen…') : T('Wachten op {naam}…', { naam: vriend })), klaar ? (groep ? T('Niet iedereen heeft de baan al geladen.') : T('{naam} laadt de baan nog.', { naam: vriend })) : T('De baan wordt klaargezet.') + '\n' + T('Laden… {n}%', { n: Math.round(laadDeel * 100) }), [[T('Terug'), () => { wachtGo = null; samenScherm() }, true, 'terug']], { lijst: true })
+  }
+  function probeerGo(toch = false) {
+    if (groep) vriendKlaar = mensZetels.every(z => klaarZetels.has(z)) || toch
+    if (!benIkSpeler1 || !wachtGo || !klaar || !vriendKlaar) return
+    const id = wachtGo.id; wachtGo = null; clearTimeout(goTimer)
+    net.stuurZeker({ t: 'go', id })
+    startSamen()
+  }
+  function startSamen() {
+    computer = null
+    race(rondes)
+  }
+  function ontvangNet(m, z = 2) {
+    if (!m || typeof m !== 'object') return
+    if (groep && z !== 1 && (m.t === 'race' || m.t === 'go')) return   // alleen zetel 1 kiest en start
+    if (m.t === 'hallo') {
+      const nieuw = !vriendGezien && (!groep || benIkSpeler1 || z === 1); if (nieuw) { vriendGezien = true; stuurSpoken() }
+      if (m.klaar && wachtGo && benIkSpeler1 && m.id === wachtGo.id) { vriendKlaar = true; klaarZetels.add(z); probeerGo() }
+      if (nieuw && toestand === 'titel') samenScherm()
+      return
+    }
+    if (m.t === 'race' && !benIkSpeler1) {   // speler 2: de vriend koos een race
+      rondes = m.rondes === 3 ? 3 : 1; raceId = m.id
+      if (m.klasse === 0 || m.klasse === 1) instellingen.klasse = m.klasse   // allebei dezelfde klasse (eerlijk)
+      if (race2) { race2.stop(); race2 = null }
+      wachtGo = { id: m.id }
+      if (klaar) net.stuurZeker({ t: 'klaar', id: m.id })
+      wachtScherm()
+      return
+    }
+    if (m.t === 'klaar' && benIkSpeler1 && wachtGo && m.id === wachtGo.id) { vriendKlaar = true; klaarZetels.add(z); probeerGo(); return }
+    if (m.t === 'go' && !benIkSpeler1 && wachtGo && m.id === wachtGo.id) {
+      if (klaar) { wachtGo = null; startSamen() } else wachtGo.go = true   // met de groep: ik laad nog, ik begin zodra het kan
+      return
+    }
+    if (m.t === 'spook') { if (!groep) ontvangSpook(m); return }
+    if (m.t === 'opnieuw') {
+      if (benIkSpeler1 && (toestand === 'einde' || toestand === 'titel')) { meld(T('{naam} wil nog een keer!', { naam: groep ? (spelers[z - 1] && spelers[z - 1].naam) || '' : vriend }), 1800); kiesSamen(rondes) }
+      return
+    }
+    if (race2) {
+      if (m.t === 'cs' && Array.isArray(m.l)) { if (groep && z === 1) for (const c of m.l.slice(0, 6)) if (c && computerZetels.includes(Number(String(c.van).slice(1)))) race2.ontvang(c); return }
+      race2.ontvang(m)
+      if ((m.t === 'binnen' || m.t === 'kapot') && toestand === 'einde') eindeSamen()
+    }
+  }
+  // met de groep: wat binnenkomt over het groepskanaal ({ z, m })
+  function ontvangGroep(p) {
+    const z = p && Number(p.z), m = p && p.m
+    if (!Number.isInteger(z) || z < 1 || z > spelers.length || z === mijnZetel || spelers[z - 1].computer || !m || typeof m !== 'object') return
+    if (m.van != null) {   // een bericht over een computerschip: alleen van zetel 1
+      const cz = Number(String(m.van).slice(1))
+      if (z !== 1 || String(m.van) !== zid(cz) || !computerZetels.includes(cz)) return
+    } else if (m.t !== 'cs') m.van = zid(z)
+    ontvangNet(m, z)
+  }
+  async function verbindSamen() {
+    if (groep) {
+      const stuur = m => { try { spelKanaal.send({ type: 'broadcast', event: 'hxg', payload: { z: mijnZetel, m } }) } catch (e) { } }
+      net = { stuurZeker: stuur, stuurSnel: stuur, modus: () => 'groep', sluit() {} }
+      spelKanaal.on('broadcast', { event: 'hxg' }, b => ontvangGroep(b && b.payload))
+    } else {
+    const { maakSpelNet } = await import('./spelnet.js?v=1')
+    net = maakSpelNet({ spelKanaal, host: !!benIkSpeler1, naam: 'hxg', isActief: () => doos.isConnected, opBericht: ontvangNet })
+    if (benIkSpeler1) net.verbind()
+    }
+    samenTimer = setInterval(() => {
+      if (!doos.isConnected) { clearInterval(samenTimer); return }
+      const nu = performance.now()
+      if (nu - laatsteHallo > 1500) { laatsteHallo = nu; net.stuurZeker({ t: 'hallo', klaar, id: wachtGo && !benIkSpeler1 ? wachtGo.id : null }) }
+    }, 500)
+  }
+  function stuurSnel() {   // elk beeld (in de lus van hexGL): je plek, ongeveer 15 keer per seconde
+    if (!net || !race2 || toestand !== 'race') return
+    const nu = performance.now()
+    if (nu - laatsteSnel > (groep ? 250 : 66)) {
+      laatsteSnel = nu; net.stuurSnel(race2.standBericht())
+      if (groep && benIkSpeler1 && computerZetels.length) net.stuurSnel({ t: 'cs', l: race2.computerBerichten() })
+    }
+  }
+  function eindeSamen() {
+    const lijst = race2.stand(), ik = lijst.find(r => r.ik), anderen = lijst.filter(r => !r.ik)
+    const klaarAnder = anderen.length > 0 && anderen.every(r => r.binnen != null || r.kapot)
+    const ikWin = lijst[0] && lijst[0].ik && klaarAnder
+    const winnaar = lijst[0] && !lijst[0].kapot ? lijst[0].naam : null
+    const kop = !klaarAnder ? (groep ? T('Wachten op de anderen…') : T('Wachten op {naam}…', { naam: vriend })) : ikWin ? '🥇 ' + T('Jij wint!') : (!winnaar ? '💥 ' + T('Schip kapot') : '🏁 ' + T('{naam} wint!', { naam: winnaar }))
+    const regels2 = lijst.map((r, i) => (i + 1) + '. ' + (r.ik ? T('Jij') : r.naam) + '  ' + (r.kapot ? T('kapot') : r.binnen != null ? H.tijdTekst(r.binnen) : '…'))
+    if (!klaarAnder) regels2.push(groep ? T('Nog onderweg: {namen}', { namen: anderen.filter(r => r.binnen == null && !r.kapot).map(r => r.naam).join(', ') }) : T('{naam} is nog onderweg.', { naam: vriend }))
+    void ik
+    if (klaarAnder && !uitslagKlaar) { uitslagKlaar = true; tril(ikWin ? [30, 40, 30, 40, 80] : [30, 40, 30]); if (ikWin) try { bkcore.Audio.playPB() } catch (e) { } }
+    spellaag.toon(kop, regels2.join('\n'), [
+      ['↻ ' + T('Nog een keer'), () => { if (benIkSpeler1) kiesSamen(rondes); else { net.stuurZeker({ t: 'opnieuw' }); wachtScherm() } }, undefined, 'nogeens'],
+      [T('Menu'), naarMenu, true, 'menu'],
+    ], { lijst: true })
+  }
+  function computerScherm() {
+    kiesTegenstander(spellaag, { kop: '🤖 ' + T('Race tegen de computer'), samen: false, terug: titelScherm,
+      tekst: T('Gewonnen: {m}× makkelijk, {n}× normaal, {s}× moeilijk', { m: winst.makkelijk, n: winst.normaal, s: winst.moeilijk }) + '\n' + T('Rij door de paarse blokken voor een power-up. Gebruik hem met de knop rechts of de spatiebalk.'),
+      kies: niveau => spellaag.toon('🤖 ' + T('Tegen hoeveel schepen?'), '', [
+        [T('1 tegenstander'), () => kies(3, { niveau, aantal: 1 }), undefined, 'aantal-1'],
+        [T('{n} tegenstanders', { n: 3 }), () => kies(3, { niveau, aantal: 3 }), undefined, 'aantal-3'],
+        [T('{n} tegenstanders', { n: 5 }), () => kies(3, { niveau, aantal: 5 }), undefined, 'aantal-5'],
+        [T('Terug'), computerScherm, true, 'terug'],
+      ], { lijst: true }) })
+  }
+  // de computerschepen en power-ups (hexgl-race.js): opnieuw maken als het aantal of niveau anders is
+  function zetRace() {
+    if (samen) {
+      if (race2) { race2.stop(); race2 = null }
+      const opties = groep ? {
+        computers: benIkSpeler1 ? computerZetels.length : 0, computerIds: computerZetels.map(zid), computerNamen: computerZetels.map(z => spelers[z - 1].naam), stuurComputers: benIkSpeler1,
+        vrienden: spelers.map((sp, i) => i + 1).filter(z => z !== mijnZetel && (!spelers[z - 1].computer || !benIkSpeler1)).map(z => ({ id: zid(z), naam: spelers[z - 1].naam || T('Speler {n}', { n: z }), kleur: GROEP_KLEUREN[(z - 1) % GROEP_KLEUREN.length] })),
+        mijnId: zid(mijnZetel), ikOpzij: GROEP_STROOK[(mijnZetel - 1) % GROEP_STROOK.length],
+      } : { computers: 0, vrienden: [{ id: 'vriend', naam: vriend, kleur: 0xff5a6e }] }
+      race2 = maakRace(hexGL, { ...opties, powerups: true, herstart,
+        opStuur: m => net && net.stuurZeker(m),
+        opMelding: t => meld(t), opPowerup: item => { itemKnop.textContent = item ? H.POWERUPS[item].icoon : ''; itemKnop.classList.toggle('vol', !!item) },
+        opGeraakt: door => { tril([40, 30, 60]); meld(door === 'storing' ? T('Storing!') : T('Geraakt!')) } })
+      race2.instelling = 'samen'; uitslagKlaar = false
+      zetExtra({ update: dt => { race2.update(dt); stuurSnel() } })
+      buhne.classList.add('computer'); itemKnop.classList.remove('vol'); clearInterval(plaatsTimer)
+      const zetPlaats = () => { if (race2 && toestand === 'race') plaatsEl.innerHTML = race2.plaats() + '<small>/' + (groep ? spelers.length : 2) + '</small>' }
+      zetPlaats(); plaatsTimer = setInterval(zetPlaats, 250)
+      return
+    }
+    const instelling = computer ? computer.niveau + ':' + computer.aantal + ':' + (spelsoort || '') : ''
+    if (race2 && (!computer || race2.instelling !== instelling)) { race2.stop(); race2 = null }
+    buhne.classList.toggle('computer', !!computer)
+    itemKnop.classList.remove('vol')
+    clearInterval(plaatsTimer)
+    if (!computer) { zetTijdrit(); return }
+    if (spookSchip) { spookSchip.stop(); spookSchip = null }
+    if (!race2) {
+      race2 = maakRace(hexGL, { computers: computer.aantal, niveau: computer.niveau, powerups: true, herstart, modellen: tegenModellen,
+        uitschakel: spelsoort === 'uitschakel', opUit: (weg, plaats) => uitgeschakeld(weg, plaats),
+        opMelding: t => meld(t), opPowerup: item => { itemKnop.textContent = item ? H.POWERUPS[item].icoon : ''; itemKnop.classList.toggle('vol', !!item) },
+        opGeraakt: door => { tril([40, 30, 60]); meld(door === 'storing' ? T('Storing!') : T('Geraakt!')) } })
+      race2.instelling = instelling
+    }
+    zetExtra(race2)
+    race2.reset()
+    const zetPlaats = () => { if (race2 && toestand === 'race') plaatsEl.innerHTML = race2.plaats() + '<small>/' + (computer.aantal + 1) + '</small>' }
+    zetPlaats(); plaatsTimer = setInterval(zetPlaats, 250)
+  }
+  function instellingenScherm() {
+    const aanUit = b => T(b ? 'aan' : 'uit')
+    spellaag.toon('⚙️ ' + T('Instellingen'), T('Snel is harder en moeilijker. Een lagere kwaliteit is soepeler op een oudere telefoon.'), [
+      [T('Klasse: {k}', { k: T(KLASSE_NAAM[instellingen.klasse]) }), () => { instellingen.klasse = 1 - instellingen.klasse; bewaarInstellingen(); instellingenScherm() }, undefined, 'klasse'],
+      [T('Kwaliteit: {k}', { k: T(KWALITEIT_NAAM[instellingen.kwaliteit]) }), () => {
+        instellingen.kwaliteit = (instellingen.kwaliteit + 1) % H.KWALITEIT.length; bewaarInstellingen(); instellingenScherm()
+        klaar = false; clearTimeout(opnieuwTimer)
+        if (window.bkcore && bkcore.hexgl && bkcore.hexgl.HexGL) opnieuwTimer = setTimeout(() => maakKlaar(), 700)   // als je klaar bent met kiezen
+      }, undefined, 'kwaliteit'],
+      [T('Look: {k}', { k: T(instellingen.look === 'neon' ? 'Neon nacht' : 'Klassiek') }), () => {
+        instellingen.look = instellingen.look === 'neon' ? 'klassiek' : 'neon'; bewaarInstellingen(); instellingenScherm()
+        klaar = false; clearTimeout(opnieuwTimer)   // de plaatjes moeten opnieuw geladen worden
+        if (window.bkcore && bkcore.hexgl && bkcore.hexgl.HexGL) opnieuwTimer = setTimeout(() => maakKlaar(), 700)
+      }, undefined, 'look'],
+      [T('Meters: {k}', { k: aanUit(instellingen.meters) }), () => { instellingen.meters = !instellingen.meters; bewaarInstellingen(); instellingenScherm() }, undefined, 'meters'],
+      [T('Terug'), titelScherm, true, 'terug'],
+    ], { lijst: true })
+  }
+  function bewaarInstellingen() {
+    instellingenOpslag.bewaar(instellingen)
+    if (hexGL) { hexGL.displayHUD = instellingen.meters; if (hexGL.hud) hexGL.hud.visible = instellingen.meters; zetNeonHud() }
+  }
+  function regels(terug) {
+    spellaag.toon('❓ ' + T('Spelregels'), [
+      T('Race met je zwevende schip over de baan door de stad. Haal de finish zo snel als je kunt.'),
+      T('Telefoon: houd rechts op het scherm je duim neer voor gas. Sturen doe je met je linkerduim: schuif hem opzij. Schuif verder voor de luchtrem in een scherpe bocht.'),
+      T('Toetsen: W of ↑ gas, A en D of ← en → sturen, Q en E luchtrem, S of ↓ remmen, Esc pauze, R opnieuw. Een controller werkt ook.'),
+      T('Elke keer dat je de rand raakt, kost dat schild. Is het schild op (of val je van de baan), dan ploft je schip om en sta je even later weer op de baan; dat kost tijd. Over de versnellingsstroken op de baan ga je sneller.'),
+      T('Sprint is 1 ronde, de Grand Prix 3. Hoe sneller je bent, hoe meer punten (1 ronde in 50 seconden is 10.000 punten). In de klasse Snel ga je harder.'),
+      T('Power-ups (in de race tegen de computer): 🛡️ schild (even onkwetsbaar), 🚀 raket (naar het schip vóór je), ⚡ boost, 💣 mijn (achter je op de baan), 🔧 reparatie (schild weer vol) en 🌀 storing (schepen in de buurt sturen even slecht). De tijdrit is zonder power-ups, zo blijft het scorebord eerlijk.'),
+      T('Look: Neon nacht (standaard) of Klassiek, in ⚙️ Instellingen. Ziet het er op een oudere telefoon schokkerig uit, kies dan een lagere kwaliteit.'),
+      T('Spelsoorten (🎮): Uitschakelrace (elke ronde valt de laatste af), Overleven (ontploffen is het einde), Tegen de klok (elk checkpoint geeft seconden erbij) en Kampioenschap (4 races, punten per plaats).'),
+      T('Garage: kies je schip (elk schip is ergens beter in), een lak en een sticker. Nieuwe schepen en lakken speel je vrij met medailles, stickers met dagelijkse uitdagingen. De computerschepen rijden altijd als de klasse.'),
+      T('Medailles: rij de sprint of Grand Prix snel genoeg voor brons, zilver of goud (per klasse). Tegen de computer: brons voor winnen op makkelijk, zilver op normaal, goud op moeilijk. Elke dag is er een nieuwe uitdaging, voor iedereen dezelfde; haal je hem dagen op rij, dan groeit je reeks 🔥.'),
+      T('Spookschip: je beste sprint en Grand Prix worden bewaard. Kies 👻 en race tegen je eigen beste rit, of tegen die van een vriend. Race je in de chat samen met een vriend, dan krijgen jullie vanzelf elkaars beste rit.'),
+      T('Gebaseerd op HexGL van Thibaut Despoulain, opgeknapt door Marat Arguinbaev (MIT-licentie). Het schip: Charnel. De andere schepen: Quaternius (CC0). De baan: Nobiax. Neon nacht: Marcel. Geluid: mu6k, qubodup, kangaroovindaloo, beman87, IFartInUrGeneralDirection en Licson.'),
+    ].join('\n\n'), [[T('Terug'), terug, undefined, 'terug']], { lijst: true })
+  }
+
+  // ——— de race ———
+  function race(n) {
+    wil = null; rondes = n
+    spellaag.sluit()
+    bkcore.touch.release()
+    hexGL.difficulty = spookKeus ? spookKeus.spook.klasse : klasseKeus != null ? klasseKeus : instellingen.klasse   // tegen een spook: zijn klasse (eerlijk)
+    hexGL.tweakShipControls()
+    {   // je schip uit de garage: de eigenschappen van de klasse maal die van het schip (de computer krijgt de klasse)
+      const c = hexGL.components.shipControls, basis = {}
+      for (const k of H.SCHIP_SLEUTELS) basis[k] = c[k]
+      hexGL.basisSchip = basis
+      Object.assign(c, H.schipWaarden(basis, H.schipVan(garage.schip)))
+      if (spelsoort === 'overleven') c.shieldDamage *= 1.5   // overleven: de rand kost meer schild
+    }
+    if (herstart) herstart.reset()
+    hexGL.displayHUD = instellingen.meters
+    const [b, h] = maat(); hexGL.resize(b, h)
+    zetToestand('race'); eigenPauze = false
+    if (hexGL.gameplay) hexGL.reset(rondes)
+    else { hexGL.maxLaps = rondes; hexGL.start() }
+    zetRace()
+    if (document.hidden || menuPauze) pauzeer(menuPauze ? 'menu' : 'eigen')
+  }
+  function opnieuw() {
+    if (!hexGL || !klaar) return
+    if (samen) { if (benIkSpeler1 && toestand === 'einde') kiesSamen(rondes); return }
+    spellaag.sluit(); bkcore.touch.release()
+    zetToestand('race'); eigenPauze = false
+    if (herstart) herstart.reset()
+    hexGL.reset(rondes)
+    zetRace()
+  }
+  function pauzeer(waarom) {
+    if (toestand !== 'race' || !hexGL || samen) return   // samen kan de race niet stil (de klok van de ander loopt door)
+    if (waarom === 'menu') menuPauze = true; else eigenPauze = true
+    hexGL.setPaused(true); bkcore.touch.release()
+    if (eigenPauze) spellaag.toon(T('Pauze'), rondes === 1 ? T('Sprint · 1 ronde') : T('Grand Prix · 3 rondes'), [
+      ['▶ ' + T('Verder'), () => verder('eigen'), undefined, 'verder'],
+      ['↻ ' + T('Opnieuw'), opnieuw, undefined, 'opnieuw'],
+      [T('Menu'), naarMenu, true, 'menu'],
+    ], { lijst: true })
+  }
+  function verder(waarom) {
+    if (waarom === 'menu') menuPauze = false; else { eigenPauze = false; spellaag.sluit() }
+    if (toestand === 'race' && hexGL && !eigenPauze && !menuPauze) hexGL.setPaused(false)
+  }
+  function naarMenu() {
+    if (spookSchip) { spookSchip.stop(); spookSchip = null }
+    spookKeus = null; klasseKeus = null; spelsoort = null; kampioen = null; klokRace = null; uitUitslag = null; klokEl.style.display = 'none'
+    if (samen && net && toestand === 'race' && race2) net.stuurZeker({ t: 'kapot' })   // de anderen wachten dan niet op jou
+    if (race2) { race2.stop(); race2 = null }
+    computer = null; buhne.classList.remove('computer'); itemKnop.classList.remove('vol'); clearInterval(plaatsTimer)
+    if (hexGL) {
+      hexGL.setPaused(true); hexGL.active = false
+      bkcore.Audio.stop('bg'); bkcore.Audio.stop('wind'); bkcore.Audio.setDuck(false)
+    }
+    eigenPauze = false
+    titelScherm()
+  }
+  function onRaceEnd(resultaat, ms, rondeTijden, aantal) {
+    zetToestand('einde'); eigenPauze = false
+    if (window.bkcore && bkcore.touch) bkcore.touch.release()
+    const gefinisht = resultaat === 1 && ms > 0   // Gameplay.results.FINISH
+    itemKnop.classList.remove('vol'); clearInterval(plaatsTimer)
+    if (samen && race2) {
+      race2.uitslag(ms, !gefinisht)
+      if (net) net.stuurZeker(gefinisht ? { t: 'binnen', ms } : { t: 'kapot' })
+      return eindeSamen()
+    }
+    if (spelsoort) return eindeSpelsoort(gefinisht, ms)
+    if (computer && race2) return eindeComputer(gefinisht, ms)
+    const wissel = aantal === 1 ? [T('Probeer de Grand Prix'), () => kiesNa(3), true, 'wissel'] : [T('Probeer de sprint'), () => kiesNa(1), true, 'wissel']
+    const knoppen = [['↻ ' + T('Nog een keer'), opnieuw, undefined, 'nogeens'], wissel, [T('Menu'), naarMenu, true, 'menu']]
+    if (!gefinisht) {
+      spellaag.toon('💥 ' + T('Schip kapot'), T('Elke keer dat je de rand raakt, kost dat schild. Rem in scherpe bochten met Q of E, of trek je linkerduim verder opzij.'), knoppen, { lijst: true })
+      return
+    }
+    // je rit als spookschip: je beste per sprint en Grand Prix
+    const klasseNu = hexGL.difficulty === 1 ? 1 : 0, spookTekst = opnemer && opnemer.aantal() ? opnemer.tekst(ms, aantal, klasseNu) : null
+    let spookRegel = ''
+    if (spookTekst && H.beterSpook(spoken.eigen[aantal], { ms })) { spoken.eigen[aantal] = spookTekst; bewaarSpoken(); spookRegel = '👻 ' + T('Je nieuwe spookschip: deze rit') }
+    const sneller = spookKeus && spookKeus.eigen ? '{t} sneller dan je eigen spook!' : '{t} sneller dan het spook van {naam}!'
+    const langzamer = spookKeus && spookKeus.eigen ? '{t} langzamer dan je eigen spook' : '{t} langzamer dan het spook van {naam}'
+    if (spookKeus) spookRegel = (ms < spookKeus.spook.ms ? '👻 ' + T(sneller, { t: H.verschilTekst(spookKeus.spook.ms - ms), naam: spookKeus.naam })
+      : ms > spookKeus.spook.ms ? '👻 ' + T(langzamer, { t: H.verschilTekst(ms - spookKeus.spook.ms), naam: spookKeus.naam }) : '👻 ' + T('Precies even snel als het spook!')) + (spookRegel ? '\n' + spookRegel : '')
+    const pt = H.punten(ms, aantal), oud = record()
+    const nieuw = solo && typeof solo.nieuweScore === 'function' ? solo.nieuweScore(pt) : false   // ook naar het scorebord
+    if (nieuw) { try { bkcore.Audio.playPB() } catch (e) { } }
+    tril(nieuw ? [30, 40, 30, 40, 80] : [30, 40, 30])
+    const regelsTekst = [T('Tijd {t} · {n} punten', { t: H.tijdTekst(ms), n: pt.toLocaleString(document.documentElement.lang === 'en' ? 'en' : 'nl') })]
+    if (rondeTijden && rondeTijden.length > 1) regelsTekst.push(rondeTijden.map((t, i) => T('Ronde {r}: {t}', { r: i + 1, t: H.tijdTekst(t) })).join('\n'))
+    if (Math.max(oud, pt)) regelsTekst.push(T('Record {n}', { n: Math.max(oud, pt) }))
+    if (spookRegel) regelsTekst.push(spookRegel)
+    regelsTekst.push(...medailleRegels(ms, aantal, klasseNu))
+    const dagRegel0 = kijkUitdaging({ modus: 'tijdrit', rondes: aantal, klasse: klasseNu, ms, gefinisht: true, schild: hexGL.components.shipControls.shield })
+    if (dagRegel0) regelsTekst.push(dagRegel0)
+    const vrijRegel = nieuwVrij(); if (vrijRegel) regelsTekst.push(vrijRegel)
+    spellaag.toon(nieuw ? T('🏆 Nieuw record: {n}!', { n: pt }) : '🏁 ' + T('Gefinisht!'), regelsTekst.join('\n'), knoppen, { lijst: true })
+  }
+  function kiesNa(n) { rondes = n; spookKeus = null; klasseKeus = null; spelsoort = null; opnieuw() }
+  function eindeComputer(gefinisht, ms) {
+    const lijst = race2.uitslag(ms, !gefinisht), plaats = lijst.findIndex(r => r.ik) + 1
+    const oudeMedaille = H.computerMedaille(winst)
+    if (gefinisht && plaats === 1) { winst[computer.niveau]++; winstOpslag.bewaar(winst); try { bkcore.Audio.playPB() } catch (e) { } }
+    tril(plaats === 1 ? [30, 40, 30, 40, 80] : [30, 40, 30])
+    const regels2 = lijst.map((r, i) => (i + 1) + '. ' + (r.ik ? T('Jij') : r.naam) + '  ' + (r.kapot ? T('kapot') : H.tijdTekst(r.binnen) + (r.geschat ? ' ' + T('(geschat)') : '')))
+    const kop = !gefinisht ? '💥 ' + T('Schip kapot') : plaats === 1 ? T('🥇 Gewonnen!') : T('{p}e plaats', { p: plaats })
+    const nieuweMedaille = H.computerMedaille(winst)
+    if (nieuweMedaille !== oudeMedaille) regels2.push(H.MEDAILLE_ICOON[nieuweMedaille] + ' ' + T('Nieuwe medaille: {m}!', { m: T(H.MEDAILLE_NAAM[nieuweMedaille]) }))
+    const dagRegel = kijkUitdaging({ modus: 'computer', rondes: hexGL.maxLaps === 1 ? 1 : 3, ms, gefinisht, schild: hexGL.components.shipControls.shield, plaats, niveau: computer.niveau, aantal: computer.aantal, powerups: race2.gebruikt() })
+    if (dagRegel) regels2.push(dagRegel)
+    const vrijRegel = nieuwVrij(); if (vrijRegel) regels2.push(vrijRegel)
+    spellaag.toon(kop, regels2.join('\n'), [
+      ['↻ ' + T('Nog een keer'), opnieuw, undefined, 'nogeens'],
+      [T('Andere tegenstanders'), computerScherm, true, 'wissel'],
+      [T('Menu'), naarMenu, true, 'menu'],
+    ], { lijst: true })
+  }
+
+  // ——— pauze, toetsen, maat ———
+  const opPauze = e => { if (e.detail && e.detail.aan) pauzeer('menu'); else verder('menu') }
+  window.addEventListener('fibro-spel-pauze', opPauze)
+  const opZicht = () => { if (document.hidden) pauzeer('eigen') }
+  document.addEventListener('visibilitychange', opZicht)
+  const toets = e => {
+    if (e.code === 'Escape' || e.code === 'KeyP') {
+      if (toestand === 'race' && !eigenPauze) { pauzeer('eigen'); e.preventDefault() }
+      else if (toestand === 'race' && eigenPauze) { verder('eigen'); e.preventDefault() }
+      return
+    }
+    if (e.code === 'KeyR' && (toestand === 'race' || toestand === 'einde')) { e.preventDefault(); opnieuw(); return }
+    if (e.code === 'Space' && toestand === 'race' && race2 && !eigenPauze && !menuPauze) { e.preventDefault(); race2.gebruik(); return }
+    if (e.code === 'Enter' && !e.repeat && toestand === 'titel' && (!document.activeElement || document.activeElement === document.body)) { e.preventDefault(); kies(1) }
+  }
+  window.addEventListener('keydown', toets)
+  const volger = volgMaat(doos, m => { if (hexGL && klaar) hexGL.resize(Math.max(100, Math.round(m.breed)), Math.max(100, Math.round(m.hoog))) })
+  // opruimen als het spel dichtgaat
+  const weg = setInterval(() => {
+    if (doos.isConnected) return
+    clearInterval(weg); dicht = true; if (groep && net && toestand === 'race') net.stuurZeker({ t: 'kapot' })
+    clearTimeout(opnieuwTimer); clearTimeout(vastTimer)
+    clearInterval(plaatsTimer); clearInterval(samenTimer); clearTimeout(goTimer); if (net) try { net.sluit() } catch (e) { }
+    try { if (race2) race2.stop(); if (hexGL) hexGL.dispose(); bkcore.Audio.stop('bg'); bkcore.Audio.stop('wind') } catch (e) { }
+    if (losTouch) losTouch()
+    volger.stop()
+    window.removeEventListener('fibro-spel-pauze', opPauze); document.removeEventListener('visibilitychange', opZicht); window.removeEventListener('keydown', toets)
+  }, 1000)
+
+  titelScherm()
+  begin()
+  if (samen) verbindSamen()
+
+  // voor de browsertest
+  window.__hexgl = {
+    H, toestand: () => toestand, klaar: () => klaar, hexGL: () => hexGL, rondes: () => rondes, instellingen: () => ({ ...instellingen }),
+    pauze: () => ({ eigen: eigenPauze, menu: menuPauze, hexgl: !!(hexGL && hexGL.paused) }),
+    race: () => race2, computer: () => computer, naarMenu, neon: () => neonFx, herstart: () => herstart, spelsoort: () => spelsoort, klokRace: () => klokRace, kampioen: () => kampioen, modi: () => H.leesModi(modi), garage: () => ({ ...garage }), medailles: () => ({ ...medailles }), dag: () => ({ ...dag }), uitdaging, spoken: () => H.leesSpoken(spoken), spookKeus: () => spookKeus, spookSchip: () => spookSchip, opnemer: () => opnemer, winst: () => ({ ...winst }), samen: () => ({ samen, groep, mijnZetel: groep ? mijnZetel : 0, vriendGezien, vriendKlaar, klaarZetels: [...klaarZetels], net: net && net.modus() }),
+    einde: (ms, gefinisht = true, aantal = rondes) => { if (hexGL) { hexGL.active = false } onRaceEnd(gefinisht ? 1 : 2, ms, [ms], aantal) },
+  }
+}

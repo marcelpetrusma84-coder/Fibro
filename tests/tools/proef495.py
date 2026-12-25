@@ -135,9 +135,10 @@ try:
         q.evaluate("() => { const s = window.__duelyst.spel(); s.eenheden.find(e => e.generaal && e.speler === 1).schade = 20 }")
         tik(q, 7, 1); tik(q, 8, 2)
         check(wacht(q, "() => window.__duelyst.voorbij()", 5000), 'F de generaal van de ander verslagen')
-        check(wacht(q, "() => getComputedStyle(document.querySelector('.du-laag')).display !== 'none'", 6000) and 'Nieuw record' in laag(q) and 'punten' in laag(q), 'F %s' % laag(q))
-        sc = q.evaluate("() => window.__scores")
-        check(len(sc) == 1 and sc[0] > 2000, 'F de punten één keer naar het scorebord (%s)' % sc)
+        check(wacht(q, "() => getComputedStyle(document.querySelector('.du-laag')).display !== 'none'", 6000) and 'Gewonnen' in laag(q) and 'punten' not in laag(q), 'F %s' % laag(q))
+        # 25 dec 2026: het scorebord telt winnen per niveau (CLAUDE.md), niet meer punten
+        sc = q.evaluate("() => [window.__scores, window.__uitslag, window.__duelyst.spel().niveau]")
+        check(sc[0] == [] and sc[1] == [['winst', sc[2]]], 'F één keer "gewonnen" met het niveau naar het scorebord (%s)' % sc)
         q.locator('.du-laag button').first.click()
         check('Kies je deck' in laag(q), 'F ↻ Nieuw spel: deck kiezen')
         # ── G ── samen op één telefoon, bewaren

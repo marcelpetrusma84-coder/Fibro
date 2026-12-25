@@ -1,5 +1,5 @@
 // speelvenster.js (PROEF, 25 dec 2026, Marcel) - kant van Stekky (AGPL). Laat een los spel draaien in een afgesloten venster.
-// Staat nog niet online en wordt nog nergens gebruikt. Uitleg: BLAUWDRUK-MAKERS.md. Test: tests/tools/proef497.py.
+// Staat nog niet online en wordt nog nergens gebruikt. Uitleg: BLAUWDRUK-MAKERS.md. Test: tests/tools/proef506.py.
 export function openLosSpel(vak, adres, { spelId, taal = 'nl', speler = 1, spelers = 1, maxScore = 1e9, opslag = localStorage, opScore, opEinde, opBericht } = {}) {
   const f = document.createElement('iframe')
   f.setAttribute('sandbox', 'allow-scripts')          // geen allow-same-origin: het spel kan nergens bij

@@ -1,4 +1,4 @@
-# proef497 (25 dec 2026, Marcel): losse spellen van andere makers (BLAUWDRUK-MAKERS.md), de proefcode in _losse-spellen/.
+# proef506 (25 dec 2026, Marcel): losse spellen van andere makers (BLAUWDRUK-MAKERS.md), de proefcode in _losse-spellen/.
 #  Het spel draait op een ander adres (andere poort) in een iframe met alleen sandbox="allow-scripts".
 #  A. twee spelers: Tikrace start in de goede taal, tikken komen bij de ander aan, winnen en verliezen, score en einde
 #  B. afgesloten: het spel kan niet bij de opslag (waar je inlog staat), niet in de pagina, niet op internet, geen nieuw
@@ -6,7 +6,7 @@
 #  C. Stekky controleert: gekke scores geweigerd, hoogstens 10 berichten per seconde, te veel bewaren mag niet
 #  D. voortgang komt terug als je het spel opnieuw opent
 # De map _losse-spellen/ komt niet online en zit dus niet in _site/: deze proef leest hem uit de repo zelf.
-# python3 -I proef497.py <map>
+# python3 -I proef506.py <map>
 import sys, os; sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 from proefhulp import *
 from playwright.sync_api import sync_playwright

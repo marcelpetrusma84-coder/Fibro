@@ -9,6 +9,9 @@
 // gaan naar het scorebord (solo.nieuweScore).
 import * as S from './sudoku.js?v=1'
 import { kaartGeluid, tril } from './kaartspel-hulp.js?v=42'
+import { maakSpelLaag } from './spellaag.js?v=1'
+import { maakPotje } from './potje.js?v=1'
+import { volgMaat } from './canvasmaat.js?v=1'
 
 const T = (s, v) => (window.T || ((x, w) => String(x).replace(/\{(\w+)\}/g, (m, k) => (w && k in w) ? w[k] : m)))(s, v)
 Object.assign(window.FIBRO_EN ||= {}, {
@@ -137,10 +140,9 @@ export function start({ solo } = {}) {
   pad.appendChild(wis)
 
   // ---- tekenen ----
-  function maat() {
-    const r = doos.getBoundingClientRect()
+  function maat(r) {
     const rest = 58 + 12 + 52 + 10 + 98 + 10 + 44 + 10 + 20 + 10
-    const m = Math.max(250, Math.floor(Math.min(r.width - 20, r.height - rest, 480)))
+    const m = Math.max(250, Math.floor(Math.min(r.breed - 20, r.hoog - rest, 480)))
     bordEl.style.width = bordEl.style.height = m + 'px'
     for (const c of cellen) c.style.fontSize = Math.round(m / 9 * 0.55) + 'px'
   }
@@ -177,22 +179,16 @@ export function start({ solo } = {}) {
     $('.sdk-tijd').textContent = tijdTekst(seconden)
     $('.sdk-tip').textContent = spel.proberen ? T('Proberen staat aan: je cijfers worden blauw.') : (g < 0 ? T('Tik op een leeg vakje en daarna op een cijfer.') : '')
   }
-  function bewaarPotje() { try { if (!spel || S.klaar(spel)) localStorage.removeItem(OPSLAG); else localStorage.setItem(OPSLAG, JSON.stringify(S.bewaar(spel, seconden))) } catch (e) {} }
+  // potje.js: bewaard tot de puzzel klaar is
+  const potje = maakPotje(OPSLAG, { uitpakken: S.laad })
+  function bewaarPotje() { potje.bewaar(!spel || S.klaar(spel) ? null : S.bewaar(spel, seconden)) }
 
   // ---- lagen ----
-  function toonLaag(kop, tekst, knoppen) {
-    laag.querySelector('h2').textContent = kop
-    laag.querySelector('p').textContent = tekst
-    const rij = laag.querySelector('.rij'); rij.innerHTML = ''
-    for (const [label, doe, licht] of knoppen) {
-      const b = document.createElement('button'); b.type = 'button'; b.className = 'sdk-knop' + (licht ? ' licht' : ''); b.textContent = label
-      b.onclick = e => { e.stopPropagation(); doe() }
-      rij.appendChild(b)
-    }
-    laag.style.display = 'flex'
-  }
-  const sluitLaag = () => { laag.style.display = 'none' }
-  const laagOpen = () => laag.style.display === 'flex'
+  // spellaag.js: knoppen [tekst, doe, licht]
+  const spellaag = maakSpelLaag(laag, { knopKlasse: 'sdk-knop' })
+  const toonLaag = (kop, tekst, knoppen) => spellaag.toon(kop, tekst, knoppen)
+  const sluitLaag = () => spellaag.sluit()
+  const laagOpen = () => spellaag.open()
   function kiesNiveau() {
     const knoppen = Object.keys(S.NIVEAUS).map(n => [T(S.NIVEAU_NAMEN[n]), () => nieuwePuzzel(n)])
     if (spel && !S.klaar(spel)) {
@@ -298,16 +294,15 @@ export function start({ solo } = {}) {
     $('.sdk-tijd').textContent = tijdTekst(seconden)
     if (seconden % 10 === 0) bewaarPotje()
   }, 1000)
-  const ro = new ResizeObserver(() => maat()); ro.observe(doos)
+  // canvasmaat.js: het bord groeit mee met het scherm
+  const volger = volgMaat(doos, maat)
   const weg = setInterval(() => {
     if (doos.isConnected) return
-    clearInterval(weg); clearInterval(klok); ro.disconnect()
+    clearInterval(weg); clearInterval(klok); volger.stop()
     window.removeEventListener('keydown', toets); window.removeEventListener('fibro-spel-pauze', pauze)
   }, 1000)
 
-  maat()
-  let bewaard = null
-  try { bewaard = S.laad(JSON.parse(localStorage.getItem(OPSLAG) || 'null')) } catch (e) {}
+  const bewaard = potje.lees()
   if (bewaard) { spel = bewaard.spel; seconden = bewaard.seconden; teken() }
   else kiesNiveau()
   // voor de browsertest

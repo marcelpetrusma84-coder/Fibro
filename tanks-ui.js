@@ -10,6 +10,10 @@ import * as S from './tanks.js?v=1'
 import * as D from './tanks-teken.js?v=1'
 import { kaartGeluid, tril } from './kaartspel-hulp.js?v=42'
 import { toon, ruis, ontgrendel } from './geluidmaker.js?v=1'
+import { maakSpelLaag, kiesTegenstander, beurtDoorgeven } from './spellaag.js?v=1'
+import { maakPotje } from './potje.js?v=1'
+import { volgMaat } from './canvasmaat.js?v=1'
+import { maakEffecten } from './effecten.js?v=1'
 
 const T = (s, v) => (window.T || ((x, w) => String(x).replace(/\{(\w+)\}/g, (m, k) => (w && k in w) ? w[k] : m)))(s, v)
 Object.assign(window.FIBRO_EN ||= {}, {
@@ -48,7 +52,8 @@ Object.assign(window.FIBRO_EN ||= {}, {
 const SLEUTEL = 'fibro_tanks_potje'
 const SPELERNAAM = ['Blauw', 'Rood'], KLEUR = ['#3aa0ff', '#ff4d5e']
 const MAAKT_NAAM = ['soldaat', 'tank', 'helikopter']
-const bewaarJson = s => JSON.stringify({ ...s, gebeurd: [] })
+// potje.js: het potje blijft bewaard tot het afgelopen is
+const potje = maakPotje(SLEUTEL, { inpakken: s => ({ ...s, gebeurd: [] }), geldig: s => !s.afgelopen && S.KAARTEN.some(k => k.id === s.kaart) })
 
 const GELUID = {
   stap: () => toon(180, 0.04, { type: 'square', luid: 0.015 }),
@@ -64,7 +69,6 @@ export function start({ solo } = {}) {
   const inhoud = document.getElementById('spelInhoud')
   const titel = document.getElementById('spelTitelBar')
   if (titel) titel.textContent = '🪖 ' + 'Tanks of Freedom' // STUDIO-TITEL
-  const record = () => (solo && typeof solo.record === 'function' ? Number(solo.record()) || 0 : 0)
 
   inhoud.innerHTML = `<style>
     .tk{position:absolute;inset:0;background:#1a0a2e;color:#fff;user-select:none;-webkit-user-select:none;overflow:hidden;display:flex;flex-direction:column;padding-top:58px;box-sizing:border-box;font-family:inherit}
@@ -110,17 +114,17 @@ export function start({ solo } = {}) {
 
   let img = null, spel = null, kaartPlaat = null, onder = null, keuze = null, bereik = null, zichtSet = null
   let cam = { x: 0, y: 0, z: 1.5 }, cursor = null, bezig = false, voorbij = false, gepauzeerd = false
-  let animPos = new Map(), effecten = [], schade = [], spoken = [], tijd0 = performance.now(), vuil = true
+  let animPos = new Map(), schade = [], spoken = [], tijd0 = performance.now(), vuil = true
+  const effecten = maakEffecten()   // effecten.js: ontploffingen en getallen
   const dpr = Math.min(2, window.devicePixelRatio || 1)
 
   // ——— maten ———
   let W = 0, H = 0
-  function maat() {
-    const r = veld.getBoundingClientRect(); W = Math.max(100, r.width); H = Math.max(100, r.height)
+  // canvasmaat.js: groeit mee met het scherm (ook als het vak op een iPhone bij het begin nog geen maat heeft)
+  const volger = volgMaat(veld, m => {
+    W = Math.max(100, m.breed); H = Math.max(100, m.hoog)
     canvas.width = Math.round(W * dpr); canvas.height = Math.round(H * dpr); vuil = true
-  }
-  const ro = typeof ResizeObserver === 'function' ? new ResizeObserver(maat) : null
-  if (ro) ro.observe(veld)
+  }, { minBreed: 60, minHoog: 60 })
 
   // ——— wereld ↔ scherm ———
   const midden = (x, y) => { const [wx, wy] = D.wereld(x, y); return [onder.ox + wx, onder.oy + wy + 16] }
@@ -196,14 +200,10 @@ export function start({ solo } = {}) {
     }
     if (cursor) { const [cx, cy] = midden(cursor.x, cursor.y); g.strokeStyle = '#fff'; g.lineWidth = 1; g.beginPath(); g.moveTo(cx, cy - 16); g.lineTo(cx + 32, cy); g.lineTo(cx, cy + 16); g.lineTo(cx - 32, cy); g.closePath(); g.stroke() }
     // ontploffingen en getallen
-    effecten = effecten.filter(e => nu < e.eind)
-    for (const e of effecten) {
-      const fase = (nu - e.begin) / (e.eind - e.begin)
-      if (fase < 0) continue
-      const [cx, cy] = midden(e.x, e.y)
-      if (e.soort === 'boem') D.tekenOntploffing(g, img, cx, cy, fase, e.groot)
-      else if (e.soort === 'tekst') { g.font = 'bold 10px sans-serif'; g.textAlign = 'center'; g.fillStyle = '#000'; g.fillText(e.tekst, cx + 1, cy - 24 - fase * 14 + 1); g.fillStyle = e.kleur; g.fillText(e.tekst, cx, cy - 24 - fase * 14) }
-    }
+    effecten.teken(g, {
+      boem: (g, e, fase) => { const [cx, cy] = midden(e.x, e.y); D.tekenOntploffing(g, img, cx, cy, fase, e.groot) },
+      tekst: (g, e, fase) => { const [cx, cy] = midden(e.x, e.y); g.font = 'bold 10px sans-serif'; g.textAlign = 'center'; g.fillStyle = '#000'; g.fillText(e.tekst, cx + 1, cy - 24 - fase * 14 + 1); g.fillStyle = e.kleur; g.fillText(e.tekst, cx, cy - 24 - fase * 14) },
+    })
   }
   function doelNaast(u, x, y) {
     for (const [dx, dy] of [[0, -1], [1, 0], [0, 1], [-1, 0]]) {
@@ -376,8 +376,8 @@ export function start({ solo } = {}) {
       if (spel.afgelopen) einde()
     }
   }
-  function boem(x, y, groot) { const nu = performance.now(); effecten.push({ soort: 'boem', x, y, groot, begin: nu, eind: nu + (groot ? 600 : 420) }) }
-  function getal(x, y, tekst, kleur) { const nu = performance.now(); effecten.push({ soort: 'tekst', x, y, tekst, kleur, begin: nu, eind: nu + 900 }) }
+  const boem = (x, y, groot) => effecten.voeg({ soort: 'boem', x, y, groot, duur: groot ? 600 : 420 })
+  const getal = (x, y, tekst, kleur) => effecten.voeg({ soort: 'tekst', x, y, tekst, kleur, duur: 900 })
 
   // ——— beurten ———
   async function eindeBeurt() {
@@ -392,7 +392,7 @@ export function start({ solo } = {}) {
     if (!tegenComputer()) {
       // samen op één telefoon: eerst doorgeven
       zichtSet = new Set(); vuil = true
-      await new Promise(ok => toonLaag(T('Beurt voor {wie}', { wie: T(SPELERNAAM[spel.speler]) }), T('Geef de telefoon aan {wie}.', { wie: T(SPELERNAAM[spel.speler]) }), [[T('Ik ben er'), () => { sluitLaag(); ok() }]]))
+      await beurtDoorgeven(spellaag, T(SPELERNAAM[spel.speler]))   // spellaag.js
       verversZicht()
     }
     naarEigenHq(); toonMelding(T('Jouw beurt') + ' · ⚡ ' + spel.ap[spel.speler] + ' AP'); werkBij()
@@ -441,61 +441,43 @@ export function start({ solo } = {}) {
     voorbij = true; bewaar(); kies(null)
     const w = spel.winnaar, ik = tegenComputer() ? (spel.computer[0] ? 1 : 0) : null
     const won = ik === null ? true : w === ik
-    const p = ik !== null && won ? S.punten(spel, ik) : 0, oud = record()
-    if (p > 0 && solo && typeof solo.nieuweScore === 'function') solo.nieuweScore(p)
+    // Het scorebord (25 dec 2026): winnen tegen de computer telt per niveau (spel.html; in de chat bestaat dit niet)
+    if (ik !== null && typeof window.fibroSoloUitslag === 'function') window.fibroSoloUitslag(won ? 'winst' : 'verlies', { niveau: spel.niveau })
     if (won) { kaartGeluid.win(); tril([30, 40, 30, 40, 80]) } else { kaartGeluid.verlies(); tril([80, 60, 80]) }
     const s = spel.stats[ik === null ? w : ik]
-    const kop = ik === null ? T('{wie} wint!', { wie: T(SPELERNAAM[w]) }) : !won ? T('Verloren') : p > oud ? T('🏆 Nieuw record: {n}!', { n: p }) : '🏆 ' + T('Gewonnen!')
+    const kop = ik === null ? T('{wie} wint!', { wie: T(SPELERNAAM[w]) }) : !won ? T('Verloren') : '🏆 ' + T('Gewonnen!')
     const regels = [T('{b} beurten · {g} eenheden verslagen · {i} gebouwen ingenomen', { b: spel.beurt, g: s.gedood, i: s.ingenomen })]
-    if (p) regels.unshift(T('{n} punten', { n: p }))
-    if (ik !== null) regels.push(T('Record {n}', { n: Math.max(oud, p) }))
     setTimeout(() => { if (doos.isConnected) toonLaag(kop, regels.join('\n'), [['↻ ' + T('Nieuw spel'), () => kiesKaart()]]) }, 900)
   }
 
   // ——— lagen ———
-  function toonLaag(kop, tekst, knoppen, lijst = true) {
-    laag.querySelector('h2').textContent = kop
-    laag.querySelector('p').textContent = tekst
-    const rij = laag.querySelector('.rij'); rij.innerHTML = ''; rij.classList.toggle('lijst', lijst)
-    for (const [label, doe, klein, data] of knoppen) {
-      const b = document.createElement('button'); b.type = 'button'; b.className = 'tk-knop'; b.textContent = label
-      if (klein) { const s = document.createElement('small'); s.textContent = klein; b.appendChild(s) }
-      if (data) b.dataset.keus = data
-      b.onclick = e => { e.stopPropagation(); ontgrendel(); doe() }
-      rij.appendChild(b)
-    }
-    laag.style.display = 'flex'
-  }
-  const sluitLaag = () => { laag.style.display = 'none' }
-  const laagOpen = () => laag.style.display === 'flex'
+  // spellaag.js: knoppen [tekst, doe, klein, keus]
+  const spellaag = maakSpelLaag(laag, { knopKlasse: 'tk-knop', opKnop: ontgrendel })
+  const toonLaag = (kop, tekst, knoppen, lijst = true) => spellaag.toon(kop, tekst, knoppen, { lijst })
+  const sluitLaag = () => spellaag.sluit()
+  const laagOpen = () => spellaag.open()
   const grootte = k => { const n = k.veld.join('').replace(/\./g, '').length; return n < 300 ? T('Klein') : n < 600 ? T('Middel') : T('Groot') }
   function kiesKaart() {
     const knoppen = []
-    let oud = null
-    try { const t = localStorage.getItem(SLEUTEL); if (t) oud = JSON.parse(t) } catch (e) {}
-    if (oud && !oud.afgelopen && S.KAARTEN.some(k => k.id === oud.kaart)) {
+    const oud = potje.lees()
+    if (oud) {
       const k = S.KAARTEN.find(k => k.id === oud.kaart)
       knoppen.push(['▶ ' + T('Verder spelen'), () => laad(oud), T(k.naam[0]) + ' · ' + T('Beurt {n}', { n: oud.beurt }), 'verder'])
     }
     S.KAARTEN.forEach((k, i) => knoppen.push([T(k.naam[0]), () => kiesTegen(i), grootte(k) + ' · ' + k.w + '×' + k.h, 'kaart-' + k.id]))
-    toonLaag('🪖 Tanks of Freedom', T('Twee legers vechten om de kaart. Win door met een soldaat het hoofdkwartier van de ander in te nemen.') + '\n' + T('Record {n}', { n: record() }) + '\n\n' + T('Kies een kaart'), knoppen, false)
+    toonLaag('🪖 Tanks of Freedom', T('Twee legers vechten om de kaart. Win door met een soldaat het hoofdkwartier van de ander in te nemen.') + '\n\n' + T('Kies een kaart'), knoppen, false)
   }
   function kiesTegen(i) {
     const k = S.KAARTEN[i]
-    toonLaag(T(k.naam[0]), T('Tegen wie?'), [
-      [T('Makkelijk'), () => nieuw(i, 'makkelijk', true), T('Tegen de computer'), 'makkelijk'],
-      [T('Normaal'), () => nieuw(i, 'normaal', true), T('Tegen de computer'), 'normaal'],
-      [T('Moeilijk'), () => nieuw(i, 'moeilijk', true), T('Tegen de computer'), 'moeilijk'],
-      [T('Samen op één telefoon'), () => nieuw(i, 'normaal', false), '🔵 ' + T('Blauw') + ' – 🔴 ' + T('Rood'), 'samen'],
-      [T('Terug'), () => kiesKaart()],
-    ])
+    kiesTegenstander(spellaag, { kop: T(k.naam[0]), tekst: T('Tegen wie?'), samenKlein: '🔵 ' + T('Blauw') + ' – 🔴 ' + T('Rood'),
+      kies: n => (n === 'samen' ? nieuw(i, 'normaal', false) : nieuw(i, n, true)), terug: () => kiesKaart() })
   }
   function nieuw(i, niveau, computer) {
     laad(S.nieuwSpel({ kaart: i, niveau, computer: [false, computer] }), true)
   }
   async function laad(s, vers = false) {
     if (!img) img = await plaatjesKlaar
-    spel = s; spel.gebeurd = []; voorbij = false; keuze = null; bereik = null; schade = []; effecten = []; spoken = []; animPos = new Map()
+    spel = s; spel.gebeurd = []; voorbij = false; keuze = null; bereik = null; schade = []; effecten.leeg(); spoken = []; animPos = new Map()
     kaartPlaat = D.grondTegels(spel); onder = img ? D.tekenOndergrond(spel, img, kaartPlaat) : null
     sluitLaag(); verversZicht()
     cam.z = W < 520 ? 1.5 : 2
@@ -504,7 +486,7 @@ export function start({ solo } = {}) {
     if (vers) toonMelding(T('Neem het hoofdkwartier van de ander in!'), 2600)
     if (spel.computer[spel.speler]) computerBeurt()
   }
-  function bewaar() { try { if (spel && !spel.afgelopen) localStorage.setItem(SLEUTEL, bewaarJson(spel)); else localStorage.removeItem(SLEUTEL) } catch (e) {} }
+  function bewaar() { if (spel && !spel.afgelopen) potje.bewaar(spel); else potje.wis() }
   function toonRegels() {
     toonLaag('❓ ' + T('Spelregels'), [
       T('Twee legers vechten om de kaart. Win door met een soldaat het hoofdkwartier van de ander in te nemen.'),
@@ -590,13 +572,12 @@ export function start({ solo } = {}) {
       cam.x += (camDoel.x - cam.x) * 0.18; cam.y += (camDoel.y - cam.y) * 0.18; vuil = true
       if (Math.abs(camDoel.x - cam.x) < 0.5 && Math.abs(camDoel.y - cam.y) < 0.5) camDoel = null
     }
-    const druk = vuil || effecten.length || animPos.size || spoken.length
+    const druk = vuil || effecten.bezig() || animPos.size || spoken.length
     if (druk || nu - vorigBeeld > 110) { teken(nu); vorigBeeld = nu; vuil = false }
     raf = requestAnimationFrame(lus)
   }
-  function opruimen() { cancelAnimationFrame(raf); if (ro) ro.disconnect(); window.removeEventListener('keydown', toets, true); window.removeEventListener('fibro-spel-pauze', pauze) }
+  function opruimen() { cancelAnimationFrame(raf); volger.stop(); window.removeEventListener('keydown', toets, true); window.removeEventListener('fibro-spel-pauze', pauze) }
 
-  maat()
   raf = requestAnimationFrame(lus)
   kiesKaart()
   const plaatjesKlaar = D.laadPlaatjes(new URL('./assets/tanks/', import.meta.url).href)

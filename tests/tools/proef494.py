@@ -46,7 +46,7 @@ try:
         check('Kies een kaart' in laag(q) and q.locator('.tk-laag button[data-keus^=kaart-]').count() == 11, 'A 11 kaarten (%s)' % laag(q)[:50])
         q.locator('.tk-laag button[data-keus=kaart-crossroad]').click()
         keuzes = q.evaluate("() => [...document.querySelectorAll('.tk-laag button[data-keus]')].map(b => b.dataset.keus)")
-        check(keuzes == ['makkelijk', 'normaal', 'moeilijk', 'samen'] and 'Tegen wie?' in laag(q), 'A tegen wie: %s' % keuzes)
+        check(keuzes == ['makkelijk', 'normaal', 'moeilijk', 'samen', 'terug'] and 'Tegen wie?' in laag(q), 'A tegen wie: %s' % keuzes)   # 25 dec 2026: spellaag.js geeft Terug ook een data-keus
         q.locator('.tk-laag button[data-keus=makkelijk]').click()
         check(wacht(q, "() => window.__tanks.klaar() && window.__tanks.spel().kaart === 'crossroad'", 8000) and laag(q) == '', 'A het spel begint op Kruispunt')
         s = q.evaluate("() => { const s = window.__tanks.spel(); return [s.niveau, s.computer, s.ap[0], s.speler] }")
@@ -123,9 +123,10 @@ try:
         wacht(q, "() => window.__tanks.klaar()", 8000)
         tik(q, rood[3]['x'], rood[3]['y']); tik(q, rood[1], rood[2])
         check(wacht(q, "() => window.__tanks.voorbij()", 4000), 'G het hoofdkwartier van rood ingenomen')
-        check(wacht(q, "() => getComputedStyle(document.querySelector('.tk-laag')).display !== 'none'", 5000) and 'Nieuw record' in laag(q) and 'punten' in laag(q), 'G %s' % laag(q))
-        sc = q.evaluate("() => window.__scores")
-        check(len(sc) == 1 and sc[0] > 2000, 'G de punten één keer naar het scorebord (%s)' % sc)
+        check(wacht(q, "() => getComputedStyle(document.querySelector('.tk-laag')).display !== 'none'", 5000) and 'Gewonnen' in laag(q) and 'punten' not in laag(q), 'G %s' % laag(q))
+        # 25 dec 2026: het scorebord telt winnen per niveau (CLAUDE.md), niet meer punten
+        sc = q.evaluate("() => [window.__scores, window.__uitslag]")
+        check(sc[0] == [] and sc[1] == [['winst', 'normaal']], 'G één keer "gewonnen op normaal" naar het scorebord (%s)' % sc)
         q.locator('.tk-laag button').first.click()
         check('Kies een kaart' in laag(q), 'G ↻ Nieuw spel: kaart kiezen')
         # H: bewaard

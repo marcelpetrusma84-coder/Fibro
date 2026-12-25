@@ -1,0 +1,50 @@
+HexGL in Stekky (vendor/hexgl/)
+================================
+
+Wat dit is: de 3D-race HexGL van Thibaut Despoulain (2012, https://github.com/BKcore/HexGL), in de opgeknapte
+"Arcade Edition" van Marat Arguinbaev (december 2026, https://github.com/marginsystems/HexGL). Licentie: MIT (zie
+LICENSE.txt). In 2015 zette de maker de licentie van de code en de bestanden om naar MIT ("Update license to MIT");
+bovenaan een paar oude bestanden staat nog de vroegere tekst (CC BY-NC 3.0), die is daarmee vervangen.
+Het schip (HexMKI) is van Charnel, een baanplaatje van Nobiax; de geluiden en hun licenties: audio/LICENSE.txt;
+Three.js: libs/LICENSE-three.txt.
+
+Wat Stekky laadt: zie SCRIPTS in hexgl.js (de volgorde van de scripts). Het scherm eromheen is hexgl-ui.js.
+
+Wat er voor Stekky anders is dan in de opgeknapte versie (25 dec 2026):
+- Alleen wat de race nodig heeft: geen index.html, launch.js en css/ (het start-, pauze- en eindscherm zijn die van
+  Stekky, in hexgl-ui.js), geen Leap Motion, geen online scorebord van de maker, geen lettertype Bebas Neue (de meters
+  gebruiken Audiowide uit lettertypen/), geen plaatjes die niet gebruikt worden en niet de baan "Edge" (niet af).
+- bkcore/threejs/Loader.js en bkcore/Audio.js: alle bestanden vanaf deze map (bkcore.BASIS). Audio.js neemt de .mp3
+  als de browser geen Ogg Vorbis kan.
+- bkcore/Touch.js: de duimknoppen worden pas gekoppeld als Stekky het scherm heeft gemaakt (bkcore.touch.koppel),
+  en weer losgekoppeld als het spel dichtgaat.
+- bkcore/hexgl/Gameplay.js: de woorden in beeld (Get ready, Lap, Final lap, Finish, Destroyed, Go!) gaan door
+  bkcore.tekst, zodat ze in het Nederlands of Engels staan.
+- bkcore/hexgl/HexGL.js: het lettertype van de meters is bkcore.LETTER (Audiowide).
+- bkcore/hexgl/HUD.js: de rondeteller schuift bkcore.HUD_RECHTS pixels naar links, zodat het ☰-menu hem niet bedekt.
+- bkcore/hexgl/tracks/Cityscape.js: de plaatjes zijn WebP (tests/gen/hexgl_plaatjes.py: van 5,9 naar 2,6 MB; op de
+  telefoon ongeveer 1 MB). De botsing- en hoogtekaart zijn verliesvrije WebP (elke pixel gelijk). Plaatjes die in
+  textures.full/ precies hetzelfde waren als in textures/, staan er maar één keer.
+
+Racen tegen de computer en power-ups (25 dec 2026, hexgl-race.js):
+- bkcore/hexgl/ShipControls.js: een computerschip (ctx.computer) stuurt met this.auto (net als de duimen) in plaats van
+  toetsen, duimen of een controller, en maakt geen geluid (this.stil). Verder dezelfde natuurkunde als jouw schip.
+- bkcore/hexgl/tracks/Cityscape.js: elk beeld na jouw schip ook ctx.extra.update(dt) (de computerschepen, blokken,
+  raketten en mijnen). ctx.versnel = meer stappen per beeld, alleen voor de browsertest (die tekent heel langzaam).
+
+Omploffen en terug op de baan, en spelsoorten (25 dec 2026, hexgl-herstart.js en hexgl-modi.js):
+- bkcore/hexgl/ShipControls.js: is het schild op (of val je van de baan), dan vraagt het schip eerst this.opKapot. Zegt
+  die ja, dan is het schip niet kapot maar stil (hexgl-herstart.js laat het omploffen en zet het terug op de baan).
+- bkcore/hexgl/HUD.js: met 99 rondes (een race zonder einde) staat alleen de ronde in beeld, zonder "/99".
+
+De look Neon nacht (25 dec 2026, hexgl-neon.js):
+- bkcore/hexgl/tracks/Cityscape.js: met ctx.neon is de rand om het beeld (de vignet) bijna zwart in plaats van blauw.
+  De plaatjes zelf veranderen we niet in deze map: hexgl-neon.js kleurt ze bij het laden opnieuw. Met de look
+  Klassiek (Instellingen) ziet alles eruit zoals het origineel.
+- textures.neon/ (25 dec 2026): eigen plaatjes voor Neon nacht, door Marcel gemaakt met Gemini op de uitslag van de
+  originele plaatjes (de baan en het startbord van Nobiax, het schip van Charnel, de torens nieuw): baan, toren-1,
+  toren-2 (gespiegeld), startbord, startpoort, versnelling, motorvlam en schip (alleen jouw schip; de computerschepen
+  en het spook houden het origineel, zodat ze er anders uitzien). De -klein versies (512) zijn voor de laagste kwaliteit. Met de look Klassiek worden ze niet gebruikt.
+
+Andere schepen (25 dec 2026, hexgl-schepen.js): vendor/hexgl/schepen/ heeft 11 schepen van Quaternius ("Ultimate
+Spaceships", CC0), omgezet met tests/gen/hexgl_schepen.py (vorm als JSON, kleuren als WebP, groot en klein).

@@ -71,6 +71,20 @@ export const KAARTEN = ['aas', 'heer', 'vrouw', 'boer', '10', '9', '8', '7', '6'
 export const GERESERVEERD = ['botkaaseiren', 'vieroprij', 'pesten', 'toepen', 'eenentwintigen', 'koningsjacht', 'schaken', 'schakendrie',
   'dammen', 'pong', 'flappybird', 'spaceinvaders', 'swarm', 'pacman', 'endlessrunner', 'pinball', 'breakout', 'shmup', 'sjabloon', 'spel']
 
+// 25 dec 2026 (BLAUWDRUK-OVERNEMEN.md): een spel dat (deels) van iemand anders komt, zegt dat met "bron"
+// ({ spel, maker, licentie, url }); dat staat dan in de Store. Alleen licenties die het toelaten zonder dat de hele app
+// dezelfde licentie moet krijgen. GPL, AGPL, LGPL, CC BY-SA, CC BY-NC en "geen licentie" mogen niet.
+export const LICENTIES = ['MIT', 'BSD', 'BSD-2-Clause', 'BSD-3-Clause', 'Apache-2.0', 'ISC', 'Zlib', 'CC0', 'Unlicense']
+export function bronFouten(b) {
+  if (b === undefined) return []
+  if (!b || typeof b !== 'object') return ['De bron klopt niet (spel, maker, licentie en url).']
+  const f = []
+  for (const k of ['spel', 'maker']) if (!isTekst(b[k]) || !b[k].trim() || b[k].length > 60 || /[<>"`\\]/.test(b[k])) f.push('Bij de bron ontbreekt "' + k + '" (of hij is te lang).')
+  if (!LICENTIES.includes(b.licentie)) f.push('Deze licentie mag niet in Stekky: ' + String(b.licentie) + ' (wel: ' + LICENTIES.join(', ') + '). Zie BLAUWDRUK-OVERNEMEN.md.')
+  if (!isTekst(b.url) || !/^https:\/\/[^\s<>"`]+$/.test(b.url) || b.url.length > 200) f.push('Bij de bron hoort een https-adres van het origineel.')
+  if (Object.keys(b).some(k => !['spel', 'maker', 'licentie', 'url'].includes(k))) f.push('De bron heeft alleen spel, maker, licentie en url.')
+  return f
+}
 export const maakId = s => String(s || '').toLowerCase().normalize('NFD').replace(/[̀-ͯ]/g, '').replace(/[^a-z0-9]+/g, '').slice(0, 20)
 const tekst = (s, max) => String(s == null ? '' : s).replace(/\s+/g, ' ').trim().slice(0, max)
 const lang = (s, max) => String(s == null ? '' : s).replace(/\r\n?/g, '\n').replace(/[ \t]+/g, ' ').replace(/\n{3,}/g, '\n\n').trim().slice(0, max)
@@ -155,6 +169,9 @@ export function valideerSpel(s, { bestaand = [] } = {}) {
       if (k.deck === '32' && k.speciaal.some(x => ['2', '3', '4', '5', '6'].includes(x.kaart))) f.push('In piket zitten geen kaarten onder de 7.')
     }
   }
+  f.push(...bronFouten(s.bron))
+  // 25 dec 2026: een arcadespel dat je tegen de computer wint of verliest (Tanks of Freedom): winnen per niveau
+  if (s.scoresoort !== undefined && (s.soort !== 'arcade' || !['winst', 'punten'].includes(s.scoresoort))) f.push('Scoresoort kan alleen bij een arcadespel: "winst" of "punten".')
   if (s.plaatje !== undefined && (!isTekst(s.plaatje) || !/^data:image\/(webp|png);base64,[A-Za-z0-9+/=]+$/.test(s.plaatje) || s.plaatje.length > MAX_ICOON))
     f.push('Het spelicoon is geen goed plaatje (webp of png, niet te groot).')
   return f
@@ -184,10 +201,14 @@ export function bouwopdracht(s) {
       '- `"max": ' + n + '` staat al bij dit spel in studio-spellen.js (het beginspel uit sjabloon-kaartspel kan al met de groep): het staat in de groepschat onder 🎲 (met pushmelding). Zorg dat de echte regels ook met ' + n + ' spelers werken.', '')
     if (!s.met.vriend) r.push('## Alleen spelen (een automaat)', '', '- Je speelt alleen: geen niveaus, geen computerspeler, niet in de chat (`zonderKanaal` in studio-spellen.js).',
       '- Met casino-tokens? Zet het spel in `CASINO_SPELLEN` (casino.js) en in de lijst van `casino_inzet` (sql/casino-tokens.sql). Betaalt het meer dan 2× uit, laat dan de server delen en uitbetalen zoals Video Poker (sql/videopoker.sql).', '')
-  } else if (s.soort === 'arcade') r.push('## Arcade', '', '- Alleen spelen, met punten en een record (`solo.nieuweScore`, ook naar het scorebord).' +
+  } else if (s.soort === 'arcade') r.push('## Arcade', '', (s.scoresoort === 'winst'
+      ? '- Tegen de computer op makkelijk, normaal en moeilijk; het scorebord telt winnen per niveau: `window.fibroSoloUitslag(gewonnen ? \'winst\' : \'verlies\', { niveau })` (geen punten).'
+      : '- Alleen spelen, met punten en een record (`solo.nieuweScore`, ook naar het scorebord).') +
       (s.met.vriend ? ' Ook samen met een vriend in de chat: start krijgt dan een `spelKanaal` en geen `solo` (zie Sprongbot: spelnet.js, samenStap/samenOntvang).' : ''),
       '- Besturen met toetsen, je vinger en een controller (controller.js). Pauze gaat vanzelf via het ☰-menu (requestAnimationFrame).', '')
   else if (s.bord) r.push('## Bord', '', s.bord, '')
+  if (s.bron) r.push('## Overgenomen', '', '- Gebaseerd op ' + s.bron.spel + ' van ' + s.bron.maker + ' (' + s.bron.licentie + '): ' + s.bron.url,
+    '- Werk volgens BLAUWDRUK-OVERNEMEN.md: de licentie in BIBLIOTHEKEN.txt, de plaatjes met hun LICENSE-bestand, de regels zonder scherm met een test die alles naloopt, en de bouwstenen (spellaag.js, potje.js, canvasmaat.js) voor het scherm.', '')
   r.push('## Wat erin zit', '')
   for (const o of ONDERDELEN) r.push('- ' + o.naam + ': ' + ja(s.met[o.id]))
   r.push('- Spraak: ' + SPRAAK[s.spraak], '- Titelscherm: ' + (s.titel ? TITELS[s.titel] : 'geen'), '')

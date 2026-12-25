@@ -53,7 +53,7 @@ want de code draait op de telefoon van de speler: geef er dus nooit prijzen of g
 | `_losse-spellen/tikrace/stekky-koppeling.js` | De koppeling die een maker in zijn spel zet | MIT |
 | `_losse-spellen/tikrace/index.html` | Voorbeeldspel Tikrace: wie het eerst 20 keer tikt, wint. Alleen of met z'n tweeën | MIT |
 
-`tests/tools/proef497.py` kijkt na dat zo'n spel niet bij de opslag, de pagina, het internet of een nieuw venster kan, dat
+`tests/tools/proef506.py` kijkt na dat zo'n spel niet bij de opslag, de pagina, het internet of een nieuw venster kan, dat
 gekke scores en te veel berichten worden tegengehouden, en dat score, bewaren en samen spelen werken.
 
 **Nog te doen:** testen op een iPhone en met een zwaar 3D-spel, het geluid uitzetten, melden dat je vriend weg is, en het
@@ -144,7 +144,7 @@ Geef deze één voor één aan Claude of Codex, in deze volgorde.
 Lees BLAUWDRUK-MAKERS.md en de proefcode in _losse-spellen/. Bouw dat spellen van andere makers in een afgesloten venster
 draaien (iframe met alleen sandbox="allow-scripts") op spellen.stekky.online. Begin met de proefcode. Sluit het aan op het
 bestaande scorebord, het spelkanaal met een vriend, de pauze en het geluid. Zet Tikrace erin als voorbeeldspel, alleen
-zichtbaar voor mij. Breid proef497 uit. Leg me in gewone taal uit wat ik zelf bij TransIP en GitHub moet instellen.
+zichtbaar voor mij. Breid proef506 uit. Leg me in gewone taal uit wat ik zelf bij TransIP en GitHub moet instellen.
 ```
 
 ### 2. De licentie

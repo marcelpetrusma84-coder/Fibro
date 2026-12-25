@@ -34,7 +34,8 @@ Gebaseerd op HexGL van Thibaut Despoulain, opgeknapt door Marat Arguinbaev (MIT-
 ## Wat erin zit
 
 - Spelmenu ☰ (pauze, geluid, microfoon, camera, menu, verlaten): ja
-- Met een vriend spelen in de chat: nee
+- Met een vriend spelen in de chat: ja (live, met power-ups)
+- Met de groep in de groepschat: ja (2 tot 6, lege plekken rijdt de computer)
 - Tegen de computer (op Home, makkelijk, normaal of moeilijk): ja
 - Chatbalk in het spel: stickers 🎨, emoji 😊 en berichten: nee
 - Webcamrondjes bovenin (met 📹-knop): nee

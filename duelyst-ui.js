@@ -10,12 +10,14 @@ import * as S from './duelyst.js?v=1'
 import { KAARTEN, GENERAAL } from './duelyst-kaarten.js?v=1'
 import { LEGERS } from './duelyst-kaarten.js?v=1'
 import { PLAATJES } from './duelyst-plaatjes.js?v=1'
+import { openDecks, leesDecks, deckKlaar } from './duelyst-decks.js?v=1'
 import { tril } from './kaartspel-hulp.js?v=42'
 import { toon, ruis, ontgrendel } from './geluidmaker.js?v=1'
 
 const T = (s, v) => (window.T || ((x, w) => String(x).replace(/\{(\w+)\}/g, (m, k) => (w && k in w) ? w[k] : m)))(s, v)
 Object.assign(window.FIBRO_EN ||= {}, {
-  'Kies je leger': 'Choose your faction', 'Speler 2: kies je leger': 'Player 2: choose your faction', 'Tegen wie?': 'Against whom?',
+  'Kies je leger': 'Choose your faction', 'Er komt een {naam} uit': 'A {naam} will hatch', 'Gedispeld': 'Dispelled', 'Provoceer': 'Provoke', 'Vliegen': 'Flying', 'Afstand': 'Ranged', 'Dubbel': 'Celerity', 'Razernij': 'Frenzy', 'Knal': 'Blast', 'Rugsteek': 'Backstab', 'Krachtveld': 'Forcefield', 'Spreuk-immuun': 'Spell immune', 'Kan niet lopen': 'Can\'t move', 'Slaat niet terug': 'No counterattack', 'Vernietigt': 'Destroys', 'Niet tegen generaals': 'Not against Generals',
+  'Decks: kies een kant-en-klaar deck of bouw er zelf een bij Mijn decks: je generaal en 39 kaarten van je leger of neutraal, max 3 dezelfde. Alle 299 kaarten van de basisset doen mee.': 'Decks: pick a ready-made deck or build your own under My decks: your General and 39 cards of your faction or neutral, max 3 of the same. All 299 cards of the core set are in.', 'Kies je deck': 'Choose your deck', 'Speler 2: kies je deck': 'Player 2: choose your deck', 'kant-en-klaar': 'ready-made', 'Mijn decks': 'My decks', 'Mijn deck': 'My deck', 'Bouw je eigen decks met alle kaarten': 'Build your own decks with all cards', 'Kies een doel voor de openingszet': 'Choose a target for the Opening Gambit', 'Kies een vakje voor de openingszet': 'Choose a square for the Opening Gambit', 'Deze kaart kun je niet vervangen': 'This card cannot be replaced', '{naam} is nu de generaal!': '{naam} is now the General!', 'Artefact kapot: {naam}': 'Artifact broken: {naam}', 'Speler 2: kies je leger': 'Player 2: choose your faction', 'Tegen wie?': 'Against whom?',
   'Makkelijk': 'Easy', 'Normaal': 'Normal', 'Moeilijk': 'Hard', 'Samen op één telefoon': 'Together on one phone',
   'Tegen de computer': 'Against the computer', 'Verder spelen': 'Continue', 'Nieuw spel': 'New game', 'Terug': 'Back',
   'Terug naar het spel': 'Back to the game', 'Spelregels': 'Rules', 'Opgeven': 'Give up', 'Einde beurt': 'End turn',
@@ -53,6 +55,7 @@ for (const k of Object.values(KAARTEN)) if (k.tekst[0]) window.FIBRO_EN[k.tekst[
 for (const l of LEGERS) { window.FIBRO_EN[l.naam] = l.en; if (l.uitleg) window.FIBRO_EN[l.uitleg[0]] = l.uitleg[1] }
 
 const SLEUTEL = 'fibro_duelyst_potje'
+const SLEUTELS = [['provoceer', 'Provoceer'], ['vliegen', 'Vliegen'], ['afstand', 'Afstand'], ['dubbel', 'Dubbel'], ['razernij', 'Razernij'], ['knal', 'Knal'], ['rugsteek', 'Rugsteek'], ['krachtveld', 'Krachtveld'], ['spreukImmuun', 'Spreuk-immuun'], ['kanNietLopen', 'Kan niet lopen'], ['geenTerugslag', 'Slaat niet terug'], ['vernietigBijSchade', 'Vernietigt'], ['nietTegenGeneraals', 'Niet tegen generaals']]
 const KLEUR = ['#4fb7ff', '#ff5a6e']
 const BASIS = new URL('./assets/duelyst/', import.meta.url).href
 
@@ -67,6 +70,7 @@ const GELUID = {
   bron: () => [523, 784, 1046].forEach((f, i) => toon(f, 0.1, { type: 'sine', luid: 0.05, wacht: i * 0.07 })),
   beurt: () => { toon(392, 0.1, { type: 'triangle', luid: 0.05 }); toon(587, 0.16, { type: 'triangle', luid: 0.05, wacht: 0.1 }) },
   fout: () => toon(150, 0.12, { type: 'square', luid: 0.02 }),
+  genees: () => [660, 880].forEach((f, i) => toon(f, 0.12, { type: 'sine', luid: 0.04, wacht: i * 0.07 })),
 }
 
 export function start({ solo } = {}) {
@@ -182,7 +186,7 @@ export function start({ solo } = {}) {
   // ——— beeld: wat het scherm laat zien (loopt achter op het spel tijdens animaties) ———
   function bouwBeeld() {
     beeld = new Map()
-    for (const e of spel.eenheden) beeld.set(e.id, { id: e.id, kaart: e.kaart, speler: e.speler, x: e.x, y: e.y, hp: e.hp, anim: 'breathing', t0: 0, alfa: 1 })
+    for (const e of spel.eenheden) beeld.set(e.id, { id: e.id, kaart: e.kaart, speler: e.speler, x: e.x, y: e.y, hp: S.leven(spel, e), anim: 'breathing', t0: 0, alfa: 1 })
     vuil = true
   }
   function synchroniseer() {
@@ -190,8 +194,8 @@ export function start({ solo } = {}) {
     for (const id of [...beeld.keys()]) if (!nu.has(id)) beeld.delete(id)
     for (const e of spel.eenheden) {
       const b = beeld.get(e.id)
-      if (b) { b.x = e.x; b.y = e.y; b.hp = e.hp; if (b.anim !== 'breathing' && !b.vast) b.anim = 'breathing'; b.alfa = 1 }
-      else beeld.set(e.id, { id: e.id, kaart: e.kaart, speler: e.speler, x: e.x, y: e.y, hp: e.hp, anim: 'breathing', t0: 0, alfa: 1 })
+      if (b) { b.x = e.x; b.y = e.y; b.hp = S.leven(spel, e); b.kaart = e.kaart; b.speler = e.speler; if (b.anim !== 'breathing' && !b.vast) b.anim = 'breathing'; b.alfa = 1 }
+      else beeld.set(e.id, { id: e.id, kaart: e.kaart, speler: e.speler, x: e.x, y: e.y, hp: S.leven(spel, e), anim: 'breathing', t0: 0, alfa: 1 })
     }
     vuil = true
   }
@@ -225,9 +229,14 @@ export function start({ solo } = {}) {
       g.fillStyle = `rgba(60,150,255,${0.18 + 0.12 * p})`; g.fillRect(BX + b.x * TS + 2, BY + b.y * TS + 2, TS - 4, TS - 4)
       if (bronPlaat.complete && bronPlaat.naturalWidth) { const s = TS * 0.62; g.drawImage(bronPlaat, cx - s / 2, cy - s / 2, s, s) }
     }
+    // schaduwkruip
+    for (const k of spel.kruip) {
+      g.fillStyle = 'rgba(110,40,190,.45)'; g.fillRect(BX + k.x * TS + 2, BY + k.y * TS + 2, TS - 4, TS - 4)
+      g.strokeStyle = KLEUR[k.speler]; g.lineWidth = 2; g.strokeRect(BX + k.x * TS + 3, BY + k.y * TS + 3, TS - 6, TS - 6)
+    }
     // markeringen
     const m = markeringen()
-    const kleurM = { loop: 'rgba(255,255,255,.28)', aanval: 'rgba(255,70,90,.42)', neer: 'rgba(255,255,255,.28)', doel: 'rgba(255,214,90,.40)', tweede: 'rgba(120,220,255,.36)' }
+    const kleurM = { loop: 'rgba(255,255,255,.28)', aanval: 'rgba(255,70,90,.42)', neer: 'rgba(255,255,255,.28)', doel: 'rgba(255,214,90,.40)', tweede: 'rgba(120,220,255,.36)', plek: 'rgba(192,132,252,.45)' }
     for (const [soort, vakken] of Object.entries(m)) for (const [x, y] of vakken) {
       g.fillStyle = kleurM[soort]; g.fillRect(BX + x * TS + 3, BY + y * TS + 3, TS - 6, TS - 6)
     }
@@ -290,8 +299,10 @@ export function start({ solo } = {}) {
       const e = S.eenheidMet(spel, keuze.id)
       if (e && e.speler === p && !spel.computer[p]) { m.loop = S.loopVakken(spel, e); m.aanval = S.aanvalDoelen(spel, e) }
     } else if (keuze.soort === 'kaart' || keuze.soort === 'bloed') {
-      const id = kaartIdKeuze(); const inf = S.kaartInfo(spel, p, id)
-      if (keuze.tweede) m.tweede = S.tweedeDoelen(spel, p, KAARTEN[id], keuze.tweede[0], keuze.tweede[1])
+      const id = kaartIdKeuze(); const inf = S.kaartInfo(spel, p, id, keuze.soort === 'bloed')
+      if (keuze.gambit2) m.tweede = S.vervolgTweede(spel, p, id, keuze.gambit[0], keuze.gambit[1], keuze.gambit2[0], keuze.gambit2[1])
+      else if (keuze.gambit) { m.doel = S.vervolgDoelen(spel, p, id, keuze.gambit[0], keuze.gambit[1]); m.plek = [keuze.gambit] }
+      else if (keuze.tweede) m.tweede = S.tweedeDoelen(spel, p, KAARTEN[id], keuze.tweede[0], keuze.tweede[1])
       else if (inf.plekken) m.neer = inf.plekken
       else if (inf.doelen) m.doel = inf.doelen
     }
@@ -307,10 +318,10 @@ export function start({ solo } = {}) {
       const el = doos.querySelector('.du-sp' + p), s = spel.spelers[p], gen = S.generaalVan(spel, p)
       el.style.setProperty('--k', KLEUR[p]); el.classList.toggle('aan', spel.aan === p && !voorbij)
       const art = s.artefacten.map(a => '🛡' + a.duur).join(' ')
-      el.innerHTML = `<i></i>${naamVan(p)} ❤️${gen ? gen.hp : 0} 💧${s.mana}/${s.maxMana}${art ? ` <span class="du-art">${art}</span>` : ''}`
+      el.innerHTML = `<i></i>${naamVan(p)} ❤️${gen ? S.leven(spel, gen) : 0} 💧${s.mana}/${s.maxMana}${art ? ` <span class="du-art">${art}</span>` : ''}`
     }
   }
-  function kaartCanvas(c, id, groot = false) {
+  function kaartCanvas(c, id, groot = false, prijs = null) {
     const k = KAARTEN[id], r = c.getBoundingClientRect(), w = Math.max(40, r.width), h = Math.max(50, r.height)
     c.width = Math.round(w * dpr); c.height = Math.round(h * dpr)
     const x = c.getContext('2d'); x.setTransform(dpr, 0, 0, dpr, 0, 0); x.clearRect(0, 0, w, h)
@@ -319,8 +330,8 @@ export function start({ solo } = {}) {
     if (k.soort === 'eenheid') tekenFrame(x, id, 'breathing', 0, w / 2, h * 1.02, Math.min(w / 100, h / 100) * 1.9, false, 'voet')
     else tekenFrame(x, id, 'idle', 0, w / 2, h * 0.46, Math.min(w, h) / 48 * 0.8, false, 'midden')
     const r0 = Math.max(9, w * 0.15)
-    x.fillStyle = '#1f6fd6'; x.beginPath(); x.arc(r0 + 2, r0 + 2, r0, 0, Math.PI * 2); x.fill()
-    x.fillStyle = '#fff'; x.font = `900 ${Math.round(r0 * 1.3)}px sans-serif`; x.textAlign = 'center'; x.textBaseline = 'middle'; x.fillText(k.mana, r0 + 2, r0 + 3)
+    x.fillStyle = prijs != null && prijs < k.mana ? '#2f9e44' : prijs != null && prijs > k.mana ? '#c0392b' : '#1f6fd6'; x.beginPath(); x.arc(r0 + 2, r0 + 2, r0, 0, Math.PI * 2); x.fill()
+    x.fillStyle = '#fff'; x.font = `900 ${Math.round(r0 * 1.3)}px sans-serif`; x.textAlign = 'center'; x.textBaseline = 'middle'; x.fillText(prijs ?? k.mana, r0 + 2, r0 + 3)
     if (k.soort === 'eenheid') {
       const rr = Math.max(8, w * 0.13)
       x.fillStyle = '#f5c542'; x.beginPath(); x.arc(rr + 2, h - rr - 2, rr, 0, Math.PI * 2); x.fill()
@@ -345,7 +356,8 @@ export function start({ solo } = {}) {
       else if (p === spel.aan && !bezig && !voorbij && S.kaartInfo(spel, p, id).mag) b.classList.add('kan')
       b.onclick = () => kiesKaart(i)
       hand.appendChild(b)
-      requestAnimationFrame(() => kaartCanvas(c, id))
+      const prijs = S.kost(spel, p, id)
+      requestAnimationFrame(() => kaartCanvas(c, id, false, prijs))
     }
     const bl = KAARTEN[KAARTEN[s.generaal].bloed]
     knopBloed.classList.toggle('klaar', s.bloedKlaar && p === spel.aan)
@@ -367,16 +379,19 @@ export function start({ solo } = {}) {
     const soort = k.generaal ? T('Generaal') : k.soort === 'eenheid' ? T('Minion') : k.soort === 'spreuk' ? T('Spreuk') : T('Artefact')
     let stats = ''
     if (k.soort === 'eenheid') {
-      const atk = eenheid ? S.aanval(spel, eenheid) : k.atk, hp = eenheid ? eenheid.hp : k.hp
+      const atk = eenheid ? S.aanval(spel, eenheid) : k.atk, hp = eenheid ? S.leven(spel, eenheid) : k.hp
       stats = ` · ⚔️${atk} ❤️${hp}`
+      if (eenheid && eenheid.ei) stats += ' · ' + T('Er komt een {naam} uit', { naam: KAARTEN[eenheid.ei].naam })
+      if (eenheid && eenheid.gedispeld) stats += ' · ' + T('Gedispeld')
+      if (eenheid) { const extra = SLEUTELS.filter(([n]) => S.heeft(spel, eenheid, n) && !(k[n] && !eenheid.gedispeld)).map(([, t]) => T(t)); if (extra.length) stats += ' · ' + extra.join(', ') }
       if (eenheid && eenheid.verdoofd > 0) stats += ' · ' + T('Verdoofd')
       else if (eenheid && eenheid.moe && eenheid.speler === spel.aan) stats += ' · ' + T('Moet nog een beurt wachten')
     }
     const leger = T(LEGERS[k.leger].naam)
-    info.innerHTML = `<div class="du-i-tekst"><b>${k.naam}</b> · 💧${k.mana}${stats} <small>(${soort}, ${leger})</small><br>${T(k.tekst[0]) || ''}</div>`
+    info.innerHTML = `<div class="du-i-tekst"><b>${k.naam}</b> · 💧${spel && !eenheid ? S.kost(spel, spel.aan, id, keuze && keuze.soort === 'bloed') : k.mana}${stats} <small>(${soort}, ${leger})</small><br>${T(k.tekst[0]) || ''}</div>`
     if (keuze && keuze.soort === 'kaart' && !eenheid) {
       const b = document.createElement('button'); b.type = 'button'; b.className = 'du-vervang'; b.textContent = '⏎ ' + T('Vervang')
-      b.disabled = !S.magVervangen(spel, spel.aan)
+      b.disabled = !S.magVervangen(spel, spel.aan, keuze.index)
       b.onclick = () => vervang()
       info.appendChild(b)
     }
@@ -412,7 +427,7 @@ export function start({ solo } = {}) {
     if (!s.bloedKlaar) { toonInfo(id); meld(T('Bloedspreuk is nog niet klaar')); return }
     keuze = { soort: 'bloed' }
     toonInfo(id)
-    const inf = S.kaartInfo(spel, p, id)
+    const inf = S.kaartInfo(spel, p, id, true)
     if (!inf.mag) meld(inf.reden === 'mana' ? T('Te weinig mana') : T('Hier kan niets'))
     else if (inf.doelen === null) meld(T('Tik op een vakje'))
     tekenHand(); vuil = true
@@ -427,13 +442,29 @@ export function start({ solo } = {}) {
     const op = S.eenheidOp(spel, x, y)
     if (spel.computer[p]) { if (op) toonInfo(op.kaart, op); return }
     if (keuze && (keuze.soort === 'kaart' || keuze.soort === 'bloed')) {
-      const id = kaartIdKeuze(), k = KAARTEN[id], inf = S.kaartInfo(spel, p, id)
+      const id = kaartIdKeuze(), k = KAARTEN[id], inf = S.kaartInfo(spel, p, id, keuze.soort === 'bloed')
       const index = keuze.soort === 'bloed' ? 'bloed' : keuze.index
+      const bevat = (l, a2, b2) => (l || []).some(([a, b]) => a === a2 && b === b2)
+      // een openingszet met een doel: eerst het vakje, dan het doel (en soms nog een tweede doel)
+      if (keuze.gambit2) {
+        const [gx, gy] = keuze.gambit, [dx, dy] = keuze.gambit2
+        if (bevat(S.vervolgTweede(spel, p, id, gx, gy, dx, dy), x, y)) { keuze = null; await voerUit({ soort: 'speel', index, x: gx, y: gy, x2: dx, y2: dy, x3: x, y3: y }); return }
+        meld(T('Kies een vakje voor de openingszet')); return
+      }
+      if (keuze.gambit) {
+        const [gx, gy] = keuze.gambit
+        if (bevat(S.vervolgDoelen(spel, p, id, gx, gy), x, y)) {
+          if (k.gambitTweede && S.vervolgTweede(spel, p, id, gx, gy, x, y).length) { keuze.gambit2 = [x, y]; meld(T('Waar moet hij heen?')); vuil = true; return }
+          keuze = null; await voerUit({ soort: 'speel', index, x: gx, y: gy, x2: x, y2: y }); return
+        }
+        meld(T('Kies een doel voor de openingszet')); return
+      }
       if (keuze.tweede) {
-        if (S.tweedeDoelen(spel, p, k, keuze.tweede[0], keuze.tweede[1]).some(([a, b]) => a === x && b === y)) { const [a, b] = keuze.tweede; keuze = null; await voerUit({ soort: 'speel', index, x: a, y: b, x2: x, y2: y }); return }
+        if (bevat(S.tweedeDoelen(spel, p, k, keuze.tweede[0], keuze.tweede[1]), x, y)) { const [a, b] = keuze.tweede; keuze = null; await voerUit({ soort: 'speel', index, x: a, y: b, x2: x, y2: y }); return }
       } else if (inf.mag && (k.soort === 'artefact' || inf.doelen === null)) { keuze = null; await voerUit({ soort: 'speel', index }); return }
-      else if (inf.mag && (inf.plekken || inf.doelen).some(([a, b]) => a === x && b === y)) {
+      else if (inf.mag && bevat(inf.plekken || inf.doelen, x, y)) {
         if (k.tweedeDoel) { keuze.tweede = [x, y]; meld(T('Waar moet hij heen?')); vuil = true; return }
+        if (k.soort === 'eenheid' && k.gambitDoel && S.vervolgDoelen(spel, p, id, x, y).length) { keuze.gambit = [x, y]; meld(T('Kies een doel voor de openingszet')); toonInfo(id); vuil = true; return }
         keuze = null; await voerUit({ soort: 'speel', index, x, y }); return
       }
     }
@@ -454,7 +485,7 @@ export function start({ solo } = {}) {
 
   async function vervang() {
     if (!keuze || keuze.soort !== 'kaart') return
-    if (!S.magVervangen(spel, spel.aan)) { meld(T('Je hebt al vervangen deze beurt')); return }
+    if (!S.magVervangen(spel, spel.aan, keuze.index)) { meld(spel.spelers[spel.aan].vast.includes(spel.spelers[spel.aan].hand[keuze.index]) ? T('Deze kaart kun je niet vervangen') : T('Je hebt al vervangen deze beurt')); return }
     const i = keuze.index
     S.vervang(spel, spel.aan, i)
     keuze = null; S.gebeurtenissen(spel); GELUID.kies(); tril(10)
@@ -513,14 +544,13 @@ export function start({ solo } = {}) {
         const [cx, cy] = vakMidden(gb.x, gb.y)
         effect({ soort: 'getal', tekst: '-' + gb.n, kleur: '#ff6b6b', x: cx, y: cy - TS * 0.2, duur: 900 })
         GELUID.au(); await wacht(180)
-      } else if (gb.soort === 'buff' && b) {
+      } else if ((gb.soort === 'buff' || gb.soort === 'groei') && b) {
         const [cx, cy] = vakMidden(b.x, b.y)
-        effect({ soort: 'getal', tekst: (gb.atk ? '+' + gb.atk : '') + (gb.hp ? (gb.atk ? '/' : '') + '+' + gb.hp : ''), kleur: '#59d17a', x: cx, y: cy - TS * 0.3, duur: 900 })
+        const teken = n => (n >= 0 ? '+' : '') + n
+        const tekst = (gb.atk ? teken(gb.atk) : '') + (gb.hp ? (gb.atk ? '/' : '') + teken(gb.hp) : '')
+        if (tekst) effect({ soort: 'getal', tekst, kleur: (gb.atk || 0) + (gb.hp || 0) < 0 ? '#ff8a5c' : '#59d17a', x: cx, y: cy - TS * 0.3, duur: 900 })
         b.hp += gb.hp || 0
-        await wacht(220)
-      } else if (gb.soort === 'groei' && b) {
-        // de buff-melding volgt niet bij groei; even laten zien
-        const [cx, cy] = vakMidden(b.x, b.y); effect({ soort: 'getal', tekst: '+1/+1', kleur: '#59d17a', x: cx, y: cy - TS * 0.3, duur: 900 }); b.hp += 1; await wacht(250)
+        await wacht(tekst ? 220 : 60)
       } else if (gb.soort === 'dood' && b) {
         b.anim = 'death'; b.t0 = nu(); b.vast = true
         GELUID.dood(); tril(25)
@@ -542,6 +572,30 @@ export function start({ solo } = {}) {
         effect({ soort: 'flits', vx: gb.x, vy: gb.y, kleur: 'rgba(80,170,255,A)', duur: 600 })
         const [cx, cy] = vakMidden(gb.x, gb.y); effect({ soort: 'getal', tekst: T('+1 mana'), kleur: '#6fd0ff', x: cx, y: cy, duur: 1000 })
         GELUID.bron(); await wacht(200)
+      } else if (gb.soort === 'genees' && b) {
+        b.hp += gb.n
+        const [cx, cy] = vakMidden(gb.x, gb.y); effect({ soort: 'getal', tekst: '+' + gb.n, kleur: '#59d17a', x: cx, y: cy - TS * 0.2, duur: 900 })
+        GELUID.genees(); await wacht(200)
+      } else if (gb.soort === 'dispel') {
+        effect({ soort: 'flits', vx: gb.x, vy: gb.y, kleur: 'rgba(255,255,255,A)', duur: 500 }); GELUID.spreuk(); await wacht(200)
+      } else if (gb.soort === 'kruip') {
+        effect({ soort: 'flits', vx: gb.x, vy: gb.y, kleur: 'rgba(140,60,220,A)', duur: 500 }); await wacht(120)
+      } else if (gb.soort === 'krachtveld' && b) {
+        const [cx, cy] = vakMidden(gb.x, gb.y); effect({ soort: 'getal', tekst: '🛡', kleur: '#6fd0ff', x: cx, y: cy - TS * 0.2, duur: 800 }); await wacht(200)
+      } else if (gb.soort === 'terugHand' && b) {
+        effect({ soort: 'flits', vx: gb.x, vy: gb.y, kleur: 'rgba(120,220,255,A)', duur: 500 }); beeld.delete(gb.eenheid); GELUID.kies(); await wacht(250)
+      } else if (gb.soort === 'verander' && b) {
+        b.kaart = gb.kaart; effect({ soort: 'flits', vx: b.x, vy: b.y, kleur: 'rgba(255,255,255,A)', duur: 500 }); GELUID.spreuk(); await wacht(300)
+      } else if (gb.soort === 'overnemen' && b) {
+        b.speler = gb.speler; effect({ soort: 'flits', vx: b.x, vy: b.y, kleur: 'rgba(192,132,252,A)', duur: 600 }); GELUID.spreuk(); await wacht(300)
+      } else if (gb.soort === 'nieuweGeneraal' && b) {
+        meld(T('{naam} is nu de generaal!', { naam: KAARTEN[b.kaart].naam }), 2000); await wacht(500)
+      } else if (gb.soort === 'artefactKapot') {
+        meld(T('Artefact kapot: {naam}', { naam: KAARTEN[gb.kaart].naam }), 1400); await wacht(150)
+      } else if (gb.soort === 'mech') {
+        meld('MECHAZ0R ' + Math.min(100, gb.n * 20) + '%', 1400); await wacht(150)
+      } else if (gb.soort === 'rust' && b) {
+        effect({ soort: 'flits', vx: b.x, vy: b.y, kleur: 'rgba(89,209,122,A)', duur: 500 }); await wacht(150)
       } else if (gb.soort === 'verdoofd') { await wacht(150) }
       else if (gb.soort === 'verbrand' && !spel.computer[gb.speler]) meld(T('Kaart verbrand: je hand is vol'))
       vuil = true; tekenKop()
@@ -638,36 +692,47 @@ export function start({ solo } = {}) {
   function sluitLaag() { laag.style.display = 'none'; const om = laag.querySelector('.du-om'); if (om) om.remove() }
 
   let gekozen = null
+  // Een kant-en-klaar deck per leger: het startdeck uit Duelyst, aangevuld tot 39 kaarten (steeds hetzelfde).
+  const klaarDeck = l => S.computerDeck(l, l * 101)
+  function generaalCanvas(c, id, maat) {
+    const teken = () => { c.width = maat * dpr; c.height = maat * dpr; const x = c.getContext('2d'); x.setTransform(dpr, 0, 0, dpr, 0, 0); x.clearRect(0, 0, maat, maat); tekenFrame(x, id, 'breathing', 0, maat / 2, maat, maat / 100) }
+    const im = plaat(id); if (im.complete) teken(); else im.addEventListener('load', teken, { once: true })
+  }
+  // Het beginscherm: kies een deck (verder spelen, een kant-en-klaar deck of een eigen deck), of bouw je decks.
   function kiesLeger(tweede = false) {
     sluitLaag()
-    const rij = toonLaag(tweede ? T('Speler 2: kies je leger') : T('Kies je leger'), '', [], true, false)
+    const rij = toonLaag(tweede ? T('Speler 2: kies je deck') : T('Kies je deck'), '', [], true, false)
     const oud = bewaard()
-    if (!tweede && oud) {
-      const b = document.createElement('button'); b.type = 'button'; b.className = 'du-knop'; b.dataset.keus = 'verder'
-      b.innerHTML = '▶ ' + T('Verder spelen') + `<small>${T(LEGERS[oud.spelers[0].leger].naam)} – ${T(LEGERS[oud.spelers[1].leger].naam)}</small>`
-      b.onclick = () => { sluitLaag(); laad(oud) }
-      rij.appendChild(b)
+    const knopje = (keus, html, f, kleur, generaal) => {
+      const b = document.createElement('button'); b.type = 'button'; b.className = 'du-knop du-leger'; b.dataset.keus = keus
+      b.style.background = '#2a1450'; if (kleur) b.style.boxShadow = `inset 0 -4px 0 ${kleur}`
+      if (generaal) { const c = document.createElement('canvas'); b.appendChild(c); generaalCanvas(c, generaal, 84) }
+      const n = document.createElement('div'); n.innerHTML = html; b.appendChild(n)
+      b.onclick = () => { ontgrendel(); f() }
+      rij.appendChild(b); return b
     }
-    for (const l of LEGERS.slice(1)) {
-      const b = document.createElement('button'); b.type = 'button'; b.className = 'du-knop du-leger'; b.dataset.keus = 'leger-' + l.id
-      b.style.background = '#2a1450'; b.style.boxShadow = `inset 0 -4px 0 ${l.kleur}`
-      const c = document.createElement('canvas'); b.appendChild(c)
-      const n = document.createElement('div'); n.innerHTML = `${T(l.naam)}<small>${KAARTEN[GENERAAL[l.id]].naam}<br>${T(l.uitleg[0])}</small>`; b.appendChild(n)
-      b.onclick = () => { ontgrendel(); if (tweede) start2(gekozen.computer, gekozen.niveau, gekozen.leger, l.id); else { gekozen = { leger: l.id }; kiesTegenstander() } }
-      rij.appendChild(b)
-      const teken = () => { c.width = 84 * dpr; c.height = 84 * dpr; const x = c.getContext('2d'); x.setTransform(dpr, 0, 0, dpr, 0, 0); x.clearRect(0, 0, 84, 84); tekenFrame(x, GENERAAL[l.id], 'breathing', 0, 42, 84, 0.84) }
-      const im = plaat(GENERAAL[l.id]); if (im.complete) teken(); else im.addEventListener('load', teken, { once: true })
-    }
+    if (!tweede && oud) knopje('verder', '▶ ' + T('Verder spelen') + `<small>${T(LEGERS[oud.spelers[0].leger].naam)} – ${T(LEGERS[oud.spelers[1].leger].naam)}</small>`, () => { sluitLaag(); laad(oud) })
+    const gekozenDeck = deck => { if (tweede) start2(gekozen.computer, gekozen.niveau, gekozen.deck, deck); else { gekozen = { deck }; kiesTegenstander() } }
+    leesDecks().forEach((d, i) => {
+      if (!deckKlaar(d)) return
+      const b = knopje('deck-' + i, `<span></span><small>${T(LEGERS[d.leger].naam)} · ${KAARTEN[d.generaal].naam}</small>`, () => gekozenDeck(d), LEGERS[d.leger].kleur, d.generaal)
+      b.querySelector('span').textContent = '🃏 ' + (d.naam || T('Mijn deck'))
+    })
+    for (const l of LEGERS.slice(1)) knopje('leger-' + l.id, `${T(l.naam)}<small>${KAARTEN[GENERAAL[l.id]].naam} · ${T('kant-en-klaar')}<br>${T(l.uitleg[0])}</small>`, () => gekozenDeck(klaarDeck(l.id)), l.kleur, GENERAAL[l.id])
+    if (!tweede) knopje('decks', '🃏 ' + T('Mijn decks') + `<small>${T('Bouw je eigen decks met alle kaarten')}</small>`, () => { sluitLaag(); openDecks({ doos, teken: { kaartCanvas, generaal: generaalCanvas }, terug: () => kiesLeger(), geluid: GELUID.kies }) }, '#c084fc')
   }
   function kiesTegenstander() {
-    const opties = S.NIVEAUS.map(n => [T(n[0].toUpperCase() + n.slice(1)) + `<small>${T('Tegen de computer')}</small>`, () => start2(true, n, gekozen.leger), { keus: n }])
+    const opties = S.NIVEAUS.map(n => [T(n[0].toUpperCase() + n.slice(1)) + `<small>${T('Tegen de computer')}</small>`, () => start2(true, n, gekozen.deck), { keus: n }])
     opties.push([T('Samen op één telefoon'), () => kiesLeger(true), { keus: 'samen' }])
     opties.push([T('Terug'), () => kiesLeger(), { keus: 'terug' }])
     toonLaag(T('Tegen wie?'), '', opties, true)
   }
-  function start2(computer, niveau, l1, l2) {
-    if (computer) { const andere = [1, 2, 3, 4, 5, 6].filter(x => x !== l1); l2 = andere[Math.floor(Math.random() * andere.length)] }
-    nieuw({ legers: [l1, l2], niveau: niveau || 'normaal', computer: [false, !!computer] })
+  function start2(computer, niveau, d1, d2) {
+    if (computer) {
+      const andere = [1, 2, 3, 4, 5, 6].filter(x => x !== d1.leger), l2 = andere[Math.floor(Math.random() * andere.length)]
+      d2 = { ...S.computerDeck(l2, Math.floor(Math.random() * 100000)), generaal: S.GENERAALS[l2][Math.floor(Math.random() * 3)] }
+    }
+    nieuw({ decks: [d1, d2], niveau: niveau || 'normaal', computer: [false, !!computer] })
   }
 
   function nieuw(opties) {
@@ -729,6 +794,7 @@ export function start({ solo } = {}) {
       T('Kaarten: tik op een kaart en dan op een vakje. Een minion komt naast een eenheid van jou en moet een beurt wachten. Een keer per beurt mag je een kaart vervangen. Aan het eind van je beurt trek je een kaart (hand max 6).'),
       T('Eenheden: lopen 2 vakjes (niet door vijanden heen), dan aanvallen op een vakje ernaast (ook schuin). Wie aangevallen wordt, slaat terug als hij kan. Artefacten maken je generaal sterker en gaan 3 klappen mee.'),
       T('De bloedspreuk van je generaal (🩸) kost 1 mana. Hij is klaar in je 3e en 5e beurt, en vanaf je 7e beurt elke beurt.'),
+      T('Decks: kies een kant-en-klaar deck of bouw er zelf een bij Mijn decks: je generaal en 39 kaarten van je leger of neutraal, max 3 dezelfde. Alle 299 kaarten van de basisset doen mee.'),
       T('Sleutelwoorden: Provoceer (vijanden ernaast kunnen niet weg), Vliegen (overal heen), Snel (meteen aanvallen), Afstand (alles raken), Dubbel (twee keer), Knal (een hele rij), Rugsteek (van achteren), IJver (naast je generaal), Infiltreer (bij de ander), Groei, Dodenwacht, Laatste wens, Openingszet, Luchtlanding (overal neerzetten).'),
       T('Gebaseerd op OpenDuelyst van Counterplay Games (CC0: vrij te gebruiken). Kaarten, plaatjes en animaties komen van het origineel.'),
     ].join('\n\n'), [[T('Terug'), () => (terug ? terug() : sluitLaag())]])

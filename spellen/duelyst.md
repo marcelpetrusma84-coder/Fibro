@@ -7,8 +7,8 @@
 - Soort: Arcadespel
 - Id: `duelyst`
 - Naam: OpenDuelyst (Engels: OpenDuelyst)
-- Store, Nederlands: Tactisch kaartspel op een veld van 9 bij 5: zes legers, elk met een generaal, minions, spreuken en artefacten. Speel kaarten, loop en val aan, en versla de generaal van de ander. Met de echte animaties van Duelyst. Tegen de computer of samen op één telefoon.
-- Store, Engels: Tactical card game on a 9 by 5 battlefield: six factions, each with a General, minions, spells and artifacts. Play cards, move and attack, and defeat the enemy General. With the original Duelyst animations. Against the computer or together on one phone.
+- Store, Nederlands: Tactisch kaartspel op een veld van 9 bij 5: zes legers, elk met een generaal, minions, spreuken en artefacten. Speel kaarten, loop en val aan, en versla de generaal van de ander. Met de echte animaties van Duelyst en alle 299 kaarten van de basisset: bouw je eigen decks. Tegen de computer of samen op één telefoon.
+- Store, Engels: Tactical card game on a 9 by 5 battlefield: six factions, each with a General, minions, spells and artifacts. Play cards, move and attack, and defeat the enemy General. With the original Duelyst animations and all 299 cards of the core set: build your own decks. Against the computer or together on one phone.
 - Doel: De generaal van de ander verslaan.
 
 ## Spelregels

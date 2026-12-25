@@ -238,3 +238,4 @@ proef495 | 8 | OpenDuelyst: leger en tegenstander kiezen, omruilen, kaart spelen
 proef496 | 9 | OpenDuelyst online met een vriend: decks uitwisselen, omruilen om de beurt, zetten met animatie bij de ander, gemist bericht, beurtklok 90 s, opgeven, opnieuw (proef496)
 proef497 | 10 | De bouwstenen uit de nieuwe spellen: spellaag (laag, Tegen wie?, Beurt voor), canvasmaat (iPhone), potje, beurtnet in het beurtspel-sjabloon met twee telefoons (proef497)
 proef498 | 11 | HexGL: startscherm, de baan laadt erachter, racen met gas, duimen, pauze via ☰ en Esc, finish met punten naar het scorebord, kapot, Grand Prix, instellingen bewaard, spelregels met de makers, dicht, Engels, makers in de Store (proef498)
+proef499 | 12 | HexGL samen met een vriend: twee telefoons, race kiezen, tegelijk beginnen, het andere schip rijdt mee, power-ups tussen de telefoons, geen pauze samen, uitslag, nog een keer (proef499)

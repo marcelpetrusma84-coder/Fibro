@@ -11,6 +11,13 @@
 //   race.automaat(aan)     ook jouw schip rijdt vanzelf (voor de browsertest)
 //   race.stop()            alles weghalen (dicht, of een tijdrit)
 //
+// Samen met een vriend (25 dec 2026): vrienden: [{ id, naam, kleur }] en opStuur(bericht). Elke telefoon rekent alleen
+// zijn eigen schip (en zijn computerschepen); het schip van de vriend volgt wat zijn telefoon stuurt:
+//   race.standBericht()    jouw plek, om ongeveer 15 keer per seconde te sturen (snel)
+//   race.ontvang(bericht)  van de vriend: 's' = zijn plek; 'raak' (raket op jou), 'storing', 'mijn' (een mijn op de
+//                          baan), 'binnen' { ms }, 'kapot'
+// Wat jij met een power-up bij je vriend doet, gaat als bericht (opStuur) naar hem: zijn telefoon past het toe.
+//
 // Een computerschip is een eigen ShipControls (dezelfde natuurkunde: boost-stroken, botsen tegen de rand, schild) dat
 // over de lijn stuurt: het kijkt een stukje vooruit (verder als het harder gaat) en stuurt naar dat punt, met een eigen
 // baantje links of rechts. In scherpe bochten remt het met de luchtrem. De schepen gaan door elkaar heen (eerlijk bij
@@ -21,7 +28,8 @@ import * as H from './hexgl.js?v=1'
 const N = LIJN.length
 const STRAAL = H.bochtStralen(LIJN)
 
-export function maakRace(hexGL, { computers = 3, niveau = 'normaal', powerups = true, toeval = Math.random, opMelding = () => {}, opPowerup = () => {}, opGeraakt = () => {} } = {}) {
+export function maakRace(hexGL, { computers = 3, niveau = 'normaal', powerups = true, toeval = Math.random, opMelding = () => {}, opPowerup = () => {}, opGeraakt = () => {},
+  vrienden = [], opStuur = () => {} } = {}) {
   const track = hexGL.track, lib = track.lib
   const spel = hexGL.manager.get('game'), scene = spel.scene
   const speler = hexGL.components.shipControls
@@ -50,6 +58,17 @@ export function maakRace(hexGL, { computers = 3, niveau = 'normaal', powerups = 
     schepen.push({ id: 'c' + i, naam: H.COMPUTER_NAMEN[i % H.COMPUTER_NAMEN.length], kleur, ctrl, mesh, ik: false, index: 0, ronde: 0, binnen: null, kapot: false,
       item: null, effect: {}, baan: (i % 2 ? 1 : -1) * (3 + 4 * Math.floor(i / 2)), denk: 0, ruis: 0 })
   }
+  // ——— de vrienden: een schip dat volgt wat zijn telefoon stuurt ———
+  for (const v of vrienden) {
+    const kleur = v.kleur || 0xc084fc
+    const mat = new THREE.MeshLambertMaterial({ map: lib.get('textures', 'ship.feisar.diffuse'), color: kleur, ambient: kleur })
+    const mesh = voeg(new THREE.Mesh(lib.get('geometries', 'ship.feisar'), mat))
+    mesh.useQuaternion = true
+    mesh.visible = false
+    schepen.push({ id: v.id, naam: v.naam, kleur, vriend: true, mesh, ctrl: { dummy: { position: mesh.position }, speed: 0, shield: 1 }, ik: false, index: 0, ronde: 0,
+      binnen: null, kapot: false, item: null, effect: {}, doel: null })
+  }
+  const vriendVan = id => schepen.find(s => s.vriend && s.id === id)
   let automaat = false
   speler.auto = null
 
@@ -72,6 +91,7 @@ export function maakRace(hexGL, { computers = 3, niveau = 'normaal', powerups = 
   function beschermd(s) { return s.effect.schild > klok() }
   function raak(s, door) {
     if (s.binnen != null || s.kapot) return
+    if (s.vriend) { opStuur({ t: door === 'storing' ? 'storing' : 'raak', door }); return }   // zijn telefoon past het toe
     if (beschermd(s)) { if (s.ik) opMelding('🛡️'); return }
     s.ctrl.speed *= 0.25; s.ctrl.boost = 0
     s.ctrl.shield = Math.max(s.ik ? 0.02 : 0.05, s.ctrl.shield - 0.12)
@@ -100,9 +120,11 @@ export function maakRace(hexGL, { computers = 3, niveau = 'normaal', powerups = 
       const mesh = voeg(new THREE.Mesh(mijnGeo, new THREE.MeshBasicMaterial({ color: 0xff3355 })))
       mesh.position.set(p.x, p.y + 3, p.z)
       mijnen.push({ van: s, mesh, x: p.x, z: p.z, vanaf: t + 800, tot: t + H.POWERUPS.mijn.duur })
+      if (vrienden.length && s.ik) opStuur({ t: 'mijn', x: Math.round(p.x), y: Math.round(p.y), z: Math.round(p.z) })
     } else if (item === 'storing') {
       const mijn = afstandVan(s)
       for (const o of schepen) if (o !== s && Math.abs(afstandVan(o) - mijn) * 40 < H.POWERUPS.storing.bereik && !beschermd(o)) {
+        if (o.vriend) { raak(o, 'storing'); continue }
         o.effect.storing = t + H.POWERUPS.storing.duur
         if (o.ik) opGeraakt('storing')
       }
@@ -150,6 +172,7 @@ export function maakRace(hexGL, { computers = 3, niveau = 'normaal', powerups = 
     const t = klok()
     for (const s of schepen) {
       const c = s.ctrl
+      if (s.vriend) { volgVriend(s, dt); continue }
       if (!s.ik) {
         c.active = s.binnen == null && !s.kapot && speler.active
         if (s.binnen != null && !s.kapot) { c.auto.gas = false }
@@ -193,6 +216,7 @@ export function maakRace(hexGL, { computers = 3, niveau = 'normaal', powerups = 
       const m = mijnen[k]
       let weg = m.tot <= t
       if (!weg && m.vanaf <= t) for (const s of schepen) {
+        if (s.vriend) continue   // die rekent zijn eigen telefoon
         const p = s.ctrl.dummy.position, dx = m.x - p.x, dz = m.z - p.z
         if (dx * dx + dz * dz < 12 * 12) { raak(s, 'mijn'); weg = true; break }
       }
@@ -200,6 +224,40 @@ export function maakRace(hexGL, { computers = 3, niveau = 'normaal', powerups = 
     }
   }
 
+  // het schip van de vriend schuift vloeiend naar zijn laatst ontvangen plek
+  function volgVriend(s, dt) {
+    const d = s.doel; if (!d) { s.mesh.visible = false; return }
+    s.mesh.visible = true
+    const f = Math.min(1, 0.35 * dt)
+    s.mesh.position.x += (d.x - s.mesh.position.x) * f; s.mesh.position.y += (d.y - s.mesh.position.y) * f; s.mesh.position.z += (d.z - s.mesh.position.z) * f
+    s.mesh.quaternion.slerpSelf(d.q, f)
+    if (s.bol) { s.bol.visible = s.effect.schild > klok(); if (s.bol.visible) s.bol.position.copy(s.mesh.position) }
+  }
+  function ontvang(m) {
+    if (!m || typeof m !== 'object') return
+    const s = vriendVan(m.van) || schepen.find(o => o.vriend); if (!s) return
+    const t = klok()
+    if (m.t === 's' && [m.x, m.y, m.z, m.a, m.b, m.c, m.d].every(Number.isFinite)) {
+      const eerst = !s.doel
+      s.doel = { x: m.x, y: m.y, z: m.z, q: new THREE.Quaternion(m.a, m.b, m.c, m.d) }
+      if (eerst) { s.mesh.position.set(m.x, m.y, m.z); s.mesh.quaternion.copy(s.doel.q) }
+      if (Number.isInteger(m.i) && m.i >= 0 && m.i < N) s.index = m.i
+      if (Number.isInteger(m.r)) s.ronde = m.r
+      s.effect.schild = m.sch ? t + 400 : 0
+      if (m.sch && !s.bol) s.bol = voeg(new THREE.Mesh(schildGeo, new THREE.MeshBasicMaterial({ color: 0x8be9ff, transparent: true, opacity: 0.28, blending: THREE.AdditiveBlending })))
+    } else if (m.t === 'raak') raak(ikSchip, m.door === 'mijn' ? 'mijn' : 'raket')
+    else if (m.t === 'storing') { if (!beschermd(ikSchip)) { ikSchip.effect.storing = t + H.POWERUPS.storing.duur; opGeraakt('storing') } }
+    else if (m.t === 'mijn' && [m.x, m.y, m.z].every(Number.isFinite)) {
+      const mesh = voeg(new THREE.Mesh(mijnGeo, new THREE.MeshBasicMaterial({ color: 0xff3355 })))
+      mesh.position.set(m.x, m.y + 3, m.z)
+      mijnen.push({ van: s, mesh, x: m.x, z: m.z, vanaf: t, tot: t + H.POWERUPS.mijn.duur })
+    } else if (m.t === 'binnen' && Number.isFinite(m.ms)) { s.binnen = m.ms; opMelding('🏁 ' + s.naam) }
+    else if (m.t === 'kapot') { s.kapot = true; opMelding('💥 ' + s.naam) }
+  }
+  function standBericht() {
+    const p = speler.dummy.position, q = speler.dummy.quaternion, r1 = v => Math.round(v * 10) / 10, r4 = v => Math.round(v * 1e4) / 1e4
+    return { t: 's', x: r1(p.x), y: r1(p.y), z: r1(p.z), a: r4(q.x), b: r4(q.y), c: r4(q.z), d: r4(q.w), i: ikSchip.index, r: ikSchip.ronde, sch: beschermd(ikSchip) ? 1 : 0 }
+  }
   function startPlek(k) {   // het startrooster: de computerschepen vóór je, twee naast elkaar (jij begint achteraan)
     const rij = 1 + Math.floor(k / 2), kant = k % 2 ? -1 : 1
     const sp = track.spawn
@@ -214,6 +272,7 @@ export function maakRace(hexGL, { computers = 3, niveau = 'normaal', powerups = 
     schepen.forEach((s, k) => {
       s.ronde = 0; s.binnen = null; s.kapot = false; s.item = null; s.effect = {}
       if (s.bol) s.bol.visible = false
+      if (s.vriend) { s.doel = null; s.index = 0; s.ronde = 0; s.mesh.visible = false; return }
       if (!s.ik) {
         s.ctrl.reset(startPlek(k - 1), track.spawnRotation)
         s.ctrl.active = false
@@ -230,7 +289,7 @@ export function maakRace(hexGL, { computers = 3, niveau = 'normaal', powerups = 
   function uitslag(ms, kapot = false) {
     ikSchip.binnen = kapot ? null : ms; ikSchip.kapot = kapot
     // wie nog niet binnen is: geschat met zijn snelheid tot nu toe
-    for (const s of schepen) if (!s.ik && s.binnen == null && !s.kapot) {
+    for (const s of schepen) if (!s.ik && !s.vriend && s.binnen == null && !s.kapot) {
       const af = Math.max(1, afstandVan(s)), over = rondes() * N - af
       s.geschat = true
       s.binnen = Math.max(ms + 100, klok() + over * (klok() / af))
@@ -242,13 +301,14 @@ export function maakRace(hexGL, { computers = 3, niveau = 'normaal', powerups = 
     for (const m of objecten) scene.remove(m)
     for (const r of raketten) scene.remove(r.mesh)
     for (const m of mijnen) scene.remove(m.mesh)
-    for (const s of schepen) if (!s.ik) { try { s.ctrl.release() } catch (e) { } }
+    for (const s of schepen) if (!s.ik && !s.vriend) { try { s.ctrl.release() } catch (e) { } }
     speler.auto = null
   }
 
   reset()
   return {
-    update, reset, stand, uitslag, stop, schepen, LENGTE,
+    update, reset, stand, uitslag, stop, schepen, LENGTE, ontvang, standBericht,
+    vriendKlaar: () => schepen.filter(s => s.vriend).every(s => s.binnen != null || s.kapot),
     gebruik: () => gebruikItem(ikSchip),
     item: () => ikSchip.item,
     geefItem: item => { ikSchip.item = item; opPowerup(item) },   // voor de test

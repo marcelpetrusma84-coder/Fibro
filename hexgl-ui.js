@@ -7,6 +7,13 @@
 // klok van de race loopt op echte tijd, dus die zetten we zelf stil), trillen bij een botsing, de woorden in beeld in
 // het Nederlands of Engels, en de punten naar je record en het scorebord (solo.nieuweScore).
 // Toetsen: W of ↑ gas, A/D of ←/→ sturen, Q/E luchtrem, S of ↓ remmen, Esc of P pauze, R opnieuw, Enter = start.
+//
+// Samen met een vriend (25 dec 2026, vanuit de chat: start({ spelKanaal, benIkSpeler1, vriendNaam }) zonder solo):
+// snelle berichten met spelnet.js (rechtstreeks tussen de telefoons). Wie uitnodigde (speler 1) kiest de race; als
+// allebei de baan geladen hebben, beginnen ze tegelijk. Elke telefoon rekent zijn eigen schip; het andere schip volgt
+// wat de vriend stuurt (hexgl-race.js). Berichten (zeker): hallo { klaar }, race { id, rondes, klasse }, klaar { id },
+// go { id }, binnen { ms }, kapot, opnieuw, en de power-ups (raak, storing, mijn). Snel: 's' = de plek van je schip.
+// Pauze kan samen niet (de klok van de ander loopt door); je eigen klok loopt dan ook door.
 import * as H from './hexgl.js?v=1'
 import { maakSpelLaag, kiesTegenstander } from './spellaag.js?v=1'
 import { maakPotje } from './potje.js?v=1'
@@ -49,6 +56,11 @@ Object.assign(window.FIBRO_EN ||= {}, {
   'Power-ups (in de race tegen de computer): 🛡️ schild (even onkwetsbaar), 🚀 raket (naar het schip vóór je), ⚡ boost, 💣 mijn (achter je op de baan), 🔧 reparatie (schild weer vol) en 🌀 storing (schepen in de buurt sturen even slecht). De tijdrit is zonder power-ups, zo blijft het scorebord eerlijk.':
     'Power-ups (in the race against the computer): 🛡️ shield (briefly invulnerable), 🚀 rocket (at the ship in front of you), ⚡ boost, 💣 mine (behind you on the track), 🔧 repair (full shield) and 🌀 jammer (nearby ships steer badly for a while). The time trial has no power-ups, so the scoreboard stays fair.',
   '(geschat)': '(estimated)', 'kapot': 'destroyed',
+  'Samen racen met {naam}': 'Race with {naam}', 'Kies een race. {naam} rijdt mee.': 'Choose a race. {naam} races along.',
+  'Wachten tot {naam} een race kiest…': 'Waiting for {naam} to choose a race…', 'Wachten op {naam}…': 'Waiting for {naam}…',
+  '{naam} laadt de baan nog.': '{naam} is still loading the track.', 'Verbinden met {naam}…': 'Connecting to {naam}…',
+  '{naam} wint!': '{naam} wins!', 'Jij wint!': 'You win!', '{naam} is nog onderweg.': '{naam} is still racing.', '{naam} wil nog een keer!': '{naam} wants to race again!',
+  'Met power-ups, tegen elkaar': 'With power-ups, against each other',
   // de woorden die HexGL zelf in beeld zet (bkcore.tekst)
   'Klaar?': 'Get ready', 'Ronde {n}': 'Lap {n}', 'Laatste ronde': 'Final lap', 'Finish': 'Finish', 'Kapot': 'Destroyed', 'Go!': 'Go!',
 })
@@ -75,7 +87,9 @@ function laadScripts() {
   return scriptsKlaar
 }
 
-export function start({ solo } = {}) {
+export function start({ solo, spelKanaal, benIkSpeler1 = true, vriendNaam } = {}) {
+  const samen = !!spelKanaal && !solo
+  const vriend = vriendNaam || T('je vriend')
   const inhoud = document.getElementById('spelInhoud')
   const titel = document.getElementById('spelTitelBar')
   if (titel) titel.textContent = '🏁 ' + 'HexGL' // STUDIO-TITEL
@@ -141,6 +155,8 @@ export function start({ solo } = {}) {
   let losTouch = null, opnieuwTimer = 0, vastTimer = 0, laadDeel = 0, dicht = false
   let race2 = null, computer = null, plaatsTimer = 0, meldTimer = 0   // computer: { niveau, aantal } bij een race tegen de computer
   let winst = H.leesWinst(winstOpslag.lees())
+  // samen: de verbinding (spelnet.js) en wat we van de vriend weten
+  let net = null, vriendKlaar = false, vriendGezien = false, raceId = 0, wachtGo = null, laatsteSnel = 0, laatsteHallo = 0, samenTimer = 0, uitslagKlaar = false
   const itemKnop = doos.querySelector('.hx-item'), plaatsEl = doos.querySelector('.hx-plaats'), meldEl = doos.querySelector('.hx-melding')
   function meld(tekst, ms = 1100) { meldEl.textContent = tekst; meldEl.classList.add('aan'); clearTimeout(meldTimer); meldTimer = setTimeout(() => meldEl.classList.remove('aan'), ms) }
   itemKnop.onclick = e => { e.stopPropagation(); if (race2 && toestand === 'race' && !eigenPauze && !menuPauze) race2.gebruik() }
@@ -175,6 +191,12 @@ export function start({ solo } = {}) {
         hexGL.init(); hexGL.warm()
         klaar = true; voortgang(1)
         hexGL.track.loadSounds()
+        if (samen) {
+          if (!benIkSpeler1 && wachtGo && net) net.stuurZeker({ t: 'klaar', id: wachtGo.id })
+          if (toestand === 'laden') wachtScherm()
+          probeerGo()
+          return
+        }
         if (wil) race(wil)
       },
       onError(s) { console.warn('HexGL: kon niet laden: ' + s) },
@@ -203,6 +225,7 @@ export function start({ solo } = {}) {
   // ——— de schermen ———
   function titelScherm() {
     zetToestand('titel'); wil = null
+    if (samen) return samenScherm()
     spellaag.toon('🏁 HexGL', T('Race met je zwevende schip door de stad. Haal de finish zo snel als je kunt.') + (record() ? '\n' + T('Record {n}', { n: record() }) : ''), [
       ['▶ ' + T('Sprint · 1 ronde'), () => kies(1), T('Ongeveer een minuut'), 'sprint'],
       ['🏆 ' + T('Grand Prix · 3 rondes'), () => kies(3), T('Drie keer rond de stad'), 'grandprix'],
@@ -222,6 +245,98 @@ export function start({ solo } = {}) {
     if (klaar) race(n)
     else { wil = n; toonLaden(false) }
   }
+  // ——— samen met een vriend ———
+  function samenScherm() {
+    zetToestand('titel')
+    if (!benIkSpeler1) {
+      spellaag.toon('🏁 ' + T('Samen racen met {naam}', { naam: vriend }), (vriendGezien ? T('Wachten tot {naam} een race kiest…', { naam: vriend }) : T('Verbinden met {naam}…', { naam: vriend })) + '\n' + T('Met power-ups, tegen elkaar'),
+        [['⚙️ ' + T('Instellingen'), instellingenScherm, true, 'instellingen'], ['❓ ' + T('Spelregels'), () => regels(samenScherm), true, 'regels']], { lijst: true })
+      return
+    }
+    spellaag.toon('🏁 ' + T('Samen racen met {naam}', { naam: vriend }), T('Kies een race. {naam} rijdt mee.', { naam: vriend }) + '\n' + T('Met power-ups, tegen elkaar'), [
+      ['▶ ' + T('Sprint · 1 ronde'), () => kiesSamen(1), T('Ongeveer een minuut'), 'sprint'],
+      ['🏆 ' + T('Grand Prix · 3 rondes'), () => kiesSamen(3), T('Drie keer rond de stad'), 'grandprix'],
+      ['⚙️ ' + T('Instellingen'), instellingenScherm, true, 'instellingen'],
+      ['❓ ' + T('Spelregels'), () => regels(samenScherm), true, 'regels'],
+    ], { lijst: true })
+  }
+  function kiesSamen(n) {   // speler 1: de race kiezen, en wachten tot allebei klaar zijn
+    rondes = n; raceId = Date.now() % 1e9; vriendKlaar = false
+    wachtGo = { id: raceId, rondes: n, klasse: instellingen.klasse }
+    net.stuurZeker({ t: 'race', ...wachtGo })
+    wachtScherm()
+    probeerGo()
+  }
+  function wachtScherm() {
+    zetToestand('laden')
+    spellaag.toon('🏁 ' + T('Wachten op {naam}…', { naam: vriend }), klaar ? T('{naam} laadt de baan nog.', { naam: vriend }) : T('De baan wordt klaargezet.') + '\n' + T('Laden… {n}%', { n: Math.round(laadDeel * 100) }), [[T('Terug'), () => { wachtGo = null; samenScherm() }, true, 'terug']], { lijst: true })
+  }
+  function probeerGo() {
+    if (!benIkSpeler1 || !wachtGo || !klaar || !vriendKlaar) return
+    const id = wachtGo.id; wachtGo = null
+    net.stuurZeker({ t: 'go', id })
+    startSamen()
+  }
+  function startSamen() {
+    computer = null
+    race(rondes)
+  }
+  function ontvangNet(m) {
+    if (!m || typeof m !== 'object') return
+    if (m.t === 'hallo') {
+      const nieuw = !vriendGezien; vriendGezien = true
+      if (m.klaar && wachtGo && benIkSpeler1 && m.id === wachtGo.id) { vriendKlaar = true; probeerGo() }
+      if (nieuw && toestand === 'titel') samenScherm()
+      return
+    }
+    if (m.t === 'race' && !benIkSpeler1) {   // speler 2: de vriend koos een race
+      rondes = m.rondes === 3 ? 3 : 1; raceId = m.id
+      if (m.klasse === 0 || m.klasse === 1) instellingen.klasse = m.klasse   // allebei dezelfde klasse (eerlijk)
+      if (race2) { race2.stop(); race2 = null }
+      wachtGo = { id: m.id }
+      if (klaar) net.stuurZeker({ t: 'klaar', id: m.id })
+      wachtScherm()
+      return
+    }
+    if (m.t === 'klaar' && benIkSpeler1 && wachtGo && m.id === wachtGo.id) { vriendKlaar = true; probeerGo(); return }
+    if (m.t === 'go' && !benIkSpeler1 && wachtGo && m.id === wachtGo.id) { wachtGo = null; startSamen(); return }
+    if (m.t === 'opnieuw') {
+      if (benIkSpeler1 && (toestand === 'einde' || toestand === 'titel')) { meld(T('{naam} wil nog een keer!', { naam: vriend }), 1800); kiesSamen(rondes) }
+      return
+    }
+    if (race2) {
+      race2.ontvang(m)
+      if ((m.t === 'binnen' || m.t === 'kapot') && toestand === 'einde') eindeSamen()
+    }
+  }
+  async function verbindSamen() {
+    const { maakSpelNet } = await import('./spelnet.js?v=1')
+    net = maakSpelNet({ spelKanaal, host: !!benIkSpeler1, naam: 'hxg', isActief: () => doos.isConnected, opBericht: ontvangNet })
+    if (benIkSpeler1) net.verbind()
+    samenTimer = setInterval(() => {
+      if (!doos.isConnected) { clearInterval(samenTimer); return }
+      const nu = performance.now()
+      if (nu - laatsteHallo > 1500) { laatsteHallo = nu; net.stuurZeker({ t: 'hallo', klaar, id: wachtGo && !benIkSpeler1 ? wachtGo.id : null }) }
+    }, 500)
+  }
+  function stuurSnel() {   // elk beeld (in de lus van hexGL): je plek, ongeveer 15 keer per seconde
+    if (!net || !race2 || toestand !== 'race') return
+    const nu = performance.now()
+    if (nu - laatsteSnel > 66) { laatsteSnel = nu; net.stuurSnel(race2.standBericht()) }
+  }
+  function eindeSamen() {
+    const lijst = race2.stand(), ik = lijst.find(r => r.ik), ander = lijst.find(r => !r.ik)
+    const klaarAnder = ander && (ander.binnen != null || ander.kapot)
+    const ikWin = lijst[0] && lijst[0].ik && klaarAnder
+    const kop = !klaarAnder ? T('Wachten op {naam}…', { naam: vriend }) : ikWin ? '🥇 ' + T('Jij wint!') : (ik.kapot && ander.kapot ? '💥 ' + T('Schip kapot') : '🏁 ' + T('{naam} wint!', { naam: vriend }))
+    const regels2 = lijst.map((r, i) => (i + 1) + '. ' + (r.ik ? T('Jij') : r.naam) + '  ' + (r.kapot ? T('kapot') : r.binnen != null ? H.tijdTekst(r.binnen) : '…'))
+    if (!klaarAnder) regels2.push(T('{naam} is nog onderweg.', { naam: vriend }))
+    if (klaarAnder && !uitslagKlaar) { uitslagKlaar = true; tril(ikWin ? [30, 40, 30, 40, 80] : [30, 40, 30]); if (ikWin) try { bkcore.Audio.playPB() } catch (e) { } }
+    spellaag.toon(kop, regels2.join('\n'), [
+      ['↻ ' + T('Nog een keer'), () => { if (benIkSpeler1) kiesSamen(rondes); else { net.stuurZeker({ t: 'opnieuw' }); wachtScherm() } }, undefined, 'nogeens'],
+      [T('Menu'), naarMenu, true, 'menu'],
+    ], { lijst: true })
+  }
   function computerScherm() {
     kiesTegenstander(spellaag, { kop: '🤖 ' + T('Race tegen de computer'), samen: false, terug: titelScherm,
       tekst: T('Gewonnen: {m}× makkelijk, {n}× normaal, {s}× moeilijk', { m: winst.makkelijk, n: winst.normaal, s: winst.moeilijk }) + '\n' + T('Rij door de paarse blokken voor een power-up. Gebruik hem met de knop rechts of de spatiebalk.'),
@@ -234,6 +349,19 @@ export function start({ solo } = {}) {
   }
   // de computerschepen en power-ups (hexgl-race.js): opnieuw maken als het aantal of niveau anders is
   function zetRace() {
+    if (samen) {
+      if (race2) { race2.stop(); race2 = null }
+      race2 = maakRace(hexGL, { computers: 0, vrienden: [{ id: 'vriend', naam: vriend, kleur: 0xff5a6e }], powerups: true,
+        opStuur: m => net && net.stuurZeker(m),
+        opMelding: t => meld(t), opPowerup: item => { itemKnop.textContent = item ? H.POWERUPS[item].icoon : ''; itemKnop.classList.toggle('vol', !!item) },
+        opGeraakt: door => { tril([40, 30, 60]); meld(door === 'storing' ? T('Storing!') : T('Geraakt!')) } })
+      race2.instelling = 'samen'; uitslagKlaar = false
+      hexGL.extra = { update: dt => { race2.update(dt); stuurSnel() } }
+      buhne.classList.add('computer'); itemKnop.classList.remove('vol'); clearInterval(plaatsTimer)
+      const zetPlaats = () => { if (race2 && toestand === 'race') plaatsEl.innerHTML = race2.plaats() + '<small>/2</small>' }
+      zetPlaats(); plaatsTimer = setInterval(zetPlaats, 250)
+      return
+    }
     if (race2 && (!computer || race2.instelling !== computer.niveau + ':' + computer.aantal)) { race2.stop(); race2 = null }
     buhne.classList.toggle('computer', !!computer)
     itemKnop.classList.remove('vol')
@@ -296,13 +424,14 @@ export function start({ solo } = {}) {
   }
   function opnieuw() {
     if (!hexGL || !klaar) return
+    if (samen) { if (benIkSpeler1 && toestand === 'einde') kiesSamen(rondes); return }
     spellaag.sluit(); bkcore.touch.release()
     zetToestand('race'); eigenPauze = false
     hexGL.reset(rondes)
     zetRace()
   }
   function pauzeer(waarom) {
-    if (toestand !== 'race' || !hexGL) return
+    if (toestand !== 'race' || !hexGL || samen) return   // samen kan de race niet stil (de klok van de ander loopt door)
     if (waarom === 'menu') menuPauze = true; else eigenPauze = true
     hexGL.setPaused(true); bkcore.touch.release()
     if (eigenPauze) spellaag.toon(T('Pauze'), rondes === 1 ? T('Sprint · 1 ronde') : T('Grand Prix · 3 rondes'), [
@@ -330,6 +459,11 @@ export function start({ solo } = {}) {
     if (window.bkcore && bkcore.touch) bkcore.touch.release()
     const gefinisht = resultaat === 1 && ms > 0   // Gameplay.results.FINISH
     itemKnop.classList.remove('vol'); clearInterval(plaatsTimer)
+    if (samen && race2) {
+      race2.uitslag(ms, !gefinisht)
+      if (net) net.stuurZeker(gefinisht ? { t: 'binnen', ms } : { t: 'kapot' })
+      return eindeSamen()
+    }
     if (computer && race2) return eindeComputer(gefinisht, ms)
     const wissel = aantal === 1 ? [T('Probeer de Grand Prix'), () => kiesNa(3), true, 'wissel'] : [T('Probeer de sprint'), () => kiesNa(1), true, 'wissel']
     const knoppen = [['↻ ' + T('Nog een keer'), opnieuw, undefined, 'nogeens'], wissel, [T('Menu'), naarMenu, true, 'menu']]
@@ -381,7 +515,7 @@ export function start({ solo } = {}) {
   const weg = setInterval(() => {
     if (doos.isConnected) return
     clearInterval(weg); dicht = true; clearTimeout(opnieuwTimer); clearTimeout(vastTimer)
-    clearInterval(plaatsTimer)
+    clearInterval(plaatsTimer); clearInterval(samenTimer); if (net) try { net.sluit() } catch (e) { }
     try { if (race2) race2.stop(); if (hexGL) hexGL.dispose(); bkcore.Audio.stop('bg'); bkcore.Audio.stop('wind') } catch (e) { }
     if (losTouch) losTouch()
     volger.stop()
@@ -390,12 +524,13 @@ export function start({ solo } = {}) {
 
   titelScherm()
   begin()
+  if (samen) verbindSamen()
 
   // voor de browsertest
   window.__hexgl = {
     H, toestand: () => toestand, klaar: () => klaar, hexGL: () => hexGL, rondes: () => rondes, instellingen: () => ({ ...instellingen }),
     pauze: () => ({ eigen: eigenPauze, menu: menuPauze, hexgl: !!(hexGL && hexGL.paused) }),
-    race: () => race2, computer: () => computer, winst: () => ({ ...winst }),
+    race: () => race2, computer: () => computer, winst: () => ({ ...winst }), samen: () => ({ samen, vriendGezien, vriendKlaar, net: net && net.modus() }),
     einde: (ms, gefinisht = true, aantal = rondes) => { if (hexGL) { hexGL.active = false } onRaceEnd(gefinisht ? 1 : 2, ms, [ms], aantal) },
   }
 }

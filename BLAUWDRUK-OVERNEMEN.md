@@ -32,7 +32,10 @@ Een bekende naam of figuur (een merk) neem je niet over, ook niet als de code vr
 | **Het scherm** | `<id>-ui.js` | Nieuw, voor Stekky (het origineel heeft een ander scherm). Gebruik de bouwstenen hieronder. |
 | **De licentie** | `BIBLIOTHEKEN.txt` | Wat je overnam, van wie, welke licentie, de link. Bij MIT ook de licentietekst in de kop van `<id>.js` of in `assets/<id>/LICENSE.txt`. |
 
-Code die bijna ongewijzigd blijft (zoals de motor van Torenbouw), zet je in `vendor/<id>/` met de licentie erbij.
+Code die bijna ongewijzigd blijft (zoals de motor van Torenbouw, of de 3D-race HexGL met al zijn plaatjes en
+modellen), zet je in `vendor/<id>/` met de licentie erbij, en een `LEESMIJ.txt` met wat je voor Stekky veranderde
+(`vendor/hexgl/LEESMIJ.txt`). Gewone scripts (geen modules) laad je pas als het spel start, één voor één
+(`hexgl-ui.js`, `laadScripts`).
 
 ## 3. Het scherm: de bouwstenen
 

@@ -187,6 +187,7 @@ try {
   assert.deepEqual(og.bron, arcadeBron.bron, 'de bron staat bij het spel (voor de Store)'); assert.equal(og.scoresoort, 'winst'); assert.equal(og.arcade, true)
   const mdOg = readFileSync(path.join(tmp, 'spellen/overgenomen.md'), 'utf8')
   assert.match(mdOg, /## Overgenomen[\s\S]*Origineel van Iemand \(MIT\)[\s\S]*BLAUWDRUK-OVERNEMEN\.md/); assert.match(mdOg, /fibroSoloUitslag/)
+  assert.match(mdOg, /gebruikt de eigen \(of overgenomen\) code in `overgenomen-ui\.js`/); assert.doesNotMatch(mdOg, /Vervang dat beginspel/)
   writeFileSync(path.join(tmp, 'zonder.stekkyspel.json'), JSON.stringify({ ...arcadeBron, id: 'zondercode' })); r = draaiEigen(path.join(tmp, 'zonder.stekkyspel.json'))
   assert.notEqual(r.status, 0, '--eigen-code zonder code'); assert.match(r.stderr, /moet zondercode-ui\.js er al staan/)
 } finally { rmSync(tmp, { recursive: true, force: true }) }

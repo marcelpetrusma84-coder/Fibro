@@ -54,10 +54,12 @@ try:
         # ── E ──
         q1.evaluate("() => { window.__hexgl.hexGL().versnel = 1; window.__hexgl.race().automaat(false) }")
         q1.evaluate("() => { const r = window.__hexgl.race(), o = r.ontvang; window.__ontvangen = []; r.ontvang = m => { window.__ontvangen.push(m); return o(m) } }")
-        schild = q1.evaluate("() => window.__hexgl.race().schepen.find(s => s.id === 'z3').ctrl.shield")
+        # geen eigen schild of power-up op het computerschip (anders kan de raket niets doen)
+        schild = q1.evaluate("() => { const c = window.__hexgl.race().schepen.find(s => s.id === 'z3'); c.effect = {}; c.item = null; c.ctrl.shield = 1; return c.ctrl.shield }")
         q2.evaluate("""() => { const r = window.__hexgl.race(), c = r.schepen.find(s => s.id === 'z3'), ik = r.schepen[0]
             r.geefItem('raket'); ik.index = (c.index + 801) % 802; ik.ronde = c.ronde; r.gebruik() }""")
         check(wacht(q1, "() => window.__ontvangen.some(m => m.t === 'raak' && m.naar === 'z3')", 20000), 'E de raket van Tijn op het computerschip komt aan bij Marcel')
+        wacht(q1, "() => window.__hexgl.race().schepen.find(s => s.id === 'z3').ctrl.shield < 0.99", 3000)
         nu = q1.evaluate("() => window.__hexgl.race().schepen.find(s => s.id === 'z3').ctrl.shield")
         check(nu < schild, 'E het computerschip is geraakt (schild %.2f -> %.2f)' % (schild, nu))
         # ── F ──

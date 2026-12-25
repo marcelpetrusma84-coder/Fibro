@@ -86,6 +86,7 @@ export function maakRace(hexGL, { computers = 3, niveau = 'normaal', powerups = 
     blokken.push({ ...p, mesh, terug: 0 })
   }
   const raketten = [], mijnen = []
+  let afgevuurd = 0   // hoeveel raketten er weg zijn gevlogen (voor de browsertest: een raket die meteen raakt, is al weg)
   const raketGeo = new THREE.CubeGeometry(2.5, 2.5, 9), mijnGeo = new THREE.SphereGeometry(4, 8, 6), schildGeo = new THREE.SphereGeometry(9, 12, 10)
 
   // ——— hulpjes ———
@@ -118,7 +119,7 @@ export function maakRace(hexGL, { computers = 3, niveau = 'normaal', powerups = 
       let doel = null, dd = Infinity
       for (const o of schepen) { if (o === s || o.binnen != null || o.kapot) continue; const d = afstandVan(o) - mijn; if (d > 0 && d < H.POWERUPS.raket.bereik / 40 && d < dd) { dd = d; doel = o } }
       const mesh = voeg(new THREE.Mesh(raketGeo, new THREE.MeshBasicMaterial({ color: 0xffa040 })))
-      raketten.push({ van: s, doel, pos: mijn + 1, mesh, tot: t + 4000, baan: s.baan || 0 })
+      raketten.push({ van: s, doel, pos: mijn + 1, mesh, tot: t + 4000, baan: s.baan || 0 }); afgevuurd++
     } else if (item === 'mijn') {
       const p = s.ctrl.dummy.position
       const mesh = voeg(new THREE.Mesh(mijnGeo, new THREE.MeshBasicMaterial({ color: 0xff3355 })))
@@ -329,7 +330,7 @@ export function maakRace(hexGL, { computers = 3, niveau = 'normaal', powerups = 
     gebruik: () => gebruikItem(ikSchip),
     item: () => ikSchip.item,
     geefItem: item => { ikSchip.item = item; opPowerup(item) },   // voor de test
-    projectielen: () => ({ raketten: raketten.length, mijnen: mijnen.length, blokken: blokken.length }),
+    projectielen: () => ({ raketten: raketten.length, afgevuurd, mijnen: mijnen.length, blokken: blokken.length }),
     plaats: () => stand().findIndex(r => r.ik) + 1,
     automaat(aan) { automaat = !!aan; if (!aan) speler.auto = null },
   }

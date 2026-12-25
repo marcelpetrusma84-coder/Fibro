@@ -434,6 +434,18 @@ export function lakDeel(r, g, b) {
 }
 // hoe licht dat deel in het origineel gemiddeld is: zo blijft de schaduw van het origineel over
 export const LAK_HELDER = { hoofd: 0.76, tweede: 0.31, accent: 0.84 }
+// hetzelfde voor het schip van Neon nacht (25 dec 2026, Marcels plaatje: paars, donkerblauw en cyaan)
+export function lakDeelNeon(r, g, b) {
+  const max = Math.max(r, g, b), min = Math.min(r, g, b), v = max / 255, s = max ? (max - min) / max : 0
+  if (s < 0.25) return null
+  let h = 0
+  if (max === r) h = 60 * (((g - b) / (max - min)) % 6); else if (max === g) h = 60 * ((b - r) / (max - min) + 2); else h = 60 * ((r - g) / (max - min) + 4)
+  if (h < 0) h += 360
+  if (h >= 250 && h <= 300) return 'hoofd'
+  if (h >= 170 && h < 250) return v > 0.6 && h <= 205 ? 'accent' : 'tweede'
+  return null
+}
+export const LAK_HELDER_NEON = { hoofd: 0.66, tweede: 0.33, accent: 0.88 }
 // de plekken van het HTML5-logo op de textuur (in delen van de breedte): [midden x, midden y, maat, gedraaid]
 export const STICKER_PLEKKEN = [[155 / 512, 193 / 512, 40 / 512, true], [485.5 / 512, 249 / 512, 30 / 512, false], [485.5 / 512, 342 / 512, 30 / 512, false]]
 

@@ -85,6 +85,10 @@ export const NEON_PLAATJES = {
   'track.cityscape.scrapers1.diffuse': 'toren-1',
   'track.cityscape.scrapers2.diffuse': 'toren-2',
   'track.cityscape.start.banner': 'startbord',
+  'track.cityscape.start.diffuse': 'startpoort',
+  'bonus.base.diffuse': 'versnelling',
+  'booster.diffuse': 'motorvlam',
+  'ship.feisar.diffuse': 'schip',   // alleen jouw schip (via hexgl-lak.js); de computer en het spook houden het origineel
 }
 const ZONDER_KLEIN = ['startbord']
 export function neonPad(naam, klein) { return 'textures.neon/' + naam + (klein && !ZONDER_KLEIN.includes(naam) ? '-klein' : '') + '.webp?v=1' }
@@ -101,7 +105,8 @@ export function laadNeonPlaatjes(basis, klein) {
 export function kleurNeon(hexGL, eigen = {}) {
   const lib = hexGL.track.lib
   const vervang = (sleutel, maak) => { try { const t = lib.get('textures', sleutel); if (t && t.image) { t.image = eigen[sleutel] || maak(t.image); t.needsUpdate = true } } catch (e) { } }
-  vervang('track.cityscape.start.banner', img => img)
+  for (const k of ['track.cityscape.start.banner', 'track.cityscape.start.diffuse', 'bonus.base.diffuse', 'booster.diffuse']) vervang(k, img => img)
+  hexGL.neonSchip = eigen['ship.feisar.diffuse'] || null
   vervang('track.cityscape.diffuse', kleurBaan)
   vervang('hex', img => { const d = document.createElement('canvas'); d.width = d.height = 8; const g = d.getContext('2d'); g.fillStyle = '#fff'; g.fillRect(0, 0, 8, 8); return d })   // geen honingraat over het beeld
   vervang('track.cityscape.scrapers1.diffuse', img => kleurTorens(img, 1))

@@ -42,5 +42,6 @@ De look Neon nacht (25 dec 2026, hexgl-neon.js):
   De plaatjes zelf veranderen we niet in deze map: hexgl-neon.js kleurt ze bij het laden opnieuw. Met de look
   Klassiek (Instellingen) ziet alles eruit zoals het origineel.
 - textures.neon/ (25 dec 2026): eigen plaatjes voor Neon nacht, door Marcel gemaakt met Gemini op de uitslag van de
-  originele plaatjes (de baan en het startbord van Nobiax, de torens nieuw): baan, toren-1, toren-2 (gespiegeld) en
-  startbord. De -klein versies (512) zijn voor de laagste kwaliteit. Met de look Klassiek worden ze niet gebruikt.
+  originele plaatjes (de baan en het startbord van Nobiax, het schip van Charnel, de torens nieuw): baan, toren-1,
+  toren-2 (gespiegeld), startbord, startpoort, versnelling, motorvlam en schip (alleen jouw schip; de computerschepen
+  en het spook houden het origineel, zodat ze er anders uitzien). De -klein versies (512) zijn voor de laagste kwaliteit. Met de look Klassiek worden ze niet gebruikt.

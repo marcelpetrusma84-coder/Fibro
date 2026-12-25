@@ -113,7 +113,7 @@ export function maakRace(hexGL, { computers = 3, niveau = 'normaal', powerups = 
     blokken.push({ ...p, mesh, terug: 0 })
   }
   const raketten = [], mijnen = []
-  let afgevuurd = 0   // hoeveel raketten er weg zijn gevlogen (voor de browsertest: een raket die meteen raakt, is al weg)
+  let afgevuurd = 0, ikGebruikt = 0   // ikGebruikt: hoeveel power-ups jij deze race gebruikte (de dagelijkse uitdaging)   // hoeveel raketten er weg zijn gevlogen (voor de browsertest: een raket die meteen raakt, is al weg)
   const raketGeo = new THREE.CubeGeometry(2.5, 2.5, 9), mijnGeo = new THREE.SphereGeometry(4, 8, 6), schildGeo = new THREE.SphereGeometry(9, 12, 10)
 
   // ——— hulpjes ———
@@ -132,7 +132,7 @@ export function maakRace(hexGL, { computers = 3, niveau = 'normaal', powerups = 
   function gebruikItem(s) {
     const item = s.item; if (!item) return
     s.item = null
-    if (s.ik) opPowerup(null)
+    if (s.ik) { opPowerup(null); ikGebruikt++ }
     const t = klok()
     if (item === 'boost') { s.ctrl.boost = s.ctrl.boosterSpeed * 1.6; if (s.ik) try { bkcore.Audio.play('boost') } catch (e) { } }
     else if (item === 'reparatie') s.ctrl.shield = s.ctrl.maxShield
@@ -310,7 +310,7 @@ export function maakRace(hexGL, { computers = 3, niveau = 'normaal', powerups = 
     return new THREE.Vector3(sp.x + kant * 14, sp.y, sp.z + rij * 30)
   }
   function reset() {
-    const t = klok()
+    const t = klok(); ikGebruikt = 0
     for (const r of raketten) scene.remove(r.mesh)
     for (const m of mijnen) scene.remove(m.mesh)
     raketten.length = 0; mijnen.length = 0
@@ -360,6 +360,7 @@ export function maakRace(hexGL, { computers = 3, niveau = 'normaal', powerups = 
     gebruik: () => gebruikItem(ikSchip),
     item: () => ikSchip.item,
     geefItem: item => { ikSchip.item = item; opPowerup(item) },   // voor de test
+    gebruikt: () => ikGebruikt,
     projectielen: () => ({ raketten: raketten.length, afgevuurd, mijnen: mijnen.length, blokken: blokken.length }),
     plaats: () => stand().findIndex(r => r.ik) + 1,
     automaat(aan) { automaat = !!aan; if (!aan) speler.auto = null },

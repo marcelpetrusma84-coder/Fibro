@@ -1,0 +1,53 @@
+<!DOCTYPE html>
+<html lang="nl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta http-equiv="Content-Security-Policy" content="default-src 'self' data: blob:; script-src 'self' 'unsafe-inline'; style-src 'self' 'unsafe-inline'; connect-src 'self'; object-src 'none'; base-uri 'self'; form-action 'none'">
+<title>Tikrace</title>
+<style>
+  body { margin:0; min-height:100vh; display:grid; place-content:center; gap:20px; text-align:center; background:#1a0a2e; color:#f3e8ff; font:18px sans-serif }
+  button { min-height:120px; min-width:220px; border:0; border-radius:24px; background:#8b3fd1; color:#fff; font:700 28px sans-serif; touch-action:manipulation }
+</style>
+</head>
+<body>
+<div id="stand"></div>
+<button id="tik">Tik!</button>
+<div id="record"></div>
+<script src="stekky-koppeling.js"></script>
+<script>
+// Tikrace (MIT): wie het eerst 20 keer tikt, wint. Alleen, of met een vriend.
+const DOEL = 20, TEKST = {
+  nl: { stand: 'Jij {a} - {b} vriend', alleen: '{a} van 20', gewonnen: 'Gewonnen!', verloren: 'Verloren', record: 'Beste tijd: {s} s', tik: 'Tik!' },
+  en: { stand: 'You {a} - {b} friend', alleen: '{a} of 20', gewonnen: 'You win!', verloren: 'You lose', record: 'Best time: {s} s', tik: 'Tap!' }
+}
+const el = id => document.getElementById(id)
+let t = TEKST.nl, samen = false, ik = 0, ander = 0, begin = 0, klaar = false, beste = 0
+const toon = () => {
+  el('stand').textContent = (samen ? t.stand : t.alleen).replace('{a}', ik).replace('{b}', ander)
+  el('record').textContent = beste ? t.record.replace('{s}', (beste / 1000).toFixed(1)) : ''
+}
+async function stop(gewonnen) {
+  klaar = true; el('tik').disabled = true; el('tik').textContent = gewonnen ? t.gewonnen : t.verloren
+  if (gewonnen) {
+    const tijd = Date.now() - begin
+    if (!beste || tijd < beste) { beste = tijd; await Stekky.bewaar({ beste }) }
+    Stekky.score(Math.max(0, 10000 - tijd))      // sneller = meer punten
+  }
+  Stekky.einde(gewonnen ? 'gewonnen' : 'verloren'); toon()
+}
+Stekky.op('start', async d => {
+  t = TEKST[d.taal] || TEKST.nl; samen = d.spelers === 2; el('tik').textContent = t.tik
+  beste = (await Stekky.laad())?.beste || 0; toon()
+})
+Stekky.op('bericht', b => { ander = Math.min(DOEL, Number(b?.tikken) || 0); toon(); if (ander >= DOEL && !klaar) stop(false) })
+el('tik').onclick = () => {
+  if (klaar) return
+  begin ||= Date.now(); ik++
+  if (samen && (ik % 2 === 0 || ik === DOEL)) Stekky.stuur({ tikken: ik })
+  toon(); if (ik >= DOEL) stop(true)
+}
+Stekky.klaar()
+</script>
+</body>
+</html>

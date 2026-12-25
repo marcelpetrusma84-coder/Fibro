@@ -245,3 +245,4 @@ proef502 | 15 | HexGL medailles en de dagelijkse uitdaging: de opdracht op het s
 proef503 | 16 | HexGL garage: schepen met eigen eigenschappen, op slot tot je medailles of uitdagingen hebt, lak en sticker op je schip, de computer houdt de klasse, vrijgespeeld na een medaille, Engels (proef503)
 proef504 | 70 | HexGL omploffen en terug op de baan (ook van de baan vallen, ook de computer), en de spelsoorten: Overleven, Uitschakelrace, Tegen de klok, Kampioenschap, Engels (proef504)
 proef505 | 60 | HexGL de look Neon nacht: plaatjes opnieuw gekleurd, neonranden, eigen meters, woorden in het midden, lichtspoor en boost, Klassiek in Instellingen, meters uit (proef505)
+proef506 | 10 | Losse spellen van andere makers (proefcode in _losse-spellen/, BLAUWDRUK-MAKERS.md): afgesloten venster, geen opslag of internet, score, berichten, bewaren en samen spelen (proef506)

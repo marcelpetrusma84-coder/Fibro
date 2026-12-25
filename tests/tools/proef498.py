@@ -10,6 +10,7 @@
 #  G. spelregels met de makers; dicht = de race stopt; Engels; de makers in de Store
 #  H. race tegen de computer (25 dec 2026): niveau en aantal kiezen, de computerschepen rijden zelf de baan rond, je
 #     plaats linksboven, power-ups (blok oppakken, knop, raket, mijn, schild), de uitslag met plaatsen, winst per niveau
+#     Bij de start staan de tegenstanders om je heen (ook naast je), met een naambordje (Marcel zag ze niet)
 # Op de oude versie (zonder HexGL) mislukt alles.
 # python3 -I proef498.py <map>
 import sys, os; sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
@@ -126,6 +127,9 @@ try:
         r = q.evaluate("() => { const r = window.__hexgl.race(); return r && [r.schepen.length, r.projectielen().blokken, window.__hexgl.rondes()] }")
         check(r and r[0] == 4 and r[1] > 10 and r[2] == 3, 'H 3 computerschepen, blokken op de baan, 3 rondes (%s)' % r)
         check(wacht(q, "() => document.querySelector('.hx-plaats').textContent.endsWith('/4')", 3000) and q.locator('.hx-plaats').is_visible(), 'H je plaats linksboven: %s' % q.locator('.hx-plaats').text_content())
+        # 25 dec 2026 (Marcel zag geen tegenstanders): bij de start staan ze om je heen, met een naambordje erboven
+        rooster = q.evaluate("() => { const r = window.__hexgl.race(), ik = window.__hexgl.hexGL().components.shipControls.dummy.position; return r.schepen.filter(s => !s.ik).map(s => [Math.round(s.ctrl.dummy.position.z - ik.z), Boolean(s.bord && s.bord.visible), s.bord && s.bord.parent === s.mesh]) }")
+        check(any(z == 0 for z, _, _ in rooster) and all(b and p for _, b, p in rooster), 'H bij de start: een tegenstander naast je, allemaal met een naambordje (%s)' % rooster)
         q.evaluate("() => { const h = window.__hexgl.hexGL(); h.versnel = 3; h.maxLaps = 1; window.__hexgl.race().automaat(true) }")
         check(wacht(q, "() => window.__hexgl.hexGL().gameplay && window.__hexgl.hexGL().components.shipControls.active", 20000) and wacht(q, "() => window.__hexgl.hexGL().gameplay", 100), 'H aftellen klaar')
         q.evaluate("() => { window.__hexgl.hexGL().gameplay.maxLaps = 1 }")

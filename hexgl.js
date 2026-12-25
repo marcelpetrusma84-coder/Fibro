@@ -82,10 +82,21 @@ export const NIVEAUS = ['makkelijk', 'normaal', 'moeilijk']
 // topsnelheid van een computerschip tegenover die van jou, en hoe goed hij stuurt (hoe ver hij vooruit kijkt, hoe
 // strak hij in de bocht remt) en hoe slim hij zijn power-ups gebruikt
 export const NIVEAU = {
-  makkelijk: { tempo: 0.84, bocht: 0.75, slordig: 0.35, slim: 0.25 },
-  normaal: { tempo: 0.93, bocht: 0.85, slordig: 0.15, slim: 0.6 },
-  moeilijk: { tempo: 1.0, bocht: 0.95, slordig: 0.04, slim: 0.95 },
+  makkelijk: { tempo: 0.84, bocht: 0.75, slordig: 0.35, slim: 0.25, elastiek: 1 },
+  normaal: { tempo: 0.93, bocht: 0.85, slordig: 0.15, slim: 0.6, elastiek: 0.7 },
+  moeilijk: { tempo: 1.0, bocht: 0.95, slordig: 0.04, slim: 0.95, elastiek: 0.35 },
 }
+// Elastiek (25 dec 2026, Marcel zag geen tegenstanders): een computerschip dat ver vóór je rijdt, gaat wat zachter;
+// een dat ver achter je zit, iets harder. Zo blijf je bij elkaar en zie je ze. gat = hoeveel punten van de lijn het
+// computerschip vóór je is (negatief: achter je). Geeft een factor voor zijn topsnelheid.
+export function elastiek(gat, sterkte = 1) {
+  if (!Number.isFinite(gat) || !(sterkte > 0)) return 1
+  const deel = x => Math.max(0, Math.min(1, (x - 25) / 150))
+  return gat > 0 ? 1 - 0.22 * sterkte * deel(gat) : 1 + 0.08 * sterkte * deel(-gat)
+}
+// Het startrooster tegen de computer: [opzij, vooruit] vanaf jouw plek. Jij staat in het midden van het veld, zodat je
+// de tegenstanders bij de start ziet (eerst schuin vóór je, dan naast je, de vijfde achter je).
+export const STARTROOSTER = [[-14, 30], [14, 30], [14, 0], [-14, 0], [0, -30]]
 export const COMPUTER_NAMEN = ['Vonk', 'Komeet', 'Bliksem', 'Nova', 'Orkaan']
 export const COMPUTER_KLEUREN = [0xff5a6e, 0x3aa0ff, 0x59d17a, 0xffc53d, 0xc084fc]
 export const POWERUPS = {

@@ -77,10 +77,31 @@ function luchtVlak(maat, soort) {
   return d
 }
 
+// Eigen plaatjes voor Neon nacht (25 dec 2026, Marcel maakte ze met Gemini): vendor/hexgl/textures.neon/. Wat er is,
+// komt in de plaats van het opnieuw gekleurde origineel; wat er (nog) niet is, kleuren we zelf zoals hieronder.
+// Bij de laagste kwaliteit de kleine versie (512), anders de grote (1024).
+export const NEON_PLAATJES = {
+  'track.cityscape.diffuse': 'baan',
+  'track.cityscape.scrapers1.diffuse': 'toren-1',
+  'track.cityscape.scrapers2.diffuse': 'toren-2',
+  'track.cityscape.start.banner': 'startbord',
+}
+const ZONDER_KLEIN = ['startbord']
+export function neonPad(naam, klein) { return 'textures.neon/' + naam + (klein && !ZONDER_KLEIN.includes(naam) ? '-klein' : '') + '.webp?v=1' }
+// alle eigen plaatjes laden (tegelijk met HexGL); een plaatje dat niet laadt, slaan we over
+export function laadNeonPlaatjes(basis, klein) {
+  return Promise.all(Object.entries(NEON_PLAATJES).map(([sleutel, naam]) => new Promise(klaar => {
+    const img = new Image()
+    img.onload = () => klaar([sleutel, img]); img.onerror = () => klaar(null)
+    img.src = new URL(neonPad(naam, klein), basis).href
+  }))).then(l => Object.fromEntries(l.filter(Boolean)))
+}
+
 // na hexGL.load, vóór hexGL.init (dan bouwt HexGL de materialen met onze plaatjes)
-export function kleurNeon(hexGL) {
+export function kleurNeon(hexGL, eigen = {}) {
   const lib = hexGL.track.lib
-  const vervang = (sleutel, maak) => { try { const t = lib.get('textures', sleutel); if (t && t.image) { t.image = maak(t.image); t.needsUpdate = true } } catch (e) { } }
+  const vervang = (sleutel, maak) => { try { const t = lib.get('textures', sleutel); if (t && t.image) { t.image = eigen[sleutel] || maak(t.image); t.needsUpdate = true } } catch (e) { } }
+  vervang('track.cityscape.start.banner', img => img)
   vervang('track.cityscape.diffuse', kleurBaan)
   vervang('hex', img => { const d = document.createElement('canvas'); d.width = d.height = 8; const g = d.getContext('2d'); g.fillStyle = '#fff'; g.fillRect(0, 0, 8, 8); return d })   // geen honingraat over het beeld
   vervang('track.cityscape.scrapers1.diffuse', img => kleurTorens(img, 1))

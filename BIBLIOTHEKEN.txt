@@ -60,6 +60,8 @@ scherm eromheen (hexgl-ui.js) en de punten (hexgl.js) zijn nieuw, voor Stekky.
 Licentie: MIT, Copyright (c) 2015 Thibaut Despoulain - vendor/hexgl/LICENSE.txt (in 2015 omgezet van CC BY-NC 3.0 naar
 MIT; de oude tekst staat nog bovenaan een paar bestanden). Het basismodel van het schip (HexMKI) is van Charnel, een
 plaatje van de baan van Nobiax.
+Plaatjes voor de look Neon nacht (vendor/hexgl/textures.neon/): gemaakt door Marcel Petrusma met Gemini (25 dec 2026),
+op de uitslag van de originele plaatjes van Nobiax.
 Geluiden (vendor/hexgl/audio/LICENSE.txt): boost van IFartInUrGeneralDirection, wind van kangaroovindaloo en destroyed
 van beman87 (alle drie CC BY 3.0), crash van qubodup en de muziek bg van mu6k (publiek domein); bewerkt door Licson.
 Three.js (revisie 50dev, MIT, Copyright (c) 2010-2012 three.js authors) - vendor/hexgl/libs/LICENSE-three.txt; de

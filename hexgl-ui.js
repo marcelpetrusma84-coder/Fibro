@@ -30,7 +30,7 @@ import { maakOpnemer, maakSpookSchip } from './hexgl-spook.js?v=1'
 import { zetLak } from './hexgl-lak.js?v=1'
 import { maakHerstart } from './hexgl-herstart.js?v=1'
 import { LIJN } from './hexgl-baan.js?v=1'
-import { kleurNeon, maakNeonEffecten } from './hexgl-neon.js?v=1'
+import { kleurNeon, maakNeonEffecten, laadNeonPlaatjes } from './hexgl-neon.js?v=1'
 
 // met de groep: de kleur van elk schip (zetel 1 tot 6) en de strook waarop je begint (opzij van het midden)
 const GROEP_KLEUREN = [0xffffff, 0xff5a6e, 0x5ad1ff, 0xffd25a, 0x7dff8a, 0xff9a3c]
@@ -293,11 +293,17 @@ export function start({ solo, spelKanaal, benIkSpeler1 = true, vriendNaam, spele
       gameover: null, quality: instellingen.kwaliteit, difficulty: instellingen.klasse, hud: instellingen.meters,
       controlType: 0, godmode: false, maxLaps: rondes, track: 'Cityscape', onRaceEnd,
     })
+    // Neon nacht: de eigen plaatjes (textures.neon/) laden we tegelijk met HexGL
+    const neonPlaatjes = instellingen.look === 'neon' ? laadNeonPlaatjes(bkcore.BASIS, instellingen.kwaliteit === 0) : Promise.resolve({})
     hexGL.load({
       stuck: vast,
-      onLoad() {
+      onLoad() { neonPlaatjes.then(eigen => geladen(eigen)) },
+      onError(s) { console.warn('HexGL: kon niet laden: ' + s) },
+      onProgress(p) { if (mijn === hexGL) voortgang(p.total ? p.loaded / p.total : 0) },
+    })
+    function geladen(eigen) {
         if (mijn !== hexGL || dicht) return   // de kwaliteit is intussen veranderd, of het spel is dicht
-        if (instellingen.look === 'neon') kleurNeon(hexGL)   // Neon nacht: de plaatjes opnieuw kleuren, vóór init
+        if (instellingen.look === 'neon') kleurNeon(hexGL, eigen)   // Neon nacht: de plaatjes, vóór init
         hexGL.init(); hexGL.warm()
         klaar = true; voortgang(1)
         if (race2) { try { race2.stop() } catch (e) { } race2 = null }
@@ -314,10 +320,7 @@ export function start({ solo, spelKanaal, benIkSpeler1 = true, vriendNaam, spele
           return
         }
         if (wil) race(wil)
-      },
-      onError(s) { console.warn('HexGL: kon niet laden: ' + s) },
-      onProgress(p) { if (mijn === hexGL) voortgang(p.total ? p.loaded / p.total : 0) },
-    })
+    }
   }
   function begin() {
     if (!heeftWebGL()) { spellaag.toon('🏁 HexGL', T('Je toestel kan geen 3D tonen (WebGL), dus HexGL werkt hier niet.'), []); return }

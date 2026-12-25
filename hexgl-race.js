@@ -43,6 +43,25 @@ export function maakRace(hexGL, { computers = 3, niveau = 'normaal', powerups = 
   const objecten = []   // alles wat we in de scène zetten (om weer weg te halen)
   const voeg = m => { scene.add(m); objecten.push(m); return m }
 
+  // een naambordje boven een schip (zo zie je wie het is, ook van ver)
+  const bordjes = []
+  function bordje(mesh, naam, kleur) {
+    try {
+      const doek = document.createElement('canvas'); doek.width = 256; doek.height = 64
+      const g = doek.getContext('2d'), hex = '#' + ('00000' + (kleur >>> 0).toString(16)).slice(-6)
+      g.font = '900 34px Audiowide, sans-serif'; g.textAlign = 'center'; g.textBaseline = 'middle'
+      const w = Math.min(248, g.measureText(naam).width + 34)
+      g.fillStyle = 'rgba(26,10,46,0.78)'; g.beginPath(); g.rect(128 - w / 2, 8, w, 48); g.fill()
+      g.fillStyle = hex; g.fillRect(128 - w / 2, 52, w, 4)
+      g.fillStyle = '#fff'; g.fillText(naam, 128, 32)
+      const tex = new THREE.Texture(doek); tex.needsUpdate = true
+      const sp = new THREE.Sprite({ map: tex, useScreenCoordinates: false, color: 0xffffff })
+      sp.scale.set(0.03, 0.0075, 1); sp.position.set(0, 3.5, 0)
+      mesh.add(sp); bordjes.push(sp)
+      return sp
+    } catch (e) { return null }
+  }
+
   // ——— de schepen ———
   const schepen = []
   const ikSchip = { id: 'ik', naam: null, ctrl: speler, ik: true, index: 0, ronde: 0, binnen: null, kapot: false, item: null, effect: {} }
@@ -59,7 +78,9 @@ export function maakRace(hexGL, { computers = 3, niveau = 'normaal', powerups = 
     ctrl.heightMap = speler.heightMap; ctrl.heightPixelRatio = speler.heightPixelRatio; ctrl.heightBias = speler.heightBias; ctrl.heightScale = speler.heightScale
     ctrl.control(mesh)
     ctrl.auto = { steer: 0, gas: false, left: false, right: false }
-    schepen.push({ id: computerIds ? String(computerIds[i]) : 'c' + i, naam: (computerNamen && computerNamen[i]) || H.COMPUTER_NAMEN[i % H.COMPUTER_NAMEN.length], kleur, ctrl, mesh, ik: false, index: 0, ronde: 0, binnen: null, kapot: false,
+    const naam = (computerNamen && computerNamen[i]) || H.COMPUTER_NAMEN[i % H.COMPUTER_NAMEN.length]
+    const bord = bordje(mesh, naam, kleur)
+    schepen.push({ bord, id: computerIds ? String(computerIds[i]) : 'c' + i, naam, kleur, ctrl, mesh, ik: false, index: 0, ronde: 0, binnen: null, kapot: false,
       item: null, effect: {}, baan: (i % 2 ? 1 : -1) * (3 + 4 * Math.floor(i / 2)), denk: 0, ruis: 0 })
   }
   // ——— de vrienden: een schip dat volgt wat zijn telefoon stuurt ———
@@ -69,7 +90,8 @@ export function maakRace(hexGL, { computers = 3, niveau = 'normaal', powerups = 
     const mesh = voeg(new THREE.Mesh(lib.get('geometries', 'ship.feisar'), mat))
     mesh.useQuaternion = true
     mesh.visible = false
-    schepen.push({ id: v.id, naam: v.naam, kleur, vriend: true, mesh, ctrl: { dummy: { position: mesh.position }, speed: 0, shield: 1 }, ik: false, index: 0, ronde: 0,
+    const bord = bordje(mesh, v.naam, kleur)
+    schepen.push({ bord, id: v.id, naam: v.naam, kleur, vriend: true, mesh, ctrl: { dummy: { position: mesh.position }, speed: 0, shield: 1 }, ik: false, index: 0, ronde: 0,
       binnen: null, kapot: false, item: null, effect: {}, doel: null })
   }
   const vriendVan = id => schepen.find(s => s.vriend && s.id === id)
@@ -146,7 +168,8 @@ export function maakRace(hexGL, { computers = 3, niveau = 'normaal', powerups = 
     if (s.denk <= 0) { s.denk = 30 + 60 * toeval(); s.ruis = (toeval() - 0.5) * 2 * nv.slordig }
     // hoe hard mag het: kijk vooruit naar de scherpste bocht (met de luchtrem draai je het snelst)
     const draai = c.angularSpeed + c.airAngularSpeed, bochtTempo = nv.bocht || 0.9
-    let doelTempo = c.maxSpeed
+    // elastiek: ver vóór jou wat zachter, ver achter jou wat harder (niet met de groep: daar rijden meer mensen)
+    let doelTempo = c.maxSpeed * (s.ik || vrienden.length ? 1 : H.elastiek(afstandVan(s) - afstandVan(ikSchip), nv.elastiek))
     for (let k = 1; k <= 12; k++) doelTempo = Math.min(doelTempo, STRAAL[(s.index + k) % N] * draai * bochtTempo + k * 0.06)
     // sturen naar een punt een stukje vooruit (op je eigen baantje, in een bocht dichter naar het midden)
     const vooruit = 1 + Math.round(c.speed * 0.3)
@@ -177,7 +200,8 @@ export function maakRace(hexGL, { computers = 3, niveau = 'normaal', powerups = 
     const t = klok()
     for (const s of schepen) {
       const c = s.ctrl
-      if (s.vriend) { volgVriend(s, dt); continue }
+      if (s.bord) s.bord.visible = s.mesh.visible && !s.kapot   // het naambordje met het schip mee (kapot: weg)
+      if (s.vriend) { volgVriend(s, dt); if (s.bord) s.bord.visible = s.mesh.visible; continue }
       if (!s.ik) {
         c.active = s.binnen == null && !s.kapot && speler.active
         if (s.binnen != null && !s.kapot) { c.auto.gas = false }
@@ -274,9 +298,10 @@ export function maakRace(hexGL, { computers = 3, niveau = 'normaal', powerups = 
     const p = speler.dummy.position, q = speler.dummy.quaternion, r1 = v => Math.round(v * 10) / 10, r4 = v => Math.round(v * 1e4) / 1e4
     return { t: 's', x: r1(p.x), y: r1(p.y), z: r1(p.z), a: r4(q.x), b: r4(q.y), c: r4(q.z), d: r4(q.w), i: ikSchip.index, r: ikSchip.ronde, sch: beschermd(ikSchip) ? 1 : 0 }
   }
-  function startPlek(k) {   // het startrooster: de computerschepen vóór je, twee naast elkaar (jij begint achteraan)
-    const rij = 1 + Math.floor(k / 2), kant = k % 2 ? -1 : 1
+  function startPlek(k) {   // het startrooster: om je heen (H.STARTROOSTER); met de groep vóór de spelers, twee naast elkaar
     const sp = track.spawn
+    if (!vrienden.length && k < H.STARTROOSTER.length) { const [x, z] = H.STARTROOSTER[k]; return new THREE.Vector3(sp.x + x, sp.y, sp.z + z) }
+    const rij = 1 + Math.floor(k / 2), kant = k % 2 ? -1 : 1
     return new THREE.Vector3(sp.x + kant * 14, sp.y, sp.z + rij * 30)
   }
   function reset() {

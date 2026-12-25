@@ -27,9 +27,9 @@ Gebaseerd op OpenDuelyst (CC0-licentie).
 ## Wat erin zit
 
 - Spelmenu ☰ (pauze, geluid, microfoon, camera, menu, verlaten): ja
-- Met een vriend spelen in de chat: nee
+- Met een vriend spelen in de chat: ja (stap 3, 25 dec 2026: online met de hele stand over het spelkanaal)
 - Tegen de computer (op Home, makkelijk, normaal of moeilijk): ja
-- Chatbalk in het spel: stickers 🎨, emoji 😊 en berichten: nee
+- Chatbalk in het spel: stickers 🎨, emoji 😊 en berichten: ja
 - Webcamrondjes bovenin (met 📹-knop): nee
 - In de Stekky Store (downloaden, dan op Home en in het spelmenu): ja
 - Spraak: Geen spraak

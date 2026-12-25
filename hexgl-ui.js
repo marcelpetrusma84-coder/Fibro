@@ -8,10 +8,11 @@
 // het Nederlands of Engels, en de punten naar je record en het scorebord (solo.nieuweScore).
 // Toetsen: W of ↑ gas, A/D of ←/→ sturen, Q/E luchtrem, S of ↓ remmen, Esc of P pauze, R opnieuw, Enter = start.
 import * as H from './hexgl.js?v=1'
-import { maakSpelLaag } from './spellaag.js?v=1'
+import { maakSpelLaag, kiesTegenstander } from './spellaag.js?v=1'
 import { maakPotje } from './potje.js?v=1'
 import { volgMaat } from './canvasmaat.js?v=1'
 import { tril } from './kaartspel-hulp.js?v=42'
+import { maakRace } from './hexgl-race.js?v=1'
 
 const T = (s, v) => (window.T || ((x, w) => String(x).replace(/\{(\w+)\}/g, (m, k) => (w && k in w) ? w[k] : m)))(s, v)
 Object.assign(window.FIBRO_EN ||= {}, {
@@ -41,12 +42,20 @@ Object.assign(window.FIBRO_EN ||= {}, {
     'The sprint is 1 lap, the Grand Prix 3. The faster you are, the more points (1 lap in 50 seconds is 10,000 points). In the Pro class you go faster.',
   'Gebaseerd op HexGL van Thibaut Despoulain, opgeknapt door Marat Arguinbaev (MIT-licentie). Het schip: Charnel. De baan: Nobiax. Geluid: mu6k, qubodup, kangaroovindaloo, beman87, IFartInUrGeneralDirection en Licson.':
     'Based on HexGL by Thibaut Despoulain, restored by Marat Arguinbaev (MIT licence). The ship: Charnel. The track: Nobiax. Sound: mu6k, qubodup, kangaroovindaloo, beman87, IFartInUrGeneralDirection and Licson.',
+  'Race tegen de computer': 'Race the computer', 'Met power-ups, 3 rondes': 'With power-ups, 3 laps', 'Tegen hoeveel schepen?': 'Against how many ships?',
+  '1 tegenstander': '1 opponent', '{n} tegenstanders': '{n} opponents', 'Gewonnen: {m}× makkelijk, {n}× normaal, {s}× moeilijk': 'Won: {m}× easy, {n}× normal, {s}× hard',
+  'Rij door de paarse blokken voor een power-up. Gebruik hem met de knop rechts of de spatiebalk.': 'Drive through the purple blocks for a power-up. Use it with the button on the right or the space bar.',
+  '{p}e plaats': 'Place {p}', '🥇 Gewonnen!': '🥇 You won!', 'Jij': 'You', 'Geraakt!': 'Hit!', 'Storing!': 'Jammed!', 'Andere tegenstanders': 'Other opponents',
+  'Power-ups (in de race tegen de computer): 🛡️ schild (even onkwetsbaar), 🚀 raket (naar het schip vóór je), ⚡ boost, 💣 mijn (achter je op de baan), 🔧 reparatie (schild weer vol) en 🌀 storing (schepen in de buurt sturen even slecht). De tijdrit is zonder power-ups, zo blijft het scorebord eerlijk.':
+    'Power-ups (in the race against the computer): 🛡️ shield (briefly invulnerable), 🚀 rocket (at the ship in front of you), ⚡ boost, 💣 mine (behind you on the track), 🔧 repair (full shield) and 🌀 jammer (nearby ships steer badly for a while). The time trial has no power-ups, so the scoreboard stays fair.',
+  '(geschat)': '(estimated)', 'kapot': 'destroyed',
   // de woorden die HexGL zelf in beeld zet (bkcore.tekst)
   'Klaar?': 'Get ready', 'Ronde {n}': 'Lap {n}', 'Laatste ronde': 'Final lap', 'Finish': 'Finish', 'Kapot': 'Destroyed', 'Go!': 'Go!',
 })
 const HUD_WOORD = { 'Get ready': 'Klaar?', 'Lap {n}': 'Ronde {n}', 'Final lap': 'Laatste ronde', 'Finish': 'Finish', 'Destroyed': 'Kapot', 'Go!': 'Go!' }
 const KWALITEIT_NAAM = ['Laag', 'Middel', 'Hoog', 'Ultra'], KLASSE_NAAM = ['Rustig', 'Snel']
 const instellingenOpslag = maakPotje('fibro_hexgl_instellingen')
+const winstOpslag = maakPotje('fibro_hexgl_winst')   // overwinningen tegen de computer, per niveau
 
 function heeftWebGL() {
   try { const c = document.createElement('canvas'); return !!(c.getContext('webgl') || c.getContext('experimental-webgl')) } catch (e) { return false }
@@ -103,12 +112,21 @@ export function start({ solo } = {}) {
     .hx-balk{position:absolute;left:0;right:0;bottom:0;height:4px;z-index:21;background:#ffffff14;pointer-events:none;transition:opacity .4s}
     .hx-balk i{display:block;height:100%;width:100%;background:#c084fc;transform-origin:left;transform:scaleX(0);transition:transform .2s}
     .hx-balk.klaar{opacity:0}
+    .hx-plaats{position:absolute;left:12px;top:46px;z-index:7;font:900 30px Audiowide,sans-serif;color:#fff;text-shadow:0 2px 8px #000;display:none;pointer-events:none}
+    .hx-plaats small{font-size:16px;opacity:.8}
+    .hx-buhne.race.computer .hx-plaats{display:block}
+    .hx-item{position:absolute;right:30px;bottom:calc(var(--dials,80px) + 128px);z-index:8;width:68px;height:68px;border-radius:50%;border:3px solid #c084fc;background:rgba(26,10,46,.7);font-size:34px;line-height:1;display:none;align-items:center;justify-content:center;padding:0;touch-action:manipulation}
+    .hx-item.vol{display:flex}
+    .hx-melding{position:absolute;left:50%;top:30%;transform:translateX(-50%);z-index:9;font:900 28px Audiowide,sans-serif;color:#fff;text-shadow:0 2px 10px #000;pointer-events:none;opacity:0;transition:opacity .25s}
+    .hx-melding.aan{opacity:1}
+    @media (max-height:420px){.hx-item{bottom:calc(var(--dials,60px) + 96px);width:56px;height:56px;font-size:28px}}
   </style>
   <div class="hx">
     <div class="hx-buhne">
       <div class="hx-main"></div><div class="hx-overlay"></div>
       <div class="hx-pad hx-stuur"><svg class="hx-knop" viewBox="0 0 46 20" aria-hidden="true"><path d="M10 3 3 10l7 7M36 3l7 7-7 7"/></svg><span></span></div>
       <div class="hx-pad hx-gas"><svg viewBox="0 0 46 20" aria-hidden="true"><path d="m14 12 9-8 9 8M14 18l9-8 9 8"/></svg><span></span></div>
+      <div class="hx-plaats"></div><button type="button" class="hx-item" aria-label="Power-up"></button><div class="hx-melding"></div>
     </div>
     <div class="hx-laag"><h2></h2><p></p><div class="rij"></div></div>
     <div class="hx-balk"><i></i></div>
@@ -121,6 +139,11 @@ export function start({ solo } = {}) {
   let instellingen = H.leesInstellingen(instellingenOpslag.lees(), H.beginInstellingen({ aanraak: window.matchMedia('(hover: none) and (pointer: coarse)').matches }))
   let hexGL = null, klaar = false, wil = null, rondes = 1, toestand = 'titel', eigenPauze = false, menuPauze = false
   let losTouch = null, opnieuwTimer = 0, vastTimer = 0, laadDeel = 0, dicht = false
+  let race2 = null, computer = null, plaatsTimer = 0, meldTimer = 0   // computer: { niveau, aantal } bij een race tegen de computer
+  let winst = H.leesWinst(winstOpslag.lees())
+  const itemKnop = doos.querySelector('.hx-item'), plaatsEl = doos.querySelector('.hx-plaats'), meldEl = doos.querySelector('.hx-melding')
+  function meld(tekst, ms = 1100) { meldEl.textContent = tekst; meldEl.classList.add('aan'); clearTimeout(meldTimer); meldTimer = setTimeout(() => meldEl.classList.remove('aan'), ms) }
+  itemKnop.onclick = e => { e.stopPropagation(); if (race2 && toestand === 'race' && !eigenPauze && !menuPauze) race2.gebruik() }
   const maat = () => { const r = doos.getBoundingClientRect(); return [Math.max(100, Math.round(r.width)), Math.max(100, Math.round(r.height))] }
   const zetToestand = t => { toestand = t; buhne.classList.toggle('race', t === 'race') }
 
@@ -183,6 +206,7 @@ export function start({ solo } = {}) {
     spellaag.toon('🏁 HexGL', T('Race met je zwevende schip door de stad. Haal de finish zo snel als je kunt.') + (record() ? '\n' + T('Record {n}', { n: record() }) : ''), [
       ['▶ ' + T('Sprint · 1 ronde'), () => kies(1), T('Ongeveer een minuut'), 'sprint'],
       ['🏆 ' + T('Grand Prix · 3 rondes'), () => kies(3), T('Drie keer rond de stad'), 'grandprix'],
+      ['🤖 ' + T('Race tegen de computer'), computerScherm, T('Met power-ups, 3 rondes'), 'computer'],
       ['⚙️ ' + T('Instellingen'), instellingenScherm, true, 'instellingen'],
       ['❓ ' + T('Spelregels'), () => regels(titelScherm), true, 'regels'],
     ], { lijst: true })
@@ -193,10 +217,38 @@ export function start({ solo } = {}) {
       vast ? [[T('Opnieuw proberen'), () => { toonLaden(false); if (window.bkcore && bkcore.hexgl && hexGL) maakKlaar(hexGL.track.lib && hexGL.track.lib.states); else begin() }, undefined, 'opnieuw'], [T('Terug'), titelScherm, true, 'terug']]
         : [[T('Terug'), titelScherm, true, 'terug']], { lijst: true })
   }
-  function kies(n) {
-    rondes = n
+  function kies(n, tegen = null) {
+    rondes = n; computer = tegen
     if (klaar) race(n)
     else { wil = n; toonLaden(false) }
+  }
+  function computerScherm() {
+    kiesTegenstander(spellaag, { kop: '🤖 ' + T('Race tegen de computer'), samen: false, terug: titelScherm,
+      tekst: T('Gewonnen: {m}× makkelijk, {n}× normaal, {s}× moeilijk', { m: winst.makkelijk, n: winst.normaal, s: winst.moeilijk }) + '\n' + T('Rij door de paarse blokken voor een power-up. Gebruik hem met de knop rechts of de spatiebalk.'),
+      kies: niveau => spellaag.toon('🤖 ' + T('Tegen hoeveel schepen?'), '', [
+        [T('1 tegenstander'), () => kies(3, { niveau, aantal: 1 }), undefined, 'aantal-1'],
+        [T('{n} tegenstanders', { n: 3 }), () => kies(3, { niveau, aantal: 3 }), undefined, 'aantal-3'],
+        [T('{n} tegenstanders', { n: 5 }), () => kies(3, { niveau, aantal: 5 }), undefined, 'aantal-5'],
+        [T('Terug'), computerScherm, true, 'terug'],
+      ], { lijst: true }) })
+  }
+  // de computerschepen en power-ups (hexgl-race.js): opnieuw maken als het aantal of niveau anders is
+  function zetRace() {
+    if (race2 && (!computer || race2.instelling !== computer.niveau + ':' + computer.aantal)) { race2.stop(); race2 = null }
+    buhne.classList.toggle('computer', !!computer)
+    itemKnop.classList.remove('vol')
+    clearInterval(plaatsTimer)
+    if (!computer) return
+    if (!race2) {
+      race2 = maakRace(hexGL, { computers: computer.aantal, niveau: computer.niveau, powerups: true,
+        opMelding: t => meld(t), opPowerup: item => { itemKnop.textContent = item ? H.POWERUPS[item].icoon : ''; itemKnop.classList.toggle('vol', !!item) },
+        opGeraakt: door => { tril([40, 30, 60]); meld(door === 'storing' ? T('Storing!') : T('Geraakt!')) } })
+      race2.instelling = computer.niveau + ':' + computer.aantal
+    }
+    hexGL.extra = race2
+    race2.reset()
+    const zetPlaats = () => { if (race2 && toestand === 'race') plaatsEl.innerHTML = race2.plaats() + '<small>/' + (computer.aantal + 1) + '</small>' }
+    zetPlaats(); plaatsTimer = setInterval(zetPlaats, 250)
   }
   function instellingenScherm() {
     const aanUit = b => T(b ? 'aan' : 'uit')
@@ -222,6 +274,7 @@ export function start({ solo } = {}) {
       T('Toetsen: W of ↑ gas, A en D of ← en → sturen, Q en E luchtrem, S of ↓ remmen, Esc pauze, R opnieuw. Een controller werkt ook.'),
       T('Elke keer dat je de rand raakt, kost dat schild. Is het schild op, dan is je schip kapot. Over de versnellingsstroken op de baan ga je sneller.'),
       T('Sprint is 1 ronde, de Grand Prix 3. Hoe sneller je bent, hoe meer punten (1 ronde in 50 seconden is 10.000 punten). In de klasse Snel ga je harder.'),
+      T('Power-ups (in de race tegen de computer): 🛡️ schild (even onkwetsbaar), 🚀 raket (naar het schip vóór je), ⚡ boost, 💣 mijn (achter je op de baan), 🔧 reparatie (schild weer vol) en 🌀 storing (schepen in de buurt sturen even slecht). De tijdrit is zonder power-ups, zo blijft het scorebord eerlijk.'),
       T('Gebaseerd op HexGL van Thibaut Despoulain, opgeknapt door Marat Arguinbaev (MIT-licentie). Het schip: Charnel. De baan: Nobiax. Geluid: mu6k, qubodup, kangaroovindaloo, beman87, IFartInUrGeneralDirection en Licson.'),
     ].join('\n\n'), [[T('Terug'), terug, undefined, 'terug']], { lijst: true })
   }
@@ -238,6 +291,7 @@ export function start({ solo } = {}) {
     zetToestand('race'); eigenPauze = false
     if (hexGL.gameplay) hexGL.reset(rondes)
     else { hexGL.maxLaps = rondes; hexGL.start() }
+    zetRace()
     if (document.hidden || menuPauze) pauzeer(menuPauze ? 'menu' : 'eigen')
   }
   function opnieuw() {
@@ -245,6 +299,7 @@ export function start({ solo } = {}) {
     spellaag.sluit(); bkcore.touch.release()
     zetToestand('race'); eigenPauze = false
     hexGL.reset(rondes)
+    zetRace()
   }
   function pauzeer(waarom) {
     if (toestand !== 'race' || !hexGL) return
@@ -261,6 +316,8 @@ export function start({ solo } = {}) {
     if (toestand === 'race' && hexGL && !eigenPauze && !menuPauze) hexGL.setPaused(false)
   }
   function naarMenu() {
+    if (race2) { race2.stop(); race2 = null }
+    computer = null; buhne.classList.remove('computer'); itemKnop.classList.remove('vol'); clearInterval(plaatsTimer)
     if (hexGL) {
       hexGL.setPaused(true); hexGL.active = false
       bkcore.Audio.stop('bg'); bkcore.Audio.stop('wind'); bkcore.Audio.setDuck(false)
@@ -272,6 +329,8 @@ export function start({ solo } = {}) {
     zetToestand('einde'); eigenPauze = false
     if (window.bkcore && bkcore.touch) bkcore.touch.release()
     const gefinisht = resultaat === 1 && ms > 0   // Gameplay.results.FINISH
+    itemKnop.classList.remove('vol'); clearInterval(plaatsTimer)
+    if (computer && race2) return eindeComputer(gefinisht, ms)
     const wissel = aantal === 1 ? [T('Probeer de Grand Prix'), () => kiesNa(3), true, 'wissel'] : [T('Probeer de sprint'), () => kiesNa(1), true, 'wissel']
     const knoppen = [['↻ ' + T('Nog een keer'), opnieuw, undefined, 'nogeens'], wissel, [T('Menu'), naarMenu, true, 'menu']]
     if (!gefinisht) {
@@ -288,6 +347,18 @@ export function start({ solo } = {}) {
     spellaag.toon(nieuw ? T('🏆 Nieuw record: {n}!', { n: pt }) : '🏁 ' + T('Gefinisht!'), regelsTekst.join('\n'), knoppen, { lijst: true })
   }
   function kiesNa(n) { rondes = n; opnieuw() }
+  function eindeComputer(gefinisht, ms) {
+    const lijst = race2.uitslag(ms, !gefinisht), plaats = lijst.findIndex(r => r.ik) + 1
+    if (gefinisht && plaats === 1) { winst[computer.niveau]++; winstOpslag.bewaar(winst); try { bkcore.Audio.playPB() } catch (e) { } }
+    tril(plaats === 1 ? [30, 40, 30, 40, 80] : [30, 40, 30])
+    const regels2 = lijst.map((r, i) => (i + 1) + '. ' + (r.ik ? T('Jij') : r.naam) + '  ' + (r.kapot ? T('kapot') : H.tijdTekst(r.binnen) + (r.geschat ? ' ' + T('(geschat)') : '')))
+    const kop = !gefinisht ? '💥 ' + T('Schip kapot') : plaats === 1 ? T('🥇 Gewonnen!') : T('{p}e plaats', { p: plaats })
+    spellaag.toon(kop, regels2.join('\n'), [
+      ['↻ ' + T('Nog een keer'), opnieuw, undefined, 'nogeens'],
+      [T('Andere tegenstanders'), computerScherm, true, 'wissel'],
+      [T('Menu'), naarMenu, true, 'menu'],
+    ], { lijst: true })
+  }
 
   // ——— pauze, toetsen, maat ———
   const opPauze = e => { if (e.detail && e.detail.aan) pauzeer('menu'); else verder('menu') }
@@ -301,6 +372,7 @@ export function start({ solo } = {}) {
       return
     }
     if (e.code === 'KeyR' && (toestand === 'race' || toestand === 'einde')) { e.preventDefault(); opnieuw(); return }
+    if (e.code === 'Space' && toestand === 'race' && race2 && !eigenPauze && !menuPauze) { e.preventDefault(); race2.gebruik(); return }
     if (e.code === 'Enter' && !e.repeat && toestand === 'titel' && (!document.activeElement || document.activeElement === document.body)) { e.preventDefault(); kies(1) }
   }
   window.addEventListener('keydown', toets)
@@ -309,7 +381,8 @@ export function start({ solo } = {}) {
   const weg = setInterval(() => {
     if (doos.isConnected) return
     clearInterval(weg); dicht = true; clearTimeout(opnieuwTimer); clearTimeout(vastTimer)
-    try { if (hexGL) hexGL.dispose(); bkcore.Audio.stop('bg'); bkcore.Audio.stop('wind') } catch (e) { }
+    clearInterval(plaatsTimer)
+    try { if (race2) race2.stop(); if (hexGL) hexGL.dispose(); bkcore.Audio.stop('bg'); bkcore.Audio.stop('wind') } catch (e) { }
     if (losTouch) losTouch()
     volger.stop()
     window.removeEventListener('fibro-spel-pauze', opPauze); document.removeEventListener('visibilitychange', opZicht); window.removeEventListener('keydown', toets)
@@ -322,6 +395,7 @@ export function start({ solo } = {}) {
   window.__hexgl = {
     H, toestand: () => toestand, klaar: () => klaar, hexGL: () => hexGL, rondes: () => rondes, instellingen: () => ({ ...instellingen }),
     pauze: () => ({ eigen: eigenPauze, menu: menuPauze, hexgl: !!(hexGL && hexGL.paused) }),
+    race: () => race2, computer: () => computer, winst: () => ({ ...winst }),
     einde: (ms, gefinisht = true, aantal = rondes) => { if (hexGL) { hexGL.active = false } onRaceEnd(gefinisht ? 1 : 2, ms, [ms], aantal) },
   }
 }

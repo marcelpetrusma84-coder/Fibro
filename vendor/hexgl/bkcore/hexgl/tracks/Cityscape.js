@@ -445,7 +445,13 @@ bkcore.hexgl.tracks.Cityscape = {
 
 			if(!ctx.paused)
 			{
-				this.objects.components.shipControls.update(dt);
+				// Stekky: ctx.versnel = meer stappen per beeld (alleen voor de browsertest, die heel langzaam tekent)
+				for(var stap = 0; stap < (ctx.versnel || 1); stap++)
+				{
+					this.objects.components.shipControls.update(dt);
+					if(ctx.extra) ctx.extra.update(dt);	// Stekky: computerschepen en power-ups (hexgl-race.js)
+					if(stap + 1 < (ctx.versnel || 1) && ctx.gameplay) ctx.gameplay.update();
+				}
 				this.objects.components.shipEffects.update(dt);
 				this.objects.components.cameraChase.update(dt, this.objects.components.shipControls.getSpeedRatio());
 				bkcore.Audio.updateSpeed(this.objects.components.shipControls.getRealSpeedRatio());

@@ -1,0 +1,259 @@
+// hexgl-race.js - racen tegen de computer en power-ups in HexGL 🏁 (25 dec 2026, Marcel). De rekenregels staan in
+// hexgl.js, de lijn over de baan in hexgl-baan.js. Dit bestand doet de 3D-kant (THREE en bkcore van vendor/hexgl/).
+//
+//   const race = maakRace(hexGL, { computers, niveau, powerups, toeval, opMelding, opPowerup, opGeraakt })
+//   hexGL.extra = race     (HexGL roept dan elk beeld race.update(dt) aan, na het schip van de speler)
+//   race.reset()           aan het begin van elke race (de schepen naar de start)
+//   race.gebruik()         de speler gebruikt zijn power-up (knop of spatie)
+//   race.stand()           [{ id, naam, kleur, afstand, binnen, kapot, ik }] op volgorde (1e eerst)
+//   race.plaats()          jouw plaats (1 = eerste)
+//   race.uitslag(ms)       aan het eind: de volgorde met (geschatte) tijden
+//   race.automaat(aan)     ook jouw schip rijdt vanzelf (voor de browsertest)
+//   race.stop()            alles weghalen (dicht, of een tijdrit)
+//
+// Een computerschip is een eigen ShipControls (dezelfde natuurkunde: boost-stroken, botsen tegen de rand, schild) dat
+// over de lijn stuurt: het kijkt een stukje vooruit (verder als het harder gaat) en stuurt naar dat punt, met een eigen
+// baantje links of rechts. In scherpe bochten remt het met de luchtrem. De schepen gaan door elkaar heen (eerlijk bij
+// een trage verbinding later, en geen gedoe op de smalle baan).
+import { LIJN, LENGTE } from './hexgl-baan.js?v=1'
+import * as H from './hexgl.js?v=1'
+
+const N = LIJN.length
+const STRAAL = H.bochtStralen(LIJN)
+
+export function maakRace(hexGL, { computers = 3, niveau = 'normaal', powerups = true, toeval = Math.random, opMelding = () => {}, opPowerup = () => {}, opGeraakt = () => {} } = {}) {
+  const track = hexGL.track, lib = track.lib
+  const spel = hexGL.manager.get('game'), scene = spel.scene
+  const speler = hexGL.components.shipControls
+  const nv = H.NIVEAU[niveau] || H.NIVEAU.normaal
+  // de tijd sinds Go! (de klok van HexGL begint opnieuw bij Go! en bij de finish: daarna tellen we door)
+  const klok = () => { const g = hexGL.gameplay; if (!g) return 0; return g.step === 100 ? (g.finishTime || 0) + g.timer.time.elapsed : g.step === 4 ? g.timer.time.elapsed : 0 }
+  const objecten = []   // alles wat we in de scène zetten (om weer weg te halen)
+  const voeg = m => { scene.add(m); objecten.push(m); return m }
+
+  // ——— de schepen ———
+  const schepen = []
+  const ikSchip = { id: 'ik', naam: null, ctrl: speler, ik: true, index: 0, ronde: 0, binnen: null, kapot: false, item: null, effect: {} }
+  schepen.push(ikSchip)
+  for (let i = 0; i < computers; i++) {
+    const kleur = H.COMPUTER_KLEUREN[i % H.COMPUTER_KLEUREN.length]
+    const mat = new THREE.MeshLambertMaterial({ map: lib.get('textures', 'ship.feisar.diffuse'), color: kleur, ambient: kleur })
+    const mesh = voeg(new THREE.Mesh(lib.get('geometries', 'ship.feisar'), mat))
+    const ctrl = new bkcore.hexgl.ShipControls({ document: document.createElement('div'), controlType: 0, computer: true, restart() {} })
+    for (const k of ['airResist', 'airDrift', 'thrust', 'airBrake', 'maxSpeed', 'boosterSpeed', 'boosterDecay', 'angularSpeed', 'airAngularSpeed', 'rollAngle', 'shieldDamage', 'collisionSpeedDecrease', 'collisionSpeedDecreaseCoef', 'rollLerp', 'driftLerp', 'angularLerp']) ctrl[k] = speler[k]
+    ctrl.maxSpeed = speler.maxSpeed * nv.tempo * (0.985 + 0.03 * toeval())
+    ctrl.shieldDamage = speler.shieldDamage * 0.6   // een computerschip gaat minder snel kapot aan de rand
+    ctrl.collisionMap = speler.collisionMap; ctrl.collisionPixelRatio = speler.collisionPixelRatio; ctrl.collisionDetection = true
+    ctrl.heightMap = speler.heightMap; ctrl.heightPixelRatio = speler.heightPixelRatio; ctrl.heightBias = speler.heightBias; ctrl.heightScale = speler.heightScale
+    ctrl.control(mesh)
+    ctrl.auto = { steer: 0, gas: false, left: false, right: false }
+    schepen.push({ id: 'c' + i, naam: H.COMPUTER_NAMEN[i % H.COMPUTER_NAMEN.length], kleur, ctrl, mesh, ik: false, index: 0, ronde: 0, binnen: null, kapot: false,
+      item: null, effect: {}, baan: (i % 2 ? 1 : -1) * (3 + 4 * Math.floor(i / 2)), denk: 0, ruis: 0 })
+  }
+  let automaat = false
+  speler.auto = null
+
+  // ——— de blokken met power-ups ———
+  const blokken = []
+  const blokGeo = new THREE.CubeGeometry(9, 9, 9)
+  if (powerups) for (const p of H.powerupPlekken(N)) {
+    const [x, y, z] = LIJN[p.index], [zx, zz] = H.zijkant(LIJN, p.index)
+    const mesh = voeg(new THREE.Mesh(blokGeo, new THREE.MeshBasicMaterial({ color: 0xc084fc, transparent: true, opacity: 0.8 })))
+    mesh.position.set(x + zx * p.baan, y + 10, z + zz * p.baan)
+    blokken.push({ ...p, mesh, terug: 0 })
+  }
+  const raketten = [], mijnen = []
+  const raketGeo = new THREE.CubeGeometry(2.5, 2.5, 9), mijnGeo = new THREE.SphereGeometry(4, 8, 6), schildGeo = new THREE.SphereGeometry(9, 12, 10)
+
+  // ——— hulpjes ———
+  const yawVan = ctrl => { const q = ctrl.dummy.quaternion, v = new THREE.Vector3(0, 0, 1); q.multiplyVector3(v); return Math.atan2(v.x, v.z) }
+  const afstandVan = s => H.afstand(s.ronde, s.index, N)
+  const rondes = () => hexGL.maxLaps || 1
+  function beschermd(s) { return s.effect.schild > klok() }
+  function raak(s, door) {
+    if (s.binnen != null || s.kapot) return
+    if (beschermd(s)) { if (s.ik) opMelding('🛡️'); return }
+    s.ctrl.speed *= 0.25; s.ctrl.boost = 0
+    s.ctrl.shield = Math.max(s.ik ? 0.02 : 0.05, s.ctrl.shield - 0.12)
+    if (s.ik) { opGeraakt(door); try { bkcore.Audio.play('crash') } catch (e) { } }
+  }
+  function gebruikItem(s) {
+    const item = s.item; if (!item) return
+    s.item = null
+    if (s.ik) opPowerup(null)
+    const t = klok()
+    if (item === 'boost') { s.ctrl.boost = s.ctrl.boosterSpeed * 1.6; if (s.ik) try { bkcore.Audio.play('boost') } catch (e) { } }
+    else if (item === 'reparatie') s.ctrl.shield = s.ctrl.maxShield
+    else if (item === 'schild') {
+      s.effect.schild = t + H.POWERUPS.schild.duur
+      if (!s.bol) { s.bol = voeg(new THREE.Mesh(schildGeo, new THREE.MeshBasicMaterial({ color: 0x8be9ff, transparent: true, opacity: 0.28, blending: THREE.AdditiveBlending }))) }
+      s.bol.visible = true
+    } else if (item === 'raket') {
+      // naar het eerste schip vóór je (binnen het bereik); anders vliegt hij gewoon vooruit
+      const mijn = afstandVan(s)
+      let doel = null, dd = Infinity
+      for (const o of schepen) { if (o === s || o.binnen != null || o.kapot) continue; const d = afstandVan(o) - mijn; if (d > 0 && d < H.POWERUPS.raket.bereik / 40 && d < dd) { dd = d; doel = o } }
+      const mesh = voeg(new THREE.Mesh(raketGeo, new THREE.MeshBasicMaterial({ color: 0xffa040 })))
+      raketten.push({ van: s, doel, pos: mijn + 1, mesh, tot: t + 4000, baan: s.baan || 0 })
+    } else if (item === 'mijn') {
+      const p = s.ctrl.dummy.position
+      const mesh = voeg(new THREE.Mesh(mijnGeo, new THREE.MeshBasicMaterial({ color: 0xff3355 })))
+      mesh.position.set(p.x, p.y + 3, p.z)
+      mijnen.push({ van: s, mesh, x: p.x, z: p.z, vanaf: t + 800, tot: t + H.POWERUPS.mijn.duur })
+    } else if (item === 'storing') {
+      const mijn = afstandVan(s)
+      for (const o of schepen) if (o !== s && Math.abs(afstandVan(o) - mijn) * 40 < H.POWERUPS.storing.bereik && !beschermd(o)) {
+        o.effect.storing = t + H.POWERUPS.storing.duur
+        if (o.ik) opGeraakt('storing')
+      }
+    }
+    if (s.ik) opMelding(H.POWERUPS[item].icoon)
+  }
+
+  // ——— de computer: sturen over de lijn ———
+  function stuurComputer(s, dt) {
+    const c = s.ctrl, a = c.auto, p = c.dummy.position
+    if (!c.active) { a.gas = false; a.steer = 0; a.left = a.right = false; c.key.backward = false; return }
+    const gestoord = s.effect.storing > klok()
+    s.denk -= dt
+    if (s.denk <= 0) { s.denk = 30 + 60 * toeval(); s.ruis = (toeval() - 0.5) * 2 * nv.slordig }
+    // hoe hard mag het: kijk vooruit naar de scherpste bocht (met de luchtrem draai je het snelst)
+    const draai = c.angularSpeed + c.airAngularSpeed, bochtTempo = nv.bocht || 0.9
+    let doelTempo = c.maxSpeed
+    for (let k = 1; k <= 12; k++) doelTempo = Math.min(doelTempo, STRAAL[(s.index + k) % N] * draai * bochtTempo + k * 0.06)
+    // sturen naar een punt een stukje vooruit (op je eigen baantje, in een bocht dichter naar het midden)
+    const vooruit = 1 + Math.round(c.speed * 0.3)
+    const i = (s.index + vooruit) % N, [zx, zz] = H.zijkant(LIJN, i), breed = Math.max(0, LIJN[i][3] - 22)
+    const baan = Math.max(-breed, Math.min(breed, s.baan * Math.min(1, STRAAL[i] / 900)))
+    const fout = H.stuurFout(yawVan(c), p.x, p.z, LIJN[i][0] + zx * baan, LIJN[i][2] + zz * baan) + s.ruis * 0.25
+    a.steer = Math.max(-1, Math.min(1, -fout * 3.5)) * (gestoord ? 0.4 : 1)
+    const scherp = STRAAL[(s.index + 2) % N] * c.angularSpeed < c.speed * 0.95 && Math.abs(fout) > 0.06
+    a.left = scherp && fout > 0
+    a.right = scherp && fout < 0
+    a.gas = c.speed < doelTempo
+    c.key.backward = c.speed > doelTempo + 0.35
+    // power-ups slim gebruiken (een makkelijke computer wacht vaak te lang of doet het op een raar moment)
+    if (!s.ik && s.item && toeval() < 0.02 * nv.slim * dt + 0.002 * dt) {
+      const mijn = afstandVan(s), voor = schepen.some(o => o !== s && afstandVan(o) - mijn > 0 && afstandVan(o) - mijn < 50), achter = schepen.some(o => o !== s && mijn - afstandVan(o) > 0 && mijn - afstandVan(o) < 25)
+      const goed = { raket: voor, mijn: achter, boost: !scherp, schild: true, reparatie: c.shield < 0.6, storing: voor || achter }[s.item]
+      if (goed || toeval() > nv.slim) gebruikItem(s)
+    }
+  }
+  function stuurAutomaat(s, dt) {   // voor de test: ook jouw schip rijdt vanzelf, zonder fouten
+    if (!speler.auto) speler.auto = { steer: 0, gas: false, left: false, right: false }
+    s.ruis = 0; s.denk = 1e9; s.baan = 0
+    stuurComputer(s, dt)
+  }
+
+  // ——— elk beeld ———
+  function update(dt) {
+    const t = klok()
+    for (const s of schepen) {
+      const c = s.ctrl
+      if (!s.ik) {
+        c.active = s.binnen == null && !s.kapot && speler.active
+        if (s.binnen != null && !s.kapot) { c.auto.gas = false }
+        stuurComputer(s, dt)
+        c.update(dt)
+        if (c.destroyed && !s.kapot) { s.kapot = true; opMelding('💥 ' + s.naam) }
+      } else if (automaat) stuurAutomaat(s, dt)
+      // waar op de lijn
+      const p = c.dummy.position, nieuw = H.dichtstbij(LIJN, p.x, p.z, s.index)
+      s.ronde += H.rondeStap(s.index, nieuw, N); s.index = nieuw
+      if (!s.ik && s.binnen == null && s.ronde >= rondes()) { s.binnen = t; opMelding('🏁 ' + s.naam) }
+      // blokken oppakken
+      if (powerups && !s.item && s.binnen == null) for (const b of blokken) {
+        if (b.terug > t) continue
+        const dx = b.mesh.position.x - p.x, dz = b.mesh.position.z - p.z
+        if (dx * dx + dz * dz < 15 * 15) {
+          b.terug = t + 4000; b.mesh.visible = false
+          const volgorde = H.rangorde(schepen.map(o => ({ id: o.id, afstand: afstandVan(o), binnen: o.binnen, kapot: o.kapot })))
+          s.item = H.kiesPowerup(toeval, volgorde.indexOf(s.id) + 1, schepen.length)
+          if (s.ik) opPowerup(s.item)
+          break
+        }
+      }
+      // effecten
+      if (s.bol) { s.bol.visible = beschermd(s); if (s.bol.visible) s.bol.position.set(p.x, p.y + 1, p.z) }
+      if (s.effect.storing > t) c.speed = Math.min(c.speed, c.maxSpeed * 0.8)
+    }
+    for (const b of blokken) { if (!b.mesh.visible && b.terug <= t) b.mesh.visible = true; b.mesh.rotation.y += 0.04 * dt; b.mesh.rotation.x += 0.025 * dt }
+    // raketten vliegen over de lijn naar hun doel
+    for (let k = raketten.length - 1; k >= 0; k--) {
+      const r = raketten[k]
+      r.pos += 0.55 * dt
+      const doelAf = r.doel ? afstandVan(r.doel) : Infinity
+      if (r.doel && r.pos >= doelAf) { raak(r.doel, 'raket'); r.tot = 0 }
+      if (r.tot <= t) { scene.remove(r.mesh); raketten.splice(k, 1); continue }
+      const i = Math.floor(r.pos) % N, f = r.pos % 1, a = LIJN[i], b = LIJN[(i + 1) % N], [zx, zz] = H.zijkant(LIJN, i)
+      r.mesh.position.set(a[0] + (b[0] - a[0]) * f + zx * r.baan, a[1] + (b[1] - a[1]) * f + 6, a[2] + (b[2] - a[2]) * f + zz * r.baan)
+      r.mesh.rotation.y = Math.atan2(b[0] - a[0], b[2] - a[2])
+    }
+    for (let k = mijnen.length - 1; k >= 0; k--) {
+      const m = mijnen[k]
+      let weg = m.tot <= t
+      if (!weg && m.vanaf <= t) for (const s of schepen) {
+        const p = s.ctrl.dummy.position, dx = m.x - p.x, dz = m.z - p.z
+        if (dx * dx + dz * dz < 12 * 12) { raak(s, 'mijn'); weg = true; break }
+      }
+      if (weg) { scene.remove(m.mesh); mijnen.splice(k, 1) }
+    }
+  }
+
+  function startPlek(k) {   // het startrooster: achter en naast je
+    const rij = Math.floor((k + 1) / 2), kant = k % 2 ? -1 : 1
+    const sp = track.spawn
+    return new THREE.Vector3(sp.x + kant * 16, sp.y, sp.z - rij * 34)
+  }
+  function reset() {
+    const t = klok()
+    for (const r of raketten) scene.remove(r.mesh)
+    for (const m of mijnen) scene.remove(m.mesh)
+    raketten.length = 0; mijnen.length = 0
+    for (const b of blokken) { b.terug = 0; b.mesh.visible = true }
+    schepen.forEach((s, k) => {
+      s.ronde = 0; s.binnen = null; s.kapot = false; s.item = null; s.effect = {}
+      if (s.bol) s.bol.visible = false
+      if (!s.ik) {
+        s.ctrl.reset(startPlek(k - 1), track.spawnRotation)
+        s.ctrl.active = false
+      }
+      s.index = H.dichtstbij(LIJN, s.ctrl.dummy.position.x, s.ctrl.dummy.position.z)
+      if (s.index > N / 2) s.ronde = -1   // wie net vóór de streep begint, moet er eerst nog overheen
+    })
+    opPowerup(null); void t
+  }
+  function stand() {
+    const volgorde = H.rangorde(schepen.map(o => ({ id: o.id, afstand: afstandVan(o), binnen: o.binnen, kapot: o.kapot })))
+    return volgorde.map(id => { const s = schepen.find(o => o.id === id); return { id, naam: s.naam, kleur: s.kleur, afstand: afstandVan(s), binnen: s.binnen, kapot: s.kapot, ik: s.ik } })
+  }
+  function uitslag(ms, kapot = false) {
+    ikSchip.binnen = kapot ? null : ms; ikSchip.kapot = kapot
+    // wie nog niet binnen is: geschat met zijn snelheid tot nu toe
+    for (const s of schepen) if (!s.ik && s.binnen == null && !s.kapot) {
+      const af = Math.max(1, afstandVan(s)), over = rondes() * N - af
+      s.geschat = true
+      s.binnen = Math.max(ms + 100, klok() + over * (klok() / af))
+    }
+    return stand().map(r => ({ ...r, geschat: !!(schepen.find(o => o.id === r.id) || {}).geschat }))
+  }
+  function stop() {
+    hexGL.extra = null
+    for (const m of objecten) scene.remove(m)
+    for (const r of raketten) scene.remove(r.mesh)
+    for (const m of mijnen) scene.remove(m.mesh)
+    for (const s of schepen) if (!s.ik) { try { s.ctrl.release() } catch (e) { } }
+    speler.auto = null
+  }
+
+  reset()
+  return {
+    update, reset, stand, uitslag, stop, schepen, LENGTE,
+    gebruik: () => gebruikItem(ikSchip),
+    item: () => ikSchip.item,
+    geefItem: item => { ikSchip.item = item; opPowerup(item) },   // voor de test
+    projectielen: () => ({ raketten: raketten.length, mijnen: mijnen.length, blokken: blokken.length }),
+    plaats: () => stand().findIndex(r => r.ik) + 1,
+    automaat(aan) { automaat = !!aan; if (!aan) speler.auto = null },
+  }
+}

@@ -236,3 +236,4 @@ proef493 | 6 | Store: wat je downloadt staat meteen op Home, ook als Home al vol
 proef494 | 7 | Tanks of Freedom: kaart en tegenstander kiezen, lopen, aanvallen, innemen, maken, computerbeurt, winnen, bewaren, Engels, maker in de Store (proef494)
 proef495 | 8 | OpenDuelyst: leger en tegenstander kiezen, omruilen, kaart spelen, lopen, aanvallen, vervangen, spreuk, bloedspreuk, computerbeurt, winnen, samen, bewaren, Engels, maker in de Store (proef495)
 proef496 | 9 | OpenDuelyst online met een vriend: decks uitwisselen, omruilen om de beurt, zetten met animatie bij de ander, gemist bericht, beurtklok 90 s, opgeven, opnieuw (proef496)
+proef497 | 10 | Losse spellen van andere makers (proefcode in _losse-spellen/, BLAUWDRUK-MAKERS.md): afgesloten venster, geen opslag of internet, score, berichten, bewaren en samen spelen (proef497)

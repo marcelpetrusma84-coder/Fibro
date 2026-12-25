@@ -18,6 +18,7 @@ het dan (of breid het uit). Bouw het niet opnieuw.*
 Grotere uitleg staat in [BLAUWDRUK-BEURTSPEL.md](BLAUWDRUK-BEURTSPEL.md), [BLAUWDRUK-KAARTSPEL.md](BLAUWDRUK-KAARTSPEL.md),
 [BLAUWDRUK-GEOMON.md](BLAUWDRUK-GEOMON.md) (hoe alle onderdelen van Geomon in elkaar passen),
 [BLAUWDRUK-ARCADE.md](BLAUWDRUK-ARCADE.md), [BLAUWDRUK-PLATFORM.md](BLAUWDRUK-PLATFORM.md) (platformspellen, 15 dec 2026),
+[BLAUWDRUK-MAKERS.md](BLAUWDRUK-MAKERS.md) (plan voor spellen van andere makers, met proefcode in `_losse-spellen/`; nog niet gebouwd, 25 dec 2026),
 [PLAN-STEKKY-STUDIO.md](PLAN-STEKKY-STUDIO.md) en in `docs/`.
 
 ---

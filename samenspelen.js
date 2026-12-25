@@ -15,7 +15,7 @@ export const VRIEND_SPELLEN = ['botkaaseiren', 'vieroprij', 'pesten', 'toepen', 
   ...STUDIO_SPELLEN.filter(s => s.met && s.met.vriend).map(s => s.id)]
 
 export const kanMetVriend = id => VRIEND_SPELLEN.includes(id)
-export const kanMetGroep = id => STUDIO_SPELLEN.some(s => s.id === id && s.soort === 'kaart' && (s.max || 2) > 2 && s.met && s.met.vriend)
+export const kanMetGroep = id => STUDIO_SPELLEN.some(s => s.id === id && (s.soort === 'kaart' || s.soort === 'arcade') && (s.max || 2) > 2 && s.met && s.met.vriend)
 
 const GELDIG_ID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i
 export const groepAdres = (groepId, spel) => GELDIG_ID.test(String(groepId)) && kanMetGroep(spel)

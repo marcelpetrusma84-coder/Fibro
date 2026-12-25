@@ -14,6 +14,12 @@
 // wat de vriend stuurt (hexgl-race.js). Berichten (zeker): hallo { klaar }, race { id, rondes, klasse }, klaar { id },
 // go { id }, binnen { ms }, kapot, opnieuw, en de power-ups (raak, storing, mijn). Snel: 's' = de plek van je schip.
 // Pauze kan samen niet (de klok van de ander loopt door); je eigen klok loopt dan ook door.
+//
+// Met de groep (25 dec 2026, vanuit de groepschat: start({ spelKanaal, spelers, mijnZetel }), groepkaartspel.js):
+// 2 tot 6 schepen. Alles gaat over het groepskanaal (event 'hxg', { z: mijn zetel, m: bericht }), want spelnet.js is
+// voor twee. Zetel 1 (wie de wachtkamer opende) kiest de race, wacht tot iedereen de baan geladen heeft (hoogstens 25
+// seconden) en rijdt ook de computerschepen op de lege plekken: hun plek gaat mee in zijn bericht ('cs'). Je plek
+// stuur je 4 keer per seconde (het groepskanaal is langzamer dan spelnet). Elk schip begint op een eigen strook.
 import * as H from './hexgl.js?v=1'
 import { maakSpelLaag, kiesTegenstander } from './spellaag.js?v=1'
 import { maakPotje } from './potje.js?v=1'
@@ -21,8 +27,15 @@ import { volgMaat } from './canvasmaat.js?v=1'
 import { tril } from './kaartspel-hulp.js?v=42'
 import { maakRace } from './hexgl-race.js?v=1'
 
+// met de groep: de kleur van elk schip (zetel 1 tot 6) en de strook waarop je begint (opzij van het midden)
+const GROEP_KLEUREN = [0xffffff, 0xff5a6e, 0x5ad1ff, 0xffd25a, 0x7dff8a, 0xff9a3c]
+const GROEP_STROOK = [-10, 10, -3, 3, -17, 17]
 const T = (s, v) => (window.T || ((x, w) => String(x).replace(/\{(\w+)\}/g, (m, k) => (w && k in w) ? w[k] : m)))(s, v)
 Object.assign(window.FIBRO_EN ||= {}, {
+  'Racen met de groep': 'Racing with the group', 'Kies een race. Iedereen rijdt mee.': 'Pick a race. Everyone joins in.',
+  'De computer rijdt mee op de lege plek.': 'The computer drives in the empty spot.', 'De computer rijdt mee op de {n} lege plekken.': 'The computer drives in the {n} empty spots.', 'Wachten op de anderen…': 'Waiting for the others…',
+  'Niet iedereen heeft de baan al geladen.': 'Not everyone has loaded the track yet.', 'Nog onderweg: {namen}': 'Still racing: {namen}',
+  'de groep': 'the group', 'de gastheer': 'the host', 'Speler {n}': 'Player {n}',
   'Race met je zwevende schip door de stad. Haal de finish zo snel als je kunt.': 'Race your hovering ship through the city. Reach the finish as fast as you can.',
   'Sprint · 1 ronde': 'Sprint · 1 lap', 'Grand Prix · 3 rondes': 'Grand Prix · 3 laps', 'Ongeveer een minuut': 'About a minute',
   'Drie keer rond de stad': 'Three times around the city', 'Instellingen': 'Settings', 'Spelregels': 'How to play',
@@ -87,9 +100,14 @@ function laadScripts() {
   return scriptsKlaar
 }
 
-export function start({ solo, spelKanaal, benIkSpeler1 = true, vriendNaam } = {}) {
+export function start({ solo, spelKanaal, benIkSpeler1 = true, vriendNaam, spelers, mijnZetel } = {}) {
   const samen = !!spelKanaal && !solo
-  const vriend = vriendNaam || T('je vriend')
+  const groep = samen && Array.isArray(spelers) && spelers.length > 1 && mijnZetel >= 1 && mijnZetel <= spelers.length
+  if (groep) benIkSpeler1 = mijnZetel === 1
+  const zid = z => 'z' + z   // het id van een schip met de groep
+  const mensZetels = groep ? spelers.map((sp, i) => i + 1).filter(z => !spelers[z - 1].computer && z !== mijnZetel) : []
+  const computerZetels = groep ? spelers.map((sp, i) => i + 1).filter(z => spelers[z - 1].computer) : []
+  const vriend = groep ? (benIkSpeler1 ? T('de groep') : (spelers[0].naam || T('de gastheer'))) : vriendNaam || T('je vriend')
   const inhoud = document.getElementById('spelInhoud')
   const titel = document.getElementById('spelTitelBar')
   if (titel) titel.textContent = '🏁 ' + 'HexGL' // STUDIO-TITEL
@@ -156,7 +174,7 @@ export function start({ solo, spelKanaal, benIkSpeler1 = true, vriendNaam } = {}
   let race2 = null, computer = null, plaatsTimer = 0, meldTimer = 0   // computer: { niveau, aantal } bij een race tegen de computer
   let winst = H.leesWinst(winstOpslag.lees())
   // samen: de verbinding (spelnet.js) en wat we van de vriend weten
-  let net = null, vriendKlaar = false, vriendGezien = false, raceId = 0, wachtGo = null, laatsteSnel = 0, laatsteHallo = 0, samenTimer = 0, uitslagKlaar = false
+  let net = null, vriendKlaar = false, vriendGezien = false, klaarZetels = new Set(), goTimer = 0, raceId = 0, wachtGo = null, laatsteSnel = 0, laatsteHallo = 0, samenTimer = 0, uitslagKlaar = false
   const itemKnop = doos.querySelector('.hx-item'), plaatsEl = doos.querySelector('.hx-plaats'), meldEl = doos.querySelector('.hx-melding')
   function meld(tekst, ms = 1100) { meldEl.textContent = tekst; meldEl.classList.add('aan'); clearTimeout(meldTimer); meldTimer = setTimeout(() => meldEl.classList.remove('aan'), ms) }
   itemKnop.onclick = e => { e.stopPropagation(); if (race2 && toestand === 'race' && !eigenPauze && !menuPauze) race2.gebruik() }
@@ -192,6 +210,7 @@ export function start({ solo, spelKanaal, benIkSpeler1 = true, vriendNaam } = {}
         klaar = true; voortgang(1)
         hexGL.track.loadSounds()
         if (samen) {
+          if (!benIkSpeler1 && wachtGo && wachtGo.go) { wachtGo = null; startSamen(); return }   // de anderen rijden al
           if (!benIkSpeler1 && wachtGo && net) net.stuurZeker({ t: 'klaar', id: wachtGo.id })
           if (toestand === 'laden') wachtScherm()
           probeerGo()
@@ -246,14 +265,15 @@ export function start({ solo, spelKanaal, benIkSpeler1 = true, vriendNaam } = {}
     else { wil = n; toonLaden(false) }
   }
   // ——— samen met een vriend ———
+  function samenKop() { return groep ? '🏁 ' + T('Racen met de groep') : '🏁 ' + T('Samen racen met {naam}', { naam: vriend }) }
   function samenScherm() {
     zetToestand('titel')
     if (!benIkSpeler1) {
-      spellaag.toon('🏁 ' + T('Samen racen met {naam}', { naam: vriend }), (vriendGezien ? T('Wachten tot {naam} een race kiest…', { naam: vriend }) : T('Verbinden met {naam}…', { naam: vriend })) + '\n' + T('Met power-ups, tegen elkaar'),
+      spellaag.toon(samenKop(), (vriendGezien ? T('Wachten tot {naam} een race kiest…', { naam: vriend }) : T('Verbinden met {naam}…', { naam: vriend })) + '\n' + T('Met power-ups, tegen elkaar'),
         [['⚙️ ' + T('Instellingen'), instellingenScherm, true, 'instellingen'], ['❓ ' + T('Spelregels'), () => regels(samenScherm), true, 'regels']], { lijst: true })
       return
     }
-    spellaag.toon('🏁 ' + T('Samen racen met {naam}', { naam: vriend }), T('Kies een race. {naam} rijdt mee.', { naam: vriend }) + '\n' + T('Met power-ups, tegen elkaar'), [
+    spellaag.toon(samenKop(), (groep ? T('Kies een race. Iedereen rijdt mee.') + (computerZetels.length ? '\n' + (computerZetels.length === 1 ? T('De computer rijdt mee op de lege plek.') : T('De computer rijdt mee op de {n} lege plekken.', { n: computerZetels.length })) : '') : T('Kies een race. {naam} rijdt mee.', { naam: vriend })) + '\n' + T('Met power-ups, tegen elkaar'), [
       ['▶ ' + T('Sprint · 1 ronde'), () => kiesSamen(1), T('Ongeveer een minuut'), 'sprint'],
       ['🏆 ' + T('Grand Prix · 3 rondes'), () => kiesSamen(3), T('Drie keer rond de stad'), 'grandprix'],
       ['⚙️ ' + T('Instellingen'), instellingenScherm, true, 'instellingen'],
@@ -261,19 +281,22 @@ export function start({ solo, spelKanaal, benIkSpeler1 = true, vriendNaam } = {}
     ], { lijst: true })
   }
   function kiesSamen(n) {   // speler 1: de race kiezen, en wachten tot allebei klaar zijn
-    rondes = n; raceId = Date.now() % 1e9; vriendKlaar = false
+    rondes = n; raceId = Date.now() % 1e9; vriendKlaar = false; klaarZetels = new Set()
     wachtGo = { id: raceId, rondes: n, klasse: instellingen.klasse }
     net.stuurZeker({ t: 'race', ...wachtGo })
     wachtScherm()
+    clearTimeout(goTimer)
+    if (groep) goTimer = setTimeout(() => probeerGo(true), 25000)   // wie dan nog laadt, begint als hij klaar is
     probeerGo()
   }
   function wachtScherm() {
     zetToestand('laden')
-    spellaag.toon('🏁 ' + T('Wachten op {naam}…', { naam: vriend }), klaar ? T('{naam} laadt de baan nog.', { naam: vriend }) : T('De baan wordt klaargezet.') + '\n' + T('Laden… {n}%', { n: Math.round(laadDeel * 100) }), [[T('Terug'), () => { wachtGo = null; samenScherm() }, true, 'terug']], { lijst: true })
+    spellaag.toon('🏁 ' + (groep ? T('Wachten op de anderen…') : T('Wachten op {naam}…', { naam: vriend })), klaar ? (groep ? T('Niet iedereen heeft de baan al geladen.') : T('{naam} laadt de baan nog.', { naam: vriend })) : T('De baan wordt klaargezet.') + '\n' + T('Laden… {n}%', { n: Math.round(laadDeel * 100) }), [[T('Terug'), () => { wachtGo = null; samenScherm() }, true, 'terug']], { lijst: true })
   }
-  function probeerGo() {
+  function probeerGo(toch = false) {
+    if (groep) vriendKlaar = mensZetels.every(z => klaarZetels.has(z)) || toch
     if (!benIkSpeler1 || !wachtGo || !klaar || !vriendKlaar) return
-    const id = wachtGo.id; wachtGo = null
+    const id = wachtGo.id; wachtGo = null; clearTimeout(goTimer)
     net.stuurZeker({ t: 'go', id })
     startSamen()
   }
@@ -281,11 +304,12 @@ export function start({ solo, spelKanaal, benIkSpeler1 = true, vriendNaam } = {}
     computer = null
     race(rondes)
   }
-  function ontvangNet(m) {
+  function ontvangNet(m, z = 2) {
     if (!m || typeof m !== 'object') return
+    if (groep && z !== 1 && (m.t === 'race' || m.t === 'go')) return   // alleen zetel 1 kiest en start
     if (m.t === 'hallo') {
-      const nieuw = !vriendGezien; vriendGezien = true
-      if (m.klaar && wachtGo && benIkSpeler1 && m.id === wachtGo.id) { vriendKlaar = true; probeerGo() }
+      const nieuw = !vriendGezien && (!groep || benIkSpeler1 || z === 1); if (nieuw) vriendGezien = true
+      if (m.klaar && wachtGo && benIkSpeler1 && m.id === wachtGo.id) { vriendKlaar = true; klaarZetels.add(z); probeerGo() }
       if (nieuw && toestand === 'titel') samenScherm()
       return
     }
@@ -298,21 +322,41 @@ export function start({ solo, spelKanaal, benIkSpeler1 = true, vriendNaam } = {}
       wachtScherm()
       return
     }
-    if (m.t === 'klaar' && benIkSpeler1 && wachtGo && m.id === wachtGo.id) { vriendKlaar = true; probeerGo(); return }
-    if (m.t === 'go' && !benIkSpeler1 && wachtGo && m.id === wachtGo.id) { wachtGo = null; startSamen(); return }
+    if (m.t === 'klaar' && benIkSpeler1 && wachtGo && m.id === wachtGo.id) { vriendKlaar = true; klaarZetels.add(z); probeerGo(); return }
+    if (m.t === 'go' && !benIkSpeler1 && wachtGo && m.id === wachtGo.id) {
+      if (klaar) { wachtGo = null; startSamen() } else wachtGo.go = true   // met de groep: ik laad nog, ik begin zodra het kan
+      return
+    }
     if (m.t === 'opnieuw') {
-      if (benIkSpeler1 && (toestand === 'einde' || toestand === 'titel')) { meld(T('{naam} wil nog een keer!', { naam: vriend }), 1800); kiesSamen(rondes) }
+      if (benIkSpeler1 && (toestand === 'einde' || toestand === 'titel')) { meld(T('{naam} wil nog een keer!', { naam: groep ? (spelers[z - 1] && spelers[z - 1].naam) || '' : vriend }), 1800); kiesSamen(rondes) }
       return
     }
     if (race2) {
+      if (m.t === 'cs' && Array.isArray(m.l)) { if (groep && z === 1) for (const c of m.l.slice(0, 6)) if (c && computerZetels.includes(Number(String(c.van).slice(1)))) race2.ontvang(c); return }
       race2.ontvang(m)
       if ((m.t === 'binnen' || m.t === 'kapot') && toestand === 'einde') eindeSamen()
     }
   }
+  // met de groep: wat binnenkomt over het groepskanaal ({ z, m })
+  function ontvangGroep(p) {
+    const z = p && Number(p.z), m = p && p.m
+    if (!Number.isInteger(z) || z < 1 || z > spelers.length || z === mijnZetel || spelers[z - 1].computer || !m || typeof m !== 'object') return
+    if (m.van != null) {   // een bericht over een computerschip: alleen van zetel 1
+      const cz = Number(String(m.van).slice(1))
+      if (z !== 1 || String(m.van) !== zid(cz) || !computerZetels.includes(cz)) return
+    } else if (m.t !== 'cs') m.van = zid(z)
+    ontvangNet(m, z)
+  }
   async function verbindSamen() {
+    if (groep) {
+      const stuur = m => { try { spelKanaal.send({ type: 'broadcast', event: 'hxg', payload: { z: mijnZetel, m } }) } catch (e) { } }
+      net = { stuurZeker: stuur, stuurSnel: stuur, modus: () => 'groep', sluit() {} }
+      spelKanaal.on('broadcast', { event: 'hxg' }, b => ontvangGroep(b && b.payload))
+    } else {
     const { maakSpelNet } = await import('./spelnet.js?v=1')
     net = maakSpelNet({ spelKanaal, host: !!benIkSpeler1, naam: 'hxg', isActief: () => doos.isConnected, opBericht: ontvangNet })
     if (benIkSpeler1) net.verbind()
+    }
     samenTimer = setInterval(() => {
       if (!doos.isConnected) { clearInterval(samenTimer); return }
       const nu = performance.now()
@@ -322,15 +366,20 @@ export function start({ solo, spelKanaal, benIkSpeler1 = true, vriendNaam } = {}
   function stuurSnel() {   // elk beeld (in de lus van hexGL): je plek, ongeveer 15 keer per seconde
     if (!net || !race2 || toestand !== 'race') return
     const nu = performance.now()
-    if (nu - laatsteSnel > 66) { laatsteSnel = nu; net.stuurSnel(race2.standBericht()) }
+    if (nu - laatsteSnel > (groep ? 250 : 66)) {
+      laatsteSnel = nu; net.stuurSnel(race2.standBericht())
+      if (groep && benIkSpeler1 && computerZetels.length) net.stuurSnel({ t: 'cs', l: race2.computerBerichten() })
+    }
   }
   function eindeSamen() {
-    const lijst = race2.stand(), ik = lijst.find(r => r.ik), ander = lijst.find(r => !r.ik)
-    const klaarAnder = ander && (ander.binnen != null || ander.kapot)
+    const lijst = race2.stand(), ik = lijst.find(r => r.ik), anderen = lijst.filter(r => !r.ik)
+    const klaarAnder = anderen.length > 0 && anderen.every(r => r.binnen != null || r.kapot)
     const ikWin = lijst[0] && lijst[0].ik && klaarAnder
-    const kop = !klaarAnder ? T('Wachten op {naam}…', { naam: vriend }) : ikWin ? '🥇 ' + T('Jij wint!') : (ik.kapot && ander.kapot ? '💥 ' + T('Schip kapot') : '🏁 ' + T('{naam} wint!', { naam: vriend }))
+    const winnaar = lijst[0] && !lijst[0].kapot ? lijst[0].naam : null
+    const kop = !klaarAnder ? (groep ? T('Wachten op de anderen…') : T('Wachten op {naam}…', { naam: vriend })) : ikWin ? '🥇 ' + T('Jij wint!') : (!winnaar ? '💥 ' + T('Schip kapot') : '🏁 ' + T('{naam} wint!', { naam: winnaar }))
     const regels2 = lijst.map((r, i) => (i + 1) + '. ' + (r.ik ? T('Jij') : r.naam) + '  ' + (r.kapot ? T('kapot') : r.binnen != null ? H.tijdTekst(r.binnen) : '…'))
-    if (!klaarAnder) regels2.push(T('{naam} is nog onderweg.', { naam: vriend }))
+    if (!klaarAnder) regels2.push(groep ? T('Nog onderweg: {namen}', { namen: anderen.filter(r => r.binnen == null && !r.kapot).map(r => r.naam).join(', ') }) : T('{naam} is nog onderweg.', { naam: vriend }))
+    void ik
     if (klaarAnder && !uitslagKlaar) { uitslagKlaar = true; tril(ikWin ? [30, 40, 30, 40, 80] : [30, 40, 30]); if (ikWin) try { bkcore.Audio.playPB() } catch (e) { } }
     spellaag.toon(kop, regels2.join('\n'), [
       ['↻ ' + T('Nog een keer'), () => { if (benIkSpeler1) kiesSamen(rondes); else { net.stuurZeker({ t: 'opnieuw' }); wachtScherm() } }, undefined, 'nogeens'],
@@ -351,14 +400,19 @@ export function start({ solo, spelKanaal, benIkSpeler1 = true, vriendNaam } = {}
   function zetRace() {
     if (samen) {
       if (race2) { race2.stop(); race2 = null }
-      race2 = maakRace(hexGL, { computers: 0, vrienden: [{ id: 'vriend', naam: vriend, kleur: 0xff5a6e }], powerups: true,
+      const opties = groep ? {
+        computers: benIkSpeler1 ? computerZetels.length : 0, computerIds: computerZetels.map(zid), computerNamen: computerZetels.map(z => spelers[z - 1].naam), stuurComputers: benIkSpeler1,
+        vrienden: spelers.map((sp, i) => i + 1).filter(z => z !== mijnZetel && (!spelers[z - 1].computer || !benIkSpeler1)).map(z => ({ id: zid(z), naam: spelers[z - 1].naam || T('Speler {n}', { n: z }), kleur: GROEP_KLEUREN[(z - 1) % GROEP_KLEUREN.length] })),
+        mijnId: zid(mijnZetel), ikOpzij: GROEP_STROOK[(mijnZetel - 1) % GROEP_STROOK.length],
+      } : { computers: 0, vrienden: [{ id: 'vriend', naam: vriend, kleur: 0xff5a6e }] }
+      race2 = maakRace(hexGL, { ...opties, powerups: true,
         opStuur: m => net && net.stuurZeker(m),
         opMelding: t => meld(t), opPowerup: item => { itemKnop.textContent = item ? H.POWERUPS[item].icoon : ''; itemKnop.classList.toggle('vol', !!item) },
         opGeraakt: door => { tril([40, 30, 60]); meld(door === 'storing' ? T('Storing!') : T('Geraakt!')) } })
       race2.instelling = 'samen'; uitslagKlaar = false
       hexGL.extra = { update: dt => { race2.update(dt); stuurSnel() } }
       buhne.classList.add('computer'); itemKnop.classList.remove('vol'); clearInterval(plaatsTimer)
-      const zetPlaats = () => { if (race2 && toestand === 'race') plaatsEl.innerHTML = race2.plaats() + '<small>/2</small>' }
+      const zetPlaats = () => { if (race2 && toestand === 'race') plaatsEl.innerHTML = race2.plaats() + '<small>/' + (groep ? spelers.length : 2) + '</small>' }
       zetPlaats(); plaatsTimer = setInterval(zetPlaats, 250)
       return
     }
@@ -445,6 +499,7 @@ export function start({ solo, spelKanaal, benIkSpeler1 = true, vriendNaam } = {}
     if (toestand === 'race' && hexGL && !eigenPauze && !menuPauze) hexGL.setPaused(false)
   }
   function naarMenu() {
+    if (samen && net && toestand === 'race' && race2) net.stuurZeker({ t: 'kapot' })   // de anderen wachten dan niet op jou
     if (race2) { race2.stop(); race2 = null }
     computer = null; buhne.classList.remove('computer'); itemKnop.classList.remove('vol'); clearInterval(plaatsTimer)
     if (hexGL) {
@@ -514,8 +569,9 @@ export function start({ solo, spelKanaal, benIkSpeler1 = true, vriendNaam } = {}
   // opruimen als het spel dichtgaat
   const weg = setInterval(() => {
     if (doos.isConnected) return
-    clearInterval(weg); dicht = true; clearTimeout(opnieuwTimer); clearTimeout(vastTimer)
-    clearInterval(plaatsTimer); clearInterval(samenTimer); if (net) try { net.sluit() } catch (e) { }
+    clearInterval(weg); dicht = true; if (groep && net && toestand === 'race') net.stuurZeker({ t: 'kapot' })
+    clearTimeout(opnieuwTimer); clearTimeout(vastTimer)
+    clearInterval(plaatsTimer); clearInterval(samenTimer); clearTimeout(goTimer); if (net) try { net.sluit() } catch (e) { }
     try { if (race2) race2.stop(); if (hexGL) hexGL.dispose(); bkcore.Audio.stop('bg'); bkcore.Audio.stop('wind') } catch (e) { }
     if (losTouch) losTouch()
     volger.stop()
@@ -530,7 +586,7 @@ export function start({ solo, spelKanaal, benIkSpeler1 = true, vriendNaam } = {}
   window.__hexgl = {
     H, toestand: () => toestand, klaar: () => klaar, hexGL: () => hexGL, rondes: () => rondes, instellingen: () => ({ ...instellingen }),
     pauze: () => ({ eigen: eigenPauze, menu: menuPauze, hexgl: !!(hexGL && hexGL.paused) }),
-    race: () => race2, computer: () => computer, winst: () => ({ ...winst }), samen: () => ({ samen, vriendGezien, vriendKlaar, net: net && net.modus() }),
+    race: () => race2, computer: () => computer, naarMenu, winst: () => ({ ...winst }), samen: () => ({ samen, groep, mijnZetel: groep ? mijnZetel : 0, vriendGezien, vriendKlaar, klaarZetels: [...klaarZetels], net: net && net.modus() }),
     einde: (ms, gefinisht = true, aantal = rondes) => { if (hexGL) { hexGL.active = false } onRaceEnd(gefinisht ? 1 : 2, ms, [ms], aantal) },
   }
 }

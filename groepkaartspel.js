@@ -35,8 +35,9 @@ Object.assign(window.FIBRO_EN ||= {}, {
 })
 const esc = t => String(t).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]))
 const MAX = 6
-// Welke spellen met de groep kunnen: kaartspellen uit Stekky Studio met max > 2 (studio-spellen.js)
-export const groepSpellen = () => STUDIO_SPELLEN.filter(s => s.soort === 'kaart' && (s.max || 2) > 2 && s.met && s.met.vriend)
+// Welke spellen met de groep kunnen: kaartspellen en arcadespellen (25 dec 2026: HexGL) uit Stekky Studio met max > 2
+export const metGroep = s => (s.soort === 'kaart' || s.soort === 'arcade') && (s.max || 2) > 2 && Boolean(s.met && s.met.vriend)
+export const groepSpellen = () => STUDIO_SPELLEN.filter(metGroep)
 const GELDIG = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/
 const nieuweSessie = () => Date.now().toString(36) + Math.random().toString(36).slice(2, 8)
 

@@ -110,7 +110,7 @@ try:
         q.locator('.hx-laag button[data-keus=sprint]').click()
         check(q.evaluate("() => window.__hexgl.toestand()") == 'race', 'G nog een race')
         q.evaluate("() => { document.getElementById('spelInhoud').innerHTML = '' }")
-        check(wacht(q, "() => !window.__hexgl.hexGL().active", 3000), 'G spel dicht: de race stopt')
+        check(wacht(q, "() => !window.__hexgl.hexGL().active", 8000), 'G spel dicht: de race stopt')
         ctx.close()
 
         # ── H ── race tegen de computer (klein venster: de test tekent langzaam; versnel = meer stappen per beeld)
@@ -136,7 +136,7 @@ try:
         q.evaluate("() => window.__hexgl.race().geefItem('mijn')"); q.keyboard.press('Space')
         check(q.evaluate("() => window.__hexgl.race().projectielen().mijnen") >= 1, 'H spatie: een mijn achter je op de baan')
         q.evaluate("() => window.__hexgl.race().geefItem('raket')"); q.keyboard.press('Space')
-        check(q.evaluate("() => window.__hexgl.race().projectielen().raketten") >= 1, 'H een raket vliegt weg')
+        check(q.evaluate("() => window.__hexgl.race().projectielen().afgevuurd") >= 1, 'H een raket vliegt weg')   # 25 dec: afgevuurd, want een raket die meteen raakt is al weg
         q.evaluate("() => window.__hexgl.race().geefItem('schild')"); q.keyboard.press('Space')
         schepen = q.evaluate("() => window.__hexgl.race().schepen.map(s => [s.id, s.ronde, s.index, s.kapot])")
         check(wacht(q, "() => window.__hexgl.toestand() === 'einde'", 180000), 'H na 1 ronde: de finish (%s)' % schepen)

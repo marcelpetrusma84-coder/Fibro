@@ -2,8 +2,8 @@
 #  A. op het startscherm 🚀 Garage (Feisar · Origineel); in de garage de Feisar ✓, de rest op slot met hoe je hem krijgt
 #  B. een schip op slot kiezen kan niet (je ziet wel zijn eigenschappen)
 #  C. lak en sticker: Rood en ⭐ zijn vrij; je schip krijgt meteen de nieuwe textuur (rood, met de ster); bewaard
-#  D. met 3 medaillepunten is de Zwaluw vrij: kiezen, en in de race draait hij beter (18%) dan de klasse
-#  E. tegen de computer: de computerschepen krijgen de klasse, niet jouw schip
+#  D. met 3 medaillepunten is de Zwaluw vrij: kiezen (een eigen 3D-model), en in de race draait hij beter (18%)
+#  E. tegen de computer: de computerschepen krijgen de klasse, niet jouw schip, en rijden een ander 3D-model
 #  F. een nieuwe medaille speelt iets vrij: "🔓 Nieuw in de garage: Zwaluw"
 #  G. een bewaard schip dat (nog) op slot zit: dan de Feisar
 #  H. Engels
@@ -39,7 +39,7 @@ try:
         check(wacht(q, "() => window.__hexgl", 10000) and 'garage' in keuzes(q) and 'Feisar · Origineel' in knoptekst(q, 'garage'), 'A 🚀 Garage op het startscherm (%s)' % knoptekst(q, 'garage'))
         knop(q, 'garage')
         k = keuzes(q)
-        check(k == ['schip-feisar', 'schip-bolwerk', 'schip-zwaluw', 'schip-pijl', 'schip-donder', 'schip-zenit', 'lak', 'sticker', 'terug'], 'A de garage: %s' % k)
+        check(k == ['schip-feisar', 'schip-bolwerk', 'schip-mug', 'schip-zwaluw', 'schip-schotel', 'schip-rebel', 'schip-pijl', 'schip-havik', 'schip-donder', 'schip-schaduw', 'schip-zenit', 'schip-schaar', 'lak', 'sticker', 'terug'], 'A de garage: 12 schepen (%s)' % k)
         check('Feisar ✓' in knoptekst(q, 'schip-feisar') and '🔒 Bolwerk' in knoptekst(q, 'schip-bolwerk') and 'Win een race tegen de computer' in knoptekst(q, 'schip-bolwerk')
               and 'Haal 3 medaillepunten' in knoptekst(q, 'schip-zwaluw') and 'Haal 7 dagelijkse uitdagingen' in knoptekst(q, 'schip-zenit'), 'A op slot, met hoe je hem krijgt')
         check('Snelheid ●●●○○' in laag(q) and 'Medaillepunten: 0' in laag(q), 'A de eigenschappen van de Feisar (%s)' % laag(q).replace('\n', ' / '))
@@ -68,6 +68,11 @@ try:
         check('🔒' not in knoptekst(q, 'schip-zwaluw') and 'Medaillepunten: 3' in laag(q), 'D 3 punten: de Zwaluw is vrij')
         knop(q, 'schip-zwaluw')
         check(q.evaluate("() => window.__hexgl.garage().schip") == 'zwaluw' and 'Zwaluw ✓' in laag(q) and 'Bochten ●●●●●' in laag(q), 'D de Zwaluw gekozen')
+        # 25 dec 2026: de Zwaluw is een eigen 3D-model (striker van Quaternius); de Feisar is dan onzichtbaar
+        check(wacht(q, "() => { const m = window.__hexgl.hexGL().components.shipControls.mesh; return !!m.__model && m.__model.geometry.vertices.length > 1000 && m.material.opacity === 0 }", 15000), 'D de Zwaluw heeft een eigen model')
+        knop(q, 'schip-feisar')
+        check(wacht(q, "() => { const m = window.__hexgl.hexGL().components.shipControls.mesh; return !m.__model && m.material.opacity !== 0 }", 3000), 'D terug naar de Feisar: het model weg, de Feisar weer zichtbaar')
+        knop(q, 'schip-zwaluw')
         wacht(q, "() => window.__hexgl.klaar()", 90000)
         knop(q, 'terug'); knop(q, 'sprint')
         wacht(q, "() => window.__hexgl.toestand() === 'race'", 8000)
@@ -78,6 +83,8 @@ try:
         knop(q, 'computer'); knop(q, 'normaal'); knop(q, 'aantal-1')
         wacht(q, "() => window.__hexgl.toestand() === 'race' && window.__hexgl.race()", 8000)
         a = q.evaluate("() => { const r = window.__hexgl.race(), c = r.schepen.find(s => !s.ik).ctrl, ik = window.__hexgl.hexGL().components.shipControls; return [c.angularSpeed, ik.angularSpeed] }")
+        tegen = q.evaluate("() => window.__hexgl.race().schepen.filter(s => !s.ik).map(s => s.mesh.geometry.vertices.length)")
+        check(all(n != 832 for n in tegen), 'E de computer rijdt een ander model dan de Feisar (%s)' % tegen)
         check(abs(a[0] - 0.0125) < 1e-9 and abs(a[1] - 0.0125 * 1.18) < 1e-9, 'E de computer draait als de klasse, jij als de Zwaluw (%s)' % a)
         q.close()
         # ── F ──

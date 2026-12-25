@@ -10,6 +10,9 @@
 import * as H from './hexgl.js?v=1'
 import { LIJN } from './hexgl-baan.js?v=1'
 
+// (Three.js r50: een kind is niet vanzelf onzichtbaar als zijn ouder het is; het model uit de garage, de motorvlam)
+function zichtbaar(mesh, aan) { mesh.visible = aan; for (const k of mesh.children) if (!k.isBord) zichtbaar(k, aan) }
+
 export function maakHerstart(hexGL, { mag = () => true, opBoem = () => {} } = {}) {
   const scene = hexGL.manager.get('game').scene
   const wacht = new Map()   // ctrl -> { tot, index }
@@ -38,7 +41,7 @@ export function maakHerstart(hexGL, { mag = () => true, opBoem = () => {} } = {}
     const index = H.dichtstbij(LIJN, p.x, p.z)
     wacht.set(ctrl, { tot: nu() + H.HERSTART_MS, index })
     ctrl.speed = 0; ctrl.boost = 0; ctrl.active = false
-    if (ctrl.mesh) ctrl.mesh.visible = false
+    if (ctrl.mesh) zichtbaar(ctrl.mesh, false)
     boem(p.x, p.y, p.z)
     opBoem(ctrl, { x: p.x, y: p.y, z: p.z })
   }
@@ -46,7 +49,7 @@ export function maakHerstart(hexGL, { mag = () => true, opBoem = () => {} } = {}
     const plek = H.terugPlek(LIJN, w.index)
     ctrl.reset(new THREE.Vector3(plek.x, plek.y, plek.z), new THREE.Vector3(0, H.yawNaarDraai(plek.yaw), 0))
     ctrl.active = true
-    if (ctrl.mesh) ctrl.mesh.visible = true
+    if (ctrl.mesh) zichtbaar(ctrl.mesh, true)
   }
   function update() {
     const t = nu()

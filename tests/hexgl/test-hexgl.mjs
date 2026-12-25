@@ -163,7 +163,21 @@ ok(H.datumTekst(new Date(2027, 0, 7)) === '2027-01-07' && H.gisteren('2027-01-01
 // de garage (25 dec 2026): schepen, lak, stickers, vrijspelen
 {
   const leeg = { medailles: {}, winst: { makkelijk: 0, normaal: 0, moeilijk: 0 }, dag: null }
-  ok(H.SCHEPEN.length === 6 && new Set(H.SCHEPEN.map(s => s.id)).size === 6 && H.SCHEPEN[0].id === 'feisar', 'garage: 6 schepen, de Feisar eerst')
+  ok(H.SCHEPEN.length === 12 && new Set(H.SCHEPEN.map(s => s.id)).size === 12 && H.SCHEPEN[0].id === 'feisar', 'garage: 12 schepen, de Feisar eerst')   // 25 dec 2026: 6 erbij, met eigen 3D-modellen
+  {
+    const S = await import('../../hexgl-schepen.js')
+    const modellen = H.SCHEPEN.filter(s => s.model).map(s => s.model)
+    ok(modellen.length === 11 && new Set(modellen).size === 11 && modellen.every(m => S.MODELLEN.includes(m)), 'garage: elk schip behalve de Feisar een eigen model')
+    ok(S.TEGEN_MODELLEN.every(m => S.MODELLEN.includes(m)), 'garage: de computer rijdt met bestaande modellen')
+    for (const m of S.MODELLEN) {
+      const vorm = JSON.parse(readFileSync(path.join(REPO, 'vendor/hexgl', S.modelPad(m, 'vorm').split('?')[0]), 'utf8'))
+      ok(vorm.v.length % 3 === 0 && vorm.t.length / 2 === vorm.v.length / 3 && vorm.i.length % 3 === 0 && Math.max(...vorm.i) < vorm.v.length / 3, 'model ' + m + ': de vorm klopt')
+      ok(vorm.maat[0] <= 7.01 && vorm.maat[2] <= 9.01 && Math.min(...vorm.v.filter((x, k) => k % 3 === 1)) >= 0 && vorm.i.length / 3 < 10000, 'model ' + m + ': past (7 breed, 9 lang), op de grond, licht (' + vorm.i.length / 3 + ' driehoeken)')
+      for (const klein of [false, true]) ok(existsSync(path.join(REPO, 'vendor/hexgl', S.modelPad(m, 'beeld', klein).split('?')[0])), 'model ' + m + ': plaatje' + (klein ? ' (klein)' : ''))
+    }
+    ok(S.isPaars(110, 50, 190) && !S.isPaars(120, 118, 116) && !S.isPaars(200, 60, 40), 'model: de paarse delen vinden (die krijgen je lak)')
+    ok(S.hoekLicht(0, 1, 0) > 0.9 && S.hoekLicht(0, -1, 0) === 0.5, 'model: schaduw in de hoeken, nooit helemaal donker')
+  }
   ok(H.SCHEPEN.every(s => !H.COMPUTER_NAMEN.includes(s.naam)), 'garage: geen schip heet als een computerschip')
   ok(H.SCHEPEN.filter(s => H.isVrij(s, leeg)).map(s => s.id).join() === 'feisar' && H.LAKKEN.filter(s => H.isVrij(s, leeg)).length === 4 && H.STICKERS.filter(s => H.isVrij(s, leeg)).length === 3, 'garage: in het begin vrij: de Feisar, 4 lakken, 3 stickers')
   ok(H.medaillePunten({ '1-0': 'goud', '1-1': 'zilver', '3-0': 'brons', x: 'goud' }, { makkelijk: 0, normaal: 1, moeilijk: 0 }) === 8, 'garage: medaillepunten (goud 3, zilver 2, brons 1, en de computer)')

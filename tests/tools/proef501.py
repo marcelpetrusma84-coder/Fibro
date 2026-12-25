@@ -31,7 +31,7 @@ try:
         q = lege_spelpagina(ctx, 'solo')
         start_spel(q, 'hexgl-ui.js', {'solo': 'record:0'})
         # ── A ──
-        check(wacht(q, "() => window.__hexgl", 10000) and keuzes(q) == ['sprint', 'grandprix', 'computer', 'spook', 'dag', 'instellingen', 'regels'], 'A 👻 op het startscherm (%s)' % keuzes(q))
+        check(wacht(q, "() => window.__hexgl", 10000) and keuzes(q) == ['sprint', 'grandprix', 'computer', 'spook', 'dag', 'garage', 'instellingen', 'regels'], 'A 👻 op het startscherm (%s)' % keuzes(q))
         knop(q, 'spook')
         check('nog geen spookschip' in laag(q) and 'samen met een vriend' in laag(q) and keuzes(q) == ['terug'], 'A zonder rit: uitleg (%s)' % laag(q).replace('\n', ' / '))
         knop(q, 'terug')

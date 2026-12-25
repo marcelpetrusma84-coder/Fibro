@@ -76,8 +76,8 @@ export function maakRace(hexGL, { computers = 3, niveau = 'normaal', powerups = 
     const mat = new THREE.MeshLambertMaterial({ map: lib.get('textures', 'ship.feisar.diffuse'), color: kleur, ambient: kleur })
     const mesh = voeg(new THREE.Mesh(lib.get('geometries', 'ship.feisar'), mat))
     const ctrl = new bkcore.hexgl.ShipControls({ document: document.createElement('div'), controlType: 0, computer: true, restart() {} })
-    for (const k of ['airResist', 'airDrift', 'thrust', 'airBrake', 'maxSpeed', 'boosterSpeed', 'boosterDecay', 'angularSpeed', 'airAngularSpeed', 'rollAngle', 'shieldDamage', 'collisionSpeedDecrease', 'collisionSpeedDecreaseCoef', 'rollLerp', 'driftLerp', 'angularLerp']) ctrl[k] = speler[k]
-    ctrl.maxSpeed = speler.maxSpeed * nv.tempo * (0.985 + 0.03 * toeval())
+    for (const k of ['airResist', 'airDrift', 'thrust', 'airBrake', 'maxSpeed', 'boosterSpeed', 'boosterDecay', 'angularSpeed', 'airAngularSpeed', 'rollAngle', 'shieldDamage', 'collisionSpeedDecrease', 'collisionSpeedDecreaseCoef', 'rollLerp', 'driftLerp', 'angularLerp']) ctrl[k] = (hexGL.basisSchip || speler)[k]   // de klasse, niet jouw schip uit de garage
+    ctrl.maxSpeed = (hexGL.basisSchip || speler).maxSpeed * nv.tempo * (0.985 + 0.03 * toeval())
     ctrl.shieldDamage = speler.shieldDamage * 0.6   // een computerschip gaat minder snel kapot aan de rand
     ctrl.collisionMap = speler.collisionMap; ctrl.collisionPixelRatio = speler.collisionPixelRatio; ctrl.collisionDetection = true
     ctrl.heightMap = speler.heightMap; ctrl.heightPixelRatio = speler.heightPixelRatio; ctrl.heightBias = speler.heightBias; ctrl.heightScale = speler.heightScale

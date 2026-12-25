@@ -41,7 +41,7 @@ try:
         q.goto(BASIS + 'spel.html?spel=hexgl&demo=1')
         wacht(q, "() => !!document.getElementById('startKnop')", 10000); q.click('#startKnop')
         check(wacht(q, "() => !!window.__hexgl", 10000), 'A spel.html start HexGL')
-        check(keuzes(q) == ['sprint', 'grandprix', 'computer', 'spook', 'dag', 'modi', 'garage', 'instellingen', 'regels'] and 'HexGL' in laag(q), 'A het startscherm: %s' % keuzes(q))
+        check(keuzes(q) == ['sprint', 'grandprix', 'computer', 'spook', 'dag', 'modi', 'garage', 'instellingen', 'regels'] and 'HexGP' in laag(q) and 'HexGL' not in laag(q), 'A het startscherm: %s' % keuzes(q))
         check(wacht(q, "() => window.__hexgl.klaar()", 60000), 'A de baan is geladen (achter het startscherm)')
         ctx.close()
 

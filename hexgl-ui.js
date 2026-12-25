@@ -1,4 +1,4 @@
-// hexgl-ui.js - het scherm van HexGL 🏁 in Stekky (25 dec 2026, Marcel). De race zelf is HexGL van Thibaut Despoulain
+// hexgl-ui.js - het scherm van HexGP 🏁 in Stekky (25 dec 2026, Marcel; tot 26 dec heette het HexGL, het id blijft 'hexgl' voor de bewaarde scores). De race zelf is HexGL van Thibaut Despoulain
 // (MIT), in de opgeknapte versie van Marat Arguinbaev (github.com/marginsystems/HexGL, MIT): bijna ongewijzigd in
 // vendor/hexgl/ (wat er voor Stekky veranderde, staat in vendor/hexgl/LEESMIJ.txt). De rekenregels: hexgl.js.
 //
@@ -108,7 +108,7 @@ Object.assign(window.FIBRO_EN ||= {}, {
   'Elke keer dat je de rand raakt, kost dat schild. Rem in scherpe bochten met Q of E, of trek je linkerduim verder opzij.':
     'Every wall you touch costs shield. In tight corners, air brake with Q or E, or pull your left thumb further out.',
   'Pauze': 'Paused', 'Verder': 'Resume', 'Opnieuw': 'Restart', 'Sturen': 'Steer', 'Gas': 'Thrust',
-  'Je toestel kan geen 3D tonen (WebGL), dus HexGL werkt hier niet.': 'Your device cannot show 3D (WebGL), so HexGL does not work here.',
+  'Je toestel kan geen 3D tonen (WebGL), dus HexGP werkt hier niet.': 'Your device cannot show 3D (WebGL), so HexGP does not work here.',
   'Race met je zwevende schip over de baan door de stad. Haal de finish zo snel als je kunt.': 'Race your hovering ship along the track through the city. Reach the finish as fast as you can.',
   'Telefoon: houd rechts op het scherm je duim neer voor gas. Sturen doe je met je linkerduim: schuif hem opzij. Schuif verder voor de luchtrem in een scherpe bocht.':
     'Phone: hold your thumb on the right of the screen to thrust. Steer with your left thumb: slide it sideways. Slide further out to air brake in a tight corner.',
@@ -177,7 +177,7 @@ export function start({ solo, spelKanaal, benIkSpeler1 = true, vriendNaam, spele
   const vriend = groep ? (benIkSpeler1 ? T('de groep') : (spelers[0].naam || T('de gastheer'))) : vriendNaam || T('je vriend')
   const inhoud = document.getElementById('spelInhoud')
   const titel = document.getElementById('spelTitelBar')
-  if (titel) titel.textContent = '🏁 ' + 'HexGL' // STUDIO-TITEL
+  if (titel) titel.textContent = '🏁 ' + 'HexGP' // STUDIO-TITEL
   const record = () => (solo && typeof solo.record === 'function' ? Number(solo.record()) || 0 : 0)
   if (!document.getElementById('hexgl-letter')) {   // Audiowide (lettertypen/, OFL) voor de meters in beeld
     const l = document.createElement('link'); l.id = 'hexgl-letter'; l.rel = 'stylesheet'; l.href = new URL('./lettertypen/audiowide.css?v=1', import.meta.url).href
@@ -339,7 +339,7 @@ export function start({ solo, spelKanaal, benIkSpeler1 = true, vriendNaam, spele
     }
   }
   function begin() {
-    if (!heeftWebGL()) { spellaag.toon('🏁 HexGL', T('Je toestel kan geen 3D tonen (WebGL), dus HexGL werkt hier niet.'), []); return }
+    if (!heeftWebGL()) { spellaag.toon('🏁 HexGP', T('Je toestel kan geen 3D tonen (WebGL), dus HexGP werkt hier niet.'), []); return }
     laadScripts().then(() => {
       if (dicht) return
       bkcore.BASIS = new URL('./vendor/hexgl/', import.meta.url).href
@@ -362,7 +362,7 @@ export function start({ solo, spelKanaal, benIkSpeler1 = true, vriendNaam, spele
     zetToestand('titel'); wil = null
     if (samen) return samenScherm()
     const u = uitdaging(), gedaan = dag.laatst === vandaag()
-    spellaag.toon('🏁 HexGL', T('Race met je zwevende schip door de stad. Haal de finish zo snel als je kunt.') + (record() ? '\n' + T('Record {n}', { n: record() }) : '') + '\n📅 ' + uitdagingZin(u) + (gedaan ? ' ✅' : ''), [
+    spellaag.toon('🏁 HexGP', T('Race met je zwevende schip door de stad. Haal de finish zo snel als je kunt.') + (record() ? '\n' + T('Record {n}', { n: record() }) : '') + '\n📅 ' + uitdagingZin(u) + (gedaan ? ' ✅' : ''), [
       ['▶ ' + T('Sprint · 1 ronde'), () => kies(1), T('Ongeveer een minuut'), 'sprint'],
       ['🏆 ' + T('Grand Prix · 3 rondes'), () => kies(3), T('Drie keer rond de stad'), 'grandprix'],
       ['🤖 ' + T('Race tegen de computer'), computerScherm, T('Met power-ups, 3 rondes'), 'computer'],
@@ -376,7 +376,7 @@ export function start({ solo, spelKanaal, benIkSpeler1 = true, vriendNaam, spele
   }
   function toonLaden(vast) {
     zetToestand('laden')
-    spellaag.toon('🏁 HexGL', T('De baan wordt klaargezet.') + '\n' + T('Laden… {n}%', { n: Math.round(laadDeel * 100) }),
+    spellaag.toon('🏁 HexGP', T('De baan wordt klaargezet.') + '\n' + T('Laden… {n}%', { n: Math.round(laadDeel * 100) }),
       vast ? [[T('Opnieuw proberen'), () => { toonLaden(false); if (window.bkcore && bkcore.hexgl && hexGL) maakKlaar(hexGL.track.lib && hexGL.track.lib.states); else begin() }, undefined, 'opnieuw'], [T('Terug'), titelScherm, true, 'terug']]
         : [[T('Terug'), titelScherm, true, 'terug']], { lijst: true })
   }

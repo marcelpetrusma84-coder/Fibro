@@ -99,7 +99,8 @@ globalThis.window = { FIBRO_EN: {} }
 const { STUDIO_SPELLEN } = await import('../../studio-spellen.js')
 const s = STUDIO_SPELLEN.find(x => x.id === 'hexgl')
 ok(s && s.soort === 'arcade' && s.arcade === true && !s.scoresoort, 'studio-spellen: arcade met punten')
-ok(s.bron && s.bron.licentie === 'MIT' && s.bron.url === 'https://github.com/marginsystems/HexGL', 'de bron staat in de Store')
+ok(s.naam[0] === 'HexGP' && s.naam[1] === 'HexGP', 'heet HexGP (het id blijft hexgl, voor de bewaarde scores)')
+ok(s.bron && s.bron.spel === 'HexGL' && s.bron.licentie === 'MIT' && s.bron.url === 'https://github.com/marginsystems/HexGL', 'de bron staat in de Store')
 ok(existsSync(path.join(REPO, 'spelicoon/hexgl.webp')), 'spelicoon')
 // tegenstanders zien (25 dec 2026): elastiek, het startrooster om je heen en naambordjes
 ok(H.elastiek(0) === 1 && H.elastiek(20) === 1 && H.elastiek(-20) === 1, 'elastiek: dichtbij niets')

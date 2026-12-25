@@ -65,6 +65,7 @@ De andere schepen in de garage en van de computer (vendor/hexgl/schepen/): "Ulti
 tests/gen/hexgl_schepen.py.
 Plaatjes voor de look Neon nacht (vendor/hexgl/textures.neon/): gemaakt door Marcel Petrusma met Gemini (25 dec 2026),
 op de uitslag van de originele plaatjes van Nobiax (de baan) en Charnel (het schip).
+Het logo HexGP (vendor/hexgl/logo-hexgp.webp): gemaakt door Marcel Petrusma met Gemini (26 dec 2026).
 Geluiden (vendor/hexgl/audio/LICENSE.txt): boost van IFartInUrGeneralDirection, wind van kangaroovindaloo en destroyed
 van beman87 (alle drie CC BY 3.0), crash van qubodup en de muziek bg van mu6k (publiek domein); bewerkt door Licson.
 Three.js (revisie 50dev, MIT, Copyright (c) 2010-2012 three.js authors) - vendor/hexgl/libs/LICENSE-three.txt; de

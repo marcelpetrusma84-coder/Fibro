@@ -42,6 +42,12 @@ try:
         wacht(q, "() => !!document.getElementById('startKnop')", 10000); q.click('#startKnop')
         check(wacht(q, "() => !!window.__hexgl", 10000), 'A spel.html start HexGL')
         check(keuzes(q) == ['sprint', 'grandprix', 'computer', 'spook', 'dag', 'modi', 'garage', 'instellingen', 'regels'] and 'HexGP' in laag(q) and 'HexGL' not in laag(q), 'A het startscherm: %s' % keuzes(q))
+        LOGO = "() => { const l = document.querySelector('.hx-laag'), h = l.querySelector('h2'), r = h.getBoundingClientRect(); return l.classList.contains('logo') && getComputedStyle(h).backgroundImage.includes('logo-hexgp') && r.width > 150 && r.height > 80 && r.top >= 0 }"
+        check(wacht(q, LOGO, 10000), 'A het logo HexGP boven het startscherm')
+        q.locator('.hx-laag button[data-keus=instellingen]').click()
+        check(not q.evaluate("() => document.querySelector('.hx-laag').classList.contains('logo')") and 'Instellingen' in laag(q), 'A op de andere schermen een gewone kop')
+        q.locator('.hx-laag button[data-keus=terug]').click()
+        check(q.evaluate(LOGO), 'A terug: het logo is er weer')
         check(wacht(q, "() => window.__hexgl.klaar()", 60000), 'A de baan is geladen (achter het startscherm)')
         ctx.close()
 

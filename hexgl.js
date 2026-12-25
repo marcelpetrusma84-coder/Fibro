@@ -10,11 +10,13 @@
 //   KLASSEN              rustig (Casual: trager, het schild gaat minder snel stuk) en snel (Pro)
 //   KWALITEIT            laag, middel, hoog, ultra (de 3D-beelden); beginInstellingen() kiest middel op een telefoon
 //   leesInstellingen(o)  een bewaarde instelling nakijken (onbekend = de standaard)
+//   CAMERAS              achter (achter het schip) en cockpit (FPV: je kijkt vanuit de neus van je schip)
 //   SCRIPTS              de bestanden van HexGL, in de volgorde waarin ze geladen moeten worden
 import { seedUit, rng } from './zaadje.js?v=1'
 export const RACES = { sprint: 1, grandprix: 3 }
 export const KLASSEN = ['rustig', 'snel']
 export const KWALITEIT = ['laag', 'middel', 'hoog', 'ultra']
+export const CAMERAS = ['achter', 'cockpit']   // achter het schip (zoals HexGL) of in de cockpit (FPV, 26 dec 2026)
 export const MAX_TIJD = 30 * 60 * 1000   // langer dan een half uur over een race telt niet
 
 export function punten(ms, rondes = 1) {
@@ -30,7 +32,7 @@ export function tijdTekst(ms) {
 }
 
 export function beginInstellingen({ aanraak = false } = {}) {
-  return { kwaliteit: aanraak ? 1 : 3, klasse: 0, meters: true, look: 'neon' }   // look: 'neon' (Neon nacht, 25 dec 2026) of 'klassiek'
+  return { kwaliteit: aanraak ? 1 : 3, klasse: 0, meters: true, look: 'neon', camera: 'achter' }   // look: 'neon' (Neon nacht, 25 dec 2026) of 'klassiek'; camera: 'achter' of 'cockpit' (FPV, 26 dec 2026)
 }
 
 export function leesInstellingen(o, standaard = beginInstellingen()) {
@@ -40,6 +42,7 @@ export function leesInstellingen(o, standaard = beginInstellingen()) {
     if (o.klasse === 0 || o.klasse === 1) s.klasse = o.klasse
     if (typeof o.meters === 'boolean') s.meters = o.meters
     if (o.look === 'neon' || o.look === 'klassiek') s.look = o.look
+    if (CAMERAS.includes(o.camera)) s.camera = o.camera
   }
   return s
 }

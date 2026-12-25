@@ -19,7 +19,8 @@ bkcore.hexgl.CameraChase = function(opts)
 
 	this.modes = {
 		CHASE: 0,
-		ORBIT: 1
+		ORBIT: 1,
+		COCKPIT: 2	// Stekky: FPV, vanuit de neus van het schip (hexgl-ui.js, Instellingen of de knop 🎥)
 	}
 	this.mode = this.modes.CHASE;
 
@@ -32,13 +33,35 @@ bkcore.hexgl.CameraChase = function(opts)
 	this.viewOffset = opts.viewOffset == undefined ? 10.0 : opts.viewOffset;
 	this.orbitOffset = 12;
 	this.lerp = opts.lerp == undefined ? 0.5 : opts.lerp;
+	// Stekky: de cockpit zit net vóór de neus (het schip is 8,4 lang, z = -4,2 tot 4,2) en iets boven het midden,
+	// zodat je eigen schip achter de camera valt en je het niet hoeft te verstoppen.
+	this.cockpitY = 1.3;
+	this.cockpitZ = 4.8;
+	this.kijk = new THREE.Vector3();
 	this.time = 0.0;
 }
 
 bkcore.hexgl.CameraChase.prototype.update = function(dt, ratio)
 {
-	if(this.mode == this.modes.CHASE)
+	if(this.mode == this.modes.COCKPIT)
 	{
+		this.dir.set(0,0,1);
+		this.up.set(0,1,0);
+		this.targetObject.matrix.rotateAxis(this.up);
+		this.targetObject.matrix.rotateAxis(this.dir);
+		this.speedOffset = 0;
+
+		this.target.copy(this.targetObject.position);
+		this.kijk.copy(this.dir).multiplyScalar(this.cockpitZ); this.target.addSelf(this.kijk);
+		this.kijk.copy(this.up).multiplyScalar(this.cockpitY); this.target.addSelf(this.kijk);
+		this.camera.position.copy(this.target);
+		this.camera.up.copy(this.up);	// de camera helt mee met het schip
+		this.kijk.copy(this.dir).multiplyScalar(100).addSelf(this.target);
+		this.camera.lookAt(this.kijk);
+	}
+	else if(this.mode == this.modes.CHASE)
+	{
+		this.camera.up.set(0,1,0);	// Stekky: terug uit de cockpit
 		this.dir.set(0,0,1);
 		this.up.set(0,1,0);
 

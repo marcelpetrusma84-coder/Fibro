@@ -23,10 +23,11 @@ ok(Number.isInteger(H.punten(53217, 1)), 'hele punten')
 // ——— tijd ———
 ok(H.tijdTekst(50000) === '0:50,00' && H.tijdTekst(83456) === '1:23,45' && H.tijdTekst(-1) === '0:00,00' && H.tijdTekst(605000) === '10:05,00', 'tijdTekst')
 // ——— instellingen ———
-ok(JSON.stringify(H.beginInstellingen({ aanraak: true })) === '{"kwaliteit":1,"klasse":0,"meters":true,"look":"neon"}', 'telefoon begint op middel, in Neon nacht')   // 25 dec 2026: look erbij
+ok(JSON.stringify(H.beginInstellingen({ aanraak: true })) === '{"kwaliteit":1,"klasse":0,"meters":true,"look":"neon","camera":"achter"}', 'telefoon begint op middel, in Neon nacht, camera achter het schip')   // 25 dec 2026: look erbij; 26 dec 2026: camera erbij (FPV)
 ok(H.beginInstellingen({ aanraak: false }).kwaliteit === 3, 'computer begint op ultra')
 const st = H.beginInstellingen()
-ok(JSON.stringify(H.leesInstellingen({ kwaliteit: 2, klasse: 1, meters: false, look: 'klassiek' })) === '{"kwaliteit":2,"klasse":1,"meters":false,"look":"klassiek"}', 'bewaarde instellingen')
+ok(JSON.stringify(H.leesInstellingen({ kwaliteit: 2, klasse: 1, meters: false, look: 'klassiek' })) === '{"kwaliteit":2,"klasse":1,"meters":false,"look":"klassiek","camera":"achter"}', 'bewaarde instellingen')
+ok(H.leesInstellingen({ camera: 'cockpit' }).camera === 'cockpit' && H.leesInstellingen({ camera: 'helikopter' }).camera === 'achter' && H.leesInstellingen({}).camera === 'achter', 'camera: cockpit (FPV) bewaard, onbekend of niet bewaard = achter het schip')
 ok(H.leesInstellingen({ look: 'disco' }).look === 'neon' && H.leesInstellingen({ kwaliteit: 2 }).look === 'neon', 'look: onbekend of niet bewaard = Neon nacht')
 ok(JSON.stringify(H.leesInstellingen({ kwaliteit: 9, klasse: 'x', meters: 'ja' })) === JSON.stringify(st), 'foute instellingen = de standaard')
 ok(JSON.stringify(H.leesInstellingen(null)) === JSON.stringify(st) && H.leesInstellingen('kapot').kwaliteit === st.kwaliteit, 'niets bewaard')
@@ -249,4 +250,11 @@ ok(ui.includes("if (groep && z !== 1 && (m.t === 'race' || m.t === 'go')) return
 ok(ui.includes("if (z !== 1 || String(m.van) !== zid(cz) || !computerZetels.includes(cz)) return"), 'groep: alleen zetel 1 rijdt de computerschepen')
 ok(ui.includes("setTimeout(() => probeerGo(true), 25000)"), 'groep: niet eindeloos wachten op wie laadt')
 ok(rc.includes('computerBerichten') && rc.includes('ikOpzij') && rc.includes('computerNamen'), 'race: computerschepen voor de groep en eigen stroken')
+// ——— de camera: FPV (26 dec 2026) ———
+{
+  const cam = lees('vendor/hexgl/bkcore/hexgl/CameraChase.js')
+  ok(cam.includes('COCKPIT: 2') && cam.includes('this.modes.COCKPIT') && cam.includes('this.camera.up.copy(this.up)') && cam.includes('this.camera.up.set(0,1,0)'), 'CameraChase: de cockpit helt mee, achter het schip weer recht')
+  ok(/this\.cockpitZ = (\d+(\.\d+)?)/.test(cam) && Number(cam.match(/this\.cockpitZ = (\d+(\.\d+)?)/)[1]) > 4.2, 'de cockpit zit vóór de neus (de neus is 4,2 vóór het midden): je eigen schip valt achter de camera')
+  ok(ui.includes("e.code === 'KeyC'") && ui.includes('hx-cam') && ui.includes("'Camera: {k}'") && ui.includes('zetCamera()'), 'de camera wissel je met C, de knop 🎥 en in Instellingen')
+}
 console.log('OK test-hexgl (' + n + ' controles)')

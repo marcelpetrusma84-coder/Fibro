@@ -133,6 +133,10 @@ Object.assign(window.FIBRO_EN ||= {}, {
   '{naam} wint!': '{naam} wins!', 'Jij wint!': 'You win!', '{naam} is nog onderweg.': '{naam} is still racing.', '{naam} wil nog een keer!': '{naam} wants to race again!',
   'Met power-ups, tegen elkaar': 'With power-ups, against each other',
   // de woorden die HexGL zelf in beeld zet (bkcore.tekst)
+  // de camera (FPV, 26 dec 2026)
+  'Camera: {k}': 'Camera: {k}', 'Achter het schip': 'Behind the ship', 'Cockpit (FPV)': 'Cockpit (FPV)', 'Camera wisselen': 'Switch camera',
+  'Camera: achter je schip of in de cockpit (FPV), dan kijk je vanuit je eigen schip. Wissel tijdens de race met de knop 🎥 linksboven of de toets C, of kies het in ⚙️ Instellingen.':
+    'Camera: behind your ship or in the cockpit (FPV), so you look out of your own ship. Switch during the race with the 🎥 button top left or the C key, or pick it in ⚙️ Settings.',
   'Klaar?': 'Get ready', 'Ronde {n}': 'Lap {n}', 'Laatste ronde': 'Final lap', 'Finish': 'Finish', 'Kapot': 'Destroyed', 'Go!': 'Go!',
 })
 const HUD_WOORD = { 'Get ready': 'Klaar?', 'Lap {n}': 'Ronde {n}', 'Final lap': 'Laatste ronde', 'Finish': 'Finish', 'Destroyed': 'Kapot', 'Go!': 'Go!' }
@@ -226,9 +230,12 @@ export function start({ solo, spelKanaal, benIkSpeler1 = true, vriendNaam, spele
     .hx-neon .bord.aan{opacity:1}
     .hx-neon .strepen{position:absolute;inset:0;opacity:0;transition:opacity .25s;background:repeating-conic-gradient(from 0deg at 50% 55%,rgba(255,255,255,0) 0deg 4deg,rgba(192,240,255,.10) 4deg 5deg);-webkit-mask:radial-gradient(circle at 50% 55%,transparent 30%,#000 75%);mask:radial-gradient(circle at 50% 55%,transparent 30%,#000 75%)}
     .hx-neon .strepen.aan{opacity:1}
-    .hx-plaats{position:absolute;left:12px;top:46px;z-index:7;font:900 30px Audiowide,sans-serif;color:#fff;text-shadow:0 2px 8px #000;display:none;pointer-events:none}
+    .hx-plaats{position:absolute;left:12px;top:64px;z-index:7;font:900 30px Audiowide,sans-serif;color:#fff;text-shadow:0 2px 8px #000;display:none;pointer-events:none}
     .hx-plaats small{font-size:16px;opacity:.8}
     .hx-buhne.race.computer .hx-plaats{display:block}
+    .hx-cam{position:absolute;left:10px;top:8px;z-index:8;width:48px;height:48px;border-radius:50%;border:2px solid #c084fc;background:rgba(26,10,46,.7);color:#fff;font-size:22px;line-height:1;display:none;align-items:center;justify-content:center;padding:0;touch-action:manipulation}
+    .hx-buhne.race .hx-cam{display:flex}
+    .hx-cam.aan{background:#8b3fd1}
     .hx-item{position:absolute;right:30px;bottom:calc(var(--dials,80px) + 128px);z-index:8;width:68px;height:68px;border-radius:50%;border:3px solid #c084fc;background:rgba(26,10,46,.7);font-size:34px;line-height:1;display:none;align-items:center;justify-content:center;padding:0;touch-action:manipulation}
     .hx-item.vol{display:flex}
     .hx-melding{position:absolute;left:50%;top:30%;transform:translateX(-50%);z-index:9;font:900 28px Audiowide,sans-serif;color:#fff;text-shadow:0 2px 10px #000;pointer-events:none;opacity:0;transition:opacity .25s}
@@ -242,7 +249,7 @@ export function start({ solo, spelKanaal, benIkSpeler1 = true, vriendNaam, spele
       <div class="hx-main"></div><div class="hx-overlay"></div>
       <div class="hx-pad hx-stuur"><svg class="hx-knop" viewBox="0 0 46 20" aria-hidden="true"><path d="M10 3 3 10l7 7M36 3l7 7-7 7"/></svg><span></span></div>
       <div class="hx-pad hx-gas"><svg viewBox="0 0 46 20" aria-hidden="true"><path d="m14 12 9-8 9 8M14 18l9-8 9 8"/></svg><span></span></div>
-      <div class="hx-plaats"></div><button type="button" class="hx-item" aria-label="Power-up"></button><div class="hx-melding"></div><div class="hx-neon"><div class="strepen"></div><div class="tijd"></div><div class="ronde"></div><div class="bord"></div><div class="onder"><div class="snel"><b>0</b><small>KM/U</small></div><div class="balken"><div class="balk s"><i></i></div><div class="balk h"><i></i></div></div></div></div><div class="hx-klok" style="display:none"></div>
+      <button type="button" class="hx-cam">🎥</button><div class="hx-plaats"></div><button type="button" class="hx-item" aria-label="Power-up"></button><div class="hx-melding"></div><div class="hx-neon"><div class="strepen"></div><div class="tijd"></div><div class="ronde"></div><div class="bord"></div><div class="onder"><div class="snel"><b>0</b><small>KM/U</small></div><div class="balken"><div class="balk s"><i></i></div><div class="balk h"><i></i></div></div></div></div><div class="hx-klok" style="display:none"></div>
     </div>
     <div class="hx-laag"><h2></h2><p></p><div class="rij"></div></div>
     <div class="hx-balk"><i></i></div>
@@ -271,6 +278,9 @@ export function start({ solo, spelKanaal, benIkSpeler1 = true, vriendNaam, spele
   let spoken = H.leesSpoken(spookOpslag.lees()), spookKeus = null, opnemer = null, spookSchip = null, spookDelen = {}, spookGestuurd = false
   // samen: de verbinding (spelnet.js) en wat we van de vriend weten
   let net = null, vriendKlaar = false, vriendGezien = false, klaarZetels = new Set(), goTimer = 0, raceId = 0, wachtGo = null, laatsteSnel = 0, laatsteHallo = 0, samenTimer = 0, uitslagKlaar = false
+  const camKnop = doos.querySelector('.hx-cam')
+  camKnop.setAttribute('aria-label', T('Camera wisselen')); camKnop.title = T('Camera wisselen')
+  camKnop.addEventListener('click', e => { e.stopPropagation(); wisselCamera(); camKnop.blur() })
   const itemKnop = doos.querySelector('.hx-item'), plaatsEl = doos.querySelector('.hx-plaats'), meldEl = doos.querySelector('.hx-melding'), neonEl = doos.querySelector('.hx-neon'), klokEl = doos.querySelector('.hx-klok')
   function meld(tekst, ms = 1100) { meldEl.textContent = tekst; meldEl.classList.add('aan'); clearTimeout(meldTimer); meldTimer = setTimeout(() => meldEl.classList.remove('aan'), ms) }
   itemKnop.onclick = e => { e.stopPropagation(); if (race2 && toestand === 'race' && !eigenPauze && !menuPauze) race2.gebruik() }
@@ -309,7 +319,7 @@ export function start({ solo, spelKanaal, benIkSpeler1 = true, vriendNaam, spele
     function geladen(eigen) {
         if (mijn !== hexGL || dicht) return   // de kwaliteit is intussen veranderd, of het spel is dicht
         if (instellingen.look === 'neon') kleurNeon(hexGL, eigen)   // Neon nacht: de plaatjes, vóór init
-        hexGL.init(); hexGL.warm()
+        hexGL.init(); hexGL.warm(); zetCamera()
         klaar = true; voortgang(1)
         if (race2) { try { race2.stop() } catch (e) { } race2 = null }
         maakOmploffen()
@@ -877,8 +887,20 @@ export function start({ solo, spelKanaal, benIkSpeler1 = true, vriendNaam, spele
         if (window.bkcore && bkcore.hexgl && bkcore.hexgl.HexGL) opnieuwTimer = setTimeout(() => maakKlaar(), 700)
       }, undefined, 'look'],
       [T('Meters: {k}', { k: aanUit(instellingen.meters) }), () => { instellingen.meters = !instellingen.meters; bewaarInstellingen(); instellingenScherm() }, undefined, 'meters'],
+      [T('Camera: {k}', { k: T(instellingen.camera === 'cockpit' ? 'Cockpit (FPV)' : 'Achter het schip') }), () => { wisselCamera(); instellingenScherm() }, undefined, 'camera'],
       [T('Terug'), titelScherm, true, 'terug'],
     ], { lijst: true })
+  }
+  // de camera: achter het schip (zoals HexGL) of in de cockpit (FPV, 26 dec 2026; CameraChase.js, modes.COCKPIT)
+  function zetCamera() {
+    camKnop.classList.toggle('aan', instellingen.camera === 'cockpit')
+    const cc = hexGL && hexGL.components && hexGL.components.cameraChase; if (!cc || !cc.modes) return
+    if (cc.mode !== cc.modes.ORBIT) cc.mode = instellingen.camera === 'cockpit' ? cc.modes.COCKPIT : cc.modes.CHASE
+  }
+  function wisselCamera() {
+    instellingen.camera = instellingen.camera === 'cockpit' ? 'achter' : 'cockpit'
+    bewaarInstellingen(); zetCamera()
+    if (toestand === 'race') meld('🎥 ' + T(instellingen.camera === 'cockpit' ? 'Cockpit (FPV)' : 'Achter het schip'))
   }
   function bewaarInstellingen() {
     instellingenOpslag.bewaar(instellingen)
@@ -893,6 +915,7 @@ export function start({ solo, spelKanaal, benIkSpeler1 = true, vriendNaam, spele
       T('Sprint is 1 ronde, de Grand Prix 3. Hoe sneller je bent, hoe meer punten (1 ronde in 50 seconden is 10.000 punten). In de klasse Snel ga je harder.'),
       T('Power-ups (in de race tegen de computer): 🛡️ schild (even onkwetsbaar), 🚀 raket (naar het schip vóór je), ⚡ boost, 💣 mijn (achter je op de baan), 🔧 reparatie (schild weer vol) en 🌀 storing (schepen in de buurt sturen even slecht). De tijdrit is zonder power-ups, zo blijft het scorebord eerlijk.'),
       T('Look: Neon nacht (standaard) of Klassiek, in ⚙️ Instellingen. Ziet het er op een oudere telefoon schokkerig uit, kies dan een lagere kwaliteit.'),
+      T('Camera: achter je schip of in de cockpit (FPV), dan kijk je vanuit je eigen schip. Wissel tijdens de race met de knop 🎥 linksboven of de toets C, of kies het in ⚙️ Instellingen.'),
       T('Spelsoorten (🎮): Uitschakelrace (elke ronde valt de laatste af), Overleven (ontploffen is het einde), Tegen de klok (elk checkpoint geeft seconden erbij) en Kampioenschap (4 races, punten per plaats).'),
       T('Garage: kies je schip (elk schip is ergens beter in), een lak en een sticker. Nieuwe schepen en lakken speel je vrij met medailles, stickers met dagelijkse uitdagingen. De computerschepen rijden altijd als de klasse.'),
       T('Medailles: rij de sprint of Grand Prix snel genoeg voor brons, zilver of goud (per klasse). Tegen de computer: brons voor winnen op makkelijk, zilver op normaal, goud op moeilijk. Elke dag is er een nieuwe uitdaging, voor iedereen dezelfde; haal je hem dagen op rij, dan groeit je reeks 🔥.'),
@@ -916,7 +939,7 @@ export function start({ solo, spelKanaal, benIkSpeler1 = true, vriendNaam, spele
       if (spelsoort === 'overleven') c.shieldDamage *= 1.5   // overleven: de rand kost meer schild
     }
     if (herstart) herstart.reset()
-    hexGL.displayHUD = instellingen.meters
+    hexGL.displayHUD = instellingen.meters; zetCamera()
     const [b, h] = maat(); hexGL.resize(b, h)
     zetToestand('race'); eigenPauze = false
     if (hexGL.gameplay) hexGL.reset(rondes)
@@ -1031,6 +1054,7 @@ export function start({ solo, spelKanaal, benIkSpeler1 = true, vriendNaam, spele
       else if (toestand === 'race' && eigenPauze) { verder('eigen'); e.preventDefault() }
       return
     }
+    if (e.code === 'KeyC' && !e.repeat && toestand === 'race' && !eigenPauze) { e.preventDefault(); wisselCamera(); return }
     if (e.code === 'KeyR' && (toestand === 'race' || toestand === 'einde')) { e.preventDefault(); opnieuw(); return }
     if (e.code === 'Space' && toestand === 'race' && race2 && !eigenPauze && !menuPauze) { e.preventDefault(); race2.gebruik(); return }
     if (e.code === 'Enter' && !e.repeat && toestand === 'titel' && (!document.activeElement || document.activeElement === document.body)) { e.preventDefault(); kies(1) }
@@ -1057,7 +1081,7 @@ export function start({ solo, spelKanaal, benIkSpeler1 = true, vriendNaam, spele
   window.__hexgl = {
     H, toestand: () => toestand, klaar: () => klaar, hexGL: () => hexGL, rondes: () => rondes, instellingen: () => ({ ...instellingen }),
     pauze: () => ({ eigen: eigenPauze, menu: menuPauze, hexgl: !!(hexGL && hexGL.paused) }),
-    race: () => race2, computer: () => computer, naarMenu, neon: () => neonFx, herstart: () => herstart, spelsoort: () => spelsoort, klokRace: () => klokRace, kampioen: () => kampioen, modi: () => H.leesModi(modi), garage: () => ({ ...garage }), medailles: () => ({ ...medailles }), dag: () => ({ ...dag }), uitdaging, spoken: () => H.leesSpoken(spoken), spookKeus: () => spookKeus, spookSchip: () => spookSchip, opnemer: () => opnemer, winst: () => ({ ...winst }), samen: () => ({ samen, groep, mijnZetel: groep ? mijnZetel : 0, vriendGezien, vriendKlaar, klaarZetels: [...klaarZetels], net: net && net.modus() }),
+    race: () => race2, computer: () => computer, wisselCamera, cameraModus: () => { const cc = hexGL && hexGL.components && hexGL.components.cameraChase; return cc ? cc.mode : null }, naarMenu, neon: () => neonFx, herstart: () => herstart, spelsoort: () => spelsoort, klokRace: () => klokRace, kampioen: () => kampioen, modi: () => H.leesModi(modi), garage: () => ({ ...garage }), medailles: () => ({ ...medailles }), dag: () => ({ ...dag }), uitdaging, spoken: () => H.leesSpoken(spoken), spookKeus: () => spookKeus, spookSchip: () => spookSchip, opnemer: () => opnemer, winst: () => ({ ...winst }), samen: () => ({ samen, groep, mijnZetel: groep ? mijnZetel : 0, vriendGezien, vriendKlaar, klaarZetels: [...klaarZetels], net: net && net.modus() }),
     einde: (ms, gefinisht = true, aantal = rondes) => { if (hexGL) { hexGL.active = false } onRaceEnd(gefinisht ? 1 : 2, ms, [ms], aantal) },
   }
 }

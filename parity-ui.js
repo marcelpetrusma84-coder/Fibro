@@ -9,6 +9,9 @@
 import * as P from './parity.js?v=1'
 import { kaartGeluid, tril } from './kaartspel-hulp.js?v=42'
 import { toon, ontgrendel } from './geluidmaker.js?v=1'
+import { maakSpelLaag } from './spellaag.js?v=1'
+import { maakPotje } from './potje.js?v=1'
+import { volgMaat } from './canvasmaat.js?v=1'
 
 const T = (s, v) => (window.T || ((x, w) => String(x).replace(/\{(\w+)\}/g, (m, k) => (w && k in w) ? w[k] : m)))(s, v)
 Object.assign(window.FIBRO_EN ||= {}, {
@@ -52,10 +55,13 @@ const UITLEG = {
   ] },
 }
 
-function lees() { try { return P.leesVoortgang(localStorage.getItem(OPSLAG)) } catch (e) { return 0 } }
-function bewaar(gehaald) { try { localStorage.setItem(OPSLAG, JSON.stringify({ gehaald })) } catch (e) {} }
-function uitlegGezien() { try { return JSON.parse(localStorage.getItem(UITLEG_GEZIEN) || '[]') } catch (e) { return [] } }
-function zetUitlegGezien(n) { try { const a = uitlegGezien(); if (!a.includes(n)) a.push(n); localStorage.setItem(UITLEG_GEZIEN, JSON.stringify(a)) } catch (e) {} }
+// potje.js: hoe ver je bent ({ gehaald }) en welke uitleg je al zag
+const voortgang = maakPotje(OPSLAG, { uitpakken: j => P.leesVoortgang(JSON.stringify(j)) })
+const gezien = maakPotje(UITLEG_GEZIEN, { geldig: Array.isArray })
+const lees = () => voortgang.lees() || 0
+const bewaar = gehaald => voortgang.bewaar({ gehaald })
+const uitlegGezien = () => gezien.lees() || []
+function zetUitlegGezien(n) { const a = uitlegGezien(); if (!a.includes(n)) a.push(n); gezien.bewaar(a) }
 
 export function start({ solo } = {}) {
   const inhoud = document.getElementById('spelInhoud')
@@ -126,9 +132,8 @@ export function start({ solo } = {}) {
   const ring = document.createElement('div'); ring.className = 'par-ring'; bord.appendChild(ring)
 
   // ---- tekenen ----
-  function maat() {
-    const r = doos.getBoundingClientRect()
-    maatPx = Math.max(210, Math.floor(Math.min(r.width - 24, r.height - 58 - 16 - 64 - 12 - 40, 440)))
+  function maat(r) {
+    maatPx = Math.max(210, Math.floor(Math.min(r.breed - 24, r.hoog - 58 - 16 - 64 - 12 - 40, 440)))
     const gat = Math.round(maatPx * 0.035)
     Object.assign(bord.style, { width: maatPx + 'px', height: maatPx + 'px', padding: gat + 'px', gap: gat + 'px' })
     const vak = (maatPx - gat * 4) / 3
@@ -152,20 +157,11 @@ export function start({ solo } = {}) {
   }
 
   // ---- lagen ----
-  function toonLaag(kop, tekst, knoppen, extra) {
-    laag.querySelector('h2').textContent = kop
-    laag.querySelector('p').textContent = tekst
-    const ex = laag.querySelector('.par-extra'); ex.innerHTML = ''; if (extra) ex.appendChild(extra)
-    const rij = laag.querySelector('.rij'); rij.innerHTML = ''
-    for (const [label, doe] of knoppen) {
-      const b = document.createElement('button'); b.type = 'button'; b.className = 'par-knop'; b.textContent = label
-      b.onclick = e => { e.stopPropagation(); doe() }
-      rij.appendChild(b)
-    }
-    laag.style.display = 'flex'
-  }
-  const sluitLaag = () => { laag.style.display = 'none' }
-  const laagOpen = () => laag.style.display === 'flex'
+  // spellaag.js: knoppen [tekst, doe]; extra = de levels (in .par-extra)
+  const spellaag = maakSpelLaag(laag, { knopKlasse: 'par-knop', extra: '.par-extra' })
+  const toonLaag = (kop, tekst, knoppen, extra) => spellaag.toon(kop, tekst, knoppen, { extra })
+  const sluitLaag = () => spellaag.sluit()
+  const laagOpen = () => spellaag.open()
 
   function toonUitleg(n, klaar) {
     const u = UITLEG[n]
@@ -267,14 +263,14 @@ export function start({ solo } = {}) {
   doos.querySelector('.par-opnieuw').onclick = e => { e.stopPropagation(); kaartGeluid.schud(); begin(spel.nummer) }
   const pauze = e => { gepauzeerd = !!(e.detail && e.detail.aan) }
   window.addEventListener('fibro-spel-pauze', pauze)
-  const ro = new ResizeObserver(() => maat()); ro.observe(doos)
+  // canvasmaat.js: het bord groeit mee met het scherm
+  const volger = volgMaat(doos, maat)
   const weg = setInterval(() => {
     if (doos.isConnected) return
-    clearInterval(weg); ro.disconnect()
+    clearInterval(weg); volger.stop()
     window.removeEventListener('keydown', toets); window.removeEventListener('fibro-spel-pauze', pauze)
   }, 1000)
 
-  maat()
   toonUitleg(spel.nummer, () => {})
   // voor de browsertest
   window.__parity = { spel: () => spel, gehaald: () => gehaaldTot, begin }

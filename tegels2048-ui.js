@@ -8,6 +8,9 @@
 // blijft bewaard op dit toestel: ga je weg en kom je terug, dan speel je verder.
 import * as S from './tegels2048.js?v=1'
 import { kaartGeluid, tril } from './kaartspel-hulp.js?v=42'
+import { maakSpelLaag } from './spellaag.js?v=1'
+import { maakPotje } from './potje.js?v=1'
+import { volgMaat } from './canvasmaat.js?v=1'
 
 const T = (s, v) => (window.T || ((x, w) => String(x).replace(/\{(\w+)\}/g, (m, k) => (w && k in w) ? w[k] : m)))(s, v)
 Object.assign(window.FIBRO_EN ||= {}, {
@@ -35,8 +38,10 @@ const KLEUR = {
 }
 const kleurVan = w => KLEUR[w] || ['#db2777', '#fff']
 
-function leesPotje() { try { return S.laad(JSON.parse(localStorage.getItem(OPSLAG) || 'null')) } catch (e) { return null } }
-function bewaarPotje(spel) { try { if (!spel || spel.over) localStorage.removeItem(OPSLAG); else localStorage.setItem(OPSLAG, JSON.stringify(S.bewaar(spel))) } catch (e) {} }
+// potje.js: bewaard zolang het potje niet voorbij is
+const potje = maakPotje(OPSLAG, { inpakken: S.bewaar, uitpakken: S.laad })
+const leesPotje = () => potje.lees()
+const bewaarPotje = spel => potje.bewaar(!spel || spel.over ? null : spel)
 
 export function start({ solo } = {}) {
   const inhoud = document.getElementById('spelInhoud')
@@ -91,9 +96,8 @@ export function start({ solo } = {}) {
   const els = new Map()   // tegel-id -> <div>
 
   // ---- tekenen ----
-  function maat() {
-    const r = doos.getBoundingClientRect()
-    const vrij = Math.min(r.width - 24, r.height - 58 - 16 - 64 - 12 - 40, 460)
+  function maat(r) {
+    const vrij = Math.min(r.breed - 24, r.hoog - 58 - 16 - 64 - 12 - 40, 460)
     maatPx = Math.max(200, Math.floor(vrij))
     bord.style.width = bord.style.height = maatPx + 'px'
     bord.querySelectorAll('.t48-cel').forEach(c => c.remove())
@@ -152,19 +156,11 @@ export function start({ solo } = {}) {
   }
 
   // ---- de lagen (gewonnen, verloren, regels, opnieuw?) ----
-  function toonLaag(kop, tekst, knoppen) {
-    laag.querySelector('h2').textContent = kop
-    laag.querySelector('p').textContent = tekst
-    const rij = laag.querySelector('.rij'); rij.innerHTML = ''
-    for (const [label, doe] of knoppen) {
-      const b = document.createElement('button'); b.type = 'button'; b.className = 't48-knop'; b.textContent = label
-      b.onclick = e => { e.stopPropagation(); doe() }
-      rij.appendChild(b)
-    }
-    laag.style.display = 'flex'
-  }
-  const sluitLaag = () => { laag.style.display = 'none' }
-  const laagOpen = () => laag.style.display === 'flex'
+  // spellaag.js: knoppen [tekst, doe]
+  const spellaag = maakSpelLaag(laag, { knopKlasse: 't48-knop' })
+  const toonLaag = (kop, tekst, knoppen) => spellaag.toon(kop, tekst, knoppen)
+  const sluitLaag = () => spellaag.sluit()
+  const laagOpen = () => spellaag.open()
 
   function meldScore() {
     // één keer per potje naar je record en het scorebord
@@ -239,16 +235,16 @@ export function start({ solo } = {}) {
   doos.querySelector('.t48-opnieuw').onclick = e => { e.stopPropagation(); vraagOpnieuw() }
   const pauze = e => { gepauzeerd = !!(e.detail && e.detail.aan) }
   window.addEventListener('fibro-spel-pauze', pauze)
-  const ro = new ResizeObserver(() => maat()); ro.observe(doos)
+  // canvasmaat.js: het bord groeit mee met het scherm (ook als het vak op een iPhone bij het begin nog geen maat heeft)
+  const volger = volgMaat(doos, maat)
 
   // opruimen als het spel dichtgaat (het potje blijft bewaard)
   const weg = setInterval(() => {
     if (doos.isConnected) return
-    clearInterval(weg); ro.disconnect()
+    clearInterval(weg); volger.stop()
     window.removeEventListener('keydown', toets); window.removeEventListener('fibro-spel-pauze', pauze)
   }, 1000)
 
-  maat()
   bewaarPotje(spel)
   if (spel.gewonnen && !spel.doorspelen) toonLaag(T('Je hebt 2048 gehaald! 🎉'), T('Je mag doorspelen voor meer punten.'),
     [[T('Doorspelen'), () => { spel = S.doorspelen(spel); bewaarPotje(spel); sluitLaag() }], ['↻ ' + T('Nieuw spel'), nieuwPotje]])

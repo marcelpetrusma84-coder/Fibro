@@ -11,6 +11,10 @@ import { LEVELS, STUKKEN } from './edelmijn-levels.js?v=1'
 import * as Teken from './edelmijn-teken.js?v=1'
 import { kaartGeluid, tril } from './kaartspel-hulp.js?v=42'
 import { toon, ruis, ontgrendel } from './geluidmaker.js?v=1'
+import { maakSpelLaag } from './spellaag.js?v=1'
+import { maakPotje } from './potje.js?v=1'
+import { volgMaat } from './canvasmaat.js?v=1'
+import { maakEffecten } from './effecten.js?v=1'
 
 const T = (s, v) => (window.T || ((x, w) => String(x).replace(/\{(\w+)\}/g, (m, k) => (w && k in w) ? w[k] : m)))(s, v)
 Object.assign(window.FIBRO_EN ||= {}, {
@@ -39,11 +43,11 @@ const OPSLAG = 'fibro_mijn'
 const KLEURNAMEN = ['robijnen', 'saffieren', 'smaragden', 'topazen', 'amethisten', 'barnstenen']
 Object.assign(window.FIBRO_EN, { robijnen: 'rubies', saffieren: 'sapphires', smaragden: 'emeralds', topazen: 'topazes', amethisten: 'amethysts', barnstenen: 'ambers' })
 
-function leesVoortgang() {
-  try { const o = JSON.parse(localStorage.getItem(OPSLAG) || 'null'); if (o && typeof o === 'object') return { gehaald: Math.max(0, Math.min(LEVELS.length, Math.floor(+o.gehaald || 0))), best: o.best && typeof o.best === 'object' ? o.best : {} } } catch (e) {}
-  return { gehaald: 0, best: {} }
-}
-function bewaarVoortgang(v) { try { localStorage.setItem(OPSLAG, JSON.stringify(v)) } catch (e) {} }
+// potje.js: hoe ver je bent en je beste uitslag per level
+const voortgangOpslag = maakPotje(OPSLAG, { geldig: o => !!o && typeof o === 'object',
+  uitpakken: o => (o && typeof o === 'object' ? { gehaald: Math.max(0, Math.min(LEVELS.length, Math.floor(+o.gehaald || 0))), best: o.best && typeof o.best === 'object' ? o.best : {} } : null) })
+const leesVoortgang = () => voortgangOpslag.lees() || { gehaald: 0, best: {} }
+const bewaarVoortgang = v => voortgangOpslag.bewaar(v)
 const totaalPunten = v => Object.values(v.best).reduce((t, b) => t + (Number(b && b.punten) || 0), 0)
 const totaalSterren = v => Object.values(v.best).reduce((t, b) => t + (Number(b && b.sterren) || 0), 0)
 const stukVan = n => STUKKEN.find(s => n >= s.van && n <= s.tot) || STUKKEN[0]
@@ -123,13 +127,16 @@ export function start({ solo } = {}) {
   let spel = null, level = null, cel = 40, dpr = 1, bezig = false, gekozen = null, cursor = null, hintTijd = 0, hint = null
   let cellen = []                // de obstakels zoals ze nu getekend worden
   const stukken = new Map()       // id -> wat er getekend wordt
-  const effecten = [], deeltjes = []
   const nu = () => performance.now()
+  const effecten = maakEffecten({ nu }), deeltjes = maakEffecten({ nu })   // effecten.js
 
   // ---- de maat ----
-  function maat() {
-    const r = doos.getBoundingClientRect()
-    dpr = Math.min(2, window.devicePixelRatio || 1)
+  // canvasmaat.js: groeit mee met het scherm (ook als het vak op een iPhone bij het begin nog geen maat heeft)
+  let volger = null
+  const maat = () => { if (volger) volger.meet() }
+  function opMaat(m) {
+    const r = { width: m.breed, height: m.hoog }
+    dpr = m.dpr
     achter.width = Math.round(r.width * dpr); achter.height = Math.round(r.height * dpr)
     const a = achter.getContext('2d'); a.setTransform(dpr, 0, 0, dpr, 0, 0); Teken.mijnAchtergrond(a, r.width, r.height)
     if (!spel) return
@@ -233,9 +240,7 @@ export function start({ solo } = {}) {
       ctx.restore()
     }
     // effecten: boorstraal, TNT-flits, nucleaire golf
-    for (let i = effecten.length - 1; i >= 0; i--) {
-      const e = effecten[i], f = (nu() - e.t0) / e.duur
-      if (f >= 1) { effecten.splice(i, 1); continue }
+    effecten.teken(ctx, { '*': (ctx, e, f) => {
       ctx.save()
       const cx = e.x * cel + cel / 2, cy = e.y * cel + cel / 2
       if (e.soort === 'boorH' || e.soort === 'boorV' || e.soort === 'kruis' || e.soort === 'kruis3') {
@@ -252,20 +257,18 @@ export function start({ solo } = {}) {
         ctx.fillStyle = g; ctx.beginPath(); ctx.arc(cx, cy, r, 0, Math.PI * 2); ctx.fill()
       }
       ctx.restore()
-    }
+    } })
     // deeltjes
-    for (let i = deeltjes.length - 1; i >= 0; i--) {
-      const d = deeltjes[i], f = (nu() - d.t0) / d.leven
-      if (f >= 1) { deeltjes.splice(i, 1); continue }
-      const tt = (nu() - d.t0) / 1000
+    deeltjes.teken(ctx, { deeltje: (ctx, d, f) => {
+      const tt = (nu() - d.begin) / 1000
       ctx.globalAlpha = 1 - f; ctx.fillStyle = d.kleur
       ctx.beginPath(); ctx.arc(d.x + d.vx * tt, d.y + d.vy * tt + 300 * tt * tt, d.r * (1 - f * 0.5), 0, Math.PI * 2); ctx.fill()
-    }
+    } })
     ctx.globalAlpha = 1
   }
   function spat(x, y, kleur, n = 7) {
     const cx = x * cel + cel / 2, cy = y * cel + cel / 2
-    for (let i = 0; i < n; i++) { const a = Math.random() * Math.PI * 2, v = 60 + Math.random() * 140; deeltjes.push({ x: cx, y: cy, vx: Math.cos(a) * v, vy: Math.sin(a) * v - 60, r: cel * (0.05 + Math.random() * 0.06), kleur, t0: nu(), leven: 450 + Math.random() * 250 }) }
+    for (let i = 0; i < n; i++) { const a = Math.random() * Math.PI * 2, v = 60 + Math.random() * 140; deeltjes.voeg({ soort: 'deeltje', x: cx, y: cy, vx: Math.cos(a) * v, vy: Math.sin(a) * v - 60, r: cel * (0.05 + Math.random() * 0.06), kleur, duur: 450 + Math.random() * 250 }) }
   }
   let raf = 0
   const lus = () => { if (!doos.isConnected) return; teken(); raf = requestAnimationFrame(lus) }
@@ -305,20 +308,11 @@ export function start({ solo } = {}) {
   }
 
   // ---- lagen ----
-  function toonLaag(kop, tekst, knoppen, extra) {
-    laag.querySelector('h2').textContent = kop
-    laag.querySelector('p').textContent = tekst || ''
-    const ex = laag.querySelector('.mijn-extra'); ex.innerHTML = ''; if (extra) ex.appendChild(extra)
-    const rij = laag.querySelector('.rij'); rij.innerHTML = ''
-    for (const [label, doe, licht] of knoppen) {
-      const b = document.createElement('button'); b.type = 'button'; b.className = 'mijn-knop' + (licht ? ' licht' : ''); b.textContent = label
-      b.onclick = e => { e.stopPropagation(); ontgrendel(); doe() }
-      rij.appendChild(b)
-    }
-    laag.style.display = 'flex'; laag.scrollTop = 0
-  }
-  const sluitLaag = () => { laag.style.display = 'none' }
-  const laagOpen = () => laag.style.display === 'flex'
+  // spellaag.js: knoppen [tekst, doe, licht]; extra = de levelkaart (in .mijn-extra)
+  const spellaag = maakSpelLaag(laag, { knopKlasse: 'mijn-knop', extra: '.mijn-extra', opKnop: ontgrendel })
+  const toonLaag = (kop, tekst, knoppen, extra) => spellaag.toon(kop, tekst, knoppen, { extra })
+  const sluitLaag = () => spellaag.sluit()
+  const laagOpen = () => spellaag.open()
   const sterrenTekst = n => '★'.repeat(n) + '☆'.repeat(3 - n)
 
   function toonKaart() {
@@ -368,7 +362,7 @@ export function start({ solo } = {}) {
     level = LEVELS[n - 1]
     spel = klaarGezet || M.nieuwSpel(level, Math.random)
     gekozen = null; cursor = null; hint = null; bezig = false
-    stukken.clear(); effecten.length = 0; deeltjes.length = 0
+    stukken.clear(); effecten.leeg(); deeltjes.leeg()
     sluitLaag(); maat(); vanSnapshot(M.momentopname(spel)); kop()
     // de stenen vallen binnen
     for (const st of stukken.values()) { const y = st.y; st.y = y - spel.h - 1; tween(st, { y }, 380 + y * 40, 'uit') }
@@ -409,7 +403,7 @@ export function start({ solo } = {}) {
       if (Number.isInteger(w.k)) spat(w.x, w.y, Teken.KLEUR[w.k][1])
     }
     for (const e of ronde.effecten) {
-      effecten.push({ ...e, t0: nu(), duur: e.soort === 'nuke' || e.soort === 'alles' ? 700 : 420 })
+      effecten.voeg({ ...e, duur: e.soort === 'nuke' || e.soort === 'alles' ? 700 : 420 })
       const w = e.soort === 'nuke' || e.soort === 'alles' ? 3 : e.soort === 'tnt' || e.soort === 'groot' ? 2 : 1
       groot = Math.max(groot, w)
     }
@@ -518,13 +512,12 @@ export function start({ solo } = {}) {
   }
   window.addEventListener('keydown', toets)
   $('.mijn-hulp').onclick = e => { e.stopPropagation(); toonRegels() }
-  const ro = new ResizeObserver(() => maat()); ro.observe(doos)
+  volger = volgMaat(doos, opMaat)
   const weg = setInterval(() => {
     if (doos.isConnected) return
-    clearInterval(weg); cancelAnimationFrame(raf); ro.disconnect(); window.removeEventListener('keydown', toets)
+    clearInterval(weg); cancelAnimationFrame(raf); volger.stop(); window.removeEventListener('keydown', toets)
   }, 1000)
 
-  maat()
   raf = requestAnimationFrame(lus)
   // beginnen: na level 1 meteen de kaart, anders de uitleg van level 1
   if (voortgang.gehaald === 0) toonStart(1); else toonKaart()

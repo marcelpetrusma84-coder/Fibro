@@ -50,6 +50,8 @@ Marcel stuurt meestal alleen een idee. Dit geldt dan altijd, tenzij hij iets and
 - **Klaar:** tests (Node en een browsertest), nieuwe bouwstenen in BOUWSTENEN.md, een PR met in gewone woorden wat er
   veranderd is. SQL voor productie: eerst vragen.
 - **Begin met het sjabloon** van de goede soort (BOUWSTENEN.md, "Sjablonen") en met wat er in het pakhuis staat.
+- **Een spel uit open source overnemen:** volg [BLAUWDRUK-OVERNEMEN.md](BLAUWDRUK-OVERNEMEN.md) (welke licentie mag, de
+  bron in de Store, `--eigen-code`) en gebruik voor het scherm de bouwstenen (`spellaag.js`, `potje.js`, `canvasmaat.js`).
 
 ## Het pakhuis (BOUWSTENEN.md)
 - **Lees eerst [BOUWSTENEN.md](BOUWSTENEN.md)** voordat je iets nieuws bouwt. Staat wat je nodig hebt er al, gebruik het

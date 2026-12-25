@@ -10,6 +10,8 @@ import { maakTorenspel } from './vendor/torenbouw/spel/index.js?v=1'
 import { touchEventHandler } from './vendor/torenbouw/spel/utils.js?v=1'
 import * as TB from './torenbouw.js?v=1'
 import { kaartGeluid, tril } from './kaartspel-hulp.js?v=42'
+import { maakSpelLaag } from './spellaag.js?v=1'
+import { volgMaat, schermMaat } from './canvasmaat.js?v=1'
 
 const T = (s, v) => (window.T || ((x, w) => String(x).replace(/\{(\w+)\}/g, (m, k) => (w && k in w) ? w[k] : m)))(s, v)
 Object.assign(window.FIBRO_EN ||= {}, {
@@ -61,27 +63,17 @@ export function start({ solo, torenTest } = {}) {   // torenTest: alleen voor de
 
   let spel = null, punten = 0, verdiepingen = 0, voorbij = false, geladen = false, maat = null, wachtOpStart = null
 
-  function toonLaag(kop, tekst, knoppen) {
-    laag.querySelector('h2').textContent = kop
-    laag.querySelector('p').textContent = tekst
-    const rij = laag.querySelector('.rij'); rij.innerHTML = ''
-    for (const [label, doe] of knoppen) {
-      const b = document.createElement('button'); b.type = 'button'; b.className = 'tbw-knop'; b.textContent = label
-      b.onclick = e => { e.stopPropagation(); doe() }
-      rij.appendChild(b)
-    }
-    laag.style.display = 'flex'
-  }
-  const sluitLaag = () => { laag.style.display = 'none' }
-  const laagOpen = () => laag.style.display === 'flex'
+  // spellaag.js: knoppen [tekst, doe]
+  const spellaag = maakSpelLaag(laag, { knopKlasse: 'tbw-knop' })
+  const toonLaag = (kop, tekst, knoppen) => spellaag.toon(kop, tekst, knoppen)
+  const sluitLaag = () => spellaag.sluit()
+  const laagOpen = () => spellaag.open()
 
   // Een nieuw spel: de motor van het origineel op ons canvas
   // Hoe groot het speelveld mag zijn. Op de iPhone is het scherm bij het starten soms nog niet op zijn echte maat
-  // (de pagina is dan maar een klein stukje hoog): neem dan de hoogte van het venster.
+  // (de pagina is dan maar een klein stukje hoog): neem dan de hoogte van het venster (canvasmaat.js, schermMaat).
   function ruimte() {
-    const r = doos.getBoundingClientRect()
-    const breed = r.width > 100 ? r.width : window.innerWidth
-    const hoog = r.height > 200 ? r.height : Math.max(r.height, window.innerHeight - Math.max(0, r.top))
+    const { breed, hoog } = schermMaat(doos, { minBreed: 100, minHoog: 200 })
     return TB.canvasMaat(breed, hoog - 58)   // bovenin blijft ruimte voor het ☰-menu
   }
   // Het veld passend maken zonder het spel opnieuw te beginnen: het canvas wordt groter of kleiner getoond.
@@ -159,13 +151,11 @@ export function start({ solo, torenTest } = {}) {   // torenTest: alleen voor de
     if (!bezig && !voorbij) maak(); else pasAan()
   }
   const kijkMaat = () => { clearTimeout(maatTik); maatTik = setTimeout(opMaat, 120) }
-  const kijker = typeof ResizeObserver === 'function' ? new ResizeObserver(kijkMaat) : null
-  if (kijker) kijker.observe(doos)
-  window.addEventListener('resize', kijkMaat)
+  const volger = volgMaat(doos, kijkMaat, { minBreed: 100, minHoog: 200 })   // canvasmaat.js
   // opruimen als het spel dichtgaat
   const weg = setInterval(() => {
     if (doos.isConnected) return
-    clearInterval(weg); if (spel) spel.stop(); if (kijker) kijker.disconnect(); window.removeEventListener('resize', kijkMaat)
+    clearInterval(weg); if (spel) spel.stop(); volger.stop()
     window.removeEventListener('keydown', toets, true); window.removeEventListener('fibro-spel-pauze', pauze)
   }, 1000)
 

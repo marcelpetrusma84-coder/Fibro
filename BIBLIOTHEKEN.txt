@@ -82,7 +82,7 @@ tanks.js, tanks-kaarten.js, tanks-teken.js en assets/tanks/ (Tanks of Freedom)
 -------------------------------------------------------------------------------
 De spelregels (eenheden, gebouwen, actiepunten, terugslaan, innemen), de 11 kaarten en de manier van tekenen zijn omgezet
 uit "Tanks of Freedom" van P1X (Godot, GDScript) naar JavaScript. De pixelart in assets/tanks/ (tegels, gebouwen,
-eenheden, ontploffingen, portretten) is van het origineel. De computerspeler, het scherm (tanks-ui.js) en de punten zijn
+eenheden, ontploffingen, portretten) is van het origineel. De computerspeler, het scherm (tanks-ui.js) en het scorebord zijn
 nieuw, voor Stekky. De muziek en geluiden van het origineel (CC BY-SA 4.0) gebruiken we niet: Stekky maakt eigen
 geluiden. De verhaal-kaarten (campagne) zijn weggelaten.
 Licentie: MIT, Copyright (c) P1X, en die geldt voor de code en de plaatjes. De licentietekst staat in de kop van tanks.js
@@ -98,7 +98,7 @@ config.js en de modifiers). Alle 368 kaarten van de basisset (met hun waarden en
 startdecks komen uit de kaartbestanden van het origineel (tests/gen/duelyst_kaartdata.py); de Nederlandse teksten zijn nieuw.
 De plaatjes en animaties in assets/duelyst/kaarten/ zijn uit de sprite-bladen van het origineel gesneden
 (tests/gen/duelyst_plaatjes.py), de arena's uit de battlemaps. De computerspeler, het scherm (duelyst-ui.js), de
-deckbouwer (duelyst-decks.js), de geluiden en de punten zijn nieuw, voor Stekky.
+deckbouwer (duelyst-decks.js), de geluiden en het scorebord zijn nieuw, voor Stekky.
 Licentie: CC0 1.0 (Counterplay Games gaf de code en de plaatjes vrij, zonder voorwaarden). De licentietekst staat in
 assets/duelyst/LICENSE.txt. De naam "Duelyst" gebruiken we niet als spelnaam; het spel heet OpenDuelyst, zoals het project.
 https://github.com/open-duelyst/duelyst

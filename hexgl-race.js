@@ -53,7 +53,7 @@ export function maakBordje(mesh, naam, kleur) {
 export function raceKlok(hexGL) { const g = hexGL.gameplay; if (!g) return 0; return g.step === 100 ? (g.finishTime || 0) + g.timer.time.elapsed : g.step === 4 ? g.timer.time.elapsed : 0 }
 
 export function maakRace(hexGL, { computers = 3, niveau = 'normaal', powerups = true, toeval = Math.random, opMelding = () => {}, opPowerup = () => {}, opGeraakt = () => {},
-  vrienden = [], opStuur = () => {}, computerIds = null, computerNamen = null, stuurComputers = false, mijnId = 'ik', ikOpzij = 0 } = {}) {
+  vrienden = [], opStuur = () => {}, computerIds = null, computerNamen = null, stuurComputers = false, mijnId = 'ik', ikOpzij = 0, herstart = null, uitschakel = false, opUit = () => {} } = {}) {
   const track = hexGL.track, lib = track.lib
   const spel = hexGL.manager.get('game'), scene = spel.scene
   const speler = hexGL.components.shipControls
@@ -85,6 +85,7 @@ export function maakRace(hexGL, { computers = 3, niveau = 'normaal', powerups = 
     ctrl.auto = { steer: 0, gas: false, left: false, right: false }
     const naam = (computerNamen && computerNamen[i]) || H.COMPUTER_NAMEN[i % H.COMPUTER_NAMEN.length]
     const bord = bordje(mesh, naam, kleur)
+    if (herstart) herstart.koppel(ctrl)   // omploffen en terug op de baan
     schepen.push({ bord, id: computerIds ? String(computerIds[i]) : 'c' + i, naam, kleur, ctrl, mesh, ik: false, index: 0, ronde: 0, binnen: null, kapot: false,
       item: null, effect: {}, baan: (i % 2 ? 1 : -1) * (3 + 4 * Math.floor(i / 2)), denk: 0, ruis: 0 })
   }
@@ -122,7 +123,7 @@ export function maakRace(hexGL, { computers = 3, niveau = 'normaal', powerups = 
   const rondes = () => hexGL.maxLaps || 1
   function beschermd(s) { return s.effect.schild > klok() }
   function raak(s, door) {
-    if (s.binnen != null || s.kapot) return
+    if (s.binnen != null || s.kapot || (herstart && !s.vriend && herstart.bezig(s.ctrl))) return
     if (s.vriend) { opStuur({ t: door === 'storing' ? 'storing' : 'raak', door, naar: s.id }); return }   // zijn telefoon past het toe
     if (beschermd(s)) { if (s.ik) opMelding('🛡️'); return }
     s.ctrl.speed *= 0.25; s.ctrl.boost = 0
@@ -208,7 +209,8 @@ export function maakRace(hexGL, { computers = 3, niveau = 'normaal', powerups = 
       if (s.bord) s.bord.visible = s.mesh.visible && !s.kapot   // het naambordje met het schip mee (kapot: weg)
       if (s.vriend) { volgVriend(s, dt); if (s.bord) s.bord.visible = s.mesh.visible; continue }
       if (!s.ik) {
-        c.active = s.binnen == null && !s.kapot && speler.active
+        // (stil na een ontploffing: hexgl-herstart.js zet hem straks terug; ook als jij net omplofte rijden ze door)
+        c.active = s.binnen == null && !s.kapot && (speler.active || !!(herstart && herstart.bezig(speler))) && !(herstart && herstart.bezig(c))
         if (s.binnen != null && !s.kapot) { c.auto.gas = false }
         stuurComputer(s, dt)
         c.update(dt)
@@ -235,6 +237,18 @@ export function maakRace(hexGL, { computers = 3, niveau = 'normaal', powerups = 
       if (s.effect.storing > t) c.speed = Math.min(c.speed, c.maxSpeed * 0.8)
     }
     for (const b of blokken) { if (!b.mesh.visible && b.terug <= t) b.mesh.visible = true; b.mesh.rotation.y += 0.04 * dt; b.mesh.rotation.x += 0.025 * dt }
+    // uitschakelrace: heeft de eerste een ronde af, dan valt de laatste af
+    if (uitschakel) {
+      const mee = schepen.filter(o => !o.uit)
+      const eerste = Math.max(...mee.map(o => o.ronde))
+      if (mee.length > 1 && eerste > uitGeteld) {
+        uitGeteld = eerste
+        const id = H.uitschakelLaatste(mee.map(o => ({ id: o.id, ver: afstandVan(o) }))), weg = schepen.find(o => o.id === id)
+        weg.uit = mee.length; weg.kapot = true
+        if (!weg.ik) { weg.ctrl.active = false; weg.mesh.visible = false; if (weg.bord) weg.bord.visible = false; if (herstart) herstart.los(weg.ctrl) }
+        opUit(weg, mee.length)   // mee.length = zijn plaats
+      }
+    }
     // raketten vliegen over de lijn naar hun doel
     for (let k = raketten.length - 1; k >= 0; k--) {
       const r = raketten[k]
@@ -292,6 +306,7 @@ export function maakRace(hexGL, { computers = 3, niveau = 'normaal', powerups = 
       mijnen.push({ van: s, mesh, x: m.x, z: m.z, vanaf: t, tot: t + H.POWERUPS.mijn.duur })
     } else if (m.t === 'binnen' && Number.isFinite(m.ms)) { s.binnen = m.ms; opMelding('🏁 ' + s.naam) }
     else if (m.t === 'kapot') { s.kapot = true; opMelding('💥 ' + s.naam) }
+    else if (m.t === 'boem') { if (herstart && s.mesh) herstart.boem(s.mesh.position.x, s.mesh.position.y, s.mesh.position.z); opMelding('💥 ' + s.naam) }
   }
   // de gastheer: de plek van zijn computerschepen voor de anderen
   function computerBerichten() {
@@ -309,14 +324,18 @@ export function maakRace(hexGL, { computers = 3, niveau = 'normaal', powerups = 
     const rij = 1 + Math.floor(k / 2), kant = k % 2 ? -1 : 1
     return new THREE.Vector3(sp.x + kant * 14, sp.y, sp.z + rij * 30)
   }
+  let uitGeteld = 0   // uitschakelrace: na hoeveel rondes van de eerste er al iemand af is
   function reset() {
-    const t = klok(); ikGebruikt = 0
+    const t = klok(); ikGebruikt = 0; uitGeteld = 0
+    if (herstart) herstart.reset()
     for (const r of raketten) scene.remove(r.mesh)
     for (const m of mijnen) scene.remove(m.mesh)
     raketten.length = 0; mijnen.length = 0
     for (const b of blokken) { b.terug = 0; b.mesh.visible = true }
     schepen.forEach((s, k) => {
-      s.ronde = 0; s.binnen = null; s.kapot = false; s.item = null; s.effect = {}
+      s.ronde = 0; s.binnen = null; s.kapot = false; s.uit = 0; s.item = null; s.effect = {}
+      if (s.mesh && !s.vriend) s.mesh.visible = true
+      if (herstart && !s.ik && !s.vriend) herstart.koppel(s.ctrl)
       if (s.bol) s.bol.visible = false
       if (s.vriend) { s.doel = null; s.index = 0; s.ronde = 0; s.mesh.visible = false; return }
       if (s.ik && ikOpzij) s.ctrl.dummy.position.x += ikOpzij   // met de groep: niet allemaal op dezelfde plek
@@ -355,7 +374,7 @@ export function maakRace(hexGL, { computers = 3, niveau = 'normaal', powerups = 
 
   reset()
   return {
-    update, reset, stand, uitslag, stop, schepen, LENGTE, ontvang, standBericht, computerBerichten,
+    update, reset, stand, uitslag, uitGeteld: () => uitGeteld, stop, schepen, LENGTE, ontvang, standBericht, computerBerichten,
     vriendKlaar: () => schepen.filter(s => s.vriend).every(s => s.binnen != null || s.kapot),
     gebruik: () => gebruikItem(ikSchip),
     item: () => ikSchip.item,

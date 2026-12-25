@@ -418,8 +418,11 @@ bkcore.hexgl.ShipControls.prototype.fall = function()
 	this.collision.right = false;
 	this.falling = true;
 	_this = this;
+	var zelf = this;
 	setTimeout(function(){
-		_this.destroyed = true;
+		// Stekky: van de baan gevallen = ook omploffen en terug (als opKapot dat wil)
+		if(zelf.falling && zelf.opKapot && zelf.opKapot(zelf)) { zelf.falling = false; return; }
+		zelf.destroyed = true;
 	}, 1500);
 }
 
@@ -562,7 +565,9 @@ bkcore.hexgl.ShipControls.prototype.update = function(dt)
 	if(this.shield <= 0.0)
 	{
 		this.shield = 0.0;
-		this.destroy();
+		// Stekky: met opKapot (hexgl-herstart.js) ploft het schip om en komt het weer op de baan
+		if(this.opKapot && this.opKapot(this)) { this.active = false; this.collision.front = this.collision.left = this.collision.right = false; }
+		else this.destroy();
 	}
 
 	if(this.mesh != null)

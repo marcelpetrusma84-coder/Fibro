@@ -31,3 +31,8 @@ Racen tegen de computer en power-ups (25 dec 2026, hexgl-race.js):
   toetsen, duimen of een controller, en maakt geen geluid (this.stil). Verder dezelfde natuurkunde als jouw schip.
 - bkcore/hexgl/tracks/Cityscape.js: elk beeld na jouw schip ook ctx.extra.update(dt) (de computerschepen, blokken,
   raketten en mijnen). ctx.versnel = meer stappen per beeld, alleen voor de browsertest (die tekent heel langzaam).
+
+Omploffen en terug op de baan, en spelsoorten (25 dec 2026, hexgl-herstart.js en hexgl-modi.js):
+- bkcore/hexgl/ShipControls.js: is het schild op (of val je van de baan), dan vraagt het schip eerst this.opKapot. Zegt
+  die ja, dan is het schip niet kapot maar stil (hexgl-herstart.js laat het omploffen en zet het terug op de baan).
+- bkcore/hexgl/HUD.js: met 99 rondes (een race zonder einde) staat alleen de ronde in beeld, zonder "/99".

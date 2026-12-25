@@ -182,6 +182,27 @@ ok(H.datumTekst(new Date(2027, 0, 7)) === '2027-01-07' && H.gisteren('2027-01-01
   ok(H.LAKKEN.slice(1).every(l => /^#[0-9a-f]{6}$/.test(l.hoofd) && /^#[0-9a-f]{6}$/.test(l.tweede) && /^#[0-9a-f]{6}$/.test(l.accent)), 'garage: elke lak heeft drie kleuren')
   ok(lees('hexgl-race.js').includes('(hexGL.basisSchip || speler)[k]'), 'garage: de computer krijgt de klasse, niet jouw schip')
 }
+// omploffen en spelsoorten (25 dec 2026)
+{
+  const { LIJN } = await import('../../hexgl-baan.js')
+  const t = H.terugPlek(LIJN, 10)
+  ok(t.index === 8 && t.x === LIJN[8][0] && Math.abs(t.yaw - Math.atan2(LIJN[9][0] - LIJN[8][0], LIJN[9][2] - LIJN[8][2])) < 1e-12, 'omploffen: twee punten terug, de kant van de baan op')
+  ok(H.terugPlek(LIJN, 1).index === LIJN.length - 1 && H.terugPlek(LIJN, 0, 0).index === 0, 'omploffen: over de streep terug')
+  for (const yaw of [0, 0.5, -1.2, 2.8, -2.8]) { const y = H.yawNaarDraai(yaw), l = Math.hypot(y, 1), q = 2 * Math.atan2(y / l, 1 / l); ok(Math.abs(q - yaw) < 1e-9, 'omploffen: de draaiing klopt (' + yaw + ')') }
+  ok(H.HERSTART_MS >= 1000 && H.HERSTART_MS <= 3000, 'omploffen: even wachten')
+  ok(H.SPELSOORTEN.join() === 'uitschakel,overleven,klok,kampioen', 'spelsoorten: de vier')
+  ok(H.klokStart(0) > H.klokStart(1) && H.klokBonus(0, 0) === 7400 && H.klokBonus(0, 1) === 5900 && H.klokBonus(10, 0) < H.klokBonus(9, 0) && H.klokBonus(500, 0) === Math.round(74000 * 80 / 802 * 0.7 / 100) * 100, 'tegen de klok: tijd erbij, elke ronde iets minder, niet onder 70%')
+  ok(H.KAMPIOEN_PUNTEN.join() === '10,8,6,4,2,1' && H.KAMPIOEN_RACES === 4, 'kampioenschap: 4 races, 10-8-6-4-2-1')
+  let pk = H.kampioenTel({}, ['A', 'B', 'C']); pk = H.kampioenTel(pk, ['B', 'A', 'C'])
+  ok(pk.A === 18 && pk.B === 18 && pk.C === 12, 'kampioenschap: punten tellen')
+  ok(H.kampioenStand(pk, ['B', 'A', 'C']).map(r => r.naam).join() === 'B,A,C', 'kampioenschap: gelijk = wie de laatste race beter was')
+  ok(H.uitschakelLaatste([{ id: 'a', ver: 30 }, { id: 'b', ver: -4 }, { id: 'c', ver: 12 }]) === 'b' && H.uitschakelLaatste([]) === null, 'uitschakelrace: wie het minst ver is')
+  const m = H.leesModi({ uitschakel: { normaal: 2, moeilijk: -1 }, kampioen: { makkelijk: 1.5 }, overleven: '3.456', klok: 7.9 })
+  ok(m.uitschakel.normaal === 2 && m.uitschakel.moeilijk === 0 && m.kampioen.makkelijk === 0 && m.overleven === 3.46 && m.klok === 7, 'spelsoorten: records bewaren')
+  ok(JSON.stringify(H.leesModi(null)) === JSON.stringify({ uitschakel: { makkelijk: 0, normaal: 0, moeilijk: 0 }, kampioen: { makkelijk: 0, normaal: 0, moeilijk: 0 }, overleven: 0, klok: 0 }), 'spelsoorten: nog niets')
+  const sc = lees('vendor/hexgl/bkcore/hexgl/ShipControls.js')
+  ok(sc.includes('if(this.opKapot && this.opKapot(this))') && sc.includes('zelf.falling && zelf.opKapot && zelf.opKapot(zelf)'), 'omploffen: ShipControls vraagt het eerst (schild op, of van de baan)')
+}
 // met de groep (25 dec 2026): 2 tot 6, in de groepschat
 ok(s.max === 6 && s.met.vriend, 'met de groep: max 6')
 const G = await import('../../groepkaartspel.js')

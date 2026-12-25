@@ -465,9 +465,9 @@ bkcore.hexgl.tracks.Cityscape = {
 				this.objects.components.shipControls.getShieldRatio()
 			);
 			if(this.objects.components.shipControls.getShieldRatio() < 0.2)
-				this.objects.extras.vignetteColor.setHex(0x992020);
+				this.objects.extras.vignetteColor.setHex(ctx.neon ? 0x5a0a2a : 0x992020);
 			else
-				this.objects.extras.vignetteColor.setHex(0x458ab1);
+				this.objects.extras.vignetteColor.setHex(ctx.neon ? 0x0c0618 : 0x458ab1);	// Stekky: Neon nacht (hexgl-neon.js)
 		},
 		{
 			components: ctx.components,

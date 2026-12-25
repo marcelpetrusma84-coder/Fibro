@@ -30,7 +30,7 @@ export function tijdTekst(ms) {
 }
 
 export function beginInstellingen({ aanraak = false } = {}) {
-  return { kwaliteit: aanraak ? 1 : 3, klasse: 0, meters: true }
+  return { kwaliteit: aanraak ? 1 : 3, klasse: 0, meters: true, look: 'neon' }   // look: 'neon' (Neon nacht, 25 dec 2026) of 'klassiek'
 }
 
 export function leesInstellingen(o, standaard = beginInstellingen()) {
@@ -39,6 +39,7 @@ export function leesInstellingen(o, standaard = beginInstellingen()) {
     if (Number.isInteger(o.kwaliteit) && o.kwaliteit >= 0 && o.kwaliteit < KWALITEIT.length) s.kwaliteit = o.kwaliteit
     if (o.klasse === 0 || o.klasse === 1) s.klasse = o.klasse
     if (typeof o.meters === 'boolean') s.meters = o.meters
+    if (o.look === 'neon' || o.look === 'klassiek') s.look = o.look
   }
   return s
 }

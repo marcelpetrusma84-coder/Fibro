@@ -36,7 +36,7 @@ try:
         check(wacht(q, "() => window.__hexgl", 10000) and 'dag' in keuzes(q) and '📅 Rij een sprint in de klasse Snel sneller dan 1:00,00' in laag(q), 'A startscherm: %s' % laag(q).replace('\n', ' / '))
         knop(q, 'dag')
         t = laag(q)
-        check('Uitdaging en medailles' in t and 'Vandaag: Rij een sprint' in t and 'Sprint · Rustig: —' in t and 'Tegen de computer: —' in t and keuzes(q) == ['doen', 'terug'], 'A het scherm: %s' % t.replace('\n', ' / '))
+        check('Uitdaging en medailles' in t and 'Vandaag: Rij een sprint' in t and 'Sprint: Rustig —' in t and 'Tegen de computer: —' in t and keuzes(q) == ['doen', 'terug'], 'A het scherm: %s' % t.replace('\n', ' / '))
         check(wacht(q, "() => window.__hexgl.klaar()", 90000), 'A de baan is geladen')
         # ── B ──
         knop(q, 'doen')
@@ -59,7 +59,7 @@ try:
         knop(q, 'menu')
         check(keuzes(q)[4] == 'dag' and '✅' in laag(q), 'A/B op het startscherm: ✅ (%s)' % laag(q).replace('\n', ' / '))
         knop(q, 'dag')
-        check('Gehaald!' in laag(q) and 'Snel: 🥇 Goud' in laag(q) and keuzes(q) == ['terug'] and '🔥 1 dag op rij' in laag(q), 'C het medaillescherm: %s' % laag(q).replace('\n', ' / '))
+        check('Gehaald!' in laag(q) and 'Snel 🥇 Goud' in laag(q) and keuzes(q) == ['terug'] and '🔥 1 dag op rij' in laag(q), 'C het medaillescherm: %s' % laag(q).replace('\n', ' / '))
         knop(q, 'terug')
         # ── D ── (8 jan: een uitdaging met een Grand Prix of de computer; we nemen zijn eigen soort)
         datum(q, '2027-01-08')
@@ -107,7 +107,7 @@ try:
         wacht(q, "() => !!window.__hexgl && document.querySelector('.hx-laag button[data-keus=dag]')", 10000)
         check('Drive a sprint in class Pro faster than 1:00,00' in laag(q) and 'Challenge and medals' in q.locator('.hx-laag button[data-keus=dag]').text_content(), 'G Engels: %s' % laag(q).replace('\n', ' / '))
         knop(q, 'dag')
-        check('Pro: 🥇 Gold' in laag(q) and 'Against the computer: 🥈 Silver' in laag(q), 'G Engels: %s' % laag(q).replace('\n', ' / '))
+        check('Pro 🥇 Gold' in laag(q) and 'Against the computer: 🥈 Silver' in laag(q), 'G Engels: %s' % laag(q).replace('\n', ' / '))
         ctx.close(); b.close()
 except Exception as e:
     check(False, 'fout: %s' % e)

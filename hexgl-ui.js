@@ -299,13 +299,14 @@ export function start({ solo, spelKanaal, benIkSpeler1 = true, vriendNaam, spele
     const m = s => medailles[s] ? H.MEDAILLE_ICOON[medailles[s]] + ' ' + T(H.MEDAILLE_NAAM[medailles[s]]) : '—'
     const regels2 = [
       '📅 ' + T('Vandaag') + ': ' + uitdagingZin(u) + (gedaan ? '\n✅ ' + T('Gehaald!') : ''),
-      reeks ? '🔥 ' + T(reeks === 1 ? '{n} dag op rij' : '{n} dagen op rij', { n: reeks }) : '',
+      reeks ? '🔥 ' + T(reeks === 1 ? '{n} dag op rij' : '{n} dagen op rij', { n: reeks }) : null,
       '',
-      T('Sprint') + ' · ' + T('Rustig') + ': ' + m('1-0') + '   ' + T('Snel') + ': ' + m('1-1'),
-      T('Grand Prix') + ' · ' + T('Rustig') + ': ' + m('3-0') + '   ' + T('Snel') + ': ' + m('3-1'),
+      T('Sprint') + ': ' + T('Rustig') + ' ' + m('1-0') + ' · ' + T('Snel') + ' ' + m('1-1'),
+      T('Grand Prix') + ': ' + T('Rustig') + ' ' + m('3-0') + ' · ' + T('Snel') + ' ' + m('3-1'),
       T('Tegen de computer') + ': ' + (H.computerMedaille(winst) ? H.MEDAILLE_ICOON[H.computerMedaille(winst)] + ' ' + T(H.MEDAILLE_NAAM[H.computerMedaille(winst)]) : '—'),
+      '',
       T('Goud in een sprint: onder {n} (Rustig) of {s} (Snel). Tegen de computer: brons = winnen op makkelijk, zilver op normaal, goud op moeilijk.', { n: H.tijdTekst(H.medailleGrens('goud', 1, 0)), s: H.tijdTekst(H.medailleGrens('goud', 1, 1)) }),
-    ].filter(x => x !== '')
+    ].filter(x => x != null)
     spellaag.toon('🏅 ' + T('Uitdaging en medailles'), regels2.join('\n'), [
       ...(gedaan ? [] : [['▶ ' + T('Doe de uitdaging'), () => doeUitdaging(u), undefined, 'doen']]),
       [T('Terug'), titelScherm, true, 'terug'],

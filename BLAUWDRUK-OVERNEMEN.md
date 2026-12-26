@@ -37,6 +37,12 @@ modellen), zet je in `vendor/<id>/` met de licentie erbij, en een `LEESMIJ.txt` 
 (`vendor/hexgl/LEESMIJ.txt`). Gewone scripts (geen modules) laad je pas als het spel start, één voor één
 (`hexgl-ui.js`, `laadScripts`).
 
+**Een spel dat met een bouwstap gemaakt is** (React, Next.js, TypeScript, zoals Stekstad uit IsoCity): schrijf het niet
+over, maar bouw het tot één script in `vendor/<id>/` met een eigen `index.html`, en laat het in een venster (iframe) in je
+`<id>-ui.js` draaien. Zo zitten de stijlen elkaar niet in de weg. Het voorbeeld is `tests/gen/isocity/bouw.mjs`: het
+vervangt wat we niet gebruiken door iets leegs, vertaalt met één woordenlijst (`nl.json`), stopt met bouwen als een plek
+in de code van de maker veranderd is, en bewaart in een eigen databank (`opslag.ts`) in plaats van in localStorage.
+
 ## 3. Het scherm: de bouwstenen
 
 - **`spellaag.js`**: het startscherm, ❓ spelregels, ⚙️-menu en eindscherm in één laag (`maakSpelLaag`), "Tegen wie?"

@@ -1,0 +1,19 @@
+IsoCity in Stekky (vendor/isocity/)
+===================================
+
+Wat dit is: de stedenbouwer IsoCity van Andrew Milich (2025, https://github.com/amilich/isometric-city, versie
+b774dd7), licentie MIT (zie LICENSE.txt). In Stekky heet het spel Stekstad.
+
+isocity.js, isocity.css en index.html zijn gebouwd: pas ze niet met de hand aan. De echte code van de maker staat op
+GitHub; wat Stekky eraan toevoegt en verandert, staat in tests/gen/isocity/ (bouw.mjs legt uit hoe je opnieuw bouwt).
+Het scherm eromheen (startscherm, spelregels, geluid, record) is isocity-ui.js.
+
+Wat er voor Stekky anders is:
+- Alleen de stedenbouwer: geen pretpark (IsoCoaster), geen website eromheen, geen cheats, geen testschermen, geen
+  andere bouwstijlen en geen bezoekteller van Vercel.
+- Samen bouwen zit er nog niet in. Bij de maker gaat dat via een eigen Supabase-databank waarin iedereen elke stad kan
+  aanpassen; dat nemen we zo niet over.
+- Nederlands (tests/gen/isocity/nl.json) en Engels, met de taal van Stekky.
+- De stad wordt bewaard in een eigen databank op je telefoon (IndexedDB "stekky-isocity"), niet in localStorage: dat is
+  klein en wordt gedeeld met de rest van Stekky.
+- Grotere knoppen en letters op de telefoon, en de kleuren van Stekky.

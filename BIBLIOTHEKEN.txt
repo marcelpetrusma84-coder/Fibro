@@ -55,6 +55,8 @@ De stedenbouwer IsoCity van Andrew Milich (https://github.com/amilich/isometric-
 regels van de stad en de plaatjes van de gebouwen. Gebouwd tot een script met tests/gen/isocity/bouw.mjs; wat er voor
 Stekky anders is, staat in vendor/isocity/LEESMIJ.txt. Het scherm eromheen (isocity-ui.js) en isocity.js zijn nieuw. Het
 spelicoon (spelicoon/isocity.webp) is gemaakt van gebouwen uit IsoCity (tests/gen/isocity/icoon.py).
+De getekende gebouwen (assets/sprites_red_water_new.webp) maakte Marcel Petrusma met Gemini naar het voorbeeld van dat
+blad (26 dec 2026), passend gemaakt met tests/gen/isocity/stijl.py.
 Licentie: MIT, Copyright (c) 2025 amilich - vendor/isocity/LICENSE.txt
 De pakketten in het script (React, Radix UI, lz-string, lucide en andere) staan met hun licentie in
 vendor/isocity/LICENSE-pakketten.txt; de stijl is gemaakt met Tailwind CSS (MIT, Tailwind Labs).

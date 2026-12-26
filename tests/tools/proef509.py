@@ -1,5 +1,6 @@
 # proef509 (26 dec 2026, Marcel: "We doen iso city"): Stekstad 🏙️, de stedenbouwer IsoCity (isocity-ui.js, vendor/isocity/).
 #  A. telefoon van 360 breed: het startscherm, je stad een naam geven, de tijd staat stil tot je begint
+#     en de grond en de auto's zijn de tekeningen van Marcel (stijl.ts)
 #  B. bouwen met je vinger: slepen legt een hele weg en tekent een wijk, een tik zet één ding neer, met het pijltje
 #     schuift de kaart; alle knoppen onderin passen en zijn groot genoeg
 #  C. twee vingers zoomen en bouwen niets
@@ -43,6 +44,8 @@ try:
         q.locator('[data-keus=begin]').click(); q.locator('.stk-naam').fill('Marcelstad'); q.locator('[data-keus=beginnen]').click()
         check(wacht(f, "() => __stad.stand().cityName === 'Marcelstad' && __stad.stand().speed === 1", 5000), 'A de stad heet Marcelstad en de tijd loopt')
         f.get_by_text('Geen tips meer').click(timeout=15000); q.wait_for_timeout(500)
+        check(wacht(f, """() => { const c = document.querySelector('canvas'), d = c.getContext('2d').getImageData(c.width / 2 - 40, c.height / 2 - 40, 80, 80).data, s = new Set(); for (let i = 0; i < d.length; i += 4) s.add(d[i] << 16 | d[i + 1] << 8 | d[i + 2]); return s.size > 150 }""", 10000), 'A de grond is getekend (de tekening van Marcel), niet één effen kleur')
+        check(f.evaluate("() => performance.getEntriesByType('resource').some(r => /stijl_voertuigen/.test(r.name))"), 'A de getekende auto\'s zijn geladen')
         # een vlak stuk land zonder water of bomen, voor de rest van de test
         f.evaluate("() => { const s = __stad.stand(); for (let y = 0; y < 30; y++) for (let x = 0; x < 30; x++) { const t = s.grid[y][x]; t.building = { ...t.building, type: 'grass' }; t.zone = 'none' } }")
 

@@ -18,3 +18,7 @@ Wat er voor Stekky anders is:
 - De stad wordt bewaard in een eigen databank op je telefoon (IndexedDB "stekky-isocity"), niet in localStorage: dat is
   klein en wordt gedeeld met de rest van Stekky.
 - Grotere knoppen en letters op de telefoon, en de kleuren van Stekky.
+- Een eigen tekenstijl (26 dec 2026): Marcel tekent de bladen met gebouwen opnieuw in Gemini. De bladen staan in
+  tests/gen/isocity/stijl/bron/, tests/gen/isocity/stijl.py maakt ze passend, en bouw.mjs neemt ze in plaats van het origineel.
+  Ook de grond (gras, water, zand, wegen, stoep) en de voertuigen zijn getekend: stijl_grond.py maakt de bladen klaar en
+  stijl.ts schildert ermee op de plekken waar IsoCity een effen kleur gebruikte.

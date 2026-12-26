@@ -115,7 +115,7 @@ try:
         # H: regels
         knop(q, 'Opnieuw'); knop(q, 'Spelen'); rust(q)
         q.click('.mijn-hulp')
-        check('remarkablegames' in laag(q) and 'nucleair' in laag(q), 'H ❓ toont de spelregels met de maker van het origineel')
+        check('remarkablegames' in laag(q) and 'nucleair' in q.locator('.mijn-lijst').text_content(), 'H ❓ toont de spelregels met de maker van het origineel')
         q.keyboard.press('Escape')
         check(laag(q) == '', 'H Esc: terug naar het spel')
         ctx.close()

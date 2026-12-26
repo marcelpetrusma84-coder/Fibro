@@ -240,6 +240,9 @@ const js = readFileSync(path.join(UIT, 'isocity.js'), 'utf8')
 for (const [, naam] of new Set([...js.matchAll(/assets\/([\w-]+)\.png/g)].map(m => m[1])).entries()) {
   if (/harry|china/.test(naam)) continue   // andere bouwstijlen, die gebruikt Stekky niet
   const van = path.join(BRON, 'public/assets', naam + '.webp'), naarPad = path.join(UIT, 'assets', naam + '.webp')
+  // een blad dat Marcel opnieuw tekende (tests/gen/isocity/stijl.py) gaat voor
+  const eigen = path.join(HIER, 'stijl', naam + '.webp')
+  if (existsSync(eigen)) { copyFileSync(eigen, naarPad); continue }
   if (/^water$|_planes$/.test(naam)) { copyFileSync(van, naarPad); continue }   // die hebben geen rode achtergrond
   const { data, info } = await sharp(van).ensureAlpha().raw().toBuffer({ resolveWithObject: true })
   for (let i = 0; i < data.length; i += 4) if (Math.hypot(data[i] - 255, data[i + 1], data[i + 2]) <= 155) data[i] = data[i + 1] = data[i + 2] = data[i + 3] = 0   // zelfde grens als IsoCity

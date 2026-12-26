@@ -203,6 +203,8 @@ export function start({ solo, spelKanaal, benIkSpeler1 = true, vriendNaam, spele
     @media (max-height:420px){.hx-pad{width:84px;height:74px;font-size:13px}}
     .hx-laag{position:absolute;inset:0;z-index:20;background:rgba(26,10,46,.88);display:none;flex-direction:column;align-items:center;justify-content:flex-start;gap:10px;padding:64px 16px 16px;text-align:center;box-sizing:border-box;overflow:auto}
     .hx-laag h2{margin:0;font-size:26px}
+    .hx-laag.logo{padding-top:20px}
+    .hx-laag.logo h2{flex:none;width:min(330px,82vw,58vh);aspect-ratio:800/415;background:var(--logo) center/contain no-repeat;font-size:0;color:transparent}
     .hx-laag p{margin:0;opacity:.92;max-width:520px;line-height:1.45;white-space:pre-line}
     .hx-laag .rij{display:grid;grid-template-columns:1fr;gap:8px;width:min(340px,100%)}
     .hx-knop2{border:0;border-radius:14px;background:#8b3fd1;color:#fff;font:inherit;font-weight:800;font-size:17px;min-height:52px;padding:6px 14px}
@@ -258,6 +260,15 @@ export function start({ solo, spelKanaal, benIkSpeler1 = true, vriendNaam, spele
   doos.querySelector('.hx-stuur span').textContent = T('Sturen')
   doos.querySelector('.hx-gas span').textContent = T('Gas')
   const spellaag = maakSpelLaag(doos.querySelector('.hx-laag'), { knopKlasse: 'hx-knop2', opKnop: () => { if (window.bkcore && bkcore.Audio) { bkcore.Audio.unlock(); bkcore.Audio.playClick() } } })
+  // het logo (26 dec 2026, van Marcel) in plaats van de kop '🏁 HexGP'; laadt het niet, dan blijft de kop gewoon staan
+  const LOGO_KOP = '🏁 HexGP'
+  let logoKlaar = false, laatsteKop = ''
+  const zetLogo = () => spellaag.el.classList.toggle('logo', logoKlaar && laatsteKop === LOGO_KOP)
+  const toonLaag = spellaag.toon
+  spellaag.toon = (kop, ...rest) => { laatsteKop = kop; const rij = toonLaag(kop, ...rest); zetLogo(); return rij }
+  const logo = new Image()
+  logo.onload = () => { logoKlaar = true; spellaag.el.querySelector('h2').style.setProperty('--logo', 'url("' + logo.src + '")'); zetLogo() }
+  logo.src = new URL('./vendor/hexgl/logo-hexgp.webp?v=1', import.meta.url).href
 
   let instellingen = H.leesInstellingen(instellingenOpslag.lees(), H.beginInstellingen({ aanraak: window.matchMedia('(hover: none) and (pointer: coarse)').matches }))
   let hexGL = null, klaar = false, wil = null, rondes = 1, toestand = 'titel', eigenPauze = false, menuPauze = false
@@ -339,7 +350,7 @@ export function start({ solo, spelKanaal, benIkSpeler1 = true, vriendNaam, spele
     }
   }
   function begin() {
-    if (!heeftWebGL()) { spellaag.toon('🏁 HexGP', T('Je toestel kan geen 3D tonen (WebGL), dus HexGP werkt hier niet.'), []); return }
+    if (!heeftWebGL()) { spellaag.toon(LOGO_KOP, T('Je toestel kan geen 3D tonen (WebGL), dus HexGP werkt hier niet.'), []); return }
     laadScripts().then(() => {
       if (dicht) return
       bkcore.BASIS = new URL('./vendor/hexgl/', import.meta.url).href
@@ -362,7 +373,7 @@ export function start({ solo, spelKanaal, benIkSpeler1 = true, vriendNaam, spele
     zetToestand('titel'); wil = null
     if (samen) return samenScherm()
     const u = uitdaging(), gedaan = dag.laatst === vandaag()
-    spellaag.toon('🏁 HexGP', T('Race met je zwevende schip door de stad. Haal de finish zo snel als je kunt.') + (record() ? '\n' + T('Record {n}', { n: record() }) : '') + '\n📅 ' + uitdagingZin(u) + (gedaan ? ' ✅' : ''), [
+    spellaag.toon(LOGO_KOP, T('Race met je zwevende schip door de stad. Haal de finish zo snel als je kunt.') + (record() ? '\n' + T('Record {n}', { n: record() }) : '') + '\n📅 ' + uitdagingZin(u) + (gedaan ? ' ✅' : ''), [
       ['▶ ' + T('Sprint · 1 ronde'), () => kies(1), T('Ongeveer een minuut'), 'sprint'],
       ['🏆 ' + T('Grand Prix · 3 rondes'), () => kies(3), T('Drie keer rond de stad'), 'grandprix'],
       ['🤖 ' + T('Race tegen de computer'), computerScherm, T('Met power-ups, 3 rondes'), 'computer'],
@@ -376,7 +387,7 @@ export function start({ solo, spelKanaal, benIkSpeler1 = true, vriendNaam, spele
   }
   function toonLaden(vast) {
     zetToestand('laden')
-    spellaag.toon('🏁 HexGP', T('De baan wordt klaargezet.') + '\n' + T('Laden… {n}%', { n: Math.round(laadDeel * 100) }),
+    spellaag.toon(LOGO_KOP, T('De baan wordt klaargezet.') + '\n' + T('Laden… {n}%', { n: Math.round(laadDeel * 100) }),
       vast ? [[T('Opnieuw proberen'), () => { toonLaden(false); if (window.bkcore && bkcore.hexgl && hexGL) maakKlaar(hexGL.track.lib && hexGL.track.lib.states); else begin() }, undefined, 'opnieuw'], [T('Terug'), titelScherm, true, 'terug']]
         : [[T('Terug'), titelScherm, true, 'terug']], { lijst: true })
   }

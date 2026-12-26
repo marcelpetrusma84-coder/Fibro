@@ -3,8 +3,8 @@
 // Studio; de basis van de match-regels komt uit match3 van remarkablegames (MIT, zie de kop van edelmijn.js).
 //
 // Zit erin: de mijnkaart met 30 levels en sterren, per level een startkaart met de doelen, vegen of tikken om te
-// wisselen (op de computer: pijltjes en Enter/spatie), animaties voor wisselen, wegspatten, vallen, boren, TNT en
-// nucleair, een hint als je even niets doet, schudden als er geen zet meer is, ❓ spelregels, geluid en trillen, je
+// wisselen (op de computer: pijltjes en Enter/spatie), animaties voor wisselen, wegspatten, vallen, boren, TNT,
+// nucleair en de vleermuis (vliegt naar je doel), een eigen klap voor elk paar speciale stenen, een hint als je even niets doet, schudden als er geen zet meer is, ❓ spelregels, geluid en trillen, je
 // voortgang op dit toestel, en je totaal (de beste punten van elk level samen) op het scorebord.
 import * as M from './edelmijn.js?v=1'
 import { LEVELS, STUKKEN } from './edelmijn-levels.js?v=1'
@@ -29,8 +29,17 @@ Object.assign(window.FIBRO_EN ||= {}, {
   'Je hebt alle levels gehaald! 🏆': 'You completed all levels! 🏆', 'Totaal {n} ⭐': 'Total {n} ⭐', 'Boor!': 'Drill!', 'TNT!': 'TNT!', 'Nucleair!': 'Nuclear!',
   'Wissel twee stenen naast elkaar door te vegen of op allebei te tikken. Drie of meer van dezelfde kleur op een rij verdwijnen. Op de computer: pijltjes en Enter.':
     'Swap two neighbouring stones by swiping or tapping both. Three or more of the same colour in a row disappear. On a computer: arrow keys and Enter.',
-  'Vier op een rechte rij geeft een boor: die boort een hele rij of kolom weg. Een L- of T-vorm geeft TNT: die blaast 3 bij 3 op. Vijf op een rij geeft nucleair: wissel hem met een steen en alle stenen van die kleur verdwijnen. Wissel twee speciale stenen met elkaar voor een extra grote klap.':
-    'Four in a straight row gives a drill: it drills away a whole row or column. An L or T shape gives TNT: it blows up 3 by 3. Five in a row gives nuclear: swap it with a stone and all stones of that colour disappear. Swap two special stones with each other for an extra big blast.',
+  '4 op een rij: een boor. Die boort een hele rij of kolom weg.': '4 in a row: a drill. It drills away a whole row or column.',
+  'Een L- of T-vorm: TNT. Die blaast 3 bij 3 op.': 'An L or T shape: TNT. It blows up 3 by 3.',
+  '5 op een rij: nucleair. Wissel hem met een steen en alle stenen van die kleur verdwijnen.': '5 in a row: nuclear. Swap it with a stone and all stones of that colour disappear.',
+  'Een vierkant van 2 bij 2: een vleermuis. Die vliegt naar iets wat je nodig hebt voor je doel.': 'A 2 by 2 square: a bat. It flies to something you need for your goal.',
+  'Dubbele klappen: wissel twee speciale stenen met elkaar. Elk paar doet iets anders!': 'Double blasts: swap two special stones with each other. Every pair does something different!',
+  'een hele rij én een hele kolom': 'a whole row and a whole column', 'drie rijen en drie kolommen': 'three rows and three columns', '5 bij 5 weg': 'clears 5 by 5',
+  'de vleermuis brengt de boor naar je doel': 'the bat takes the drill to your goal', 'de vleermuis laat TNT vallen op je doel': 'the bat drops TNT on your goal',
+  'drie vleermuizen tegelijk': 'three bats at once', 'alle stenen van die kleur worden een boor': 'all stones of that colour become a drill',
+  'alle stenen van die kleur worden TNT': 'all stones of that colour become TNT', 'alle stenen van die kleur worden een vleermuis': 'all stones of that colour become a bat', 'het hele bord': 'the whole board',
+  'Vleermuis!': 'Bat!', 'Kruisboring!': 'Cross drill!', 'Megaboor!': 'Mega drill!', 'Superdynamiet!': 'Super dynamite!', 'Vliegende boor!': 'Flying drill!', 'Luchtbom!': 'Air drop!',
+  'Vleermuizenzwerm!': 'Bat swarm!', 'Borenregen!': 'Drill rain!', 'TNT-regen!': 'TNT rain!', 'Vleermuizenplaag!': 'Bat plague!', 'Kernklap!': 'Nuclear blast!',
   'In de mijn: rotsblokken en graniet (twee klappen) gaan kapot door een match ernaast. Een steen in rots zit vast en komt los als hij zelf in een match zit. Een houten stut gaat weg door een match ernaast. Aarde graaf je weg met een match erop. Mijnkarretjes laat je naar beneden zakken.':
     'In the mine: boulders and granite (two hits) break when you make a match next to them. A stone in rock is stuck and comes free when it is part of a match itself. A wooden prop breaks with a match next to it. Dirt is dug away by a match on top of it. Let mine carts sink to the bottom.',
   'Haal de doelen voordat je zetten op zijn. Zetten die over zijn worden bonuspunten. Meer punten = meer sterren.':
@@ -51,6 +60,7 @@ const bewaarVoortgang = v => voortgangOpslag.bewaar(v)
 const totaalPunten = v => Object.values(v.best).reduce((t, b) => t + (Number(b && b.punten) || 0), 0)
 const totaalSterren = v => Object.values(v.best).reduce((t, b) => t + (Number(b && b.sterren) || 0), 0)
 const stukVan = n => STUKKEN.find(s => n >= s.van && n <= s.tot) || STUKKEN[0]
+const VLIEGTIJD = 560   // zo lang vliegt een vleermuis (ms)
 const wacht = ms => new Promise(ok => setTimeout(ok, ms))
 
 // geluiden (Web Audio, gaan vanzelf uit met het ☰-menu)
@@ -62,9 +72,27 @@ const GELUID = {
   boor: () => { ruis(0.4, { van: 2600, naar: 500, q: 2.5, luid: 0.22 }); toon(200, 0.35, { type: 'sawtooth', naar: 90, luid: 0.025 }) },
   tnt: () => { ruis(0.55, { soort: 'lowpass', van: 1100, naar: 120, luid: 0.4, afnemend: true }); toon(90, 0.4, { naar: 40, luid: 0.12 }) },
   nuke: () => { ruis(1.1, { soort: 'lowpass', van: 700, naar: 50, luid: 0.5 }); toon(70, 1, { naar: 28, luid: 0.22 }); toon(1400, 0.4, { naar: 300, luid: 0.03 }) },
+  // de vleermuis: twee piepjes en gefladder; aankomen: een tik
+  vlieg: () => { toon(2100, 0.06, { naar: 2700, luid: 0.03 }); toon(2400, 0.07, { naar: 1900, luid: 0.03, wacht: 0.09 }); for (let i = 0; i < 4; i++) toon(150, 0.04, { type: 'triangle', luid: 0.05, wacht: i * 0.09 }) },
+  land: () => toon(420, 0.1, { type: 'triangle', naar: 160, luid: 0.07 }),
+  regen: () => { for (let i = 0; i < 6; i++) toon(500 + i * 140, 0.07, { type: 'triangle', luid: 0.05, wacht: i * 0.05 }) },
   blok: () => ruis(0.12, { van: 1900, naar: 800, q: 3, luid: 0.22 }),
   kar: () => { toon(880, 0.1, { luid: 0.05 }); toon(1320, 0.16, { luid: 0.05, wacht: 0.08 }) },
   bonus: (i) => toon(700 + i * 60, 0.07, { type: 'triangle', luid: 0.04 }),
+}
+
+// de dubbele klappen (M.COMBO): [melding, de twee stenen, wat het doet, geluid, trillen]
+const KLAP = {
+  kruisboring: ['Kruisboring!', ['boorH', 'boorV'], 'een hele rij én een hele kolom', () => { GELUID.boor(); toon(320, 0.4, { type: 'sawtooth', naar: 140, luid: 0.025, wacht: 0.08 }) }, [30, 30, 30]],
+  megaboor: ['Megaboor!', ['boorH', 'tnt'], 'drie rijen en drie kolommen', () => { GELUID.boor(); GELUID.tnt() }, [50, 30, 70]],
+  superdynamiet: ['Superdynamiet!', ['tnt', 'tnt'], '5 bij 5 weg', () => { GELUID.tnt(); toon(60, 0.7, { naar: 28, luid: 0.2, wacht: 0.12 }) }, [70, 30, 90]],
+  vliegendeboor: ['Vliegende boor!', ['vleermuis', 'boorH'], 'de vleermuis brengt de boor naar je doel', () => toon(200, 0.4, { type: 'sawtooth', naar: 320, luid: 0.02 }), 30],
+  luchtbom: ['Luchtbom!', ['vleermuis', 'tnt'], 'de vleermuis laat TNT vallen op je doel', () => toon(1300, 0.45, { naar: 400, luid: 0.04 }), 30],
+  zwerm: ['Vleermuizenzwerm!', ['vleermuis', 'vleermuis'], 'drie vleermuizen tegelijk', () => toon(1700, 0.2, { naar: 2500, luid: 0.03, wacht: 0.16 }), [20, 20, 20, 20, 20]],
+  borenregen: ['Borenregen!', ['nuke', 'boorH'], 'alle stenen van die kleur worden een boor', () => GELUID.regen(), [60, 40, 120]],
+  tntregen: ['TNT-regen!', ['nuke', 'tnt'], 'alle stenen van die kleur worden TNT', () => GELUID.regen(), [60, 40, 120]],
+  vleermuisplaag: ['Vleermuizenplaag!', ['nuke', 'vleermuis'], 'alle stenen van die kleur worden een vleermuis', () => GELUID.regen(), [60, 40, 120]],
+  kernklap: ['Kernklap!', ['nuke', 'nuke'], 'het hele bord', () => { GELUID.nuke(); toon(45, 1.4, { naar: 22, luid: 0.25, wacht: 0.2 }) }, [100, 40, 100, 40, 200]],
 }
 
 export function start({ solo } = {}) {
@@ -99,6 +127,8 @@ export function start({ solo } = {}) {
     .mijn-lijst{display:flex;flex-direction:column;gap:8px;text-align:left;max-width:360px;width:100%}
     .mijn-lijst div{display:flex;align-items:center;gap:10px;background:#2d1450;border-radius:12px;padding:8px 10px;font-weight:700}
     .mijn-lijst canvas{width:36px;height:36px;flex:none}
+    .mijn-lijst b{color:#fde68a}
+    .mijn-paar{display:flex;flex:none}.mijn-lijst .mijn-paar canvas{width:32px;height:32px}
     .mijn-kaart{width:100%;max-width:420px;display:flex;flex-direction:column;gap:14px}
     .mijn-stuk h3{margin:0 0 6px;font-size:16px;color:#fdba74;text-align:left}
     .mijn-levels{display:grid;grid-template-columns:repeat(5,1fr);gap:8px}
@@ -240,7 +270,13 @@ export function start({ solo } = {}) {
       ctx.restore()
     }
     // effecten: boorstraal, TNT-flits, nucleaire golf
-    effecten.teken(ctx, { '*': (ctx, e, f) => {
+    effecten.teken(ctx, { vlieg: (ctx, e, f) => {   // een vleermuis met een boogje naar zijn doel, met een boor of TNT onder zich
+      const g = f * f * (3 - 2 * f), dx = e.naar.x - e.x, dy = e.naar.y - e.y
+      const px = (e.x + dx * g) * cel, py = (e.y + dy * g - Math.sin(f * Math.PI) * 0.9) * cel, groot = 1 + 0.35 * Math.sin(f * Math.PI)
+      ctx.save(); ctx.translate(px + cel / 2, py + cel / 2); ctx.scale(groot, groot); ctx.translate(-cel / 2, -cel / 2)
+      if (e.lading) { ctx.save(); ctx.translate(cel * 0.2, cel * 0.5); Teken.stuk(ctx, { k: e.k, sp: e.lading }, cel * 0.6, t); ctx.restore() }
+      Teken.vleermuis(ctx, e.k, cel, t + e.x, true); ctx.restore()
+    }, '*': (ctx, e, f) => {
       ctx.save()
       const cx = e.x * cel + cel / 2, cy = e.y * cel + cel / 2
       if (e.soort === 'boorH' || e.soort === 'boorV' || e.soort === 'kruis' || e.soort === 'kruis3') {
@@ -347,14 +383,36 @@ export function start({ solo } = {}) {
     toonLaag(T('Level {n}', { n }) + ' · ' + T(stukVan(n).naam), T('In {n} zetten', { n: lv.zetten }) + (best ? '  ·  ' + sterrenTekst(best.sterren) : ''),
       [['▶ ' + T('Spelen'), () => begin(n, proef)], ['🗺️ ' + T('Kaart'), toonKaart, true]], lijst)
   }
+  // een icoon van een speciale steen (voor de spelregels)
+  function steenIcoon(sp, m = 36, k = 4) {
+    const c = document.createElement('canvas'); c.width = c.height = m * 2
+    const g = c.getContext('2d'); g.scale(2, 2); Teken.stuk(g, { k, sp }, m, 0.4)
+    return c
+  }
+  function regelLijst() {
+    const lijst = document.createElement('div'); lijst.className = 'mijn-lijst'
+    const rij = (iconen, naam, tekst) => {
+      const r = document.createElement('div'), p = document.createElement('span'), s = document.createElement('span'); p.className = 'mijn-paar'
+      p.append(...iconen)
+      if (naam) { const b = document.createElement('b'); b.textContent = naam + ' '; s.appendChild(b) }
+      s.append(tekst); r.append(p, s); lijst.appendChild(r)
+    }
+    const zin = t => { const h = document.createElement('span'); h.style.fontWeight = '800'; h.style.lineHeight = '1.4'; h.textContent = t; lijst.appendChild(h) }
+    zin(T('Wissel twee stenen naast elkaar door te vegen of op allebei te tikken. Drie of meer van dezelfde kleur op een rij verdwijnen. Op de computer: pijltjes en Enter.'))
+    rij([steenIcoon('boorH')], '', T('4 op een rij: een boor. Die boort een hele rij of kolom weg.'))
+    rij([steenIcoon('tnt')], '', T('Een L- of T-vorm: TNT. Die blaast 3 bij 3 op.'))
+    rij([steenIcoon('nuke')], '', T('5 op een rij: nucleair. Wissel hem met een steen en alle stenen van die kleur verdwijnen.'))
+    rij([steenIcoon('vleermuis')], '', T('Een vierkant van 2 bij 2: een vleermuis. Die vliegt naar iets wat je nodig hebt voor je doel.'))
+    zin(T('Dubbele klappen: wissel twee speciale stenen met elkaar. Elk paar doet iets anders!'))
+    for (const [naam, paar, tekst] of Object.values(KLAP)) rij(paar.map((sp, i) => steenIcoon(sp, 32, i ? 1 : 4)), T(naam), T(tekst))
+    return lijst
+  }
   function toonRegels() {
     toonLaag('❓ ' + T('Spelregels'), [
-      T('Wissel twee stenen naast elkaar door te vegen of op allebei te tikken. Drie of meer van dezelfde kleur op een rij verdwijnen. Op de computer: pijltjes en Enter.'),
-      T('Vier op een rechte rij geeft een boor: die boort een hele rij of kolom weg. Een L- of T-vorm geeft TNT: die blaast 3 bij 3 op. Vijf op een rij geeft nucleair: wissel hem met een steen en alle stenen van die kleur verdwijnen. Wissel twee speciale stenen met elkaar voor een extra grote klap.'),
       T('In de mijn: rotsblokken en graniet (twee klappen) gaan kapot door een match ernaast. Een steen in rots zit vast en komt los als hij zelf in een match zit. Een houten stut gaat weg door een match ernaast. Aarde graaf je weg met een match erop. Mijnkarretjes laat je naar beneden zakken.'),
       T('Haal de doelen voordat je zetten op zijn. Zetten die over zijn worden bonuspunten. Meer punten = meer sterren.'),
       T('Gebaseerd op match3 van remarkablegames (MIT-licentie). De mijn, de stenen en de levels zijn van Stekky.'),
-    ].join('\n\n'), [[spel && !spel.klaar ? T('Terug naar het spel') : '🗺️ ' + T('Kaart'), () => { if (spel && !spel.klaar) sluitLaag(); else toonKaart() }]])
+    ].join('\n\n'), [[spel && !spel.klaar ? T('Terug naar het spel') : '🗺️ ' + T('Kaart'), () => { if (spel && !spel.klaar) sluitLaag(); else toonKaart() }]], regelLijst())
   }
 
   // ---- een level spelen ----
@@ -395,26 +453,54 @@ export function start({ solo } = {}) {
     zetHint()
   }
   async function speelRonde(ronde) {
-    // 1. weg: stenen spatten uit elkaar, speciale stenen gaan af, obstakels krijgen een klap
-    let groot = 0
-    for (const w of ronde.weg) {
-      const st = stukken.get(w.id)
-      if (st) tween(st, { schaal: 0, alpha: 0 }, 200, 'in')
-      if (Number.isInteger(w.k)) spat(w.x, w.y, Teken.KLEUR[w.k][1])
+    // 0. een dubbele klap: melding, geluid; bij een "regen" veranderen eerst alle stenen van die kleur
+    const klap = KLAP[ronde.combo]
+    if (klap) { toonMelding(T(klap[0]), 1300); klap[3](); tril(klap[4]) }
+    if (ronde.verandert.length) {
+      for (const v of ronde.verandert) { const st = stukken.get(v.id); if (st) { st.sp = v.sp; st.schaal = 0.4; tween(st, { schaal: 1 }, 260, 'terug') } }
+      await wacht(480)
     }
-    for (const e of ronde.effecten) {
-      effecten.voeg({ ...e, duur: e.soort === 'nuke' || e.soort === 'alles' ? 700 : 420 })
-      const w = e.soort === 'nuke' || e.soort === 'alles' ? 3 : e.soort === 'tnt' || e.soort === 'groot' ? 2 : 1
-      groot = Math.max(groot, w)
+    // 1. weg: stenen spatten uit elkaar, speciale stenen gaan af, obstakels krijgen een klap. In golven: wat een vleermuis
+    //    raakt, gebeurt pas als hij aankomt (golf 1, 2, ...)
+    const golven = Math.max(0, ...ronde.vluchten.map(v => v.golf + 1))
+    for (let golf = 0; golf <= golven; golf++) {
+      const nuVan = lijst => lijst.filter(p => p.golf === golf)
+      const weg = nuVan(ronde.weg), blok = nuVan(ronde.blok), korst = nuVan(ronde.korst), stut = nuVan(ronde.stut), aarde = nuVan(ronde.aarde)
+      const eff = nuVan(ronde.effecten), vluchten = nuVan(ronde.vluchten)
+      let groot = 0
+      for (const w of weg) {
+        const st = stukken.get(w.id)
+        if (st) tween(st, { schaal: 0, alpha: 0 }, 200, 'in')
+        if (Number.isInteger(w.k)) spat(w.x, w.y, Teken.KLEUR[w.k][1])
+      }
+      for (const e of eff) {
+        effecten.voeg({ ...e, duur: e.soort === 'nuke' || e.soort === 'alles' ? 700 : 420 })
+        const w = e.soort === 'nuke' || e.soort === 'alles' ? 3 : e.soort === 'tnt' || e.soort === 'groot' ? 2 : 1
+        groot = Math.max(groot, w)
+      }
+      for (const p of [...blok, ...korst, ...stut]) spat(p.x, p.y, stut.includes(p) ? '#a0703c' : '#a8a29e', 6)
+      for (const p of aarde) spat(p.x, p.y, '#8a5a2b', 4)
+      if (golf > 0) GELUID.land()
+      if (weg.length) GELUID.pop(ronde.keer)
+      if (blok.length || korst.length || stut.length) GELUID.blok()
+      // de dubbele klap heeft zijn eigen melding en geluid al gehad
+      const zelf = klap && golf === 0
+      if (groot === 3) { if (!zelf) { GELUID.nuke(); toonMelding(T('Nucleair!'), 1100); tril([60, 40, 120]) } }
+      else if (groot === 2) { if (!zelf) { GELUID.tnt(); if (!klap) toonMelding(T('TNT!')); tril([40, 30, 60]) } }
+      else if (eff.length) { if (!zelf) { GELUID.boor(); if (!klap) toonMelding(T('Boor!')); tril(30) } }
+      else if (vluchten.length && !klap) toonMelding(T('Vleermuis!'))
+      for (const v of vluchten) effecten.voeg({ ...v, soort: 'vlieg', duur: VLIEGTIJD })
+      if (vluchten.length) GELUID.vlieg()
+      const pauze = groot === 3 ? 520 : 220
+      await wacht(pauze)
+      // de obstakels van deze golf zijn nu stuk
+      const vak = p => cellen[p.y * spel.b + p.x]
+      for (const p of blok) vak(p).blok = p.hp > 0 ? { soort: p.soort, hp: p.hp } : null
+      for (const p of korst) vak(p).korst = p.over
+      for (const p of stut) vak(p).stut = false
+      for (const p of aarde) vak(p).aarde = p.over
+      if (golf < golven) await wacht(Math.max(0, VLIEGTIJD - pauze))
     }
-    for (const p of [...ronde.blok, ...ronde.korst, ...ronde.stut]) spat(p.x, p.y, ronde.stut.includes(p) ? '#a0703c' : '#a8a29e', 6)
-    for (const p of ronde.aarde) spat(p.x, p.y, '#8a5a2b', 4)
-    if (ronde.weg.length) GELUID.pop(ronde.keer)
-    if (ronde.blok.length || ronde.korst.length || ronde.stut.length) GELUID.blok()
-    if (groot === 3) { GELUID.nuke(); toonMelding(T('Nucleair!'), 1100); tril([60, 40, 120]) }
-    else if (groot === 2) { GELUID.tnt(); toonMelding(T('TNT!')); tril([40, 30, 60]) }
-    else if (ronde.effecten.length) { GELUID.boor(); toonMelding(T('Boor!')); tril(30) }
-    await wacht(groot === 3 ? 520 : 220)
     // nieuwe speciale stenen verschijnen; de obstakels zoals ze nu zijn
     for (const n of ronde.nieuweSpeciaal) {
       const st = { id: n.id, x: n.x, y: n.y, k: n.k, sp: n.sp, schaal: 0.2, alpha: 1, tween: null }

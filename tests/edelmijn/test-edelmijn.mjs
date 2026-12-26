@@ -107,6 +107,55 @@ const metSpeciaal = (s, x, y, sp, k = 0) => { M.cel(s, x, y).s = { id: 5000 + x 
   assert.ok(r4.rondes[0].effecten.some(e => e.soort === 'tnt'), 'kettingreactie: de TNT gaat af')
 }
 
+// 5b. Een vierkant van 2 bij 2 geeft een vleermuis (26 dec 2026)
+const VIERKANT = met((x, y) => (y === 3 && [2, 3].includes(x)) || (y === 4 && x === 2) || (y === 5 && x === 3) ? '0' : null)
+{
+  const s = bord(VIERKANT)
+  assert.equal(M.heeftMatch(s), false)
+  const r = M.zet(s, P(3, 5), P(3, 4), maakRng(7))
+  assert.equal(r.ok, true, 'een vierkant is een match')
+  assert.deepEqual(r.rondes[0].nieuweSpeciaal.map(n => [n.sp, n.x, n.y]), [['vleermuis', 3, 4]], 'de vleermuis komt op het vakje dat je schoof')
+  assert.deepEqual(weg(r), ['2,3', '2,4', '3,3', '3,4'])
+}
+{
+  // vier op een rij gaat voor een vierkant
+  const s = bord(met((x, y) => (y === 4 && [0, 1, 3].includes(x)) || (y === 5 && x === 2) || (y === 3 && [0, 1].includes(x)) ? '0' : null).map((r, y) => (y === 3 ? '1' + r.slice(1, 2) + '0' + r.slice(3) : r)))
+  assert.equal(M.zet(s, P(2, 5), P(2, 4), maakRng(7)).rondes[0].nieuweSpeciaal[0].sp, 'boorH', 'boor gaat voor vleermuis')
+}
+const vleerDoel = (rijen, extra) => {   // een vleermuis in een rij van 3 (rij 4)
+  const s = bord(rijen, extra); M.cel(s, 1, 4).s = { id: 88, k: 0, sp: 'vleermuis' }
+  return M.zet(s, P(2, 5), P(2, 4), maakRng(7))
+}
+const RIJ3 = met((x, y) => (y === 4 && [0, 1].includes(x)) || (y === 5 && x === 2) ? '0' : null)
+{
+  // hij vliegt naar wat je nodig hebt: rots, steen in rots, aarde, onder het karretje, of de kleur van je doel
+  const zetIn = (x, y, t) => RIJ3.map((r, yy) => (yy === y ? r.slice(0, x) + t + r.slice(x + 1) : r))
+  let r = vleerDoel(zetIn(7, 0, 'R'), { doelen: [{ soort: 'blok' }] })
+  assert.deepEqual(r.rondes[0].vluchten.map(v => [v.x, v.y, v.naar, v.lading, v.golf]), [[1, 4, P(7, 0), null, 0]])
+  assert.equal(M.cel(r.spel, 7, 0).blok, null, 'het rotsblok ver weg is kapot'); assert.equal(M.gewonnen(r.spel), true)
+  assert.equal(r.rondes[0].blok[0].golf, 1, 'pas kapot als hij aankomt')
+  r = vleerDoel(zetIn(6, 7, 'k'), { doelen: [{ soort: 'korst' }] }); assert.equal(M.cel(r.spel, 6, 7).korst, 0)
+  r = vleerDoel(RIJ3, { doelen: [{ soort: 'aarde' }], onder: ['.......a', ...Array(7).fill('........')] }); assert.equal(M.doelenStand(r.spel)[0].over, 0)
+  r = vleerDoel(zetIn(6, 1, 'c'), { doelen: [{ soort: 'kar', n: 1 }] })
+  assert.ok(r.rondes[0].vluchten[0].naar.x === 6 && r.rondes[0].vluchten[0].naar.y > 1, 'onder het karretje')
+  r = vleerDoel(RIJ3, { doelen: [{ soort: 'kleur', k: 3, n: 99 }] })
+  const v = r.rondes[0].vluchten[0]; assert.equal(r.rondes[0].weg.find(w => w.x === v.naar.x && w.y === v.naar.y).k, 3)
+}
+{
+  // de dubbele klappen: elk paar heeft een eigen naam en doet iets anders
+  const paar = (a, b, extra = {}) => { const s = metSpeciaal(metSpeciaal(bord(basis, extra), 3, 3, a), 4, 3, b, 1); return M.zet(s, P(3, 3), P(4, 3), maakRng(7)).rondes[0] }
+  const namen = [['boorH', 'boorV'], ['boorV', 'tnt'], ['tnt', 'tnt'], ['vleermuis', 'boorH'], ['tnt', 'vleermuis'], ['vleermuis', 'vleermuis'], ['nuke', 'boorV'], ['tnt', 'nuke'], ['nuke', 'vleermuis'], ['nuke', 'nuke']].map(([a, b]) => paar(a, b).combo)
+  assert.deepEqual(namen, ['kruisboring', 'megaboor', 'superdynamiet', 'vliegendeboor', 'luchtbom', 'zwerm', 'borenregen', 'tntregen', 'vleermuisplaag', 'kernklap'])
+  assert.deepEqual([...new Set(Object.values(M.COMBO))].sort(), [...namen, 'nucleair'].sort())
+  const z = paar('vleermuis', 'vleermuis')
+  assert.equal(z.vluchten.length, 3); assert.equal(new Set(z.vluchten.map(v => v.naar.x + ',' + v.naar.y)).size, 3, 'drie verschillende doelen')
+  const b = paar('vleermuis', 'boorH'), y = b.vluchten[0].naar.y
+  assert.equal(b.vluchten[0].lading, 'boorH')
+  for (let x = 0; x < 8; x++) assert.ok(b.weg.some(w => w.x === x && w.y === y), 'de boor maakt de hele rij van het doel leeg')
+  const l = paar('tnt', 'vleermuis'); assert.ok(l.effecten.some(e => e.soort === 'tnt' && e.x === l.vluchten[0].naar.x && e.golf === 1))
+  const p = paar('nuke', 'vleermuis'); assert.ok(p.verandert.length > 5 && p.vluchten.length === p.verandert.length, 'elke veranderde steen vliegt')
+}
+
 // 6. Obstakels
 const drieZet = (rij) => {   // rij 4: 0 0 _ ; (2,5) = 0 → wissel omhoog geeft 0 0 0 op x=0..2
   return met((x, y) => (y === 4 && [0, 1].includes(x)) || (y === 5 && x === 2) ? '0' : null).map((r, y) => (rij[y] ? rij[y] : r))

@@ -1,5 +1,5 @@
 // edelmijn-teken.js - het tekenwerk van Edelmijn ⛏️ (24 dec 2026, Marcel): de edelstenen, de speciale stenen (boor, TNT,
-// nucleair), de obstakels (rots, graniet, steen in rots, houten stut, aarde), het mijnkarretje en de mijn erachter.
+// nucleair, vleermuis), de obstakels (rots, graniet, steen in rots, houten stut, aarde), het mijnkarretje en de mijn erachter.
 // Alles met canvas getekend, zonder plaatjes, zodat het scherp is op elk scherm en niets van iemand anders is.
 // Hoort bij edelmijn-ui.js. Elke functie tekent in een vakje van maat m met (0, 0) linksboven.
 
@@ -135,6 +135,40 @@ export function nucleair(ctx, m, t = 0) {
   ctx.restore()
 }
 
+// de vleermuis (26 dec 2026): in de kleur van de steen, met klapperende vleugels (snel = als hij vliegt)
+export function vleermuis(ctx, k, m, t = 0, snel = false) {
+  const [licht, midden, donker] = KLEUR[k] || KLEUR[0]
+  const klap = Math.sin(t * (snel ? 28 : 5)) * (snel ? 0.5 : 0.18)
+  ctx.save()
+  ctx.translate(m / 2, m * 0.52 + (snel ? 0 : Math.sin(t * 2.5) * m * 0.02))
+  ctx.lineJoin = 'round'
+  // de vleugels
+  for (const kant of [-1, 1]) {
+    ctx.save(); ctx.scale(kant, 1); ctx.rotate(-klap)
+    const g = ctx.createLinearGradient(0, -m * 0.25, m * 0.48, m * 0.2); g.addColorStop(0, midden); g.addColorStop(1, donker)
+    ctx.beginPath(); ctx.moveTo(m * 0.08, -m * 0.06)
+    ctx.quadraticCurveTo(m * 0.2, -m * 0.34, m * 0.36, -m * 0.3); ctx.quadraticCurveTo(m * 0.47, -m * 0.14, m * 0.47, m * 0.14)
+    ctx.quadraticCurveTo(m * 0.4, m * 0.02, m * 0.33, m * 0.13); ctx.quadraticCurveTo(m * 0.26, m * 0.03, m * 0.2, m * 0.17)
+    ctx.quadraticCurveTo(m * 0.15, m * 0.08, m * 0.06, m * 0.14); ctx.closePath()
+    ctx.fillStyle = g; ctx.fill(); ctx.strokeStyle = '#fff'; ctx.lineWidth = Math.max(1.5, m * 0.045); ctx.stroke()
+    ctx.strokeStyle = licht; ctx.lineWidth = Math.max(1, m * 0.02)
+    ctx.beginPath(); ctx.moveTo(m * 0.36, -m * 0.28); ctx.lineTo(m * 0.33, m * 0.1); ctx.moveTo(m * 0.36, -m * 0.28); ctx.lineTo(m * 0.2, m * 0.13); ctx.stroke()
+    ctx.restore()
+  }
+  // oren, lijf en kop
+  ctx.fillStyle = donker; ctx.strokeStyle = '#fff'; ctx.lineWidth = Math.max(1.5, m * 0.04)
+  ctx.beginPath(); ctx.moveTo(-m * 0.15, -m * 0.1); ctx.lineTo(-m * 0.14, -m * 0.34); ctx.lineTo(-m * 0.03, -m * 0.2); ctx.lineTo(m * 0.03, -m * 0.2)
+  ctx.lineTo(m * 0.14, -m * 0.34); ctx.lineTo(m * 0.15, -m * 0.1); ctx.quadraticCurveTo(m * 0.17, m * 0.26, 0, m * 0.3); ctx.quadraticCurveTo(-m * 0.17, m * 0.26, -m * 0.15, -m * 0.1)
+  ctx.closePath(); ctx.stroke(); ctx.fill()
+  // ogen en tandjes
+  for (const kant of [-1, 1]) {
+    ctx.fillStyle = '#fde68a'; ctx.beginPath(); ctx.arc(kant * m * 0.065, -m * 0.06, m * 0.05, 0, Math.PI * 2); ctx.fill()
+    ctx.fillStyle = '#1c1917'; ctx.beginPath(); ctx.arc(kant * m * 0.055, -m * 0.055, m * 0.024, 0, Math.PI * 2); ctx.fill()
+    ctx.fillStyle = '#fff'; ctx.beginPath(); ctx.moveTo(kant * m * 0.02, m * 0.04); ctx.lineTo(kant * m * 0.07, m * 0.04); ctx.lineTo(kant * m * 0.045, m * 0.1); ctx.closePath(); ctx.fill()
+  }
+  ctx.restore()
+}
+
 // ---- obstakels ----
 function rotsvorm(ctx, m, inset, zaad) {
   const n = 9, cx = m / 2, cy = m / 2
@@ -241,6 +275,7 @@ export function stuk(ctx, s, m, t = 0) {
   if (s.sp === 'tnt') return tnt(ctx, s.k, m, t)
   if (s.sp === 'boorH') return boor(ctx, s.k, m, 'H', t)
   if (s.sp === 'boorV') return boor(ctx, s.k, m, 'V', t)
+  if (s.sp === 'vleermuis') return vleermuis(ctx, s.k, m, t)
   edelsteen(ctx, s.k, m)
 }
 

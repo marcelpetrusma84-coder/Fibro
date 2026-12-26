@@ -47,4 +47,4 @@ for ry in range(RIJ):
         px = round((X0 + X1) / 2 - ((x0 + x1) / 2 - L) * s); py = round(Y1 - (y1 - B) * s)
         laag = Image.new('RGBA', (OW, OH)); laag.paste(im, (px, py)); uit = Image.alpha_composite(uit, laag)
         print(ry, kx, 'schaal %.2f' % s, 'hoogte %d (was %d)' % ((y1 - y0) * s, Y1 - Y0))
-uit.save(HIER + naam + '.webp', 'WEBP', quality=88, alpha_quality=95, method=6)
+uit.save(HIER + naam + '.webp', 'WEBP', quality=80, alpha_quality=90, method=6)

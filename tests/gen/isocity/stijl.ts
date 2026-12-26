@@ -13,7 +13,7 @@ const [GRAS, BLOEM, AARDE, ZAND, WATER, ASFALT, STOEP, GRIND, PLEIN] = [0, 1, 2,
 const VERF: Record<string, [number, string, number]> = {
   '#4a7c3f': [GRAS, '', 4],
   '#2d5a2d': [GRAS, 'rgba(20,110,50,.38)', 4], '#3d7c3f': [GRAS, 'rgba(20,110,50,.2)', 4],      // wonen
-  '#2a4a6a': [GRAS, 'rgba(45,110,215,.42)', 4], '#3a5c7c': [GRAS, 'rgba(45,110,215,.25)', 4],   // winkels en kantoren
+  '#2a4a6a': [GRAS, 'rgba(150,190,255,.34)', 4], '#3a5c7c': [GRAS, 'rgba(150,190,255,.2)', 4],   // winkels en kantoren
   '#6a4a2a': [GRAS, 'rgba(235,140,25,.42)', 4], '#7c5c3a': [GRAS, 'rgba(235,140,25,.25)', 4],   // fabrieken
   '#2563eb': [WATER, '', 4],
   '#4a4a4a': [ASFALT, '', 4], '#454545': [ASFALT, 'rgba(0,0,0,.08)', 4], '#3d3d3d': [ASFALT, 'rgba(0,0,0,.18)', 4],

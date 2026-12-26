@@ -232,6 +232,19 @@ export function start({ solo, spelKanaal, benIkSpeler1 = true, vriendNaam, spele
     .hx-neon .bord.aan{opacity:1}
     .hx-neon .strepen{position:absolute;inset:0;opacity:0;transition:opacity .25s;background:repeating-conic-gradient(from 0deg at 50% 55%,rgba(255,255,255,0) 0deg 4deg,rgba(192,240,255,.10) 4deg 5deg);-webkit-mask:radial-gradient(circle at 50% 55%,transparent 30%,#000 75%);mask:radial-gradient(circle at 50% 55%,transparent 30%,#000 75%)}
     .hx-neon .strepen.aan{opacity:1}
+    .hx-cockpit{position:absolute;z-index:4;display:none;pointer-events:none;user-select:none;left:-3%;top:-2%;width:106%;height:108%;max-width:none;transform-origin:50% 83%;will-change:transform}
+    .hx-cockpit.staand{left:-7.5%;width:115%;height:116%;transform-origin:50% 78%}
+    .hx-buhne.race.cockpit .hx-cockpit.er{display:block}
+    .hx-buhne.cockpit .hx-neon{z-index:auto}
+    .hx-buhne.cockpit .hx-neon>*{z-index:6}
+    .hx-buhne.cockpit .hx-neon .strepen{z-index:3}
+    .hx-buhne.cockpit .hx-cockpit.er~.hx-neon .onder{left:50%;top:89.7%;bottom:auto;width:24%;max-width:360px;align-items:center;gap:6px;transform:translate(-50%,-50%) translate(var(--cx,0px),var(--cy,0px))}
+    .hx-buhne.cockpit .hx-cockpit.er.staand~.hx-neon .onder{top:88.4%;width:39%}
+    .hx-buhne.cockpit .hx-cockpit.er~.hx-neon .snel{min-width:52px;text-align:center}
+    .hx-buhne.cockpit .hx-cockpit.er~.hx-neon .snel b{font-size:clamp(20px,6.4vh,40px)}
+    .hx-buhne.cockpit .hx-cockpit.er.staand~.hx-neon .snel b{font-size:26px}
+    .hx-buhne.cockpit .hx-cockpit.er~.hx-neon .snel small{font-size:8px;letter-spacing:1px}
+    .hx-buhne.cockpit .hx-cockpit.er~.hx-neon .balken{padding:0}
     .hx-plaats{position:absolute;left:12px;top:64px;z-index:7;font:900 30px Audiowide,sans-serif;color:#fff;text-shadow:0 2px 8px #000;display:none;pointer-events:none}
     .hx-plaats small{font-size:16px;opacity:.8}
     .hx-buhne.race.computer .hx-plaats{display:block}
@@ -248,7 +261,7 @@ export function start({ solo, spelKanaal, benIkSpeler1 = true, vriendNaam, spele
   </style>
   <div class="hx">
     <div class="hx-buhne">
-      <div class="hx-main"></div><div class="hx-overlay"></div>
+      <div class="hx-main"></div><div class="hx-overlay"></div><img class="hx-cockpit" alt="" draggable="false">
       <div class="hx-pad hx-stuur"><svg class="hx-knop" viewBox="0 0 46 20" aria-hidden="true"><path d="M10 3 3 10l7 7M36 3l7 7-7 7"/></svg><span></span></div>
       <div class="hx-pad hx-gas"><svg viewBox="0 0 46 20" aria-hidden="true"><path d="m14 12 9-8 9 8M14 18l9-8 9 8"/></svg><span></span></div>
       <button type="button" class="hx-cam">🎥</button><div class="hx-plaats"></div><button type="button" class="hx-item" aria-label="Power-up"></button><div class="hx-melding"></div><div class="hx-neon"><div class="strepen"></div><div class="tijd"></div><div class="ronde"></div><div class="bord"></div><div class="onder"><div class="snel"><b>0</b><small>KM/U</small></div><div class="balken"><div class="balk s"><i></i></div><div class="balk h"><i></i></div></div></div></div><div class="hx-klok" style="display:none"></div>
@@ -393,7 +406,7 @@ export function start({ solo, spelKanaal, benIkSpeler1 = true, vriendNaam, spele
   }
   // ——— omploffen en de spelsoorten ———
   const ikCtrl = () => hexGL && hexGL.components && hexGL.components.shipControls
-  function zetExtra(x) { if (neonFx) neonFx.reset(); hexGL.extra = { update: dt => { if (herstart) herstart.update(); if (neonFx) { neonFx.update(); neonHud() } x.update(dt) } } }
+  function zetExtra(x) { if (neonFx) neonFx.reset(); hexGL.extra = { update: dt => { if (herstart) herstart.update(); if (neonFx) { neonFx.update(); neonHud() } cockpitBeweeg(dt); x.update(dt) } } }
   // Neon nacht: onze eigen meters (in de stijl van Stekky) in plaats van die van HexGL; de woorden (Get ready, 3, 2, 1,
   // Go!, Ronde 2) komen groot in het midden
   let bordTimer = 0
@@ -905,8 +918,41 @@ export function start({ solo, spelKanaal, benIkSpeler1 = true, vriendNaam, spele
   // de camera: achter het schip (zoals HexGL) of in de cockpit (FPV, 26 dec 2026; CameraChase.js, modes.COCKPIT)
   function zetCamera() {
     camKnop.classList.toggle('aan', instellingen.camera === 'cockpit')
+    zetCockpit()
     const cc = hexGL && hexGL.components && hexGL.components.cameraChase; if (!cc || !cc.modes) return
     if (cc.mode !== cc.modes.ORBIT) cc.mode = instellingen.camera === 'cockpit' ? cc.modes.COCKPIT : cc.modes.CHASE
+  }
+  // de binnenkant van je schip (26 dec 2026, plaatjes van Marcel): een liggend en een staand plaatje met een doorzichtig
+  // raam, alleen geladen als je de cockpit kiest. De meters van Neon nacht staan dan op het scherm in het dashboard.
+  const cockpitEl = doos.querySelector('.hx-cockpit')
+  const COCKPIT = {
+    liggend: new URL('./vendor/hexgl/cockpit/liggend.webp?v=1', import.meta.url).href,
+    staand: new URL('./vendor/hexgl/cockpit/staand.webp?v=1', import.meta.url).href,
+  }
+  cockpitEl.onload = () => cockpitEl.classList.add('er')
+  cockpitEl.onerror = () => cockpitEl.classList.remove('er')   // zonder plaatje: gewoon vrij zicht
+  function zetCockpit() {
+    const aan = instellingen.camera === 'cockpit'
+    buhne.classList.toggle('cockpit', aan)
+    if (!aan) return
+    const [b, h] = maat(), staand = h > b, src = staand ? COCKPIT.staand : COCKPIT.liggend
+    if (cockpitEl.src === src) return
+    cockpitEl.classList.remove('er'); cockpitEl.classList.toggle('staand', staand); cockpitEl.src = src
+  }
+  // meebewegen: in de bocht schuift en helt de cockpit een klein beetje, bij een botsing schudt hij even
+  const stil = window.matchMedia('(prefers-reduced-motion: reduce)').matches
+  let cpX = 0, cpSchok = 0, cpTijd = 0
+  function cockpitBeweeg(dt) {
+    const c = ikCtrl(); if (!c || stil || instellingen.camera !== 'cockpit') return
+    const stap = Math.min(4, dt || 1)
+    cpTijd += stap
+    if (c.collision.left || c.collision.right || c.collision.front) cpSchok = 1
+    else cpSchok = Math.max(0, cpSchok - 0.05 * stap)
+    cpX += (Math.max(-1, Math.min(1, c.roll / (c.rollAngle || 0.6))) - cpX) * Math.min(1, 0.12 * stap)
+    const tril = (c.boost > 0 ? 0.8 : 0.3) * Math.min(1, c.getRealSpeedRatio())
+    const x = cpX * 5 + Math.sin(cpTijd * 1.9) * cpSchok * 5, y = Math.sin(cpTijd * 1.3) * tril + Math.cos(cpTijd * 2.3) * cpSchok * 4
+    buhne.style.setProperty('--cx', x.toFixed(2) + 'px'); buhne.style.setProperty('--cy', y.toFixed(2) + 'px')
+    cockpitEl.style.transform = 'translate(' + x.toFixed(2) + 'px,' + y.toFixed(2) + 'px) rotate(' + (cpX * 0.5).toFixed(3) + 'deg)'
   }
   function wisselCamera() {
     instellingen.camera = instellingen.camera === 'cockpit' ? 'achter' : 'cockpit'
@@ -1071,7 +1117,7 @@ export function start({ solo, spelKanaal, benIkSpeler1 = true, vriendNaam, spele
     if (e.code === 'Enter' && !e.repeat && toestand === 'titel' && (!document.activeElement || document.activeElement === document.body)) { e.preventDefault(); kies(1) }
   }
   window.addEventListener('keydown', toets)
-  const volger = volgMaat(doos, m => { if (hexGL && klaar) hexGL.resize(Math.max(100, Math.round(m.breed)), Math.max(100, Math.round(m.hoog))) })
+  const volger = volgMaat(doos, m => { zetCockpit(); if (hexGL && klaar) hexGL.resize(Math.max(100, Math.round(m.breed)), Math.max(100, Math.round(m.hoog))) })
   // opruimen als het spel dichtgaat
   const weg = setInterval(() => {
     if (doos.isConnected) return
@@ -1092,7 +1138,7 @@ export function start({ solo, spelKanaal, benIkSpeler1 = true, vriendNaam, spele
   window.__hexgl = {
     H, toestand: () => toestand, klaar: () => klaar, hexGL: () => hexGL, rondes: () => rondes, instellingen: () => ({ ...instellingen }),
     pauze: () => ({ eigen: eigenPauze, menu: menuPauze, hexgl: !!(hexGL && hexGL.paused) }),
-    race: () => race2, computer: () => computer, wisselCamera, cameraModus: () => { const cc = hexGL && hexGL.components && hexGL.components.cameraChase; return cc ? cc.mode : null }, naarMenu, neon: () => neonFx, herstart: () => herstart, spelsoort: () => spelsoort, klokRace: () => klokRace, kampioen: () => kampioen, modi: () => H.leesModi(modi), garage: () => ({ ...garage }), medailles: () => ({ ...medailles }), dag: () => ({ ...dag }), uitdaging, spoken: () => H.leesSpoken(spoken), spookKeus: () => spookKeus, spookSchip: () => spookSchip, opnemer: () => opnemer, winst: () => ({ ...winst }), samen: () => ({ samen, groep, mijnZetel: groep ? mijnZetel : 0, vriendGezien, vriendKlaar, klaarZetels: [...klaarZetels], net: net && net.modus() }),
+    cockpitSchok: () => cpSchok, race: () => race2, computer: () => computer, wisselCamera, cameraModus: () => { const cc = hexGL && hexGL.components && hexGL.components.cameraChase; return cc ? cc.mode : null }, naarMenu, neon: () => neonFx, herstart: () => herstart, spelsoort: () => spelsoort, klokRace: () => klokRace, kampioen: () => kampioen, modi: () => H.leesModi(modi), garage: () => ({ ...garage }), medailles: () => ({ ...medailles }), dag: () => ({ ...dag }), uitdaging, spoken: () => H.leesSpoken(spoken), spookKeus: () => spookKeus, spookSchip: () => spookSchip, opnemer: () => opnemer, winst: () => ({ ...winst }), samen: () => ({ samen, groep, mijnZetel: groep ? mijnZetel : 0, vriendGezien, vriendKlaar, klaarZetels: [...klaarZetels], net: net && net.modus() }),
     einde: (ms, gefinisht = true, aantal = rondes) => { if (hexGL) { hexGL.active = false } onRaceEnd(gefinisht ? 1 : 2, ms, [ms], aantal) },
   }
 }

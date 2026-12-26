@@ -56,3 +56,5 @@ In de cockpit (FPV, 26 dec 2026, hexgl-ui.js):
 - bkcore/hexgl/CameraChase.js: een derde stand modes.COCKPIT. De camera zit dan net vóór de neus van je schip
   (cockpitZ 4,8; het schip is 8,4 lang) en iets erboven (cockpitY 1,3), kijkt vooruit en helt mee met het schip
   (camera.up). Je eigen schip valt zo achter de camera. In CHASE zet hij camera.up weer recht.
+- cockpit/ (26 dec 2026): de binnenkant van je schip, liggend en staand, door Marcel gemaakt met Gemini (het groene raam is
+  doorzichtig gemaakt met tests/gen/hexgl_cockpit.py). hexgl-ui.js legt hem over het 3D-beeld, alleen in de cockpit.

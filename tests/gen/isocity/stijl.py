@@ -1,6 +1,9 @@
 # stijl.py (26 dec 2026, Marcel) - een blad met gebouwen dat Marcel in Gemini een eigen stijl gaf, passend maken voor Stekstad.
 #   python3 tests/gen/isocity/stijl.py <naam> <origineel.webp> [rijen] [--recht] [--rood]
 # --recht: alles staat al op de goede plek (controleer dat), dus niets verschuiven. Nodig als gebouwen elkaar bijna raken.
+# --haven=<blad>  neem de jachthaven (kolom 1, rij 5) uit dat andere blad: daar heeft hij geen eigen water, en dat hoort,
+#   want het spel legt er zelf water onder.
+# --q=<getal>  hoe scherp het plaatje bewaard wordt (gewoon 80; lager is een kleiner bestand).
 # --rood: rode randjes langs het roze (een restje van het origineel) krijgen de kleur van wat ernaast staat.
 # Leest tests/gen/isocity/stijl/bron/<naam>.jpg of .png (5 kolommen, felroze achtergrond) en schrijft stijl/<naam>.webp.
 # Het haalt het roze eruit (ook uit rook en randjes), en zet elk gebouw even breed en op dezelfde plek als in het
@@ -12,6 +15,10 @@ from scipy import ndimage as nd
 HIER = os.path.dirname(os.path.abspath(__file__)) + '/stijl/'
 los_ = [x for x in sys.argv[1:] if not x.startswith('--')]; naam, orig = los_[:2]; RIJ = int(los_[2]) if len(los_) > 2 else 6; KOL = 5
 bron = Image.open(glob.glob(HIER + 'bron/' + naam + '.*')[0]).convert('RGB')
+keus = dict(x[2:].split('=') for x in sys.argv if x.startswith('--') and '=' in x); Q = int(keus.get('q', 80))
+if 'haven' in keus:
+    ander = Image.open(glob.glob(HIER + 'bron/' + keus['haven'] + '.*')[0]).convert('RGB').resize(bron.size); vak = [round(v * bron.width / 1024) for v in (0, 698, 204, 853)]
+    bron.paste(ander.crop(vak), vak[:2])
 f = max(1, round(2048 / bron.width)); bron = bron.resize((bron.width * f, bron.height * f), Image.LANCZOS)
 a = np.asarray(bron).astype(float); r, g, b = a[..., 0], a[..., 1], a[..., 2]
 k = np.clip((np.minimum(r, b) - g) / 235, 0, 1); k[k < .13] = 0            # hoeveel roze zit erin
@@ -27,7 +34,7 @@ if '--rood' in sys.argv:
     nieuw = buur * np.clip((licht(rgb) + 6) / (licht(buur) + 6), .35, 1.7)[..., None]; rgb = np.where((fout & (w > .01))[..., None], nieuw, rgb)
 blad = np.dstack([rgb.clip(0, 255), al * 255]).astype(np.uint8); H, W = al.shape
 if '--recht' in sys.argv:
-    Image.fromarray(blad).convert('RGBa').resize(Image.open(orig).size, Image.LANCZOS).convert('RGBA').save(HIER + naam + '.webp', 'WEBP', quality=80, alpha_quality=90, method=6); sys.exit()
+    Image.fromarray(blad).convert('RGBa').resize(Image.open(orig).size, Image.LANCZOS).convert('RGBA').save(HIER + naam + '.webp', 'WEBP', quality=Q, alpha_quality=90, method=6); sys.exit()
 los, n = nd.label(al > .35, np.ones((3, 3))); maat = np.bincount(los.ravel()); mid = nd.center_of_mass(al > .35, los, range(1, n + 1))
 o = Image.open(orig).convert('RGBA'); oa = np.asarray(o)[..., 3] > 128; OH, OW = oa.shape
 def onder(m):   # de breedte van het grondvlak en het onderste punt (zonder rook, vliegtuigen en losse spikkels)
@@ -47,4 +54,4 @@ for ry in range(RIJ):
         px = round((X0 + X1) / 2 - ((x0 + x1) / 2 - L) * s); py = round(Y1 - (y1 - B) * s)
         laag = Image.new('RGBA', (OW, OH)); laag.paste(im, (px, py)); uit = Image.alpha_composite(uit, laag)
         print(ry, kx, 'schaal %.2f' % s, 'hoogte %d (was %d)' % ((y1 - y0) * s, Y1 - Y0))
-uit.save(HIER + naam + '.webp', 'WEBP', quality=80, alpha_quality=90, method=6)
+uit.save(HIER + naam + '.webp', 'WEBP', quality=Q, alpha_quality=90, method=6)

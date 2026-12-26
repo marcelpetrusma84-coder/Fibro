@@ -1,5 +1,7 @@
 # stijl.py (26 dec 2026, Marcel) - een blad met gebouwen dat Marcel in Gemini een eigen stijl gaf, passend maken voor Stekstad.
-#   python3 tests/gen/isocity/stijl.py <naam> <origineel.webp> [rijen]
+#   python3 tests/gen/isocity/stijl.py <naam> <origineel.webp> [rijen] [--recht] [--rood]
+# --recht: alles staat al op de goede plek (controleer dat), dus niets verschuiven. Nodig als gebouwen elkaar bijna raken.
+# --rood: rode randjes langs het roze (een restje van het origineel) krijgen de kleur van wat ernaast staat.
 # Leest tests/gen/isocity/stijl/bron/<naam>.jpg of .png (5 kolommen, felroze achtergrond) en schrijft stijl/<naam>.webp.
 # Het haalt het roze eruit (ook uit rook en randjes), en zet elk gebouw even breed en op dezelfde plek als in het
 # origineel van IsoCity: dan staan ze in het spel meteen goed op hun vakje. bouw.mjs gebruikt stijl/<naam>.webp vanzelf.
@@ -8,7 +10,7 @@ import numpy as np
 from PIL import Image
 from scipy import ndimage as nd
 HIER = os.path.dirname(os.path.abspath(__file__)) + '/stijl/'
-naam, orig = sys.argv[1:3]; RIJ = int(sys.argv[3]) if len(sys.argv) > 3 else 6; KOL = 5
+los_ = [x for x in sys.argv[1:] if not x.startswith('--')]; naam, orig = los_[:2]; RIJ = int(los_[2]) if len(los_) > 2 else 6; KOL = 5
 bron = Image.open(glob.glob(HIER + 'bron/' + naam + '.*')[0]).convert('RGB')
 f = max(1, round(2048 / bron.width)); bron = bron.resize((bron.width * f, bron.height * f), Image.LANCZOS)
 a = np.asarray(bron).astype(float); r, g, b = a[..., 0], a[..., 1], a[..., 2]
@@ -17,7 +19,15 @@ rgb = (a - k[..., None] * np.array([255, 0, 255])) / np.maximum(1 - k, .08)[...,
 te = np.clip(np.minimum(rgb[..., 0], rgb[..., 2]) - rgb[..., 1], 0, None); rgb[..., 0] -= te; rgb[..., 2] -= te   # de roze gloed in rook en randjes
 al = np.clip(1 - k, 0, 1); al[al < .1] = 0
 zacht = (al > 0) & (al < .97); rgb[..., 0] = np.where(zacht, np.minimum(rgb[..., 0], rgb[..., 1] * 1.25 + 12), rgb[..., 0]); rgb[..., 2] = np.where(zacht, np.minimum(rgb[..., 2], rgb[..., 1] * 1.1 + 12), rgb[..., 2])
+if '--rood' in sys.argv:
+    rand = nd.distance_transform_edt(al > .5) < 26; R, G, Bl = rgb[..., 0], rgb[..., 1], rgb[..., 2]
+    fout = rand & (al > 0) & (R - G > 40) & (Bl - G > -4) & (R > 70); fout = nd.binary_dilation(fout, iterations=2) & (al > 0) & (R - G > 25)
+    goed = ((al > .9) & ~fout).astype(float); w = nd.gaussian_filter(goed, 9) + 1e-6
+    buur = np.dstack([nd.gaussian_filter(rgb[..., c] * goed, 9) / w for c in range(3)]); licht = lambda v: v @ np.array([.4, .45, .15])
+    nieuw = buur * np.clip((licht(rgb) + 6) / (licht(buur) + 6), .35, 1.7)[..., None]; rgb = np.where((fout & (w > .01))[..., None], nieuw, rgb)
 blad = np.dstack([rgb.clip(0, 255), al * 255]).astype(np.uint8); H, W = al.shape
+if '--recht' in sys.argv:
+    Image.fromarray(blad).convert('RGBa').resize(Image.open(orig).size, Image.LANCZOS).convert('RGBA').save(HIER + naam + '.webp', 'WEBP', quality=80, alpha_quality=90, method=6); sys.exit()
 los, n = nd.label(al > .35, np.ones((3, 3))); maat = np.bincount(los.ravel()); mid = nd.center_of_mass(al > .35, los, range(1, n + 1))
 o = Image.open(orig).convert('RGBA'); oa = np.asarray(o)[..., 3] > 128; OH, OW = oa.shape
 def onder(m):   # de breedte van het grondvlak en het onderste punt (zonder rook, vliegtuigen en losse spikkels)

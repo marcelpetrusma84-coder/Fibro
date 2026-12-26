@@ -1,0 +1,244 @@
+// bouw.mjs - maakt vendor/isocity/ uit het open-source spel IsoCity (26 dec 2026, Marcel).
+//
+// In gewone woorden: IsoCity van Andrew Milich (MIT, https://github.com/amilich/isometric-city) is een hele website in
+// Next.js en React. Stekky heeft geen bouwstap, dus dit script haalt het spel eruit en maakt er één kant-en-klaar script
+// van (isocity.js), één stijlbestand en alleen de plaatjes die nodig zijn. Wat er voor Stekky anders is, staat hieronder
+// bij PLEKKEN en in vendor/isocity/LEESMIJ.txt.
+//
+// Opnieuw bouwen (alleen als je iets aan het spel verandert):
+//   git clone https://github.com/amilich/isometric-city <map> && cd <map> && git checkout b774dd7913103e9dd9ec51b2151893c22683886e
+//   npm ci && npm i --no-save esbuild
+//   node tests/gen/isocity/bouw.mjs <map>
+import { readFileSync, writeFileSync, mkdirSync, copyFileSync, existsSync, rmSync, readdirSync, statSync } from 'node:fs'
+import { createRequire } from 'node:module'
+import path from 'node:path'
+import { fileURLToPath } from 'node:url'
+
+const HIER = path.dirname(fileURLToPath(import.meta.url))
+const BRON = path.resolve(process.argv[2] || '')
+const UIT = path.resolve(HIER, '../../../vendor/isocity')
+if (!process.argv[2] || !existsSync(path.join(BRON, 'src/components/Game.tsx'))) { console.error('Gebruik: node tests/gen/isocity/bouw.mjs <map met isometric-city>'); process.exit(2) }
+const eis = createRequire(path.join(BRON, 'package.json'))
+const esbuild = eis('esbuild'), babel = eis('@babel/core'), postcss = eis('postcss'), tailwind = eis('tailwindcss'), sharp = eis('sharp')
+
+// De plekken in de code van IsoCity die we aanpassen: [bestand, zoek, vervang]. Staat een zoektekst er niet (meer) in,
+// dan stopt het bouwen: zo merk je het als de maker iets veranderd heeft.
+const GT = ", vertaal, isNL } from 'gt-next';"
+const PLEKKEN = [
+  // plaatjes: vanaf de map van het spel
+  ['src/components/game/constants.ts', /'\/assets\//g, "'assets/"],
+  ['src/components/game/drawAircraft.ts', /'\/assets\//g, "'assets/"],
+  ['src/lib/renderConfig.ts', /'\/assets\//g, "'assets/"],
+  ['src/lib/renderConfig.ts', 'SPRITE_PACKS.find(pack => pack.id === id) || SPRITE_PACKS[0]', 'SPRITE_PACKS[0]'],
+  // het rood om de gebouwen haalt dit script er al uit (hieronder); dat scheelt op de telefoon veel geheugen en wachten
+  ['src/components/game/imageLoader.ts', '    if (applyFilter) {\n      return filterBackgroundColor', '    if (false as boolean) {\n      return filterBackgroundColor'],
+  // bewaren: ook meteen als Stekky het vraagt (pauze, weg van het scherm)
+  ['src/context/GameContext.tsx', 'saveIntervalRef.current = setInterval(() => {', 'const bewaarNu = () => {'],
+  ['src/context/GameContext.tsx', '}, 5000); // Save every 5 seconds', "}; saveIntervalRef.current = setInterval(bewaarNu, 5000); window.addEventListener('stekky-bewaar', bewaarNu);"],
+  ['src/context/GameContext.tsx', /'IsoCity'/g, "'Stekstad'"],
+  // een seintje bij bouwen (geluid en trillen doet isocity-ui.js)
+  ['src/context/GameContext.tsx', "      if (tool === 'select') return prev;\n\n      const info = TOOL_INFO[tool];", "      if (tool === 'select') return prev;\n      window.dispatchEvent(new CustomEvent('stekky-bouw', { detail: tool }));\n\n      const info = TOOL_INFO[tool];"],
+  // de balk bovenin: grotere knoppen, geen taal- en deelknop, woorden in het Nederlands
+  ['src/components/mobile/MobileTopBar.tsx', "import { msg, useMessages } from 'gt-next';", 'import { msg, useMessages' + GT],
+  ['src/components/mobile/MobileTopBar.tsx', /h-6 w-6 min-w-6/g, 'h-11 w-10 min-w-10'],
+  ['src/components/mobile/MobileTopBar.tsx', 'rounded-sm h-6 overflow-hidden', 'rounded-md h-11 overflow-hidden'],
+  ['src/components/mobile/MobileTopBar.tsx', '{monthNames[month - 1]}', '{vertaal(monthNames[month - 1])}'],
+  ['src/components/mobile/MobileTopBar.tsx', 'title="Pause"', "aria-label={isNL ? 'Pauze' : 'Pause'}"],
+  ['src/components/mobile/MobileTopBar.tsx', 'title="Normal speed"', "aria-label={isNL ? 'Gewone snelheid' : 'Normal speed'}"],
+  ['src/components/mobile/MobileTopBar.tsx', 'title="2x speed"', "aria-label={isNL ? '2 keer zo snel' : '2x speed'}"],
+  ['src/components/mobile/MobileTopBar.tsx', 'title="3x speed"', "aria-label={isNL ? '3 keer zo snel' : '3x speed'}"],
+  ['src/components/mobile/MobileTopBar.tsx', 'label="R"', "label={isNL ? 'W' : 'R'}"],
+  ['src/components/mobile/MobileTopBar.tsx', 'label="C"', "label={isNL ? 'K' : 'C'}"],
+  ['src/components/mobile/MobileTopBar.tsx', 'label="I"', "label={isNL ? 'F' : 'I'}"],
+  ['src/components/mobile/MobileTopBar.tsx', '/mo\n', "{isNL ? '/mnd' : '/mo'}\n"],
+  ['src/components/mobile/MobileTopBar.tsx', '`${selectedTile.zone} ${m(UI_LABELS.zone)}`', "vertaal('@' + selectedTile.zone)"],
+  ['src/components/mobile/MobileTopBar.tsx', "selectedTile.building.type.replace(/_/g, ' ')", "(isNL ? vertaal('@' + selectedTile.building.type).replace('@', '') : selectedTile.building.type).replace(/_/g, ' ')"],
+  ['src/components/mobile/MobileTopBar.tsx', /text-\[9px\]/g, 'text-[11px]'],
+  ['src/components/mobile/MobileTopBar.tsx', /text-\[10px\]/g, 'text-[12px]'],
+  ['src/components/mobile/MobileTopBar.tsx', 'px-3 py-0.5 flex items-center gap-2 text-[12px]">\n            {/* Name */}', 'px-3 py-1 flex flex-wrap items-center gap-x-2 gap-y-1 text-[12px]">\n            {/* Name */}'],
+  ['src/components/mobile/MobileTopBar.tsx', '{onShare && (', '{false && onShare && ('],
+  ['src/components/mobile/MobileTopBar.tsx', 'pt-[72px]', 'pt-[92px]'],
+  ['src/components/mobile/MobileTopBar.tsx', 'grid grid-cols-5 gap-3', 'grid grid-cols-5 gap-1'],
+  ['src/components/Game.tsx', "paddingTop: '72px'", "paddingTop: '86px'"],
+  ['src/components/ui/TipToast.tsx', "'top-20 left-3 right-3'", "'top-24 left-3 right-3'"],
+  // de balk onderin
+  ['src/components/mobile/MobileToolbar.tsx', "import { msg, useMessages } from 'gt-next';", 'import { msg, useMessages' + GT],
+  ['src/components/mobile/MobileToolbar.tsx', 'text-white">R</div>', "text-white\">{isNL ? 'W' : 'R'}</div>"],
+  ['src/components/mobile/MobileToolbar.tsx', 'text-white">C</div>', "text-white\">{isNL ? 'K' : 'C'}</div>"],
+  ['src/components/mobile/MobileToolbar.tsx', 'text-white">I</div>', "text-white\">{isNL ? 'F' : 'I'}</div>"],
+  ['src/components/mobile/MobileToolbar.tsx', 'px-2 py-2 gap-1', 'px-1 py-2 gap-0'],
+  ['src/components/mobile/MobileToolbar.tsx', /h-11 w-11/g, 'h-12 w-[42px]'],
+  // slepen met één vinger = bouwen (bij de maker kan dat alleen met de muis); schuiven en zoomen gaat dan met twee vingers.
+  // Pas na 10 pixels, zodat een tweede vinger nog op tijd is en een tik gewoon een tik blijft.
+  ['src/components/game/CanvasIsometricGrid.tsx', '  const handleTouchStart = useCallback((e: React.TouchEvent) => {\n    if (e.touches.length === 1) {', `  const vingerRef = useRef<{ x: number; y: number; bezig: boolean } | null>(null);
+  const SLEEPT = /^(road|rail|subway|tree|bulldoze|zone_)/.test(selectedTool) && selectedTool !== 'rail_station' && selectedTool !== 'subway_station';
+  const handleTouchStart = useCallback((e: React.TouchEvent) => {
+    if (e.touches.length > 1 && vingerRef.current) {
+      if (vingerRef.current.bezig) { setIsDragging(false); setDragStartTile(null); setDragEndTile(null); setHoveredTile(null); setRoadDrawDirection(null); placedRoadTilesRef.current.clear(); }
+      vingerRef.current = null;
+    }
+    if (e.touches.length === 1 && SLEEPT && (e.target as HTMLElement).tagName === 'CANVAS') {
+      const v = e.touches[0];
+      vingerRef.current = { x: v.clientX, y: v.clientY, bezig: false };
+      touchStartRef.current = { x: v.clientX, y: v.clientY, time: Date.now() };
+      isPinchZoomingRef.current = false;
+      return;
+    }
+    if (e.touches.length === 1) {`],
+  ['src/components/game/CanvasIsometricGrid.tsx', '  const handleTouchMove = useCallback((e: React.TouchEvent) => {\n    e.preventDefault();\n', `  const handleTouchMove = useCallback((e: React.TouchEvent) => {
+    e.preventDefault();
+    const vinger = vingerRef.current;
+    if (vinger && e.touches.length === 1) {
+      const v = e.touches[0];
+      const muis = (x: number, y: number) => ({ button: 0, altKey: false, clientX: x, clientY: y, preventDefault() {} }) as unknown as React.MouseEvent;
+      if (vinger.bezig) handleMouseMove(muis(v.clientX, v.clientY));
+      else if (Math.hypot(v.clientX - vinger.x, v.clientY - vinger.y) >= 10) { vinger.bezig = true; handleMouseDown(muis(vinger.x, vinger.y)); }
+      return;
+    }
+`],
+  ['src/components/game/CanvasIsometricGrid.tsx', 'const handleTouchEnd = useCallback((e: React.TouchEvent) => {\n    const touchStart = touchStartRef.current;\n', `const handleTouchEnd = useCallback((e: React.TouchEvent) => {
+    const touchStart = touchStartRef.current;
+    if (e.cancelable && (e.target as HTMLElement).tagName === 'CANVAS') e.preventDefault();   // geen nagemaakte muis na een tik (dan blijft het tekstvakje staan)
+    if (vingerRef.current) {
+      const bezig = vingerRef.current.bezig;
+      vingerRef.current = null;
+      if (bezig) { handleMouseUp(); setHoveredTile(null); touchStartRef.current = null; return; }
+    }
+`],
+  ['src/components/game/CanvasIsometricGrid.tsx', '}, [offset, zoom, getTouchDistance, getTouchCenter]);', '}, [offset, zoom, getTouchDistance, getTouchCenter, SLEEPT]);'],
+  ['src/components/game/CanvasIsometricGrid.tsx', '}, [isPanning, dragStart, zoom, offset, clampOffset, getTouchDistance, getTouchCenter]);', '}, [isPanning, dragStart, zoom, offset, clampOffset, getTouchDistance, getTouchCenter, handleMouseDown, handleMouseMove]);'],
+  ['src/components/game/CanvasIsometricGrid.tsx', '}, [zoom, offset, gridSize, selectedTool, placeAtTile, setSelectedTile, findBuildingOrigin]);', '}, [zoom, offset, gridSize, selectedTool, placeAtTile, setSelectedTile, findBuildingOrigin, handleMouseUp]);'],
+  // de versie voor de computer
+  ['src/components/game/Sidebar.tsx', "import { msg, useMessages } from 'gt-next';", 'import { msg, useMessages' + GT],
+  ['src/components/game/Sidebar.tsx', '>ISOCITY<', '>Stekstad<'],
+  ['src/components/game/Sidebar.tsx', '          BUILDINGS\n', "          {vertaal('BUILDINGS')}\n"],
+  ['src/components/game/Sidebar.tsx', 'title="Search (⌘K)"', "title={vertaal('Search')}"],
+  ['src/components/game/Sidebar.tsx', / - Cost: \$/g, ' - $'],
+  ['src/components/game/TopBar.tsx', "import { msg, useMessages } from 'gt-next';", 'import { msg, useMessages' + GT],
+  ['src/components/game/TopBar.tsx', '{monthNames[month - 1]}', '{vertaal(monthNames[month - 1])}'],
+  ['src/components/game/TopBar.tsx', "title={s === 0 ? 'Pause' : s === 1 ? 'Normal' : s === 2 ? 'Fast' : 'Very Fast'}", "title={vertaal(s === 0 ? 'Pause' : s === 1 ? 'Normal' : s === 2 ? 'Fast' : 'Very Fast')}"],
+  ['src/components/game/TopBar.tsx', 'label="R"', "label={isNL ? 'W' : 'R'}"],
+  ['src/components/game/TopBar.tsx', 'label="C"', "label={isNL ? 'K' : 'C'}"],
+  ['src/components/game/TopBar.tsx', 'label="I"', "label={isNL ? 'F' : 'I'}"],
+  ['src/components/game/MiniMap.tsx', "import { msg } from 'gt-next';", 'import { msg' + GT],
+  ['src/components/game/MiniMap.tsx', />([RCIS])<\/span>/g, ">{vertaal('kaart-$1').replace('kaart-', '')}</span>"],
+  ['src/components/game/OverlayModeToggle.tsx', "import { msg } from 'gt-next';", 'import { msg' + GT],
+  ['src/components/game/OverlayModeToggle.tsx', 'title={config.title}', 'title={vertaal(config.label)}'],
+  ['src/components/game/panels/TileInfoPanel.tsx', "import { CloseIcon }", "import { vertaal, isNL } from 'gt-next';\nimport { CloseIcon }"],
+  ['src/components/game/panels/TileInfoPanel.tsx', />([A-Z][A-Za-z !]+)<\/(span|div)>/g, ">{vertaal('$1')}</$2>"],
+  ['src/components/game/panels/TileInfoPanel.tsx', "tile.building.type.replace(/_/g, ' ')", "(isNL ? vertaal('@' + tile.building.type).replace('@', '') : tile.building.type).replace(/_/g, ' ')"],
+  ['src/components/game/panels/TileInfoPanel.tsx', "tile.zone === 'none' ? 'Unzoned' : tile.zone}", "isNL ? vertaal('@' + tile.zone) : tile.zone === 'none' ? 'Unzoned' : tile.zone}"],
+  ['src/components/game/panels/TileInfoPanel.tsx', "? 'Connected' : 'No Power'", "? vertaal('Connected') : vertaal('No Power')"],
+  ['src/components/game/panels/TileInfoPanel.tsx', "? 'Connected' : 'No Water'", "? vertaal('Connected') : vertaal('No Water')"],
+  ['src/components/game/panels/TileInfoPanel.tsx', '% damage', "% {vertaal('damage')}"],
+  ['src/components/game/panels/TileInfoPanel.tsx', 'Tile ({x}, {y})', "{vertaal('Tile')} ({x}, {y})"],
+  ['src/components/game/panels/TileInfoPanel.tsx', 'nextEffectiveRange} tiles', "nextEffectiveRange} {vertaal('tiles')}"],
+  ['src/components/game/panels/TileInfoPanel.tsx', 'Upgrade to Level {', "{vertaal('Upgrade to Level')} {"],
+  ['src/components/game/panels/TileInfoPanel.tsx', /\n( +)(Insufficient funds|Building under construction|Building is abandoned)\n/g, "\n$1{vertaal('$2')}\n"],
+  // schermen
+  ['src/components/game/panels/BudgetPanel.tsx', "import { msg, useMessages } from 'gt-next';", 'import { msg, useMessages' + GT],
+  ['src/components/game/panels/BudgetPanel.tsx', /\/mo\b/g, "{isNL ? '/mnd' : '/mo'}"],
+  ['src/components/game/panels/BudgetPanel.tsx', '{cat.name}', '{vertaal(cat.name)}'],
+  ['src/components/game/panels/AdvisorsPanel.tsx', "import { msg, useMessages } from 'gt-next';", 'import { msg, useMessages' + GT],
+  ['src/components/game/panels/AdvisorsPanel.tsx', '{grade}\n', "{isNL ? Math.max(1, avgRating / 10).toFixed(1).replace('.', ',') : grade}\n"],   // een schoolcijfer in plaats van A tot F
+  ['src/components/game/panels/AdvisorsPanel.tsx', 'text-3xl font-black', 'text-2xl font-black'],
+  ['src/components/game/panels/AdvisorsPanel.tsx', '{advisor.name}', '{vertaal(advisor.name)}'],
+  ['src/components/game/panels/AdvisorsPanel.tsx', '{advisor.priority}\n', '{vertaal(advisor.priority)}\n'],
+  ['src/components/game/panels/AdvisorsPanel.tsx', '{msg}</div>', '{vertaal(msg)}</div>'],
+  ['src/components/game/panels/SettingsPanel.tsx', /<div className="py-2">\s*<Label>\{m\(UI_LABELS\.spritePack\)\}[\s\S]*?<LocaleSelector \/>\s*<\/div>/, ''],
+  ['src/components/game/panels/SettingsPanel.tsx', /<div className="text-\[10px\][^\n]*UI_LABELS\.developerTools[\s\S]*?(?=<div className="mt-4 pt-4 border-t border-border">)/, ''],
+  ['src/lib/simulation.ts', "messages: [\n        `${abandonedBuildings} abandoned building", "messages: isNL ? [\n        abandonedBuildings + (abandonedBuildings > 1 ? ' gebouwen staan' : ' gebouw staat') + ' leeg in je stad.',\n        'Er is te veel van gebouwd.',\n        'Laat je stad groeien, of wacht tot er iets nieuws komt.'\n      ] : [\n        `${abandonedBuildings} abandoned building"],
+  // de dag begint om 8 uur 's ochtends in plaats van middernacht: een nieuwe stad begint dan licht
+  ['src/lib/simulation.ts', 'Math.floor((totalTicks % cycleLength) / cycleLength * 24)', '(Math.floor((totalTicks % cycleLength) / cycleLength * 24) + 8) % 24'],
+  ['src/lib/simulation.ts', /^/, "import { isNL } from 'gt-next';\n"],
+]
+// brand en misdaad: in het Nederlands één gewone melding per soort (IsoCity heeft er 70 in het Engels)
+const MELDING = { getFireNameForTile: 'Brand', getFireDescriptionForTile: 'De brandweer komt eraan. Bouw een kazerne in de buurt, dan gaat het sneller.', getCrimeName: 'Misdaad', getCrimeDescription: 'De politie gaat erheen. Met een politiebureau in de buurt gebeurt dit minder.' }
+
+const HIERHEEN = {
+  'gt-next': 'gt.tsx', 'gt-next/client': 'gt.tsx', 'next/image': 'leeg.tsx', 'next/navigation': 'leeg.tsx',
+  '@/context/MultiplayerContext': 'leeg.tsx', '@/components/multiplayer/ShareModal': 'leeg.tsx', '@/hooks/useCheatCodes': 'leeg.tsx',
+  '@/components/VinnieDialog': 'leeg.tsx', '@/components/ui/LanguageSelector': 'leeg.tsx', './SpriteTestPanel': 'leeg.tsx',
+}
+const gedaan = new Set()
+function pasAan(rel, t) {
+  PLEKKEN.forEach(([b, zoek, door], i) => {
+    if (b !== rel) return
+    const nieuw = typeof zoek === 'string' ? t.split(zoek).join(door) : t.replace(zoek, door)
+    if (nieuw === t) throw new Error('Niet gevonden in ' + rel + ': ' + String(zoek).slice(0, 80))
+    t = nieuw; gedaan.add(i)
+  })
+  if (rel === 'src/components/game/incidentData.ts') {
+    for (const [f, zin] of Object.entries(MELDING)) {
+      const re = new RegExp('(export function ' + f + '\\([^)]*\\)[^{]*\\{)')
+      if (!re.test(t)) throw new Error('Niet gevonden: ' + f)
+      t = t.replace(re, '$1\n  if (isNL) return ' + JSON.stringify(zin) + ';')
+    }
+    t = "import { isNL } from 'gt-next';\n" + t
+  }
+  return t
+}
+
+const zoekBestand = p => { for (const e of ['', '.tsx', '.ts', '/index.ts', '/index.tsx']) if (existsSync(p + e) && statSync(p + e).isFile()) return p + e; return null }
+const compiler = eis.resolve('babel-plugin-react-compiler')
+const plugin = {
+  name: 'stekky',
+  setup(b) {
+    b.onResolve({ filter: /.*/ }, a => {
+      if (HIERHEEN[a.path]) return { path: path.join(HIER, HIERHEEN[a.path]) }
+      if (a.path.startsWith('@/')) { const p = zoekBestand(path.join(BRON, 'src', a.path.slice(2))); if (p) return { path: p } }
+      if (a.importer.startsWith(HIER) && !a.path.startsWith('.')) return { path: eis.resolve(a.path) }
+    })
+    b.onLoad({ filter: /[\\/]src[\\/].*\.tsx?$/ }, a => {
+      if (a.path.includes('node_modules')) return
+      const rel = path.relative(BRON, a.path).split(path.sep).join('/')
+      let t = pasAan(rel, readFileSync(a.path, 'utf8'))
+      if (rel === 'src/lib/saveWorkerManager.ts') {   // de achtergrondwerker zit in hetzelfde bestand (als blob)
+        const w = esbuild.buildSync({ entryPoints: [path.join(BRON, 'src/lib/saveWorker.ts')], bundle: true, minify: true, write: false, target: 'es2020' }).outputFiles[0].text
+        t = t.replace("new Worker(new URL('./saveWorker.ts', import.meta.url))", 'new Worker(URL.createObjectURL(new Blob([' + JSON.stringify(w) + "], { type: 'text/javascript' })))")
+      }
+      if (rel.endsWith('.tsx') || rel.startsWith('src/hooks/')) {   // net als bij de maker: de React Compiler (minder rekenwerk per beeld)
+        t = babel.transformSync(t, { filename: a.path, babelrc: false, configFile: false, parserOpts: { plugins: ['typescript', 'jsx'] }, plugins: [compiler], compact: false }).code
+      }
+      return { contents: t, loader: rel.endsWith('.tsx') ? 'tsx' : 'ts' }
+    })
+  },
+}
+
+rmSync(UIT, { recursive: true, force: true }); mkdirSync(path.join(UIT, 'assets'), { recursive: true })
+const r = await esbuild.build({
+  entryPoints: [path.join(HIER, 'main.tsx')], bundle: true, minify: true, metafile: true, outfile: path.join(UIT, 'isocity.js'), target: 'es2020', jsx: 'automatic',
+  define: { 'process.env.NODE_ENV': '"production"', localStorage: 'stadOpslag' }, inject: [path.join(HIER, 'opslag.ts')],
+  plugins: [plugin], legalComments: 'none', logLevel: 'warning', drop: [], pure: ['console.log', 'console.debug'], nodePaths: [path.join(BRON, 'node_modules')],
+  banner: { js: '/*! IsoCity (c) 2025 amilich, MIT - zie LICENSE.txt. Gebouwd met tests/gen/isocity/bouw.mjs; niet met de hand aanpassen. */' },
+})
+PLEKKEN.forEach(([b, zoek], i) => { if (!gedaan.has(i)) throw new Error('Niet gebruikt: ' + b + ' ' + String(zoek).slice(0, 60)) })
+
+// de stijl (Tailwind): alleen wat het spel gebruikt
+const inBundel = Object.keys(r.metafile.inputs).map(f => path.resolve(f)).filter(f => /\.tsx?$/.test(f) && !f.includes('node_modules'))
+const conf = eis('./tailwind.config.js')
+const css = await postcss([tailwind({ ...conf, content: inBundel.map(f => f.startsWith(HIER) ? f : ({ raw: pasAan(path.relative(BRON, f).split(path.sep).join('/'), readFileSync(f, 'utf8')), extension: 'tsx' })) }), eis('autoprefixer')])
+  .process(readFileSync(path.join(BRON, 'src/app/globals.css'), 'utf8') + readFileSync(path.join(HIER, 'stad.css'), 'utf8'), { from: undefined })
+writeFileSync(path.join(UIT, 'isocity.css'), (await esbuild.transform(css.css, { loader: 'css', minify: true })).code)
+
+// de plaatjes die het spel noemt (als WebP), de pagina en de licentie
+const js = readFileSync(path.join(UIT, 'isocity.js'), 'utf8')
+for (const [, naam] of new Set([...js.matchAll(/assets\/([\w-]+)\.png/g)].map(m => m[1])).entries()) {
+  if (/harry|china/.test(naam)) continue   // andere bouwstijlen, die gebruikt Stekky niet
+  const van = path.join(BRON, 'public/assets', naam + '.webp'), naarPad = path.join(UIT, 'assets', naam + '.webp')
+  if (/^water$|_planes$/.test(naam)) { copyFileSync(van, naarPad); continue }   // die hebben geen rode achtergrond
+  const { data, info } = await sharp(van).ensureAlpha().raw().toBuffer({ resolveWithObject: true })
+  for (let i = 0; i < data.length; i += 4) if (Math.hypot(data[i] - 255, data[i + 1], data[i + 2]) <= 155) data[i] = data[i + 1] = data[i + 2] = data[i + 3] = 0   // zelfde grens als IsoCity
+  await sharp(data, { raw: info }).webp({ quality: 82, alphaQuality: 90, effort: 6 }).toFile(naarPad)
+}
+copyFileSync(path.join(HIER, 'index.html'), path.join(UIT, 'index.html'))
+copyFileSync(path.join(HIER, 'LEESMIJ.txt'), path.join(UIT, 'LEESMIJ.txt'))
+copyFileSync(path.join(BRON, 'LICENSE'), path.join(UIT, 'LICENSE.txt'))
+// de licenties van alle pakketten die in het script zitten
+const pakketten = [...new Set(Object.keys(r.metafile.inputs).map(f => (/node_modules\/((?:@[^/]+\/)?[^/]+)\/(?!.*node_modules)/.exec(f) || [])[1]).filter(Boolean))].sort()
+writeFileSync(path.join(UIT, 'LICENSE-pakketten.txt'), 'Deze open-source pakketten zitten in isocity.js.\n\n' + pakketten.map(n => {
+  const map = path.join(BRON, 'node_modules', n), info = JSON.parse(readFileSync(path.join(map, 'package.json'), 'utf8')), f = readdirSync(map).find(x => /^licen[cs]e/i.test(x))
+  return '=== ' + n + ' ' + info.version + ' (' + info.license + ')\n' + (f ? readFileSync(path.join(map, f), 'utf8').trim() : (typeof info.repository === 'object' ? info.repository.url : info.repository || info.homepage || '')) + '\n'
+}).join('\n'))
+const maat = d => readdirSync(d, { withFileTypes: true }).reduce((n, f) => n + (f.isDirectory() ? maat(path.join(d, f.name)) : statSync(path.join(d, f.name)).size), 0)
+console.log('Klaar:', UIT, (maat(UIT) / 1e6).toFixed(1) + ' MB, isocity.js', (js.length / 1e6).toFixed(2) + ' MB')

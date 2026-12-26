@@ -49,6 +49,16 @@ https://github.com/iamkun/tower_game
 Licentie cooljs: ISC, Copyright (c) iamkun - vendor/torenbouw/LICENSE-cooljs.txt. https://www.npmjs.com/package/cooljs
 
 
+vendor/isocity/ (IsoCity, in Stekky: Stekstad)
+----------------------------------------------
+De stedenbouwer IsoCity van Andrew Milich (https://github.com/amilich/isometric-city, versie b774dd7, 2025): het spel, de
+regels van de stad en de plaatjes van de gebouwen. Gebouwd tot een script met tests/gen/isocity/bouw.mjs; wat er voor
+Stekky anders is, staat in vendor/isocity/LEESMIJ.txt. Het scherm eromheen (isocity-ui.js) en isocity.js zijn nieuw. Het
+spelicoon (spelicoon/isocity.webp) is gemaakt van gebouwen uit IsoCity (tests/gen/isocity/icoon.py).
+Licentie: MIT, Copyright (c) 2025 amilich - vendor/isocity/LICENSE.txt
+De pakketten in het script (React, Radix UI, lz-string, lucide en andere) staan met hun licentie in
+vendor/isocity/LICENSE-pakketten.txt; de stijl is gemaakt met Tailwind CSS (MIT, Tailwind Labs).
+
 vendor/hexgl/ (HexGL)
 ---------------------
 De 3D-race HexGL van Thibaut Despoulain (https://github.com/BKcore/HexGL), in de opgeknapte "Arcade Edition" van

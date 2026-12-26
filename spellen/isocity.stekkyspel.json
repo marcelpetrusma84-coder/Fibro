@@ -1,0 +1,41 @@
+{
+  "formaat": "stekky-spel",
+  "versie": 1,
+  "id": "isocity",
+  "soort": "arcade",
+  "naam": [
+    "Stekstad",
+    "Stekstad"
+  ],
+  "icoon": "🏙️",
+  "uitleg": [
+    "Bouw je eigen stad: leg wegen aan, teken wijken en zie huizen, winkels en fabrieken groeien. Met auto's, treinen, boten en vliegtuigen. Je stad wordt bewaard, dus je bouwt steeds verder.",
+    "Build your own city: lay roads, draw zones and watch houses, shops and factories grow. With cars, trains, boats and planes. Your city is saved, so you can keep building."
+  ],
+  "regels": "Je bouwt een stad. Leg een weg aan en teken er wijken naast: wonen, winkels en fabrieken. Met stroom en water komen de gebouwen vanzelf. Met politie, brandweer, zorg, scholen en parken worden de inwoners blijer. Je verdient geld met belasting.\n\nEr is geen einde: je speelt steeds verder aan dezelfde stad. Je record is het grootste aantal inwoners.\n\nGebaseerd op IsoCity van Andrew Milich (MIT-licentie).",
+  "doel": "Een stad met zo veel mogelijk inwoners.",
+  "met": {
+    "spelmenu": true,
+    "vriend": false,
+    "computer": true,
+    "chatbalk": false,
+    "webcam": false,
+    "store": true
+  },
+  "spraak": "uit",
+  "extras": [
+    "uitleg",
+    "opnieuw",
+    "trillen",
+    "score",
+    "geluid",
+    "animaties"
+  ],
+  "titel": "",
+  "bron": {
+    "spel": "IsoCity",
+    "maker": "Andrew Milich",
+    "licentie": "MIT",
+    "url": "https://github.com/amilich/isometric-city"
+  }
+}

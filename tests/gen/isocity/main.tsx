@@ -1,0 +1,55 @@
+// main.tsx - het begin van IsoCity in Stekky (26 dec 2026, Marcel). In plaats van de website van de maker (Next.js) start
+// dit alleen het spel, en praat het met isocity-ui.js (de pagina eromheen) via berichten:
+//   van Stekky: { stekky: 'start' | 'pauze' | 'verder' | 'nieuw' (naam) | 'bewaar' }
+//   naar Stekky: { stad: 'klaar' (heeft, naam, bevolking) | 'stand' (naam, bevolking, geld, jaar, tevreden) | 'bouw' (soort) }
+import React, { useEffect, useRef } from 'react'
+import { createRoot } from 'react-dom/client'
+import { GameProvider, useGame } from '@/context/GameContext'
+import Game from '@/components/Game'
+import { laadOpslag } from './opslag'
+
+const naar = (b: object) => { try { parent.postMessage(b, location.origin) } catch { /* los geopend */ } }
+window.addEventListener('stekky-bouw', e => naar({ stad: 'bouw', soort: (e as CustomEvent).detail }))
+
+function Brug() {
+  const { state, setSpeed, newGame, isStateReady, hasExistingGame } = useGame() as any
+  const nu = useRef(state); nu.current = state
+  const oud = useRef<number | null>(null), gemeld = useRef(false)
+  useEffect(() => {
+    const pauze = () => { if (oud.current === null) { oud.current = nu.current.speed || 1; setSpeed(0) } window.dispatchEvent(new Event('stekky-bewaar')) }
+    const verder = () => { if (oud.current !== null) { setSpeed(oud.current); oud.current = null } }
+    const luister = (e: MessageEvent) => {
+      if (e.source !== parent || e.origin !== location.origin || !e.data) return
+      const b = e.data
+      if (b.stekky === 'pauze') pauze()
+      else if (b.stekky === 'verder' || b.stekky === 'start') verder()
+      else if (b.stekky === 'nieuw') { oud.current = null; newGame(String(b.naam || 'Stekstad').slice(0, 24)) }
+      else if (b.stekky === 'bewaar') window.dispatchEvent(new Event('stekky-bewaar'))
+    }
+    window.addEventListener('message', luister)
+    const weg = () => { if (document.hidden) window.dispatchEvent(new Event('stekky-bewaar')) }
+    document.addEventListener('visibilitychange', weg); window.addEventListener('pagehide', weg)
+    return () => { window.removeEventListener('message', luister); document.removeEventListener('visibilitychange', weg); window.removeEventListener('pagehide', weg) }
+  }, [setSpeed, newGame])
+  useEffect(() => {
+    if (!isStateReady || gemeld.current) return
+    gemeld.current = true
+    if (parent !== window) { oud.current = nu.current.speed || 1; setSpeed(0) }   // stil tot Stekky zegt: start
+    setTimeout(() => naar({ stad: 'klaar', heeft: HAD, naam: nu.current.cityName, bevolking: nu.current.stats.population }), 50)
+  }, [isStateReady, hasExistingGame, setSpeed])
+  const s = state.stats
+  useEffect(() => { if (gemeld.current) naar({ stad: 'stand', naam: state.cityName, bevolking: s.population, geld: s.money, jaar: state.year, tevreden: Math.round(s.happiness) }) },
+    [state.cityName, s.population, state.year])
+  if (TEST) (window as any).__stad = { stand: () => nu.current, game: useGameRef }
+  useGameRef.current = useGame()
+  return null
+}
+const useGameRef: { current: any } = { current: null }
+let HAD = false
+const TEST = new URLSearchParams(location.search).has('test')
+
+laadOpslag().then(() => {
+  HAD = !!localStorage.getItem('isocity-game-state')
+  createRoot(document.getElementById('stad')!).render(
+    <GameProvider><Brug /><main className="stad-doos"><Game /></main></GameProvider>)
+})

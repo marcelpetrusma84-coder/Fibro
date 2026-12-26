@@ -164,6 +164,54 @@ const PLEKKEN = [
   // de dag begint om 8 uur 's ochtends in plaats van middernacht: een nieuwe stad begint dan licht
   ['src/lib/simulation.ts', 'Math.floor((totalTicks % cycleLength) / cycleLength * 24)', '(Math.floor((totalTicks % cycleLength) / cycleLength * 24) + 8) % 24'],
   ['src/lib/simulation.ts', /^/, "import { isNL } from 'gt-next';\n"],
+  // de stijl van Marcel: gras, water, wegen, stoepen en auto's met zijn tekeningen (stijl.ts)
+  ['src/components/game/CanvasIsometricGrid.tsx', "import { loadImage, loadSpriteImage,", "import { verf, waterRuit, laadStijl, zetSchaal } from './stijl';\nimport { loadImage, loadSpriteImage,"],
+  ['src/components/game/CanvasIsometricGrid.tsx', '    loadImage(WATER_ASSET_PATH).catch(console.error);', '    loadImage(WATER_ASSET_PATH).catch(console.error); laadStijl();'],
+  ['src/components/game/CanvasIsometricGrid.tsx', '      // Disable image smoothing for crisp pixel art\n      ctx.imageSmoothingEnabled = false;', '      ctx.imageSmoothingEnabled = true; zetSchaal(zoom * dpr);'],
+  ['src/components/game/CanvasIsometricGrid.tsx', 'buildingsCtx.imageSmoothingEnabled = false;', 'buildingsCtx.imageSmoothingEnabled = true;'],
+  ['src/components/game/CanvasIsometricGrid.tsx', `        ctx.fillStyle = topColor;
+        ctx.beginPath();
+        ctx.moveTo(x + w / 2, y);
+        ctx.lineTo(x + w, y + h / 2);
+        ctx.lineTo(x + w / 2, y + h);
+        ctx.lineTo(x, y + h / 2);
+        ctx.closePath();
+        ctx.fill();`, `        const kaal = topColor === '#4a7c3f' && grasLigtEr;   // het gras ligt er al, in één keer over de hele kaart
+        if (!kaal) ctx.fillStyle = verf(topColor);
+        if (!kaal || currentZoom >= 0.6) {
+        ctx.beginPath();
+        ctx.moveTo(x + w / 2, y - .4);
+        ctx.lineTo(x + w + .6, y + h / 2);
+        ctx.lineTo(x + w / 2, y + h + .4);
+        ctx.lineTo(x - .6, y + h / 2);
+        ctx.closePath();
+        }
+        if (!kaal) ctx.fill();`],
+  ['src/components/game/CanvasIsometricGrid.tsx', '    // Draw tiles in isometric order (back to front)', `    const grasLigtEr = verf('#4a7c3f') !== '#4a7c3f';
+    if (grasLigtEr) {
+      const r = gridSize * TILE_WIDTH / 2, d = gridSize * TILE_HEIGHT / 2, m = TILE_WIDTH / 2;
+      ctx.fillStyle = verf('#4a7c3f'); ctx.beginPath(); ctx.moveTo(m, 0); ctx.lineTo(m + r, d); ctx.lineTo(m, 2 * d); ctx.lineTo(m - r, d); ctx.closePath(); ctx.fill();
+    }
+    // Draw tiles in isometric order (back to front)`],
+  ['src/components/game/CanvasIsometricGrid.tsx', '          ctx.strokeStyle = strokeColor;\n          ctx.lineWidth = 0.5;\n          ctx.stroke();', "          ctx.strokeStyle = strokeColor === '#2d4a26' ? 'rgba(45,74,38,.22)' : strokeColor;\n          ctx.lineWidth = 0.5;\n          ctx.stroke();"],
+  ['src/components/game/CanvasIsometricGrid.tsx', '      const waterImage = getCachedImage(WATER_ASSET_PATH);\n      if (!waterImage) return;', '      if (waterRuit(ctx, screenX, screenY)) return;\n      const waterImage = getCachedImage(WATER_ASSET_PATH);\n      if (!waterImage) return;'],
+  ['src/components/game/CanvasIsometricGrid.tsx', "        if (buildingType === 'water') {\n          const waterImage", "        if (buildingType === 'water') {\n          if (waterRuit(ctx, x, y)) return;\n          const waterImage"],
+  ['src/components/game/CanvasIsometricGrid.tsx', "ctx.fillStyle = '#4a4a4a';", "ctx.fillStyle = verf('#4a4a4a');"],
+  ['src/components/game/CanvasIsometricGrid.tsx', "ctx.fillStyle = '#5B6345';", "ctx.fillStyle = verf('#5B6345');"],
+  ['src/components/game/drawing.ts', "import { TILE_WIDTH, TILE_HEIGHT } from './types';", "import { TILE_WIDTH, TILE_HEIGHT } from './types';\nimport { verf } from './stijl';"],
+  ['src/components/game/drawing.ts', 'ctx.fillStyle = colors.top;', 'ctx.fillStyle = verf(colors.top);'],
+  ['src/components/game/drawing.ts', 'ctx.strokeStyle = colors.stroke;', "ctx.strokeStyle = colors.stroke === '#2d4a26' ? 'rgba(45,74,38,.22)' : colors.stroke === '#374151' ? 'rgba(90,75,55,.35)' : colors.stroke;"],
+  ['src/components/game/drawing.ts', 'ctx.fillStyle = FOUNDATION_COLORS.top;', 'ctx.fillStyle = verf(FOUNDATION_COLORS.top);'],
+  ['src/components/game/drawing.ts', /ctx\.fillStyle = BEACH_COLORS\.fill;/g, 'ctx.fillStyle = verf(BEACH_COLORS.fill);'],
+  ['src/components/game/roadDrawing.ts', "import { TILE_WIDTH, TILE_HEIGHT } from './types';", "import { TILE_WIDTH, TILE_HEIGHT } from './types';\nimport { verf } from './stijl';"],
+  ['src/components/game/roadDrawing.ts', 'const sidewalkColor = ROAD_COLORS.SIDEWALK;', 'const sidewalkColor = verf(ROAD_COLORS.SIDEWALK);'],
+  ['src/components/game/roadDrawing.ts', "ctx.fillStyle = mergeInfo.type === 'highway' ? '#3d3d3d' : \n                  mergeInfo.type === 'avenue' ? '#454545' : ROAD_COLORS.ASPHALT;", "ctx.fillStyle = verf(mergeInfo.type === 'highway' ? '#3d3d3d' : mergeInfo.type === 'avenue' ? '#454545' : ROAD_COLORS.ASPHALT);"],
+  ['src/components/game/railSystem.ts', "import { TILE_WIDTH, TILE_HEIGHT, CarDirection } from './types';", "import { TILE_WIDTH, TILE_HEIGHT, CarDirection } from './types';\nimport { verf } from './stijl';"],
+  ['src/components/game/railSystem.ts', 'ctx.fillStyle = RAIL_COLORS.BALLAST;', 'ctx.fillStyle = verf(RAIL_COLORS.BALLAST);'],
+  ['src/components/game/vehicleSystems.ts', "import { BuildingType, Tile } from '@/types/game';", "import { BuildingType, Tile } from '@/types/game';\nimport { voertuig } from './stijl';"],
+  ['src/components/game/vehicleSystems.ts', '      ctx.translate(carX, carY);\n', "      ctx.translate(carX, carY);\n      if (voertuig(ctx, 'auto', car.direction, car.id)) { ctx.restore(); return; }\n"],
+  ['src/components/game/vehicleSystems.ts', '      ctx.translate(busX, busY);\n', "      ctx.translate(busX, busY);\n      if (voertuig(ctx, 'bus', bus.direction)) { ctx.restore(); return; }\n"],
+  ['src/components/game/vehicleSystems.ts', '      ctx.translate(vehicleX, vehicleY);\n', "      ctx.translate(vehicleX, vehicleY);\n      if (voertuig(ctx, vehicle.type === 'fire_truck' ? 'fire_truck' : 'police', vehicle.direction, 0, vehicle.flashTimer)) { ctx.restore(); return; }\n"],
 ]
 // brand en misdaad: in het Nederlands één gewone melding per soort (IsoCity heeft er 70 in het Engels)
 const MELDING = { getFireNameForTile: 'Brand', getFireDescriptionForTile: 'De brandweer komt eraan. Bouw een kazerne in de buurt, dan gaat het sneller.', getCrimeName: 'Misdaad', getCrimeDescription: 'De politie gaat erheen. Met een politiebureau in de buurt gebeurt dit minder.' }
@@ -198,7 +246,7 @@ const plugin = {
   name: 'stekky',
   setup(b) {
     b.onResolve({ filter: /.*/ }, a => {
-      if (a.path === './opslag') return { path: path.join(HIER, 'opslag.ts') }
+      if (a.path === './opslag' || a.path === './stijl') return { path: path.join(HIER, a.path + '.ts') }
       if (HIERHEEN[a.path]) return { path: path.join(HIER, HIERHEEN[a.path]) }
       if (a.path.startsWith('@/')) { const p = zoekBestand(path.join(BRON, 'src', a.path.slice(2))); if (p) return { path: p } }
       if (a.importer.startsWith(HIER) && !a.path.startsWith('.')) return { path: eis.resolve(a.path) }

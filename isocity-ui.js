@@ -7,6 +7,13 @@
 // geluid en trillen bij het bouwen, en je record (de meeste inwoners die je ooit had) naar het scorebord. Er is geen
 // "gewonnen" of "verloren": je speelt door, en de stad wordt vanzelf bewaard op je telefoon (IndexedDB "stekky-isocity").
 // Berichten met het venster: zie tests/gen/isocity/main.tsx.
+//
+// Samen met een vriend (26 dec 2026, vanuit de chat: start({ spelKanaal, benIkSpeler1, vriendNaam }) zonder solo): bij
+// elkaar op bezoek of samen bouwen. Alles gaat rechtstreeks van telefoon naar telefoon (spelnet.js), niets blijft op de
+// server. De stad is die van de eigenaar en draait op zijn telefoon; de gast ziet een kopie en bouwt via verzoeken (zie
+// tests/gen/isocity/bezoek.tsx). De eigenaar moet eerst ja zeggen, en bepaalt met 👷 of de gast mag bouwen.
+// Berichten: hallo { stad, n, heeft, rol }, nodig, vraag, ja, nee, niet, vol, stuk { id, i, n, d, vol, nr }, zet { l }, brug { p, s },
+// mag { aan }, plak { x, y, e }, briefjes { l }, cadeau, cadeau-al, feest { n }, weg.
 import { MIJLPALEN, mijlpaal } from './isocity.js?v=1'
 import { tril } from './kaartspel-hulp.js?v=42'
 import { toon, ruis, ontgrendel } from './geluidmaker.js?v=1'
@@ -32,6 +39,18 @@ Object.assign(window.FIBRO_EN ||= {}, {
     'You earn money from taxes. Losing money? Stop building for a while or raise the tax a little. Tap the name of your city at the top for all the numbers.',
   'Schuif en zoom met twee vingers. Met het pijltje schuif je ook met één vinger.': 'Move and zoom with two fingers. With the arrow selected you can also move with one finger.',
   'Je record is het grootste aantal inwoners dat je ooit had.': 'Your best score is the most residents you ever had.',
+  'Samen met {naam}': 'Together with {naam}', 'Wachten op {naam}…': 'Waiting for {naam}…', 'Samen bouwen in mijn stad': 'Build together in my city', 'Op bezoek bij {naam}': 'Visit {naam}',
+  'Alleen verder bouwen': 'Keep building alone', '{naam} is er!': '{naam} is here!', '{naam} heeft nog geen stad. Nodig {naam} uit in die van jou.': '{naam} has no city yet. Invite {naam} to yours.',
+  'Jullie bezoeken elkaars stad of bouwen samen in één stad.': 'Visit each other\'s city or build together in one city.', 'Begin eerst je eigen stad, of ga op bezoek.': 'Start your own city first, or go for a visit.',
+  '{naam} vraagt je mee te bouwen in {stad}.': '{naam} asks you to help build in {stad}.', '{naam} wil bij je stad op bezoek. Alleen kijken, tenzij jij 👷 aanzet.': '{naam} wants to visit your city. Looking only, unless you turn on 👷.',
+  'Ja, leuk!': 'Yes, fun!', 'Nu niet': 'Not now', 'Wachten op antwoord van {naam}…': 'Waiting for {naam} to answer…', 'Annuleren': 'Cancel', '{naam} kan nu niet.': '{naam} can\'t right now.',
+  'Op weg naar {stad}…': 'On the way to {stad}…', '👀 Bij {naam}': '👀 At {naam}\'s', '🏗️ Samen met {naam}': '🏗️ With {naam}', '{naam} is op bezoek!': '{naam} is visiting!', '{naam} is weer weg.': '{naam} has left.', 'De verbinding met {naam} is weg.': 'Lost the connection to {naam}.',
+  'Je mag meebouwen!': 'You may build too!', 'Je mag nu alleen kijken.': 'You can only look now.', '{naam} mag meebouwen': '{naam} may build', '{naam} kijkt alleen': '{naam} can only look', 'Mag {naam} meebouwen?': 'May {naam} build?',
+  'Briefje plakken': 'Leave a note', 'Kies een plaatje en tik dan op een plek in de stad.': 'Pick a picture and then tap a spot in the city.', 'Tik op een plek in de stad': 'Tap a spot in the city', '{naam} plakte een briefje: {e}': '{naam} left a note: {e}',
+  'Cadeautje geven': 'Give a present', '🎁 {naam} geeft je stad $2.500!': '🎁 {naam} gives your city $2,500!', '🎁 Cadeautje gegeven: $2.500 voor de stad van {naam}': '🎁 Present given: $2,500 for {naam}\'s city', 'Je gaf vandaag al een cadeautje. Morgen weer!': 'You already gave a present today. Again tomorrow!',
+  'Terug naar mijn stad': 'Back to my city', 'Stoppen met samen spelen': 'Stop playing together',
+  'Samen met een vriend (vanuit de chat): ga op bezoek in elkaars stad, plak briefjes en geef elke dag een cadeautje. Of bouw samen: de eigenaar bepaalt met 👷 of de ander mag bouwen. Slopen kan alleen de eigenaar.':
+    'With a friend (from the chat): visit each other\'s city, leave notes and give a present every day. Or build together: the owner decides with 👷 whether the other may build. Only the owner can bulldoze.',
   'Gebaseerd op IsoCity van Andrew Milich (MIT-licentie).': 'Based on IsoCity by Andrew Milich (MIT licence).',
 })
 
@@ -42,7 +61,10 @@ const GELUID = {
   feest: () => [523, 659, 784, 1047].forEach((f, i) => toon(f, 0.16, { type: 'triangle', luid: 0.06, wacht: i * 0.1 })),
 }
 
-export function start({ solo } = {}) {
+const BRIEFJES = ['❤️', '👍', '😂', '😮', '🌳', '🚒', '🏠', '🎉']   // dezelfde als in tests/gen/isocity/bezoek.tsx
+const vandaag = () => new Date().toLocaleDateString('sv-SE')
+
+export function start({ solo, spelKanaal, benIkSpeler1, vriendNaam } = {}) {
   const inhoud = document.getElementById('spelInhoud'), titel = document.getElementById('spelTitelBar')
   if (titel) titel.textContent = '🏙️ ' + T('Stekstad') // STUDIO-TITEL
   const record = () => (solo && typeof solo.record === 'function' ? Number(solo.record()) || 0 : 0)
@@ -55,8 +77,16 @@ export function start({ solo } = {}) {
     @media (orientation:landscape) and (max-height:480px){.stk{padding-top:0}.stk-feest{top:70px!important}}
     .stk-feest{position:absolute;left:50%;top:170px;transform:translateX(-50%);background:#8b3fd1;border-radius:16px;padding:12px 18px;font-weight:800;font-size:18px;white-space:nowrap;z-index:4;opacity:0;transition:opacity .3s;pointer-events:none}
     .stk-feest.aan{opacity:1}
+    .stk-balk{position:absolute;left:8px;top:6px;right:62px;height:46px;display:none;align-items:center;gap:6px;z-index:3}
+    .stk-balk.aan{display:flex}
+    .stk-balk b{flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;font-size:15px}
+    .stk-balk button{border:0;border-radius:12px;background:#3a1d66;color:#fff;font-size:20px;width:44px;height:44px;flex:none;padding:0}
+    .stk-balk button.vol{background:#8b3fd1}
+    .stk.samen{padding-top:56px!important}
+    .stk-keus{display:grid;grid-template-columns:repeat(4,56px);gap:8px;justify-content:center}
+    .stk-keus button{width:56px;height:56px;border:0;border-radius:14px;background:#3a1d66;font-size:28px}
     .stk-naam{width:min(300px,80%);min-height:48px;border-radius:14px;border:2px solid #8b3fd1;background:#24103f;color:#fff;font:inherit;font-size:18px;text-align:center;box-sizing:border-box}
-  </style><div class="stk"><div class="stk-feest" role="status"></div></div>`
+  </style><div class="stk"><div class="stk-balk"><b></b></div><div class="stk-feest" role="status"></div></div>`
   const doos = inhoud.querySelector('.stk'), feest = doos.querySelector('.stk-feest')
   const venster = document.createElement('iframe')
   venster.title = T('Stekstad')
@@ -65,7 +95,10 @@ export function start({ solo } = {}) {
 
   let klaar = null, stand = null, hoogste = 0, doorgegeven = record(), menuPauze = false, laatsteGeluid = 0, feestTimer = 0, laadTimer = 0, uit = false
   const zeg = b => { try { venster.contentWindow.postMessage(b, location.origin) } catch (e) { } }
-  const stil = () => menuPauze || spellaag.open()
+  const stil = () => menuPauze || (spellaag.open() && !rol)   // samen blijft de stad lopen als je een laag open hebt
+  const samen = !!spelKanaal && !solo, vriend = String(vriendNaam || T('je vriend')).slice(0, 30)
+  const balk = doos.querySelector('.stk-balk')
+  let net = null, rol = null, mag = false, ander = null, laatstGezien = 0, wacht = null, halloKlok = 0, rij = [], rijKlok = 0, stukken = null, pakId = 0, cadeauVan = ''
   const zetStil = () => zeg({ stekky: stil() ? 'pauze' : 'verder' })
 
   // je record: het hoogste aantal inwoners. Naar het scorebord bij een mijlpaal, bij pauze en als je stopt.
@@ -73,8 +106,10 @@ export function start({ solo } = {}) {
     if (hoogste > doorgegeven && hoogste > 0) { doorgegeven = hoogste; if (solo && typeof solo.nieuweScore === 'function') solo.nieuweScore(hoogste) }
   }
 
-  function begin() { spellaag.sluit(); zetStil(); try { venster.focus() } catch (e) { } }
+  function begin() { spellaag.sluit(); wacht = null; zetStil(); try { venster.focus() } catch (e) { } }
   function toonStart() {
+    wacht = null
+    if (samen && klaar) return toonSamen()
     if (!klaar) { spellaag.toon('🏙️ ' + T('Stekstad'), T('Even laden…'), [[T('Spelregels'), () => toonRegels(), { licht: true }, 'regels']], { lijst: true, midden: true }); return }
     const s = stand || klaar
     const regels = [T('Bouw je eigen stad, met wegen, wijken, treinen en vliegtuigen. Je stad wordt vanzelf bewaard.')]
@@ -103,18 +138,26 @@ export function start({ solo } = {}) {
       T('De balkjes W, K en F bovenin laten zien wat je stad nodig heeft. Met politie, brandweer, scholen en parken worden je inwoners blijer.'),
       T('Je krijgt geld van belasting. Raak je geld kwijt, bouw dan even niets of verhoog de belasting een beetje. Tik bovenin op de naam van je stad voor alle cijfers.'),
       T('Schuif en zoom met twee vingers. Met het pijltje schuif je ook met één vinger.'),
+      T('Samen met een vriend (vanuit de chat): ga op bezoek in elkaars stad, plak briefjes en geef elke dag een cadeautje. Of bouw samen: de eigenaar bepaalt met 👷 of de ander mag bouwen. Slopen kan alleen de eigenaar.'),
       T('Je record is het grootste aantal inwoners dat je ooit had.'),
       T('Gebaseerd op IsoCity van Andrew Milich (MIT-licentie).'),
     ].join('\n\n'), [[T('Terug'), () => tijdens ? begin() : toonStart(), undefined, 'terug']], { lijst: true, midden: false })
     zetStil()
   }
 
+  function meld(tekst, ms = 2600) {
+    feest.textContent = tekst; feest.classList.add('aan')
+    clearTimeout(feestTimer); feestTimer = setTimeout(() => feest.classList.remove('aan'), ms)
+  }
   function vier(n) {
-    feest.textContent = T('🎉 {n} inwoners!', { n: getal(n) }); feest.classList.add('aan')
-    clearTimeout(feestTimer); feestTimer = setTimeout(() => feest.classList.remove('aan'), 2600)
+    meld(T('🎉 {n} inwoners!', { n: getal(n) }))
+    if (rol === 'eigenaar') stuur({ t: 'feest', n })
     GELUID.feest(); tril([20, 40, 20, 40, 60])
   }
   function bericht(b) {
+    if (rol && berichtSamen(b)) return
+    if (b.stad === 'plak') { zeg({ stekky: 'plak', x: b.x, y: b.y, e: b.e, van: T('Jij') }); return }
+    if (b.stad === 'briefje-weg') { zeg({ stekky: 'briefje-weg', i: b.i }); return }
     if (b.stad === 'klaar') { clearTimeout(laadTimer); klaar = { heeft: !!b.heeft, naam: b.naam, bevolking: b.bevolking }; hoogste = Math.max(record(), b.bevolking || 0); if (!laagIsRegels()) toonStart() }
     else if (b.stad === 'stand') {
       stand = b
@@ -125,6 +168,177 @@ export function start({ solo } = {}) {
       ;(b.soort === 'bulldoze' ? GELUID.sloop : /^(road|rail|subway|zone_)/.test(b.soort) ? GELUID.weg : GELUID.bouw)(); tril(8)
     }
   }
+
+  // ——— samen: op bezoek en samen bouwen ———
+  const stuur = m => { if (net) net.stuurZeker(m) }
+  // de stad gaat in stukjes (spelnet stuurt hooguit 16000 tekens per bericht); via de reserve (Supabase) langzamer
+  function stuurPak(b) {
+    const id = ++pakId, maat = 12000, n = Math.max(1, Math.ceil(b.data.length / maat))
+    if (b.vol) rij = []
+    for (let i = 0; i < n; i++) rij.push({ t: 'stuk', id, i, n, vol: b.vol ? 1 : 0, nr: b.nr, d: b.data.slice(i * maat, (i + 1) * maat) })
+    pomp()
+  }
+  function pomp() {
+    clearTimeout(rijKlok); if (!rij.length || uit || !net) return
+    const direct = net.rechtstreeks()
+    for (const m of rij.splice(0, direct ? 6 : 1)) stuur(m)
+    if (rij.length) rijKlok = setTimeout(pomp, direct ? 40 : 300)
+  }
+  function pakAan(m) {
+    if (!Number.isInteger(m.n) || m.n < 1 || m.n > 600 || typeof m.d !== 'string' || m.d.length > 12000) return
+    if (!stukken || stukken.id !== m.id) { if (m.i !== 0) return; stukken = { id: m.id, l: [] } }
+    if (m.i !== stukken.l.length) return
+    stukken.l.push(m.d)
+    if (stukken.l.length === m.n) { zeg({ stekky: 'pak', vol: m.vol, nr: m.nr, data: stukken.l.join('') }); stukken = null }
+  }
+  const mijnStad = () => { const s = stand || klaar || {}; return { stad: String(s.naam || '').slice(0, 24), n: s.bevolking || 0, heeft: !!(klaar && klaar.heeft) } }
+  let eigen = null   // jouw eigen stad, zolang je op bezoek bent
+  const hallo = () => stuur({ t: 'hallo', ...(eigen || mijnStad()), rol })
+
+  function toonSamen() {
+    const regels = [ander ? T('{naam} is er!', { naam: vriend }) : T('Wachten op {naam}…', { naam: vriend }), T('Jullie bezoeken elkaars stad of bouwen samen in één stad.')]
+    if (ander && !ander.heeft && klaar.heeft) regels.push(T('{naam} heeft nog geen stad. Nodig {naam} uit in die van jou.', { naam: vriend }))
+    if (!klaar.heeft) regels.push(T('Begin eerst je eigen stad, of ga op bezoek.'))
+    const s = stand || klaar, knoppen = []
+    if (ander && klaar.heeft) knoppen.push(['🏗️ ' + T('Samen bouwen in mijn stad'), () => vraagAan('nodig'), { klein: T('{naam}: {n} inwoners', { naam: s.naam, n: getal(s.bevolking) }) }, 'samenbouwen'])
+    if (ander && ander.heeft) knoppen.push(['👀 ' + T('Op bezoek bij {naam}', { naam: vriend }), () => vraagAan('vraag'), { klein: T('{naam}: {n} inwoners', { naam: ander.stad, n: getal(ander.n) }) }, 'bezoek'])
+    knoppen.push(klaar.heeft ? ['▶ ' + T('Alleen verder bouwen'), begin, { licht: true }, 'verder'] : ['▶ ' + T('Begin je stad'), vraagNaam, { licht: !!(ander && ander.heeft) }, 'begin'])
+    knoppen.push(['❓ ' + T('Spelregels'), () => toonRegels(), { licht: true }, 'regels'])
+    spellaag.toon('🏙️ ' + T('Samen met {naam}', { naam: vriend }), regels.join('\n\n'), knoppen, { lijst: true, midden: true })
+    wacht = { soort: 'menu' }; zetStil()
+  }
+  function vraagAan(soort) {
+    stuur({ t: soort }); wacht = { soort }
+    spellaag.toon('🏙️ ' + T('Stekstad'), T('Wachten op antwoord van {naam}…', { naam: vriend }), [[T('Annuleren'), () => { stuur({ t: 'niet' }); toonStart() }, { licht: true }, 'annuleer']], { lijst: true, midden: true })
+  }
+  function krijgVraag(soort) {
+    if (rol || !klaar || (soort === 'vraag' && !klaar.heeft)) return stuur({ t: 'nee' })
+    if (wacht && (wacht.soort === 'nodig' || wacht.soort === 'vraag')) {   // jullie vroegen het tegelijk: speler 1 gaat voor
+      if (benIkSpeler1) return
+      return neemAan(soort)
+    }
+    wacht = { soort: 'gevraagd' }; tril([30, 40, 30])
+    spellaag.toon('🏙️ ' + vriend, soort === 'nodig' ? T('{naam} vraagt je mee te bouwen in {stad}.', { naam: vriend, stad: (ander && ander.stad) || T('Stekstad') }) : T('{naam} wil bij je stad op bezoek. Alleen kijken, tenzij jij 👷 aanzet.', { naam: vriend }),
+      [[T('Ja, leuk!'), () => neemAan(soort), undefined, 'ja'], [T('Nu niet'), () => { stuur({ t: 'nee' }); toonStart() }, { licht: true }, 'nee']], { lijst: true, midden: true })
+    zetStil()
+  }
+  function neemAan(soort) { stuur({ t: 'ja', soort }); if (soort === 'nodig') wordGast(true); else wordEigenaar(false) }
+
+  function toonBalk() {
+    balk.classList.toggle('aan', !!rol); doos.classList.toggle('samen', !!rol)
+    for (const k of [...balk.querySelectorAll('button')]) k.remove()
+    if (!rol) return
+    balk.querySelector('b').textContent = rol === 'gast' && !mag ? T('👀 Bij {naam}', { naam: vriend }) : T('🏗️ Samen met {naam}', { naam: vriend })
+    const knop = (tekst, uitleg, doe, naam, vol) => { const k = document.createElement('button'); k.type = 'button'; k.textContent = tekst; k.setAttribute('aria-label', uitleg); k.dataset.samen = naam; if (vol) k.className = 'vol'; k.onclick = e => { e.stopPropagation(); ontgrendel(); doe() }; balk.append(k) }
+    knop('💬', T('Briefje plakken'), kiesBriefje, 'briefje')
+    if (rol === 'eigenaar') knop('👷', T('Mag {naam} meebouwen?', { naam: vriend }), () => zetMag(!mag), 'mag', mag)
+    else knop('🎁', T('Cadeautje geven'), geefCadeau, 'cadeau')
+    knop('🚪', rol === 'gast' ? T('Terug naar mijn stad') : T('Stoppen met samen spelen'), () => { stuur({ t: 'weg' }); stopSamen() }, 'weg')
+  }
+  function zetMag(aan) {
+    mag = aan; stuur({ t: 'mag', aan }); toonBalk()
+    meld(aan ? T('{naam} mag meebouwen', { naam: vriend }) : T('{naam} kijkt alleen', { naam: vriend }))
+  }
+  function kiesBriefje() {
+    const vak = document.createElement('div'); vak.className = 'stk-keus'
+    for (const e of BRIEFJES) { const k = document.createElement('button'); k.type = 'button'; k.textContent = e; k.dataset.briefje = e; k.onclick = ev => { ev.stopPropagation(); spellaag.sluit(); zetStil(); zeg({ stekky: 'kies', e }); meld(T('Tik op een plek in de stad')) }; vak.append(k) }
+    spellaag.toon('💬 ' + T('Briefje plakken'), T('Kies een plaatje en tik dan op een plek in de stad.'), [[T('Terug'), () => { spellaag.sluit(); zetStil() }, { licht: true }, 'terug']], { lijst: true, midden: true, extra: vak })
+  }
+  // één cadeautje per dag; de telefoon van de eigenaar telt ook mee
+  const CADEAU = 'fibro_isocity_cadeau'
+  const leesDag = s => { try { return localStorage.getItem(CADEAU + s) } catch (e) { return null } }
+  const zetDag = s => { try { localStorage.setItem(CADEAU + s, vandaag()) } catch (e) { } }
+  function geefCadeau() {
+    if (leesDag('_aan_' + vriend) === vandaag()) return meld(T('Je gaf vandaag al een cadeautje. Morgen weer!'))
+    stuur({ t: 'cadeau' })
+  }
+
+  function wordEigenaar(magNu) {
+    rol = 'eigenaar'; mag = magNu; begin(); toonBalk(); hallo()
+    zeg({ stekky: 'deel', aan: true, traag: !net.rechtstreeks() })
+    stuur({ t: 'mag', aan: mag })
+    meld(T('{naam} is op bezoek!', { naam: vriend })); GELUID.feest()
+  }
+  function wordGast(magNu) {
+    eigen = mijnStad(); rol = 'gast'; mag = magNu; stukken = null; geefDoor(); hallo()
+    zeg({ stekky: 'pauze' })   // je eigen stad bewaren en stilzetten
+    spellaag.toon('🏙️ ' + vriend, T('Op weg naar {stad}…', { stad: (ander && ander.stad) || T('Stekstad') }), [[T('Terug naar mijn stad'), () => { stuur({ t: 'weg' }); stopSamen() }, { licht: true }, 'terug']], { lijst: true, midden: true })
+    toonBalk()
+    setTimeout(() => { if (rol === 'gast' && !uit) open(true) }, 700)
+  }
+  function stopSamen(tekst) {
+    if (!rol) return
+    const was = rol
+    rol = null; mag = false; rij = []; stukken = null; eigen = null; toonBalk()
+    if (was === 'eigenaar') { zeg({ stekky: 'deel', aan: false }); zeg({ stekky: 'kies', e: null }); zetStil() } else laad()
+    if (tekst) meld(tekst, 3500)
+  }
+
+  // wat het venster zegt terwijl jullie samen zijn; true = klaar mee
+  function berichtSamen(b) {
+    if (rol === 'eigenaar') {
+      if (b.stad === 'pak') { stuurPak(b); return true }
+      if (b.stad === 'briefjes') { stuur({ t: 'briefjes', l: b.l }); return true }
+      return false
+    }
+    if (b.stad === 'klaar') { clearTimeout(laadTimer); zeg({ stekky: 'mag', aan: mag }); stuur({ t: 'vol' }) }
+    else if (b.stad === 'opnieuw') stuur({ t: 'vol' })
+    else if (b.stad === 'binnen') { if (wacht === null || !wacht.binnen) { wacht = { binnen: true }; spellaag.sluit(); GELUID.feest(); if (mag) meld(T('Je mag meebouwen!')) } }
+    else if (b.stad === 'zet' && mag) stuur({ t: 'zet', l: b.l })
+    else if (b.stad === 'brug' && mag) stuur({ t: 'brug', p: b.p, s: b.s })
+    else if (b.stad === 'plak') stuur({ t: 'plak', x: b.x, y: b.y, e: b.e })
+    else if (b.stad === 'bouw') return false
+    return true
+  }
+  // wat je vriend stuurt
+  function vanVriend(m) {
+    if (uit || !m || typeof m.t !== 'string') return
+    laatstGezien = Date.now()
+    if (m.t === 'hallo') {
+      const nieuw = !ander || ander.heeft !== !!m.heeft
+      ander = { stad: String(m.stad || '').slice(0, 24), n: Math.max(0, Number(m.n) || 0), heeft: !!m.heeft, rol: m.rol }
+      if (nieuw && wacht && wacht.soort === 'menu' && klaar && spellaag.open()) toonSamen()
+    } else if (m.t === 'nodig' || m.t === 'vraag') krijgVraag(m.t)
+    else if (m.t === 'niet') { if (wacht && wacht.soort === 'gevraagd') toonStart() }
+    else if (m.t === 'ja') { if (!rol && wacht && wacht.soort === m.soort) { if (m.soort === 'nodig') wordEigenaar(true); else wordGast(false) } }
+    else if (m.t === 'nee') { if (wacht && (wacht.soort === 'nodig' || wacht.soort === 'vraag')) { toonStart(); meld(T('{naam} kan nu niet.', { naam: vriend })) } }
+    else if (m.t === 'weg') stopSamen(T('{naam} is weer weg.', { naam: vriend }))
+    else if (rol === 'eigenaar') {
+      if (m.t === 'vol') zeg({ stekky: 'vol' })
+      else if (m.t === 'zet' && mag) zeg({ stekky: 'zet', l: m.l })
+      else if (m.t === 'brug' && mag) zeg({ stekky: 'brug', p: m.p, s: m.s })
+      else if (m.t === 'plak') { if (BRIEFJES.includes(m.e)) { zeg({ stekky: 'plak', x: m.x, y: m.y, e: m.e, van: vriend }); meld(T('{naam} plakte een briefje: {e}', { naam: vriend, e: m.e })); tril(15) } }
+      else if (m.t === 'cadeau') {
+        if (cadeauVan === vandaag() || leesDag('_van_' + vriend) === vandaag()) return stuur({ t: 'cadeau-al' })
+        cadeauVan = vandaag(); zetDag('_van_' + vriend); zeg({ stekky: 'cadeau' }); stuur({ t: 'cadeau-ok' })
+        meld(T('🎁 {naam} geeft je stad $2.500!', { naam: vriend }), 3500); GELUID.feest(); tril([20, 40, 20])
+      }
+    } else if (rol === 'gast') {
+      if (m.t === 'stuk') pakAan(m)
+      else if (m.t === 'briefjes') zeg({ stekky: 'briefjes', l: m.l })
+      else if (m.t === 'mag') { const was = mag; mag = !!m.aan; zeg({ stekky: 'mag', aan: mag }); toonBalk(); if (was !== mag) meld(mag ? T('Je mag meebouwen!') : T('Je mag nu alleen kijken.')) }
+      else if (m.t === 'feest') { if (Number.isFinite(m.n)) vier(m.n) }
+      else if (m.t === 'cadeau-ok') { zetDag('_aan_' + vriend); meld(T('🎁 Cadeautje gegeven: $2.500 voor de stad van {naam}', { naam: vriend }), 3500); GELUID.feest() }
+      else if (m.t === 'cadeau-al') { zetDag('_aan_' + vriend); meld(T('Je gaf vandaag al een cadeautje. Morgen weer!')) }
+    }
+  }
+  async function verbindSamen() {
+    const { maakSpelNet } = await import('./spelnet.js?v=1')
+    if (uit) return
+    net = maakSpelNet({ spelKanaal, host: !!benIkSpeler1, naam: 'stk', isActief: () => doos.isConnected && !uit, opBericht: vanVriend,
+      opModus: () => { if (rol === 'eigenaar') { zeg({ stekky: 'deel', aan: true, traag: !net.rechtstreeks() }); zeg({ stekky: 'vol' }) } } })
+    if (benIkSpeler1) net.verbind()
+    hallo()
+    halloKlok = setInterval(() => {
+      hallo()
+      if (laatstGezien && Date.now() - laatstGezien > 15000) {   // vriend weg (app dicht of geen internet)
+        laatstGezien = 0; ander = null
+        if (rol) stopSamen(T('De verbinding met {naam} is weg.', { naam: vriend }))
+        else if (wacht && klaar && wacht.soort !== 'menu') toonStart(); else if (wacht && klaar && spellaag.open()) toonSamen()
+      }
+    }, 2000)
+  }
+
   const laagIsRegels = () => spellaag.open() && /^❓/.test(spellaag.el.querySelector('h2').textContent)
   const luisteren = new AbortController()
   // alleen berichten van ons eigen venster
@@ -139,16 +353,20 @@ export function start({ solo } = {}) {
   const kijker = new MutationObserver(() => { if (!doos.isConnected) stop() })
   function stop() {
     if (uit) return
-    uit = true; kijker.disconnect(); clearTimeout(feestTimer); clearTimeout(laadTimer); geefDoor()
+    uit = true; kijker.disconnect(); clearTimeout(feestTimer); clearTimeout(laadTimer); clearTimeout(rijKlok); clearInterval(halloKlok)
+    if (net) { if (rol) try { net.stuurNu({ t: 'weg' }) } catch (e) { } net.sluit() }
+    geefDoor()
     luisteren.abort(); window.removeEventListener('fibro-spel-pauze', pauze); document.removeEventListener('visibilitychange', verborgen)
   }
   kijker.observe(inhoud, { childList: true })
 
-  function laad() {
-    klaar = null; toonStart()
-    venster.src = new URL('vendor/isocity/index.html?v=1', import.meta.url).href + '&taal=' + taal + (window.__stekstadTest ? '&test=1' : '')
-    laadTimer = setTimeout(() => { if (!klaar && !uit) spellaag.toon('🏙️ ' + T('Stekstad'), T('Het spel wil niet laden. Kijk of je internet hebt en probeer het opnieuw.'), [[T('Opnieuw proberen'), laad, undefined, 'opnieuw']], { lijst: true, midden: true }) }, 45000)
+  function open(bezoek) {
+    clearTimeout(laadTimer)
+    venster.src = new URL('vendor/isocity/index.html?v=1', import.meta.url).href + '&taal=' + taal + (bezoek ? '&bezoek=1' : '') + (window.__stekstadTest ? '&test=1' : '')
+    laadTimer = setTimeout(() => { if (uit || (bezoek ? wacht && wacht.binnen : klaar)) return; if (bezoek) return stopSamen(T('De verbinding met {naam} is weg.', { naam: vriend })); spellaag.toon('🏙️ ' + T('Stekstad'), T('Het spel wil niet laden. Kijk of je internet hebt en probeer het opnieuw.'), [[T('Opnieuw proberen'), laad, undefined, 'opnieuw']], { lijst: true, midden: true }) }, 45000)
   }
+  function laad() { klaar = null; stand = null; wacht = null; toonStart(); open(false) }
   laad()
-  window.__stekstad = { klaar: () => !!klaar, stand: () => stand, hoogste: () => hoogste, venster, stil, stop, regels: toonRegels, MIJLPALEN }
+  if (samen) verbindSamen()
+  window.__stekstad = { klaar: () => !!klaar, stand: () => stand, hoogste: () => hoogste, venster, stil, stop, regels: toonRegels, MIJLPALEN, samen: () => ({ rol, mag, ander, modus: net && net.modus() }), stuur }
 }

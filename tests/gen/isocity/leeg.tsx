@@ -10,3 +10,4 @@ export const SpriteTestPanel = (_: any) => null
 export const useSearchParams = () => null
 export const useRouter = () => ({ replace: (..._: any[]) => {} })
 export default function Image(_: any) { return null }
+export const useMultiplayerSync = () => ({ isMultiplayer: false, isHost: false, playerCount: 0, roomCode: null as string | null, players: [] as any[], broadcastPlace: (_: any) => {}, leaveRoom: () => {} })

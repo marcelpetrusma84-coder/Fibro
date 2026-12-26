@@ -11,8 +11,9 @@ Het scherm eromheen (startscherm, spelregels, geluid, record) is isocity-ui.js.
 Wat er voor Stekky anders is:
 - Alleen de stedenbouwer: geen pretpark (IsoCoaster), geen website eromheen, geen cheats, geen testschermen, geen
   andere bouwstijlen en geen bezoekteller van Vercel.
-- Samen bouwen zit er nog niet in. Bij de maker gaat dat via een eigen Supabase-databank waarin iedereen elke stad kan
-  aanpassen; dat nemen we zo niet over.
+- Op bezoek en samen bouwen met een vriend is nieuw gemaakt voor Stekky (tests/gen/isocity/bezoek.tsx): rechtstreeks van
+  telefoon naar telefoon, vanuit de chat. De manier van de maker (een eigen Supabase-databank waarin iedereen elke stad
+  kan aanpassen) zit er niet in.
 - Nederlands (tests/gen/isocity/nl.json) en Engels, met de taal van Stekky.
 - De stad wordt bewaard in een eigen databank op je telefoon (IndexedDB "stekky-isocity"), niet in localStorage: dat is
   klein en wordt gedeeld met de rest van Stekky.

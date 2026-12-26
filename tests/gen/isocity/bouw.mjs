@@ -108,6 +108,19 @@ const PLEKKEN = [
   ['src/components/game/CanvasIsometricGrid.tsx', '}, [offset, zoom, getTouchDistance, getTouchCenter]);', '}, [offset, zoom, getTouchDistance, getTouchCenter, SLEEPT]);'],
   ['src/components/game/CanvasIsometricGrid.tsx', '}, [isPanning, dragStart, zoom, offset, clampOffset, getTouchDistance, getTouchCenter]);', '}, [isPanning, dragStart, zoom, offset, clampOffset, getTouchDistance, getTouchCenter, handleMouseDown, handleMouseMove]);'],
   ['src/components/game/CanvasIsometricGrid.tsx', '}, [zoom, offset, gridSize, selectedTool, placeAtTile, setSelectedTile, findBuildingOrigin]);', '}, [zoom, offset, gridSize, selectedTool, placeAtTile, setSelectedTile, findBuildingOrigin, handleMouseUp]);'],
+  // op bezoek (bezoek.tsx): een gast rekent niet, sloopt niet en komt niet aan het geld of de instellingen
+  ['src/context/GameContext.tsx', "import { simulateTick", "import { GAST } from './opslag';\nimport { simulateTick"],
+  ['src/context/GameContext.tsx', '      timer = setInterval(() => {\n', '      timer = setInterval(() => {\n        if (GAST) return;\n'],
+  ['src/context/GameContext.tsx', 'const placeAtTile = useCallback((x: number, y: number, isRemote = false) => {', "const placeAtTile = useCallback((x: number, y: number, isRemote = false, metTool?: Tool) => {\n    if (GAST && !isRemote && (!(window as any).__stadMag || /^(bulldoze|zone_dezone|zone_water|zone_land)$/.test(latestStateRef.current.selectedTool))) return;"],
+  ['src/context/GameContext.tsx', '      const tool = prev.selectedTool;\n', '      const tool = metTool ?? prev.selectedTool;\n'],
+  ["src/context/GameContext.tsx", "trackType: 'road' | 'rail', isRemote = false) => {\n", "trackType: 'road' | 'rail', isRemote = false) => {\n    if (GAST && !(window as any).__stadMag) return;\n"],
+  ['src/context/GameContext.tsx', '  const newGame = useCallback(', "  useEffect(() => {\n    const f = (e: Event) => setState((e as CustomEvent).detail);\n    window.addEventListener('stekky-stand', f);\n    return () => window.removeEventListener('stekky-stand', f);\n  }, []);\n\n  const newGame = useCallback("],
+  ['src/context/GameContext.tsx', '    (panel: GameState[\'activePanel\']) => {\n', "    (panel: GameState['activePanel']) => {\n      if (GAST && (panel === 'settings' || panel === 'budget')) return;\n"],
+  ['src/context/GameContext.tsx', 'const setTaxRate = useCallback((rate: number) => {\n', 'const setTaxRate = useCallback((rate: number) => {\n    if (GAST) return;\n'],
+  ['src/lib/simulation.ts', 'function calculateServiceCoverage(', 'export function calculateServiceCoverage('],
+  ['src/components/mobile/MobileToolbar.tsx', '<div className="p-3 border-b border-border flex-shrink-0">\n              <div className="text-xs text-muted-foreground uppercase tracking-wider mb-2">\n                {m(msg(\'City Management\'))}', '<div data-beheer className="p-3 border-b border-border flex-shrink-0">\n              <div className="text-xs text-muted-foreground uppercase tracking-wider mb-2">\n                {m(msg(\'City Management\'))}'],
+  ['src/components/mobile/MobileToolbar.tsx', "{category === 'ZONING' && (\n                      <div className=\"mb-1\">", "{category === 'ZONING' && (\n                      <div data-beheer className=\"mb-1\">"],
+  ['src/components/game/CanvasIsometricGrid.tsx', 'onViewportChange?.({ offset, zoom, canvasSize });', "onViewportChange?.({ offset, zoom, canvasSize });\n    window.dispatchEvent(new CustomEvent('stekky-zicht', { detail: { offset, zoom } }));"],
   // de versie voor de computer
   ['src/components/game/Sidebar.tsx', "import { msg, useMessages } from 'gt-next';", 'import { msg, useMessages' + GT],
   ['src/components/game/Sidebar.tsx', '>ISOCITY<', '>Stekstad<'],
@@ -157,7 +170,7 @@ const MELDING = { getFireNameForTile: 'Brand', getFireDescriptionForTile: 'De br
 
 const HIERHEEN = {
   'gt-next': 'gt.tsx', 'gt-next/client': 'gt.tsx', 'next/image': 'leeg.tsx', 'next/navigation': 'leeg.tsx',
-  '@/context/MultiplayerContext': 'leeg.tsx', '@/components/multiplayer/ShareModal': 'leeg.tsx', '@/hooks/useCheatCodes': 'leeg.tsx',
+  '@/context/MultiplayerContext': 'leeg.tsx', '@/components/multiplayer/ShareModal': 'leeg.tsx', '@/hooks/useCheatCodes': 'leeg.tsx', '@/hooks/useMultiplayerSync': 'leeg.tsx',
   '@/components/VinnieDialog': 'leeg.tsx', '@/components/ui/LanguageSelector': 'leeg.tsx', './SpriteTestPanel': 'leeg.tsx',
 }
 const gedaan = new Set()
@@ -185,6 +198,7 @@ const plugin = {
   name: 'stekky',
   setup(b) {
     b.onResolve({ filter: /.*/ }, a => {
+      if (a.path === './opslag') return { path: path.join(HIER, 'opslag.ts') }
       if (HIERHEEN[a.path]) return { path: path.join(HIER, HIERHEEN[a.path]) }
       if (a.path.startsWith('@/')) { const p = zoekBestand(path.join(BRON, 'src', a.path.slice(2))); if (p) return { path: p } }
       if (a.importer.startsWith(HIER) && !a.path.startsWith('.')) return { path: eis.resolve(a.path) }

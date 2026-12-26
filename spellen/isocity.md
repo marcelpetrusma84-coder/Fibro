@@ -7,8 +7,8 @@
 - Soort: Arcadespel
 - Id: `isocity`
 - Naam: Stekstad (Engels: Stekstad)
-- Store, Nederlands: Bouw je eigen stad: leg wegen aan, teken wijken en zie huizen, winkels en fabrieken groeien. Met auto's, treinen, boten en vliegtuigen. Je stad wordt bewaard, dus je bouwt steeds verder.
-- Store, Engels: Build your own city: lay roads, draw zones and watch houses, shops and factories grow. With cars, trains, boats and planes. Your city is saved, so you can keep building.
+- Store, Nederlands: Bouw je eigen stad: leg wegen aan, teken wijken en zie huizen, winkels en fabrieken groeien. Met auto's, treinen, boten en vliegtuigen. Je stad wordt bewaard, dus je bouwt steeds verder. Met een vriend in de chat ga je bij elkaar op bezoek of bouw je samen.
+- Store, Engels: Build your own city: lay roads, draw zones and watch houses, shops and factories grow. With cars, trains, boats and planes. Your city is saved, so you can keep building. With a friend in the chat you visit each other or build together.
 - Doel: Een stad met zo veel mogelijk inwoners.
 
 ## Spelregels
@@ -32,7 +32,7 @@ Gebaseerd op IsoCity van Andrew Milich (MIT-licentie).
 ## Wat erin zit
 
 - Spelmenu ☰ (pauze, geluid, microfoon, camera, menu, verlaten): ja
-- Met een vriend spelen in de chat: nee
+- Met een vriend spelen in de chat: ja (op bezoek en samen bouwen, zie isocity-ui.js en tests/gen/isocity/bezoek.tsx)
 - Tegen de computer (op Home, makkelijk, normaal of moeilijk): ja
 - Chatbalk in het spel: stickers 🎨, emoji 😊 en berichten: nee
 - Webcamrondjes bovenin (met 📹-knop): nee

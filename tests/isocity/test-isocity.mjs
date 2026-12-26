@@ -30,5 +30,5 @@ ok(Object.entries(nl).every(([k, v]) => v && gaten(k) === gaten(v)), 'elke verta
 
 const { STUDIO_SPELLEN } = await import('../../studio-spellen.js')
 const s = STUDIO_SPELLEN.find(x => x.id === 'isocity')
-ok(s && s.bron.spel === 'IsoCity' && s.bron.licentie === 'MIT' && !s.met.vriend, 'in de Store, met de maker en de licentie')
+ok(s && s.bron.spel === 'IsoCity' && s.bron.licentie === 'MIT' && s.met.vriend, 'in de Store, met de maker en de licentie, en met een vriend te spelen')
 console.log('\nALLES GOED (' + n + ')')

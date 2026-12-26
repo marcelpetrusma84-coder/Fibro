@@ -38,6 +38,8 @@ try:
         f = venster(q)
         check('Begin je stad' in kop(q) and 'Verder bouwen' not in kop(q), 'A een nieuwe speler begint een stad')
         check(wacht(f, "() => __stad.stand().speed === 0", 5000), 'A de tijd staat stil achter het startscherm')
+        q.wait_for_timeout(5600); q.evaluate("() => window.dispatchEvent(new CustomEvent('fibro-spel-pauze', { detail: { aan: true } }))"); q.evaluate("() => window.dispatchEvent(new CustomEvent('fibro-spel-pauze', { detail: { aan: false } }))"); q.wait_for_timeout(500)
+        check(f.evaluate("async () => await new Promise(k => { const o = indexedDB.open('stekky-isocity'); o.onsuccess = () => { const v = o.result.transaction('kv').objectStore('kv').get('isocity-game-state'); v.onsuccess = () => k(v.result === undefined) } })"), 'A alleen het startscherm open: er wordt nog geen lege stad bewaard')
         q.locator('[data-keus=begin]').click(); q.locator('.stk-naam').fill('Marcelstad'); q.locator('[data-keus=beginnen]').click()
         check(wacht(f, "() => __stad.stand().cityName === 'Marcelstad' && __stad.stand().speed === 1", 5000), 'A de stad heet Marcelstad en de tijd loopt')
         f.get_by_text('Geen tips meer').click(timeout=15000); q.wait_for_timeout(500)
@@ -67,7 +69,7 @@ try:
         voor = f.evaluate(TEL); raak('touchStart', [(120, 300)]); raak('touchStart', [(120, 300), (240, 420)])
         for i in range(1, 9): raak('touchMove', [(120 - i * 5, 300 - i * 5), (240 + i * 5, 420 + i * 5)]); q.wait_for_timeout(16)
         raak('touchEnd', []); q.wait_for_timeout(400)
-        check(f.evaluate(TEL) == voor, 'C twee vingers (zoomen) bouwen niets')
+        na = f.evaluate(TEL); check(all(na.get(k) == voor.get(k) for k in ('road', 'zone', 'tree', 'water')), 'C twee vingers (zoomen) bouwen niets')   # huisjes mogen intussen vanzelf groeien
 
         # ── D ──
         f.evaluate("""async () => { const w = ms => new Promise(r => setTimeout(r, ms)), g = () => __stad.game.current

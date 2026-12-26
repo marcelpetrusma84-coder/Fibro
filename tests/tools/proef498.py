@@ -143,7 +143,9 @@ try:
         check(wacht(q, "() => window.__hexgl.hexGL().gameplay && window.__hexgl.hexGL().components.shipControls.active", 20000) and wacht(q, "() => window.__hexgl.hexGL().gameplay", 100), 'H aftellen klaar')
         q.evaluate("() => { window.__hexgl.hexGL().gameplay.maxLaps = 1 }")
         check(wacht(q, "() => window.__hexgl.race().schepen.filter(s => !s.ik).every(s => s.index > 60 && s.index < 700 && s.ronde === 0)", 60000), 'H de computerschepen rijden zelf de baan op')
-        check(wacht(q, "() => document.querySelector('.hx-item').classList.contains('vol')", 60000), 'H door een blok: een power-up op de knop (%s)' % q.locator('.hx-item').text_content())
+        # 26 dec 2026: de computers houden een schild vast, dan pakken ze de blokken niet weg (anders reed je soms, door toeval,
+        # een hele ronde achter een schip dat elk blok net vóór je pakte)
+        check(wacht(q, "() => { for (const s of window.__hexgl.race().schepen) if (!s.ik) s.item = 'schild'; return document.querySelector('.hx-item').classList.contains('vol') }", 60000), 'H door een blok: een power-up op de knop (%s)' % q.locator('.hx-item').text_content())
         q.locator('.hx-item').click()
         check(not q.evaluate("() => document.querySelector('.hx-item').classList.contains('vol')") and q.evaluate("() => window.__hexgl.race().item()") is None, 'H knop: power-up gebruikt')
         q.evaluate("() => window.__hexgl.race().geefItem('mijn')"); q.keyboard.press('Space')

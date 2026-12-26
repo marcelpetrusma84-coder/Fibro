@@ -31,8 +31,11 @@
 //     of ontploffing op dat vakje; een mijnkarretje moet je naar beneden laten zakken.
 //   - Elk level heeft doelen en een aantal zetten. Haal je de doelen, dan worden de zetten die over zijn bonuspunten.
 //
+//   - Goudkoorts (26 dec 2026): elke steen die weggaat vult de balk. Vol: je volgende 3 zetten tellen de punten dubbel.
+//
 //   nieuwSpel(level, rng)     een level beginnen
 //   zet(spel, a, b, rng)      wissel vakje a en b ({x, y}); geeft { ok, spel, rondes } (rondes: wat er na elkaar gebeurt)
+//   finale(spel, rng)         na een gehaald level: de zetten die over zijn worden boren en TNT die afgaan (alleen voor het oog)
 //   doelenStand(spel)         hoe ver je bent met elk doel; gewonnen(spel), verloren(spel); kanZetten(spel)
 //   sterren(spel)             0 tot 3 sterren (naar de punten)
 export const KLEUREN = ['robijn', 'saffier', 'smaragd', 'topaas', 'amethist', 'barnsteen']
@@ -54,6 +57,8 @@ export const COMBO = {
 const soortVan = sp => (sp === 'boorH' || sp === 'boorV' ? 'boor' : sp)
 
 const PUNTEN = { steen: 10, blok: 30, korst: 20, stut: 20, aarde: 20, kar: 200, maak: { boorH: 50, boorV: 50, tnt: 80, nuke: 150, vleermuis: 40 }, zetOver: 150 }
+
+export const KOORTS = { vol: 60, zetten: 3, keer: 2 }   // zoveel stenen voor een volle balk, zoveel zetten, zoveel keer de punten
 
 // ---- het bord ----
 // cel: { gat, s: steen of null, blok: null | { soort: 'rots' | 'graniet', hp }, korst: 0..2, stut: bool, aarde: 0..2 }
@@ -79,7 +84,8 @@ export const cel = (spel, x, y) => (binnen(spel, x, y) ? spel.cellen[y * spel.b 
 export function nieuwSpel(level, rng = Math.random) {
   const rijen = level.rijen, h = rijen.length, b = rijen[0].length
   const spel = { nummer: level.nummer || 1, b, h, kleuren: level.kleuren || 5, zetten: level.zetten, punten: 0, teller: 0,
-    doelen: level.doelen.map(d => ({ ...d })), stand: {}, karrenWacht: 0, karrenBord: 0, cellen: [], drempels: level.sterren || null, klaar: false }
+    doelen: level.doelen.map(d => ({ ...d })), stand: {}, karrenWacht: 0, karrenBord: 0, cellen: [], drempels: level.sterren || null, klaar: false,
+    koorts: 0, koortsZetten: 0 }
   for (let y = 0; y < h; y++) for (let x = 0; x < b; x++) {
     const t = rijen[y][x], o = level.onder ? level.onder[y][x] : '.'
     const c = { gat: t === '#', s: null, blok: null, korst: 0, stut: false, aarde: o === 'a' ? 1 : o === 'A' ? 2 : 0 }
@@ -349,6 +355,8 @@ function karrenBinnen(spel, ronde) {
 // "regen" eerst in een speciale steen veranderen { id, sp }.
 function nieuweRonde(keer) { return { keer, golf: 0, vluchten: [], combo: null, verandert: [], weg: [], blok: [], korst: [], stut: [], aarde: [], afgaan: [], effecten: [], nieuweSpeciaal: [], val: [], karren: [], bord: null } }
 
+const nieuwGehad = () => ({ blok: new Set(), korst: new Set(), stut: new Set(), weg: new Set() })
+
 // Wat er gebeurt als je a en b wisselt; geeft hetzelfde terug als niets mag
 export function zet(oud, a, b, rng = Math.random) {
   const ca = cel(oud, a.x, a.y), cb = cel(oud, b.x, b.y)
@@ -358,9 +366,7 @@ export function zet(oud, a, b, rng = Math.random) {
   const A = cel(spel, a.x, a.y), B = cel(spel, b.x, b.y)
   const sa = A.s, sb = B.s
   A.s = sb; B.s = sa
-  const rondes = []
-  const r0 = nieuweRonde(1)
-  const gehad = { blok: new Set(), korst: new Set(), stut: new Set(), weg: new Set() }
+  const r0 = nieuweRonde(1), gehad = nieuwGehad()
   // twee speciale stenen, of nucleair met een steen: een extra klap, ook zonder match
   const spA = !sa.kar && sa.sp, spB = !sb.kar && sb.sp
   let combo = false
@@ -403,9 +409,46 @@ export function zet(oud, a, b, rng = Math.random) {
     return { ok: false, spel: oud, rondes: [] }
   }
   spel.zetten--
+  const inKoorts = spel.koortsZetten > 0
+  spel.koortsStart = false
+  const rondes = speelUit(spel, r0, gehad, rng, { a, b, eerste: !combo, keerPunten: inKoorts ? KOORTS.keer : 1, begin: oud.punten })
+  // de goudkoorts-balk: elke steen telt; is hij vol, dan begint de goudkoorts bij de volgende zet
+  if (inKoorts) spel.koortsZetten--
+  else {
+    spel.koorts = Math.min(KOORTS.vol, spel.koorts + rondes.reduce((t, o) => t + o.weg.length, 0))
+    if (spel.koorts >= KOORTS.vol && !gewonnen(spel) && spel.zetten > 0) { spel.koorts = 0; spel.koortsZetten = KOORTS.zetten; spel.koortsStart = true }
+  }
+  // klaar: gewonnen? dan worden de zetten die over zijn bonuspunten
+  if (gewonnen(spel)) { spel.bonus = spel.zetten * PUNTEN.zetOver; spel.punten += spel.bonus; spel.klaar = true }
+  else if (spel.zetten <= 0) spel.klaar = true
+  else if (!kanZetten(spel)) { schud(spel, rng); spel.geschud = true; if (rondes.length) rondes[rondes.length - 1].geschud = true }
+  return { ok: true, spel, rondes }
+}
+
+// Na een gehaald level: hoogstens 'max' gewone stenen worden een boor of TNT en gaan samen af, met alles wat er al lag.
+// De punten staan dan al vast (spel.bonus): dit is alleen het vuurwerk. Geeft { start: [{ x, y, id, sp }], rondes }.
+export function finale(oud, rng = Math.random, max = 10) {
+  const spel = kopie(oud)
+  const los = []
+  for (let y = 0; y < spel.h; y++) for (let x = 0; x < spel.b; x++) { const c = cel(spel, x, y); if (!isVast(c) && heeftKleur(c.s) && !c.s.sp) los.push({ x, y }) }
+  const start = []
+  for (let i = 0; i < Math.min(max, oud.zetten) && los.length; i++) {
+    const [p] = los.splice(Math.floor(rng() * los.length) % los.length, 1), s = cel(spel, p.x, p.y).s
+    s.sp = ['boorH', 'boorV', 'tnt'][Math.floor(rng() * 3) % 3]
+    start.push({ ...p, id: s.id, sp: s.sp })
+  }
+  const r0 = nieuweRonde(1), gehad = nieuwGehad()
+  for (let y = 0; y < spel.h; y++) for (let x = 0; x < spel.b; x++) if (cel(spel, x, y).s?.sp) raak(spel, r0, x, y, 'klap', gehad)
+  return { start, rondes: r0.weg.length || r0.korst.length || r0.stut.length ? speelUit(spel, r0, gehad, rng, { door: true, hoogstens: 3, begin: oud.punten }) : [] }
+}
+
+// Speelt uit wat er na een zet gebeurt en geeft de rondes. door: ook doorgaan als de doelen gehaald zijn (finale).
+function speelUit(spel, r0, gehad, rng, { a = null, b = null, eerste = false, keerPunten = 1, begin = 0, door = false, hoogstens = 60 }) {
+  const rondes = []
+  let vorige = begin
   // de rondes: matches weg, speciale stenen erbij, afgaan, vallen, karretjes, opnieuw zolang er matches zijn
-  let ronde = r0, keer = 1, eerste = !combo
-  for (let veilig = 0; veilig < 60; veilig++) {
+  let ronde = r0, keer = 1
+  for (let veilig = 0; veilig < hoogstens; veilig++) {
     const gs = groepen(spel).filter(g => g.cellen.some(p => !cel(spel, p.x, p.y).stut))
     if (!gs.length && !ronde.weg.length && !ronde.afgaan.length && !ronde.blok.length && !ronde.korst.length && !ronde.stut.length) break
     for (const g of gs) {
@@ -453,18 +496,17 @@ export function zet(oud, a, b, rng = Math.random) {
     val(spel, ronde, rng)
     while (karrenBinnen(spel, ronde)) val(spel, ronde, rng)
     ronde.bord = momentopname(spel)
+    // wat deze ronde opleverde (in de goudkoorts dubbel)
+    spel.punten += (spel.punten - vorige) * (keerPunten - 1)
+    ronde.punten = spel.punten - vorige; vorige = spel.punten
     rondes.push(ronde)
-    if (gewonnen(spel)) break
+    if (!door && gewonnen(spel)) break
     if (!heeftMatch(spel)) break
     keer++
     ronde = nieuweRonde(keer)
     gehad.blok.clear(); gehad.korst.clear(); gehad.stut.clear(); gehad.weg.clear()
   }
-  // klaar: gewonnen? dan worden de zetten die over zijn bonuspunten
-  if (gewonnen(spel)) { spel.bonus = spel.zetten * PUNTEN.zetOver; spel.punten += spel.bonus; spel.klaar = true }
-  else if (spel.zetten <= 0) spel.klaar = true
-  else if (!kanZetten(spel)) { schud(spel, rng); spel.geschud = true; if (rondes.length) rondes[rondes.length - 1].geschud = true }
-  return { ok: true, spel, rondes }
+  return rondes
 }
 
 export function momentopname(spel) {

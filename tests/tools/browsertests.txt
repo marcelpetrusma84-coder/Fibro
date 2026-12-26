@@ -247,4 +247,4 @@ proef504 | 70 | HexGL omploffen en terug op de baan (ook van de baan vallen, ook
 proef505 | 60 | HexGL de look Neon nacht: plaatjes opnieuw gekleurd, neonranden, eigen meters, woorden in het midden, lichtspoor en boost, Klassiek in Instellingen, meters uit (proef505)
 proef506 | 10 | Losse spellen van andere makers (proefcode in _losse-spellen/, BLAUWDRUK-MAKERS.md): afgesloten venster, geen opslag of internet, score, berichten, bewaren en samen spelen (proef506)
 proef507 | 40 | HexGL in de cockpit (FPV): toets C en de knop 🎥, de camera vóór de neus die meehelt, terug achter het schip, Camera in Instellingen bewaard, Engels, de binnenkant van je schip (liggend en staand) met de meters op het dashboard (proef507)
-proef508 | 45 | Edelmijn nieuwe combinaties: vierkant van 2 bij 2 geeft een vleermuis, tien dubbele klappen met elk een eigen melding, de spelregels met plaatjes op 360 breed, Engels (proef508)
+proef508 | 45 | Edelmijn nieuwe combinaties: vierkant van 2 bij 2 geeft een vleermuis, tien dubbele klappen met elk een eigen melding, de spelregels met plaatjes op 360 breed, Engels, goudkoorts, vuurwerk en overslaan, minder beweging (proef508)

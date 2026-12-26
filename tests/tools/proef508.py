@@ -3,7 +3,10 @@
 #  B. elk paar speciale stenen: een eigen melding, en daarna kun je gewoon verder spelen
 #  C. op 360 x 640: ❓ toont de vier speciale stenen en de tien dubbele klappen, en de lijst past in de breedte
 #  D. Engels
-#  E. geen paginafouten
+#  E. goudkoorts: de balk vol = gouden bord, 3 zetten dubbele punten; de doelen en de punten lopen mee
+#  F. level gehaald met zetten over: vuurwerk; de uitslag is dan al bewaard; tikken = overslaan; één keer naar het scorebord
+#  G. minder beweging: geen vuurwerk, het bord schudt niet, meteen de uitslag
+#  H. geen paginafouten
 # python3 -I proef508.py <map>
 import sys, os; sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 from proefhulp import *
@@ -68,9 +71,29 @@ try:
             klaar_ = wacht(q, "() => !window.__mijn.bezig()", 30000)
             gelijk = q.evaluate("() => window.__mijn.stukken() === window.__mijn.spel().cellen.filter(c => c.s).length")
             check(goed and klaar_ and gelijk and q.evaluate(ZETTEN) == 29, 'B %s + %s: %s (%s)' % (x, y, tekst, melding(q)))
+        # ── E ──
+        q.evaluate(BORD, [[[0, 4, 0], [1, 4, 0], [2, 5, 0]], 30, RUIM]); q.evaluate("() => { const s = window.__mijn.spel(); s.koorts = 59; window.__mijn.begin(1, s) }")
+        veeg(q, {'x': 2, 'y': 5}, {'x': 2, 'y': 4}); rust(q)
+        check(q.evaluate("() => window.__mijn.spel().koortsZetten") == 3 and q.evaluate("() => document.querySelector('.mijn').classList.contains('koorts')") and 'nog 3×' in q.locator('.mijn-koorts').text_content(), 'E goudkoorts (%s)' % q.locator('.mijn-koorts').text_content())
+        check(wacht(q, "() => document.querySelector('.mijn-score').textContent.replace(/\\D/g, '') === String(window.__mijn.spel().punten)", 5000), 'E de punten zijn opgelopen (%s)' % q.locator('.mijn-score').text_content())
+        check(q.evaluate("() => +document.querySelector('.mijn-doel').dataset.over === window.__mijn.M.doelenStand(window.__mijn.spel())[0].over"), 'E het doel klopt')
+        # ── F ──
+        WIN = [[[0, 4, 0], [1, 4, 0], [2, 5, 0]], 12, [{'soort': 'kleur', 'k': 0, 'n': 3}]]
+        q.evaluate(BORD, WIN); rust(q); q.wait_for_timeout(500)
+        veeg(q, {'x': 2, 'y': 5}, {'x': 2, 'y': 4})
+        check(wacht(q, "() => window.__mijn.inFinale()", 6000) and q.evaluate("() => window.__mijn.voortgang().gehaald") == 1, 'F vuurwerk, en de uitslag is al bewaard')
+        q.mouse.click(180, 600)
+        check(wacht(q, "() => getComputedStyle(document.querySelector('.mijn-laag')).display !== 'none'", 1500) and 'Level gehaald' in laag(q), 'F tikken slaat het vuurwerk over (%s)' % laag(q)[:30])
+        check(len(q.evaluate("() => window.__scores")) == 1, 'F één keer naar het scorebord')
+        # ── G ──
+        q.emulate_media(reduced_motion='reduce'); q.evaluate(BORD, WIN); rust(q); q.wait_for_timeout(500)
+        q.evaluate("() => { window.__gezien = []; const k = setInterval(() => { window.__gezien.push(window.__mijn.inFinale() || !!document.querySelector('.mijn-bord').style.transform) }, 15) }")
+        veeg(q, {'x': 2, 'y': 5}, {'x': 2, 'y': 4})
+        check(wacht(q, "() => getComputedStyle(document.querySelector('.mijn-laag')).display !== 'none'", 6000) and not q.evaluate("() => window.__gezien.includes(true)"), 'G minder beweging: geen vuurwerk en geen schudden')
+        q.emulate_media(reduced_motion='no-preference'); q.evaluate(BORD, [[], 30, RUIM]); rust(q)
         # ── C ──
         q.click('.mijn-hulp')
-        check(q.locator('.mijn-lijst > div').count() == 14 and 'Vleermuizenplaag' in q.locator('.mijn-lijst').text_content(), 'C ❓: vier speciale stenen en tien dubbele klappen')
+        check(q.locator('.mijn-lijst > div').count() == 15 and 'Vleermuizenplaag' in q.locator('.mijn-lijst').text_content(), 'C ❓: vier speciale stenen, de goudkoorts en tien dubbele klappen')
         r = q.locator('.mijn-lijst').bounding_box()
         check(r['x'] >= 0 and r['x'] + r['width'] <= 360 and q.evaluate("() => { const l = document.querySelector('.mijn-laag'); return l.scrollWidth <= l.clientWidth }"), 'C de lijst past op 360 breed')
         ctx.close()

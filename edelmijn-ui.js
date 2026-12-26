@@ -5,6 +5,9 @@
 // Zit erin: de mijnkaart met 30 levels en sterren, per level een startkaart met de doelen, vegen of tikken om te
 // wisselen (op de computer: pijltjes en Enter/spatie), animaties voor wisselen, wegspatten, vallen, boren, TNT,
 // nucleair en de vleermuis (vliegt naar je doel), een eigen klap voor elk paar speciale stenen, een hint als je even niets doet, schudden als er geen zet meer is, ❓ spelregels, geluid en trillen, je
+// Arcade (26 dec 2026, Marcel): COMBO ×n, punten die opspringen, stenen die naar je doel vliegen, een schuddend bord, de
+// goudkoorts (balk vol = 3 zetten dubbele punten), vuurwerk met de zetten die over zijn, confetti. Bij "minder beweging" en
+// op trage telefoons (lichtestand.js) rustig: niet schudden, geen flitsen. Je
 // voortgang op dit toestel, en je totaal (de beste punten van elk level samen) op het scorebord.
 import * as M from './edelmijn.js?v=1'
 import { LEVELS, STUKKEN } from './edelmijn-levels.js?v=1'
@@ -38,6 +41,9 @@ Object.assign(window.FIBRO_EN ||= {}, {
   'de vleermuis brengt de boor naar je doel': 'the bat takes the drill to your goal', 'de vleermuis laat TNT vallen op je doel': 'the bat drops TNT on your goal',
   'drie vleermuizen tegelijk': 'three bats at once', 'alle stenen van die kleur worden een boor': 'all stones of that colour become a drill',
   'alle stenen van die kleur worden TNT': 'all stones of that colour become TNT', 'alle stenen van die kleur worden een vleermuis': 'all stones of that colour become a bat', 'het hele bord': 'the whole board',
+  'Goudkoorts!': 'Gold rush!', 'Goudkoorts': 'Gold rush', 'nog {n}×': '{n} left', 'punten': 'points', 'Lekker!': 'Sweet!', 'Geweldig!': 'Amazing!', 'Explosief!': 'Explosive!', 'Onstuitbaar!': 'Unstoppable!',
+  'Zetten over = vuurwerk!': 'Moves left = fireworks!', 'Tik om over te slaan': 'Tap to skip',
+  'elke steen die weggaat vult de balk. Vol: je volgende 3 zetten tellen de punten dubbel.': 'every stone you clear fills the bar. Full: your next 3 moves score double points.',
   'Vleermuis!': 'Bat!', 'Kruisboring!': 'Cross drill!', 'Megaboor!': 'Mega drill!', 'Superdynamiet!': 'Super dynamite!', 'Vliegende boor!': 'Flying drill!', 'Luchtbom!': 'Air drop!',
   'Vleermuizenzwerm!': 'Bat swarm!', 'Borenregen!': 'Drill rain!', 'TNT-regen!': 'TNT rain!', 'Vleermuizenplaag!': 'Bat plague!', 'Kernklap!': 'Nuclear blast!',
   'In de mijn: rotsblokken en graniet (twee klappen) gaan kapot door een match ernaast. Een steen in rots zit vast en komt los als hij zelf in een match zit. Een houten stut gaat weg door een match ernaast. Aarde graaf je weg met een match erop. Mijnkarretjes laat je naar beneden zakken.':
@@ -63,11 +69,20 @@ const stukVan = n => STUKKEN.find(s => n >= s.van && n <= s.tot) || STUKKEN[0]
 const VLIEGTIJD = 560   // zo lang vliegt een vleermuis (ms)
 const wacht = ms => new Promise(ok => setTimeout(ok, ms))
 
+// een toonladder zonder valse noten (pentatonisch, vanaf C5)
+const ladder = i => 523.25 * Math.pow(2, ([0, 2, 4, 7, 9][i % 5] + 12 * Math.floor(i / 5)) / 12)
 // geluiden (Web Audio, gaan vanzelf uit met het ☰-menu)
 const GELUID = {
   wissel: () => toon(320, 0.05, { luid: 0.03, type: 'triangle' }),
   nee: () => toon(150, 0.14, { type: 'square', luid: 0.025 }),
-  pop: (keer) => { toon(520 + Math.min(8, keer) * 90, 0.09, { type: 'triangle', luid: 0.06 }); toon(780 + Math.min(8, keer) * 120, 0.06, { luid: 0.03, wacht: 0.03 }) },
+  // elke steen een toon hoger in een vrolijke ladder; elke volgende match in dezelfde zet begint hoger
+  pop: (keer, n = 3) => { for (let i = 0; i < Math.min(7, n); i++) { toon(ladder((keer - 1) * 2 + i), 0.13, { type: 'triangle', luid: 0.06, wacht: i * 0.035 }); toon(ladder((keer - 1) * 2 + i) * 2, 0.07, { luid: 0.018, wacht: i * 0.035 + 0.01 }) } },
+  combo: (keer) => { for (const [i, st] of [0, 2, 4].entries()) toon(ladder(Math.min(10, keer * 2) + st), 0.22, { type: 'square', luid: 0.018, wacht: 0.05 + i * 0.05 }); toon(110, 0.16, { naar: 55, luid: 0.12 }) },
+  doel: (i) => toon(ladder(9 + (i % 5)), 0.08, { luid: 0.035 }),
+  plof: () => toon(170, 0.06, { type: 'triangle', naar: 90, luid: 0.05 }),
+  koorts: () => { for (let i = 0; i < 10; i++) toon(ladder(i + 2), 0.16, { type: 'square', luid: 0.022, wacht: i * 0.05 }); ruis(0.9, { van: 5000, naar: 9000, q: 1.2, luid: 0.08, wacht: 0.1 }); toon(80, 0.6, { naar: 160, luid: 0.1 }) },
+  ster: (i) => { for (const [j, st] of [0, 2, 4, 7].entries()) toon(ladder(4 + i * 3 + st), 0.3, { type: 'triangle', luid: 0.05, wacht: j * 0.03 }); toon(100, 0.2, { naar: 50, luid: 0.14 }) },
+  weinig: () => toon(880, 0.09, { type: 'square', luid: 0.02 }),
   maak: () => { toon(660, 0.08, { luid: 0.05 }); toon(990, 0.12, { luid: 0.05, wacht: 0.07 }) },
   boor: () => { ruis(0.4, { van: 2600, naar: 500, q: 2.5, luid: 0.22 }); toon(200, 0.35, { type: 'sawtooth', naar: 90, luid: 0.025 }) },
   tnt: () => { ruis(0.55, { soort: 'lowpass', van: 1100, naar: 120, luid: 0.4, afnemend: true }); toon(90, 0.4, { naar: 40, luid: 0.12 }) },
@@ -112,6 +127,20 @@ export function start({ solo } = {}) {
     .mijn-doel canvas{width:28px;height:28px}
     .mijn-doel.klaar b{color:#86efac}
     .mijn-knop{border:0;border-radius:12px;background:#8b3fd1;color:#fff;font:inherit;font-weight:800;font-size:22px;min-width:52px;min-height:52px;padding:0 10px}
+    .mijn-balk{position:absolute;left:8px;right:8px;display:flex;gap:8px;align-items:center;justify-content:center;z-index:2}
+    .mijn-score{min-width:92px;text-align:right;font-weight:900;font-size:20px;color:#fde68a;font-variant-numeric:tabular-nums;text-shadow:0 2px 0 #7c2d12}
+    .mijn-koorts{position:relative;flex:1;max-width:290px;height:24px;border-radius:12px;background:rgba(18,10,5,.85);border:2px solid #a16207;overflow:hidden}
+    .mijn-koorts i{position:absolute;left:0;top:0;bottom:0;width:0;background:linear-gradient(180deg,#fef08a,#f59e0b 55%,#b45309);transition:width .35s cubic-bezier(.3,1.6,.6,1)}
+    .mijn-koorts span{position:absolute;inset:0;display:flex;align-items:center;justify-content:center;font-size:13px;font-weight:900;text-shadow:0 1px 3px #000,0 0 3px #000}
+    .mijn.koorts .mijn-koorts{border-color:#fef08a;box-shadow:0 0 16px #f59e0b}
+    .mijn.koorts .mijn-bord{box-shadow:0 0 0 3px #fbbf24,0 0 34px 8px rgba(245,158,11,.75);animation:mijn-gloed 1.1s ease-in-out infinite alternate}
+    .mijn.koorts .mijn-achter{filter:sepia(.7) saturate(2.4) brightness(1.5)}
+    @keyframes mijn-gloed{to{box-shadow:0 0 0 4px #fef08a,0 0 52px 14px rgba(245,158,11,.95)}}
+    .mijn-vak.laatste{border-color:#f87171;animation:mijn-klop .7s ease-in-out infinite alternate}.mijn-vak.laatste b{color:#fca5a5}
+    @keyframes mijn-klop{to{transform:scale(1.1);box-shadow:0 0 16px #ef4444}}
+    .mijn-voor{position:absolute;inset:0;width:100%;height:100%;pointer-events:none;z-index:6}
+    .mijn-overslaan{position:absolute;left:0;right:0;bottom:14px;text-align:center;font-weight:800;opacity:.85;z-index:3;display:none;pointer-events:none}
+    @media (prefers-reduced-motion:reduce){.mijn.koorts .mijn-bord,.mijn-vak.laatste{animation:none}}
     .mijn-bord{position:absolute;touch-action:none;z-index:1}
     .mijn-melding{position:absolute;left:0;right:0;text-align:center;font-weight:900;font-size:34px;color:#fde68a;text-shadow:0 3px 0 #7c2d12,0 0 18px #000;pointer-events:none;z-index:3;opacity:0;transition:opacity .2s}
     .mijn-laag{position:absolute;inset:0;background:rgba(18,10,5,.93);display:none;flex-direction:column;align-items:center;justify-content:flex-start;gap:12px;padding:64px 16px 20px;text-align:center;z-index:5;overflow:auto;box-sizing:border-box;touch-action:pan-y}
@@ -145,12 +174,17 @@ export function start({ solo } = {}) {
       <div class="mijn-doelen"></div>
       <button type="button" class="mijn-knop mijn-hulp">❓</button>
     </div>
+    <div class="mijn-balk"><div class="mijn-score">0</div><div class="mijn-koorts"><i></i><span></span></div></div>
     <canvas class="mijn-bord"></canvas>
+    <canvas class="mijn-voor"></canvas>
+    <div class="mijn-overslaan"></div>
     <div class="mijn-melding"></div>
     <div class="mijn-laag"><h2></h2><div class="mijn-extra"></div><p></p><div class="rij"></div></div>
   </div>`
   const doos = inhoud.querySelector('.mijn'), $ = s => doos.querySelector(s)
   const achter = $('.mijn-achter'), bordEl = $('.mijn-bord'), ctx = bordEl.getContext('2d'), laag = $('.mijn-laag'), melding = $('.mijn-melding')
+  const voor = $('.mijn-voor'), voorCtx = voor.getContext('2d'), scoreEl = $('.mijn-score'), balk = $('.mijn-balk')
+  $('.mijn-overslaan').textContent = T('Tik om over te slaan')
   $('.mijn-hulp').setAttribute('aria-label', T('Spelregels'))
 
   let voortgang = leesVoortgang()
@@ -159,6 +193,15 @@ export function start({ solo } = {}) {
   const stukken = new Map()       // id -> wat er getekend wordt
   const nu = () => performance.now()
   const effecten = maakEffecten({ nu }), deeltjes = maakEffecten({ nu })   // effecten.js
+  // over het hele scherm (het doek .mijn-voor): punten, combo's, stenen die naar het doel vliegen, confetti
+  const vooraan = maakEffecten({ nu })
+  // rustig = "minder beweging" (ook de lichte stand voor trage telefoons, lichtestand.js): niet schudden, geen flitsen, minder deeltjes
+  const rustig = () => { try { return matchMedia('(prefers-reduced-motion: reduce)').matches } catch (e) { return false } }
+  let schok = 0, schokT = 0, flitsT = 0, tempo = 1, slaOver = false, inFinale = false
+  let score = 0, scoreToon = 0   // de punten zoals ze oplopen
+  const even = ms => wacht(slaOver ? 0 : ms * tempo)
+  const schud = n => { if (!rustig()) { schok = Math.max(schok, n); schokT = nu() } }
+  const flits = (kleur, sterk) => { if (rustig() || nu() - flitsT < 700) return; flitsT = nu(); vooraan.voeg({ soort: 'flits', kleur, sterk, duur: 260 }) }
 
   // ---- de maat ----
   // canvasmaat.js: groeit mee met het scherm (ook als het vak op een iPhone bij het begin nog geen maat heeft)
@@ -169,8 +212,11 @@ export function start({ solo } = {}) {
     dpr = m.dpr
     achter.width = Math.round(r.width * dpr); achter.height = Math.round(r.height * dpr)
     const a = achter.getContext('2d'); a.setTransform(dpr, 0, 0, dpr, 0, 0); Teken.mijnAchtergrond(a, r.width, r.height)
+    voor.width = achter.width; voor.height = achter.height
     if (!spel) return
-    const kopOnder = 58 + ($('.mijn-kop').offsetHeight || 60) + 10
+    const balkTop = 58 + ($('.mijn-kop').offsetHeight || 60) + 6
+    balk.style.top = balkTop + 'px'
+    const kopOnder = balkTop + 24 + 10
     const vrijB = r.width - 16, vrijH = r.height - kopOnder - 12
     cel = Math.max(24, Math.floor(Math.min(vrijB / spel.b, vrijH / spel.h, 64)))
     const bb = cel * spel.b, hh = cel * spel.h
@@ -205,7 +251,7 @@ export function start({ solo } = {}) {
     for (const id of [...stukken.keys()]) if (!ids.has(id)) stukken.delete(id)
   }
   function tween(st, naar, duur, gemak = 'uit') {
-    st.tween = { van: { x: st.x, y: st.y, schaal: st.schaal, alpha: st.alpha }, naar: { x: st.x, y: st.y, schaal: st.schaal, alpha: st.alpha, ...naar }, t0: nu(), duur, gemak }
+    st.tween = { van: { x: st.x, y: st.y, schaal: st.schaal, alpha: st.alpha }, naar: { x: st.x, y: st.y, schaal: st.schaal, alpha: st.alpha, ...naar }, t0: nu(), duur: Math.max(1, slaOver ? 1 : duur * tempo), gemak }
   }
   const gemak = { uit: t => 1 - (1 - t) * (1 - t), in: t => t * t, lijn: t => t, terug: t => 1 + 2.7 * Math.pow(t - 1, 3) + 1.7 * Math.pow(t - 1, 2) }
   function stap() {
@@ -214,13 +260,19 @@ export function start({ solo } = {}) {
       if (!st.tween) continue
       const f = Math.min(1, (t - st.tween.t0) / st.tween.duur), e = gemak[st.tween.gemak](f)
       for (const k of ['x', 'y', 'schaal', 'alpha']) st[k] = st.tween.van[k] + (st.tween.naar[k] - st.tween.van[k]) * e
-      if (f >= 1) st.tween = null
+      if (f >= 1) { if (st.valt) { st.valt = false; st.plof = t } st.tween = null }
     }
   }
   function teken() {
     if (!spel) return
     stap()
     const t = nu() / 1000
+    // schudden: het bord trilt even en komt tot rust
+    if (schok) {
+      const s = schok * Math.exp(-(nu() - schokT) / 110)
+      if (s < 0.4) { schok = 0; bordEl.style.transform = '' }
+      else bordEl.style.transform = `translate(${(Math.random() - 0.5) * 2 * s}px,${(Math.random() - 0.5) * 2 * s}px) rotate(${(Math.random() - 0.5) * s * 0.12}deg)`
+    }
     ctx.setTransform(dpr, 0, 0, dpr, 0, 0)
     ctx.clearRect(0, 0, cel * spel.b, cel * spel.h)
     // de vakjes en de aarde
@@ -254,10 +306,21 @@ export function start({ solo } = {}) {
       if (st.alpha <= 0.01) continue
       ctx.save()
       ctx.globalAlpha = st.alpha
-      ctx.translate(st.x * cel + cel / 2, st.y * cel + cel / 2); ctx.scale(st.schaal, st.schaal); ctx.translate(-cel / 2, -cel / 2)
+      ctx.translate(st.x * cel + cel / 2, st.y * cel + cel / 2); ctx.scale(st.schaal, st.schaal)
+      if (st.plof) {   // geland: even plat en weer terug
+        const f = (nu() - st.plof) / 260
+        if (f >= 1) st.plof = 0
+        else { const q = Math.sin(f * Math.PI * 2) * (1 - f) * 0.2; ctx.translate(0, cel / 2); ctx.scale(1 + q, 1 - q); ctx.translate(0, -cel / 2) }
+      }
+      ctx.translate(-cel / 2, -cel / 2)
       const c = gecached(st)
       if (c) ctx.drawImage(c, 0, 0, cel, cel); else Teken.stuk(ctx, st, cel, t)
       ctx.restore()
+    }
+    // af en toe fonkelt er een steen
+    if (!rustig() && !bezig) {
+      const beurt = Math.floor(t / 0.8), f = (t / 0.8) % 1, st = [...stukken.values()][(beurt * 7919) % Math.max(1, stukken.size)]
+      if (st && !st.kar) glans(ctx, (st.x + 0.66) * cel, (st.y + 0.3) * cel, cel * 0.3 * Math.sin(f * Math.PI), f * 1.5)
     }
     ctx.restore()
     // obstakels bovenop (steen in rots, stut) en de blokken
@@ -280,10 +343,18 @@ export function start({ solo } = {}) {
       ctx.save()
       const cx = e.x * cel + cel / 2, cy = e.y * cel + cel / 2
       if (e.soort === 'boorH' || e.soort === 'boorV' || e.soort === 'kruis' || e.soort === 'kruis3') {
-        ctx.globalAlpha = 1 - f; ctx.fillStyle = '#e2e8f0'
-        const dik = cel * (e.soort === 'kruis3' ? 2.4 : 0.6) * (1 - f * 0.5)
-        if (e.soort !== 'boorV') ctx.fillRect(0, cy - dik / 2, cel * spel.b, dik)
-        if (e.soort !== 'boorH') ctx.fillRect(cx - dik / 2, 0, dik, cel * spel.h)
+        // twee boren schieten vanuit het midden naar de randen, met een gloeiend spoor
+        const dik = cel * (e.soort === 'kruis3' ? 2.6 : 0.75) * (1 - f * 0.7), ver = Math.min(1, f * 1.7) * Math.max(spel.b, spel.h) * cel
+        const straal = richting => {
+          ctx.save(); ctx.translate(cx, cy); if (richting === 'V') ctx.rotate(Math.PI / 2)
+          ctx.globalAlpha = 1 - f
+          for (const [kleur, d] of [['rgba(251,146,60,.55)', 1], ['rgba(253,224,71,.8)', 0.6], ['#fff', 0.25]]) { ctx.fillStyle = kleur; ctx.fillRect(-ver, -dik * d / 2, ver * 2, dik * d) }
+          ctx.globalAlpha = 1
+          for (const kant of [-1, 1]) { ctx.save(); ctx.translate(kant * ver, 0); const m = cel * 1.15; ctx.translate(-m / 2, -m / 2); Teken.stuk(ctx, { k: e.k ?? 3, sp: 'boorH' }, m, t * 6); ctx.restore() }
+          ctx.restore()
+        }
+        if (e.soort !== 'boorV') straal('H')
+        if (e.soort !== 'boorH') straal('V')
       } else {
         const groot = e.soort === 'nuke' || e.soort === 'alles' ? Math.max(spel.b, spel.h) * cel : e.soort === 'groot' ? cel * 3 : cel * 1.8
         const r = groot * (0.3 + f)
@@ -291,6 +362,9 @@ export function start({ solo } = {}) {
         const kl = e.soort === 'nuke' || e.soort === 'alles' ? '190,242,100' : '251,146,60'
         g.addColorStop(0, `rgba(255,255,220,${1 - f})`); g.addColorStop(0.4, `rgba(${kl},${0.8 * (1 - f)})`); g.addColorStop(1, `rgba(${kl},0)`)
         ctx.fillStyle = g; ctx.beginPath(); ctx.arc(cx, cy, r, 0, Math.PI * 2); ctx.fill()
+        // de schokgolf
+        ctx.globalAlpha = 1 - f; ctx.strokeStyle = '#fff'; ctx.lineWidth = cel * 0.16 * (1 - f) + 1
+        ctx.beginPath(); ctx.arc(cx, cy, groot * (0.2 + f * 1.1), 0, Math.PI * 2); ctx.stroke()
       }
       ctx.restore()
     } })
@@ -298,16 +372,89 @@ export function start({ solo } = {}) {
     deeltjes.teken(ctx, { deeltje: (ctx, d, f) => {
       const tt = (nu() - d.begin) / 1000
       ctx.globalAlpha = 1 - f; ctx.fillStyle = d.kleur
-      ctx.beginPath(); ctx.arc(d.x + d.vx * tt, d.y + d.vy * tt + 300 * tt * tt, d.r * (1 - f * 0.5), 0, Math.PI * 2); ctx.fill()
+      // scherfjes die ronddraaien
+      ctx.save(); ctx.translate(d.x + d.vx * tt, d.y + d.vy * tt + 420 * tt * tt); ctx.rotate(tt * d.vx * 0.08); const q = d.r * (1 - f * 0.4)
+      ctx.beginPath(); ctx.moveTo(0, -q * 1.5); ctx.lineTo(q, 0); ctx.lineTo(0, q * 1.2); ctx.lineTo(-q, 0); ctx.closePath(); ctx.fill(); ctx.restore()
     } })
     ctx.globalAlpha = 1
   }
-  function spat(x, y, kleur, n = 7) {
+  // een glinstering (een ster met vier punten)
+  function glans(g, x, y, m, draai = 0) {
+    if (m <= 0.5) return
+    g.save(); g.translate(x, y); g.rotate(draai); g.fillStyle = '#fff'; g.beginPath()
+    for (let i = 0; i < 8; i++) { const a = i / 8 * Math.PI * 2, q = i % 2 ? m * 0.2 : m; g.lineTo(Math.cos(a) * q, Math.sin(a) * q) }
+    g.closePath(); g.fill(); g.restore()
+  }
+  // ---- het doek vooraan ----
+  const opScherm = (x, y) => ({ x: bordEl.offsetLeft + (x + 0.5) * cel, y: bordEl.offsetTop + (y + 0.5) * cel })
+  function groteTekst(g, tekst, x, y, maatT, kleur, breed) {
+    g.font = `900 ${Math.round(maatT)}px system-ui, sans-serif`; g.textAlign = 'center'; g.textBaseline = 'middle'; g.lineJoin = 'round'
+    const w = g.measureText(tekst).width, s = Math.min(1, breed / Math.max(1, w))
+    g.save(); g.translate(x, y); g.scale(s, s)
+    g.lineWidth = maatT * 0.22; g.strokeStyle = '#3b0764'; g.strokeText(tekst, 0, maatT * 0.05)
+    const v = g.createLinearGradient(0, -maatT / 2, 0, maatT / 2); v.addColorStop(0, '#fff'); v.addColorStop(0.45, kleur[0]); v.addColorStop(1, kleur[1])
+    g.fillStyle = v; g.fillText(tekst, 0, 0); g.restore()
+  }
+  const TEKENAARS = {
+    flits: (g, e, f) => { g.globalAlpha = e.sterk * (1 - f); g.fillStyle = e.kleur; g.fillRect(0, 0, doos.clientWidth, doos.clientHeight); g.globalAlpha = 1 },
+    // COMBO ×3: knalt groot binnen, veert en vervaagt
+    knal: (g, e, f) => {
+      const s = f < 0.18 ? 0.3 + f / 0.18 * 1.0 : 1 + 0.3 * Math.exp(-(f - 0.18) * 16) * Math.cos((f - 0.18) * 40)
+      g.save(); g.globalAlpha = f > 0.75 ? (1 - f) * 4 : 1; g.translate(e.x, e.y - f * 14); g.rotate(e.scheef); g.scale(s, s)
+      groteTekst(g, e.tekst, 0, 0, e.maat, e.kleur, doos.clientWidth * 0.88)
+      if (e.onder) groteTekst(g, e.onder, 0, e.maat * 0.85, e.maat * 0.55, ['#fef08a', '#f59e0b'], doos.clientWidth * 0.88)
+      g.restore()
+    },
+    // een steen vliegt met een boog naar zijn doel bovenin
+    naarDoel: (g, e, f) => {
+      const u = f * f, bx = (e.x + e.naar.x) / 2 + e.boog, by = (e.y + e.naar.y) / 2, px = (1 - u) * (1 - u) * e.x + 2 * u * (1 - u) * bx + u * u * e.naar.x, py = (1 - u) * (1 - u) * e.y + 2 * u * (1 - u) * by + u * u * e.naar.y
+      const m = cel * (0.95 - 0.4 * u)
+      g.save(); g.translate(px - m / 2, py - m / 2)
+      if (e.k != null) Teken.edelsteen(g, e.k, m); else { g.translate(m / 2, m / 2); glans(g, 0, 0, m * 0.4, f * 8) }
+      g.restore()
+    },
+    snipper: (g, e, f) => {
+      const tt = f * e.duur / 1000
+      g.save(); g.globalAlpha = f > 0.8 ? (1 - f) * 5 : 1; g.translate(e.x + e.vx * tt + Math.sin(tt * 5 + e.d) * 12, e.y + e.vy * tt + 330 * tt * tt); g.rotate(e.d + tt * 6); g.scale(1, Math.cos(tt * 9 + e.d))
+      g.fillStyle = e.kleur; g.fillRect(-e.r, -e.r * 0.6, e.r * 2, e.r * 1.2); g.restore()
+    },
+  }
+  let voorLeeg = true
+  function tekenVoor() {
+    if (!vooraan.bezig()) { if (!voorLeeg) { voorCtx.setTransform(1, 0, 0, 1, 0, 0); voorCtx.clearRect(0, 0, voor.width, voor.height); voorLeeg = true } return }
+    voorLeeg = false
+    voorCtx.setTransform(dpr, 0, 0, dpr, 0, 0); voorCtx.clearRect(0, 0, doos.clientWidth, doos.clientHeight)
+    vooraan.teken(voorCtx, TEKENAARS)
+  }
+  function confetti(n, vanBoven = false) {
+    if (rustig()) n = Math.round(n / 4)
+    const b = doos.clientWidth, h = doos.clientHeight, goud = ['#fef08a', '#fbbf24', '#f59e0b']
+    for (let i = 0; i < n; i++) vooraan.voeg({ soort: 'snipper', x: vanBoven ? Math.random() * b : i % 2 ? -5 : b + 5, y: vanBoven ? -20 - Math.random() * 80 : h * 0.55, vx: vanBoven ? 0 : (i % 2 ? 1 : -1) * (80 + Math.random() * 330), vy: vanBoven ? 60 : -250 - Math.random() * 420, d: Math.random() * 6, r: 4 + Math.random() * 4,
+      kleur: vanBoven ? goud[i % 3] : Teken.KLEUR[i % 6][1], duur: 1700 + Math.random() * 900, wacht: Math.random() * (vanBoven ? 700 : 250) })
+  }
+  const knal = (tekst, kleur, o = {}) => vooraan.voeg({ soort: 'knal', tekst, kleur, x: bordEl.offsetLeft + bordEl.offsetWidth / 2, y: bordEl.offsetTop + bordEl.offsetHeight * 0.26, maat: 40, scheef: rustig() ? 0 : (Math.random() - 0.5) * 0.16, duur: 1000, ...o })
+  // de punten lopen op
+  const toonGetal = n => Math.round(n).toLocaleString((window.T && window.T.locale) || 'nl-NL')
+  function loopScore() {
+    if (scoreToon === score) return
+    scoreToon = score - scoreToon < 3 ? score : scoreToon + (score - scoreToon) * 0.14
+    scoreEl.textContent = toonGetal(scoreToon)
+  }
+  function toonKoorts() {
+    const aan = spel.koortsZetten > 0
+    doos.classList.toggle('koorts', aan)
+    $('.mijn-koorts i').style.width = (aan ? spel.koortsZetten / M.KOORTS.zetten : spel.koorts / M.KOORTS.vol) * 100 + '%'
+    $('.mijn-koorts span').textContent = aan ? '🔥 ×2 ' + T('punten') + ' · ' + T('nog {n}×', { n: spel.koortsZetten }) : '⛏️ ' + T('Goudkoorts')
+  }
+
+  function spat(x, y, kleur, n = 11) {
+    if (rustig()) n = Math.ceil(n / 3)
+    if (doos.classList.contains('koorts')) kleur = Math.random() < 0.5 ? '#fbbf24' : kleur
     const cx = x * cel + cel / 2, cy = y * cel + cel / 2
-    for (let i = 0; i < n; i++) { const a = Math.random() * Math.PI * 2, v = 60 + Math.random() * 140; deeltjes.voeg({ soort: 'deeltje', x: cx, y: cy, vx: Math.cos(a) * v, vy: Math.sin(a) * v - 60, r: cel * (0.05 + Math.random() * 0.06), kleur, duur: 450 + Math.random() * 250 }) }
+    for (let i = 0; i < n; i++) { const a = Math.random() * Math.PI * 2, v = 70 + Math.random() * 220; deeltjes.voeg({ soort: 'deeltje', x: cx, y: cy, vx: Math.cos(a) * v, vy: Math.sin(a) * v - 60, r: cel * (0.05 + Math.random() * 0.06), kleur, duur: 450 + Math.random() * 250 }) }
   }
   let raf = 0
-  const lus = () => { if (!doos.isConnected) return; teken(); raf = requestAnimationFrame(lus) }
+  const lus = () => { if (!doos.isConnected) return; teken(); tekenVoor(); loopScore(); raf = requestAnimationFrame(lus) }
 
   // ---- de bovenbalk ----
   function doelIcoon(d, m = 28) {
@@ -327,19 +474,42 @@ export function start({ solo } = {}) {
     if (d.soort === 'aarde') return T('Graaf alle aarde weg')
     return d.tot === 1 ? T('Breng het karretje naar beneden') : T('Breng {n} karretjes naar beneden', { n: d.tot })
   }
+  let kopBeurt = 0
   function kop() {
     if (!spel) return
+    kopBeurt++
+    $('.mijn-vak').classList.toggle('laatste', spel.zetten <= 3 && !spel.klaar)
+    toonKoorts()
     $('.mijn-levelnaam').textContent = T('Level {n}', { n: spel.nummer })
     $('.mijn-zetten').textContent = spel.zetten
     const lijst = $('.mijn-doelen'); lijst.innerHTML = ''
     for (const d of M.doelenStand(spel)) {
-      const el = document.createElement('div'); el.className = 'mijn-doel' + (d.over === 0 ? ' klaar' : '')
+      const el = document.createElement('div'); el.className = 'mijn-doel' + (d.over === 0 ? ' klaar' : ''); el.dataset.doel = d.soort + (d.k ?? ''); el.dataset.over = d.over
       el.appendChild(doelIcoon(d)); const b = document.createElement('b'); b.textContent = d.over === 0 ? '✓' : d.over; el.appendChild(b)
       el.title = doelTekst(d); lijst.appendChild(el)
     }
   }
+  // wat je nodig hebt, vliegt naar het doel bovenin; daar telt het af met een tikje
+  function naarDoelen(golf) {
+    const r0 = doos.getBoundingClientRect()
+    let i = 0
+    for (const [sleutel, p, k] of [...golf.weg.map(w => ['kleur' + w.k, w, w.k]), ...golf.blok.map(w => ['blok', w]), ...[...golf.korst, ...golf.stut].map(w => ['korst', w]), ...golf.aarde.map(w => ['aarde', w])]) {
+      const el = $(`.mijn-doel[data-doel="${sleutel}"]`)
+      if (!el || +el.dataset.over <= 0) continue
+      const c = el.firstChild.getBoundingClientRect(), duur = 480 + Math.min(i, 14) * 35, beurt = kopBeurt, nr = i++
+      if (nr < 24) vooraan.voeg({ soort: 'naarDoel', ...opScherm(p.x, p.y), k, naar: { x: c.left - r0.left + c.width / 2, y: c.top - r0.top + c.height / 2 }, boog: (Math.random() - 0.5) * 160, duur })
+      setTimeout(() => {
+        if (beurt !== kopBeurt || !doos.isConnected) return
+        const over = Math.max(0, +el.dataset.over - 1); el.dataset.over = over
+        el.lastChild.textContent = over || '✓'; el.classList.toggle('klaar', !over)
+        if (nr < 10) GELUID.doel(nr)
+        if (!rustig() && el.animate) el.animate([{ transform: 'scale(1.35)' }, { transform: 'scale(1)' }], { duration: 180 })
+      }, duur)
+    }
+  }
   function toonMelding(tekst, ms = 900) {
     melding.textContent = tekst; melding.style.opacity = '1'
+    if (!rustig() && melding.animate) melding.animate([{ transform: 'scale(.3) rotate(-6deg)' }, { transform: 'scale(1.3) rotate(3deg)', offset: 0.5 }, { transform: 'scale(1)' }], { duration: 300, easing: 'ease-out' })
     clearTimeout(toonMelding.t); toonMelding.t = setTimeout(() => { melding.style.opacity = '0' }, ms)
   }
 
@@ -403,6 +573,8 @@ export function start({ solo } = {}) {
     rij([steenIcoon('tnt')], '', T('Een L- of T-vorm: TNT. Die blaast 3 bij 3 op.'))
     rij([steenIcoon('nuke')], '', T('5 op een rij: nucleair. Wissel hem met een steen en alle stenen van die kleur verdwijnen.'))
     rij([steenIcoon('vleermuis')], '', T('Een vierkant van 2 bij 2: een vleermuis. Die vliegt naar iets wat je nodig hebt voor je doel.'))
+    const vuur = document.createElement('span'); vuur.textContent = '🔥'; vuur.style.cssText = 'font-size:28px;width:36px;text-align:center'
+    rij([vuur], T('Goudkoorts!'), T('elke steen die weggaat vult de balk. Vol: je volgende 3 zetten tellen de punten dubbel.'))
     zin(T('Dubbele klappen: wissel twee speciale stenen met elkaar. Elk paar doet iets anders!'))
     for (const [naam, paar, tekst] of Object.values(KLAP)) rij(paar.map((sp, i) => steenIcoon(sp, 32, i ? 1 : 4)), T(naam), T(tekst))
     return lijst
@@ -420,10 +592,11 @@ export function start({ solo } = {}) {
     level = LEVELS[n - 1]
     spel = klaarGezet || M.nieuwSpel(level, Math.random)
     gekozen = null; cursor = null; hint = null; bezig = false
-    stukken.clear(); effecten.leeg(); deeltjes.leeg()
+    stukken.clear(); effecten.leeg(); deeltjes.leeg(); vooraan.leeg()
+    score = spel.punten; scoreToon = -1; tempo = 1; slaOver = false; schok = 0; bordEl.style.transform = ''
     sluitLaag(); maat(); vanSnapshot(M.momentopname(spel)); kop()
     // de stenen vallen binnen
-    for (const st of stukken.values()) { const y = st.y; st.y = y - spel.h - 1; tween(st, { y }, 380 + y * 40, 'uit') }
+    for (const st of stukken.values()) { const y = st.y; st.y = y - spel.h - 1; st.valt = true; tween(st, { y }, 380 + y * 40, 'uit') }
     zetHint()
     kaartGeluid.schud()
   }
@@ -444,21 +617,44 @@ export function start({ solo } = {}) {
       await wacht(160); bezig = false; return
     }
     spel = r.spel
+    $('.mijn-zetten').textContent = spel.zetten
     for (const ronde of r.rondes) await speelRonde(ronde)
+    tempo = 1
+    if (r.rondes.length >= 3) knal(T(['Lekker!', 'Geweldig!', 'Explosief!', 'Onstuitbaar!'][Math.min(3, r.rondes.length - 3)]), ['#86efac', '#16a34a'], { y: bordEl.offsetTop + bordEl.offsetHeight * 0.72, maat: 36 })
+    score = spel.punten - (spel.bonus || 0)
     vanSnapshot(M.momentopname(spel)); kop()
+    if (spel.koortsStart) {
+      spel.koortsStart = false; melding.style.opacity = '0'
+      GELUID.koorts(); tril([30, 30, 30, 30, 120]); schud(9); flits('#fde047', 0.4); confetti(70, true)
+      knal(T('Goudkoorts!'), ['#fef08a', '#f59e0b'], { onder: '×2 ' + T('punten'), maat: 54, duur: 1500, y: bordEl.offsetTop + bordEl.offsetHeight * 0.45 })
+    }
+    if (!spel.klaar && spel.zetten <= 3) GELUID.weinig()
     if (spel.geschud) { toonMelding(T('Geschud!')); spel.geschud = false; for (const st of stukken.values()) { st.schaal = 0.2; tween(st, { schaal: 1 }, 400, 'terug') } }
     bezig = false
     if (M.gewonnen(spel)) return gewonnen()
     if (M.verloren(spel)) return verloren()
     zetHint()
   }
-  async function speelRonde(ronde) {
+  async function speelRonde(ronde, vuurwerk = false) {
+    // hoe langer de reeks, hoe sneller en hoger; vanaf de tweede match: COMBO ×2, ×3, ...
+    if (!vuurwerk) {
+      tempo = Math.max(0.68, 1 - 0.07 * (ronde.keer - 1))
+      if (ronde.keer >= 2) {
+        knal('COMBO ×' + ronde.keer, [['#7dd3fc', '#2563eb'], ['#f0abfc', '#c026d3'], ['#fdba74', '#ea580c'], ['#fda4af', '#e11d48']][Math.min(3, ronde.keer - 2)], { maat: Math.min(62, 32 + ronde.keer * 6), duur: 850 })
+        GELUID.combo(ronde.keer); schud(Math.min(8, ronde.keer))
+      }
+      score += ronde.punten
+      if (ronde.weg.length) {   // de punten springen uit het midden van wat er wegging
+        const n = ronde.weg.length, p = opScherm(ronde.weg.reduce((t, w) => t + w.x, 0) / n, ronde.weg.reduce((t, w) => t + w.y, 0) / n)
+        vooraan.getal(p.x, p.y, '+' + toonGetal(ronde.punten), doos.classList.contains('koorts') ? '#fde047' : '#fff', { grootte: Math.min(46, 20 + Math.sqrt(ronde.punten) * 0.7), duur: 950 })
+      }
+    }
     // 0. een dubbele klap: melding, geluid; bij een "regen" veranderen eerst alle stenen van die kleur
     const klap = KLAP[ronde.combo]
     if (klap) { toonMelding(T(klap[0]), 1300); klap[3](); tril(klap[4]) }
     if (ronde.verandert.length) {
       for (const v of ronde.verandert) { const st = stukken.get(v.id); if (st) { st.sp = v.sp; st.schaal = 0.4; tween(st, { schaal: 1 }, 260, 'terug') } }
-      await wacht(480)
+      await even(480)
     }
     // 1. weg: stenen spatten uit elkaar, speciale stenen gaan af, obstakels krijgen een klap. In golven: wat een vleermuis
     //    raakt, gebeurt pas als hij aankomt (golf 1, 2, ...)
@@ -480,26 +676,28 @@ export function start({ solo } = {}) {
       }
       for (const p of [...blok, ...korst, ...stut]) spat(p.x, p.y, stut.includes(p) ? '#a0703c' : '#a8a29e', 6)
       for (const p of aarde) spat(p.x, p.y, '#8a5a2b', 4)
+      if (!vuurwerk) naarDoelen({ weg, blok, korst, stut, aarde })
+      if (groot === 3) { schud(18); flits('#ecfccb', 0.55) } else if (groot === 2) { schud(11); flits('#fed7aa', 0.3) } else if (eff.length) schud(6); else if (weg.length > 4) schud(3)
       if (golf > 0) GELUID.land()
-      if (weg.length) GELUID.pop(ronde.keer)
+      if (weg.length) GELUID.pop(ronde.keer, weg.length)
       if (blok.length || korst.length || stut.length) GELUID.blok()
       // de dubbele klap heeft zijn eigen melding en geluid al gehad
       const zelf = klap && golf === 0
       if (groot === 3) { if (!zelf) { GELUID.nuke(); toonMelding(T('Nucleair!'), 1100); tril([60, 40, 120]) } }
-      else if (groot === 2) { if (!zelf) { GELUID.tnt(); if (!klap) toonMelding(T('TNT!')); tril([40, 30, 60]) } }
-      else if (eff.length) { if (!zelf) { GELUID.boor(); if (!klap) toonMelding(T('Boor!')); tril(30) } }
+      else if (groot === 2) { if (!zelf) { GELUID.tnt(); if (!klap && !vuurwerk) toonMelding(T('TNT!')); tril([40, 30, 60]) } }
+      else if (eff.length) { if (!zelf) { GELUID.boor(); if (!klap && !vuurwerk) toonMelding(T('Boor!')); tril(30) } }
       else if (vluchten.length && !klap) toonMelding(T('Vleermuis!'))
-      for (const v of vluchten) effecten.voeg({ ...v, soort: 'vlieg', duur: VLIEGTIJD })
+      for (const v of vluchten) effecten.voeg({ ...v, soort: 'vlieg', duur: VLIEGTIJD * tempo })
       if (vluchten.length) GELUID.vlieg()
       const pauze = groot === 3 ? 520 : 220
-      await wacht(pauze)
+      await even(pauze)
       // de obstakels van deze golf zijn nu stuk
       const vak = p => cellen[p.y * spel.b + p.x]
       for (const p of blok) vak(p).blok = p.hp > 0 ? { soort: p.soort, hp: p.hp } : null
       for (const p of korst) vak(p).korst = p.over
       for (const p of stut) vak(p).stut = false
       for (const p of aarde) vak(p).aarde = p.over
-      if (golf < golven) await wacht(Math.max(0, VLIEGTIJD - pauze))
+      if (golf < golven) await even(Math.max(0, VLIEGTIJD - pauze))
     }
     // nieuwe speciale stenen verschijnen; de obstakels zoals ze nu zijn
     for (const n of ronde.nieuweSpeciaal) {
@@ -519,17 +717,44 @@ export function start({ solo } = {}) {
       if (!st) { st = { id: v.id, x: v.van.x, y: v.van.y, k: info.k, sp: info.sp, kar: info.kar, schaal: 1, alpha: 1, tween: null }; stukken.set(v.id, st) }
       else { st.x = v.van.x; st.y = v.van.y }
       const afstand = Math.max(1, v.naar.y - v.van.y), duur = 70 + 55 * afstand
+      st.valt = true
       langst = Math.max(langst, duur)
       tween(st, { x: v.naar.x, y: v.naar.y }, duur, 'in')
     }
     if (ronde.karren.length) { GELUID.kar(); for (const k of ronde.karren) { const st = stukken.get(k.id); if (st) tween(st, { y: k.y + 1, alpha: 0 }, 400, 'in') } }
-    await wacht(Math.max(langst, ronde.karren.length ? 400 : 0) + 30)
+    await even(Math.max(langst, ronde.karren.length ? 400 : 0) + 30)
+    if (langst) GELUID.plof()
+    for (const st of stukken.values()) if (st.valt) { st.valt = false; st.plof = nu() }
     vanSnapshot(ronde.bord)
   }
+  // De zetten die over zijn worden boren en TNT, en die gaan samen af (M.finale). Tikken = overslaan.
+  async function vuurwerk(over) {
+    if (over > 0 && !rustig()) {
+      inFinale = true; bezig = true; tempo = 0.75
+      const stop = () => { slaOver = true }
+      doos.addEventListener('pointerdown', stop); window.addEventListener('keydown', stop); $('.mijn-overslaan').style.display = 'block'
+      const f = M.finale(spel, Math.random)
+      knal(T('Zetten over = vuurwerk!'), ['#fef08a', '#f59e0b'], { maat: 34, duur: 1300 })
+      for (const [i, p] of f.start.entries()) {
+        if (slaOver) break
+        const st = stukken.get(p.id)
+        if (st) { st.sp = p.sp; st.schaal = 0.3; tween(st, { schaal: 1 }, 240, 'terug') }
+        const plek = opScherm(p.x, p.y); vooraan.getal(plek.x, plek.y, '+150', '#fde047', { grootte: 20 })
+        $('.mijn-zetten').textContent = Math.max(0, over - i - 1); score += 150; GELUID.bonus(i); spat(p.x, p.y, '#fbbf24', 6)
+        await even(110)
+      }
+      score = spel.punten; $('.mijn-zetten').textContent = 0
+      await even(260)
+      for (const ronde of f.rondes) { if (slaOver || !doos.isConnected) break; await speelRonde(ronde, true) }
+      await even(200)
+      doos.removeEventListener('pointerdown', stop); window.removeEventListener('keydown', stop); $('.mijn-overslaan').style.display = 'none'
+      tempo = 1; slaOver = false; inFinale = false; bezig = false
+    }
+    score = spel.punten
+  }
   async function gewonnen() {
-    // de zetten die over zijn: bonus (al opgeteld in edelmijn.js), met een vrolijk rijtje tonen
+    // eerst bewaren: wie tijdens het vuurwerk weggaat, houdt zijn sterren
     const over = Math.round((spel.bonus || 0) / 150)
-    for (let i = 0; i < Math.min(over, 12); i++) { $('.mijn-zetten').textContent = Math.max(0, over - i - 1); GELUID.bonus(i); await wacht(70) }
     const n = spel.nummer, ster = M.sterren(spel)
     const oud = voortgang.best[n]
     if (!oud || spel.punten > oud.punten) voortgang.best[n] = { punten: spel.punten, sterren: Math.max(ster, oud ? oud.sterren : 0) }
@@ -537,7 +762,10 @@ export function start({ solo } = {}) {
     voortgang.gehaald = Math.max(voortgang.gehaald, n)
     bewaarVoortgang(voortgang)
     if (solo && typeof solo.nieuweScore === 'function') solo.nieuweScore(totaalPunten(voortgang))   // je totaal: de beste punten van elk level
-    kaartGeluid.win(); tril([40, 40, 80, 40, 120])
+    await vuurwerk(over)
+    if (!doos.isConnected) return
+    kaartGeluid.win(); tril([40, 40, 80, 40, 120]); confetti(110)
+    for (let i = 0; i < ster; i++) setTimeout(() => { if (doos.isConnected && laagOpen()) GELUID.ster(i) }, 200 + i * 250)
     const sterren = document.createElement('div'); sterren.className = 'mijn-sterren'
     for (let i = 0; i < 3; i++) { const s = document.createElement('span'); s.textContent = i < ster ? '★' : '☆'; s.style.color = i < ster ? '#fde68a' : '#57534e'; s.style.animationDelay = (0.2 + i * 0.25) + 's'; sterren.appendChild(s) }
     const tekst = T('{n} punten', { n: spel.punten }) + (spel.bonus ? '\n' + T('Bonus voor {n} zetten over: {p}', { n: over, p: spel.bonus }) : '')
@@ -597,7 +825,7 @@ export function start({ solo } = {}) {
     if ((e.key === 'Enter' || e.key === ' ') && cursor) { e.preventDefault(); gekozen = gekozen ? null : { ...cursor } }
   }
   window.addEventListener('keydown', toets)
-  $('.mijn-hulp').onclick = e => { e.stopPropagation(); toonRegels() }
+  $('.mijn-hulp').onclick = e => { e.stopPropagation(); if (!inFinale) toonRegels() }
   volger = volgMaat(doos, opMaat)
   const weg = setInterval(() => {
     if (doos.isConnected) return
@@ -608,5 +836,5 @@ export function start({ solo } = {}) {
   // beginnen: na level 1 meteen de kaart, anders de uitleg van level 1
   if (voortgang.gehaald === 0) toonStart(1); else toonKaart()
   // voor de browsertest
-  window.__mijn = { spel: () => spel, bezig: () => bezig, voortgang: () => voortgang, zet: speelZet, begin, M, LEVELS, stukken: () => stukken.size }
+  window.__mijn = { spel: () => spel, bezig: () => bezig, voortgang: () => voortgang, zet: speelZet, begin, M, LEVELS, stukken: () => stukken.size, inFinale: () => inFinale }
 }

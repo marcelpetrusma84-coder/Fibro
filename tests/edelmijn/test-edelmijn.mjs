@@ -156,6 +156,24 @@ const RIJ3 = met((x, y) => (y === 4 && [0, 1].includes(x)) || (y === 5 && x === 
   const p = paar('nuke', 'vleermuis'); assert.ok(p.verandert.length > 5 && p.vluchten.length === p.verandert.length, 'elke veranderde steen vliegt')
 }
 
+// 5c. Goudkoorts: de balk loopt vol, daarna tellen 3 zetten dubbel; en het vuurwerk na een gehaald level (26 dec 2026)
+{
+  const s = bord(RIJ3)
+  const gewoon = M.zet(s, P(2, 5), P(2, 4), maakRng(5))
+  const weggehaald = gewoon.rondes.reduce((t, o) => t + o.weg.length, 0)
+  assert.equal(gewoon.spel.koorts, weggehaald, 'elke steen vult de balk')
+  assert.equal(gewoon.rondes.reduce((t, o) => t + o.punten, 0), gewoon.spel.punten, 'de punten per ronde kloppen samen')
+  const dubbel = M.zet({ ...s, koortsZetten: 3 }, P(2, 5), P(2, 4), maakRng(5))
+  assert.equal(dubbel.spel.punten, gewoon.spel.punten * 2, 'in de goudkoorts: dubbele punten')
+  assert.equal(dubbel.spel.koortsZetten, 2); assert.equal(dubbel.spel.koorts, 0, 'de balk vult niet tijdens de goudkoorts')
+  const vol = M.zet({ ...s, koorts: M.KOORTS.vol - 1 }, P(2, 5), P(2, 4), maakRng(5))
+  assert.deepEqual([vol.spel.koortsStart, vol.spel.koortsZetten, vol.spel.koorts, vol.spel.punten], [true, 3, 0, gewoon.spel.punten], 'vol: begint pas bij de volgende zet')
+  const klaar = M.zet(bord(RIJ3, { doelen: [{ soort: 'kleur', k: 0, n: 3 }] }), P(2, 5), P(2, 4), maakRng(5)).spel
+  assert.equal(klaar.klaar, true); const voor = JSON.stringify(klaar), f = M.finale(klaar, maakRng(4))
+  assert.equal(f.start.length, 10); assert.ok(f.rondes.length >= 1 && f.rondes.length <= 3)
+  assert.equal(JSON.stringify(klaar), voor, 'het vuurwerk verandert niets aan je uitslag')
+}
+
 // 6. Obstakels
 const drieZet = (rij) => {   // rij 4: 0 0 _ ; (2,5) = 0 → wissel omhoog geeft 0 0 0 op x=0..2
   return met((x, y) => (y === 4 && [0, 1].includes(x)) || (y === 5 && x === 2) ? '0' : null).map((r, y) => (rij[y] ? rij[y] : r))

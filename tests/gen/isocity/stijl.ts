@@ -3,6 +3,7 @@
 // IsoCity schildert gras, water, wegen en stoepen in effen kleuren. verf(kleur) geeft voor zo'n kleur de tekening die
 // erbij hoort (of de kleur zelf, zolang de plaatjes nog laden of als je ver uitgezoomd bent). De tekening ligt vast aan
 // de wereld en herhaalt zich naadloos, dus alles sluit vanzelf aan. voertuig() tekent een auto uit het blad.
+import { kar, tijdNu } from './tijd'
 import { loadImage, getCachedImage } from '@/components/game/imageLoader'
 
 const GROND = 'assets/stijl_grond.png', WAGENS = 'assets/stijl_voertuigen.png'
@@ -19,6 +20,9 @@ const VERF: Record<string, [number, string, number]> = {
   '#4a4a4a': [ASFALT, '', 4], '#454545': [ASFALT, 'rgba(0,0,0,.08)', 4], '#3d3d3d': [ASFALT, 'rgba(0,0,0,.18)', 4],
   '#9ca3af': [STOEP, '', 2], '#6b7280': [PLEIN, '', 2],
   '#5B6345': [GRIND, 'rgba(40,40,30,.5)', 4], '#9B8365': [GRIND, 'rgba(225,200,160,.3)', 4],
+  // oude wegen: zand in de middeleeuwen, keitjes in de tijd van stoom
+  m4a: [AARDE, 'rgba(235,205,150,.3)', 4], m45: [AARDE, 'rgba(235,205,150,.24)', 4], m3d: [AARDE, 'rgba(235,205,150,.16)', 4], m9c: [AARDE, 'rgba(120,140,70,.34)', 4],
+  s4a: [STOEP, 'rgba(45,38,36,.5)', 2], s45: [STOEP, 'rgba(45,38,36,.55)', 2], s3d: [STOEP, 'rgba(45,38,36,.6)', 2], s9c: [STOEP, '', 2],
   '#d4a574': [ZAND, '', 4], '#a67c52': [AARDE, '', 4],
 }
 // Een stuk van 8 bij 8 vakjes past precies in een rechthoek van 512 bij 307,2 (een vakje is 64 bij 38,4).
@@ -76,6 +80,7 @@ function effen(kleur: string, img: CanvasImageSource): string {
 /** De tekening die bij een kleur van IsoCity hoort. */
 export function verf(kleur: string): string | CanvasPattern {
   if (!VERF[kleur]) return kleur
+  if (tijdNu() !== 'n' && /^#(4a4a4a|454545|3d3d3d|9ca3af)$/.test(kleur)) { const v = verf(tijdNu() + kleur.slice(1, 3)); return typeof v === 'string' && v.length < 5 ? kleur : v }
   const img = getCachedImage(GROND) as CanvasImageSource | undefined; if (!img) return kleur
   const s = schaal < .4 ? 0 : MATEN.find(m => m >= schaal * .8) || 2.5, naam = kleur + s + (winter ? 'w' : '')
   let v = klaar.get(naam); if (!v) { v = s ? bak(kleur, img, s) : effen(kleur, img); klaar.set(naam, v) }
@@ -93,6 +98,7 @@ export function waterRuit(ctx: CanvasRenderingContext2D, x: number, y: number): 
 const CEL = 256, AUTO = [0, 1, 8, 0, 1, 9, 2, 8, 1, 5, 0, 9, 2, 1, 8, 0, 5, 1, 7, 9]
 const bladen: HTMLCanvasElement[] = []
 export function voertuig(ctx: CanvasRenderingContext2D, soort: 'auto' | 'bus' | 'fire_truck' | 'police', richting: string, nr = 0, zwaai?: number): boolean {
+  if (kar(ctx, soort, richting, nr)) return true
   const img = getCachedImage(WAGENS) as CanvasImageSource | undefined; if (!img) return false
   if (!bladen.length) {   // kleinere kopieën, zodat een auto ook klein netjes blijft
     let van: CanvasImageSource = img

@@ -122,6 +122,37 @@ const PLEKKEN = [
   ['src/components/game/aircraftSystems.ts', /^('use client';\n)?/, "$1import { weerNu } from './weer';\n"],
   ['src/components/game/aircraftSystems.ts', 'airplanesRef.current.length < maxAirplanes &&', 'weerNu().vlieg && airplanesRef.current.length < maxAirplanes &&'],
   ['src/components/game/CanvasIsometricGrid.tsx', '    const unsubscribe = onImageLoaded(() => {', "    window.addEventListener('stekky-verf', () => setImageLoadVersion(v => v + 1));\n    const unsubscribe = onImageLoaded(() => {"],
+  // de tijdperken (tijd.ts, tijd.tsx): oude gebouwen, oude wegen, karren, monumenten
+  ['src/components/game/imageLoader.ts', 'export function clearImageCache', '/** Een zelfgemaakt blad (tijd.ts). */\nexport function zetBeeld(src: string, c: HTMLCanvasElement) { imageCache.set(src, c as unknown as HTMLImageElement); }\nexport function clearImageCache'],
+  ['src/components/game/buildingSprite.ts', /^/, "import { tijdBlad, tijdVak, isTijdBlad } from './tijd';\n"],
+  ['src/components/game/buildingSprite.ts', '): SpriteSourceResult {\n', '): SpriteSourceResult {\n  const oud = tijdBlad(buildingType, building, tileX, tileY); if (oud) return oud;\n'],
+  ['src/components/game/buildingSprite.ts', 'getSpriteCoords(buildingType, sheetWidth', 'getSpriteCoords(tijdVak(source.source, buildingType), sheetWidth'],
+  ['src/components/game/buildingSprite.ts', /(const isConstructionPhase = )(building\.constructionProgress[\s\S]*?const isAbandoned = )/g, '$1!isTijdBlad(source.source) && $2!isTijdBlad(source.source) && '],
+  ['src/lib/renderConfig.ts', 'const spriteKey = activePack.buildingToSprite[buildingType];\n  if (!spriteKey) return null;', "const spriteKey = buildingType[0] === '@' ? buildingType.slice(1) : activePack.buildingToSprite[buildingType];\n  if (!spriteKey) return null;"],
+  ['src/lib/simulation.ts', /^/, "import { isMonument, monBlij } from './tijd';\n"],
+  ['src/lib/simulation.ts', 'weerBlij(parkCount) +', 'weerBlij(parkCount) + monBlij() +'],
+  ['src/lib/simulation.ts', 'if (zoneDemandValue < -20 && building.age > 30) {', 'if (zoneDemandValue < -20 && building.age > 30 && !isMonument(x, y)) {'],
+  ['src/lib/simulation.ts', 'if (hasUtilitiesForConsolidation && building.age', 'if (hasUtilitiesForConsolidation && !isMonument(x, y) && building.age'],
+  ['src/context/GameContext.tsx', "import { simulateTick", "import { magNu } from './tijd';\nimport { beginTijd } from '../../../stadstijd.js';\nimport { simulateTick"],
+  ['src/context/GameContext.tsx', 'const newGame = useCallback((name?: string, size?: number) => {', 'const newGame = useCallback((name?: string, size?: number, tijd?: string) => {'],
+  ['src/context/GameContext.tsx', '      ...fresh,\n      gameVersion: (prev', '      ...fresh, tijd: beginTijd(tijd),\n      gameVersion: (prev'],
+  ['src/context/GameContext.tsx', "      if (tool === 'select') return prev;\n", "      if (tool === 'select' || !magNu(tool)) return prev;\n"],
+  ['src/components/game/aircraftSystems.ts', /^/, "import { isNieuw } from './tijd';\n"],
+  ['src/components/game/aircraftSystems.ts', 'helicoptersRef.current.length < maxHelicopters &&', 'isNieuw() && helicoptersRef.current.length < maxHelicopters &&'],
+  ['src/components/game/bargeSystem.ts', /^/, "import { isNieuw } from './tijd';\n"],
+  ['src/components/game/bargeSystem.ts', 'bargesRef.current.length < maxBarges &&', 'isNieuw() && bargesRef.current.length < maxBarges &&'],
+  ['src/components/game/boatSystem.ts', /^/, "import { isNieuw } from './tijd';\n"],
+  ['src/components/game/boatSystem.ts', 'boatsRef.current.length < maxBoats &&', 'isNieuw() && boatsRef.current.length < maxBoats &&'],
+  ['src/components/game/seaplaneSystem.ts', /^/, "import { isNieuw } from './tijd';\n"],
+  ['src/components/game/seaplaneSystem.ts', 'seaplanesRef.current.length < maxSeaplanes &&', 'isNieuw() && seaplanesRef.current.length < maxSeaplanes &&'],
+  ['src/components/game/roadDrawing.ts', /^/, "import { isNieuw } from './tijd';\n"],
+  ['src/components/game/roadDrawing.ts', 'if (currentZoom >= LANE_MARKINGS_MIN_ZOOM) {', 'if (isNieuw() && currentZoom >= LANE_MARKINGS_MIN_ZOOM) {'],
+  ['src/components/game/roadDrawing.ts', "if (mergeInfo.type !== 'single' && currentZoom", "if (isNieuw() && mergeInfo.type !== 'single' && currentZoom"],
+  ['src/components/game/roadDrawing.ts', '    drawCrosswalks({', '    if (isNieuw()) drawCrosswalks({'],
+  ['src/components/game/roadDrawing.ts', 'const skipTrafficLights = isMobile', 'const skipTrafficLights = !isNieuw() || isMobile'],
+  ['src/components/game/Sidebar.tsx', /^('use client';\n)?/, "$1import { magNu } from './tijd';\n"],
+  ['src/components/game/Sidebar.tsx', /\{tools\.map\(tool => \{/g, '{tools.filter(magNu).map(tool => {'],
+  ['src/components/Game.tsx', "  const [navigationTarget,", "  useEffect(() => { window.dispatchEvent(new CustomEvent('stekky-kies', { detail: selectedTile })); }, [selectedTile]);\n  const [navigationTarget,"],
   // de versie voor de computer
   ['src/components/game/Sidebar.tsx', "import { msg, useMessages } from 'gt-next';", 'import { msg, useMessages' + GT],
   ['src/components/game/Sidebar.tsx', '>ISOCITY<', '>Stekstad<'],
@@ -248,7 +279,8 @@ const plugin = {
   name: 'stekky',
   setup(b) {
     b.onResolve({ filter: /.*/ }, a => {
-      if (a.path === './opslag' || a.path === './stijl' || a.path === './weer') return { path: path.join(HIER, a.path + '.ts') }
+      if (a.path === './opslag' || a.path === './stijl' || a.path === './weer' || a.path === './tijd') return { path: path.join(HIER, a.path + '.ts') }
+      if (a.path === '../../../stadstijd.js') return { path: path.join(HIER, a.path) }
       if (HIERHEEN[a.path]) return { path: path.join(HIER, HIERHEEN[a.path]) }
       if (a.path.startsWith('@/')) { const p = zoekBestand(path.join(BRON, 'src', a.path.slice(2))); if (p) return { path: p } }
       if (a.importer.startsWith(HIER) && !a.path.startsWith('.')) return { path: eis.resolve(a.path) }
@@ -287,7 +319,7 @@ writeFileSync(path.join(UIT, 'isocity.css'), (await esbuild.transform(css.css, {
 
 // de plaatjes die het spel noemt (als WebP), de pagina en de licentie
 const js = readFileSync(path.join(UIT, 'isocity.js'), 'utf8')
-for (const [, naam] of new Set([...js.matchAll(/assets\/([\w-]+)\.png/g)].map(m => m[1])).entries()) {
+for (const [, naam] of new Set([...js.matchAll(/assets\/([\w-]+)\.png/g), ['', 'tijd_m'], ['', 'tijd_s']].map(m => m[1])).entries()) {
   if (/harry|china/.test(naam)) continue   // andere bouwstijlen, die gebruikt Stekky niet
   const van = path.join(BRON, 'public/assets', naam + '.webp'), naarPad = path.join(UIT, 'assets', naam + '.webp')
   // een blad dat Marcel opnieuw tekende (tests/gen/isocity/stijl.py) gaat voor

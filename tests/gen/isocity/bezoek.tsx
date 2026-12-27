@@ -20,7 +20,7 @@ const NIET = /^(select|bulldoze|zone_dezone|zone_water|zone_land|expand_city|shr
 const heel = (n: unknown, max: number) => Number.isInteger(n) && (n as number) >= 0 && (n as number) < max
 export const magZet = (z: any, maat: number) => Array.isArray(z) && heel(z[0], maat) && heel(z[1], maat) && typeof z[2] === 'string' && !NIET.test(z[2]) && Object.prototype.hasOwnProperty.call(TOOL_INFO, z[2])
 type Briefje = { x: number; y: number; e: string; van: string }
-const LOS = ['stats', 'year', 'month', 'day', 'hour', 'tick', 'cityName', 'taxRate', 'effectiveTaxRate', 'budget', 'adjacentCities', 'waterBodies']
+const LOS = ['stats', 'year', 'month', 'day', 'hour', 'tick', 'cityName', 'taxRate', 'effectiveTaxRate', 'budget', 'adjacentCities', 'waterBodies', 'tijd']
 
 // waaraan je ziet of een vakje echt anders is: niet aan de leeftijd van een gebouw, en vervuiling telt per 10 (anders gaat
 // elke 2 seconden bijna de hele stad opnieuw over de lijn)

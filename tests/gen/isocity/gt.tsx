@@ -2,11 +2,13 @@
 // De Engelse tekst is de sleutel; nl.json heeft de Nederlandse. De taal komt van de ouderpagina (?taal=nl of en).
 import React from 'react'
 import nl from './nl.json'
+import { tijdNaam } from './tijd'
 const taal = new URLSearchParams(location.search).get('taal') === 'en' ? 'en' : 'nl'
 const NL = nl as Record<string, string>
 export const isNL = taal === 'nl'
 // een getal in de zin ("12 buildings lack power...") staat in nl.json als #
 export function vertaal(s: string): string {
+  if (s && s[0] === '@') { const n = tijdNaam(s.slice(1), !isNL); if (n) return '@' + n }   // in de middeleeuwen heet een energiecentrale een molen
   if (!isNL || !s) return s
   if (NL[s] != null) return NL[s]
   const getallen: string[] = []

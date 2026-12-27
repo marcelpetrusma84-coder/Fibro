@@ -24,6 +24,9 @@ Wat er voor Stekky anders is:
   stijl.ts schildert ermee op de plekken waar IsoCity een effen kleur gebruikte.
   stijl_zes.py zet zes opnieuw getekende plaatjes in hun blad (in het oude zat rechtsonder een sterretje).
 
+De tijdperken zijn van ons: tijd.ts en tijd.tsx, met stadstijd.js uit de hoofdmap. De bladen tijd_m (middeleeuwen) en tijd_s
+  (stoom) komen uit public/assets/ages van IsoCity en zijn klaargemaakt met tijdperk.py. Ze laden pas als een stad ze nodig heeft.
+
 Het weer is van ons: weer.tsx (beeld en knopje) en weer.ts (de regels voor simulation.ts), met stadsweer.js uit de hoofdmap.
   isocity-ui.js haalt het echte weer op bij het KNMI; de plaats die je kiest blijft op je eigen toestel.
 

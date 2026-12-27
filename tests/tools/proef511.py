@@ -86,7 +86,7 @@ try:
 
         # G. Stekstad en HexGP
         ctx, q = op('isocity'); wacht(q, "() => window.__stekstad && __stekstad.klaar()", 60000)
-        q.locator('[data-keus=begin]').click(); q.locator('[data-keus=beginnen]').click(); f = q.frames[-1]
+        q.locator('[data-keus=begin]').click(); q.locator('[data-keus=tijd-n]').click(); q.locator('[data-keus=beginnen]').click(); f = q.frames[-1]
         f.get_by_text('Geen tips meer').click(); f.locator('[data-menu=bouw]').tap(); f.locator('[data-gereed=tree]').tap()
         voor = f.locator('.sm-regels').count(); f.locator('[data-menu=stad]').tap(); f.locator('[data-scherm=statistics]').tap(); q.wait_for_timeout(700)
         zeg('G stekstad: niets over het scherm Cijfers', voor == 1 and f.locator('.sm-bouw, .sm-regels').count() == 0); foto(q, 'stekstad'); ctx.close()

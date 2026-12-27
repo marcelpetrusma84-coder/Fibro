@@ -9,6 +9,7 @@ import { TOOL_INFO, type Tool } from '@/types/game'
 import { selectSpriteSource, calculateSpriteCoords } from '@/components/game/buildingSprite'
 import { getCachedImage, onImageLoaded } from '@/components/game/imageLoader'
 import { isNL, vertaal } from 'gt-next'
+import { tijdNu, tijdNaam, magNu } from './tijd'
 
 const L = (nl: string, en: string) => isNL ? nl : en
 const TABS: { id: string; teken: string; naam: string; bouw: Tool[]; beheer?: boolean }[] = [
@@ -24,7 +25,7 @@ const LAGEN = [['none', '🏙️', L('Gewoon', 'Normal')], ['power', '⚡', L('S
   ['health', '🩺', L('Zorg', 'Health')], ['education', '🎓', L('Onderwijs', 'Education')], ['subway', '🚇', 'Metro']] as const
 const SCHERMEN = [['budget', '💰', L('Begroting', 'Budget')], ['statistics', '📈', L('Cijfers', 'Statistics')], ['advisors', '💬', L('Adviseurs', 'Advisors')], ['settings', '⚙️', L('Instellingen', 'Settings')]] as const
 // lange woorden mogen op een nette plek afbreken (Energie-centrale)
-const naamVan = (t: Tool) => vertaal(TOOL_INFO[t].name as string).replace(/([a-z]{4})(centrale|kazerne|boerderij|station|stadion|programma|theater|gebouw|speeltuin|park|veld|tuin|baan|poort|huis)/g, '$1\u00ad$2')
+const naamVan = (t: Tool) => (tijdNaam(t, !isNL) || vertaal(TOOL_INFO[t].name as string)).replace(/([a-z]{4})(centrale|kazerne|boerderij|station|stadion|programma|theater|gebouw|speeltuin|park|veld|tuin|baan|poort|huis)/g, '$1\u00ad$2')
 const geld = (n: number) => '$' + Math.ceil(n).toLocaleString(isNL ? 'nl-NL' : 'en-US')
 
 // ---- de plaatjes op de kaartjes, uit de bladen van het spel ----
@@ -69,17 +70,17 @@ function gebouw(soort: string): HTMLCanvasElement | null {
   y.drawImage(k, x0, y0, x1 - x0 + 1, y1 - y0 + 1, (B - nb) / 2, H - nh, nb, nh); return c
 }
 function Plaatje({ tool }: { tool: Tool }) {
-  const ref = useRef<HTMLCanvasElement>(null), letter = LETTER[tool]
+  const ref = useRef<HTMLCanvasElement>(null), letter = LETTER[tool], tijd = tijdNu()
   useEffect(() => {
     const teken = () => {
-      let c = klaar.get(tool)
-      if (!c) { c = (GROND[tool] != null ? grond(tool, GROND[tool]!) : gebouw(letter ? letter[0] : tool)) || undefined; if (c) klaar.set(tool, c) }
+      let c = klaar.get(tijd + tool)
+      if (!c) { c = (GROND[tool] != null ? grond(tool, GROND[tool]!) : gebouw(letter ? letter[0] : tool)) || undefined; if (c && (tijd === 'n' || getCachedImage('assets/tijd_' + tijd + '.png'))) klaar.set(tijd + tool, c) }
       if (!c || !ref.current) return false
       const x = ref.current.getContext('2d')!; x.clearRect(0, 0, B, H); x.drawImage(c, 0, 0); ref.current.dataset.klaar = '1'; return true
     }
     if (teken()) return
     const stop = onImageLoaded(() => setTimeout(() => { if (teken()) stop() }, 60)); return stop
-  }, [tool, letter])
+  }, [tool, letter, tijd])
   return <span className="sm-plaat"><canvas ref={ref} width={B} height={H} aria-hidden="true" />{letter && <i style={{ background: letter[2] }}>{letter[1]}</i>}</span>
 }
 
@@ -127,11 +128,11 @@ export function MobileToolbar({ onOpenPanel, overlayMode = 'none', setOverlayMod
       {!scherm && open !== 'stad' && (tekort || bezig || (laag && laag[0] !== 'none')) && <div className="sm-regels">
         {!bezig && laag && laag[0] !== 'none' && <div className="sm-regel"><span>{laag[1]} {L('Je ziet', 'Showing')}: <b>{laag[2]}</b></span><button type="button" data-uit="laag" onClick={() => setOverlayMode?.('none')}>{L('Uit', 'Off')}</button></div>}
         {tekort ? <div className="sm-regel tekort" role="status"><span>{tekort}</span></div>
-          : bezig && <div className="sm-regel"><span><b>{vertaal(info.name as string)}</b>{info.cost > 0 && <em>{geld(info.cost)}</em>}<small>{vertaal(info.description as string)}</small></span><button type="button" data-uit="bouw" onClick={() => setTool('select')}>{L('Klaar', 'Done')}</button></div>}
+          : bezig && <div className="sm-regel"><span><b>{tijdNaam(gekozen, !isNL) || vertaal(info.name as string)}</b>{info.cost > 0 && <em>{geld(info.cost)}</em>}<small>{vertaal(info.description as string)}</small></span><button type="button" data-uit="bouw" onClick={() => setTool('select')}>{L('Klaar', 'Done')}</button></div>}
       </div>}
       {!scherm && open === 'bouw' && <div className="sm-bouw">
-        <div className="sm-tabs" role="tablist">{TABS.map(t => <button type="button" key={t.id} role="tab" aria-selected={tab === t.id} data-tab={t.id} {...(t.beheer ? { 'data-beheer': '' } : {})} onClick={() => setTab(t.id)}><i>{t.teken}</i>{t.naam}</button>)}</div>
-        <div className="sm-rij" ref={rij} onWheel={e => { if (rij.current && !e.deltaX) rij.current.scrollLeft += e.deltaY }}>{dezeTab.bouw.map(t => {
+        <div className="sm-tabs" role="tablist">{TABS.filter(t => t.bouw.some(magNu)).map(t => <button type="button" key={t.id} role="tab" aria-selected={tab === t.id} data-tab={t.id} {...(t.beheer ? { 'data-beheer': '' } : {})} onClick={() => setTab(t.id)}><i>{t.teken}</i>{t.naam}</button>)}</div>
+        <div className="sm-rij" ref={rij} onWheel={e => { if (rij.current && !e.deltaX) rij.current.scrollLeft += e.deltaY }}>{dezeTab.bouw.filter(magNu).map(t => {
           const i = TOOL_INFO[t], duur = i.cost > kas
           return <button type="button" key={t} data-gereed={t} className={'sm-kaart' + (gekozen === t ? ' aan' : '') + (duur ? ' duur' : '')} aria-pressed={gekozen === t} onClick={() => kies(t)}>
             <Plaatje tool={t} /><span className="sm-naam"><span>{naamVan(t)}</span></span><span className="sm-prijs">{i.cost ? geld(i.cost) : L('gratis', 'free')}</span></button>

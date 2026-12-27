@@ -1,9 +1,9 @@
 // main.tsx - het begin van IsoCity in Stekky (26 dec 2026, Marcel). In plaats van de website van de maker (Next.js) start
 // dit alleen het spel, en praat het met isocity-ui.js (de pagina eromheen) via berichten:
-//   van Stekky: { stekky: 'start' | 'pauze' | 'verder' | 'nieuw' (naam) | 'bewaar' }
+//   van Stekky: { stekky: 'start' | 'pauze' | 'verder' | 'nieuw' (naam, tijd) | 'bewaar' }
 //   (samen: 'deel', 'vol', 'zet', 'brug', 'pak', 'mag', 'cadeau', 'kies', 'plak', 'briefjes'; zie bezoek.tsx)
 //   naar Stekky: { stad: 'klaar' (heeft, naam, bevolking) | 'stand' (naam, bevolking, geld, jaar, tevreden) | 'bouw' (soort) }
-//   (het weer: zie weer.tsx)
+//   (het weer: zie weer.tsx; de tijdperken: zie tijd.tsx)
 import React, { useEffect, useRef } from 'react'
 import { createRoot } from 'react-dom/client'
 import { GameProvider, useGame } from '@/context/GameContext'
@@ -11,6 +11,7 @@ import Game from '@/components/Game'
 import { laadOpslag, begonnen, GAST } from './opslag'
 import { Bezoek } from './bezoek'
 import { Weer } from './weer.tsx'
+import { Tijd } from './tijd.tsx'
 
 const naar = (b: object) => { try { parent.postMessage(b, location.origin) } catch { /* los geopend */ } }
 window.addEventListener('stekky-bouw', e => naar({ stad: 'bouw', soort: (e as CustomEvent).detail }))
@@ -31,7 +32,7 @@ function Brug() {
       const b = e.data
       if (b.stekky === 'pauze') pauze()
       else if (b.stekky === 'verder' || b.stekky === 'start') verder()
-      else if (b.stekky === 'nieuw') { begonnen.aan = true; oud.current = null; newGame(String(b.naam || 'Stekstad').slice(0, 24)) }
+      else if (b.stekky === 'nieuw') { begonnen.aan = true; oud.current = null; newGame(String(b.naam || 'Stekstad').slice(0, 24), undefined, b.tijd) }
       else if (b.stekky === 'bewaar') window.dispatchEvent(new Event('stekky-bewaar'))
     }
     window.addEventListener('message', luister)
@@ -50,7 +51,7 @@ function Brug() {
     [state.cityName, s.population, state.year])
   if (TEST) (window as any).__stad = { stand: () => nu.current, game: useGameRef }
   useGameRef.current = spel
-  return <><Bezoek game={spel} naar={naar} /><Weer game={spel} naar={naar} /></>
+  return <><Tijd game={spel} naar={naar} /><Bezoek game={spel} naar={naar} /><Weer game={spel} naar={naar} /></>
 }
 const useGameRef: { current: any } = { current: null }
 let HAD = false

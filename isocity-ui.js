@@ -19,6 +19,7 @@ import { tril } from './kaartspel-hulp.js?v=42'
 import { toon, ruis, ontgrendel } from './geluidmaker.js?v=1'
 import { maakSpelLaag } from './spellaag.js?v=1'
 import { BEELD, soortVan, schoonWeer } from './stadsweer.js?v=1'
+import { TIJDEN, MONUMENTEN, magVerder } from './stadstijd.js?v=1'
 import { zetWeerGeluid, donder } from './geomonweer.js?v=1'
 
 const T = (s, v) => (window.T || ((x, w) => String(x).replace(/\{(\w+)\}/g, (m, k) => (w && k in w) ? w[k] : m)))(s, v)
@@ -53,6 +54,16 @@ Object.assign(window.FIBRO_EN ||= {}, {
   'Terug naar mijn stad': 'Back to my city', 'Stoppen met samen spelen': 'Stop playing together',
   'Samen met een vriend (vanuit de chat): ga op bezoek in elkaars stad, plak briefjes en geef elke dag een cadeautje. Of bouw samen: de eigenaar bepaalt met 👷 of de ander mag bouwen. Slopen kan alleen de eigenaar.':
     'With a friend (from the chat): visit each other\'s city, leave notes and give a present every day. Or build together: the owner decides with 👷 whether the other may build. Only the owner can bulldoze.',
+  'In welke tijd begin je?': 'In which age do you start?', 'Je stad groeit door de tijd, tot een moderne stad.': 'Your city grows through time, up to a modern city.',
+  'Middeleeuwen': 'Middle Ages', 'De tijd van stoom': 'The age of steam', 'Modern': 'Modern',
+  'Kastelen, een kathedraal en paard en wagen. De langste weg, met de meeste monumenten.': 'Castles, a cathedral and horse carts. The longest road, with the most monuments.',
+  'Fabrieken van baksteen, stoomtreinen en koetsen.': 'Brick factories, steam trains and carriages.', 'Auto\'s, vliegtuigen en wolkenkrabbers. Meteen alles.': 'Cars, planes and skyscrapers. Everything right away.',
+  'Je stad heeft {n} inwoners. Bij {m} inwoners mag je naar: {t}.': 'Your city has {n} residents. At {m} residents you may move on to: {t}.', 'Je stad is klaar voor een nieuw tijdperk: {t}!': 'Your city is ready for a new age: {t}!',
+  'De gebouwen veranderen dan één voor één, en je krijgt er nieuwe gebouwen bij. Teruggaan kan niet.': 'The buildings then change one by one, and you get new buildings. You cannot go back.',
+  'Wil je een oud gebouw houden? Tik bij Kijken op het gebouw en kies: Bewaar als monument. Dat mag bij {n} gebouwen per tijdperk, en je inwoners worden er blijer van.': 'Want to keep an old building? With Look, tap the building and choose: Keep as a monument. You can do that for {n} buildings per age, and it makes your residents happier.',
+  'Naar de volgende tijd': 'To the next age', 'Nog even wachten': 'Wait a little',
+  'Je kiest zelf in welke tijd je stad begint: de middeleeuwen, de tijd van stoom of modern. Heb je genoeg inwoners, dan mag je naar de volgende tijd. Mooie oude gebouwen kun je bewaren als monument.':
+    'You choose the age your city starts in: the Middle Ages, the age of steam or modern. With enough residents you may move on to the next age. You can keep beautiful old buildings as monuments.',
   'Het weer': 'The weather', 'Zon': 'Sun', 'Bewolkt': 'Cloudy', 'Regen': 'Rain', 'Sneeuw': 'Snow', 'Mist': 'Fog', 'Onweer': 'Thunder', 'Storm': 'Storm', 'Hitte': 'Heat',
   'Je inwoners zijn blijer. Met parken nog meer.': 'Your residents are happier. Even more with parks.', 'Gewoon weer: er verandert niets.': 'Ordinary weather: nothing changes.',
   'Minder kans op brand, maar bouwen gaat iets langzamer.': 'Less chance of fire, but building is a little slower.', 'Je inwoners zijn blijer, maar bouwen gaat langzamer.': 'Your residents are happier, but building is slower.',
@@ -136,19 +147,37 @@ export function start({ solo, spelKanaal, benIkSpeler1, vriendNaam } = {}) {
     if (record()) regels.push(T('Meeste inwoners: {n}', { n: getal(record()) }))
     const knoppen = klaar.heeft
       ? [['▶ ' + T('Verder bouwen'), begin, { klein: T('{naam}: {n} inwoners', { naam: s.naam, n: getal(s.bevolking) }) }, 'verder'], [T('Nieuwe stad'), zeker, { licht: true }, 'nieuw']]
-      : [['▶ ' + T('Begin je stad'), vraagNaam, undefined, 'begin']]
+      : [['▶ ' + T('Begin je stad'), kiesTijd, undefined, 'begin']]
     knoppen.push(['❓ ' + T('Spelregels'), () => toonRegels(), { licht: true }, 'regels'])
     spellaag.toon('🏙️ ' + T('Stekstad'), regels.join('\n\n'), knoppen, { lijst: true, midden: true })
     zetStil()
   }
   const zeker = () => spellaag.toon(T('Weet je het zeker?'), T('Je huidige stad verdwijnt. Wil je hem houden? Bewaar hem dan eerst: Mijn stad en dan Instellingen.'),
-    [[T('Ja, nieuwe stad'), vraagNaam, undefined, 'ja'], [T('Terug'), toonStart, { licht: true }, 'terug']], { lijst: true, midden: true })
-  function vraagNaam() {
+    [[T('Ja, nieuwe stad'), kiesTijd, undefined, 'ja'], [T('Terug'), toonStart, { licht: true }, 'terug']], { lijst: true, midden: true })
+  const TIJDTEKST = { m: 'Kastelen, een kathedraal en paard en wagen. De langste weg, met de meeste monumenten.', s: 'Fabrieken van baksteen, stoomtreinen en koetsen.', n: 'Auto\'s, vliegtuigen en wolkenkrabbers. Meteen alles.' }
+  function kiesTijd() {
+    const knoppen = Object.keys(TIJDEN).map(t => [TIJDEN[t].teken + ' ' + T(TIJDEN[t].naam), () => vraagNaam(t), { klein: T(TIJDTEKST[t]) }, 'tijd-' + t])
+    spellaag.toon(T('In welke tijd begin je?'), T('Je stad groeit door de tijd, tot een moderne stad.'), [...knoppen, [T('Terug'), toonStart, { licht: true }, 'terug']], { lijst: true, midden: true })
+  }
+  // het knopje met het tijdperk (tijd.tsx): hoe ver ben je, en mag je naar de volgende tijd?
+  function toonTijd(b) {
+    const nu = TIJDEN[b.tijd]; if (!nu || !nu.volgende) return
+    const na = TIJDEN[nu.volgende], t = na.teken + ' ' + T(na.naam), regels = []
+    const mag = magVerder({ nu: b.tijd }, b.inwoners)
+    regels.push(mag ? T('Je stad is klaar voor een nieuw tijdperk: {t}!', { t }) : T('Je stad heeft {n} inwoners. Bij {m} inwoners mag je naar: {t}.', { n: getal(b.inwoners), m: getal(nu.vanaf), t }))
+    if (mag) regels.push(T('De gebouwen veranderen dan één voor één, en je krijgt er nieuwe gebouwen bij. Teruggaan kan niet.'))
+    regels.push(T('Wil je een oud gebouw houden? Tik bij Kijken op het gebouw en kies: Bewaar als monument. Dat mag bij {n} gebouwen per tijdperk, en je inwoners worden er blijer van.', { n: MONUMENTEN }))
+    const terug = [mag ? T('Nog even wachten') : T('Terug naar de stad'), begin, mag ? { licht: true } : undefined, 'terug']
+    spellaag.toon(nu.teken + ' ' + T(nu.naam), regels.join('\n\n'), mag ? [['➜ ' + T('Naar de volgende tijd'), () => { zeg({ stekky: 'tijd-verder' }); begin() }, undefined, 'verder'], terug] : [terug], { lijst: true, midden: true })
+    zetStil()
+  }
+  let tijdNu = null
+  function vraagNaam(tijd) {
     const veld = document.createElement('input')
     veld.className = 'stk-naam'; veld.maxLength = 24; veld.value = T('Stekstad'); veld.setAttribute('aria-label', T('Hoe heet je stad?'))
-    const ga = () => { klaar.heeft = true; stand = null; zeg({ stekky: 'nieuw', naam: veld.value.trim() || T('Stekstad') }); begin() }
+    const ga = () => { klaar.heeft = true; stand = null; zeg({ stekky: 'nieuw', naam: veld.value.trim() || T('Stekstad'), tijd }); begin() }
     veld.onkeydown = e => { e.stopPropagation(); if (e.key === 'Enter') ga() }
-    spellaag.toon(T('Hoe heet je stad?'), '', [['▶ ' + T('Beginnen'), ga, undefined, 'beginnen'], [T('Terug'), toonStart, { licht: true }, 'terug']], { lijst: true, midden: true, extra: veld })
+    spellaag.toon(T('Hoe heet je stad?'), '', [['▶ ' + T('Beginnen'), ga, undefined, 'beginnen'], [T('Terug'), kiesTijd, { licht: true }, 'terug']], { lijst: true, midden: true, extra: veld })
   }
   function toonRegels() {
     const tijdens = !spellaag.open()
@@ -158,6 +187,7 @@ export function start({ solo, spelKanaal, benIkSpeler1, vriendNaam } = {}) {
       T('De balkjes W, K en F bovenin laten zien wat je stad nodig heeft. Met politie, brandweer, scholen en parken worden je inwoners blijer.'),
       T('Je krijgt geld van belasting. Raak je geld kwijt, bouw dan even niets of verhoog de belasting een beetje. Tik bovenin op de naam van je stad voor alle cijfers.'),
       T('Schuif en zoom met twee vingers. Bij Kijken schuif je ook met één vinger.'),
+      T('Je kiest zelf in welke tijd je stad begint: de middeleeuwen, de tijd van stoom of modern. Heb je genoeg inwoners, dan mag je naar de volgende tijd. Mooie oude gebouwen kun je bewaren als monument.'),
       T('Het weer doet mee. Op gewone snelheid is het in je stad hetzelfde weer als buiten (KNMI). Spoel je door, dan maakt het spel zelf weer. Tik linksboven op het weer om te zien wat het doet.'),
       T('Samen met een vriend (vanuit de chat): ga op bezoek in elkaars stad, plak briefjes en geef elke dag een cadeautje. Of bouw samen: de eigenaar bepaalt met 👷 of de ander mag bouwen. Slopen kan alleen de eigenaar.'),
       T('Je record is het grootste aantal inwoners dat je ooit had.'),
@@ -177,6 +207,12 @@ export function start({ solo, spelKanaal, benIkSpeler1, vriendNaam } = {}) {
   }
   function bericht(b) {
     if (weerBericht(b)) return
+    if (b.stad === 'tijd-tik') { if (rol !== 'gast') toonTijd(b); return }
+    if (b.stad === 'tijd') {   // een nieuw tijdperk: feest (niet bij het openen of een nieuwe stad)
+      const was = tijdNu; tijdNu = b.nu
+      if (was && TIJDEN[was] && TIJDEN[was].volgende === b.nu && !spellaag.open()) { meld(TIJDEN[b.nu].teken + ' ' + T(TIJDEN[b.nu].naam) + '!', 4000); GELUID.feest(); tril([20, 40, 20, 40, 60]) }
+      return
+    }
     if (rol && berichtSamen(b)) return
     if (b.stad === 'plak') { zeg({ stekky: 'plak', x: b.x, y: b.y, e: b.e, van: T('Jij') }); return }
     if (b.stad === 'briefje-weg') { zeg({ stekky: 'briefje-weg', i: b.i }); return }
@@ -287,7 +323,7 @@ export function start({ solo, spelKanaal, benIkSpeler1, vriendNaam } = {}) {
     const s = stand || klaar, knoppen = []
     if (ander && klaar.heeft) knoppen.push(['🏗️ ' + T('Samen bouwen in mijn stad'), () => vraagAan('nodig'), { klein: T('{naam}: {n} inwoners', { naam: s.naam, n: getal(s.bevolking) }) }, 'samenbouwen'])
     if (ander && ander.heeft) knoppen.push(['👀 ' + T('Op bezoek bij {naam}', { naam: vriend }), () => vraagAan('vraag'), { klein: T('{naam}: {n} inwoners', { naam: ander.stad, n: getal(ander.n) }) }, 'bezoek'])
-    knoppen.push(klaar.heeft ? ['▶ ' + T('Alleen verder bouwen'), begin, { licht: true }, 'verder'] : ['▶ ' + T('Begin je stad'), vraagNaam, { licht: !!(ander && ander.heeft) }, 'begin'])
+    knoppen.push(klaar.heeft ? ['▶ ' + T('Alleen verder bouwen'), begin, { licht: true }, 'verder'] : ['▶ ' + T('Begin je stad'), kiesTijd, { licht: !!(ander && ander.heeft) }, 'begin'])
     knoppen.push(['❓ ' + T('Spelregels'), () => toonRegels(), { licht: true }, 'regels'])
     spellaag.toon('🏙️ ' + T('Samen met {naam}', { naam: vriend }), regels.join('\n\n'), knoppen, { lijst: true, midden: true })
     wacht = { soort: 'menu' }; zetStil()

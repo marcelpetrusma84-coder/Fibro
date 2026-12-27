@@ -29,7 +29,7 @@ try:
             q = lege_spelpagina(ctx, 'weer'); q.evaluate("() => { window.__stekstadTest = 1 }"); q.evaluate(STATIONS, weer)
             if extra: q.evaluate(extra)
             start_spel(q, 'isocity-ui.js', {'solo': 'record:0'}); wacht(q, "() => window.__stekstad && __stekstad.klaar()", 60000)
-            if q.locator('[data-keus=begin]').count(): q.locator('[data-keus=begin]').click(); q.locator('[data-keus=beginnen]').click()
+            if q.locator('[data-keus=begin]').count(): q.locator('[data-keus=begin]').click(); q.locator('[data-keus=tijd-n]').click(); q.locator('[data-keus=beginnen]').click()
             else: q.locator('[data-keus=verder]').click()
             return q, venster(q)
         KEUS = "() => localStorage.setItem('fibro_isocity_weer', JSON.stringify({ station: 'a', naam: 'De Bilt' }))"

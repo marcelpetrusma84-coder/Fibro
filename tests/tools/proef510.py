@@ -65,7 +65,7 @@ try:
         # ── A ── Marcel heeft een stad, Tijn niet
         start(1, 'Tijn')
         check(wacht(q[1], "() => window.__stekstad && window.__stekstad.klaar()", 60000), 'A Marcel: geladen')
-        keus(q[1], 'begin'); q[1].locator('.stk-naam').fill('Marcelstad'); keus(q[1], 'beginnen')
+        keus(q[1], 'begin'); keus(q[1], 'tijd-n'); q[1].locator('.stk-naam').fill('Marcelstad'); keus(q[1], 'beginnen')
         f1 = lambda: venster(q[1]); f2 = lambda: venster(q[2])
         tot(q[1], f1, "() => __stad.stand().cityName", None, 'Marcelstad')
         f1().get_by_text('Geen tips meer').click(timeout=15000)
@@ -129,7 +129,7 @@ try:
         q[1].evaluate("() => window.dispatchEvent(new CustomEvent('fibro-spel-pauze', { detail: { aan: false } }))")
         c1.close(); del q[1]; post.clear()
         c1 = telefoon(1); start(1, 'Tijn'); wacht(q[1], "() => window.__stekstad && window.__stekstad.klaar()", 60000)
-        keus(q[1], 'begin'); q[1].locator('.stk-naam').fill('Nieuwstad'); keus(q[1], 'beginnen'); tot(q[1], f1, "() => __stad.stand().cityName", None, 'Nieuwstad')
+        keus(q[1], 'begin'); keus(q[1], 'tijd-n'); q[1].locator('.stk-naam').fill('Nieuwstad'); keus(q[1], 'beginnen'); tot(q[1], f1, "() => __stad.stand().cityName", None, 'Nieuwstad')
         q[1].evaluate("() => window.dispatchEvent(new CustomEvent('fibro-spel-pauze', { detail: { aan: false } }))"); bezorg(3000)
         q[2].evaluate("() => window.__stekstad.stuur({ t: 'vraag' })"); check(tot2(lambda: 'wil bij je stad' in laag(q[1])), 'H nog een vraag'); keus(q[1], 'nee')
         check(tot2(lambda: 'Samen bouwen in mijn stad' in laag(q[1])), 'H nee zeggen: terug in het menu')

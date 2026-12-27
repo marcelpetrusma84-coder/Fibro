@@ -39,7 +39,9 @@ Daarna bouwt Claude de echte regels in `<id>-ui.js` en `<id>.js` (zie de stappen
    - wie wacht, vraagt elke 3 seconden de stand op. Dan loopt het spel nooit vast op een zoekgeraakt bericht;
    - (25 dec 2026) dat protocol zit in de bouwsteen **`beurtnet.js`** (`maakBeurtNet`), en het sjabloon gebruikt hem.
      Wil je een zet bij de ander laten zien met een animatie, stuur dan mee wat er gebeurde (`net.stuurZet(staat,
-     gebeurd)`): de berichten worden één voor één afgehandeld, zoals bij OpenDuelyst (`duelyst-ui.js`);
+     gebeurd)`): de berichten worden één voor één afgehandeld, zoals bij OpenDuelyst (`duelyst-ui.js`).
+     Wil je de zetten eerst rechtstreeks (p2p) en via de server als reserve, zet er dan `p2pkanaal.js` tussen, zoals
+     `tanks-ui.js`;
    - een computerspeler voor een spel met veel zetten per beurt: `computerzoek.js` (`besteZet`); samen op één telefoon
      en "Tegen wie?": `spellaag.js` (`kiesTegenstander`, `beurtDoorgeven`). Zie ook [BOUWSTENEN.md](BOUWSTENEN.md);
    - teksten met `T('...')`, met de Engelse vertaling in `taal-en.js`.

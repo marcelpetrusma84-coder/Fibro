@@ -7,6 +7,7 @@ import { besteZet, heleBeurt } from '../../computerzoek.js'
 import { frameNu, frameEenmaal, animDuur, tekenFrame } from '../../spriteanimatie.js'
 import { maakEffecten } from '../../effecten.js'
 import { maakBeurtNet } from '../../beurtnet.js'
+import { maakP2pKanaal } from '../../p2pkanaal.js'
 
 let fouten = 0, goed = 0
 const check = (ok, wat) => { if (ok) goed++; else { fouten++; console.log('FOUT: ' + wat) } }
@@ -164,6 +165,48 @@ async function netTest() {
   na.stop(); nb.stop()
 }
 await netTest()
+
+// ——— p2pkanaal.js: eerst rechtstreeks, anders via het spelkanaal (met een nagemaakte rechtstreekse lijn) ———
+async function p2pTest() {
+  const wacht = ms => new Promise(r => setTimeout(r, ms))
+  const telefoons = [], server = [], lijnen = []
+  const lijn = { open: false, dood: false }
+  function spelkanaal() {
+    const lui = {}
+    const k = { lui, on(_, f, fn) { (lui[f.event] ||= []).push(fn); return k }, send(m) { server.push(m.event); for (const t of telefoons) if (t !== k) for (const fn of (t.lui[m.event] || [])) setTimeout(() => fn({ payload: JSON.parse(JSON.stringify(m.payload)) }), 1); return Promise.resolve('ok') } }
+    telefoons.push(k); return k
+  }
+  const maakNet = ({ opBericht, opModus }) => {
+    const l = { opBericht, opModus, verbonden: 0 }
+    lijnen.push(l)
+    return { verbind: async () => { l.verbonden++ }, rechtstreeks: () => lijn.open, modus: () => (lijn.open ? 'direct' : 'supabase'), sluit() {},
+      stuurZeker(m) { if (!lijn.open || lijn.dood) return; const t = JSON.stringify(m); setTimeout(() => lijnen.find(x => x !== l).opBericht(JSON.parse(t)), 1) } }
+  }
+  const zetLijn = aan => { lijn.open = aan; for (const l of lijnen) l.opModus(aan ? 'direct' : 'supabase') }
+  const a = maakP2pKanaal(spelkanaal(), { host: true, naam: 'x', maakNet }), b = maakP2pKanaal(spelkanaal(), { host: false, naam: 'x', maakNet })
+  const bij = [], ook = []
+  b.on('broadcast', { event: 'zet' }, m => bij.push(m.payload)); b.on('broadcast', { event: 'zet' }, m => ook.push(m.payload.n))
+  const zet = n => a.send({ type: 'broadcast', event: 'zet', payload: { n } })
+  const opServer = () => server.filter(e => e === 'zet').length
+  await wacht(20)
+  check(lijnen[0].verbonden === 1 && lijnen[1].verbonden === 0, 'p2pkanaal: de uitnodiger verbindt als de ander er is')
+  zet(1); await wacht(10)
+  check(bij.length === 1 && opServer() === 1 && a.modus() === 'server', 'p2pkanaal: zonder lijn via de server')
+  zetLijn(true); zet(2); await wacht(10)
+  check(bij.length === 2 && opServer() === 1 && a.modus() === 'direct', 'p2pkanaal: met lijn rechtstreeks, niets via de server')
+  a.send({ type: 'broadcast', event: 'zet', payload: { n: 3, groot: 'x'.repeat(20000) } }); await wacht(10)
+  check(bij.length === 3 && opServer() === 2, 'p2pkanaal: een te groot bericht via de server')
+  lijn.dood = true; zet(4); zet(5); await wacht(10)
+  check(bij.length === 3, 'p2pkanaal: de lijn is stil, de zetten komen niet aan')
+  zetLijn(false); await wacht(20)
+  check(bij.map(p => p.n).join() === '1,2,3,4,5' && ook.join() === '1,2,3,4,5', 'p2pkanaal: ze gaan alsnog via de server, op volgorde en één keer')
+  check(!('_p2p' in bij[4]), 'p2pkanaal: het merkje zit niet in het bericht')
+  // wel aangekomen, maar de bevestiging niet: dan komt hij twee keer en telt één keer
+  lijn.dood = false; zetLijn(true); zet(6); lijn.dood = true; await wacht(10); zetLijn(false); await wacht(20)
+  check(bij.length === 6 && bij[5].n === 6, 'p2pkanaal: twee keer aangekomen telt één keer')
+  a.stop(); b.stop(); zet(7); await wacht(10)
+}
+await p2pTest()
 
 console.log(goed + ' goed, ' + fouten + ' fout')
 process.exit(fouten ? 1 : 0)

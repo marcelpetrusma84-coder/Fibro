@@ -8,6 +8,7 @@
 // Een potje blijft bewaard (fibro_tanks_potje).
 // Online met een vriend (27 dec 2026, Marcel): via beurtnet.js gaat bij elke zet de hele stand mee, plus de zet zelf. De
 // ander speelt die zet na met dezelfde animatie, en ziet er alleen van wat zijn eigen eenheden kunnen zien (de mist).
+// De berichten gaan eerst rechtstreeks (p2p), en als dat niet lukt via de server (p2pkanaal.js).
 import * as S from './tanks.js?v=1'
 import * as D from './tanks-teken.js?v=1'
 import { kaartGeluid, tril } from './kaartspel-hulp.js?v=42'
@@ -17,6 +18,7 @@ import { maakPotje } from './potje.js?v=1'
 import { volgMaat } from './canvasmaat.js?v=1'
 import { maakEffecten } from './effecten.js?v=1'
 import { maakBeurtNet } from './beurtnet.js?v=1'
+import { maakP2pKanaal } from './p2pkanaal.js?v=1'
 
 const T = (s, v) => (window.T || ((x, w) => String(x).replace(/\{(\w+)\}/g, (m, k) => (w && k in w) ? w[k] : m)))(s, v)
 Object.assign(window.FIBRO_EN ||= {}, {
@@ -55,6 +57,7 @@ Object.assign(window.FIBRO_EN ||= {}, {
   'Jij bent {kleur} en begint!': 'You are {kleur} and go first!', 'Jij bent {kleur}. {naam} begint.': 'You are {kleur}. {naam} goes first.',
   '{naam} geeft op.': '{naam} gives up.', 'Je tijd is om.': 'Your time is up.',
   'Je speelt met {naam}. Kies een kaart.': 'You are playing with {naam}. Choose a map.',
+  'Rechtstreeks verbonden met {naam}': 'Connected directly to {naam}', 'Verbonden met {naam} via de tussenserver': 'Connected to {naam} through the relay server', 'Verbonden met {naam} via de server': 'Connected to {naam} through the server',
   'Online heb je 2 minuten per beurt.': 'Online you have 2 minutes per turn.',
   'Gebaseerd op Tanks of Freedom van P1X (MIT-licentie).': 'Based on Tanks of Freedom by P1X (MIT licence).',
 })
@@ -495,7 +498,9 @@ export function start({ solo, spelKanaal, benIkSpeler1 = true, vriendNaam } = {}
 
   // ——— online met een vriend ———
   let klokStart = Date.now(), opgegeven = null, eindscherm = null, kiezend = false, vriendKiest = 0, stil = false   // stil: alleen voor de browsertest
-  const net = online ? maakBeurtNet(spelKanaal, { ontvang, huidig: () => spel, pakIn: S.inpakken, sleutel: 'spel' }) : null
+  const kanaal = online ? maakP2pKanaal(spelKanaal, { host: benIkSpeler1, naam: 'tk', levend: () => doos.isConnected }) : null
+  const LIJN = { direct: 'Rechtstreeks verbonden met {naam}', turn: 'Verbonden met {naam} via de tussenserver', server: 'Verbonden met {naam} via de server' }
+  const net = online ? maakBeurtNet(kanaal, { ontvang, huidig: () => spel, pakIn: S.inpakken, sleutel: 'spel' }) : null
   const klokTekst = () => (!online || voorbij ? '' : '⏱' + Math.max(0, Math.ceil(BEURTTIJD - (Date.now() - klokStart) / 1000)) + ' ')
   // Een nieuw potje. De uitnodiger krijgt een even nummer en de ander een oneven: zo winnen er nooit twee tegelijk.
   async function nieuwOnline(i) {
@@ -626,7 +631,7 @@ export function start({ solo, spelKanaal, benIkSpeler1 = true, vriendNaam } = {}
     if (!online && bezig && spel && !mens(spel.speler)) return
     const knoppen = [[T('Terug naar het spel'), () => sluitLaag()], ['❓ ' + T('Spelregels'), () => toonRegels()], ...(online ? [] : [['↻ ' + T('Nieuw spel'), () => kiesKaart()]])]
     if (spel && !voorbij) knoppen.push(['🏳️ ' + T('Opgeven'), () => toonLaag(T('Opgeven'), T('Weet je het zeker? Dan wint de ander.'), [[T('Ja, opgeven'), () => { sluitLaag(); if (online) { geefOpOnline(); return } S.geefOp(spel); einde() }], [T('Nee'), () => sluitLaag()]])])
-    toonLaag('⚙️', '', knoppen)
+    toonLaag('⚙️', online ? T(LIJN[kanaal.modus()] || LIJN.server, { naam: vriend }) : '', knoppen)
   }
   doos.querySelector('.tk-menu').onclick = () => menu()
 
@@ -702,7 +707,7 @@ export function start({ solo, spelKanaal, benIkSpeler1 = true, vriendNaam } = {}
     if (druk || nu - vorigBeeld > 110) { teken(nu); vorigBeeld = nu; vuil = false }
     raf = requestAnimationFrame(lus)
   }
-  function opruimen() { if (klokTimer) clearInterval(klokTimer); if (net) net.stop(); cancelAnimationFrame(raf); volger.stop(); window.removeEventListener('keydown', toets, true); window.removeEventListener('fibro-spel-pauze', pauze) }
+  function opruimen() { if (klokTimer) clearInterval(klokTimer); if (net) net.stop(); if (kanaal) kanaal.stop(); cancelAnimationFrame(raf); volger.stop(); window.removeEventListener('keydown', toets, true); window.removeEventListener('fibro-spel-pauze', pauze) }
 
   raf = requestAnimationFrame(lus)
   if (online && ikOnline === 1) { wachtOpKaart(); net.vraagStand() } else { kiesKaart(); if (online) net.vraagStand() }
@@ -719,6 +724,6 @@ export function start({ solo, spelKanaal, benIkSpeler1 = true, vriendNaam } = {}
     tik: (x, y) => tik(x, y), eindeBeurt: () => eindeBeurt(), nieuw: (i, niveau, computer = true) => nieuw(i, niveau, computer),
     laad: s => laad(s), scherm: (x, y) => { const [px, py] = midden(x, y); const r = canvas.getBoundingClientRect(); const [sx, sy] = naarScherm(px, py); return { x: r.left + sx, y: r.top + sy } },
     kijk: (x, y) => kijkNaar(x, y, true), verversZicht: () => { verversZicht(); werkBij() },
-    online: online ? { ik: ikOnline, kleur: ikKleur, nr: () => net.nr, spelId: () => net.spelId, mis: n => net.mis(n), klokTerug: s => { klokStart -= s * 1000 }, stil: aan => { stil = aan } } : null,
+    online: online ? { ik: ikOnline, lijn: () => kanaal.modus(), kleur: ikKleur, nr: () => net.nr, spelId: () => net.spelId, mis: n => net.mis(n), klokTerug: s => { klokStart -= s * 1000 }, stil: aan => { stil = aan } } : null,
   }
 }

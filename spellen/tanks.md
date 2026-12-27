@@ -27,7 +27,7 @@ Gebaseerd op Tanks of Freedom van P1X (MIT-licentie).
 ## Wat erin zit
 
 - Spelmenu ☰ (pauze, geluid, microfoon, camera, menu, verlaten): ja
-- Met een vriend spelen in de chat: ja (27 dec 2026: `beurtnet.js`, 2 minuten per beurt, om de beurt blauw)
+- Met een vriend spelen in de chat: ja (27 dec 2026: `beurtnet.js`, eerst p2p en anders via de server met `p2pkanaal.js`, 2 minuten per beurt, om de beurt blauw)
 - Tegen de computer (op Home, makkelijk, normaal of moeilijk): ja
 - Chatbalk in het spel: stickers 🎨, emoji 😊 en berichten: ja
 - Webcamrondjes bovenin (met 📹-knop): nee

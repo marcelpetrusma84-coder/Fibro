@@ -128,7 +128,7 @@ export function start({ solo } = {}) {
     .mijn-doel.klaar b{color:#86efac}
     .mijn-knop{border:0;border-radius:12px;background:#8b3fd1;color:#fff;font:inherit;font-weight:800;font-size:22px;min-width:52px;min-height:52px;padding:0 10px}
     .mijn-balk{position:absolute;left:8px;right:8px;display:flex;gap:8px;align-items:center;justify-content:center;z-index:2}
-    .mijn-score{min-width:92px;text-align:right;font-weight:900;font-size:20px;color:#fde68a;font-variant-numeric:tabular-nums;text-shadow:0 2px 0 #7c2d12}
+    .mijn-score{background:rgba(20,10,5,.78);border-radius:12px;padding:3px 9px;min-width:92px;text-align:right;font-weight:900;font-size:20px;color:#fde68a;font-variant-numeric:tabular-nums;text-shadow:0 2px 0 #7c2d12}
     .mijn-koorts{position:relative;flex:1;max-width:290px;height:24px;border-radius:12px;background:rgba(18,10,5,.85);border:2px solid #a16207;overflow:hidden}
     .mijn-koorts i{position:absolute;left:0;top:0;bottom:0;width:0;background:linear-gradient(180deg,#fef08a,#f59e0b 55%,#b45309);transition:width .35s cubic-bezier(.3,1.6,.6,1)}
     .mijn-koorts span{position:absolute;inset:0;display:flex;align-items:center;justify-content:center;font-size:13px;font-weight:900;text-shadow:0 1px 3px #000,0 0 3px #000}
@@ -207,11 +207,16 @@ export function start({ solo } = {}) {
   // canvasmaat.js: groeit mee met het scherm (ook als het vak op een iPhone bij het begin nog geen maat heeft)
   let volger = null
   const maat = () => { if (volger) volger.meet() }
+  // de mijn erachter; is het schilderij nog niet geladen, dan komt het er later vanzelf (in de maat van dat moment)
+  function tekenAchter() {
+    const a = achter.getContext('2d'); a.setTransform(dpr, 0, 0, dpr, 0, 0)
+    Teken.mijnAchtergrond(a, achter.width / dpr, achter.height / dpr, () => { if (doos.isConnected) tekenAchter() })
+  }
   function opMaat(m) {
     const r = { width: m.breed, height: m.hoog }
     dpr = m.dpr
     achter.width = Math.round(r.width * dpr); achter.height = Math.round(r.height * dpr)
-    const a = achter.getContext('2d'); a.setTransform(dpr, 0, 0, dpr, 0, 0); Teken.mijnAchtergrond(a, r.width, r.height)
+    tekenAchter()
     voor.width = achter.width; voor.height = achter.height
     if (!spel) return
     const balkTop = 58 + ($('.mijn-kop').offsetHeight || 60) + 6

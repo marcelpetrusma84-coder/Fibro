@@ -228,6 +228,7 @@ export function start({ solo } = {}) {
 
   // ---- tekenen ----
   const cache = new Map()   // stilstaande stenen één keer tekenen
+  Teken.laadPlaatjes(() => cache.clear())   // Marcels plaatjes (27 dec 2026): zijn ze er, dan alles opnieuw tekenen
   function gecached(s) {
     const sl = s.kar ? 'kar' : s.k + ':' + (s.sp || '')
     if (s.sp) return null   // speciale stenen bewegen: elke keer tekenen
@@ -457,15 +458,22 @@ export function start({ solo } = {}) {
   const lus = () => { if (!doos.isConnected) return; teken(); tekenVoor(); loopScore(); raf = requestAnimationFrame(lus) }
 
   // ---- de bovenbalk ----
+  // een icoon buiten het bord: getekend, en nog een keer zodra de plaatjes geladen zijn
+  function icoon(c, tekenen) {
+    const g = c.getContext('2d')
+    const doe = () => { g.setTransform(1, 0, 0, 1, 0, 0); g.clearRect(0, 0, c.width, c.height); g.scale(2, 2); g.save(); tekenen(g); g.restore() }
+    if (!Teken.plaatjesKlaar()) { doe(); Teken.laadPlaatjes(doe) } else doe()
+    return c
+  }
   function doelIcoon(d, m = 28) {
     const c = document.createElement('canvas'); c.width = c.height = Math.round(m * 2)
-    const g = c.getContext('2d'); g.scale(2, 2)
-    if (d.soort === 'kleur') Teken.edelsteen(g, d.k, m)
-    else if (d.soort === 'blok') Teken.rotsblok(g, m, 'rots', 1, 3)
-    else if (d.soort === 'korst') { Teken.edelsteen(g, 2, m); Teken.korst(g, m, 1, 1) }
-    else if (d.soort === 'aarde') Teken.aarde(g, m, 1, 2)
-    else if (d.soort === 'kar') Teken.karretje(g, m)
-    return c
+    return icoon(c, g => {
+      if (d.soort === 'kleur') Teken.edelsteen(g, d.k, m)
+      else if (d.soort === 'blok') Teken.rotsblok(g, m, 'rots', 1, 3)
+      else if (d.soort === 'korst') { Teken.edelsteen(g, 2, m); Teken.korst(g, m, 1, 1) }
+      else if (d.soort === 'aarde') Teken.aarde(g, m, 1, 2)
+      else if (d.soort === 'kar') Teken.karretje(g, m)
+    })
   }
   function doelTekst(d) {
     if (d.soort === 'kleur') return T('Verzamel {n}', { n: d.tot }) + ' ' + T(KLEURNAMEN[d.k])
@@ -556,8 +564,7 @@ export function start({ solo } = {}) {
   // een icoon van een speciale steen (voor de spelregels)
   function steenIcoon(sp, m = 36, k = 4) {
     const c = document.createElement('canvas'); c.width = c.height = m * 2
-    const g = c.getContext('2d'); g.scale(2, 2); Teken.stuk(g, { k, sp }, m, 0.4)
-    return c
+    return icoon(c, g => Teken.stuk(g, { k, sp }, m, 0.4))
   }
   function regelLijst() {
     const lijst = document.createElement('div'); lijst.className = 'mijn-lijst'
@@ -836,5 +843,5 @@ export function start({ solo } = {}) {
   // beginnen: na level 1 meteen de kaart, anders de uitleg van level 1
   if (voortgang.gehaald === 0) toonStart(1); else toonKaart()
   // voor de browsertest
-  window.__mijn = { spel: () => spel, bezig: () => bezig, voortgang: () => voortgang, zet: speelZet, begin, M, LEVELS, stukken: () => stukken.size, inFinale: () => inFinale }
+  window.__mijn = { spel: () => spel, bezig: () => bezig, voortgang: () => voortgang, zet: speelZet, begin, M, LEVELS, stukken: () => stukken.size, plaatjes: Teken.plaatjesKlaar, inFinale: () => inFinale }
 }

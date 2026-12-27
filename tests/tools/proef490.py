@@ -9,6 +9,7 @@
 #  G. de zetten zijn op: "Geen zetten meer" met wat er nog te doen is
 #  H. ❓ toont de spelregels met de maker van het origineel; Engels; de maker in de Store
 #  I. geen paginafouten
+#  J. Marcels plaatjes (27 dec 2026): geladen op het bord en in de iconen; lukt het plaatje niet, dan tekent het spel zelf
 # python3 -I proef490.py <map>
 import sys, os; sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 from proefhulp import *
@@ -55,8 +56,18 @@ try:
         check(wacht(q, "() => !!window.__mijn", 10000) and 'Level 1' in laag(q) and 'In 15 zetten' in laag(q), 'A de startkaart van level 1 (%s)' % laag(q))
         check('Verzamel 15 robijnen' in q.locator('.mijn-lijst').text_content(), 'A het doel staat erbij')
         knop(q, 'Spelen')
+        check(wacht(q, "() => window.__mijn.plaatjes()", 8000), 'J de plaatjes zijn geladen')
         check(laag(q) == '' and q.evaluate("() => [window.__mijn.spel().b, window.__mijn.spel().h]") == [8, 8], 'A het bord van 8 bij 8')
         check(q.locator('.mijn-zetten').text_content() == '15' and q.locator('.mijn-doel b').first.text_content() == '15', 'A bovenin: 15 zetten en 15 robijnen')
+        ctx.close()
+        # ── J ── zonder het plaatje: gewoon spelen, met de getekende stenen
+        ctx = context(b, 390, 844, has_touch=True)
+        ctx.route('**/assets/edelmijn/**', lambda r: r.fulfill(status=404, body=''))
+        q = lege_spelpagina(ctx, 'zonder')
+        start_spel(q, 'edelmijn-ui.js', {'solo': 'record:0'})
+        wacht(q, "() => !!window.__mijn", 5000); knop(q, 'Spelen'); rust(q); q.wait_for_timeout(300)
+        vol = q.evaluate("() => { const c = document.querySelector('.mijn-doel canvas'), d = c.getContext('2d').getImageData(0, 0, c.width, c.height).data; let n = 0; for (let i = 3; i < d.length; i += 4) if (d[i] > 200) n++; return n / (c.width * c.height) }")
+        check(not q.evaluate("() => window.__mijn.plaatjes()") and vol > 0.3, 'J zonder plaatje tekent het spel zelf (%.2f)' % vol)
         ctx.close()
 
         # ── B … G ── op een kleine telefoon

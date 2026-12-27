@@ -1,7 +1,26 @@
 // edelmijn-teken.js - het tekenwerk van Edelmijn ⛏️ (24 dec 2026, Marcel): de edelstenen, de speciale stenen (boor, TNT,
 // nucleair, vleermuis), de obstakels (rots, graniet, steen in rots, houten stut, aarde), het mijnkarretje en de mijn erachter.
-// Alles met canvas getekend, zonder plaatjes, zodat het scherp is op elk scherm en niets van iemand anders is.
+// Sinds 27 dec 2026 met Marcels eigen plaatjes (assets/edelmijn/stenen.webp, gemaakt door tests/gen/edelmijn_plaatjes.py).
+// Zolang dat plaatje nog laadt (of als het niet lukt) tekent canvas de stenen zelf, zoals eerst.
 // Hoort bij edelmijn-ui.js. Elke functie tekent in een vakje van maat m met (0, 0) linksboven.
+
+import { maakAtlas } from './platformatlas.js?v=1'
+
+// waar elk plaatje staat: [kolom, rij, breed, hoog] in vakken van 160 pixels. De eerste vier rijen: per kleur (0 t/m 5).
+const PLEKKEN = { nucleair: [0, 4, 1, 1], rots: [1, 4, 1, 1], graniet: [2, 4, 1, 1], granietBarst: [3, 4, 1, 1], korst1: [4, 4, 1, 1], korst2: [5, 4, 1, 1], stut: [0, 5, 1, 1], aarde1: [1, 5, 1, 1], aarde2: [2, 5, 1, 1], kar: [3, 5, 1, 1] }
+for (let k = 0; k < 6; k++) ['steen', 'boor', 'tnt', 'vleermuis'].forEach((n, rij) => { PLEKKEN[n + k] = [k, rij, 1, 1] })
+let atlas = null
+// één keer per pagina laden; opKlaar als de plaatjes er zijn (dan tekent het spel zijn iconen opnieuw)
+export function laadPlaatjes(opKlaar) {
+  if (!atlas) atlas = maakAtlas({ bron: new URL('./assets/edelmijn/stenen.webp?v=1', import.meta.url).href, plekken: PLEKKEN, vak: 160 })
+  if (atlas.klaar()) opKlaar(); else atlas.img.addEventListener('load', opKlaar, { once: true })
+}
+export const plaatjesKlaar = () => !!(atlas && atlas.klaar())
+function plaatje(ctx, naam, m, spiegel = false) {
+  if (!plaatjesKlaar()) return false
+  ctx.imageSmoothingQuality = 'high'
+  return atlas.teken(ctx, naam, 0, 0, m, m, spiegel)
+}
 
 // de kleuren: [licht, midden, donker] per edelsteen (robijn, saffier, smaragd, topaas, amethist, barnsteen)
 export const KLEUR = [
@@ -34,6 +53,7 @@ function pad(ctx, k, cx, cy, r) {
 }
 
 export function edelsteen(ctx, k, m, opties = {}) {
+  if (plaatje(ctx, 'steen' + k, m)) return
   const [licht, midden, donker] = KLEUR[k] || KLEUR[0]
   const cx = m / 2, cy = m / 2, r = m * 0.4
   ctx.save()
@@ -65,6 +85,26 @@ function ster(ctx, x, y, s) {
 
 // ---- speciale stenen ----
 export function boor(ctx, k, m, richting, t = 0) {
+  if (plaatjesKlaar()) {
+    ctx.save()
+    if (richting === 'V') {   // staand: de steen blijft rechtop, alleen de boor zelf (uit hetzelfde plaatje geknipt) draait
+      plaatje(ctx, 'steen' + k, m)
+      ctx.translate(m / 2, m / 2); ctx.rotate(Math.PI / 2)
+      ctx.save(); ctx.beginPath()
+      for (const kant of [1, -1]) { ctx.moveTo(kant * m * 0.03, -m * 0.18); ctx.lineTo(kant * m * 0.1, -m * 0.18); ctx.lineTo(kant * m * 0.5, 0); ctx.lineTo(kant * m * 0.1, m * 0.18); ctx.lineTo(kant * m * 0.03, m * 0.18); ctx.closePath() }
+      ctx.moveTo(m * 0.1, 0); ctx.arc(0, 0, m * 0.1, 0, Math.PI * 2)
+      ctx.clip(); ctx.translate(-m / 2, -m / 2); plaatje(ctx, 'boor' + k, m); ctx.restore()
+    } else { plaatje(ctx, 'boor' + k, m); ctx.translate(m / 2, m / 2) }
+    // een glans die over de punten naar buiten loopt: de boor draait
+    for (const kant of [1, -1]) {
+      ctx.save(); ctx.scale(kant, 1)
+      ctx.beginPath(); ctx.moveTo(m * 0.09, -m * 0.14); ctx.lineTo(m * 0.45, 0); ctx.lineTo(m * 0.09, m * 0.14); ctx.closePath(); ctx.clip()
+      ctx.strokeStyle = 'rgba(255,255,255,.4)'; ctx.lineWidth = m * 0.03
+      for (let i = 0; i < 3; i++) { const x = m * 0.08 + ((i * m * 0.13 + t * m * 0.3) % (m * 0.39)); ctx.beginPath(); ctx.moveTo(x, -m * 0.15); ctx.lineTo(x + m * 0.04, m * 0.15); ctx.stroke() }
+      ctx.restore()
+    }
+    ctx.restore(); return
+  }
   edelsteen(ctx, k, m)
   ctx.save()
   ctx.translate(m / 2, m / 2)
@@ -87,6 +127,10 @@ export function boor(ctx, k, m, richting, t = 0) {
   ctx.restore()
 }
 export function tnt(ctx, k, m, t = 0) {
+  if (plaatje(ctx, 'tnt' + k, m)) {   // het vonkje aan de lont flakkert
+    const v = 0.6 + 0.4 * Math.sin(t * 12)
+    ctx.save(); ctx.fillStyle = `rgba(254,240,138,${v})`; ster(ctx, m * 0.72, m * 0.1, m * 0.1 * (0.7 + v * 0.5)); ctx.restore(); return
+  }
   const [licht, midden, donker] = KLEUR[k] || KLEUR[0]
   ctx.save()
   // drie staven dynamiet, met een band in de kleur van de steen
@@ -117,6 +161,11 @@ export function nucleair(ctx, m, t = 0) {
   const gl = ctx.createRadialGradient(cx, cy, r * 0.5, cx, cy, r * 1.25)
   gl.addColorStop(0, `rgba(190,242,100,${0.5 + p * 0.3})`); gl.addColorStop(1, 'rgba(190,242,100,0)')
   ctx.fillStyle = gl; ctx.beginPath(); ctx.arc(cx, cy, r * 1.25, 0, Math.PI * 2); ctx.fill()
+  if (plaatje(ctx, 'nucleair', m)) {   // het teken in het midden draait langzaam
+    ctx.beginPath(); ctx.arc(cx, cy, m * 0.31, 0, Math.PI * 2); ctx.clip()
+    ctx.translate(cx, cy); ctx.rotate(t * 0.8); ctx.translate(-cx, -cy); plaatje(ctx, 'nucleair', m)
+    ctx.restore(); return
+  }
   // de bol
   const g = ctx.createRadialGradient(cx - r * 0.3, cy - r * 0.35, r * 0.1, cx, cy, r)
   g.addColorStop(0, '#fef9c3'); g.addColorStop(0.5, '#facc15'); g.addColorStop(1, '#a16207')
@@ -139,6 +188,17 @@ export function nucleair(ctx, m, t = 0) {
 export function vleermuis(ctx, k, m, t = 0, snel = false) {
   const [licht, midden, donker] = KLEUR[k] || KLEUR[0]
   const klap = Math.sin(t * (snel ? 28 : 5)) * (snel ? 0.5 : 0.18)
+  if (plaatjesKlaar()) {   // het lijf staat stil, de vleugels links en rechts klappen in en uit
+    ctx.save(); ctx.translate(m / 2, m / 2 + (snel ? 0 : Math.sin(t * 2.5) * m * 0.02))
+    const breed = 1 - (klap + (snel ? 0.5 : 0.18)) * 0.6, lijf = m * 0.13
+    for (const kant of [-1, 1]) {
+      ctx.save(); ctx.translate(kant * lijf, 0); ctx.scale(breed, 1); ctx.translate(-kant * lijf, 0)
+      ctx.beginPath(); ctx.rect(kant > 0 ? lijf - 0.5 : -m / 2, -m / 2, m / 2 - lijf + 0.5, m); ctx.clip()
+      ctx.translate(-m / 2, -m / 2); plaatje(ctx, 'vleermuis' + k, m); ctx.restore()
+    }
+    ctx.beginPath(); ctx.rect(-lijf, -m / 2, lijf * 2, m); ctx.clip(); ctx.translate(-m / 2, -m / 2); plaatje(ctx, 'vleermuis' + k, m)
+    ctx.restore(); return
+  }
   ctx.save()
   ctx.translate(m / 2, m * 0.52 + (snel ? 0 : Math.sin(t * 2.5) * m * 0.02))
   ctx.lineJoin = 'round'
@@ -181,6 +241,7 @@ function rotsvorm(ctx, m, inset, zaad) {
   ctx.closePath()
 }
 export function rotsblok(ctx, m, soort = 'rots', hp = 1, zaad = 1) {
+  if (plaatje(ctx, soort !== 'graniet' ? 'rots' : hp < 2 ? 'granietBarst' : 'graniet', m, zaad % 2 === 0)) return   // om en om gespiegeld
   ctx.save()
   const graniet = soort === 'graniet'
   ctx.fillStyle = 'rgba(0,0,0,.35)'; ctx.translate(m * 0.03, m * 0.05); rotsvorm(ctx, m, m * 0.06, zaad); ctx.fill(); ctx.translate(-m * 0.03, -m * 0.05)
@@ -209,6 +270,7 @@ function barst(ctx, m, kleur) {
 // een steen in rots: de steen eronder is half te zien
 export function korst(ctx, m, lagen = 1, zaad = 1) {
   ctx.save()
+  if (plaatjesKlaar()) { ctx.globalAlpha = lagen > 1 ? 0.92 : 0.82; plaatje(ctx, lagen > 1 ? 'korst2' : 'korst1', m); ctx.restore(); return }
   ctx.globalAlpha = lagen > 1 ? 0.92 : 0.78
   const g = ctx.createLinearGradient(0, 0, m, m); g.addColorStop(0, '#d6d3d1'); g.addColorStop(1, lagen > 1 ? '#44403c' : '#78716c')
   ctx.fillStyle = g
@@ -224,6 +286,7 @@ export function korst(ctx, m, lagen = 1, zaad = 1) {
   ctx.restore()
 }
 export function stut(ctx, m) {
+  if (plaatje(ctx, 'stut', m)) return
   ctx.save()
   const plank = (draai) => {
     ctx.save(); ctx.translate(m / 2, m / 2); ctx.rotate(draai)
@@ -238,6 +301,7 @@ export function stut(ctx, m) {
   ctx.restore()
 }
 export function aarde(ctx, m, lagen = 1, zaad = 1) {
+  if (plaatje(ctx, lagen > 1 ? 'aarde2' : 'aarde1', m, zaad % 2 === 0)) return
   ctx.save()
   ctx.fillStyle = lagen > 1 ? '#5b3a1e' : '#8a5a2b'
   ctx.beginPath(); ctx.roundRect(m * 0.03, m * 0.03, m * 0.94, m * 0.94, m * 0.12); ctx.fill()
@@ -249,6 +313,7 @@ export function aarde(ctx, m, lagen = 1, zaad = 1) {
   ctx.restore()
 }
 export function karretje(ctx, m) {
+  if (plaatje(ctx, 'kar', m)) return
   ctx.save()
   const y0 = m * 0.32, h = m * 0.42
   // erts in de bak

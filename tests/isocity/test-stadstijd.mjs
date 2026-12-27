@@ -7,6 +7,17 @@ assert.equal(T.beginTijd('m').nu, 'm'); assert.equal(T.beginTijd('s').nu, 's')
 for (const t of [undefined, null, 'x', {}, { nu: '<b>' }, 5]) assert.equal(T.schoonTijd(t).nu, 'n')
 assert.deepEqual(T.schoonTijd({ nu: 's', van: 'x', start: 'a', mon: [{ x: 1, y: 2, t: 'm', s: 'museum' }, { x: 'a' }, null, { x: 1, y: 1, t: 'n', s: 'mall' }] }), { nu: 's', van: null, start: 0, mon: [{ x: 1, y: 2, t: 'm', s: 'museum' }] })
 
+// de steentijd (27 dec 2026): het allereerste begin, en van daaruit alle tijden door
+{
+  let o = T.beginTijd('o'), rij = ''; while (true) { rij += o.nu; if (!T.TIJDEN[o.nu].volgende) break; o = T.gaVerder(o, 0) } assert.equal(rij, 'omsn')
+  const grens = [...'oms'].map(k => T.TIJDEN[k].vanaf); assert.deepEqual([...grens].sort((a, b) => a - b), grens)
+  for (const g of ['road', 'zone_industrial', 'power_plant', 'water_tower', 'school', 'museum', 'marina_docks_small']) assert.ok(T.magBouwen('o', g), g)
+  for (const g of ['airport', 'rail', 'stadium', 'park', 'tennis', 'subway', 'warehouse_x', 'playground_small']) assert.ok(!T.magBouwen('o', g), g)
+  for (const g of Object.keys(T.NAMEN.o)) assert.ok(T.tekening('o', g), g)
+  assert.equal(T.soortOp('factory_small', 0, 0), 'boerderij'); assert.equal(T.soortOp('factory_small', 2, 0), 'factory_small'); assert.equal(T.soortOp('school', 0, 0), 'school')
+  const h = T.zetMonument(T.beginTijd('o'), 3, 3, 'museum', 0); assert.equal(h.mon[0].t, 'o'); assert.equal(T.tijdOp(T.schoonTijd({ ...h, nu: 'n' }), 3, 3, 'museum', 9e9), 'o', 'een hunebed blijft staan tot in de moderne stad')
+}
+
 // verder: pas met genoeg inwoners, en altijd uit bij modern
 let t = T.beginTijd('m')
 assert.equal(T.magVerder(t, T.TIJDEN.m.vanaf - 1), false); assert.equal(T.magVerder(t, T.TIJDEN.m.vanaf), true)

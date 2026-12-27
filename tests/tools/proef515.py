@@ -1,11 +1,12 @@
 # proef515 (27 dec 2026, Marcel: "in een tijdperk kiezen waar mee je begint, en dan dat het uiteindelijk een moderne stad
 # word"): de tijdperken van Stekstad 🏙️ (stadstijd.js, tests/gen/isocity/tijd.ts en tijd.tsx, isocity-ui.js).
-#  A. een nieuwe stad: kies middeleeuwen, stoom of modern; past op 360 breed
+#  A. een nieuwe stad: kies steentijd, middeleeuwen, stoom of modern; past op 360 breed
 #  B. middeleeuwen: andere gebouwen, zandwegen, eigen namen in het bouwmenu, en niets wat nog niet bestaat
 #  C. te weinig inwoners: je ziet hoe ver je bent; genoeg: naar de volgende tijd, de gebouwen wisselen één voor één
 #  D. een monument bewaren met een tik; het blijft middeleeuws; gesloopt = weg
 #  E. dicht en weer open: dezelfde tijd en monumenten; een stad van vroeger (zonder tijd) blijft modern
 #  G. de karren en de stoomtrein zijn de tekeningen van Marcel; een moderne stad laadt ze niet
+#  H. de steentijd: een kampvuur in plaats van een energiecentrale, een hunebed, dragers op de paadjes, en naar de middeleeuwen
 #  F. stoom: spoor en een stoomstation mogen, een vliegveld nog niet; Engels; liggend
 # Op de oude versie (zonder tijdperken) mislukt alles.
 # python3 -I proef515.py <map>
@@ -38,7 +39,7 @@ try:
                 q.locator('[data-keus=begin]').click(); foto(q, 'keuze')
                 if tijd == 'm':
                     r = q.locator('.stk .sl-laag button').evaluate_all("l => l.map(k => { const r = k.getBoundingClientRect(); return [r.left, r.right, r.bottom, r.height] })")
-                    check(len(r) == 4 and all(x[0] >= 0 and x[1] <= 360 and x[2] <= 640 and x[3] >= 44 for x in r), 'A drie tijdperken en Terug, alles past op 360 breed')
+                    check(len(r) == 5 and all(x[0] >= 0 and x[1] <= 360 and x[2] <= 640 and x[3] >= 44 for x in r), 'A vier tijdperken en Terug, alles past op 360 breed')
                 q.locator('[data-keus=tijd-%s]' % tijd).click(); q.locator('.stk-naam').fill(naam); q.locator('[data-keus=beginnen]').click()
             f = venster(q); return q, f
 
@@ -96,6 +97,16 @@ try:
         check(f.locator('.stad-tijdknop').evaluate("e => { const r = e.getBoundingClientRect(), t = document.elementFromPoint(r.left + r.width / 2, r.top + r.height / 2); return e.contains(t) }"), 'F liggend is de knop te raken'); foto(q, 'liggend')
         f.evaluate("() => { const G = __stad.game.current.latestStateRef.current.grid; for (let i = 3; i <= 16; i++) for (const [x, y] of [[i, 3], [i, 16], [3, i], [16, i]]) G[y][x].building = { ...G[y][x].building, type: 'rail' }; window.dispatchEvent(new CustomEvent('stekky-stand', { detail: q => ({ ...q, grid: G.slice() }) })) }")
         check(wacht(f, "() => performance.getEntriesByType('resource').some(r => /stijl_handel/.test(r.name))", 30000), 'G op het spoor rijdt de stoomtrein van Marcel'); q.wait_for_timeout(1500); foto(q, 'trein'); ctx.close()
+        # ── H ──
+        ctx = context(b, 360, 640, has_touch=True); q, f = begin(ctx, 'o', 'Oerdorp'); f.get_by_text('Geen tips meer').click(timeout=15000)
+        m = f.evaluate(STAD, 200); check(wacht(f, "() => ['tijd_o', 'stijl_oer'].every(n => performance.getEntriesByType('resource').some(r => r.name.includes(n)))", 25000), 'H de tekeningen van de steentijd, en dragers op de paadjes')
+        check(f.evaluate("() => !performance.getEntriesByType('resource').some(r => /tijd_m|tijd_s|stijl_karren/.test(r.name))"), 'H niets van de andere tijden geladen')
+        f.locator('[data-menu=bouw]').tap(); namen = []; soorten = []
+        for tab in f.locator('.sm-tabs button').all(): tab.tap(); q.wait_for_timeout(250); namen += [n.replace('\u00ad', '') for n in f.locator('.sm-naam').all_inner_texts()]; soorten += f.locator('.sm-kaart').evaluate_all("l => l.map(k => k.dataset.gereed)")
+        check(all(n in namen for n in ('Kampvuur', 'Bron', 'Hunebed', 'Steencirkel')) and not {'airport', 'rail', 'stadium', 'park', 'subway'} & set(soorten), 'H kampvuur, bron, hunebed en steencirkel, en niets nieuws: %s' % namen)
+        f.locator('[data-tab=bijzonder]').tap(); q.wait_for_timeout(500); foto(q, 'steentijd-menu'); f.locator('[data-menu=bouw]').tap(); k = f.locator('.stad-tijdknop'); check('🦴' in k.inner_text() and '50%' in k.inner_text(), 'H halverwege naar de middeleeuwen')
+        f.evaluate(KIES, [m, m - 3]); f.locator('.stad-monument').click(timeout=5000); f.evaluate("() => window.dispatchEvent(new CustomEvent('stekky-kies', { detail: null }))"); f.evaluate(STAD, 500); wacht(f, "() => document.querySelector('.stad-tijdknop').classList.contains('klaar')", 5000); k.click(); q.locator('[data-keus=verder]').click(timeout=5000)
+        check(wacht(f, "() => __tijd.nu().nu === 'm'", 4000) and f.evaluate(OP, [m, m - 3]) == 'o', 'H naar de middeleeuwen, en het hunebed blijft staan'); ctx.close()
         b.close()
 except Exception as e:
     check(False, 'fout: %s' % e)

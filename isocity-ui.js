@@ -56,14 +56,15 @@ Object.assign(window.FIBRO_EN ||= {}, {
     'With a friend (from the chat): visit each other\'s city, leave notes and give a present every day. Or build together: the owner decides with 👷 whether the other may build. Only the owner can bulldoze.',
   'In welke tijd begin je?': 'In which age do you start?', 'Je stad groeit door de tijd, tot een moderne stad.': 'Your city grows through time, up to a modern city.',
   'Middeleeuwen': 'Middle Ages', 'De tijd van stoom': 'The age of steam', 'Modern': 'Modern',
-  'Kastelen, een kathedraal en paard en wagen. De langste weg, met de meeste monumenten.': 'Castles, a cathedral and horse carts. The longest road, with the most monuments.',
+  'Steentijd': 'Stone Age', 'Hutten, een kampvuur en een hunebed. De langste weg, met de meeste monumenten.': 'Huts, a campfire and a dolmen. The longest road, with the most monuments.',
+  'Kastelen, een kathedraal en paard en wagen.': 'Castles, a cathedral and horse carts.',
   'Fabrieken van baksteen, stoomtreinen en koetsen.': 'Brick factories, steam trains and carriages.', 'Auto\'s, vliegtuigen en wolkenkrabbers. Meteen alles.': 'Cars, planes and skyscrapers. Everything right away.',
   'Je stad heeft {n} inwoners. Bij {m} inwoners mag je naar: {t}.': 'Your city has {n} residents. At {m} residents you may move on to: {t}.', 'Je stad is klaar voor een nieuw tijdperk: {t}!': 'Your city is ready for a new age: {t}!',
   'De gebouwen veranderen dan één voor één, en je krijgt er nieuwe gebouwen bij. Teruggaan kan niet.': 'The buildings then change one by one, and you get new buildings. You cannot go back.',
   'Wil je een oud gebouw houden? Tik bij Kijken op het gebouw en kies: Bewaar als monument. Dat mag bij {n} gebouwen per tijdperk, en je inwoners worden er blijer van.': 'Want to keep an old building? With Look, tap the building and choose: Keep as a monument. You can do that for {n} buildings per age, and it makes your residents happier.',
   'Naar de volgende tijd': 'To the next age', 'Nog even wachten': 'Wait a little',
-  'Je kiest zelf in welke tijd je stad begint: de middeleeuwen, de tijd van stoom of modern. Heb je genoeg inwoners, dan mag je naar de volgende tijd. Mooie oude gebouwen kun je bewaren als monument.':
-    'You choose the age your city starts in: the Middle Ages, the age of steam or modern. With enough residents you may move on to the next age. You can keep beautiful old buildings as monuments.',
+  'Je kiest zelf in welke tijd je stad begint: de steentijd, de middeleeuwen, de tijd van stoom of modern. Heb je genoeg inwoners, dan mag je naar de volgende tijd. Mooie oude gebouwen kun je bewaren als monument.':
+    'You choose the age your city starts in: the Stone Age, the Middle Ages, the age of steam or modern. With enough residents you may move on to the next age. You can keep beautiful old buildings as monuments.',
   'Je stad maakt eten, bouwstenen, spullen en techniek. Tik op 📦 om te handelen: koop een voertuig en stuur het naar een buurstad. Een haven, station of vliegveld geeft meer mogelijkheden. Grote gebouwen, zoals een stadion, kosten ook spullen.':
     'Your city makes food, bricks, goods and technology. Tap 📦 to trade: buy a vehicle and send it to a neighbouring city. A harbour, station or airport gives you more options. Big buildings, such as a stadium, also cost goods.',
   'Het weer': 'The weather', 'Zon': 'Sun', 'Bewolkt': 'Cloudy', 'Regen': 'Rain', 'Sneeuw': 'Snow', 'Mist': 'Fog', 'Onweer': 'Thunder', 'Storm': 'Storm', 'Hitte': 'Heat',
@@ -156,7 +157,7 @@ export function start({ solo, spelKanaal, benIkSpeler1, vriendNaam } = {}) {
   }
   const zeker = () => spellaag.toon(T('Weet je het zeker?'), T('Je huidige stad verdwijnt. Wil je hem houden? Bewaar hem dan eerst: Mijn stad en dan Instellingen.'),
     [[T('Ja, nieuwe stad'), kiesTijd, undefined, 'ja'], [T('Terug'), toonStart, { licht: true }, 'terug']], { lijst: true, midden: true })
-  const TIJDTEKST = { m: 'Kastelen, een kathedraal en paard en wagen. De langste weg, met de meeste monumenten.', s: 'Fabrieken van baksteen, stoomtreinen en koetsen.', n: 'Auto\'s, vliegtuigen en wolkenkrabbers. Meteen alles.' }
+  const TIJDTEKST = { o: 'Hutten, een kampvuur en een hunebed. De langste weg, met de meeste monumenten.', m: 'Kastelen, een kathedraal en paard en wagen.', s: 'Fabrieken van baksteen, stoomtreinen en koetsen.', n: 'Auto\'s, vliegtuigen en wolkenkrabbers. Meteen alles.' }
   function kiesTijd() {
     const knoppen = Object.keys(TIJDEN).map(t => [TIJDEN[t].teken + ' ' + T(TIJDEN[t].naam), () => vraagNaam(t), { klein: T(TIJDTEKST[t]) }, 'tijd-' + t])
     spellaag.toon(T('In welke tijd begin je?'), T('Je stad groeit door de tijd, tot een moderne stad.'), [...knoppen, [T('Terug'), toonStart, { licht: true }, 'terug']], { lijst: true, midden: true })
@@ -189,7 +190,7 @@ export function start({ solo, spelKanaal, benIkSpeler1, vriendNaam } = {}) {
       T('De balkjes W, K en F bovenin laten zien wat je stad nodig heeft. Met politie, brandweer, scholen en parken worden je inwoners blijer.'),
       T('Je krijgt geld van belasting. Raak je geld kwijt, bouw dan even niets of verhoog de belasting een beetje. Tik bovenin op de naam van je stad voor alle cijfers.'),
       T('Schuif en zoom met twee vingers. Bij Kijken schuif je ook met één vinger.'),
-      T('Je kiest zelf in welke tijd je stad begint: de middeleeuwen, de tijd van stoom of modern. Heb je genoeg inwoners, dan mag je naar de volgende tijd. Mooie oude gebouwen kun je bewaren als monument.'),
+      T('Je kiest zelf in welke tijd je stad begint: de steentijd, de middeleeuwen, de tijd van stoom of modern. Heb je genoeg inwoners, dan mag je naar de volgende tijd. Mooie oude gebouwen kun je bewaren als monument.'),
       T('Je stad maakt eten, bouwstenen, spullen en techniek. Tik op 📦 om te handelen: koop een voertuig en stuur het naar een buurstad. Een haven, station of vliegveld geeft meer mogelijkheden. Grote gebouwen, zoals een stadion, kosten ook spullen.'),
       T('Het weer doet mee. Op gewone snelheid is het in je stad hetzelfde weer als buiten (KNMI). Spoel je door, dan maakt het spel zelf weer. Tik linksboven op het weer om te zien wat het doet.'),
       T('Samen met een vriend (vanuit de chat): ga op bezoek in elkaars stad, plak briefjes en geef elke dag een cadeautje. Of bouw samen: de eigenaar bepaalt met 👷 of de ander mag bouwen. Slopen kan alleen de eigenaar.'),

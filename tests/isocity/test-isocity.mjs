@@ -21,7 +21,7 @@ ok(!/\blocalStorage\s*[.[]/.test(js.replace(/\"[^\"\\n]*\"|'[^'\\n]*'/g, '\"\"')
 ok(!/["'`]\/assets\//.test(js), 'paden zijn relatief (werkt ook in een submap)')
 const maat = d => readdirSync(d, { withFileTypes: true }).reduce((s, f) => s + (f.isDirectory() ? maat(path.join(d, f.name)) : statSync(path.join(d, f.name)).size), 0)
 // 27 dec 2026: de bladen van de tijdperken (gebouwen, karren en stoomtreinen) laadt het spel alleen als je stad in die tijd is; die tellen apart
-const tijdMaat = ['tijd_m', 'tijd_s', 'stijl_karren', 'stijl_handel'].map(x => statSync(path.join(HOOFD, 'vendor/isocity/assets', x + '.webp')).size)
+const tijdMaat = ['tijd_o', 'tijd_m', 'tijd_s', 'stijl_oer', 'stijl_karren', 'stijl_handel'].map(x => statSync(path.join(HOOFD, 'vendor/isocity/assets', x + '.webp')).size)
 ok(maat(path.join(HOOFD, 'vendor/isocity')) - tijdMaat.reduce((a, b) => a + b) < 9e6, 'zonder de tijdperken kleiner dan 9 MB')
 ok(tijdMaat.every(m => m < 0.8e6), 'elk blad van een tijdperk kleiner dan 0,8 MB')
 ok(/MIT License/.test(lees('vendor/isocity/LICENSE.txt')) && /IsoCity/.test(lees('BIBLIOTHEKEN.txt')), 'de licentie van de maker staat erbij')

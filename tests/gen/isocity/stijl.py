@@ -5,6 +5,7 @@
 #   want het spel legt er zelf water onder.
 # --q=<getal>  hoe scherp het plaatje bewaard wordt (gewoon 80; lager is een kleiner bestand).
 # --vol=00,01  deze gebouwen (rij en kolom) niet kleiner maken dan ze getekend zijn (het kasteel van tijdperk.py).
+# --als=44:42  zet het gebouw van vakje 44 zo neer als vakje 42 (zelfde rij): de akker is een kleine fabriek.
 # --lijn: een dunne donkere rand eromheen en iets warmere kleuren (de vliegtuigen).
 # --rood: rode randjes langs het roze (een restje van het origineel) krijgen de kleur van wat ernaast staat.
 # Leest tests/gen/isocity/stijl/bron/<naam>.jpg of .png (5 kolommen, felroze achtergrond) en schrijft stijl/<naam>.webp.
@@ -49,13 +50,15 @@ def onder(m):   # de breedte van het grondvlak en het onderste punt (zonder rook
     l, c = nd.label(m & STERK if m.shape == STERK.shape and (m & STERK).any() else m); g_ = np.argmax(np.bincount(l.ravel())[1:]) + 1; y, x = np.where(l == g_); return x.min(), x.max() + 1, y.min(), y.max() + 1
 uit = Image.new('RGBA', (OW, OH))
 UITSNEE = [0, .1, .2, .1, .05, 0]   # zoveel cel lager begint IsoCity met lezen (getSpriteCoords): --uitsnee houdt daar rekening mee
+ALS = dict(x.split(':') for x in keus.get('als', '').split(',') if x)
 for ry in range(RIJ):
     for kx in range(KOL):
         cel = np.isin(los, [i + 1 for i, (y, x) in enumerate(mid) if maat[i + 1] > 12 and int(y * RIJ / H) == ry and int(x * KOL / W) == kx])
         if not cel.any(): continue
         ruim = nd.binary_dilation(cel, iterations=4) & ((los == 0) | cel)
         st = blad.copy(); st[~ruim, 3] = 0
-        x0, x1, y0, y1 = onder(cel); X0, X1, Y0, Y1 = [v + d for v, d in zip(onder(oa[ry * OH // RIJ:(ry + 1) * OH // RIJ, kx * OW // KOL:(kx + 1) * OW // KOL]), (kx * OW // KOL,) * 2 + (ry * OH // RIJ,) * 2)]
+        qx = int(ALS.get(f'{ry}{kx}', f'{ry}{kx}')[1])
+        x0, x1, y0, y1 = onder(cel); X0, X1, Y0, Y1 = [v + d for v, d in zip(onder(oa[ry * OH // RIJ:(ry + 1) * OH // RIJ, qx * OW // KOL:(qx + 1) * OW // KOL]), (kx * OW // KOL,) * 2 + (ry * OH // RIJ,) * 2)]
         s = (X1 - X0) / (x1 - x0)
         if f'{ry}{kx}' in keus.get('vol', '').split(','): s = max(s, 1)
         celb, celh = OW / KOL, OH / RIJ; bo = np.where(ruim.any(1))[0]; s = min(s, (Y1 - (ry + (UITSNEE[ry] if '--uitsnee' in sys.argv else 0)) * celh - 2) / (y1 - bo[0]))   # niet boven de cel uit

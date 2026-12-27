@@ -7,8 +7,8 @@
 - Soort: Arcadespel
 - Id: `tanks`
 - Naam: Tanks of Freedom (Engels: Tanks of Freedom)
-- Store, Nederlands: Strategie in pixelart: twee legers met soldaten, tanks en helikopters vechten om de kaart. Neem gebouwen in, maak eenheden en verover het hoofdkwartier van de ander. 11 kaarten, tegen de computer of samen op één telefoon.
-- Store, Engels: Pixel-art strategy: two armies of soldiers, tanks and helicopters fight over the map. Capture buildings, build units and take the other side's headquarters. 11 maps, against the computer or together on one phone.
+- Store, Nederlands: Strategie in pixelart: twee legers met soldaten, tanks en helikopters vechten om de kaart. Neem gebouwen in, maak eenheden en verover het hoofdkwartier van de ander. 11 kaarten, tegen de computer, samen op één telefoon of online met een vriend.
+- Store, Engels: Pixel-art strategy: two armies of soldiers, tanks and helicopters fight over the map. Capture buildings, build units and take the other side's headquarters. 11 maps, against the computer, together on one phone or online with a friend.
 - Doel: Het hoofdkwartier van de ander innemen.
 
 ## Spelregels
@@ -27,9 +27,9 @@ Gebaseerd op Tanks of Freedom van P1X (MIT-licentie).
 ## Wat erin zit
 
 - Spelmenu ☰ (pauze, geluid, microfoon, camera, menu, verlaten): ja
-- Met een vriend spelen in de chat: nee
+- Met een vriend spelen in de chat: ja (27 dec 2026: `beurtnet.js`, 2 minuten per beurt, om de beurt blauw)
 - Tegen de computer (op Home, makkelijk, normaal of moeilijk): ja
-- Chatbalk in het spel: stickers 🎨, emoji 😊 en berichten: nee
+- Chatbalk in het spel: stickers 🎨, emoji 😊 en berichten: ja
 - Webcamrondjes bovenin (met 📹-knop): nee
 - In de Stekky Store (downloaden, dan op Home en in het spelmenu): ja
 - Spraak: Geen spraak

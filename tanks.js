@@ -388,6 +388,23 @@ function aanvalScore(spel, u, d) {
   return s
 }
 
+// ——— online met een vriend (27 dec 2026): de stand en de zetten als bericht ———
+// De grond staat al in de kaart, dus die hoeft niet mee over de lijn.
+export function inpakken(spel) { const { grond, ...rest } = spel; return { ...rest, gebeurd: [] } }
+export function uitpakken(p) {
+  const kaart = KAARTEN.find(k => k.id === (p && p.kaart))
+  if (!kaart || !Array.isArray(p.eenheden) || !Array.isArray(p.gebouwen)) return null
+  return { ...p, grond: kaart.veld.map(r => [...r].map(c => (c === '.' ? -1 : AL.indexOf(c)))), gebeurd: [] }
+}
+// Een zet met nummers in plaats van de eenheden en gebouwen zelf, en weer terug (null = die zet bestaat hier niet).
+export const zetBericht = z => ({ soort: z.soort, eenheid: z.eenheid && z.eenheid.id, doel: z.doel && z.doel.id, gebouw: z.gebouw && z.gebouw.id, x: z.x, y: z.y })
+export function zetUitBericht(spel, b) {
+  const eenheid = id => spel.eenheden.find(u => u.id === id), gebouw = id => spel.gebouwen.find(g => g.id === id)
+  const z = { soort: b.soort, eenheid: eenheid(b.eenheid), doel: eenheid(b.doel), gebouw: gebouw(b.gebouw), x: b.x, y: b.y }
+  const mag = { beweeg: z.eenheid, aanval: z.eenheid && z.doel, inname: z.eenheid && z.gebouw, maak: z.gebouw }[b.soort]
+  return mag ? z : null
+}
+
 // Voer een zet van de computer uit (geeft wat er gebeurde, of null).
 export function doeZet(spel, z) {
   if (!z) return null

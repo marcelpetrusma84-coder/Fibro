@@ -114,11 +114,11 @@ export function start({ solo, torenTest } = {}) {   // torenTest: alleen voor de
   function gameOver() {
     if (voorbij) return
     voorbij = true
-    const oud = record()
+    const oud = record(), dit = spel
     if (punten > 0 && solo && typeof solo.nieuweScore === 'function') solo.nieuweScore(punten)
     const u = TB.uitslag({ punten, verdiepingen, record: oud })
     setTimeout(() => {
-      if (!doos.isConnected) return
+      if (!doos.isConnected || spel !== dit) return
       toonLaag(u.nieuwRecord ? T('🏆 Nieuw record: {n}!', { n: u.punten }) : T('Game over'),
         (u.verdiepingen === 1 ? T('1 verdieping · {n} punten', { n: u.punten }) : T('{v} verdiepingen · {n} punten', { v: u.verdiepingen, n: u.punten })) + '\n' + T('Record {n}', { n: Math.max(oud, u.punten) }),
         [['↻ ' + T('Opnieuw'), () => { maak(); begin() }]])

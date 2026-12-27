@@ -218,7 +218,7 @@ export function start({ solo } = {}) {
     return true
   }
   function doeTrek() {
-    if (!spel || voorbij || bezigAfmaken) return
+    if (!spel || voorbij || bezigAfmaken || sleep) return
     ontgrendel()
     const res = P.trek(spel)
     if (!res.ok) { kaartGeluid.nee && kaartGeluid.nee(); if (spel.stapel.length === 0) toonMelding(T('De stapel is op')); return }
@@ -232,14 +232,15 @@ export function start({ solo } = {}) {
   function drukKaart(e) {
     if (laagOpen() || !spel || voorbij || bezigAfmaken) return
     e.preventDefault(); ontgrendel()
+    if (sleep) return   // een tweede vinger: de kaart onder de eerste niet loslaten (die bleef anders zweven)
     const id = e.currentTarget.dataset.id
     if (spel.stapel.includes(id)) { doeTrek(); return }
     const van = vanVan.get(id)
-    sleep = { id, van, sx: e.clientX, sy: e.clientY, bezig: false, ids: van ? P.oppakken(spel, van) : [] }
+    sleep = { id, van, vinger: e.pointerId, sx: e.clientX, sy: e.clientY, bezig: false, ids: van ? P.oppakken(spel, van) : [] }
     try { e.currentTarget.setPointerCapture(e.pointerId) } catch (x) {}
   }
   function beweeg(e) {
-    if (!sleep) return
+    if (!sleep || e.pointerId !== sleep.vinger) return
     const dx = e.clientX - sleep.sx, dy = e.clientY - sleep.sy
     if (!sleep.bezig) {
       if (Math.hypot(dx, dy) < 8 || !sleep.ids.length) return
@@ -261,7 +262,7 @@ export function start({ solo } = {}) {
     return bestA < maten.w * 1.3 ? best : null
   }
   function los(e) {
-    if (!sleep) return
+    if (!sleep || e.pointerId !== sleep.vinger) return
     const s = sleep
     if (!s.bezig) { sleep = null; return }   // gewoon tikken op een kaart doet niets
     const naar = doelOnder(e.clientX - s.sx, e.clientY - s.sy)
@@ -271,10 +272,10 @@ export function start({ solo } = {}) {
   }
   bord.addEventListener('pointermove', beweeg)
   bord.addEventListener('pointerup', los)
-  bord.addEventListener('pointercancel', () => { if (sleep) { sleep.ids.forEach(id => kaartEl.get(id).classList.remove('sleep')); sleep = null; teken() } })
+  bord.addEventListener('pointercancel', e => { if (sleep && e.pointerId === sleep.vinger) { sleep.ids.forEach(id => kaartEl.get(id).classList.remove('sleep')); sleep = null; teken() } })
 
   // ——— knoppen ———
-  function doeOngedaan() { if (spel && P.ongedaan(spel)) { kaartGeluid.tik(); teken(); bewaar() } }
+  function doeOngedaan() { if (spel && !sleep && P.ongedaan(spel)) { kaartGeluid.tik(); teken(); bewaar() } }
   function doeHint() {
     if (!spel || voorbij) return
     const h = P.hint(spel)
@@ -314,19 +315,20 @@ export function start({ solo } = {}) {
   function gewonnen() {
     if (voorbij) return
     voorbij = true; bewaar()
+    const dit = spel   // begin je tijdens het feest al een nieuw spel, dan hoort dit er niet meer overheen
     const bonus = P.tijdBonus(spel.tijd), p = P.eindPunten(spel), oud = record()
     if (solo && typeof solo.nieuweScore === 'function') solo.nieuweScore(p)
     kaartGeluid.win(); tril([30, 40, 30, 40, 80])
     // de kaarten springen van de stapels af
     const alle = [...spel.eind.flat()].reverse()
     alle.forEach((id, i) => setTimeout(() => {
-      const el = kaartEl.get(id); if (!el || !doos.isConnected) return
+      const el = kaartEl.get(id); if (!el || !doos.isConnected || spel !== dit) return
       const r = bord.getBoundingClientRect(), x = Math.random() * r.width - maten.w / 2, y = r.height * (0.5 + Math.random() * 0.6)
       el.style.transition = 'transform 1.1s cubic-bezier(.3,-0.4,.7,1),opacity 1.1s'
       el.style.transform = `translate(${x}px,${y}px) rotate(${Math.random() * 720 - 360}deg)`; el.style.opacity = '0.15'
     }, 300 + i * 35))
     setTimeout(() => {
-      if (!doos.isConnected) return
+      if (!doos.isConnected || spel !== dit) return
       toonLaag(p > oud ? T('🏆 Nieuw record: {n}!', { n: p }) : '🏆 ' + T('Gewonnen!'),
         T('{n} punten', { n: p }) + '\n' + T('Tijd {t} · {z} zetten · tijdbonus {b}', { t: tijdTekst(spel.tijd), z: spel.zetten, b: bonus }) + '\n' + T('Record {n}', { n: Math.max(oud, p) }),
         [['↻ ' + T('Nieuw spel'), () => kiesNiveau()]])

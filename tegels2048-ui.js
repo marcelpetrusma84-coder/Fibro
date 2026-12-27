@@ -194,18 +194,19 @@ export function start({ solo } = {}) {
     const na = S.zet(spel, richting)
     if (na === spel) { tril(8); return }
     spel = na
+    const potjeNu = na   // tik je meteen op ↻, dan hoort de uitslag niet over het nieuwe spel te komen
     teken()
     const l = spel.laatste
     if (l.erbij) { puntjesErbij(l.erbij); (l.grootste >= 128 ? kaartGeluid.speciaal : kaartGeluid.pop)(); tril(12) } else kaartGeluid.veeg()
     bewaarPotje(spel)
     if (l.gewonnenNu) {
       kaartGeluid.win(); tril([60, 40, 60, 40, 120])
-      setTimeout(() => toonLaag(T('Je hebt 2048 gehaald! 🎉'), T('Je mag doorspelen voor meer punten.') + '\n' + T('Score {n}', { n: spel.punten }),
+      setTimeout(() => spel === potjeNu && toonLaag(T('Je hebt 2048 gehaald! 🎉'), T('Je mag doorspelen voor meer punten.') + '\n' + T('Score {n}', { n: spel.punten }),
         [[T('Doorspelen'), () => { spel = S.doorspelen(spel); bewaarPotje(spel); sluitLaag() }], ['↻ ' + T('Nieuw spel'), nieuwPotje]]), 350)
     } else if (spel.over) {
       const nieuw = meldScore()
       kaartGeluid.verlies(); tril([40, 60, 40])
-      setTimeout(() => toonLaag(nieuw ? T('🏆 Nieuw record: {n}!', { n: spel.punten }) : T('Geen zetten meer'),
+      setTimeout(() => spel === potjeNu && toonLaag(nieuw ? T('🏆 Nieuw record: {n}!', { n: spel.punten }) : T('Geen zetten meer'),
         T('Score {n}', { n: spel.punten }) + ' · ' + T('Hoogste tegel {n}', { n: S.hoogsteTegel(spel) }) + ' · ' + T('Record {n}', { n: record() }),
         [['↻ ' + T('Nieuw spel'), nieuwPotje]]), 450)
     }

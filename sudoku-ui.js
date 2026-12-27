@@ -88,6 +88,11 @@ export function start({ solo } = {}) {
     .sdk-acties button.aan{background:#0a85ff}
     .sdk-acties button[hidden]{display:none}
     .sdk-tip{opacity:.75;font-size:13px;text-align:center;max-width:480px;min-height:1.2em}
+    /* liggend: het bord links, de knoppen ernaast (27 dec 2026: eerst vielen de cijfers onder het scherm) */
+    .sdk.breed{display:grid;grid-template-columns:auto minmax(0,440px);grid-template-rows:auto auto auto 1fr;justify-content:center;align-items:start;gap:7px 14px;padding:8px 10px}
+    .sdk.breed .sdk-bord{grid-column:1;grid-row:1/5}
+    .sdk.breed :is(.sdk-kop,.sdk-pad,.sdk-acties,.sdk-tip){grid-column:2;max-width:none}
+    .sdk.breed .sdk-kop{padding-right:58px;box-sizing:border-box}
     .sdk-laag{position:absolute;inset:0;background:#1a0a2e;display:none;flex-direction:column;align-items:center;justify-content:flex-start;gap:12px;padding:24px;text-align:center;z-index:5;overflow:auto;box-sizing:border-box}
     .sdk-laag>:first-child{margin-top:auto}.sdk-laag>:last-child{margin-bottom:auto}
     .sdk-laag h2{margin:0;font-size:26px}
@@ -142,7 +147,9 @@ export function start({ solo } = {}) {
   // ---- tekenen ----
   function maat(r) {
     const rest = 58 + 12 + 52 + 10 + 98 + 10 + 44 + 10 + 20 + 10
-    const m = Math.max(250, Math.floor(Math.min(r.breed - 20, r.hoog - rest, 480)))
+    const breed = r.breed > r.hoog && r.hoog < rest + 330
+    doos.classList.toggle('breed', breed)
+    const m = breed ? Math.max(200, Math.floor(Math.min(r.hoog - 16, r.breed * 0.52))) : Math.max(250, Math.floor(Math.min(r.breed - 20, r.hoog - rest, 480)))
     bordEl.style.width = bordEl.style.height = m + 'px'
     for (const c of cellen) c.style.fontSize = Math.round(m / 9 * 0.55) + 'px'
   }
@@ -240,7 +247,8 @@ export function start({ solo } = {}) {
     if (p > 0 && solo && typeof solo.nieuweScore === 'function') solo.nieuweScore(p)
     bewaarPotje()
     kaartGeluid.win(); tril([40, 40, 80, 40, 120])
-    setTimeout(() => toonLaag(p > oudRecord ? T('🏆 Nieuw record: {n} punten!', { n: p }) : T('Opgelost! 🎉'),
+    const dit = spel   // begin je meteen een nieuwe puzzel, dan komt dit er niet meer overheen
+    setTimeout(() => spel === dit && !laagOpen() && toonLaag(p > oudRecord ? T('🏆 Nieuw record: {n} punten!', { n: p }) : T('Opgelost! 🎉'),
       T('{niveau} in {tijd}', { niveau: T(S.NIVEAU_NAMEN[spel.niveau]), tijd: tijdTekst(seconden) }) + ' · ' + T('{n} punten', { n: p }),
       [['↻ ' + T('Nieuwe puzzel'), kiesNiveau]]), 700)
   }

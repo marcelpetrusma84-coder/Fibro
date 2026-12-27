@@ -160,7 +160,7 @@ export function start({ solo } = {}) {
     .mijn-paar{display:flex;flex:none}.mijn-lijst .mijn-paar canvas{width:32px;height:32px}
     .mijn-kaart{width:100%;max-width:420px;display:flex;flex-direction:column;gap:14px}
     .mijn-stuk h3{margin:0 0 6px;font-size:16px;color:#fdba74;text-align:left}
-    .mijn-levels{display:grid;grid-template-columns:repeat(5,1fr);gap:8px}
+    .mijn-levels{display:grid;grid-template-columns:repeat(5,minmax(44px,1fr));gap:8px}
     .mijn-levels button{min-height:56px;border:0;border-radius:12px;font:inherit;font-weight:900;font-size:17px;background:#3b1d63;color:#fff;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:1px;padding:2px}
     .mijn-levels button small{font-size:10px;letter-spacing:1px;color:#fde68a}
     .mijn-levels button.gehaald{background:#6a2bab}
@@ -825,7 +825,7 @@ export function start({ solo } = {}) {
     if ((e.key === 'Enter' || e.key === ' ') && cursor) { e.preventDefault(); gekozen = gekozen ? null : { ...cursor } }
   }
   window.addEventListener('keydown', toets)
-  $('.mijn-hulp').onclick = e => { e.stopPropagation(); if (!inFinale) toonRegels() }
+  $('.mijn-hulp').onclick = e => { e.stopPropagation(); if (!inFinale && !(bezig && spel && spel.klaar)) toonRegels() }   // niet tussen je laatste zet en de uitslag
   volger = volgMaat(doos, opMaat)
   const weg = setInterval(() => {
     if (doos.isConnected) return

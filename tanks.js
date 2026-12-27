@@ -360,10 +360,13 @@ export function computerZet(spel) {
   }
   // 3. eenheden maken
   const soldaten = mijn.filter(u => u.soort === SOLDAAT).length, tanksHun = hun.filter(u => u.soort === TANK).length
+  // niet te veel tanks en helikopters: die zetten de weg dicht voor de soldaten, en alleen een soldaat kan winnen (27 dec 2026)
+  const zwaar = mijn.length - soldaten
   const teWinnen = spel.gebouwen.filter(b => b.speler !== p).length
   for (const b of spel.gebouwen) {
     if (!magMaken(spel, b) || mijn.length >= 20) continue
     const s = GEBOUW[b.soort].maakt
+    if (s !== SOLDAAT && zwaar >= 8) continue
     let score = s === SOLDAAT ? (soldaten < 2 ? 160 : soldaten < Math.min(5, teWinnen + 1) ? 110 : 40)
       : s === TANK ? 120 : (tanksHun > 0 ? 130 : 90)
     if (dreiging) score += 40

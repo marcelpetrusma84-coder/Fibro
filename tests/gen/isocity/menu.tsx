@@ -108,6 +108,7 @@ export function MobileToolbar({ onOpenPanel, overlayMode = 'none', setOverlayMod
   const knop = (id: keyof typeof TEKEN, naam: string, aan: boolean, doe: () => void, meer: object = {}) =>
     <button type="button" className={'sm-knop' + (aan ? ' aan' : '')} aria-pressed={aan} data-menu={id} onClick={doe} {...meer}><T d={TEKEN[id]} /><span>{naam}</span></button>
   const info = TOOL_INFO[gekozen], bezig = gekozen !== 'select', laag = LAGEN.find(l => l[0] === overlayMode), dezeTab = TABS.find(t => t.id === tab)!
+  const scherm = !!state.activePanel && state.activePanel !== 'none'   // Cijfers, Begroting … open: dan geen strook eroverheen
   const buiten = open !== 'stad' && bezig && gekozen !== 'road' && gekozen !== 'bulldoze'
 
   return <>
@@ -123,12 +124,12 @@ export function MobileToolbar({ onOpenPanel, overlayMode = 'none', setOverlayMod
       </div></div>}
 
     <div className="fixed bottom-0 left-0 right-0 z-50 safe-area-bottom sm-onder">
-      {open !== 'stad' && (tekort || bezig || (laag && laag[0] !== 'none')) && <div className="sm-regels">
+      {!scherm && open !== 'stad' && (tekort || bezig || (laag && laag[0] !== 'none')) && <div className="sm-regels">
         {!bezig && laag && laag[0] !== 'none' && <div className="sm-regel"><span>{laag[1]} {L('Je ziet', 'Showing')}: <b>{laag[2]}</b></span><button type="button" data-uit="laag" onClick={() => setOverlayMode?.('none')}>{L('Uit', 'Off')}</button></div>}
         {tekort ? <div className="sm-regel tekort" role="status"><span>{tekort}</span></div>
           : bezig && <div className="sm-regel"><span><b>{vertaal(info.name as string)}</b>{info.cost > 0 && <em>{geld(info.cost)}</em>}<small>{vertaal(info.description as string)}</small></span><button type="button" data-uit="bouw" onClick={() => setTool('select')}>{L('Klaar', 'Done')}</button></div>}
       </div>}
-      {open === 'bouw' && <div className="sm-bouw">
+      {!scherm && open === 'bouw' && <div className="sm-bouw">
         <div className="sm-tabs" role="tablist">{TABS.map(t => <button type="button" key={t.id} role="tab" aria-selected={tab === t.id} data-tab={t.id} {...(t.beheer ? { 'data-beheer': '' } : {})} onClick={() => setTab(t.id)}><i>{t.teken}</i>{t.naam}</button>)}</div>
         <div className="sm-rij" ref={rij} onWheel={e => { if (rij.current && !e.deltaX) rij.current.scrollLeft += e.deltaY }}>{dezeTab.bouw.map(t => {
           const i = TOOL_INFO[t], duur = i.cost > kas

@@ -25,19 +25,19 @@ Object.assign(window.FIBRO_EN ||= {}, {
   'Bouw je eigen stad, met wegen, wijken, treinen en vliegtuigen. Je stad wordt vanzelf bewaard.': 'Build your own city, with roads, zones, trains and planes. Your city is saved automatically.',
   'Verder bouwen': 'Keep building', 'Begin je stad': 'Start your city', 'Nieuwe stad': 'New city', '{naam}: {n} inwoners': '{naam}: {n} residents',
   'Meeste inwoners: {n}': 'Most residents: {n}', 'Weet je het zeker?': 'Are you sure?',
-  'Je huidige stad verdwijnt. Wil je hem houden? Bewaar hem dan eerst: ••• en dan Instellingen.': 'Your current city will be gone. Want to keep it? Save it first: ••• and then Settings.',
+  'Je huidige stad verdwijnt. Wil je hem houden? Bewaar hem dan eerst: Mijn stad en dan Instellingen.': 'Your current city will be gone. Want to keep it? Save it first: My city and then Settings.',
   'Ja, nieuwe stad': 'Yes, new city', 'Hoe heet je stad?': 'What is your city called?', 'Beginnen': 'Start',
   '🎉 {n} inwoners!': '🎉 {n} residents!', 'Het spel wil niet laden. Kijk of je internet hebt en probeer het opnieuw.': 'The game will not load. Check your internet and try again.',
   'Opnieuw proberen': 'Try again',
   'Leg eerst een weg aan. Teken daarnaast wijken: W (wonen), K (winkels) en F (fabrieken). Sleep met je vinger om een heel stuk in één keer te doen.':
     'First build a road. Draw zones next to it: R (residential), C (commercial) and I (industrial). Drag your finger to do a whole area at once.',
-  'Gebouwen komen vanzelf, als er een weg, stroom en water is. Zet er dus een energiecentrale en een watertoren bij (••• en dan Stroom en water).':
-    'Buildings appear by themselves when there is a road, power and water. So add a power plant and a water tower (••• and then Utilities).',
+  'Gebouwen komen vanzelf, als er een weg, stroom en water is. Zet er dus een energiecentrale en een watertoren bij (Bouwen, bij Basis).':
+    'Buildings appear by themselves when there is a road, power and water. So add a power plant and a water tower (Build, under Basics).',
   'De balkjes W, K en F bovenin laten zien wat je stad nodig heeft. Met politie, brandweer, scholen en parken worden je inwoners blijer.':
     'The bars R, C and I at the top show what your city needs. Police, fire stations, schools and parks make your residents happier.',
   'Je krijgt geld van belasting. Raak je geld kwijt, bouw dan even niets of verhoog de belasting een beetje. Tik bovenin op de naam van je stad voor alle cijfers.':
     'You earn money from taxes. Losing money? Stop building for a while or raise the tax a little. Tap the name of your city at the top for all the numbers.',
-  'Schuif en zoom met twee vingers. Met het pijltje schuif je ook met één vinger.': 'Move and zoom with two fingers. With the arrow selected you can also move with one finger.',
+  'Schuif en zoom met twee vingers. Bij Kijken schuif je ook met één vinger.': 'Move and zoom with two fingers. With Look selected you can also move with one finger.',
   'Je record is het grootste aantal inwoners dat je ooit had.': 'Your best score is the most residents you ever had.',
   'Samen met {naam}': 'Together with {naam}', 'Wachten op {naam}…': 'Waiting for {naam}…', 'Samen bouwen in mijn stad': 'Build together in my city', 'Op bezoek bij {naam}': 'Visit {naam}',
   'Alleen verder bouwen': 'Keep building alone', '{naam} is er!': '{naam} is here!', '{naam} heeft nog geen stad. Nodig {naam} uit in die van jou.': '{naam} has no city yet. Invite {naam} to yours.',
@@ -121,7 +121,7 @@ export function start({ solo, spelKanaal, benIkSpeler1, vriendNaam } = {}) {
     spellaag.toon('🏙️ ' + T('Stekstad'), regels.join('\n\n'), knoppen, { lijst: true, midden: true })
     zetStil()
   }
-  const zeker = () => spellaag.toon(T('Weet je het zeker?'), T('Je huidige stad verdwijnt. Wil je hem houden? Bewaar hem dan eerst: ••• en dan Instellingen.'),
+  const zeker = () => spellaag.toon(T('Weet je het zeker?'), T('Je huidige stad verdwijnt. Wil je hem houden? Bewaar hem dan eerst: Mijn stad en dan Instellingen.'),
     [[T('Ja, nieuwe stad'), vraagNaam, undefined, 'ja'], [T('Terug'), toonStart, { licht: true }, 'terug']], { lijst: true, midden: true })
   function vraagNaam() {
     const veld = document.createElement('input')
@@ -134,10 +134,10 @@ export function start({ solo, spelKanaal, benIkSpeler1, vriendNaam } = {}) {
     const tijdens = !spellaag.open()
     spellaag.toon('❓ ' + T('Spelregels'), [
       T('Leg eerst een weg aan. Teken daarnaast wijken: W (wonen), K (winkels) en F (fabrieken). Sleep met je vinger om een heel stuk in één keer te doen.'),
-      T('Gebouwen komen vanzelf, als er een weg, stroom en water is. Zet er dus een energiecentrale en een watertoren bij (••• en dan Stroom en water).'),
+      T('Gebouwen komen vanzelf, als er een weg, stroom en water is. Zet er dus een energiecentrale en een watertoren bij (Bouwen, bij Basis).'),
       T('De balkjes W, K en F bovenin laten zien wat je stad nodig heeft. Met politie, brandweer, scholen en parken worden je inwoners blijer.'),
       T('Je krijgt geld van belasting. Raak je geld kwijt, bouw dan even niets of verhoog de belasting een beetje. Tik bovenin op de naam van je stad voor alle cijfers.'),
-      T('Schuif en zoom met twee vingers. Met het pijltje schuif je ook met één vinger.'),
+      T('Schuif en zoom met twee vingers. Bij Kijken schuif je ook met één vinger.'),
       T('Samen met een vriend (vanuit de chat): ga op bezoek in elkaars stad, plak briefjes en geef elke dag een cadeautje. Of bouw samen: de eigenaar bepaalt met 👷 of de ander mag bouwen. Slopen kan alleen de eigenaar.'),
       T('Je record is het grootste aantal inwoners dat je ooit had.'),
       T('Gebaseerd op IsoCity van Andrew Milich (MIT-licentie).'),

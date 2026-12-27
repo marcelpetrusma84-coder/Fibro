@@ -46,6 +46,7 @@ try:
         f.get_by_text('Geen tips meer').click(timeout=15000); q.wait_for_timeout(500)
         check(wacht(f, """() => { const c = document.querySelector('canvas'), d = c.getContext('2d').getImageData(c.width / 2 - 40, c.height / 2 - 40, 80, 80).data, s = new Set(); for (let i = 0; i < d.length; i += 4) s.add(d[i] << 16 | d[i + 1] << 8 | d[i + 2]); return s.size > 150 }""", 10000), 'A de grond is getekend (de tekening van Marcel), niet één effen kleur')
         check(f.evaluate("() => performance.getEntriesByType('resource').some(r => /stijl_voertuigen/.test(r.name))"), 'A de getekende auto\'s zijn geladen')
+        check(f.evaluate("() => !performance.getEntriesByType('resource').some(r => /stijl_karren|stijl_handel|tijd_/.test(r.name))"), 'A een moderne stad laadt de oude tijden niet')
         # een vlak stuk land zonder water of bomen, voor de rest van de test
         f.evaluate("() => { const s = __stad.stand(); for (let y = 0; y < 30; y++) for (let x = 0; x < 30; x++) { const t = s.grid[y][x]; t.building = { ...t.building, type: 'grass' }; t.zone = 'none' } }")
 

@@ -66,54 +66,19 @@ function maak(heel: HTMLImageElement, wat: string): HTMLCanvasElement {
   return c
 }
 
-// ---- paard en wagen: getekend met blokjes, tot Marcel er zelf een blad voor maakt ----
-const karren = new Map<string, HTMLCanvasElement>()
-/** Een kar op de weg; false = modern, dan een gewone auto. */
-export function kar(ctx: CanvasRenderingContext2D, soort: string, richting: string, nr = 0): boolean {
-  if (tijd.nu === 'n') return false
-  const achter = richting === 'east' || richting === 'north', spiegel = richting === 'west' || richting === 'north'
-  const lading = soort === 'auto' ? nr % 4 : soort, naam = [tijd.nu, lading, achter].join()
-  let c = karren.get(naam); if (!c) { c = tekenKar(tijd.nu, lading, achter); karren.set(naam, c) }
-  ctx.save(); ctx.imageSmoothingEnabled = true; if (spiegel) ctx.scale(-1, 1); ctx.drawImage(c, -17, -20, 34, 34); ctx.restore()
-  return true
+// ---- karren, koetsen en stoomtreinen op de bladen van Marcel (stijl_voertuigen.py); stijl.ts tekent ze ----
+const KAR: Record<string, { auto: number[]; bus: number; police: number; fire_truck: number }> = {
+  m: { auto: [0, 1, 2, 0, 2], bus: 1, police: 3, fire_truck: 2 },   // blussen met vaten water
+  s: { auto: [4, 6, 4, 5, 6], bus: 5, police: 4, fire_truck: 7 },
 }
-function tekenKar(t: string, lading: string | number, achter: boolean): HTMLCanvasElement {
-  const S = 6, c = document.createElement('canvas'); c.width = c.height = 34 * S
-  const x = c.getContext('2d')!; x.scale(S, S); x.translate(17, 20)
-  const F = achter ? [.86, -.5] : [.86, .5], Z = achter ? [.86, .5] : [-.86, .5]   // vooruit en opzij
-  const P = (f: number, s: number, z: number) => [f * F[0] + s * Z[0], f * F[1] + s * Z[1] - z]
-  const donker = (k: string, d: number) => '#' + [1, 3, 5].map(i => Math.round(parseInt(k.slice(i, i + 2), 16) * d).toString(16).padStart(2, '0')).join('')
-  const vlak = (k: string, ...p: number[][]) => { x.fillStyle = k; x.beginPath(); p.forEach((q, i) => x[i ? 'lineTo' : 'moveTo'](q[0], q[1])); x.closePath(); x.fill(); x.strokeStyle = donker(k, .6); x.lineWidth = .25; x.stroke() }
-  const blok = (f0: number, f1: number, s0: number, s1: number, z0: number, z1: number, k: string) => {
-    const f = F[1] > 0 ? f1 : f0, s = s1
-    vlak(donker(k, .72), P(f, s0, z0), P(f, s1, z0), P(f, s1, z1), P(f, s0, z1)); vlak(donker(k, .86), P(f0, s, z0), P(f1, s, z0), P(f1, s, z1), P(f0, s, z1))
-    vlak(k, P(f0, s0, z1), P(f1, s0, z1), P(f1, s1, z1), P(f0, s1, z1))
-  }
-  const wiel = (f: number, s: number) => { const [a, b] = P(f, s, 1.6); x.save(); x.translate(a, b); x.transform(F[0], F[1], 0, 1, 0, 0); x.strokeStyle = '#3f2a18'; x.fillStyle = '#7a5230'; x.lineWidth = .6; x.beginPath(); x.arc(0, 0, 1.7, 0, 7); x.fill(); x.stroke(); x.restore() }
-  const [sx, sy] = P(0, 0, 0); x.fillStyle = 'rgba(0,0,0,.22)'; x.beginPath(); x.ellipse(sx, sy + 1, 9, 4.4, achter ? -.45 : .45, 0, 7); x.fill()
-  const paard = () => {
-    const k = lading === 1 ? '#3b2a20' : lading === 2 ? '#c9b8a0' : '#7b4a26'
-    for (const f of [2.6, 6.2]) for (const s of [-.7, .7]) blok(f - .3, f + .3, s - .3, s + .3, 0, 2.6, donker(k, .7))
-    blok(2, 6.8, -1.1, 1.1, 2.5, 4.9, k); blok(6.2, 7.4, -.6, .6, 4.3, 7.1, k); blok(6.6, 8.8, -.55, .55, 6.2, 7.4, k); blok(5.8, 6.5, -.3, .3, 4.9, 7.4, donker(k, .45))
-    if (lading === 'police') { blok(3.4, 5, -.9, .9, 4.9, 7.6, t === 'm' ? '#8f1d2c' : '#1f3a78'); blok(3.7, 4.7, -.5, .5, 7.6, 8.9, '#e0b48c'); blok(3.6, 4.8, -.6, .6, 8.8, 9.5, t === 'm' ? '#9aa3ad' : '#16213d') }
-  }
-  const wagen = () => {
-    if (lading === 'police') return
-    wiel(-5.6, -1.9); wiel(-1.6, -1.9)
-    const koets = t === 's' && lading !== 'fire_truck' && lading !== 3
-    if (koets) {
-      const k = ['#1f2a24', '#4a1620', '#1b2440'][Number(lading) % 3] || '#1f2a24'
-      blok(-6.8, -.6, -1.7, 1.7, 1.6, 6.6, k); blok(-7.1, -.3, -1.9, 1.9, 6.6, 7.1, donker(k, .75)); vlak('#f5d98a', P(-5.4, 1.75, 4), P(-2.2, 1.75, 4), P(-2.2, 1.75, 6), P(-5.4, 1.75, 6)); blok(-.4, .8, -1, 1, 2, 3.4, '#5a3b22')
-    } else {
-      blok(-6.8, -.4, -1.8, 1.8, 1.6, 3.2, lading === 'fire_truck' ? '#b3261e' : '#8a5a30')
-      if (lading === 'fire_truck') { blok(-5.8, -1.4, -1.3, 1.3, 3.2, 6, t === 's' ? '#c9a24a' : '#6f4a2a') }
-      else if (lading === 1 || lading === 'bus') { blok(-6.6, -.6, -1.7, 1.7, 3.2, 6.4, '#e6dcc4'); blok(-6.2, -1, -1.1, 1.1, 6.4, 7.4, '#f1e9d6') }
-      else if (lading === 2) for (const f of [-5.6, -3.6, -1.6]) blok(f - .8, f + .8, -1, 1, 3.2, 5.6, '#7a4b25')
-      else if (lading === 3 && t === 's') blok(-6.2, -1, -1.4, 1.4, 3.2, 4.6, '#2a2a2e')
-      else { blok(-6.4, -.8, -1.5, 1.5, 3.2, 5, '#d9b44a'); blok(-5.6, -1.6, -1, 1, 5, 6.2, '#e6c65f') }
-    }
-    wiel(-5.6, 1.9); wiel(-1.6, 1.9)
-  }
-  if (achter) { paard(); wagen() } else { wagen(); paard() }
-  return c
+/** Welke rij van stijl_karren hoort bij deze auto? -1 = modern. */
+export const karRij = (soort: 'auto' | 'bus' | 'police' | 'fire_truck', nr: number) => { const k = KAR[tijd.nu]; return !k ? -1 : soort === 'auto' ? k.auto[nr % k.auto.length] : k[soort] }
+export const isStoom = () => tijd.nu === 's'
+/** De volgorde om een trein te tekenen: achteraan beginnen. Stoom: om de andere wagon, want die van Marcel zijn langer. */
+export function treinRij(trein: any): number[] {
+  const n = trein.carriages.length, l: number[] = []
+  if (!isStoom()) { for (let i = n - 1; i >= 0; i--) l.push(i); return l }
+  for (let i = 0; i < n; i += 2) l.push(i)
+  const diep = (i: number) => { const c = trein.carriages[i]; return c.tileX + c.tileY + (c.direction === 'south' || c.direction === 'west' ? c.progress : -c.progress) }
+  return l.sort((a, b) => diep(a) - diep(b))
 }

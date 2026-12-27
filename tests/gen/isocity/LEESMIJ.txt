@@ -26,6 +26,7 @@ Wat er voor Stekky anders is:
 
 De tijdperken zijn van ons: tijd.ts en tijd.tsx, met stadstijd.js uit de hoofdmap. De bladen tijd_m (middeleeuwen) en tijd_s
   (stoom) komen uit public/assets/ages van IsoCity en zijn klaargemaakt met tijdperk.py. Ze laden pas als een stad ze nodig heeft.
+  De karren, koetsen, treinen en schepen tekende Marcel (stijl_karren, stijl_handel); stijl_voertuigen.py maakt ze klaar.
 
 Het weer is van ons: weer.tsx (beeld en knopje) en weer.ts (de regels voor simulation.ts), met stadsweer.js uit de hoofdmap.
   isocity-ui.js haalt het echte weer op bij het KNMI; de plaats die je kiest blijft op je eigen toestel.

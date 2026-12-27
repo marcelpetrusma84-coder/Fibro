@@ -122,6 +122,12 @@ export function stoomtrein(ctx: CanvasRenderingContext2D, soort: string, hoek: n
   let beste = 0, rest = 9; [RECHT, Math.PI - RECHT, -RECHT, RECHT - Math.PI].forEach((h, i) => { const d = Math.atan2(Math.sin(hoek - h), Math.cos(hoek - h)); if (Math.abs(d) < Math.abs(rest)) { rest = d; beste = i } })
   ctx.save(); ctx.rotate(rest * .6); uitBlad(ctx, HANDEL, soort === 'locomotive' ? 4 : 5, kant[beste], soort === 'locomotive' ? 31 : 25); ctx.restore(); return true
 }
+/** De boten op het water zijn de schepen van Marcel, bij het tijdperk. */
+export function schip(ctx: CanvasRenderingContext2D, hoek: number, nr: number): boolean {
+  const t = tijdNu(); if (t === 'n') return false   // modern: de plezierbootjes van IsoCity
+  const neer = Math.sin(hoek) >= 0, rechts = Math.cos(hoek) >= 0
+  uitBlad(ctx, HANDEL, t === 'm' ? 0 : nr % 2 ? 2 : 1, neer ? (rechts ? 'south' : 'west') : (rechts ? 'east' : 'north'), 46); return true
+}
 export function voertuig(ctx: CanvasRenderingContext2D, soort: 'auto' | 'bus' | 'fire_truck' | 'police', richting: string, nr = 0, zwaai?: number): boolean {
   const kar = karRij(soort, nr); if (kar >= 0) { uitBlad(ctx, KARREN, kar, richting, 38); return true }
   if (!uitBlad(ctx, WAGENS, soort === 'auto' ? AUTO[nr % AUTO.length] : soort === 'bus' ? 4 : soort === 'police' ? 3 : 6, richting, 38)) return false

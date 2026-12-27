@@ -64,6 +64,8 @@ Object.assign(window.FIBRO_EN ||= {}, {
   'Naar de volgende tijd': 'To the next age', 'Nog even wachten': 'Wait a little',
   'Je kiest zelf in welke tijd je stad begint: de middeleeuwen, de tijd van stoom of modern. Heb je genoeg inwoners, dan mag je naar de volgende tijd. Mooie oude gebouwen kun je bewaren als monument.':
     'You choose the age your city starts in: the Middle Ages, the age of steam or modern. With enough residents you may move on to the next age. You can keep beautiful old buildings as monuments.',
+  'Je stad maakt eten, bouwstenen, spullen en techniek. Tik op 📦 om te handelen: koop een voertuig en stuur het naar een buurstad. Een haven, station of vliegveld geeft meer mogelijkheden. Grote gebouwen, zoals een stadion, kosten ook spullen.':
+    'Your city makes food, bricks, goods and technology. Tap 📦 to trade: buy a vehicle and send it to a neighbouring city. A harbour, station or airport gives you more options. Big buildings, such as a stadium, also cost goods.',
   'Het weer': 'The weather', 'Zon': 'Sun', 'Bewolkt': 'Cloudy', 'Regen': 'Rain', 'Sneeuw': 'Snow', 'Mist': 'Fog', 'Onweer': 'Thunder', 'Storm': 'Storm', 'Hitte': 'Heat',
   'Je inwoners zijn blijer. Met parken nog meer.': 'Your residents are happier. Even more with parks.', 'Gewoon weer: er verandert niets.': 'Ordinary weather: nothing changes.',
   'Minder kans op brand, maar bouwen gaat iets langzamer.': 'Less chance of fire, but building is a little slower.', 'Je inwoners zijn blijer, maar bouwen gaat langzamer.': 'Your residents are happier, but building is slower.',
@@ -188,6 +190,7 @@ export function start({ solo, spelKanaal, benIkSpeler1, vriendNaam } = {}) {
       T('Je krijgt geld van belasting. Raak je geld kwijt, bouw dan even niets of verhoog de belasting een beetje. Tik bovenin op de naam van je stad voor alle cijfers.'),
       T('Schuif en zoom met twee vingers. Bij Kijken schuif je ook met één vinger.'),
       T('Je kiest zelf in welke tijd je stad begint: de middeleeuwen, de tijd van stoom of modern. Heb je genoeg inwoners, dan mag je naar de volgende tijd. Mooie oude gebouwen kun je bewaren als monument.'),
+      T('Je stad maakt eten, bouwstenen, spullen en techniek. Tik op 📦 om te handelen: koop een voertuig en stuur het naar een buurstad. Een haven, station of vliegveld geeft meer mogelijkheden. Grote gebouwen, zoals een stadion, kosten ook spullen.'),
       T('Het weer doet mee. Op gewone snelheid is het in je stad hetzelfde weer als buiten (KNMI). Spoel je door, dan maakt het spel zelf weer. Tik linksboven op het weer om te zien wat het doet.'),
       T('Samen met een vriend (vanuit de chat): ga op bezoek in elkaars stad, plak briefjes en geef elke dag een cadeautje. Of bouw samen: de eigenaar bepaalt met 👷 of de ander mag bouwen. Slopen kan alleen de eigenaar.'),
       T('Je record is het grootste aantal inwoners dat je ooit had.'),
@@ -207,6 +210,7 @@ export function start({ solo, spelKanaal, benIkSpeler1, vriendNaam } = {}) {
   }
   function bericht(b) {
     if (weerBericht(b)) return
+    if (b.stad === 'handel') { if (b.tekst) meld(String(b.tekst || '').slice(0, 60), 3500); if (b.feest) { GELUID.feest(); tril([20, 40, 20]) } else GELUID.weg(); return }
     if (b.stad === 'tijd-tik') { if (rol !== 'gast') toonTijd(b); return }
     if (b.stad === 'tijd') {   // een nieuw tijdperk: feest (niet bij het openen of een nieuwe stad)
       const was = tijdNu; tijdNu = b.nu

@@ -48,7 +48,7 @@ export function Bezoek({ game, naar }: { game: any; naar: (b: object) => void })
       const d = deel.current; if (!d) return
       const s = st()
       d.nr = 0; d.maat = s.gridSize; d.oud = s.grid.flat(); d.tekst = d.oud.map(kenmerk); d.dwing.clear()
-      naar({ stad: 'pak', vol: 1, nr: 0, data: compressToEncodedURIComponent(JSON.stringify({ ...s, services: null, notifications: [], advisorMessages: [], history: [], activePanel: 'none', selectedTool: 'select' })) })
+      naar({ stad: 'pak', vol: 1, nr: 0, data: compressToEncodedURIComponent(JSON.stringify({ ...s, handel: null, services: null, notifications: [], advisorMessages: [], history: [], activePanel: 'none', selectedTool: 'select' })) })
       naar({ stad: 'briefjes', l: lijst.current })
     }
     const verschil = () => {

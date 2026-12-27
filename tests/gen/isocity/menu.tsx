@@ -10,6 +10,8 @@ import { selectSpriteSource, calculateSpriteCoords } from '@/components/game/bui
 import { getCachedImage, onImageLoaded } from '@/components/game/imageLoader'
 import { isNL, vertaal } from 'gt-next'
 import { tijdNu, tijdNaam, magNu } from './tijd'
+import { genoegSpullen } from './handel'
+import { KOST, GOED } from '../../../stadshandel.js'
 
 const L = (nl: string, en: string) => isNL ? nl : en
 const TABS: { id: string; teken: string; naam: string; bouw: Tool[]; beheer?: boolean }[] = [
@@ -26,6 +28,7 @@ const LAGEN = [['none', '🏙️', L('Gewoon', 'Normal')], ['power', '⚡', L('S
 const SCHERMEN = [['budget', '💰', L('Begroting', 'Budget')], ['statistics', '📈', L('Cijfers', 'Statistics')], ['advisors', '💬', L('Adviseurs', 'Advisors')], ['settings', '⚙️', L('Instellingen', 'Settings')]] as const
 // lange woorden mogen op een nette plek afbreken (Energie-centrale)
 const naamVan = (t: Tool) => (tijdNaam(t, !isNL) || vertaal(TOOL_INFO[t].name as string)).replace(/([a-z]{4})(centrale|kazerne|boerderij|station|stadion|programma|theater|gebouw|speeltuin|park|veld|tuin|baan|poort|huis)/g, '$1\u00ad$2')
+const spullen = (t: Tool) => Object.entries((KOST as any)[t] || {}).map(([g, n]) => n + (GOED as any)[g].teken).join(' ')
 const geld = (n: number) => '$' + Math.ceil(n).toLocaleString(isNL ? 'nl-NL' : 'en-US')
 
 // ---- de plaatjes op de kaartjes, uit de bladen van het spel ----
@@ -103,6 +106,7 @@ export function MobileToolbar({ onOpenPanel, overlayMode = 'none', setOverlayMod
 
   const kies = (t: Tool) => {
     const i = TOOL_INFO[t]
+    if (gekozen !== t && !genoegSpullen(state, t)) { setTekort((tijdNaam(t, !isNL) || vertaal(i.name as string)) + ': ' + L('daar heb je ook ', 'you also need ') + spullen(t) + L(' voor nodig (zie Handel)', ' (see Trade)')); return }
     if (gekozen !== t && i.cost > kas) { setTekort(vertaal(i.name as string) + ': ' + L('je hebt nog ' + geld(i.cost - kas) + ' nodig', 'you need ' + geld(i.cost - kas) + ' more')); return }
     setTekort(''); setTool(gekozen === t ? 'select' : t)
   }
@@ -117,6 +121,7 @@ export function MobileToolbar({ onOpenPanel, overlayMode = 'none', setOverlayMod
       <div className="sm-stad" role="dialog" aria-label={L('Mijn stad', 'My city')} onClick={e => e.stopPropagation()}>
         <div className="sm-kop"><b>{state.cityName}</b><button type="button" className="sm-dicht" aria-label={L('Sluiten', 'Close')} onClick={() => setOpen(null)}>✕</button></div>
         <div className="sm-vier" data-beheer>{SCHERMEN.map(([id, t, n]) => <button type="button" key={id} data-scherm={id} onClick={() => { onOpenPanel(id); setOpen(null) }}><i>{t}</i>{n}</button>)}</div>
+        <button type="button" className="sm-handel" data-beheer data-handel onClick={() => { setOpen(null); window.dispatchEvent(new Event('stekky-handel')) }}>📦 {L('Handel: spullen en voertuigen', 'Trade: goods and vehicles')}</button>
         {setOverlayMode && <><h3>{L('Wat wil je op de kaart zien?', 'What do you want to see on the map?')}</h3>
           <div className="sm-vier">{LAGEN.map(([id, t, n]) => <button type="button" key={id} data-laag={id} className={overlayMode === id ? 'aan' : ''} aria-pressed={overlayMode === id} onClick={() => { setOverlayMode(id); setOpen(null) }}><i>{t}</i>{n}</button>)}</div></>}
         <div data-beheer><h3>{L('Grootte van je stad', 'Size of your city')}</h3>
@@ -133,9 +138,9 @@ export function MobileToolbar({ onOpenPanel, overlayMode = 'none', setOverlayMod
       {!scherm && open === 'bouw' && <div className="sm-bouw">
         <div className="sm-tabs" role="tablist">{TABS.filter(t => t.bouw.some(magNu)).map(t => <button type="button" key={t.id} role="tab" aria-selected={tab === t.id} data-tab={t.id} {...(t.beheer ? { 'data-beheer': '' } : {})} onClick={() => setTab(t.id)}><i>{t.teken}</i>{t.naam}</button>)}</div>
         <div className="sm-rij" ref={rij} onWheel={e => { if (rij.current && !e.deltaX) rij.current.scrollLeft += e.deltaY }}>{dezeTab.bouw.filter(magNu).map(t => {
-          const i = TOOL_INFO[t], duur = i.cost > kas
+          const i = TOOL_INFO[t], duur = i.cost > kas || !genoegSpullen(state, t)
           return <button type="button" key={t} data-gereed={t} className={'sm-kaart' + (gekozen === t ? ' aan' : '') + (duur ? ' duur' : '')} aria-pressed={gekozen === t} onClick={() => kies(t)}>
-            <Plaatje tool={t} /><span className="sm-naam"><span>{naamVan(t)}</span></span><span className="sm-prijs">{i.cost ? geld(i.cost) : L('gratis', 'free')}</span></button>
+            <Plaatje tool={t} /><span className="sm-naam"><span>{naamVan(t)}</span></span><span className="sm-prijs">{i.cost ? geld(i.cost) : L('gratis', 'free')}</span>{spullen(t) && <span className="sm-spullen">{spullen(t)}</span>}</button>
         })}</div>
       </div>}
       <div className="sm-balk">

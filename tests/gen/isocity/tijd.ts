@@ -1,7 +1,7 @@
 // tijd.ts - het tijdperk voor het tekenwerk en de regels van IsoCity (27 dec 2026). tijd.tsx zet de stand; de rest leest.
 // Elk tijdperk heeft een blad assets/tijd_<t>.png (tijdperk.py). Een gebouw in aanbouw of een leegstaand gebouw maken we
 // daar zelf van: met een steiger, en grauw met dichte ramen. Zo is er geen extra blad nodig.
-import { beginTijd, tijdOp, tekening, magBouwen, monumentOp, wisselt, NAMEN } from '../../../stadstijd.js'
+import { beginTijd, tijdOp, tekening, bladVan, magBouwen, monumentOp, wisselt, NAMEN } from '../../../stadstijd.js'
 import { loadImage, getCachedImage, zetBeeld } from '@/components/game/imageLoader'
 
 let tijd: any = beginTijd('n'), tik = 0
@@ -25,8 +25,8 @@ export const isTijdBlad = (bron: string) => bron.startsWith('assets/tijd_')
 
 /** Het blad voor dit gebouw, of null = de gewone tekening. */
 export function tijdBlad(soort: string, gebouw: any, x: number, y: number): { source: string; variantType: 'normal'; variant: null } | null {
-  const t = tijdOp(tijd, x, y, soort, tik)
-  if (t === 'n' || !tekening(t, soort)) return null
+  const oud = tijdOp(tijd, x, y, soort, tik), t = bladVan(oud, soort)
+  if (oud === 'n' || !tekening(oud, soort)) return null
   const heel = getCachedImage(blad(t)) as any
   if (!heel) { laadTijd(t); return null }
   const p = gebouw.constructionProgress ?? 100, wat = p >= 40 && p < 100 ? '_bouw' : gebouw.abandoned ? '_leeg' : ''

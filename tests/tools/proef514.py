@@ -57,7 +57,8 @@ try:
         check(f.evaluate("() => { const e = document.elementFromPoint(180, 300); return e.tagName === 'CANVAS' && !e.closest('.stad-weer') }"), 'B je kunt door het weer heen bouwen')
 
         # ── C ──
-        f.evaluate("() => __stad.game.current.setSpeed(3)")
+        wacht(f, "() => __stad.stand().speed === 1", 5000)   # na het uitlegscherm loopt de stad pas weer als het bericht binnen is
+        f.get_by_label('3 keer zo snel').first.click()
         check(wacht(f, "() => !__weer.nu().echt", 5000), 'C doorspoelen: het weer van het spel')
         f.evaluate("() => __stad.game.current.setSpeed(0)"); q.wait_for_timeout(600); check(not f.evaluate(NU)[2], 'C pauze na doorspoelen verandert niets')
         f.evaluate("() => __stad.game.current.setSpeed(1)")

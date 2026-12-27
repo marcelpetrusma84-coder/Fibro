@@ -4,7 +4,7 @@
 // Zolang dat plaatje nog laadt (of als het niet lukt) tekent canvas de stenen zelf, zoals eerst.
 // Hoort bij edelmijn-ui.js. Elke functie tekent in een vakje van maat m met (0, 0) linksboven.
 
-import { maakAtlas } from './platformatlas.js?v=1'
+import { maakAtlas, laadPlaatje, isGeladen } from './platformatlas.js?v=1'
 
 // waar elk plaatje staat: [kolom, rij, breed, hoog] in vakken van 160 pixels. De eerste vier rijen: per kleur (0 t/m 5).
 const PLEKKEN = { nucleair: [0, 4, 1, 1], rots: [1, 4, 1, 1], graniet: [2, 4, 1, 1], granietBarst: [3, 4, 1, 1], korst1: [4, 4, 1, 1], korst2: [5, 4, 1, 1], stut: [0, 5, 1, 1], aarde1: [1, 5, 1, 1], aarde2: [2, 5, 1, 1], kar: [3, 5, 1, 1] }
@@ -345,7 +345,26 @@ export function stuk(ctx, s, m, t = 0) {
 }
 
 // de mijn achter het bord: rotswand, houten balken en lantaarns
-export function mijnAchtergrond(ctx, b, h) {
+// Sinds 27 dec 2026 Marcels schilderij: staand voor een telefoon, liggend voor een breed scherm. Alleen het plaatje dat
+// nodig is wordt geladen; opKlaar als het er is (dan opnieuw tekenen). Tot die tijd de getekende mijn hieronder.
+const mijn = {}
+const MIJN_BRON = {
+  staand: () => new URL('./assets/edelmijn/mijn-staand.webp?v=1', import.meta.url).href,
+  liggend: () => new URL('./assets/edelmijn/mijn-liggend.webp?v=1', import.meta.url).href,
+}
+export function mijnAchtergrond(ctx, b, h, opKlaar) {
+  const soort = b > h ? 'liggend' : 'staand'
+  const img = mijn[soort] = mijn[soort] || laadPlaatje(MIJN_BRON[soort]())
+  if (isGeladen(img)) {
+    // vullend, in het midden. Is het scherm smaller dan het plaatje, dan eerst hoogstens 10% smaller maken: zo blijven de
+    // houten palen aan de zijkant in beeld op een lange telefoon
+    const s = Math.max(b / img.naturalWidth, h / img.naturalHeight), hh = img.naturalHeight * s
+    const bb = Math.max(b, img.naturalWidth * s * 0.9)
+    ctx.imageSmoothingQuality = 'high'
+    ctx.drawImage(img, (b - bb) / 2, (h - hh) / 2, bb, hh)
+    return
+  }
+  if (opKlaar) img.addEventListener('load', opKlaar, { once: true })
   const g = ctx.createLinearGradient(0, 0, 0, h); g.addColorStop(0, '#2a1a10'); g.addColorStop(1, '#120a05')
   ctx.fillStyle = g; ctx.fillRect(0, 0, b, h)
   // stenen in de wand

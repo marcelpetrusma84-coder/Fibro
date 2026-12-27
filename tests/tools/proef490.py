@@ -57,6 +57,12 @@ try:
         check('Verzamel 15 robijnen' in q.locator('.mijn-lijst').text_content(), 'A het doel staat erbij')
         knop(q, 'Spelen')
         check(wacht(q, "() => window.__mijn.plaatjes()", 8000), 'J de plaatjes zijn geladen')
+        # de lantaarn van het schilderij: fel oranje licht (linksboven op het staande plaatje)
+        LICHT = "([x0, x1, y0, y1]) => { const c = document.querySelector('.mijn-achter'), w = c.width, h = c.height, d = c.getContext('2d').getImageData(w * x0, h * y0, w * (x1 - x0), h * (y1 - y0)).data; let n = 0; for (let i = 0; i < d.length; i += 4) if (d[i] > 200 && d[i + 1] > 110 && d[i + 2] < 150) n++; return n / (d.length / 4) }"
+        check(wacht(q, "() => (%s)([0.1, 0.35, 0.12, 0.19]) > 0.03" % LICHT, 8000), 'J staand: het schilderij van de mijn staat erachter')
+        q.set_viewport_size({'width': 1100, 'height': 620})
+        check(wacht(q, "() => (%s)([0.13, 0.21, 0.2, 0.33]) > 0.03" % LICHT, 8000), 'J liggend: het brede schilderij')
+        q.set_viewport_size({'width': 390, 'height': 844}); q.wait_for_timeout(300)
         check(laag(q) == '' and q.evaluate("() => [window.__mijn.spel().b, window.__mijn.spel().h]") == [8, 8], 'A het bord van 8 bij 8')
         check(q.locator('.mijn-zetten').text_content() == '15' and q.locator('.mijn-doel b').first.text_content() == '15', 'A bovenin: 15 zetten en 15 robijnen')
         ctx.close()

@@ -149,7 +149,8 @@ try:
         q = lege_spelpagina(ctx, 'en', 'en')
         # taal.js schrijft in het Engels de woordenlijst in de pagina (document.write): eerst laden, dan het vak terugzetten
         doc = q.evaluate("async () => { const h = document.body.innerHTML; await import('./taal.js'); return h }")
-        q.wait_for_timeout(500); q.evaluate("h => { document.body.innerHTML = h }", doc)
+        q.evaluate("() => document.close()"); wacht(q, "() => !!document.body && document.readyState === 'complete'", 10000)
+        q.evaluate("h => { document.body.innerHTML = h }", doc)
         open_spel(q, True, 'tk512en')
         check('You are playing with Tijn. Choose a map.' in laag(q), 'J Engels: %s' % laag(q)[-60:])
         met = q.evaluate("async () => (await import('./studio-spellen.js')).STUDIO_SPELLEN.find(s => s.id === 'tanks')")

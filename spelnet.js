@@ -161,12 +161,12 @@ export function maakSpelNet({ spelKanaal, host, naam, isActief, opBericht, opMod
     }
   }
 
-  /* host: een (nieuwe) poging om rechtstreeks te verbinden */
-  async function verbind() {
-    if (!host || dicht || open()) return
+  /* host: een (nieuwe) poging om rechtstreeks te verbinden; opnieuw: ook als de lijn open lijkt (de ander is terug) */
+  async function verbind({ opnieuw = false } = {}) {
+    if (!host || dicht || (open() && !opnieuw)) return
     if (typeof RTCPeerConnection !== 'function') { zetModus('supabase'); return }
     await laadIce()
-    if (dicht || open()) return
+    if (dicht || (open() && !opnieuw)) return
     poging = Date.now() % 1e9
     iceBuffer = []
     const nu = maakPc(poging)

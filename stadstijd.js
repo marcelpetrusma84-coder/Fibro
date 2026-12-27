@@ -57,10 +57,10 @@ export function ruimOp(tijd, soortOp) {
 }
 
 // ——— wat er al bestaat ———
-const NIET_M = ['rail', 'rail_station', 'subway', 'subway_station', 'airport', 'space_program', 'marina_docks_small', 'playground_small', 'playground_large', 'mini_golf_course', 'greenhouse_garden',
+const NIET_M = ['rail', 'rail_station', 'subway', 'subway_station', 'airport', 'space_program', 'playground_small', 'playground_large', 'mini_golf_course', 'greenhouse_garden',
   'go_kart_track', 'roller_coaster_small', 'basketball_courts', 'skate_park', 'bleachers_field', 'soccer_field_small', 'swimming_pool', 'baseball_field_small', 'football_field', 'baseball_stadium',
   'community_center', 'office_building_small']
-const NIET_S = ['subway', 'subway_station', 'airport', 'marina_docks_small', 'mini_golf_course', 'go_kart_track', 'roller_coaster_small', 'basketball_courts', 'skate_park', 'playground_large', 'office_building_small']
+const NIET_S = ['subway', 'subway_station', 'airport', 'mini_golf_course', 'go_kart_track', 'roller_coaster_small', 'basketball_courts', 'skate_park', 'playground_large', 'office_building_small']
 const NIET = { m: new Set(NIET_M), s: new Set(NIET_S), n: new Set() }
 export const magBouwen = (t, gereedschap) => !NIET[t] || !NIET[t].has(gereedschap)
 
@@ -68,21 +68,23 @@ export const magBouwen = (t, gereedschap) => !NIET[t] || !NIET[t].has(gereedscha
 // het de gewone tekening (bomen, tuinen, een steiger: van alle tijden).
 const GELIJK = ['house_small', 'house_medium', 'mansion', 'shop_small', 'shop_medium', 'factory_small', 'factory_medium', 'warehouse', 'police_station', 'fire_station', 'hospital', 'school', 'park', 'park_large',
   'tennis', 'water_tower', 'stadium', 'museum', 'amusement_park']
+const HAVEN = { marina_docks_small: 'airport' }   // de haven staat op het blad van de middeleeuwen, ook voor de tijd van stoom
 const BLAD = {
-  m: { ...Object.fromEntries(GELIJK.map(g => [g, g])), apartment_low: 'subway_station', apartment_high: 'residential', office_low: 'shop_medium', office_high: 'commercial', mall: 'university',
+  m: { ...HAVEN, ...Object.fromEntries(GELIJK.map(g => [g, g])), apartment_low: 'subway_station', apartment_high: 'residential', office_low: 'shop_medium', office_high: 'commercial', mall: 'university',
     factory_large: 'factory_medium', power_plant: 'industrial', university: 'hospital', city_hall: 'residential' },
-  s: { ...Object.fromEntries(GELIJK.map(g => [g, g])), apartment_low: 'residential', apartment_high: 'residential', office_low: 'commercial', office_high: 'commercial', mall: 'commercial',
+  s: { ...HAVEN, ...Object.fromEntries(GELIJK.map(g => [g, g])), apartment_low: 'residential', apartment_high: 'residential', office_low: 'commercial', office_high: 'commercial', mall: 'commercial',
     factory_large: 'factory_large', power_plant: 'power_plant', university: 'university', city_hall: 'city_hall', space_program: 'space_program', rail_station: 'airport' },
 }
+export const bladVan = (t, soort) => t === 's' && HAVEN[soort] ? 'm' : t
 export const tekening = (t, soort) => (BLAD[t] && BLAD[t][soort]) || null
 const heeftTekening = (t, soort) => !!tekening(t, soort)
 
 // andere namen in een tijdperk: [Nederlands, Engels]
 export const NAMEN = {
-  m: { power_plant: ['Molen', 'Mill'], tennis: ['Toernooiveld', 'Jousting field'], police_station: ['Wachters', 'Guards'], fire_station: ['Uitkijktoren', 'Watchtower'], hospital: ['Klooster', 'Abbey'],
+  m: { marina_docks_small: ['Haven', 'Harbour'], power_plant: ['Molen', 'Mill'], tennis: ['Toernooiveld', 'Jousting field'], police_station: ['Wachters', 'Guards'], fire_station: ['Uitkijktoren', 'Watchtower'], hospital: ['Klooster', 'Abbey'],
     school: ['Kloosterschool', 'Monastery school'], university: ['Grote abdij', 'Great abbey'], museum: ['Kathedraal', 'Cathedral'], stadium: ['Arena', 'Arena'], city_hall: ['Kasteel', 'Castle'], amusement_park: ['Kermis', 'Fair'],
     park: ['Kasteeltuin', 'Castle garden'], park_large: ['Vijvertuin', 'Pond garden'], apartment_low: ['Burcht', 'Keep'], apartment_high: ['Groot kasteel', 'Large castle'], office_low: ['Gildehuis', 'Guild house'],
     office_high: ['Stenen toren', 'Stone tower'], mall: ['Marktplein', 'Market square'], factory_small: ['Smederij', 'Smithy'], factory_medium: ['Werkplaats', 'Workshop'], factory_large: ['Grote werkplaats', 'Large workshop'], warehouse: ['Schuur', 'Barn'] },
-  s: { power_plant: ['Stoomcentrale', 'Steam plant'], tennis: ['Cricketveld', 'Cricket field'], space_program: ['Olieveld', 'Oil field'], rail_station: ['Stoomstation', 'Steam station'], amusement_park: ['Kermis', 'Fair'],
+  s: { marina_docks_small: ['Haven', 'Harbour'], power_plant: ['Stoomcentrale', 'Steam plant'], tennis: ['Cricketveld', 'Cricket field'], space_program: ['Olieveld', 'Oil field'], rail_station: ['Stoomstation', 'Steam station'], amusement_park: ['Kermis', 'Fair'],
     park_large: ['Park met muziektent', 'Bandstand park'], apartment_low: ['Huurhuizen', 'Tenements'], apartment_high: ['Huurhuizen', 'Tenements'], office_low: ['Winkelstraat', 'Shopping street'], office_high: ['Kantoren', 'Offices'], mall: ['Warenhuis', 'Department store'] },
 }

@@ -83,3 +83,34 @@ input, textarea { -webkit-user-select: text; user-select: text; font-size: 16px 
 .stad-monument.aan { background: #1a0a2ee6; } .stad-monument:disabled { background: #3a2163; border-color: #5b3591; font-size: 13px; }
 @media (max-width: 767px) and (orientation: portrait) { .stad-tijdknop { top: 84px; } }
 @media (orientation: landscape) and (max-height: 480px) { .stad-tijdknop { top: 8px; left: 96px; } }
+/* handelen (handel.tsx) */
+.sm-achter .sm-stad { max-height: calc(100% - 80px - env(safe-area-inset-bottom)) !important; }   /* !important: IsoCity zet zelf een hoogte op elk venster */
+.sh .sm-kop { position: sticky; top: -8px; margin: 0 -4px; padding: 0 4px; background: #24123f; z-index: 1; }
+.sm-handel { width: 100%; min-height: 48px; margin-top: 7px; border-radius: 12px; background: #8b3fd1 !important; font-weight: 700 !important; }
+.sm-spullen { display: block; font-size: 11px; line-height: 14px; margin-top: 2px; white-space: nowrap; }
+.stad-handelknop { position: absolute; left: 8px; top: 112px; z-index: 21; height: 44px; min-width: 44px; padding: 0 12px; border-radius: 14px; border: 1px solid #5b3591; background: #1a0a2ee6; color: #fff; font: 700 15px system-ui, sans-serif; display: flex; align-items: center; justify-content: center; gap: 6px; touch-action: manipulation; }
+.stad-handelknop:focus-visible, .sh button:focus-visible { outline: 3px solid #c084fc; } .stad-handelknop.hoog { top: 60px; }
+@media (max-width: 767px) and (orientation: portrait) { .stad-handelknop { top: 136px; } .stad-handelknop.hoog { top: 84px; } }
+@media (orientation: landscape) and (max-height: 480px) { .sm-achter .sm-stad { max-height: calc(100% - 64px) !important; } .stad-handelknop { top: 8px; left: 190px; } .stad-handelknop.hoog { top: 8px; left: 96px; } }
+.sh { font-size: 14px; } .sh button { font: inherit; color: inherit; border: 0; touch-action: manipulation; } .sh h3 { font-size: 13px; font-weight: 600; color: #cdbbe8; margin: 14px 2px 7px; }
+.sh-tekst { margin: 2px 2px 10px; line-height: 1.4; } .sh-klein { font-size: 12.5px; color: #cdbbe8; margin: 8px 2px; line-height: 1.4; }
+.sh .sh-spec { width: 100%; min-height: 58px; margin-top: 7px; border-radius: 12px; background: #3a2163; display: flex; align-items: center; gap: 12px; padding: 6px 12px; text-align: left; }
+.sh-spec i { font-style: normal; font-size: 26px; } .sh-spec b { display: block; font-size: 15px; }
+.sh-goed > div { background: #3a2163; border-radius: 12px; padding: 7px 2px; text-align: center; min-width: 0; } .sh-goed i { font-style: normal; font-size: 18px; } .sh-goed b { font-size: 17px; margin-left: 4px; }
+.sh-goed small { display: block; font-size: 11px; color: #cdbbe8; white-space: nowrap; } .sh-goed .vol b { color: #fbbf24; }
+.sh-wagen { flex: none; display: block; background-repeat: no-repeat; }
+.sh-rit, .sh-voertuig { display: flex; align-items: center; gap: 8px; background: #3a2163; border-radius: 12px; padding: 5px 10px 5px 6px; margin-top: 7px; }
+.sh-rit > span:nth-child(2), .sh-voertuig > span:last-child { flex: 1; min-width: 0; } .sh-rit em { font-style: normal; font-weight: 700; white-space: nowrap; }
+.sh-rit u { display: block; height: 7px; border-radius: 4px; background: #1a0a2e; margin-top: 6px; overflow: hidden; text-decoration: none; } .sh-rit s { display: block; height: 100%; background: #c084fc; }
+.sh-voertuig small { display: block; font-size: 12px; color: #cdbbe8; margin: 1px 0 5px; } .sh-knoppen { display: flex; gap: 7px; }
+.sh-knoppen button { flex: 1; min-height: 44px; border-radius: 11px; background: #5a2a94; font-weight: 700; padding: 0 8px; } .sh .sh-knoppen .aan { background: #8b3fd1; }
+.sh button:disabled { opacity: .45; }
+.sh .sm-twee small { display: block; font-size: 12px; opacity: .85; } .sh .sm-twee .aan { background: #8b3fd1; }
+.sh-fout { background: #4a1530; border: 1px solid #f87171; border-radius: 12px; padding: 12px; margin: 10px 0 0; line-height: 1.4; }
+.sh-deal { display: grid; grid-template-columns: 1fr 1fr 1fr; gap: 7px; align-items: center; margin-top: 7px; } .sh-deal small { display: block; font-size: 11.5px; color: #cdbbe8; } .sh-deal > span b { font-size: 16px; }
+.sh .sh-deal button { min-height: 50px; border-radius: 11px; background: #5a2a94; font-size: 12px; } .sh-deal button b { display: block; font-size: 15px; }
+.sh .sh-terug { width: 100%; min-height: 46px; margin-top: 12px; border-radius: 12px; background: #3a2163; font-weight: 700 !important; }
+.stad-rit { position: absolute; left: 50%; top: 50%; margin: -65px; z-index: 20; pointer-events: none; } .stad-rit.weg { animation: rit-weg 3.2s ease-in forwards; } .stad-rit.terug { animation: rit-terug 3.6s ease-out forwards; }
+@keyframes rit-weg { from { transform: translate(-60px, -36px); opacity: 0; } 12% { opacity: 1; } to { transform: translate(760px, 456px); } }
+@keyframes rit-terug { from { transform: translate(-640px, 384px); } 80% { transform: none; opacity: 1; } to { transform: none; opacity: 0; } }
+@media (prefers-reduced-motion: reduce) { .stad-rit { display: none; } }

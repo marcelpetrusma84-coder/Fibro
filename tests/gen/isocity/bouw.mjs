@@ -141,8 +141,15 @@ const PLEKKEN = [
   ['src/components/game/aircraftSystems.ts', 'helicoptersRef.current.length < maxHelicopters &&', 'isNieuw() && helicoptersRef.current.length < maxHelicopters &&'],
   ['src/components/game/bargeSystem.ts', /^/, "import { isNieuw } from './tijd';\n"],
   ['src/components/game/bargeSystem.ts', 'bargesRef.current.length < maxBarges &&', 'isNieuw() && bargesRef.current.length < maxBarges &&'],
-  ['src/components/game/boatSystem.ts', /^/, "import { isNieuw } from './tijd';\n"],
-  ['src/components/game/boatSystem.ts', 'boatsRef.current.length < maxBoats &&', 'isNieuw() && boatsRef.current.length < maxBoats &&'],
+  ['src/components/game/boatSystem.ts', /^/, "import { schip } from './stijl';\nimport { isNieuw } from './tijd';\n"],
+  ['src/components/game/boatSystem.ts', 'Math.floor(docks.length * boatsPerDock)', 'Math.floor(docks.length * (isNieuw() ? boatsPerDock : 2))'],
+  // een haven is 2 bij 2: ook het water aan de andere kant telt (anders voeren er geen boten)
+  ['src/components/game/gridFinders.ts', 'const directions = [[-1, 0], [1, 0], [0, -1], [0, 1], [-1, -1], [-1, 1], [1, -1], [1, 1]];\n  for (const [dx, dy] of directions) {\n    const nx = dockX + dx;', 'const directions = [[-1, 0], [1, 0], [0, -1], [0, 1], [-1, -1], [-1, 1], [1, -1], [1, 1], [2, 0], [0, 2], [2, 1], [1, 2]];\n  for (const [dx, dy] of directions) {\n    const nx = dockX + dx;'],
+  ['src/components/game/boatSystem.ts', '      ctx.translate(boat.x, boat.y);\n', '      ctx.translate(boat.x, boat.y);\n      if (schip(ctx, boat.angle, boat.id)) { ctx.restore(); continue; }\n'],
+  // spullen (handel.ts, handel.tsx): bijzondere gebouwen kosten ook spullen
+  ['src/context/GameContext.tsx', "import { simulateTick", "import { genoegSpullen, betaalSpullen } from './handel';\nimport { simulateTick"],
+  ['src/context/GameContext.tsx', 'if (cost > 0 && prev.stats.money < cost) return prev;', 'if ((cost > 0 && prev.stats.money < cost) || !genoegSpullen(prev, tool)) return prev;'],
+  ['src/context/GameContext.tsx', '      if (nextState === prev) return prev;\n\n      if (cost > 0) {', '      if (nextState === prev) return prev;\n      nextState = betaalSpullen(nextState, tool);\n\n      if (cost > 0) {'],
   ['src/components/game/seaplaneSystem.ts', /^/, "import { isNieuw } from './tijd';\n"],
   ['src/components/game/seaplaneSystem.ts', 'seaplanesRef.current.length < maxSeaplanes &&', 'isNieuw() && seaplanesRef.current.length < maxSeaplanes &&'],
   ['src/components/game/roadDrawing.ts', /^/, "import { isNieuw } from './tijd';\n"],
@@ -284,8 +291,8 @@ const plugin = {
   name: 'stekky',
   setup(b) {
     b.onResolve({ filter: /.*/ }, a => {
-      if (a.path === './opslag' || a.path === './stijl' || a.path === './weer' || a.path === './tijd') return { path: path.join(HIER, a.path + '.ts') }
-      if (a.path === '../../../stadstijd.js') return { path: path.join(HIER, a.path) }
+      if (a.path === './opslag' || a.path === './stijl' || a.path === './weer' || a.path === './tijd' || a.path === './handel') return { path: path.join(HIER, a.path + '.ts') }
+      if (a.path === '../../../stadstijd.js' || a.path === '../../../stadshandel.js') return { path: path.join(HIER, a.path) }
       if (HIERHEEN[a.path]) return { path: path.join(HIER, HIERHEEN[a.path]) }
       if (a.path.startsWith('@/')) { const p = zoekBestand(path.join(BRON, 'src', a.path.slice(2))); if (p) return { path: p } }
       if (a.importer.startsWith(HIER) && !a.path.startsWith('.')) return { path: eis.resolve(a.path) }

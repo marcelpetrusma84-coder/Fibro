@@ -60,7 +60,7 @@ try:
         k = f.locator('.stad-tijdknop'); q.wait_for_timeout(500)
         check('%' in k.inner_text(), 'C de knop laat zien hoe ver je bent (%s)' % k.inner_text().replace('\n', ' '))
         check(k.evaluate("e => { const r = e.getBoundingClientRect(), t = document.elementFromPoint(r.left + r.width / 2, r.top + r.height / 2); return r.height >= 44 && e.contains(t) }"), 'C de knop is te zien en te raken')
-        k.click(); check(q.locator('[data-keus=verder]').count() == 0 and '1.500' in laag(q), 'C te weinig inwoners: je kunt nog niet verder'); foto(q, 'nogniet'); q.locator('[data-keus=terug]').click()
+        k.click(); wacht(q, "() => { const l = document.querySelector('.stk .sl-laag'); return l.style.display === 'flex' && /Middeleeuwen/.test(l.innerText) }", 5000); check(q.locator('[data-keus=verder]').count() == 0 and '1.500' in laag(q), 'C te weinig inwoners: je kunt nog niet verder'); foto(q, 'nogniet'); q.locator('[data-keus=terug]').click()
         # D eerst een monument
         f.evaluate(KIES, [m, m - 3]); mon = f.locator('.stad-monument'); mon.wait_for(timeout=4000); foto(q, 'monument')
         r = mon.bounding_box(); check(r['x'] >= 0 and r['x'] + r['width'] <= 360 and r['height'] >= 44, 'D de monumentknop past')
@@ -68,11 +68,11 @@ try:
         f.evaluate(KIES, [m - 1, m - 1]); q.wait_for_timeout(200); mon.click(); wacht(f, "() => __tijd.nu().mon.length === 2", 3000)
         f.evaluate(KIES, [m - 4, m]); q.wait_for_timeout(300); check(mon.count() == 0, 'D een weg kan geen monument zijn'); f.evaluate("() => window.dispatchEvent(new CustomEvent('stekky-kies', { detail: null }))")
         f.evaluate(STAD, 4000); check(wacht(f, "() => document.querySelector('.stad-tijdknop').classList.contains('klaar')", 5000), 'C genoeg inwoners: de knop licht op'); foto(q, 'klaar')
-        k.click(); check('klaar voor een nieuw tijdperk' in laag(q) and 'Teruggaan kan niet' in laag(q), 'C eerst uitleg'); foto(q, 'verder'); q.locator('[data-keus=verder]').click()
+        k.click(); wacht(q, "() => { const l = document.querySelector('.stk .sl-laag'); return l.style.display === 'flex' && /Middeleeuwen/.test(l.innerText) }", 5000); check('klaar voor een nieuw tijdperk' in laag(q) and 'Teruggaan kan niet' in laag(q), 'C eerst uitleg'); foto(q, 'verder'); q.locator('[data-keus=verder]').click()
         check(wacht(f, "() => __tijd.nu().nu === 's'", 4000), 'C de tijd van stoom')
         rij = [[m - i, m - 1] for i in range(1, 12)] + [[m - i, m + 1] for i in range(1, 12)]
         eerst = [f.evaluate(OP, r) for r in rij]; check(eerst.count('m') >= 15, 'C in het begin is bijna alles nog oud (%d van 22)' % eerst.count('m'))
-        check('stoom' in q.evaluate("() => document.querySelector('.stk-feest').textContent"), 'C een feestje')
+        check(wacht(q, "() => /stoom/.test(document.querySelector('.stk-feest').textContent)", 5000), 'C een feestje')
         f.evaluate("() => __stad.game.current.setSpeed(3)"); q.wait_for_timeout(9000); half = [f.evaluate(OP, r) for r in rij]
         check(half.count('s') > eerst.count('s') and half.count('m') > 1, 'C ze wisselen één voor één (%d van 22 nieuw)' % half.count('s')); foto(q, 'wisselen')
         check(wacht(f, "() => { const m = %d; return %s.every(([x, y]) => __tijd.tijdOp(x, y) === 's' || (x === m - 1 && y === m - 1)) }" % (m, rij), 60000), 'C aan het eind is alles van nu, behalve het monument')

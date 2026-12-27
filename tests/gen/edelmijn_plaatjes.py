@@ -7,7 +7,7 @@
 # Een nieuw blad uit Gemini (zelfde plek per vak, vierkant): vervang blad.jpg en draai dit opnieuw.
 import os
 import numpy as np
-from PIL import Image, ImageFilter
+from PIL import Image, ImageDraw, ImageFilter
 from scipy import ndimage as nd
 HIER = os.path.dirname(os.path.abspath(__file__)); REPO = os.path.join(HIER, '..', '..')
 VAK = 160; W = 2048; CEL = 341; M = 290; RAND = (CEL - M) / 2     # zo stonden de vakken op het blad dat naar Gemini ging
@@ -49,4 +49,5 @@ yy, xx = np.mgrid[:512, :512]; f = np.clip(1 - np.hypot(xx - 256, yy - 200) / 38
 ic = Image.fromarray((np.array([24, 13, 7]) + f * np.array([120, 72, 30])).astype(np.uint8), 'RGB').convert('RGBA')
 for k, r, m, x, y in [(0, 0, 210, 0, 40), (2, 0, 210, 302, 40), (1, 0, 230, 141, 0), (3, 5, 370, 71, 165)]:
     v = Image.new('RGBA', ic.size, (0, 0, 0, 0)); v.paste(stuk(k, r, m), (x, y)); ic = Image.alpha_composite(ic, v)
-ic.convert('RGB').resize((128, 128), Image.LANCZOS).save(os.path.join(REPO, 'spelicoon', 'edelmijn.webp'), quality=90, method=6)
+hoek = Image.new('L', ic.size, 0); ImageDraw.Draw(hoek).rounded_rectangle((0, 0, 511, 511), 96, fill=255); ic.putalpha(hoek)     # ronde, doorzichtige hoeken
+ic.resize((128, 128), Image.LANCZOS).save(os.path.join(REPO, 'spelicoon', 'edelmijn.webp'), quality=90, method=6)

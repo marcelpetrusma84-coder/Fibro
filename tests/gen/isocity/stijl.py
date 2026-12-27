@@ -4,6 +4,7 @@
 # --haven=<blad>  neem de jachthaven (kolom 1, rij 5) uit dat andere blad: daar heeft hij geen eigen water, en dat hoort,
 #   want het spel legt er zelf water onder.
 # --q=<getal>  hoe scherp het plaatje bewaard wordt (gewoon 80; lager is een kleiner bestand).
+# --lijn: een dunne donkere rand eromheen en iets warmere kleuren (de vliegtuigen).
 # --rood: rode randjes langs het roze (een restje van het origineel) krijgen de kleur van wat ernaast staat.
 # Leest tests/gen/isocity/stijl/bron/<naam>.jpg of .png (5 kolommen, felroze achtergrond) en schrijft stijl/<naam>.webp.
 # Het haalt het roze eruit (ook uit rook en randjes), en zet elk gebouw even breed en op dezelfde plek als in het
@@ -34,7 +35,12 @@ if '--rood' in sys.argv:
     nieuw = buur * np.clip((licht(rgb) + 6) / (licht(buur) + 6), .35, 1.7)[..., None]; rgb = np.where((fout & (w > .01))[..., None], nieuw, rgb)
 blad = np.dstack([rgb.clip(0, 255), al * 255]).astype(np.uint8); H, W = al.shape
 if '--recht' in sys.argv:
-    Image.fromarray(blad).convert('RGBa').resize(Image.open(orig).size, Image.LANCZOS).convert('RGBA').save(HIER + naam + '.webp', 'WEBP', quality=Q, alpha_quality=90, method=6); sys.exit()
+    klein = Image.fromarray(blad).convert('RGBa').resize(Image.open(orig).size, Image.LANCZOS).convert('RGBA')
+    if '--lijn' in sys.argv:
+        p = np.asarray(klein).astype(float); d = p[..., 3:] / 255; om = np.clip(5.5 - nd.distance_transform_edt(p[..., 3] <= 128), 0, 1)[..., None]
+        k = p[..., :3]; g = k.mean(2, keepdims=True); k = g + (k - g) * 1.15; k = (k - 128) * 1.08 + 128 + np.array([7, 2, -9])   # iets warmer en voller
+        t = np.maximum(om, d); klein = Image.fromarray(np.dstack([(k * d + np.array([62, 46, 48]) * (1 - d)), t * 255]).clip(0, 255).astype(np.uint8), 'RGBA')
+    klein.save(HIER + naam + '.webp', 'WEBP', quality=Q, alpha_quality=90, method=6); sys.exit()
 los, n = nd.label(al > .35, np.ones((3, 3))); maat = np.bincount(los.ravel()); mid = nd.center_of_mass(al > .35, los, range(1, n + 1))
 o = Image.open(orig).convert('RGBA'); oa = np.asarray(o)[..., 3] > 128; OH, OW = oa.shape
 def onder(m):   # de breedte van het grondvlak en het onderste punt (zonder rook, vliegtuigen en losse spikkels)

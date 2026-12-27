@@ -22,3 +22,4 @@ Wat er voor Stekky anders is:
   tests/gen/isocity/stijl/bron/, tests/gen/isocity/stijl.py maakt ze passend, en bouw.mjs neemt ze in plaats van het origineel.
   Ook de grond (gras, water, zand, wegen, stoep) en de voertuigen zijn getekend: stijl_grond.py maakt de bladen klaar en
   stijl.ts schildert ermee op de plekken waar IsoCity een effen kleur gebruikte.
+  stijl_zes.py zet zes opnieuw getekende plaatjes in hun blad (in het oude zat rechtsonder een sterretje).

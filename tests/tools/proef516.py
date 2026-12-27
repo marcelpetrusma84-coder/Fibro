@@ -17,6 +17,7 @@ def foto(q, n):
     if PLAAT: q.screenshot(path=PLAAT + '/516-' + n + '.png')
 venster = lambda q: [f for f in q.frames if 'vendor/isocity' in f.url][-1]
 feest = lambda q: q.evaluate("() => document.querySelector('.stk-feest').textContent")
+meldt = lambda q, s: wacht(q, "() => document.querySelector('.stk-feest').textContent.includes('%s')" % s, 6000)   # komt via een bericht: even wachten
 # een klein stadje: wegen, boerderijen, fabrieken, winkels; x en y krijgen het gebouw b
 ZET = """l => { const p = __stad.game.current.latestStateRef.current, G = p.grid.map(r => r.slice()); for (const [x, y, b] of l) G[y][x] = { ...G[y][x], building: { ...G[y][x].building, type: b, level: 1, constructionProgress: 100, abandoned: false, powered: true, watered: true, onFire: false, age: 1 } }
   window.dispatchEvent(new CustomEvent('stekky-stand', { detail: q => ({ ...q, grid: G }) })) }"""
@@ -56,11 +57,11 @@ try:
         check(f.locator('.sh-deal').count() == 3, 'C drie soorten om te verkopen of te ruilen'); foto(q, 'deal')
         r = f.locator('.sh button').evaluate_all("l => l.filter(b => b.offsetParent).map(b => { const r = b.getBoundingClientRect(); return [r.left, r.right, r.height] })"); check(all(x[0] >= 0 and x[1] <= 360 and x[2] >= 43 for x in r), 'F alles past op 360 breed, met grote knoppen')
         g = buur['wil'][0]; f.locator('[data-deal=%s] button' % g).first.click()
-        check(wacht(f, "() => __handel.nu().rit.length === 1", 3000) and f.evaluate("g => __handel.nu().v[g]", g) < 22, 'C verkocht: tien eraf en onderweg'); check('Op weg naar' in feest(q), 'C een melding'); check(f.locator('.stad-rit.weg').count() == 1, 'C de huifkar rijdt het scherm uit'); q.wait_for_timeout(900); foto(q, 'vertrek')
+        check(wacht(f, "() => __handel.nu().rit.length === 1", 3000) and f.evaluate("g => __handel.nu().v[g]", g) < 22, 'C verkocht: tien eraf en onderweg'); check(f.locator('.stad-rit.weg').count() == 1, 'C de huifkar rijdt het scherm uit'); check(meldt(q, 'Op weg naar'), 'C een melding'); q.wait_for_timeout(900); foto(q, 'vertrek')
         check('⏳' in k.inner_text(), 'C de knop laat zien dat er een rit bezig is'); k.click(); check(f.locator('.sh-rit').count() == 1 and f.locator('[data-stuur=huifkar]').is_disabled(), 'C een balkje, en de huifkar is even weg'); foto(q, 'onderweg'); check(f.locator('.sm-dicht').evaluate("e => { const r = e.getBoundingClientRect(); return r.top >= 0 && r.bottom < innerHeight }"), 'F ook een lang scherm past, met ✕ in beeld'); f.locator('.sm-dicht').click()
         geld = f.evaluate("() => __stad.game.current.latestStateRef.current.stats.money"); krijgt = f.evaluate("() => __handel.nu().rit[0].krijg.geld"); f.evaluate(KLAAR)
         check(wacht(f, "() => __handel.nu().rit.length === 0", 6000), 'C terug'); q.wait_for_timeout(1500); nu = f.evaluate("() => __stad.game.current.latestStateRef.current.stats.money")
-        check(abs(nu - geld - krijgt) < krijgt * .5 and krijgt >= 1000, 'C het geld is er één keer bij (%s, verwacht %s)' % (nu - geld, krijgt)); check('terug' in feest(q), 'C een melding met wat je kreeg: ' + feest(q)); foto(q, 'terug')
+        check(abs(nu - geld - krijgt) < krijgt * .5 and krijgt >= 1000, 'C het geld is er één keer bij (%s, verwacht %s)' % (nu - geld, krijgt)); check(meldt(q, 'terug'), 'C een melding met wat je kreeg: ' + feest(q)); foto(q, 'terug')
         k.click(); f.locator('[data-stuur=huifkar]').click(); f.locator('[data-stad="%d"]' % west).click(); voor = f.evaluate("g => __handel.nu().v[g]", buur['heeft']); f.locator('[data-deal=%s] button' % g).nth(1).click(); wacht(f, "() => __handel.nu().rit.length === 1", 3000); f.evaluate(KLAAR); wacht(f, "() => __handel.nu().rit.length === 0", 6000)
         check(f.evaluate("g => __handel.nu().v[g]", buur['heeft']) >= voor + 10, 'C geruild voor tien van hun spullen')
 

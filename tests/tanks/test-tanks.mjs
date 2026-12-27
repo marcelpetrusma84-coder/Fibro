@@ -186,4 +186,35 @@ for (const k of S.KAARTEN.slice(0, 11)) {
   }
 }
 
+// 12. Online met een vriend (27 dec 2026): de stand als bericht (zonder de grond) en een zet die de ander naspeelt
+{
+  const over = p => S.uitpakken(JSON.parse(JSON.stringify(p)))
+  const zonder = s => JSON.parse(JSON.stringify({ ...s, gebeurd: [] }))
+  const a = S.nieuwSpel({ kaart: 'crossroad', computer: [false, false] })
+  const p = S.inpakken(a)
+  assert.equal(p.grond, undefined, 'de grond gaat niet mee')
+  let b = over(p)
+  assert.deepEqual(zonder(b), zonder(a), 'uitgepakt is het dezelfde stand')
+  const soorten = new Set()
+  for (let beurt = 0; beurt < 60 && !a.afgelopen; beurt++) {
+    for (let i = 0; i < 100 && !a.afgelopen; i++) {
+      const z = S.computerZet(a)
+      if (!z) break
+      // de computer kijkt niet naar de mist, een mens wel
+      if (z.soort === 'beweeg' && !S.bereik(a, z.eenheid).has(z.x + ',' + z.y)) break
+      const bericht = JSON.parse(JSON.stringify(S.zetBericht(z)))
+      assert.ok(S.doeZet(a, z))
+      assert.ok(S.doeZet(b, S.zetUitBericht(b, bericht)), 'de ander kan hem naspelen: ' + z.soort)
+      soorten.add(z.soort)
+      assert.deepEqual(zonder(b), zonder(a), 'daarna is de stand gelijk (' + z.soort + ')')
+    }
+    S.eindeBeurt(a); S.eindeBeurt(b)
+  }
+  assert.ok(['beweeg', 'aanval', 'inname', 'maak'].every(s => soorten.has(s)), 'alle zetten geprobeerd: ' + [...soorten])
+  assert.equal(S.zetUitBericht(b, { soort: 'beweeg', eenheid: 99999, x: 1, y: 1 }), null, 'een eenheid die niet bestaat')
+  assert.equal(S.zetUitBericht(b, { soort: 'iets' }), null)
+  assert.equal(S.uitpakken({ kaart: 'bestaatniet' }), null); assert.equal(S.uitpakken(null), null)
+  assert.ok(JSON.stringify(S.inpakken(S.nieuwSpel({ kaart: 'territorial' }))).length < 16000, 'het bericht blijft klein')
+}
+
 console.log('OK test-tanks')

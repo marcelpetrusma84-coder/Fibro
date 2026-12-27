@@ -62,12 +62,6 @@ const PLEKKEN = [
   ['src/components/Game.tsx', "paddingTop: '72px'", "paddingTop: '86px'"],
   ['src/components/ui/TipToast.tsx', "'top-20 left-3 right-3'", "'top-24 left-3 right-3'"],
   // de balk onderin
-  ['src/components/mobile/MobileToolbar.tsx', "import { msg, useMessages } from 'gt-next';", 'import { msg, useMessages' + GT],
-  ['src/components/mobile/MobileToolbar.tsx', 'text-white">R</div>', "text-white\">{isNL ? 'W' : 'R'}</div>"],
-  ['src/components/mobile/MobileToolbar.tsx', 'text-white">C</div>', "text-white\">{isNL ? 'K' : 'C'}</div>"],
-  ['src/components/mobile/MobileToolbar.tsx', 'text-white">I</div>', "text-white\">{isNL ? 'F' : 'I'}</div>"],
-  ['src/components/mobile/MobileToolbar.tsx', 'px-2 py-2 gap-1', 'px-1 py-2 gap-0'],
-  ['src/components/mobile/MobileToolbar.tsx', /h-11 w-11/g, 'h-12 w-[42px]'],
   // slepen met één vinger = bouwen (bij de maker kan dat alleen met de muis); schuiven en zoomen gaat dan met twee vingers.
   // Pas na 10 pixels, zodat een tweede vinger nog op tijd is en een tik gewoon een tik blijft.
   ['src/components/game/CanvasIsometricGrid.tsx', '  const handleTouchStart = useCallback((e: React.TouchEvent) => {\n    if (e.touches.length === 1) {', `  const vingerRef = useRef<{ x: number; y: number; bezig: boolean } | null>(null);
@@ -118,8 +112,6 @@ const PLEKKEN = [
   ['src/context/GameContext.tsx', '    (panel: GameState[\'activePanel\']) => {\n', "    (panel: GameState['activePanel']) => {\n      if (GAST && (panel === 'settings' || panel === 'budget')) return;\n"],
   ['src/context/GameContext.tsx', 'const setTaxRate = useCallback((rate: number) => {\n', 'const setTaxRate = useCallback((rate: number) => {\n    if (GAST) return;\n'],
   ['src/lib/simulation.ts', 'function calculateServiceCoverage(', 'export function calculateServiceCoverage('],
-  ['src/components/mobile/MobileToolbar.tsx', '<div className="p-3 border-b border-border flex-shrink-0">\n              <div className="text-xs text-muted-foreground uppercase tracking-wider mb-2">\n                {m(msg(\'City Management\'))}', '<div data-beheer className="p-3 border-b border-border flex-shrink-0">\n              <div className="text-xs text-muted-foreground uppercase tracking-wider mb-2">\n                {m(msg(\'City Management\'))}'],
-  ['src/components/mobile/MobileToolbar.tsx', "{category === 'ZONING' && (\n                      <div className=\"mb-1\">", "{category === 'ZONING' && (\n                      <div data-beheer className=\"mb-1\">"],
   ['src/components/game/CanvasIsometricGrid.tsx', 'onViewportChange?.({ offset, zoom, canvasSize });', "onViewportChange?.({ offset, zoom, canvasSize });\n    window.dispatchEvent(new CustomEvent('stekky-zicht', { detail: { offset, zoom } }));"],
   // de versie voor de computer
   ['src/components/game/Sidebar.tsx', "import { msg, useMessages } from 'gt-next';", 'import { msg, useMessages' + GT],
@@ -219,6 +211,7 @@ const MELDING = { getFireNameForTile: 'Brand', getFireDescriptionForTile: 'De br
 const HIERHEEN = {
   'gt-next': 'gt.tsx', 'gt-next/client': 'gt.tsx', 'next/image': 'leeg.tsx', 'next/navigation': 'leeg.tsx',
   '@/context/MultiplayerContext': 'leeg.tsx', '@/components/multiplayer/ShareModal': 'leeg.tsx', '@/hooks/useCheatCodes': 'leeg.tsx', '@/hooks/useMultiplayerSync': 'leeg.tsx',
+  '@/components/mobile/MobileToolbar': 'menu.tsx',   // ons eigen menu
   '@/components/VinnieDialog': 'leeg.tsx', '@/components/ui/LanguageSelector': 'leeg.tsx', './SpriteTestPanel': 'leeg.tsx',
 }
 const gedaan = new Set()

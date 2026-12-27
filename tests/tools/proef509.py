@@ -57,16 +57,30 @@ try:
             for i in range(1, stappen + 1):
                 raak('touchMove', [(van[0] + (naar[0] - van[0]) * i / stappen, van[1] + (naar[1] - van[1]) * i / stappen)]); q.wait_for_timeout(16)
             raak('touchEnd', []); q.wait_for_timeout(400)
-        onder = f.locator('.fixed.bottom-0 button')
+        onder = f.locator('.sm-balk button')
         maten = onder.evaluate_all("l => l.map(k => { const r = k.getBoundingClientRect(); return [r.x, r.right, r.width, r.height] })")
-        check(len(maten) == 8 and all(m[0] >= 0 and m[1] <= 360 and m[2] >= 40 and m[3] >= 44 for m in maten), 'B acht knoppen onderin, helemaal in beeld (360 breed)')
+        check(len(maten) == 5 and all(m[0] >= 0 and m[1] <= 360 and m[2] >= 60 and m[3] >= 44 for m in maten), 'B vijf grote knoppen onderin, helemaal in beeld (360 breed)')
+        check(onder.all_inner_texts() == ['Kijken', 'Bouwen', 'Weg', 'Slopen', 'Mijn stad'], 'B elke knop heeft een naam')
         sleep((200, 330), (120, 230)); check(f.evaluate(TEL).get('road', 0) == 0, 'B met het pijltje schuift de kaart, er wordt niets gebouwd')
         onder.nth(2).tap(); sleep((100, 300), (260, 380)); weg = f.evaluate(TEL).get('road', 0)
         check(weg >= 6, 'B slepen met één vinger legt een hele weg (%s vakjes)' % weg)
         q.touchscreen.tap(180, 440); q.wait_for_timeout(500)
         check(f.evaluate(TEL).get('road', 0) == weg + 1, 'B een tik legt één stukje weg')
-        onder.nth(4).tap(); sleep((180, 320), (260, 340)); wijk = f.evaluate(TEL)['zone']
+        f.locator('[data-menu=bouw]').tap(); f.locator('[data-gereed=zone_residential]').tap(); sleep((180, 320), (260, 340)); wijk = f.evaluate(TEL)['zone']
         check(wijk >= 4, 'B slepen tekent een woonwijk (%s vakjes)' % wijk)
+        check(f.locator('.sm-bouw').is_visible() and f.locator('.sm-bouw').bounding_box()['height'] < 200, 'B de bouwstrook blijft open en is laag, zodat je de stad ziet (%s)' % f.locator('.sm-bouw').bounding_box())
+        kaal = []
+        for tab in f.locator('.sm-tabs button').all():
+            tab.tap(); q.wait_for_timeout(250)
+            kaal += f.evaluate("() => [...document.querySelectorAll('.sm-kaart')].filter(k => !k.querySelector('canvas').dataset.klaar || !/\\d|gratis/.test(k.querySelector('.sm-prijs').textContent)).map(k => k.dataset.gereed)")
+        check(not kaal and f.locator('.sm-tabs button').count() == 7, 'B zeven tabbladen, elk kaartje heeft een tekening en een prijs %s' % kaal)
+        foto(q, 'menu')
+        f.evaluate("() => { __stad.stand().stats.money = 100 }"); f.locator('[data-tab=bijzonder]').tap(); f.locator('[data-gereed=museum]').tap(); q.wait_for_timeout(200)
+        check('nodig' in f.locator('.sm-regels').inner_text() and f.evaluate("() => __stad.stand().selectedTool") == 'zone_residential', 'B te duur: je leest hoeveel je nog nodig hebt')
+        f.evaluate("() => { __stad.stand().stats.money = 100000 }")
+        f.locator('[data-menu=stad]').tap(); check(f.locator('.sm-stad [data-scherm]').count() == 4 and f.locator('.sm-stad [data-laag]').count() == 8, 'B Mijn stad: vier schermen en acht kaartlagen')
+        f.locator('[data-menu=select]').tap(); f.locator('[data-menu=stad]').tap(); f.locator('[data-laag=power]').tap(); q.wait_for_timeout(300); check('Stroom' in f.locator('.sm-regels').inner_text(), 'B de kaartlaag staat in beeld')
+        f.locator('[data-uit=laag]').tap(); check(wacht(f, "() => !document.querySelector('.sm-regels')", 5000), 'B en met één tik weer uit')
         foto(q, 'bouwen')
         # ── C ──
         voor = f.evaluate(TEL); raak('touchStart', [(120, 300)]); raak('touchStart', [(120, 300), (240, 420)])

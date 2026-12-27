@@ -95,7 +95,7 @@ try:
         q[2].evaluate("() => window.__stekstad.stuur({ t: 'zet', l: [[4, 8, 'bulldoze'], [4, 8, 'zone_water'], [-1, 2, 'road'], [2, 999, 'road'], ['x', 1, 'road'], [6, 6, 'constructor'], [6, 6, 'expand_city']] })"); bezorg(2500)
         check(f1().evaluate(IS, [4, 8]) == 'road' and f1().evaluate(IS, [6, 6]) == 'grass' and f1().evaluate(WEG) == 12, 'C slopen, water maken en onzin doet de telefoon van Marcel nooit')
         geld = f1().evaluate("() => __stad.stand().stats.money"); voor = f2().evaluate(WEG)
-        f2().locator('.fixed.bottom-0 button').nth(2).tap()
+        f2().locator('.sm-balk [data-gereed=road]').tap()
         cdp = c2.new_cdp_session(q[2])
         def raak(s, l): cdp.send('Input.dispatchTouchEvent', {'type': s, 'touchPoints': [{'x': x, 'y': y} for x, y in l]})
         raak('touchStart', [(100, 420)])

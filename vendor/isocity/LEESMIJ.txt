@@ -22,3 +22,8 @@ Wat er voor Stekky anders is:
   tests/gen/isocity/stijl/bron/, tests/gen/isocity/stijl.py maakt ze passend, en bouw.mjs neemt ze in plaats van het origineel.
   Ook de grond (gras, water, zand, wegen, stoep) en de voertuigen zijn getekend: stijl_grond.py maakt de bladen klaar en
   stijl.ts schildert ermee op de plekken waar IsoCity een effen kleur gebruikte.
+  stijl_zes.py zet zes opnieuw getekende plaatjes in hun blad (in het oude zat rechtsonder een sterretje).
+
+Het menu op de telefoon is van ons: menu.tsx (met de stijl in stad.css) staat in de plaats van MobileToolbar van IsoCity.
+  Een nieuw gebouw komt in de lijst TABS; de tekening en de prijs komen vanzelf uit het spel. Op de computer blijft de
+  zijbalk van IsoCity.

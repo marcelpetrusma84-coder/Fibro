@@ -27,6 +27,11 @@ let schaal = 1
 /** Hoe ver er ingezoomd is, in echte schermpunten. */
 export function zetSchaal(s: number) { schaal = s }
 
+let winter = false
+/** Sneeuw op het gras (weer.tsx); true als er iets verandert, dan moet de kaart opnieuw getekend worden. */
+export function zetSneeuw(aan: boolean) { if (winter === aan) return false; winter = aan; return true }
+const WIT = 'rgba(240,246,255,.74)'
+
 const klaar = new Map<string, CanvasPattern | string>()
 function plaat(b: number, h: number): [HTMLCanvasElement, CanvasRenderingContext2D] {
   const c = document.createElement('canvas'); c.width = b; c.height = h
@@ -55,6 +60,7 @@ function bak(kleur: string, img: CanvasImageSource, s: number): CanvasPattern {
     y.drawImage(m, 0, 0); x.drawImage(b, 0, 0)
   }
   if (tint) { x.fillStyle = tint; x.fillRect(0, 0, c.width, c.height) }
+  if (winter && i === GRAS) { x.fillStyle = WIT; x.fillRect(0, 0, c.width, c.height) }
   const p = x.createPattern(c, 'repeat')!
   p.setTransform(new DOMMatrix([1 / s, 0, 0, 1 / s, 32, 0]))   // het bovenste puntje van vakje 0,0 ligt op x = 32
   return p
@@ -64,13 +70,14 @@ function effen(kleur: string, img: CanvasImageSource): string {
   const [k, y] = plaat(32, 32); y.drawImage(stukje(img, i, 32), 0, 0); const d = y.getImageData(0, 0, k.width, 32).data, t = [0, 0, 0]
   for (let n = 0; n < d.length; n += 4) for (const j of [0, 1, 2]) t[j] += d[n + j] / 1024
   x.fillStyle = `rgb(${t.map(Math.round).join(',')})`; x.fillRect(0, 0, 1, 1); if (tint) { x.fillStyle = tint; x.fillRect(0, 0, 1, 1) }
+  if (winter && i === GRAS) { x.fillStyle = WIT; x.fillRect(0, 0, 1, 1) }
   const q = x.getImageData(0, 0, 1, 1).data; return `rgb(${q[0]},${q[1]},${q[2]})`
 }
 /** De tekening die bij een kleur van IsoCity hoort. */
 export function verf(kleur: string): string | CanvasPattern {
   if (!VERF[kleur]) return kleur
   const img = getCachedImage(GROND) as CanvasImageSource | undefined; if (!img) return kleur
-  const s = schaal < .4 ? 0 : MATEN.find(m => m >= schaal * .8) || 2.5, naam = kleur + s
+  const s = schaal < .4 ? 0 : MATEN.find(m => m >= schaal * .8) || 2.5, naam = kleur + s + (winter ? 'w' : '')
   let v = klaar.get(naam); if (!v) { v = s ? bak(kleur, img, s) : effen(kleur, img); klaar.set(naam, v) }
   return v
 }

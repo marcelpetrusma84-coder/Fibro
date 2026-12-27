@@ -113,6 +113,15 @@ const PLEKKEN = [
   ['src/context/GameContext.tsx', 'const setTaxRate = useCallback((rate: number) => {\n', 'const setTaxRate = useCallback((rate: number) => {\n    if (GAST) return;\n'],
   ['src/lib/simulation.ts', 'function calculateServiceCoverage(', 'export function calculateServiceCoverage('],
   ['src/components/game/CanvasIsometricGrid.tsx', 'onViewportChange?.({ offset, zoom, canvasSize });', "onViewportChange?.({ offset, zoom, canvasSize });\n    window.dispatchEvent(new CustomEvent('stekky-zicht', { detail: { offset, zoom } }));"],
+  // het weer (weer.ts, weer.tsx): bouwen, geld, blij, brand, bliksem, vliegtuigen, en sneeuw op het gras
+  ['src/lib/simulation.ts', /^/, "import { weerNu, weerBlij, slaIn } from './weer';\n"],
+  ['src/lib/simulation.ts', 'const constructionSpeed = getConstructionSpeed(building.type);', 'const constructionSpeed = getConstructionSpeed(building.type) * weerNu().bouw;'],
+  ['src/lib/simulation.ts', 'const income = Math.floor(population * taxRate * 0.1 + jobs * taxRate * 0.05);', 'const income = Math.floor((population * taxRate * 0.1 + jobs * taxRate * 0.05) * weerNu().geld);'],
+  ['src/lib/simulation.ts', 'const happiness = Math.min(100, (', 'const happiness = Math.min(100, weerBlij(parkCount) + ('],
+  ['src/lib/simulation.ts', 'Math.random() < 0.00003)', '(Math.random() < 0.00003 * weerNu().brand || slaIn(x, y)))'],
+  ['src/components/game/aircraftSystems.ts', /^('use client';\n)?/, "$1import { weerNu } from './weer';\n"],
+  ['src/components/game/aircraftSystems.ts', 'airplanesRef.current.length < maxAirplanes &&', 'weerNu().vlieg && airplanesRef.current.length < maxAirplanes &&'],
+  ['src/components/game/CanvasIsometricGrid.tsx', '    const unsubscribe = onImageLoaded(() => {', "    window.addEventListener('stekky-verf', () => setImageLoadVersion(v => v + 1));\n    const unsubscribe = onImageLoaded(() => {"],
   // de versie voor de computer
   ['src/components/game/Sidebar.tsx', "import { msg, useMessages } from 'gt-next';", 'import { msg, useMessages' + GT],
   ['src/components/game/Sidebar.tsx', '>ISOCITY<', '>Stekstad<'],
@@ -239,7 +248,7 @@ const plugin = {
   name: 'stekky',
   setup(b) {
     b.onResolve({ filter: /.*/ }, a => {
-      if (a.path === './opslag' || a.path === './stijl') return { path: path.join(HIER, a.path + '.ts') }
+      if (a.path === './opslag' || a.path === './stijl' || a.path === './weer') return { path: path.join(HIER, a.path + '.ts') }
       if (HIERHEEN[a.path]) return { path: path.join(HIER, HIERHEEN[a.path]) }
       if (a.path.startsWith('@/')) { const p = zoekBestand(path.join(BRON, 'src', a.path.slice(2))); if (p) return { path: p } }
       if (a.importer.startsWith(HIER) && !a.path.startsWith('.')) return { path: eis.resolve(a.path) }

@@ -3,7 +3,7 @@
 // IsoCity schildert gras, water, wegen en stoepen in effen kleuren. verf(kleur) geeft voor zo'n kleur de tekening die
 // erbij hoort (of de kleur zelf, zolang de plaatjes nog laden of als je ver uitgezoomd bent). De tekening ligt vast aan
 // de wereld en herhaalt zich naadloos, dus alles sluit vanzelf aan. voertuig() tekent een auto uit het blad.
-import { kar, tijdNu } from './tijd'
+import { karRij, isStoom, tijdNu } from './tijd'
 import { loadImage, getCachedImage } from '@/components/game/imageLoader'
 
 const GROND = 'assets/stijl_grond.png', WAGENS = 'assets/stijl_voertuigen.png'
@@ -96,20 +96,36 @@ export function waterRuit(ctx: CanvasRenderingContext2D, x: number, y: number): 
 // ---- voertuigen: 10 rijen (rood, blauw, taxi, politie, bus, vrachtwagen, brandweer, ambulance, groen, paars) van 2:
 // links rijdt naar rechtsonder, rechts naar rechtsboven; de andere twee kanten zijn het spiegelbeeld.
 const CEL = 256, AUTO = [0, 1, 8, 0, 1, 9, 2, 8, 1, 5, 0, 9, 2, 1, 8, 0, 5, 1, 7, 9]
-const bladen: HTMLCanvasElement[] = []
-export function voertuig(ctx: CanvasRenderingContext2D, soort: 'auto' | 'bus' | 'fire_truck' | 'police', richting: string, nr = 0, zwaai?: number): boolean {
-  if (kar(ctx, soort, richting, nr)) return true
-  const img = getCachedImage(WAGENS) as CanvasImageSource | undefined; if (!img) return false
-  if (!bladen.length) {   // kleinere kopieën, zodat een auto ook klein netjes blijft
-    let van: CanvasImageSource = img
-    for (const m of [128, 64, 32]) { const [c, x] = plaat(m * 2, m * 10); x.drawImage(van, 0, 0, c.width, c.height); bladen.push(c); van = c }
+const KARREN = 'assets/stijl_karren.png', HANDEL = 'assets/stijl_handel.png'   // laden pas als een stad ze nodig heeft
+const bladen = new Map<string, HTMLCanvasElement[]>(), gevraagd = new Set<string>()
+/** Eén voertuig uit een blad (rijen van 2 cellen), M breed. False zolang het blad er nog niet is. */
+function uitBlad(ctx: CanvasRenderingContext2D, pad: string, rij: number, richting: string, M: number): boolean {
+  const img = getCachedImage(pad) as HTMLImageElement | undefined
+  if (!img) { if (!gevraagd.has(pad)) { gevraagd.add(pad); loadImage(pad).catch(() => gevraagd.delete(pad)) } return false }
+  let klein = bladen.get(pad)
+  if (!klein) {   // kleinere kopieën, zodat een auto ook klein netjes blijft
+    klein = []; let van: CanvasImageSource = img
+    for (const m of [128, 64, 32]) { const [c, x] = plaat(m * 2, m * Math.round((img.naturalHeight || img.height) / CEL)); x.drawImage(van, 0, 0, c.width, c.height); klein.push(c); van = c }
+    bladen.set(pad, klein)
   }
-  const rij = soort === 'auto' ? AUTO[nr % AUTO.length] : soort === 'bus' ? 4 : soort === 'police' ? 3 : 6
   const achter = richting === 'east' || richting === 'north', spiegel = richting === 'west' || richting === 'north'
-  const M = 38, nodig = M * schaal, bron: CanvasImageSource = nodig > 140 ? img : nodig > 70 ? bladen[0] : nodig > 35 ? bladen[1] : bladen[2]
+  const nodig = M * schaal, bron: CanvasImageSource = nodig > 140 ? img : nodig > 70 ? klein[0] : nodig > 35 ? klein[1] : klein[2]
   const cel = nodig > 140 ? CEL : nodig > 70 ? 128 : nodig > 35 ? 64 : 32
   ctx.save(); ctx.imageSmoothingEnabled = true; if (spiegel) ctx.scale(-1, 1)
-  ctx.drawImage(bron, achter ? cel : 0, rij * cel, cel, cel, -M / 2, -M / 2 - 2, M, M)
+  ctx.drawImage(bron, achter ? cel : 0, rij * cel, cel, cel, -M / 2, -M / 2 - 2, M, M); ctx.restore(); return true
+}
+/** Een wagon van een stoomtrein, op de plek en met de hoek van IsoCity; false = een gewone trein. */
+export function stoomtrein(ctx: CanvasRenderingContext2D, soort: string, hoek: number): boolean {
+  if (!isStoom()) return false
+  const RECHT = Math.atan2(19.2, 32), kant = (['south', 'west', 'east', 'north'] as const)
+  // de vier rechte kanten op het scherm; in een bocht de dichtstbijzijnde, een beetje meegedraaid
+  let beste = 0, rest = 9; [RECHT, Math.PI - RECHT, -RECHT, RECHT - Math.PI].forEach((h, i) => { const d = Math.atan2(Math.sin(hoek - h), Math.cos(hoek - h)); if (Math.abs(d) < Math.abs(rest)) { rest = d; beste = i } })
+  ctx.save(); ctx.rotate(rest * .6); uitBlad(ctx, HANDEL, soort === 'locomotive' ? 4 : 5, kant[beste], soort === 'locomotive' ? 31 : 25); ctx.restore(); return true
+}
+export function voertuig(ctx: CanvasRenderingContext2D, soort: 'auto' | 'bus' | 'fire_truck' | 'police', richting: string, nr = 0, zwaai?: number): boolean {
+  const kar = karRij(soort, nr); if (kar >= 0) { uitBlad(ctx, KARREN, kar, richting, 38); return true }
+  if (!uitBlad(ctx, WAGENS, soort === 'auto' ? AUTO[nr % AUTO.length] : soort === 'bus' ? 4 : soort === 'police' ? 3 : 6, richting, 38)) return false
+  ctx.save()
   if (zwaai !== undefined) {   // zwaailicht op het dak
     const aan = Math.sin(zwaai) > 0, g = ctx.createRadialGradient(0, -6, 0, 0, -6, 7), k = aan ? '255,40,40' : '40,110,255'
     g.addColorStop(0, `rgba(${k},.85)`); g.addColorStop(1, `rgba(${k},0)`); ctx.fillStyle = g; ctx.fillRect(-7, -13, 14, 14)

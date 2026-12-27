@@ -5,6 +5,7 @@
 #  C. te weinig inwoners: je ziet hoe ver je bent; genoeg: naar de volgende tijd, de gebouwen wisselen één voor één
 #  D. een monument bewaren met een tik; het blijft middeleeuws; gesloopt = weg
 #  E. dicht en weer open: dezelfde tijd en monumenten; een stad van vroeger (zonder tijd) blijft modern
+#  G. de karren en de stoomtrein zijn de tekeningen van Marcel; een moderne stad laadt ze niet
 #  F. stoom: spoor en een stoomstation mogen, een vliegveld nog niet; Engels; liggend
 # Op de oude versie (zonder tijdperken) mislukt alles.
 # python3 -I proef515.py <map>
@@ -46,7 +47,8 @@ try:
         check(wacht(f, "() => __tijd.nu().nu === 'm' && __stad.stand().cityName === 'Oudstad'", 8000), 'A de stad begint in de middeleeuwen')
         f.get_by_text('Geen tips meer').click(timeout=15000)
         m = f.evaluate(STAD, 600); wacht(f, "() => performance.getEntriesByType('resource').some(r => /tijd_m/.test(r.name))", 8000); q.wait_for_timeout(2500); foto(q, 'middeleeuwen')
-        check(f.evaluate("() => !performance.getEntriesByType('resource').some(r => /tijd_s/.test(r.name))"), 'B alleen het blad van deze tijd is geladen')
+        check(wacht(f, "() => performance.getEntriesByType('resource').some(r => /stijl_karren/.test(r.name))", 20000), 'G de karren van Marcel rijden rond')
+        check(f.evaluate("() => !performance.getEntriesByType('resource').some(r => /tijd_s|stijl_handel/.test(r.name))"), 'B alleen het blad van deze tijd is geladen')
         f.locator('[data-menu=bouw]').tap(); namen = []; soorten = []
         for tab in f.locator('.sm-tabs button').all():
             tab.tap(); q.wait_for_timeout(200); namen += [n.replace('\u00ad', '') for n in f.locator('.sm-naam').all_inner_texts()]; soorten += f.locator('.sm-kaart').evaluate_all("l => l.map(k => k.dataset.gereed)")
@@ -91,7 +93,9 @@ try:
         f.locator('[data-menu=bouw]').tap(); soorten = []
         for tab in f.locator('.sm-tabs button').all(): tab.tap(); q.wait_for_timeout(200); soorten += f.locator('.sm-kaart').evaluate_all("l => l.map(k => k.dataset.gereed)")
         check({'rail', 'rail_station'} <= set(soorten) and 'airport' not in soorten, 'F stoom: wel spoor en een station, geen vliegveld')
-        check(f.locator('.stad-tijdknop').evaluate("e => { const r = e.getBoundingClientRect(), t = document.elementFromPoint(r.left + r.width / 2, r.top + r.height / 2); return e.contains(t) }"), 'F liggend is de knop te raken'); foto(q, 'liggend'); ctx.close()
+        check(f.locator('.stad-tijdknop').evaluate("e => { const r = e.getBoundingClientRect(), t = document.elementFromPoint(r.left + r.width / 2, r.top + r.height / 2); return e.contains(t) }"), 'F liggend is de knop te raken'); foto(q, 'liggend')
+        f.evaluate("() => { const G = __stad.game.current.latestStateRef.current.grid; for (let i = 3; i <= 16; i++) for (const [x, y] of [[i, 3], [i, 16], [3, i], [16, i]]) G[y][x].building = { ...G[y][x].building, type: 'rail' }; window.dispatchEvent(new CustomEvent('stekky-stand', { detail: q => ({ ...q, grid: G.slice() }) })) }")
+        check(wacht(f, "() => performance.getEntriesByType('resource').some(r => /stijl_handel/.test(r.name))", 30000), 'G op het spoor rijdt de stoomtrein van Marcel'); q.wait_for_timeout(1500); foto(q, 'trein'); ctx.close()
         b.close()
 except Exception as e:
     check(False, 'fout: %s' % e)

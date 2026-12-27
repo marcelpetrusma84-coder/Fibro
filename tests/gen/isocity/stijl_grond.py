@@ -24,18 +24,11 @@ for i, (sy, sx) in enumerate(vak):
     uit.paste(Image.fromarray(t.clip(0, 255).astype(np.uint8)), (N * i, 0))
 uit.save(S + 'stijl_grond.webp', 'WEBP', quality=86, method=6)
 
-a = np.asarray(Image.open(S + 'bron/stijl_voertuigen.jpg').convert('RGB')).astype(float); r, g, b = a[..., 0], a[..., 1], a[..., 2]
-k = np.clip((np.minimum(r, b) - g) / 235, 0, 1); k[k < .13] = 0
-rgb = (a - k[..., None] * np.array([255, 0, 255])) / np.maximum(1 - k, .08)[..., None]
-te = np.clip(np.minimum(rgb[..., 0], rgb[..., 2]) - rgb[..., 1], 0, None); rgb[..., 0] -= te; rgb[..., 2] -= te
-al = 1 - k; al[al < .1] = 0
-v = np.dstack([rgb.clip(0, 255), al * 255]).astype(np.uint8); C = v.shape[0] // 4
-blad = Image.new('RGBA', (2 * C, 10 * C))
+from stijl_voertuigen import losmaken, onderElkaar
+blad = onderElkaar(losmaken(S + 'bron/stijl_voertuigen.jpg'), 10); C = blad.width // 2
 def kleur(im, dh):
     h = np.asarray(im.convert('RGB').convert('HSV')).astype(int).copy(); m = (h[..., 1] > 70) & ((h[..., 0] < 22) | (h[..., 0] > 235)); h[..., 0] = np.where(m, (h[..., 0] + dh) % 256, h[..., 0]); h[..., 1] = np.where(m, h[..., 1] * .7, h[..., 1])
     o = Image.fromarray(h.astype(np.uint8), 'HSV').convert('RGB'); o.putalpha(im.getchannel('A')); return o
-for i in range(8):
-    for z in (0, 1): blad.paste(Image.fromarray(v[i // 2 * C:(i // 2 + 1) * C, (i % 2 * 2 + z) * C:(i % 2 * 2 + z + 1) * C]), (z * C, i * C))
 for j, dh in ((8, 80), (9, 195)):
     for z in (0, 1): blad.paste(kleur(blad.crop((z * C, 0, z * C + C, C)), dh), (z * C, j * C))
 blad.save(S + 'stijl_voertuigen.webp', 'WEBP', quality=88, alpha_quality=95, method=6)

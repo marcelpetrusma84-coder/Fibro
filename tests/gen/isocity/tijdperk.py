@@ -3,7 +3,7 @@
 # Die bladen hebben een rode achtergrond, en veel daken zijn ook roodachtig: gewoon "rood eruit" geeft gaten in de daken.
 # Daarom alleen het rood dat aan de rand vastzit (of heel zuiver rood is), en de randjes krijgen de kleur van het gebouw.
 # Het resultaat gaat met een roze achtergrond naar stijl/bron/, en stijl.py zet elk gebouw daarna op dezelfde plek als in
-# het gewone blad. Het sterretje van Gemini rechtsonder wordt bedekt met een stukje gras van de andere kant.
+# het gewone blad. De kermis rechtsonder is van Marcel zelf (stijl/bron/stijl_kermis.jpg, 27 dec 2026).
 # Tekent Marcel een tijdperk zelf opnieuw? Zet dat in stijl/bron/<naam>.jpg en draai alleen stijl.py.
 import sys, os, subprocess
 import numpy as np
@@ -34,8 +34,11 @@ for naam, blad in (('tijd_m', 'medeival'), ('tijd_s', 'industrial')):
     for ry, kx in ((3, 0), (3, 1), (3, 2), (2, 4), (1, 1), (1, 2), (5, 2), (5, 3), (2, 1)) if naam == 'tijd_m' else ((1, 0), (1, 1), (3, 0), (2, 1), (2, 4), (5, 4)): groen[vak(ry, kx, H, W)] = True
     kleur[..., 0] = np.where(gloed & groen, np.minimum(kleur[..., 0], top), kleur[..., 0])
     uit = np.where(weg[..., None], np.dstack([s * 255, s * 0, s * 255]), kleur * (1 - k) + np.array([255, 0, 255]) * k).astype(np.uint8)
-    # het sterretje: gespiegeld stuk van de linkerkant van hetzelfde gebouw
-    cb, ch = W / 5, H / 6; x0, x1, y0, y1 = [round(v) for v in (4.62 * cb, 4.94 * cb, 5.5 * ch, 5.86 * ch)]
-    d = round(9 * cb); uit[y0:y1, x0:x1] = uit[y0:y1, d - x1:d - x0][:, ::-1]
+    # de kermis (rechtsonder) tekende Marcel zelf: stijl/bron/stijl_kermis.jpg, links middeleeuws, rechts stoom
+    kermis = Image.open(HIER + '/stijl/bron/stijl_kermis.jpg').convert('RGB'); b, h = kermis.width // 2, kermis.height
+    kermis = kermis.crop((b, 0, 2 * b, h) if naam == 'tijd_s' else (0, 0, b, h)); g = np.asarray(kermis).astype(int); ys, xs = np.where(np.minimum(g[..., 0], g[..., 2]) - g[..., 1] < 120)
+    kermis = kermis.crop((max(0, xs.min() - 4), max(0, ys.min() - 4), min(b, xs.max() + 5), min(h, ys.max() + 5)))
+    kermis.thumbnail((W // 5 - 8, H // 6 - 8), Image.LANCZOS); doek = Image.new('RGB', (W - 4 * W // 5, H - 5 * H // 6), (255, 0, 255)); doek.paste(kermis, ((doek.width - kermis.width) // 2, doek.height - kermis.height - 4))
+    uit[5 * H // 6:, 4 * W // 5:] = np.asarray(doek)
     Image.fromarray(uit).save(f'{HIER}/stijl/bron/{naam}.jpg', quality=93, subsampling=0)
     subprocess.run([sys.executable, HIER + '/stijl.py', naam, HIER + '/stijl/sprites_red_water_new.webp', '--q=74', '--vol=00,01', '--uitsnee'], check=True)

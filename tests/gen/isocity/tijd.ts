@@ -1,7 +1,7 @@
 // tijd.ts - het tijdperk voor het tekenwerk en de regels van IsoCity (27 dec 2026). tijd.tsx zet de stand; de rest leest.
 // Elk tijdperk heeft een blad assets/tijd_<t>.png (tijdperk.py). Een gebouw in aanbouw of een leegstaand gebouw maken we
 // daar zelf van: met een steiger, en grauw met dichte ramen. Zo is er geen extra blad nodig.
-import { beginTijd, tijdOp, tekening, bladVan, magBouwen, monumentOp, wisselt, NAMEN } from '../../../stadstijd.js'
+import { beginTijd, tijdOp, tekening, bladVan, soortOp, magBouwen, monumentOp, wisselt, NAMEN } from '../../../stadstijd.js'
 import { loadImage, getCachedImage, zetBeeld } from '@/components/game/imageLoader'
 
 let tijd: any = beginTijd('n'), tik = 0
@@ -19,22 +19,22 @@ const blad = (t: string, wat = '') => 'assets/tijd_' + t + wat + '.png'
 const bezig = new Set<string>()
 export function laadTijd(t: string) {
   if (t === 'n' || bezig.has(t)) return
-  bezig.add(t); loadImage('assets/' + (t === 'm' ? 'tijd_m' : 'tijd_s') + '.png').catch(() => bezig.delete(t))
+  bezig.add(t); loadImage(blad(t)).catch(() => bezig.delete(t))
 }
 export const isTijdBlad = (bron: string) => bron.startsWith('assets/tijd_')
 
 /** Het blad voor dit gebouw, of null = de gewone tekening. */
-export function tijdBlad(soort: string, gebouw: any, x: number, y: number): { source: string; variantType: 'normal'; variant: null } | null {
+export function tijdBlad(soort: string, gebouw: any, x: number, y: number): { source: string; variantType: 'normal'; variant: null; vak: string } | null {
   const oud = tijdOp(tijd, x, y, soort, tik), t = bladVan(oud, soort)
   if (oud === 'n' || !tekening(oud, soort)) return null
   const heel = getCachedImage(blad(t)) as any
   if (!heel) { laadTijd(t); return null }
   const p = gebouw.constructionProgress ?? 100, wat = p >= 40 && p < 100 ? '_bouw' : gebouw.abandoned ? '_leeg' : ''
   if (wat && !getCachedImage(blad(t, wat))) zetBeeld(blad(t, wat), maak(heel, wat))
-  return { source: blad(t, wat), variantType: 'normal', variant: null }
+  return { source: blad(t, wat), variantType: 'normal', variant: null, vak: tekening(t, soortOp(soort, x, y)) || tekening(t, soort)! }
 }
 /** Welk vakje van het blad: '@naam' gaat rechtstreeks naar die tekening (zie getSpriteCoords). */
-export const tijdVak = (bron: string, soort: string) => isTijdBlad(bron) ? '@' + tekening(bron[12], soort) : soort
+export const tijdVak = (bron: any, soort: string) => bron.vak ? '@' + bron.vak : soort
 
 function maak(heel: HTMLImageElement, wat: string): HTMLCanvasElement {
   const M = 1024, c = document.createElement('canvas'); c.width = c.height = M
@@ -68,6 +68,7 @@ function maak(heel: HTMLImageElement, wat: string): HTMLCanvasElement {
 
 // ---- karren, koetsen en stoomtreinen op de bladen van Marcel (stijl_voertuigen.py); stijl.ts tekent ze ----
 const KAR: Record<string, { auto: number[]; bus: number; police: number; fire_truck: number }> = {
+  o: { auto: [0, 2, 1, 0, 0, 3, 1], bus: 2, police: 3, fire_truck: 0 },   // op stijl_oer: drager, slee, ossenslee, jager
   m: { auto: [0, 1, 2, 0, 2], bus: 1, police: 3, fire_truck: 2 },   // blussen met vaten water
   s: { auto: [4, 6, 4, 5, 6], bus: 5, police: 4, fire_truck: 7 },
 }

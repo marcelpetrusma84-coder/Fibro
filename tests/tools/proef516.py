@@ -87,7 +87,7 @@ try:
 
         # ── F ──
         ctx = context(b, 740, 360, has_touch=True); q, f = begin(ctx, 'n', 'en'); f.get_by_text(re.compile('Skip all tips|No more tips|Skip')).first.click(timeout=15000)
-        k = f.locator('.stad-handelknop'); check(k.evaluate("e => { const r = e.getBoundingClientRect(), t = document.elementFromPoint(r.left + r.width / 2, r.top + r.height / 2); return e.contains(t) }"), 'F liggend is de knop te raken'); k.click(); f.locator('[data-spec=t]').click(); q.wait_for_timeout(300)
+        k = f.locator('.stad-handelknop'); check(wacht(f, "() => { const e = document.querySelector('.stad-handelknop'), r = e && e.getBoundingClientRect(); return !!e && e.contains(document.elementFromPoint(r.left + r.width / 2, r.top + r.height / 2)) }", 5000), 'F liggend is de knop te raken (als de tip weg is)'); k.click(); f.locator('[data-spec=t]').click(); q.wait_for_timeout(300)
         t = f.locator('.sh').inner_text(); check('Technology' in t and 'Cargo plane' in t and 'Container ship' in t and 'Voertuig' not in t, 'F modern en in het Engels'); foto(q, 'engels'); ctx.close()
         b.close()
 except Exception as e:

@@ -21,7 +21,7 @@ assert.equal(H.maak(h, tel, 10), h); assert.equal(H.maak(h, tel, 9999).v.s, 11 +
 assert.equal(H.maak({ ...h, v: { ...h.v, s: 149.9 } }, tel, 20).v.s, 150); assert.equal(H.maak({ ...h, v: { ...h.v, s: 180 } }, tel, 20).v.s, 180, 'te veel van een ruil raak je niet kwijt')
 
 // voertuigen
-for (const t of ['m', 's', 'n']) { const l = H.teKoop(t); assert.ok(l.some(w => H.VOERTUIG[w].over === 'weg') && l.some(w => H.VOERTUIG[w].over === 'water'), t) }
+for (const t of ['o', 'm', 's', 'n']) { const l = H.teKoop(t); assert.ok(l.some(w => H.VOERTUIG[w].over === 'weg') && l.some(w => H.VOERTUIG[w].over === 'water'), t) }
 assert.ok(!H.teKoop('m').includes('stoomtrein') && !H.teKoop('s').includes('vliegtuig'))
 assert.equal(H.koop(h, 'huifkar', 'm', 100), null); assert.equal(H.koop(h, 'vliegtuig', 'm', 1e6), null)
 h = H.koop(H.koop(h, 'huifkar', 'm', 9e3), 'huifkar', 'm', 9e3); assert.equal(H.vrij(h, 'huifkar'), 2)
@@ -53,6 +53,8 @@ assert.deepEqual(H.schoonHandel(JSON.parse(JSON.stringify(r))), r, 'bewaren en w
 let o = { ...r, wagens: { huifkar: 2, koopvaarder: 1 } }
 o = H.overgang(o, 's'); assert.deepEqual(o.wagens, { huifkar: 2, driemaster: 1 }); o = H.overgang({ ...o, wagens: { ...o.wagens, raderboot: 1, stoomtrein: 1 } }, 'n')
 assert.deepEqual(o.wagens, { vrachtwagen: 2, containerschip: 2, trein: 1 }); assert.ok(o.rit.every(x => x.w === 'vrachtwagen')); assert.equal(H.overgang(o, 'n'), o)
+
+o = H.overgang({ ...r, wagens: { drager: 1, ossenslee: 1, vlot: 1, kano: 1 }, rit: [] }, 'm'); assert.deepEqual(o.wagens, { huifkar: 2, koopvaarder: 2 }); assert.deepEqual(H.overgang(o, 'n').wagens, { vrachtwagen: 2, containerschip: 2 })
 
 // bijzondere gebouwen
 assert.ok(H.heeftGenoeg(H.schoonHandel(null), 'school')); assert.ok(!H.heeftGenoeg(H.schoonHandel(null), 'stadium'))

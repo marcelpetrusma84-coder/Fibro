@@ -19,8 +19,12 @@
 export const GOED = { e: { teken: '🌾', naam: 'Eten' }, b: { teken: '🧱', naam: 'Bouwstenen' }, s: { teken: '📦', naam: 'Spullen' }, t: { teken: '💡', naam: 'Techniek' } }
 export const GOEDEREN = Object.keys(GOED)
 
-// blad en rij: de tekening van Marcel (stijl_karren of stijl_handel); min = echte minuten heen en terug
+// blad en rij: de tekening van Marcel (stijl_oer, stijl_karren of stijl_handel); min = echte minuten heen en terug
 export const VOERTUIG = {
+  drager: { naam: 'Drager', tijd: 'o', prijs: 400, mee: 5, min: 5, over: 'weg', blad: 'oer', rij: 0, wordt: 'huifkar' },
+  ossenslee: { naam: 'Ossenslee', tijd: 'o', prijs: 900, mee: 8, min: 8, over: 'weg', blad: 'oer', rij: 2, wordt: 'huifkar' },
+  vlot: { naam: 'Vlot', tijd: 'o', prijs: 1500, mee: 15, min: 20, over: 'water', blad: 'oer', rij: 4, wordt: 'koopvaarder' },
+  kano: { naam: 'Kano', tijd: 'o', prijs: 2200, mee: 12, min: 10, over: 'water', blad: 'oer', rij: 5, wordt: 'koopvaarder' },
   huifkar: { naam: 'Huifkar', tijd: 'ms', prijs: 1500, mee: 10, min: 8, over: 'weg', blad: 'karren', rij: 1, wordt: 'vrachtwagen' },
   koopvaarder: { naam: 'Zeilschip', tijd: 'm', prijs: 6000, mee: 30, min: 30, over: 'water', blad: 'handel', rij: 0, wordt: 'driemaster' },
   stoomtrein: { naam: 'Stoomtrein', tijd: 's', prijs: 8000, mee: 25, min: 15, over: 'spoor', blad: 'handel', rij: 4, wordt: 'trein' },

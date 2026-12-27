@@ -126,7 +126,7 @@ const PLEKKEN = [
   ['src/components/game/imageLoader.ts', 'export function clearImageCache', '/** Een zelfgemaakt blad (tijd.ts). */\nexport function zetBeeld(src: string, c: HTMLCanvasElement) { imageCache.set(src, c as unknown as HTMLImageElement); }\nexport function clearImageCache'],
   ['src/components/game/buildingSprite.ts', /^/, "import { tijdBlad, tijdVak, isTijdBlad } from './tijd';\n"],
   ['src/components/game/buildingSprite.ts', '): SpriteSourceResult {\n', '): SpriteSourceResult {\n  const oud = tijdBlad(buildingType, building, tileX, tileY); if (oud) return oud;\n'],
-  ['src/components/game/buildingSprite.ts', 'getSpriteCoords(buildingType, sheetWidth', 'getSpriteCoords(tijdVak(source.source, buildingType), sheetWidth'],
+  ['src/components/game/buildingSprite.ts', 'getSpriteCoords(buildingType, sheetWidth', 'getSpriteCoords(tijdVak(source, buildingType), sheetWidth'],
   ['src/components/game/buildingSprite.ts', /(const isConstructionPhase = )(building\.constructionProgress[\s\S]*?const isAbandoned = )/g, '$1!isTijdBlad(source.source) && $2!isTijdBlad(source.source) && '],
   ['src/lib/renderConfig.ts', 'const spriteKey = activePack.buildingToSprite[buildingType];\n  if (!spriteKey) return null;', "const spriteKey = buildingType[0] === '@' ? buildingType.slice(1) : activePack.buildingToSprite[buildingType];\n  if (!spriteKey) return null;"],
   ['src/lib/simulation.ts', /^/, "import { isMonument, monBlij } from './tijd';\n"],
@@ -331,7 +331,7 @@ writeFileSync(path.join(UIT, 'isocity.css'), (await esbuild.transform(css.css, {
 
 // de plaatjes die het spel noemt (als WebP), de pagina en de licentie
 const js = readFileSync(path.join(UIT, 'isocity.js'), 'utf8')
-for (const [, naam] of new Set([...js.matchAll(/assets\/([\w-]+)\.png/g), ['', 'tijd_m'], ['', 'tijd_s']].map(m => m[1])).entries()) {
+for (const [, naam] of new Set([...js.matchAll(/assets\/([\w-]+)\.png/g), ['', 'tijd_o'], ['', 'tijd_m'], ['', 'tijd_s']].map(m => m[1])).entries()) {
   if (/harry|china/.test(naam)) continue   // andere bouwstijlen, die gebruikt Stekky niet
   const van = path.join(BRON, 'public/assets', naam + '.webp'), naarPad = path.join(UIT, 'assets', naam + '.webp')
   // een blad dat Marcel opnieuw tekende (tests/gen/isocity/stijl.py) gaat voor

@@ -21,6 +21,7 @@ const VERF: Record<string, [number, string, number]> = {
   '#9ca3af': [STOEP, '', 2], '#6b7280': [PLEIN, '', 2],
   '#5B6345': [GRIND, 'rgba(40,40,30,.5)', 4], '#9B8365': [GRIND, 'rgba(225,200,160,.3)', 4],
   // oude wegen: zand in de middeleeuwen, keitjes in de tijd van stoom
+  o4a: [AARDE, 'rgba(225,195,140,.3)', 4], o45: [AARDE, 'rgba(225,195,140,.3)', 4], o3d: [AARDE, 'rgba(225,195,140,.3)', 4], o9c: [GRAS, 'rgba(150,130,60,.2)', 4], o6b: [AARDE, 'rgba(200,185,120,.35)', 4],   // paadjes met gras ernaast
   m4a: [AARDE, 'rgba(235,205,150,.3)', 4], m45: [AARDE, 'rgba(235,205,150,.24)', 4], m3d: [AARDE, 'rgba(235,205,150,.16)', 4], m9c: [AARDE, 'rgba(120,140,70,.34)', 4],
   s4a: [STOEP, 'rgba(45,38,36,.5)', 2], s45: [STOEP, 'rgba(45,38,36,.55)', 2], s3d: [STOEP, 'rgba(45,38,36,.6)', 2], s9c: [STOEP, '', 2],
   '#d4a574': [ZAND, '', 4], '#a67c52': [AARDE, '', 4],
@@ -80,7 +81,7 @@ function effen(kleur: string, img: CanvasImageSource): string {
 /** De tekening die bij een kleur van IsoCity hoort. */
 export function verf(kleur: string): string | CanvasPattern {
   if (!VERF[kleur]) return kleur
-  if (tijdNu() !== 'n' && /^#(4a4a4a|454545|3d3d3d|9ca3af)$/.test(kleur)) { const v = verf(tijdNu() + kleur.slice(1, 3)); return typeof v === 'string' && v.length < 5 ? kleur : v }
+  if (tijdNu() !== 'n' && (/^#(4a4a4a|454545|3d3d3d|9ca3af)$/.test(kleur) || (tijdNu() === 'o' && kleur === '#6b7280'))) { const v = verf(tijdNu() + kleur.slice(1, 3)); return typeof v === 'string' && v.length < 5 ? kleur : v }
   const img = getCachedImage(GROND) as CanvasImageSource | undefined; if (!img) return kleur
   const s = schaal < .4 ? 0 : MATEN.find(m => m >= schaal * .8) || 2.5, naam = kleur + s + (winter ? 'w' : '')
   let v = klaar.get(naam); if (!v) { v = s ? bak(kleur, img, s) : effen(kleur, img); klaar.set(naam, v) }
@@ -96,7 +97,7 @@ export function waterRuit(ctx: CanvasRenderingContext2D, x: number, y: number): 
 // ---- voertuigen: 10 rijen (rood, blauw, taxi, politie, bus, vrachtwagen, brandweer, ambulance, groen, paars) van 2:
 // links rijdt naar rechtsonder, rechts naar rechtsboven; de andere twee kanten zijn het spiegelbeeld.
 const CEL = 256, AUTO = [0, 1, 8, 0, 1, 9, 2, 8, 1, 5, 0, 9, 2, 1, 8, 0, 5, 1, 7, 9]
-const KARREN = 'assets/stijl_karren.png', HANDEL = 'assets/stijl_handel.png'   // laden pas als een stad ze nodig heeft
+const KARREN = 'assets/stijl_karren.png', HANDEL = 'assets/stijl_handel.png', OER = 'assets/stijl_oer.png'   // laden pas als een stad ze nodig heeft
 const bladen = new Map<string, HTMLCanvasElement[]>(), gevraagd = new Set<string>()
 /** Eén voertuig uit een blad (rijen van 2 cellen), M breed. False zolang het blad er nog niet is. */
 function uitBlad(ctx: CanvasRenderingContext2D, pad: string, rij: number, richting: string, M: number): boolean {
@@ -126,10 +127,10 @@ export function stoomtrein(ctx: CanvasRenderingContext2D, soort: string, hoek: n
 export function schip(ctx: CanvasRenderingContext2D, hoek: number, nr: number): boolean {
   const t = tijdNu(); if (t === 'n') return false   // modern: de plezierbootjes van IsoCity
   const neer = Math.sin(hoek) >= 0, rechts = Math.cos(hoek) >= 0
-  uitBlad(ctx, HANDEL, t === 'm' ? 0 : nr % 2 ? 2 : 1, neer ? (rechts ? 'south' : 'west') : (rechts ? 'east' : 'north'), 46); return true
+  uitBlad(ctx, t === 'o' ? OER : HANDEL, t === 'o' ? 4 + nr % 2 : t === 'm' ? 0 : nr % 2 ? 2 : 1, neer ? (rechts ? 'south' : 'west') : (rechts ? 'east' : 'north'), 46); return true
 }
 export function voertuig(ctx: CanvasRenderingContext2D, soort: 'auto' | 'bus' | 'fire_truck' | 'police', richting: string, nr = 0, zwaai?: number): boolean {
-  const kar = karRij(soort, nr); if (kar >= 0) { uitBlad(ctx, KARREN, kar, richting, 38); return true }
+  const kar = karRij(soort, nr); if (kar >= 0) { uitBlad(ctx, tijdNu() === 'o' ? OER : KARREN, kar, richting, 38); return true }
   if (!uitBlad(ctx, WAGENS, soort === 'auto' ? AUTO[nr % AUTO.length] : soort === 'bus' ? 4 : soort === 'police' ? 3 : 6, richting, 38)) return false
   ctx.save()
   if (zwaai !== undefined) {   // zwaailicht op het dak

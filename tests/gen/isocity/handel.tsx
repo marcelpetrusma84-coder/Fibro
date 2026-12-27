@@ -11,7 +11,7 @@ import { GAST } from './opslag'
 import { isNL } from 'gt-next'
 
 const L = (nl: string, en: string) => isNL ? nl : en
-const EN: Record<string, string> = { Eten: 'Food', Bouwstenen: 'Bricks', Spullen: 'Goods', Techniek: 'Technology', Huifkar: 'Covered wagon', Zeilschip: 'Sailing ship', Stoomtrein: 'Steam train', Driemaster: 'Three-master', Stoomboot: 'Steamboat',
+const EN: Record<string, string> = { Eten: 'Food', Bouwstenen: 'Bricks', Spullen: 'Goods', Techniek: 'Technology', Drager: 'Carrier', Ossenslee: 'Ox sled', Vlot: 'Raft', Kano: 'Canoe', Huifkar: 'Covered wagon', Zeilschip: 'Sailing ship', Stoomtrein: 'Steam train', Driemaster: 'Three-master', Stoomboot: 'Steamboat',
   Vrachtwagen: 'Truck', Goederentrein: 'Freight train', Containerschip: 'Container ship', Vrachtvliegtuig: 'Cargo plane' }
 const N = (s: string) => isNL ? s : EN[s] || s
 const GOED = H.GOED as any, V = H.VOERTUIG as any
@@ -24,7 +24,7 @@ const SPEC: Record<string, string> = { e: L('Boerderijen maken twee keer zoveel 
 /** De tekening van Marcel; achter = rijdt naar rechtsboven. */
 function Wagen({ w, achter = false, maat = 64 }: { w: string; achter?: boolean; maat?: number }) {
   const v = V[w], stijl = v.blad
-    ? { backgroundImage: `url(assets/stijl_${v.blad}.webp)`, backgroundSize: '200% 800%', backgroundPosition: `${achter ? 100 : 0}% ${v.rij / 7 * 100}%` }
+    ? { backgroundImage: `url(assets/stijl_${v.blad}.webp)`, backgroundSize: v.blad === 'oer' ? '200% 600%' : '200% 800%', backgroundPosition: `${achter ? 100 : 0}% ${v.rij / (v.blad === 'oer' ? 5 : 7) * 100}%` }
     : { backgroundImage: 'url(assets/sprites_red_water_new_planes.webp)', backgroundSize: '500% 600%', backgroundPosition: achter ? '25% 20%' : '100% 60%' }
   return <span className="sh-wagen" aria-hidden="true" style={{ ...stijl, width: maat, height: maat }} />
 }

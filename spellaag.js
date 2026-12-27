@@ -82,7 +82,15 @@ export function maakSpelLaag(element, { knopKlasse, html = false, extra = null, 
       if (opties.lijst !== undefined) rij.classList.toggle('lijst', !!opties.lijst)
       if (opties.extra) { if (extraVak) extraVak.appendChild(opties.extra); else { erbij = opties.extra; el.insertBefore(erbij, rij) } }
       for (const k of knoppen) rij.appendChild(maakKnop(k))
-      el.style.display = 'flex'; el.scrollTop = 0
+      el.style.display = 'flex'
+      // Een laag die zijn inhoud in het midden zet (justify-content:center), laat lange spelregels op een klein scherm aan de
+      // bovenkant buiten beeld vallen, en daar kun je niet naartoe scrollen. Met automatische marges staat het nog steeds in
+      // het midden als het past, en begint het anders gewoon bovenaan (27 dec 2026: Patience, Elematter, 2048, Torenbouw).
+      if (typeof getComputedStyle === 'function' && getComputedStyle(el).justifyContent === 'center') {
+        Object.assign(el.style, { justifyContent: 'flex-start', overflowY: 'auto', touchAction: 'pan-y' })
+        kop.style.marginTop = 'auto'; rijEl.style.marginBottom = 'auto'
+      }
+      el.scrollTop = 0
       return rij
     },
     knop: maakKnop,

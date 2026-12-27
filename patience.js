@@ -167,11 +167,11 @@ export function ongedaan(spel) {
 }
 
 // Een hint: een zet die echt helpt (geen heen-en-weer). Geeft { van, naar } of { trek: true } of null.
-export function hint(spel) {
+export function hint(spel, behalve = null) {   // behalve: deze kaart niet naar een eindstapel (voor geenZetten)
   if (spel.gewonnen) return null
   // 1. naar een eindstapel
   const bronnen = [{ plek: 'open' }, ...spel.rijen.map((r, i) => ({ plek: 'rij', rij: i, index: r.length - 1 }))]
-  for (const van of bronnen) for (let e = 0; e < 4; e++) if (magZet(spel, van, { plek: 'eind', e })) return { van, naar: { plek: 'eind', e } }
+  for (const van of bronnen) for (let e = 0; e < 4; e++) if (magZet(spel, van, { plek: 'eind', e }) && !(behalve && oppakken(spel, van)[0] === behalve)) return { van, naar: { plek: 'eind', e } }
   // 2. een rij verplaatsen zodat er een kaart omgaat, of een heer naar een lege rij die eronder een dichte kaart heeft
   for (let r = 0; r < 7; r++) {
     const rij = spel.rijen[r], i = rij.findIndex(k => k.open)
@@ -205,13 +205,30 @@ export function afmaakStap(spel) {
 }
 
 // Zijn er nog zetten? (ook na de hele stapel door te trekken). Kijkt of er ergens een zet mogelijk is.
+// Ook een deel van een rij verplaatsen, of een kaart van een eindstapel terugleggen, kan iets losmaken: levert dat daarna
+// een echte zet op, dan zit je nog niet vast (27 dec 2026: de melding kwam te vroeg).
 export function geenZetten(spel) {
   if (spel.gewonnen) return false
+  if (!vast(spel)) return false
+  const naar = [...Array(7).keys()].map(rij => ({ plek: 'rij', rij }))
+  const van = [0, 1, 2, 3].map(e => ({ plek: 'eind', e }))
+  spel.rijen.forEach((r, rij) => { const eerste = r.findIndex(k => k.open); r.forEach((k, index) => { if (k.open && index > eerste) van.push({ plek: 'rij', rij, index }) }) })
+  for (const v of van) for (const n of naar) {
+    if (!magZet(spel, v, n)) continue
+    const proef = kopie(spel); zet(proef, v, n)
+    if (v.plek === 'rij') { if (!vast(proef)) return false; continue }
+    // van een eindstapel: diezelfde kaart meteen weer terugleggen telt niet
+    const id = bovenste(proef.rijen[n.rij]).id
+    if (!vast(proef, id)) return false
+  }
+  return true
+}
+function vast(spel, behalve = null) {
   const proef = kopie(spel)
   const kaartenInStapel = proef.stapel.length + proef.open.length
   // alle kaarten van de stapel nagaan die je kan bereiken
   for (let i = 0; i <= (kaartenInStapel + 2) * 3; i++) {
-    const h = hint(proef)
+    const h = hint(proef, behalve)
     if (!h) return true
     if (!h.trek) return false
     trek(proef)

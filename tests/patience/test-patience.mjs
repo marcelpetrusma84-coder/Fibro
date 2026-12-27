@@ -114,6 +114,11 @@ function leeg(niveau = 'normaal') { const s = P.nieuwSpel(niveau, maakRng(1)); s
   assert.equal(P.geenZetten(s), true, 'niets past meer en de stapel is op')
   s.rijen[2] = [open('s6')]
   assert.equal(P.geenZetten(s), false, 'de rode 5 past op de zwarte 6')
+  // een deel van een rij verplaatsen maakt een kaart vrij voor de eindstapel (27 dec 2026: de melding kwam te vroeg)
+  const v = ['A', '2', '3', '4', '5', '6', '7', '8'], deel = tot => ({ ...P.nieuwSpel('makkelijk'), stapel: [], open: [], eind: [[], [], [], v.slice(0, tot).map(x => 's' + x)],
+    rijen: [[{ id: 'r2', open: false }, { id: 's9', open: true }, { id: 'h8', open: true }], [{ id: 'k9', open: true }], [], [], [], [], []] })
+  assert.equal(P.geenZetten(deel(8)), false, 'de rode 8 naar de andere 9, dan kan de schoppen 9 weg')
+  assert.equal(P.geenZetten(deel(7)), true, 'heen en weer schuiven zonder dat er iets vrijkomt telt niet')
 }
 
 // 9. Een hele reeks spellen: de hint speelt het spel uit zonder ongeldige zetten, en wint er een deel van

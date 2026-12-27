@@ -3097,6 +3097,7 @@ window.FIBRO_EN = {
   "De plaats weghalen van je weer-widget?": "Remove the place from your weather widget?",
   "Alleen de plaats die je kiest. Stekky gebruikt nooit de locatie van je telefoon. Het weer komt van Open-Meteo; je vrienden krijgen het van jou.": "Only the place you choose. {app} never uses your phone's location. The weather comes from Open-Meteo; your friends get it from you.",
   "wind {n} km/u": "wind {n} km/h",
+  "KM/U": "KM/H",
   "Helder": "Clear",
   "Overwegend helder": "Mostly clear",
   "Half bewolkt": "Partly cloudy",

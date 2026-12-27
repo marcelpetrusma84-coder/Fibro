@@ -225,12 +225,17 @@ export function start({ solo } = {}) {
     knopSnel.textContent = '×' + snelheid
     knopVroeg.disabled = !spel.bezig || !spel.wachtend.length
     knopVroeg.textContent = spel.wachtend.length ? '» ' + T('Volgende golf nu') + (spel.bezig ? ' +' + Math.ceil(spel.vroegBonus) : '') : T('Laatste golf')
-    if (keuze) vulPaneel()
+    // Het paneel alleen opnieuw maken als er iets in verandert. Eerst gebeurde dat bij elke scherf die erbij kwam, en dan
+    // verdween de knop onder je vinger: je tik deed niets (27 dec 2026).
+    if (keuze && paneelStand() !== paneelWas) vulPaneel()
   }
+  let paneelWas = ''
+  const paneelStand = () => keuze.bouwen ? 'bouw' + E.ELEMENTEN.map(s => (spel.scherven < E.prijs(s) ? 0 : 1)).join('') : ['toren', keuze.toren.id, keuze.toren.level, E.kanUpgraden(spel, keuze.toren)].join('|')
 
   function meter(label, n, kleur) { return `<span class="elw-meter" style="--k:${kleur}">${label} <i class="${n >= 1 ? 'aan' : ''}"></i><i class="${n >= 2 ? 'aan' : ''}"></i><i class="${n >= 3 ? 'aan' : ''}"></i></span>` }
   function vulPaneel() {
     if (!keuze) return
+    paneelWas = paneelStand()
     const kop = (tekst) => { const h = document.createElement('h3'); h.append(tekst); const x = document.createElement('button'); x.type = 'button'; x.textContent = '✕'; x.setAttribute('aria-label', T('Sluiten')); x.onclick = e => { e.stopPropagation(); sluitPaneel() }; h.appendChild(x); return h }
     paneel.innerHTML = ''
     if (keuze.bouwen) {

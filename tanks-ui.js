@@ -447,7 +447,8 @@ export function start({ solo } = {}) {
     const s = spel.stats[ik === null ? w : ik]
     const kop = ik === null ? T('{wie} wint!', { wie: T(SPELERNAAM[w]) }) : !won ? T('Verloren') : '🏆 ' + T('Gewonnen!')
     const regels = [T('{b} beurten · {g} eenheden verslagen · {i} gebouwen ingenomen', { b: spel.beurt, g: s.gedood, i: s.ingenomen })]
-    setTimeout(() => { if (doos.isConnected) toonLaag(kop, regels.join('\n'), [['↻ ' + T('Nieuw spel'), () => kiesKaart()]]) }, 900)
+    const dit = spel
+    setTimeout(() => { if (doos.isConnected && spel === dit) toonLaag(kop, regels.join('\n'), [['↻ ' + T('Nieuw spel'), () => kiesKaart()]]) }, 900)
   }
 
   // ——— lagen ———
@@ -544,7 +545,8 @@ export function start({ solo } = {}) {
   canvas.addEventListener('wheel', e => { e.preventDefault(); const r = canvas.getBoundingClientRect(); zoom(e.deltaY < 0 ? 1.12 : 0.89, e.clientX - r.left, e.clientY - r.top) }, { passive: false })
   const toets = e => {
     if (!doos.isConnected) return
-    if (laagOpen()) { if (e.key === 'Escape' && spel && !voorbij) { sluitLaag(); e.preventDefault() } return }
+    // niet bij "Beurt voor …": dan ging de laag dicht zonder dat de beurt verderging
+    if (laagOpen()) { if (e.key === 'Escape' && spel && !voorbij && !doos.querySelector('.tk-laag [data-keus=ikbener]')) { sluitLaag(); e.preventDefault() } return }
     const pijl = { ArrowUp: [0, -1], ArrowDown: [0, 1], ArrowLeft: [-1, 0], ArrowRight: [1, 0] }[e.key]
     if (pijl && spel) {
       // op het scherm: omhoog = (−1, −1) in de kaart; we laten pijltjes langs de randen van de ruit gaan

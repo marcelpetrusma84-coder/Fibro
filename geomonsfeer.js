@@ -100,7 +100,7 @@ async function standaardPas() {
 }
 
 let bezig = null
-async function stationLijst({ ophalen, opslag, nu }) {
+export async function stationLijst({ ophalen = maakWeerOphaler(standaardPas), opslag = globalThis.localStorage, nu = Date.now() } = {}) {
   let b = null
   try { b = JSON.parse(opslag?.getItem(DATA) || 'null') } catch (e) {}
   if (!b || !Array.isArray(b.stations)) b = null

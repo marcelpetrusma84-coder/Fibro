@@ -13,11 +13,13 @@
 // server. De stad is die van de eigenaar en draait op zijn telefoon; de gast ziet een kopie en bouwt via verzoeken (zie
 // tests/gen/isocity/bezoek.tsx). De eigenaar moet eerst ja zeggen, en bepaalt met 👷 of de gast mag bouwen.
 // Berichten: hallo { stad, n, heeft, rol }, nodig, vraag, ja, nee, niet, vol, stuk { id, i, n, d, vol, nr }, zet { l }, brug { p, s },
-// mag { aan }, plak { x, y, e }, briefjes { l }, cadeau, cadeau-al, feest { n }, weg.
+// weer { w } (het weer van de eigenaar, zonder zijn plaats), mag { aan }, plak { x, y, e }, briefjes { l }, cadeau, cadeau-al, feest { n }, weg.
 import { MIJLPALEN, mijlpaal } from './isocity.js?v=1'
 import { tril } from './kaartspel-hulp.js?v=42'
 import { toon, ruis, ontgrendel } from './geluidmaker.js?v=1'
 import { maakSpelLaag } from './spellaag.js?v=1'
+import { BEELD, soortVan, schoonWeer } from './stadsweer.js?v=1'
+import { zetWeerGeluid, donder } from './geomonweer.js?v=1'
 
 const T = (s, v) => (window.T || ((x, w) => String(x).replace(/\{(\w+)\}/g, (m, k) => (w && k in w) ? w[k] : m)))(s, v)
 Object.assign(window.FIBRO_EN ||= {}, {
@@ -51,6 +53,19 @@ Object.assign(window.FIBRO_EN ||= {}, {
   'Terug naar mijn stad': 'Back to my city', 'Stoppen met samen spelen': 'Stop playing together',
   'Samen met een vriend (vanuit de chat): ga op bezoek in elkaars stad, plak briefjes en geef elke dag een cadeautje. Of bouw samen: de eigenaar bepaalt met 👷 of de ander mag bouwen. Slopen kan alleen de eigenaar.':
     'With a friend (from the chat): visit each other\'s city, leave notes and give a present every day. Or build together: the owner decides with 👷 whether the other may build. Only the owner can bulldoze.',
+  'Het weer': 'The weather', 'Zon': 'Sun', 'Bewolkt': 'Cloudy', 'Regen': 'Rain', 'Sneeuw': 'Snow', 'Mist': 'Fog', 'Onweer': 'Thunder', 'Storm': 'Storm', 'Hitte': 'Heat',
+  'Je inwoners zijn blijer. Met parken nog meer.': 'Your residents are happier. Even more with parks.', 'Gewoon weer: er verandert niets.': 'Ordinary weather: nothing changes.',
+  'Minder kans op brand, maar bouwen gaat iets langzamer.': 'Less chance of fire, but building is a little slower.', 'Je inwoners zijn blijer, maar bouwen gaat langzamer.': 'Your residents are happier, but building is slower.',
+  'Vliegtuigen blijven aan de grond.': 'Planes stay on the ground.', 'Heel soms slaat de bliksem in. Zet een brandweerkazerne in de buurt van je huizen.': 'Very rarely lightning strikes. Put a fire station near your houses.',
+  'Bouwen gaat een stuk langzamer.': 'Building is a lot slower.', 'Je verdient meer, maar er is meer kans op brand.': 'You earn more, but there is more chance of fire.',
+  'Dit is het echte weer van nu bij {naam}. Bron: KNMI.': 'This is the real weather right now at {naam}. Source: KNMI.', 'Dit is het echte weer in de stad van {naam}. Bron: KNMI.': 'This is the real weather in {naam}\'s city. Source: KNMI.',
+  'Dit is het weer van het spel. Op gewone snelheid krijgt je stad weer het echte weer van {naam}.': 'This is the weather of the game. At normal speed your city gets the real weather of {naam} again.',
+  'Dit is het weer van het spel.': 'This is the weather of the game.', 'Kies een plaats in de buurt, dan krijgt je stad het echte weer.': 'Pick a place nearby and your city gets the real weather.',
+  'Het echte weer is nu niet op te halen.': 'The real weather is not available right now.', 'Kies je plaats': 'Pick your place', 'Andere plaats': 'Another place',
+  'Welk weerstation is bij jou in de buurt? Alleen jij ziet welke plaats je kiest.': 'Which weather station is near you? Only you can see which place you pick.', 'Dit weer': 'Use this weather',
+  'Weer uitzetten': 'Turn weather off', 'Weer aanzetten': 'Turn weather on', '⛈️ De bliksem slaat in!': '⛈️ Lightning strikes!', 'Terug naar de stad': 'Back to the city',
+  'Het weer doet mee. Op gewone snelheid is het in je stad hetzelfde weer als buiten (KNMI). Spoel je door, dan maakt het spel zelf weer. Tik linksboven op het weer om te zien wat het doet.':
+    'The weather matters. At normal speed your city has the same weather as outside (KNMI). When you fast forward, the game makes its own weather. Tap the weather at the top left to see what it does.',
   'Gebaseerd op IsoCity van Andrew Milich (MIT-licentie).': 'Based on IsoCity by Andrew Milich (MIT licence).',
 })
 
@@ -62,6 +77,11 @@ const GELUID = {
 }
 
 const BRIEFJES = ['❤️', '👍', '😂', '😮', '🌳', '🚒', '🏠', '🎉']   // dezelfde als in tests/gen/isocity/bezoek.tsx
+const WEER = {
+  zon: ['Zon', 'Je inwoners zijn blijer. Met parken nog meer.'], bewolkt: ['Bewolkt', 'Gewoon weer: er verandert niets.'], regen: ['Regen', 'Minder kans op brand, maar bouwen gaat iets langzamer.'],
+  sneeuw: ['Sneeuw', 'Je inwoners zijn blijer, maar bouwen gaat langzamer.'], mist: ['Mist', 'Vliegtuigen blijven aan de grond.'], onweer: ['Onweer', 'Heel soms slaat de bliksem in. Zet een brandweerkazerne in de buurt van je huizen.'],
+  storm: ['Storm', 'Bouwen gaat een stuk langzamer.'], hitte: ['Hitte', 'Je verdient meer, maar er is meer kans op brand.'],
+}
 const vandaag = () => new Date().toLocaleDateString('sv-SE')
 
 export function start({ solo, spelKanaal, benIkSpeler1, vriendNaam } = {}) {
@@ -138,6 +158,7 @@ export function start({ solo, spelKanaal, benIkSpeler1, vriendNaam } = {}) {
       T('De balkjes W, K en F bovenin laten zien wat je stad nodig heeft. Met politie, brandweer, scholen en parken worden je inwoners blijer.'),
       T('Je krijgt geld van belasting. Raak je geld kwijt, bouw dan even niets of verhoog de belasting een beetje. Tik bovenin op de naam van je stad voor alle cijfers.'),
       T('Schuif en zoom met twee vingers. Bij Kijken schuif je ook met één vinger.'),
+      T('Het weer doet mee. Op gewone snelheid is het in je stad hetzelfde weer als buiten (KNMI). Spoel je door, dan maakt het spel zelf weer. Tik linksboven op het weer om te zien wat het doet.'),
       T('Samen met een vriend (vanuit de chat): ga op bezoek in elkaars stad, plak briefjes en geef elke dag een cadeautje. Of bouw samen: de eigenaar bepaalt met 👷 of de ander mag bouwen. Slopen kan alleen de eigenaar.'),
       T('Je record is het grootste aantal inwoners dat je ooit had.'),
       T('Gebaseerd op IsoCity van Andrew Milich (MIT-licentie).'),
@@ -155,10 +176,11 @@ export function start({ solo, spelKanaal, benIkSpeler1, vriendNaam } = {}) {
     GELUID.feest(); tril([20, 40, 20, 40, 60])
   }
   function bericht(b) {
+    if (weerBericht(b)) return
     if (rol && berichtSamen(b)) return
     if (b.stad === 'plak') { zeg({ stekky: 'plak', x: b.x, y: b.y, e: b.e, van: T('Jij') }); return }
     if (b.stad === 'briefje-weg') { zeg({ stekky: 'briefje-weg', i: b.i }); return }
-    if (b.stad === 'klaar') { clearTimeout(laadTimer); klaar = { heeft: !!b.heeft, naam: b.naam, bevolking: b.bevolking }; hoogste = Math.max(record(), b.bevolking || 0); if (!laagIsRegels()) toonStart() }
+    if (b.stad === 'klaar') { stuurWeer(); clearTimeout(laadTimer); klaar = { heeft: !!b.heeft, naam: b.naam, bevolking: b.bevolking }; hoogste = Math.max(record(), b.bevolking || 0); if (!laagIsRegels()) toonStart() }
     else if (b.stad === 'stand') {
       stand = b
       if (b.bevolking > hoogste) { const m = mijlpaal(hoogste, b.bevolking); hoogste = b.bevolking; if (m) { vier(m); geefDoor() } }
@@ -167,6 +189,68 @@ export function start({ solo, spelKanaal, benIkSpeler1, vriendNaam } = {}) {
       laatsteGeluid = nu
       ;(b.soort === 'bulldoze' ? GELUID.sloop : /^(road|rail|subway|zone_)/.test(b.soort) ? GELUID.weg : GELUID.bouw)(); tril(8)
     }
+  }
+
+  // ——— het weer (stadsweer.js; het beeld en de regels zitten in het venster: weer.tsx) ———
+  // Je kiest een weerstation; dat blijft op dit toestel. Zonder keuze: de plaats van je weer-widget (weerwidget.js).
+  const WEERKEUS = 'fibro_isocity_weer'
+  let weerNu = null, echtWeer = null, plaats = null, stations = null, weerKlok = 0, geluidKlok = 0
+  const leesWeer = () => { try { return JSON.parse(localStorage.getItem(WEERKEUS) || 'null') || {} } catch (e) { return {} } }
+  const zetKeus = k => { try { localStorage.setItem(WEERKEUS, JSON.stringify({ ...leesWeer(), ...k })) } catch (e) { } }
+  const stuurWeer = () => { if (rol !== 'gast') zeg({ stekky: 'weer', aan: !leesWeer().uit, echt: echtWeer, kies: !!stations && !plaats }) }
+  async function widgetPlaats() {
+    try {
+      const { supabase } = await import('./supabase.js?v=95'), { data } = await supabase.auth.getSession()
+      return JSON.parse(localStorage.getItem('fibro_weer_' + data.session.user.id) || 'null')
+    } catch (e) { return null }
+  }
+  async function haalEchtWeer() {
+    if (uit) return
+    try {
+      const { stationLijst, sfeerWeer } = await import('./geomonsfeer.js?v=1')
+      stations = await stationLijst()
+      plaats = leesWeer().station ? leesWeer() : await widgetPlaats()
+      const st = plaats && stations && stations.find(s => s.id === plaats.station)
+      echtWeer = st ? { soort: soortVan({ ...sfeerWeer(st), t: st.t }), t: st.t == null ? null : Math.round(st.t) } : null
+    } catch (e) { echtWeer = null }
+    if (!uit) stuurWeer()
+  }
+  function weerBericht(b) {
+    if (b.stad === 'weer') {
+      weerNu = schoonWeer(b); weerGeluid()
+      if (rol === 'eigenaar') stuur({ t: 'weer', w: weerNu })
+    } else if (b.stad === 'weer-tik') toonWeer()
+    else if (b.stad === 'donder') { if (!stil()) donder() }
+    else if (b.stad === 'inslag') { meld(T('⛈️ De bliksem slaat in!')); donder(); tril([40, 60, 80]) }
+    else return false
+    return true
+  }
+  function weerGeluid() {
+    const s = weerNu && !stil() ? weerNu.soort : null
+    zetWeerGeluid(s === 'regen' || s === 'onweer' ? 'regen' : s === 'storm' || s === 'sneeuw' || s === 'mist' ? 'wind' : null, s === 'onweer' ? 1.5 : 1)
+  }
+  function toonWeer() {
+    const w = weerNu, gast = rol === 'gast', regels = []
+    if (w) {
+      regels.push(T(WEER[w.soort][1]))
+      if (w.echt) regels.push(gast ? T('Dit is het echte weer in de stad van {naam}. Bron: KNMI.', { naam: vriend }) : T('Dit is het echte weer van nu bij {naam}. Bron: KNMI.', { naam: plaats.naam }))
+      else if (gast) regels.push(T('Dit is het weer van het spel.'))
+      else if (echtWeer) regels.push(T('Dit is het weer van het spel. Op gewone snelheid krijgt je stad weer het echte weer van {naam}.', { naam: plaats.naam }))
+      else regels.push(T('Dit is het weer van het spel.') + ' ' + (stations ? T('Kies een plaats in de buurt, dan krijgt je stad het echte weer.') : T('Het echte weer is nu niet op te halen.')))
+    }
+    const knoppen = [[T('Terug naar de stad'), begin, undefined, 'terug']]
+    if (!gast && w && stations) knoppen.push(['📍 ' + (plaats ? T('Andere plaats') : T('Kies je plaats')), kiesPlaats, { licht: true }, 'plaats'])
+    if (!gast) knoppen.push([T(w ? 'Weer uitzetten' : 'Weer aanzetten'), () => { zetKeus({ uit: !!w }); stuurWeer(); begin() }, { licht: true }, 'weeruit'])
+    spellaag.toon(w ? BEELD[w.soort] + ' ' + T(WEER[w.soort][0]) + (w.t == null ? '' : ' ' + w.t + '°') : T('Het weer'), regels.join('\n\n'), knoppen, { lijst: true, midden: true })
+    zetStil()
+  }
+  function kiesPlaats() {
+    const lijst = document.createElement('select')
+    lijst.className = 'stk-naam'; lijst.setAttribute('aria-label', T('Kies je plaats'))
+    for (const s of [...stations].filter(s => s.naam).sort((a, b) => a.naam.localeCompare(b.naam, 'nl'))) lijst.add(new Option(s.naam, s.id, false, !!plaats && plaats.station === s.id))
+    const ga = () => { const o = lijst.selectedOptions[0]; if (o) zetKeus({ station: o.value, naam: o.text }); haalEchtWeer(); begin() }
+    spellaag.toon('📍 ' + T('Kies je plaats'), T('Welk weerstation is bij jou in de buurt? Alleen jij ziet welke plaats je kiest.'),
+      [[T('Dit weer'), ga, undefined, 'ditweer'], [T('Terug'), toonWeer, { licht: true }, 'terug']], { lijst: true, midden: true, extra: lijst })
   }
 
   // ——— samen: op bezoek en samen bouwen ———
@@ -192,6 +276,7 @@ export function start({ solo, spelKanaal, benIkSpeler1, vriendNaam } = {}) {
     if (stukken.l.length === m.n) { zeg({ stekky: 'pak', vol: m.vol, nr: m.nr, data: stukken.l.join('') }); stukken = null }
   }
   const mijnStad = () => { const s = stand || klaar || {}; return { stad: String(s.naam || '').slice(0, 24), n: s.bevolking || 0, heeft: !!(klaar && klaar.heeft) } }
+  let vriendWeer = null
   let eigen = null   // jouw eigen stad, zolang je op bezoek bent
   const hallo = () => stuur({ t: 'hallo', ...(eigen || mijnStad()), rol })
 
@@ -256,7 +341,7 @@ export function start({ solo, spelKanaal, benIkSpeler1, vriendNaam } = {}) {
   function wordEigenaar(magNu) {
     rol = 'eigenaar'; mag = magNu; begin(); toonBalk(); hallo()
     zeg({ stekky: 'deel', aan: true, traag: !net.rechtstreeks() })
-    stuur({ t: 'mag', aan: mag })
+    stuur({ t: 'mag', aan: mag }); stuur({ t: 'weer', w: weerNu })
     meld(T('{naam} is op bezoek!', { naam: vriend })); GELUID.feest()
   }
   function wordGast(magNu) {
@@ -281,7 +366,7 @@ export function start({ solo, spelKanaal, benIkSpeler1, vriendNaam } = {}) {
       if (b.stad === 'briefjes') { stuur({ t: 'briefjes', l: b.l }); return true }
       return false
     }
-    if (b.stad === 'klaar') { clearTimeout(laadTimer); zeg({ stekky: 'mag', aan: mag }); stuur({ t: 'vol' }) }
+    if (b.stad === 'klaar') { clearTimeout(laadTimer); zeg({ stekky: 'mag', aan: mag }); zeg({ stekky: 'weer', vast: vriendWeer }); stuur({ t: 'vol' }) }
     else if (b.stad === 'opnieuw') stuur({ t: 'vol' })
     else if (b.stad === 'binnen') { if (wacht === null || !wacht.binnen) { wacht = { binnen: true }; spellaag.sluit(); GELUID.feest(); if (mag) meld(T('Je mag meebouwen!')) } }
     else if (b.stad === 'zet' && mag) stuur({ t: 'zet', l: b.l })
@@ -315,6 +400,7 @@ export function start({ solo, spelKanaal, benIkSpeler1, vriendNaam } = {}) {
       }
     } else if (rol === 'gast') {
       if (m.t === 'stuk') pakAan(m)
+      else if (m.t === 'weer') { vriendWeer = schoonWeer(m.w); zeg({ stekky: 'weer', vast: vriendWeer }) }
       else if (m.t === 'briefjes') zeg({ stekky: 'briefjes', l: m.l })
       else if (m.t === 'mag') { const was = mag; mag = !!m.aan; zeg({ stekky: 'mag', aan: mag }); toonBalk(); if (was !== mag) meld(mag ? T('Je mag meebouwen!') : T('Je mag nu alleen kijken.')) }
       else if (m.t === 'feest') { if (Number.isFinite(m.n)) vier(m.n) }
@@ -353,7 +439,7 @@ export function start({ solo, spelKanaal, benIkSpeler1, vriendNaam } = {}) {
   const kijker = new MutationObserver(() => { if (!doos.isConnected) stop() })
   function stop() {
     if (uit) return
-    uit = true; kijker.disconnect(); clearTimeout(feestTimer); clearTimeout(laadTimer); clearTimeout(rijKlok); clearInterval(halloKlok)
+    uit = true; kijker.disconnect(); clearTimeout(feestTimer); clearTimeout(laadTimer); clearTimeout(rijKlok); clearInterval(halloKlok); clearInterval(weerKlok); clearInterval(geluidKlok); zetWeerGeluid(null)
     if (net) { if (rol) try { net.stuurNu({ t: 'weg' }) } catch (e) { } net.sluit() }
     geefDoor()
     luisteren.abort(); window.removeEventListener('fibro-spel-pauze', pauze); document.removeEventListener('visibilitychange', verborgen)
@@ -367,6 +453,7 @@ export function start({ solo, spelKanaal, benIkSpeler1, vriendNaam } = {}) {
   }
   function laad() { klaar = null; stand = null; wacht = null; toonStart(); open(false) }
   laad()
+  haalEchtWeer(); weerKlok = setInterval(haalEchtWeer, 10 * 60e3 + 5000); geluidKlok = setInterval(weerGeluid, 700)
   if (samen) verbindSamen()
-  window.__stekstad = { klaar: () => !!klaar, stand: () => stand, hoogste: () => hoogste, venster, stil, stop, regels: toonRegels, MIJLPALEN, samen: () => ({ rol, mag, ander, modus: net && net.modus() }), stuur }
+  window.__stekstad = { klaar: () => !!klaar, stand: () => stand, hoogste: () => hoogste, venster, stil, stop, regels: toonRegels, weer: toonWeer, MIJLPALEN, test: { gast: w => { vriendWeer = schoonWeer(w); ander = ander || { stad: 'Tijnstad', n: 1, heeft: true }; wordGast(false) } }, samen: () => ({ rol, mag, ander, modus: net && net.modus() }), stuur }
 }

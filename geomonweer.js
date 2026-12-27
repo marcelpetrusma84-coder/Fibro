@@ -12,6 +12,10 @@
 //
 //   zetWeer(veld, { gebied, weer, nacht })   aanzetten of bijwerken (nacht 0..1); het veld heeft position:relative
 //   WEER_CSS                                 de stijl van de lagen
+//                                            opDonder: jouw functie in plaats van het gerommel (Stekstad: ander venster)
+//                                            geluid: false = alleen beeld
+//   zetWeerGeluid(soort, hard)               alleen het geluid, zonder beeld: 'regen', 'wind' of null (uit)
+//   donder()                                 één keer gerommel
 //   weerStaat()                              voor de tests: { geluid: 'regen' | 'wind' | null, donder: aantal, velden }
 import { audio } from './geluidmaker.js?v=2'
 
@@ -75,7 +79,7 @@ function zetLus(soort, hard = 1) {
     lus = { soort, sleutel, a, g, bronnen }
   } catch (e) {}
 }
-function donder() {
+export function donder() {
   donders++
   if (!magGeluid()) return
   const a = audio(); if (!a || a.state !== 'running') return
@@ -221,7 +225,7 @@ function maakWeer(veld) {
     }
   }
 
-  let eigenGeluid = false
+  let eigenGeluid = false, opDonder = null, stom = false
   const geluidUit = () => { if (eigenGeluid) { eigenGeluid = false; stopLus() } }
   function stop() { loopt = false; aantal--; geluidUit(); clearTimeout(rommel); velden.delete(veld); achter.remove(); voor.remove() }
   function beeld(nu) {
@@ -235,7 +239,7 @@ function maakWeer(veld) {
     const t = nu / 1000
     if (plan.onweer && !stil()) {
       if (!volgendeFlits) volgendeFlits = t + R(1.5, 4)
-      if (t > volgendeFlits) { flits = { t, lijnen: schicht() }; volgendeFlits = t + R(6, 13); clearTimeout(rommel); rommel = setTimeout(() => { if (loopt && veld.isConnected) donder() }, R(500, 1600)) }
+      if (t > volgendeFlits) { flits = { t, lijnen: schicht() }; volgendeFlits = t + R(6, 13); clearTimeout(rommel); rommel = setTimeout(() => { if (loopt && veld.isConnected) (opDonder || donder)() }, R(500, 1600)) }
     }
     if (stil()) { const s = sleutel + W + H; if (s !== stilGetekend) { stilGetekend = s; teken(1, 0) } }
     else teken(t, dt)
@@ -244,12 +248,13 @@ function maakWeer(veld) {
   const oor = setInterval(() => {
     if (!loopt) return clearInterval(oor)
     if (!veld.isConnected) return
-    if (plan.geluid && magGeluid()) { eigenGeluid = true; zetLus(plan.geluid, plan.regen || 1) }
+    if (plan.geluid && !stom && magGeluid()) { eigenGeluid = true; zetLus(plan.geluid, plan.regen || 1) }
     else geluidUit()
   }, 500)
 
   return {
     zet(o) {
+      opDonder = o.opDonder || null; stom = o.geluid === false
       const nieuw = [o.gebied, o.weer, o.nacht >= 0.6].join()
       if (nieuw === sleutel) return
       sleutel = nieuw; gebied = o.gebied; plan = weerPlan(o); flits = null; volgendeFlits = 0
@@ -259,12 +264,13 @@ function maakWeer(veld) {
   }
 }
 
-export function zetWeer(veld, { gebied = 'onbekend', weer = 'zon', nacht = 0 } = {}) {
+export function zetWeer(veld, { gebied = 'onbekend', weer = 'zon', nacht = 0, opDonder = null, geluid = true } = {}) {
   if (!veld || typeof document === 'undefined') return
   let w = velden.get(veld)
   if (!w) { w = maakWeer(veld); velden.set(veld, w) }
-  w.zet({ gebied, weer, nacht })
+  w.zet({ gebied, weer, nacht, opDonder, geluid })
 }
+export const zetWeerGeluid = (soort, hard = 1) => (soort && magGeluid() ? zetLus(soort, hard) : stopLus())
 export const weerStaat = () => ({ geluid: lus?.soort || null, donder: donders, velden: aantal })
 
 export const WEER_CSS = `

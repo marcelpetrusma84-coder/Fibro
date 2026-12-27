@@ -24,6 +24,9 @@ Wat er voor Stekky anders is:
   stijl.ts schildert ermee op de plekken waar IsoCity een effen kleur gebruikte.
   stijl_zes.py zet zes opnieuw getekende plaatjes in hun blad (in het oude zat rechtsonder een sterretje).
 
+Het weer is van ons: weer.tsx (beeld en knopje) en weer.ts (de regels voor simulation.ts), met stadsweer.js uit de hoofdmap.
+  isocity-ui.js haalt het echte weer op bij het KNMI; de plaats die je kiest blijft op je eigen toestel.
+
 Het menu op de telefoon is van ons: menu.tsx (met de stijl in stad.css) staat in de plaats van MobileToolbar van IsoCity.
   Een nieuw gebouw komt in de lijst TABS; de tekening en de prijs komen vanzelf uit het spel. Op de computer blijft de
   zijbalk van IsoCity.

@@ -3,12 +3,14 @@
 //   van Stekky: { stekky: 'start' | 'pauze' | 'verder' | 'nieuw' (naam) | 'bewaar' }
 //   (samen: 'deel', 'vol', 'zet', 'brug', 'pak', 'mag', 'cadeau', 'kies', 'plak', 'briefjes'; zie bezoek.tsx)
 //   naar Stekky: { stad: 'klaar' (heeft, naam, bevolking) | 'stand' (naam, bevolking, geld, jaar, tevreden) | 'bouw' (soort) }
+//   (het weer: zie weer.tsx)
 import React, { useEffect, useRef } from 'react'
 import { createRoot } from 'react-dom/client'
 import { GameProvider, useGame } from '@/context/GameContext'
 import Game from '@/components/Game'
 import { laadOpslag, begonnen, GAST } from './opslag'
 import { Bezoek } from './bezoek'
+import { Weer } from './weer.tsx'
 
 const naar = (b: object) => { try { parent.postMessage(b, location.origin) } catch { /* los geopend */ } }
 window.addEventListener('stekky-bouw', e => naar({ stad: 'bouw', soort: (e as CustomEvent).detail }))
@@ -48,7 +50,7 @@ function Brug() {
     [state.cityName, s.population, state.year])
   if (TEST) (window as any).__stad = { stand: () => nu.current, game: useGameRef }
   useGameRef.current = spel
-  return <Bezoek game={spel} naar={naar} />
+  return <><Bezoek game={spel} naar={naar} /><Weer game={spel} naar={naar} /></>
 }
 const useGameRef: { current: any } = { current: null }
 let HAD = false

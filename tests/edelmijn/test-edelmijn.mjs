@@ -1,4 +1,4 @@
-// Edelmijn (24 dec 2026): de regels in edelmijn.js en de 30 levels in edelmijn-levels.js. Ook: is elk level te halen?
+// Edelmijn (24 dec 2026): de regels in edelmijn.js en de 90 levels in edelmijn-levels.js. Ook: is elk level te halen?
 import assert from 'node:assert/strict'
 import * as M from '../../edelmijn.js'
 import { LEVELS, STUKKEN } from '../../edelmijn-levels.js'
@@ -25,7 +25,18 @@ for (const lv of LEVELS) {
     assert.ok(s.cellen.every(c => c.gat || c.blok || c.s), 'elk vakje heeft een steen (of is een blok of gat)')
   }
 }
-assert.equal(LEVELS.length, 30); assert.equal(STUKKEN.length, 3)
+assert.equal(LEVELS.length, 90); assert.equal(STUKKEN.length, 9)
+assert.ok(STUKKEN.every((s, i) => s.van === i * 10 + 1 && s.tot === i * 10 + 10), 'de stukken sluiten op elkaar aan')
+assert.equal(new Set(LEVELS.map(l => JSON.stringify([l.rijen, l.onder, l.doelen]))).size, 90, 'geen twee levels hetzelfde')
+for (const l of LEVELS) {
+  const heeft = s => l.doelen.some(d => d.soort === s), tekens = l.rijen.join('')
+  assert.deepEqual([heeft('blok'), heeft('korst'), heeft('aarde')], [/[RG]/.test(tekens), /[kKs]/.test(tekens), !!l.onder], 'level ' + l.nummer + ': de doelen horen bij wat er op het bord ligt')
+  assert.ok(l.doelen.every(d => d.soort !== 'kleur' || d.k < l.kleuren), 'level ' + l.nummer + ': die kleur komt voor')
+  if (l.onder) l.onder.forEach((r, y) => [...r].forEach((t, x) => assert.ok(t === '.' || l.rijen[y][x] !== '#', 'level ' + l.nummer + ': geen aarde in een gat')))
+  // een karretje blijft staan op een gat midden in een kolom
+  if (heeft('kar')) for (let x = 0; x < l.rijen[0].length; x++) assert.ok(!/^[^#].*#[^#]/.test(l.rijen.map(r => r[x]).join('')), 'level ' + l.nummer + ': een karretje kan in kolom ' + x + ' naar beneden')
+  assert.ok(l.sterren[1] < l.sterren[2])
+}
 assert.ok(LEVELS.every((l, i) => l.nummer === i + 1 && l.sterren.length === 3))
 
 // 2. Wat niet mag: niet naast elkaar, geen match, een vast vakje

@@ -10,6 +10,8 @@
 #  H. ❓ toont de spelregels met de maker van het origineel; Engels; de maker in de Store
 #  I. geen paginafouten
 #  J. Marcels plaatjes (27 dec 2026): geladen op het bord en in de iconen; lukt het plaatje niet, dan tekent het spel zelf
+#  K. 90 levels (28 dec 2026): wie de eerste 30 al had, houdt zijn sterren en kan door met level 31; de kaart heeft 9 stukken;
+#     level 90 past op 360 x 640 en heet in het Engels ook goed; pas na level 90 heb je alles gehaald
 # python3 -I proef490.py <map>
 import sys, os; sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 from proefhulp import *
@@ -135,6 +137,29 @@ try:
         check('remarkablegames' in laag(q) and 'nucleair' in q.locator('.mijn-lijst').text_content(), 'H ❓ toont de spelregels met de maker van het origineel')
         q.keyboard.press('Escape')
         check(laag(q) == '', 'H Esc: terug naar het spel')
+        ctx.close()
+
+        # ── K ── 90 levels
+        ctx = context(b, 360, 640, has_touch=True)
+        q = lege_spelpagina(ctx, 'negentig')
+        OUD = "g => localStorage.setItem('fibro_mijn', JSON.stringify({ gehaald: g, best: { 1: { punten: 5000, sterren: 3 }, 30: { punten: 9000, sterren: 2 } } }))"
+        q.evaluate(OUD, 30)
+        start_spel(q, 'edelmijn-ui.js', {'solo': 'record:0'}); wacht(q, "() => !!window.__mijn", 5000)
+        check(q.evaluate("() => [document.querySelectorAll('.mijn-stuk').length, document.querySelectorAll('.mijn-levels button').length]") == [9, 90], 'K de kaart: 9 stukken, 90 levels')
+        check(q.evaluate("() => [31, 32].map(n => document.querySelector('.mijn-levels button[data-level=\"' + n + '\"]').disabled)") == [False, True] and 'Totaal 5' in laag(q), 'K na level 30 kun je door met 31, je sterren blijven (%s)' % laag(q))
+        q.wait_for_timeout(200)
+        r = q.locator('.mijn-levels button[data-level="31"]').bounding_box()
+        check(r['y'] >= 0 and r['y'] + r['height'] <= 640, 'K de kaart staat bij het level waar je bent (%s)' % r)
+        q.locator('.mijn-levels button[data-level="31"]').click()
+        check('De Oude Spoorlijn' in laag(q), 'K %s' % laag(q))
+        for n in [40, 90]:
+            q.evaluate("n => window.__mijn.begin(n)", n); rust(q)
+            r = q.locator('.mijn-bord').bounding_box(); kop = q.locator('.mijn-kop').bounding_box()
+            check(r['x'] >= 0 and r['x'] + r['width'] <= 360 and r['y'] + r['height'] <= 640 and r['y'] >= kop['y'] + kop['height'] and kop['x'] >= 0 and kop['x'] + kop['width'] <= 360, 'K level %d past op 360 x 640 (%s)' % (n, r))
+        for n, kopje in [(30, 'Level gehaald'), (90, 'alle levels gehaald')]:
+            q.evaluate(BORD.replace('LEVELS[0], zetten', 'LEVELS[0], nummer: %d, zetten' % n), [[[0, 4, 0], [1, 4, 0], [2, 5, 0]], 1, [{'soort': 'kleur', 'k': 0, 'n': 3}]]); rust(q)
+            veeg(q, {'x': 2, 'y': 5}, {'x': 2, 'y': 4})
+            check(wacht(q, "() => getComputedStyle(document.querySelector('.mijn-laag')).display !== 'none'", 8000) and kopje in laag(q), 'K na level %d: %s' % (n, laag(q)))
         ctx.close()
 
         # ── H ── Engels en de Store

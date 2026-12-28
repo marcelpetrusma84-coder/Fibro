@@ -1,5 +1,5 @@
 // edelmijn.js - de spelregels van Edelmijn ⛏️ (24 dec 2026, Marcel): een "drie op een rij" met edelstenen, diep in een
-// mijn. Hoort bij edelmijn-ui.js (het scherm) en edelmijn-levels.js (de 30 levels). Zonder scherm, zodat het in Node te testen is.
+// mijn. Hoort bij edelmijn-ui.js (het scherm) en edelmijn-levels.js (de 90 levels). Zonder scherm, zodat het in Node te testen is.
 //
 // De basis (een bord zonder matches om mee te beginnen, rijen van 3 of meer vinden, stenen laten vallen en aanvullen,
 // nagaan of een wissel een match geeft en of er nog zetten zijn) komt uit "match3" van remarkablegames

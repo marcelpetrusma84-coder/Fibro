@@ -38,6 +38,9 @@ try:
         check(wacht(q, KLAAR, 60000), 'A geladen')
         f = venster(q)
         check('Citera' in kop(q) and 'Van steentijd tot nu' in kop(q), 'A het spel heet Citera')
+        LOGO = "() => { const l = document.querySelector('.stk .sl-laag'), h = l.querySelector('h2'), r = h.getBoundingClientRect(), b = document.querySelector('.stk .rij').getBoundingClientRect(); return l.classList.contains('logo') && /isocity\\/logo/.test(getComputedStyle(h).backgroundImage) && r.width > 250 && r.height > 60 && r.left >= 0 && r.right <= innerWidth && b.top < innerHeight }"
+        check(wacht(q, LOGO, 5000), 'A het logo van Citera op het startscherm')
+        q.locator('[data-keus=regels]').click(); check(not q.evaluate("() => document.querySelector('.stk .sl-laag').classList.contains('logo')") and 'Spelregels' in kop(q), 'A bij de spelregels een gewone kop'); q.locator('[data-keus=terug]').click()
         if os.environ.get('PLAAT'): q.screenshot(path=os.environ['PLAAT'] + '/509-start.png')
         check('Begin je stad' in kop(q) and 'Verder bouwen' not in kop(q), 'A een nieuwe speler begint een stad')
         check(wacht(f, "() => __stad.stand().speed === 0", 5000), 'A de tijd staat stil achter het startscherm')

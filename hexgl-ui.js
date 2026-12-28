@@ -293,13 +293,7 @@ export function start({ solo, spelKanaal, benIkSpeler1 = true, vriendNaam, spele
   const spellaag = maakSpelLaag(doos.querySelector('.hx-laag'), { knopKlasse: 'hx-knop2', opKnop: () => { if (window.bkcore && bkcore.Audio) { bkcore.Audio.unlock(); bkcore.Audio.playClick() } } })
   // het logo (26 dec 2026, van Marcel) in plaats van de kop '🏁 HexGP'; laadt het niet, dan blijft de kop gewoon staan
   const LOGO_KOP = '🏁 HexGP'
-  let logoKlaar = false, laatsteKop = ''
-  const zetLogo = () => spellaag.el.classList.toggle('logo', logoKlaar && laatsteKop === LOGO_KOP)
-  const toonLaag = spellaag.toon
-  spellaag.toon = (kop, ...rest) => { laatsteKop = kop; const rij = toonLaag(kop, ...rest); zetLogo(); return rij }
-  const logo = new Image()
-  logo.onload = () => { logoKlaar = true; spellaag.el.querySelector('h2').style.setProperty('--logo', 'url("' + logo.src + '")'); zetLogo() }
-  logo.src = new URL('./vendor/hexgl/logo-hexgp.webp?v=1', import.meta.url).href
+  spellaag.logo(LOGO_KOP, new URL('./vendor/hexgl/logo-hexgp.webp?v=1', import.meta.url).href)
 
   let instellingen = H.leesInstellingen(instellingenOpslag.lees(), H.beginInstellingen({ aanraak: window.matchMedia('(hover: none) and (pointer: coarse)').matches }))
   let baan = zetBaan(baanOpslag.lees()).id   // de baan van nu

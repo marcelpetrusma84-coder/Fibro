@@ -131,6 +131,7 @@ export function start({ solo, spelKanaal, benIkSpeler1, vriendNaam } = {}) {
   venster.title = T('Citera')
   doos.prepend(venster)
   const spellaag = maakSpelLaag(doos, { opKnop: ontgrendel })
+  spellaag.logo('🏙️ ' + T('Citera'), new URL('./vendor/isocity/logo.webp?v=1', import.meta.url).href)   // van Marcel, 28 dec 2026
 
   let klaar = null, stand = null, hoogste = 0, doorgegeven = record(), menuPauze = false, laatsteGeluid = 0, feestTimer = 0, laadTimer = 0, uit = false
   const zeg = b => { try { venster.contentWindow.postMessage(b, location.origin) } catch (e) { } }

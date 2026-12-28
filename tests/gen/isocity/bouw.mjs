@@ -346,6 +346,7 @@ for (const [, naam] of new Set([...js.matchAll(/assets\/([\w-]+)\.png/g), ['', '
   await sharp(data, { raw: info }).webp({ quality: 82, alphaQuality: 90, effort: 6 }).toFile(naarPad)
 }
 copyFileSync(path.join(HIER, 'index.html'), path.join(UIT, 'index.html'))
+copyFileSync(path.join(HIER, 'stijl/logo.webp'), path.join(UIT, 'logo.webp'))   // het logo van Marcel (logo.py), voor isocity-ui.js
 copyFileSync(path.join(HIER, 'LEESMIJ.txt'), path.join(UIT, 'LEESMIJ.txt'))
 copyFileSync(path.join(BRON, 'LICENSE'), path.join(UIT, 'LICENSE.txt'))
 // de licenties van alle pakketten die in het script zitten

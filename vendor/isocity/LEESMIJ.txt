@@ -36,6 +36,7 @@ Het weer is van ons: weer.tsx (beeld en knopje) en weer.ts (de regels voor simul
 
 De lucht is van ons: lucht.tsx (een laag achter de stad, met wolken, zon, maan en sterren) en eiland.ts (de rand van het
   eiland), met stadslucht.js uit de hoofdmap voor de kleuren bij het uur en het weer.
+  De vier luchten (lucht_dag, lucht_avond, lucht_nacht, lucht_regen) maakte Marcel; stijl_lucht.py maakt ze klaar.
 
 Het menu op de telefoon is van ons: menu.tsx (met de stijl in stad.css) staat in de plaats van MobileToolbar van IsoCity.
   Een nieuw gebouw komt in de lijst TABS; de tekening en de prijs komen vanzelf uit het spel. Op de computer blijft de

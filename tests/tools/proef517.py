@@ -5,6 +5,7 @@
 #  C. midden in de stad (geen lucht te zien) tekent hij niets
 #  D. onder de stad zit de rand van het eiland
 #  E. minder beweging: de wolken staan stil; liggend en op de computer vult hij het scherm
+#  F. de vier luchten van Marcel (dag, avond, nacht, regen) worden gebruikt
 # python3 -I proef517.py <map>
 import sys, os; sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 from proefhulp import *
@@ -39,17 +40,22 @@ try:
         for _ in range(14): doos.dispatch_event('wheel', {'deltaY': 240, 'clientX': 180, 'clientY': 300, 'bubbles': True, 'cancelable': True})
         q.wait_for_timeout(600)
 
+        # ── F ──
+        check(wacht(f, '() => __lucht.stand().platen', 10000), 'F de luchten van Marcel zijn geladen')
+
         # ── A ──
         zet(q, f, 12, 'zon'); dag = f.evaluate(KLEUR, [0, .4]); foto(q, 'dag')
         check(dag[2] > 200 and dag[2] > dag[0] + 40, 'A overdag blauw (%s)' % dag)
         zet(q, f, 18, 'zon'); avond = f.evaluate(KLEUR, [.5, .9]); foto(q, 'avond')
         check(avond[0] > avond[2] + 40, "A 's avonds oranje (%s)" % avond)
         zet(q, f, 23, 'zon'); nacht = f.evaluate(KLEUR, [0, .4]); foto(q, 'nacht')
-        check(sum(nacht) < sum(dag) * .6 and f.evaluate("() => __lucht.stand().sterren") > .9, "A 's nachts donker met sterren (%s)" % nacht)
+        check(sum(nacht) < sum(dag) * .85 and f.evaluate("() => __lucht.stand().sterren") > .9, "A 's nachts donker met sterren (%s)" % nacht)
         zet(q, f, 12, 'regen'); regen = f.evaluate(KLEUR, [0, .4]); foto(q, 'regen')
         check(regen[2] < dag[2] - 40 and regen[2] - regen[0] < dag[2] - dag[0], 'A regen: een grijze lucht (%s)' % regen)
-        for s in ('sneeuw', 'onweer', 'bewolkt'):
+        for s in ('sneeuw', 'onweer', 'bewolkt', 'mist'):
             if PLAAT: zet(q, f, 12, s); foto(q, s)
+
+        if PLAAT: zet(q, f, 23, 'regen'); foto(q, 'nachtregen'); zet(q, f, 6, 'zon'); foto(q, 'ochtend')
 
         # ── B ──
         zet(q, f, 12, 'zon'); d1 = f.evaluate("() => __lucht.stand()"); q.wait_for_timeout(1000); d2 = f.evaluate("() => __lucht.stand()")

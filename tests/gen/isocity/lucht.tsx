@@ -8,6 +8,23 @@
 import React, { useEffect, useRef } from 'react'
 import { createPortal } from 'react-dom'
 import { luchtNu, naarToe, luchtTeZien } from '../../../stadslucht.js'
+import { loadImage, getCachedImage } from '@/components/game/imageLoader'
+
+// De vier platen van Marcel (stijl_lucht.py). Ze passen op elkaar, dus we mengen ze op één klein doek; dat hoeft alleen als
+// de lucht verkleurt. Zolang ze nog niet geladen zijn, zie je een gewoon verloop.
+const PLATEN = { dag: 'assets/lucht_dag.png', avond: 'assets/lucht_avond.png', nacht: 'assets/lucht_nacht.png', regen: 'assets/lucht_regen.png' }
+let mengsel: HTMLCanvasElement | null = null, gemengd = ''
+function platen(nu: any): HTMLCanvasElement | null {
+  const img: any = {}; for (const [k, p] of Object.entries(PLATEN)) if (!(img[k] = getCachedImage(p))) return null
+  const naam = [nu.dag, nu.avond, nu.nacht, nu.regen, nu.tintA, ...nu.tint.map((v: number) => v / 255)].map(v => Math.round(v * 100)).join()
+  if (naam === gemengd) return mengsel
+  mengsel ||= Object.assign(document.createElement('canvas'), { width: 540, height: 960 }); gemengd = naam
+  const x = mengsel.getContext('2d')!; let som = 0
+  const leg = (k: string, a: number) => { if (a > .004) { x.globalAlpha = Math.min(1, a); x.drawImage(img[k], 0, 0, 540, 960) } }
+  for (const k of ['dag', 'avond', 'nacht']) { som += nu[k]; leg(k, som ? nu[k] / som : 0) }
+  leg('regen', nu.regen); x.globalAlpha = nu.tintA; x.fillStyle = rgb(nu.tint); x.fillRect(0, 0, 540, 960); x.globalAlpha = 1
+  return mengsel
+}
 
 const TEL = 1000 / 12, KB = 256, KH = 128
 const rgb = (k: number[], a = 1) => `rgba(${k.map(Math.round).join(',')},${a})`
@@ -49,8 +66,10 @@ export function Lucht({ game, soort, doos }: { game: any; soort: string | null; 
       if (zicht && !luchtTeZien({ ...zicht, breed: b, hoog: h, maat: g.current.state.gridSize })) return
       beelden++
       x.setTransform(s, 0, 0, s, 0, 0)
+      const plaat = platen(nu)
+      if (plaat) { x.imageSmoothingQuality = 'high'; x.drawImage(plaat, 0, 0, b, h) } else {
       const v = x.createLinearGradient(0, 0, 0, h); v.addColorStop(0, rgb(nu.boven)); v.addColorStop(.55, rgb(nu.midden)); v.addColorStop(1, rgb(nu.onder))
-      x.fillStyle = v; x.fillRect(0, 0, b, h)
+      x.fillStyle = v; x.fillRect(0, 0, b, h) }
       const o = zicht?.offset || { x: 0, y: 0 }, tijd = performance.now() / 1000, stil = rustig()
       if (nu.sterren > .03) for (let i = 0; i < 90; i++) {
         const flonker = stil ? .8 : .65 + .35 * Math.sin(tijd * (.6 + gok(i) * 1.6) + i), r = .6 + gok(i + 300) * 1.1
@@ -85,13 +104,14 @@ export function Lucht({ game, soort, doos }: { game: any; soort: string | null; 
       const t = performance.now(), dt = Math.min(1, (t - vorig) / 1000); vorig = t
       if (document.hidden) return
       const doel = luchtNu(g.current.visualHour, weer.current), eerst = !nu
-      const klaar = nu && Math.max(...['boven', 'midden', 'onder', 'wolk'].flatMap(k => nu[k].map((q: number, i: number) => Math.abs(q - (doel as any)[k][i]))), Math.abs(nu.wolken - doel.wolken)) < .5
+      const klaar = nu && Math.max(...['boven', 'midden', 'onder', 'wolk'].flatMap(k => nu[k].map((q: number, i: number) => Math.abs(q - (doel as any)[k][i]))), Math.abs(nu.wolken - doel.wolken), Math.abs(nu.tintA - doel.tintA) * 100, Math.abs(nu.regen - doel.regen) * 100) < .5
       nu = eerst ? doel : naarToe(nu, doel, 1 - Math.exp(-dt * 1.4))
       if (!rustig()) { drijf += dt * nu.wind; teken() } else if (!klaar || c.width !== Math.round(doos.clientWidth * Math.min(1.5, window.devicePixelRatio || 1))) teken()
     }
     const kijk = () => teken()
+    for (const p of Object.values(PLATEN)) loadImage(p).then(teken, () => {})
     window.addEventListener('stekky-zicht', kijk); stap(); const klok = setInterval(stap, TEL)
-    if (test) (window as any).__lucht = { stand: () => ({ ...nu, beelden, drijf }) }
+    if (test) (window as any).__lucht = { stand: () => ({ ...nu, beelden, drijf, platen: !!mengsel }) }
     return () => { window.removeEventListener('stekky-zicht', kijk); clearInterval(klok) }
   }, [doos])
   return doos ? createPortal(<canvas ref={doek} className="stad-lucht" aria-hidden="true" />, doos) : null

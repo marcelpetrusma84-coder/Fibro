@@ -26,13 +26,10 @@
 // over de lijn stuurt: het kijkt een stukje vooruit (verder als het harder gaat) en stuurt naar dat punt, met een eigen
 // baantje links of rechts. In scherpe bochten remt het met de luchtrem. De schepen gaan door elkaar heen (eerlijk bij
 // een trage verbinding later, en geen gedoe op de smalle baan).
-import { LIJN, LENGTE } from './hexgl-baan.js?v=1'
+import { LIJN, LENGTE, BAAN } from './hexgl-banen.js?v=1'
 import * as H from './hexgl.js?v=1'
 import { lakDoek } from './hexgl-lak.js?v=1'
 import { modelMesh, zetVlam } from './hexgl-schepen.js?v=1'
-
-const N = LIJN.length
-const STRAAL = H.bochtStralen(LIJN)
 
 // Een computerschip of vriend (25 dec 2026, op Marcels telefoon waren ze onzichtbaar, alleen de naambordjes):
 // geen MeshLambertMaterial meer (dat tekende de iPhone niet), maar hetzelfde soort materiaal als jouw schip
@@ -95,6 +92,8 @@ export function raceKlok(hexGL) { const g = hexGL.gameplay; if (!g) return 0; re
 
 export function maakRace(hexGL, { computers = 3, niveau = 'normaal', powerups = true, toeval = Math.random, opMelding = () => {}, opPowerup = () => {}, opGeraakt = () => {},
   vrienden = [], opStuur = () => {}, computerIds = null, computerNamen = null, stuurComputers = false, mijnId = 'ik', ikOpzij = 0, herstart = null, uitschakel = false, opUit = () => {}, modellen = [] } = {}) {
+  // de baan van nu (hexgl-banen.js); ruim = hoeveel breder hij is dan Neonstad (de schepen en blokken verder uit elkaar)
+  const N = LIJN.length, STRAAL = H.bochtStralen(LIJN), ruim = BAAN.half / 40
   const track = hexGL.track, lib = track.lib
   const spel = hexGL.manager.get('game'), scene = spel.scene
   const speler = hexGL.components.shipControls
@@ -127,7 +126,7 @@ export function maakRace(hexGL, { computers = 3, niveau = 'normaal', powerups = 
     const bord = bordje(mesh, naam, kleur)
     if (herstart) herstart.koppel(ctrl)   // omploffen en terug op de baan
     schepen.push({ bord, id: computerIds ? String(computerIds[i]) : 'c' + i, naam, kleur, ctrl, mesh, ik: false, index: 0, ronde: 0, binnen: null, kapot: false,
-      item: null, effect: {}, baan: (i % 2 ? 1 : -1) * (3 + 4 * Math.floor(i / 2)), denk: 0, ruis: 0 })
+      item: null, effect: {}, baan: (i % 2 ? 1 : -1) * (3 + 4 * Math.floor(i / 2)) * ruim * (ruim > 1 ? 1.6 : 1), denk: 0, ruis: 0 })
   }
   // ——— de vrienden: een schip dat volgt wat zijn telefoon stuurt ———
   for (const v of vrienden) {
@@ -146,7 +145,7 @@ export function maakRace(hexGL, { computers = 3, niveau = 'normaal', powerups = 
   // ——— de blokken met power-ups ———
   const blokken = []
   const blokGeo = new THREE.CubeGeometry(9, 9, 9)
-  if (powerups) for (const p of H.powerupPlekken(N)) {
+  if (powerups) for (const p of H.powerupPlekken(N, ruim > 1 ? 80 : 100, 60, Math.round(14 * ruim))) {
     const [x, y, z] = LIJN[p.index], [zx, zz] = H.zijkant(LIJN, p.index)
     const mesh = voeg(new THREE.Mesh(blokGeo, new THREE.MeshBasicMaterial({ color: 0xc084fc, transparent: true, opacity: 0.8 })))
     mesh.position.set(x + zx * p.baan, y + 10, z + zz * p.baan)

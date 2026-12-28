@@ -35,6 +35,11 @@ bkcore.hexgl.tracks.Cityscape = {
 	},
 
 	analyser: null,
+
+	// Stekky (28 dec 2026): de brede banen (hexgl-biomen.js) zijn een Cityscape met een eigen landschap. Die vervangen
+	// deze functies en bouwBaan(), maakLucht() en beweeg(); Neonstad zelf blijft zoals hij was.
+	kiesBestanden: function(d) { return d; },
+	kaartVan: function(soort) { return this.lib.get("analysers", "track.cityscape." + soort); },
 	pixelRatio: 2048.0 / 6000.0,
 
 	// Called once the track stands. Nobody waits for these: music and wind join when they arrive (bkcore.Audio).
@@ -57,7 +62,7 @@ bkcore.hexgl.tracks.Cityscape = {
 		// mobile + quality low or mid
 		if(quality < 2) // LOW
 		{
-			this.lib.load({
+			this.lib.load(this.kiesBestanden({
 				textures: {
 					'hex'								: "textures/hud/hex.webp",
 					'spark'								: "textures/particles/spark.webp",
@@ -95,14 +100,14 @@ bkcore.hexgl.tracks.Cityscape = {
 					'hud.speed'							: "textures/hud/hud-fg-speed.webp",
 					'hud.shield'						: "textures/hud/hud-fg-shield.webp"
 				},
-			});
+			}));
 		}
 		// desktop + quality mid or high
 		// OR
 		// mobile + quality high
 		else // HIGH
 		{
-			this.lib.load({
+			this.lib.load(this.kiesBestanden({
 				textures: {
 					'hex'								: "textures/hud/hex.webp",
 					'spark'								: "textures/particles/spark.webp",
@@ -152,7 +157,7 @@ bkcore.hexgl.tracks.Cityscape = {
 					'hud.speed'							: "textures/hud/hud-fg-speed.webp",
 					'hud.shield'						: "textures/hud/hud-fg-shield.webp"
 				},
-			});
+			}));
 		}
 	},
 
@@ -163,17 +168,17 @@ bkcore.hexgl.tracks.Cityscape = {
 		// mobile + quality low or mid
 		if(quality < 2) // LOW
 		{
-			this.materials.track = new THREE.MeshBasicMaterial({
+			if(!this.bouwBaan) this.materials.track = new THREE.MeshBasicMaterial({
 				map: this.lib.get("textures", "track.cityscape.diffuse"),
 				ambient: 0xcccccc
 			});
 
-			this.materials.bonusBase = new THREE.MeshBasicMaterial({
+			if(!this.bouwBaan) this.materials.bonusBase = new THREE.MeshBasicMaterial({
 				map: this.lib.get("textures", "bonus.base.diffuse"),
 				ambient: 0xcccccc
 			});
 
-			this.materials.bonusSpeed = new THREE.MeshBasicMaterial({
+			if(!this.bouwBaan) this.materials.bonusSpeed = new THREE.MeshBasicMaterial({
 				color: 0x0096ff
 			});
 
@@ -187,22 +192,22 @@ bkcore.hexgl.tracks.Cityscape = {
 				transparent: true
 			});
 
-			this.materials.scrapers1 = new THREE.MeshBasicMaterial({
+			if(!this.bouwBaan) this.materials.scrapers1 = new THREE.MeshBasicMaterial({
 				map: this.lib.get("textures", "track.cityscape.scrapers1.diffuse"),
 				ambient: 0xcccccc
 			});
 
-			this.materials.scrapers2 = new THREE.MeshBasicMaterial({
+			if(!this.bouwBaan) this.materials.scrapers2 = new THREE.MeshBasicMaterial({
 				map: this.lib.get("textures", "track.cityscape.scrapers2.diffuse"),
 				ambient: 0xcccccc
 			});
 
-			this.materials.start = new THREE.MeshBasicMaterial({
+			if(!this.bouwBaan) this.materials.start = new THREE.MeshBasicMaterial({
 				map: this.lib.get("textures", "track.cityscape.start.diffuse"),
 				ambient: 0xcccccc
 			});
 
-			this.materials.startBanner = new THREE.MeshBasicMaterial({
+			if(!this.bouwBaan) this.materials.startBanner = new THREE.MeshBasicMaterial({
 				map: this.lib.get("textures", "track.cityscape.start.banner"),
 				transparent: false
 			});
@@ -212,7 +217,7 @@ bkcore.hexgl.tracks.Cityscape = {
 		// mobile + quality high
 		else // HIGH
 		{
-			this.materials.track = bkcore.Utils.createNormalMaterial({
+			if(!this.bouwBaan) this.materials.track = bkcore.Utils.createNormalMaterial({
 				diffuse: this.lib.get("textures", "track.cityscape.diffuse"),
 				specular: this.lib.get("textures", "track.cityscape.specular"),
 				normal: this.lib.get("textures", "track.cityscape.normal"),
@@ -222,7 +227,7 @@ bkcore.hexgl.tracks.Cityscape = {
 				perPixel: true
 			});
 
-			this.materials.bonusBase = bkcore.Utils.createNormalMaterial({
+			if(!this.bouwBaan) this.materials.bonusBase = bkcore.Utils.createNormalMaterial({
 				diffuse: this.lib.get("textures", "bonus.base.diffuse"),
 				specular: this.lib.get("textures", "bonus.base.specular"),
 				normal: this.lib.get("textures", "bonus.base.normal"),
@@ -233,7 +238,7 @@ bkcore.hexgl.tracks.Cityscape = {
 				perPixel: false
 			});
 
-			this.materials.bonusSpeed = new THREE.MeshBasicMaterial({
+			if(!this.bouwBaan) this.materials.bonusSpeed = new THREE.MeshBasicMaterial({
 				color: 0x0096ff
 			});
 
@@ -252,7 +257,7 @@ bkcore.hexgl.tracks.Cityscape = {
 				transparent: true
 			});
 
-			this.materials.scrapers1 = bkcore.Utils.createNormalMaterial({
+			if(!this.bouwBaan) this.materials.scrapers1 = bkcore.Utils.createNormalMaterial({
 				diffuse: this.lib.get("textures", "track.cityscape.scrapers1.diffuse"),
 				specular: this.lib.get("textures", "track.cityscape.scrapers1.specular"),
 				normal: this.lib.get("textures", "track.cityscape.scrapers1.normal"),
@@ -264,7 +269,7 @@ bkcore.hexgl.tracks.Cityscape = {
 				perPixel: false
 			});
 
-			this.materials.scrapers2 = bkcore.Utils.createNormalMaterial({
+			if(!this.bouwBaan) this.materials.scrapers2 = bkcore.Utils.createNormalMaterial({
 				diffuse: this.lib.get("textures", "track.cityscape.scrapers2.diffuse"),
 				specular: this.lib.get("textures", "track.cityscape.scrapers2.specular"),
 				normal: this.lib.get("textures", "track.cityscape.scrapers2.normal"),
@@ -276,7 +281,7 @@ bkcore.hexgl.tracks.Cityscape = {
 				perPixel: false
 			});
 
-			this.materials.start = bkcore.Utils.createNormalMaterial({
+			if(!this.bouwBaan) this.materials.start = bkcore.Utils.createNormalMaterial({
 				diffuse: this.lib.get("textures", "track.cityscape.start.diffuse"),
 				specular: this.lib.get("textures", "track.cityscape.start.specular"),
 				normal: this.lib.get("textures", "track.cityscape.start.normal"),
@@ -286,7 +291,7 @@ bkcore.hexgl.tracks.Cityscape = {
 				perPixel: false
 			});
 
-			this.materials.startBanner = new THREE.MeshBasicMaterial({
+			if(!this.bouwBaan) this.materials.startBanner = new THREE.MeshBasicMaterial({
 				map: this.lib.get("textures", "track.cityscape.start.banner"),
 				transparent: false
 			});
@@ -296,7 +301,7 @@ bkcore.hexgl.tracks.Cityscape = {
 	buildScenes: function(ctx, quality)
 	{
 		// IMPORTANT
-		this.analyser = this.lib.get("analysers", "track.cityscape.collision");
+		this.analyser = this.kaartVan("collision");
 
 		// SKYBOX
 		var sceneCube = new THREE.Scene();
@@ -305,7 +310,7 @@ bkcore.hexgl.tracks.Cityscape = {
 		sceneCube.add( cameraCube );
 
 		var skyshader = THREE.ShaderUtils.lib[ "cube" ];
-		skyshader.uniforms[ "tCube" ].texture = this.lib.get("texturesCube", "skybox.dawnclouds");
+		skyshader.uniforms[ "tCube" ].texture = this.maakLucht ? this.maakLucht(quality) : this.lib.get("texturesCube", "skybox.dawnclouds");
 
 		var skymaterial = new THREE.ShaderMaterial(
 		{
@@ -385,10 +390,10 @@ bkcore.hexgl.tracks.Cityscape = {
 
 		// SHIP CONTROLS
 		var shipControls = new bkcore.hexgl.ShipControls(ctx);
-		shipControls.collisionMap = this.lib.get("analysers", "track.cityscape.collision");
+		shipControls.collisionMap = this.kaartVan("collision");
 		shipControls.collisionPixelRatio = 2048.0 / 6000.0;
 		shipControls.collisionDetection = true;
-		shipControls.heightMap = this.lib.get("analysers", "track.cityscape.height");;
+		shipControls.heightMap = this.kaartVan("height");
 		shipControls.heightPixelRatio = 2048.0 / 6000.0;
 		shipControls.heightBias = 4.0;
 		shipControls.heightScale = 10.0;
@@ -416,15 +421,19 @@ bkcore.hexgl.tracks.Cityscape = {
 		ctx.components.shipEffects = new bkcore.hexgl.ShipEffects(fxParams);
 
 		// TRACK
-		var track = ctx.createMesh(scene, this.lib.get("geometries", "track.cityscape"), 0, -5, 0, this.materials.track);
-		var bonusBase = ctx.createMesh(scene, this.lib.get("geometries", "bonus.base"), 0, -5, 0, this.materials.bonusBase);
-		var bonusSpeed = ctx.createMesh(scene, this.lib.get("geometries", "track.cityscape.bonus.speed"), 0, -5, 0, this.materials.bonusSpeed);
-		bonusSpeed.receiveShadow = false;
-		var scrapers1 = ctx.createMesh(scene, this.lib.get("geometries", "track.cityscape.scrapers1"), 0, 0, 0, this.materials.scrapers1);
-		var scrapers2 = ctx.createMesh(scene, this.lib.get("geometries", "track.cityscape.scrapers2"), 0, 0, 0, this.materials.scrapers2);
-		var start = ctx.createMesh(scene, this.lib.get("geometries", "track.cityscape.start"), 0, -5, 0, this.materials.start);
-		var startbanner = ctx.createMesh(scene, this.lib.get("geometries", "track.cityscape.start.banner"), 0, -5, 0, this.materials.startBanner);
-		startbanner.doubleSided = true;
+		if(this.bouwBaan) this.bouwBaan(ctx, scene, quality, camera);	// Stekky: een eigen baan (hexgl-biomen.js)
+		else
+		{
+			var track = ctx.createMesh(scene, this.lib.get("geometries", "track.cityscape"), 0, -5, 0, this.materials.track);
+			var bonusBase = ctx.createMesh(scene, this.lib.get("geometries", "bonus.base"), 0, -5, 0, this.materials.bonusBase);
+			var bonusSpeed = ctx.createMesh(scene, this.lib.get("geometries", "track.cityscape.bonus.speed"), 0, -5, 0, this.materials.bonusSpeed);
+			bonusSpeed.receiveShadow = false;
+			var scrapers1 = ctx.createMesh(scene, this.lib.get("geometries", "track.cityscape.scrapers1"), 0, 0, 0, this.materials.scrapers1);
+			var scrapers2 = ctx.createMesh(scene, this.lib.get("geometries", "track.cityscape.scrapers2"), 0, 0, 0, this.materials.scrapers2);
+			var start = ctx.createMesh(scene, this.lib.get("geometries", "track.cityscape.start"), 0, -5, 0, this.materials.start);
+			var startbanner = ctx.createMesh(scene, this.lib.get("geometries", "track.cityscape.start.banner"), 0, -5, 0, this.materials.startBanner);
+			startbanner.doubleSided = true;
+		}
 
 		// CAMERA
 		ctx.components.cameraChase = new bkcore.hexgl.CameraChase({
@@ -453,6 +462,7 @@ bkcore.hexgl.tracks.Cityscape = {
 					if(stap + 1 < (ctx.versnel || 1) && ctx.gameplay) ctx.gameplay.update();
 				}
 				this.objects.components.shipEffects.update(dt);
+				if(ctx.track.beweeg) ctx.track.beweeg(dt);	// Stekky: water, sneeuw, vonken (hexgl-biomen.js)
 				this.objects.components.cameraChase.update(dt, this.objects.components.shipControls.getSpeedRatio());
 				bkcore.Audio.updateSpeed(this.objects.components.shipControls.getRealSpeedRatio());
 			}

@@ -133,7 +133,7 @@ ok(lees('hexgl-race.js').includes('function bordje(mesh, naam, kleur)'), 'naambo
   const l = H.leesSpoken({ eigen: { 1: tekst, 3: 'kapot' }, vrienden: { ...veel, leeg: { 1: 'x' }, ['x'.repeat(70)]: { 1: tekst } } })
   ok(l.eigen['1'] === tekst && !l.eigen['3'] && Object.keys(l.vrienden).length === 10 && l.vrienden.vriend13 && !l.vrienden.vriend3 && !l.vrienden.leeg, 'spook: bewaren: hoogstens 10 vrienden, de nieuwste, kapotte weg')
   ok(JSON.stringify(H.leesSpoken(null)) === '{"eigen":{},"vrienden":{}}', 'spook: niets bewaard')
-  ok(lees('hexgl-ui.js').includes("['👻 ' + T('Tegen een spookschip'), spookScherm,") && lees('hexgl-ui.js').includes("net.stuurZeker({ t: 'spook', r, i, n: delen.length, d })"), 'spook: op het startscherm, en ruilen met een vriend')
+  ok(lees('hexgl-ui.js').includes("['👻 ' + T('Tegen een spookschip'), spookScherm,") && lees('hexgl-ui.js').includes("net.stuurZeker({ t: baan === 'stad' ? 'spook' : 'spookbaan', r, i, n: delen.length, d, b: baan })"), 'spook: op het startscherm, en ruilen met een vriend')
 }
 // medailles en de dagelijkse uitdaging (25 dec 2026)
 ok(H.medaille(67000, 1, 0) === 'goud' && H.medaille(70000, 1, 0) === 'zilver' && H.medaille(80000, 1, 0) === 'brons' && H.medaille(90000, 1, 0) === null, 'medaille: sprint Rustig')

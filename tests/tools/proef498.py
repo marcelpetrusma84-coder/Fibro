@@ -41,7 +41,7 @@ try:
         q.goto(BASIS + 'spel.html?spel=hexgl&demo=1')
         wacht(q, "() => !!document.getElementById('startKnop')", 10000); q.click('#startKnop')
         check(wacht(q, "() => !!window.__hexgl", 10000), 'A spel.html start HexGL')
-        check(keuzes(q) == ['sprint', 'grandprix', 'computer', 'spook', 'dag', 'modi', 'garage', 'instellingen', 'regels'] and 'HexGP' in laag(q) and 'HexGL' not in laag(q), 'A het startscherm: %s' % keuzes(q))
+        check(keuzes(q) == ['baan', 'sprint', 'grandprix', 'computer', 'spook', 'dag', 'modi', 'garage', 'instellingen', 'regels'] and 'HexGP' in laag(q) and 'HexGL' not in laag(q), 'A het startscherm: %s' % keuzes(q))
         LOGO = "() => { const l = document.querySelector('.hx-laag'), h = l.querySelector('h2'), r = h.getBoundingClientRect(); return l.classList.contains('logo') && getComputedStyle(h).backgroundImage.includes('logo-hexgp') && r.width > 150 && r.height > 80 && r.top >= 0 }"
         check(wacht(q, LOGO, 10000), 'A het logo HexGP boven het startscherm')
         q.locator('.hx-laag button[data-keus=instellingen]').click()
@@ -98,7 +98,7 @@ try:
         q.evaluate("() => window.__hexgl.einde(120000, true, 3)")
         check('12.500 punten' in laag(q), 'E Grand Prix in 2 minuten = 12.500 punten (%s)' % laag(q))
         q.locator('.hx-laag button[data-keus=menu]').click()
-        check(keuzes(q) == ['sprint', 'grandprix', 'computer', 'spook', 'dag', 'modi', 'garage', 'instellingen', 'regels'] and 'Record 100' in laag(q), 'E Menu: het startscherm met je record (%s)' % laag(q))
+        check(keuzes(q) == ['baan', 'sprint', 'grandprix', 'computer', 'spook', 'dag', 'modi', 'garage', 'instellingen', 'regels'] and 'Record 100' in laag(q), 'E Menu: het startscherm met je record (%s)' % laag(q))
         # ── F ── instellingen
         q.locator('.hx-laag button[data-keus=instellingen]').click()
         oud = q.evaluate("() => window.__hexgl.instellingen()")

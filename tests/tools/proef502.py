@@ -57,7 +57,7 @@ try:
         check('🥈 Zilver' in laag(q) and 'Nieuwe medaille' not in laag(q) and q.evaluate("() => window.__hexgl.medailles()['1-1']") == 'goud', 'C langzamer: goud blijft')
         check(q.evaluate("() => JSON.parse(localStorage.getItem('fibro_hexgl_medailles'))['1-1']") == 'goud', 'C bewaard')
         knop(q, 'menu')
-        check(keuzes(q)[4] == 'dag' and '✅' in laag(q), 'A/B op het startscherm: ✅ (%s)' % laag(q).replace('\n', ' / '))
+        check(keuzes(q)[5] == 'dag' and '✅' in laag(q), 'A/B op het startscherm: ✅ (%s)' % laag(q).replace('\n', ' / '))
         knop(q, 'dag')
         check('Gehaald!' in laag(q) and 'Snel 🥇 Goud' in laag(q) and keuzes(q) == ['terug'] and '🔥 1 dag op rij' in laag(q), 'C het medaillescherm: %s' % laag(q).replace('\n', ' / '))
         knop(q, 'terug')

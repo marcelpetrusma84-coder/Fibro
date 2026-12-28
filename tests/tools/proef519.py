@@ -21,7 +21,7 @@ def geladen(q): return wacht(q, "() => window.__hexgl && window.__hexgl.klaar()"
 
 # stap voor stap rijden zonder te tekenen: een ronde met de automaat, en daarna tegen de rand
 RIJ = """async baan => {
-  const h = window.__hexgl.hexGL(), H = window.__hexgl.H, B = await import('/Fibro/hexgl-banen.js?v=1'), R = await import('/Fibro/hexgl-race.js?v=1')
+  const h = window.__hexgl.hexGL(), H = window.__hexgl.H, B = await import('./hexgl-banen.js?v=1'), R = await import('./hexgl-race.js?v=1')
   const l = B.LIJN, c = h.components.shipControls, uit = { half: l[0][3], stad: Object.keys(h.track.lib.data.geometries).some(k => k.startsWith('track.')) }
   h.active = false; const geluid = bkcore.Audio.play; bkcore.Audio.play = () => {}
   h.difficulty = 0; h.tweakShipControls(); h.basisSchip = null

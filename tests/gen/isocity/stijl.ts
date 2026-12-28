@@ -35,6 +35,7 @@ export function zetSchaal(s: number) { schaal = s }
 let winter = false
 /** Sneeuw op het gras (weer.tsx); true als er iets verandert, dan moet de kaart opnieuw getekend worden. */
 export function zetSneeuw(aan: boolean) { if (winter === aan) return false; winter = aan; return true }
+export const isWinter = () => winter
 const WIT = 'rgba(240,246,255,.74)'
 
 const klaar = new Map<string, CanvasPattern | string>()

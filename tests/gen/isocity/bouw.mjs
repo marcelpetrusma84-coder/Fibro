@@ -209,7 +209,7 @@ const PLEKKEN = [
   ['src/lib/simulation.ts', 'Math.floor((totalTicks % cycleLength) / cycleLength * 24)', '(Math.floor((totalTicks % cycleLength) / cycleLength * 24) + 8) % 24'],
   ['src/lib/simulation.ts', /^/, "import { isNL } from 'gt-next';\n"],
   // de stijl van Marcel: gras, water, wegen, stoepen en auto's met zijn tekeningen (stijl.ts)
-  ['src/components/game/CanvasIsometricGrid.tsx', "import { loadImage, loadSpriteImage,", "import { verf, waterRuit, laadStijl, zetSchaal } from './stijl';\nimport { loadImage, loadSpriteImage,"],
+  ['src/components/game/CanvasIsometricGrid.tsx', "import { loadImage, loadSpriteImage,", "import { verf, waterRuit, laadStijl, zetSchaal } from './stijl';\nimport { eiland } from './eiland';\nimport { loadImage, loadSpriteImage,"],
   ['src/components/game/CanvasIsometricGrid.tsx', '    loadImage(WATER_ASSET_PATH).catch(console.error);', '    loadImage(WATER_ASSET_PATH).catch(console.error); laadStijl();'],
   ['src/components/game/CanvasIsometricGrid.tsx', '      // Disable image smoothing for crisp pixel art\n      ctx.imageSmoothingEnabled = false;', '      ctx.imageSmoothingEnabled = true; zetSchaal(zoom * dpr);'],
   ['src/components/game/CanvasIsometricGrid.tsx', 'buildingsCtx.imageSmoothingEnabled = false;', 'buildingsCtx.imageSmoothingEnabled = true;'],
@@ -231,7 +231,10 @@ const PLEKKEN = [
         ctx.closePath();
         }
         if (!kaal) ctx.fill();`],
-  ['src/components/game/CanvasIsometricGrid.tsx', '    // Draw tiles in isometric order (back to front)', `    const grasLigtEr = verf('#4a7c3f') !== '#4a7c3f';
+  // de lucht (lucht.tsx) ligt achter de kaart: die is buiten de stad doorzichtig, met de rand van het eiland eronder
+  ['src/components/game/CanvasIsometricGrid.tsx', '      ctx.fillStyle = bgCache.gradient;\n      ctx.fillRect(0, 0, canvas.width, canvas.height);', '      ctx.clearRect(0, 0, canvas.width, canvas.height);'],
+  ['src/components/game/CanvasIsometricGrid.tsx', '    // Draw tiles in isometric order (back to front)', `    eiland(ctx, gridSize);
+    const grasLigtEr = verf('#4a7c3f') !== '#4a7c3f';
     if (grasLigtEr) {
       const r = gridSize * TILE_WIDTH / 2, d = gridSize * TILE_HEIGHT / 2, m = TILE_WIDTH / 2;
       ctx.fillStyle = verf('#4a7c3f'); ctx.beginPath(); ctx.moveTo(m, 0); ctx.lineTo(m + r, d); ctx.lineTo(m, 2 * d); ctx.lineTo(m - r, d); ctx.closePath(); ctx.fill();
@@ -291,7 +294,7 @@ const plugin = {
   name: 'stekky',
   setup(b) {
     b.onResolve({ filter: /.*/ }, a => {
-      if (a.path === './opslag' || a.path === './stijl' || a.path === './weer' || a.path === './tijd' || a.path === './handel') return { path: path.join(HIER, a.path + '.ts') }
+      if (a.path === './opslag' || a.path === './stijl' || a.path === './eiland' || a.path === './weer' || a.path === './tijd' || a.path === './handel') return { path: path.join(HIER, a.path + '.ts') }
       if (a.path === '../../../stadstijd.js' || a.path === '../../../stadshandel.js') return { path: path.join(HIER, a.path) }
       if (HIERHEEN[a.path]) return { path: path.join(HIER, HIERHEEN[a.path]) }
       if (a.path.startsWith('@/')) { const p = zoekBestand(path.join(BRON, 'src', a.path.slice(2))); if (p) return { path: p } }

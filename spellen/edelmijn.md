@@ -7,13 +7,13 @@
 - Soort: Arcadespel
 - Id: `edelmijn`
 - Naam: Edelmijn (Engels: Gem Mine)
-- Store, Nederlands: Drie op een rij in een mijn: wissel edelstenen, maak boren, TNT, nucleair en vleermuizen, sla rotsen kapot en laat mijnkarretjes zakken. 30 levels, van de Bovenmijn tot de Kristalgrot.
-- Store, Engels: Match three in a mine: swap gems, make drills, TNT, nuclear and bats, smash rocks and lower mine carts. 30 levels, from the Upper Mine to the Crystal Cave.
-- Doel: Alle 30 levels halen, met zoveel mogelijk sterren.
+- Store, Nederlands: Drie op een rij in een mijn: wissel edelstenen, maak boren, TNT, nucleair en vleermuizen, sla rotsen kapot en laat mijnkarretjes zakken. 90 levels, van de Bovenmijn tot het Hart van de Berg.
+- Store, Engels: Match three in a mine: swap gems, make drills, TNT, nuclear and bats, smash rocks and lower mine carts. 90 levels, from the Upper Mine to the Heart of the Mountain.
+- Doel: Alle 90 levels halen, met zoveel mogelijk sterren.
 
 ## Spelregels
 
-Edelmijn speel je alleen. Je graaft dieper en dieper een mijn in, langs 30 levels.
+Edelmijn speel je alleen. Je graaft dieper en dieper een mijn in, langs 90 levels.
 
 Wissel twee edelstenen naast elkaar (vegen of op allebei tikken). Drie of meer van dezelfde kleur op een rij verdwijnen.
 Vier op een rechte rij geeft een boor (een hele rij of kolom weg), een L- of T-vorm geeft TNT (3 bij 3 weg), vijf op een rij geeft nucleair (wissel hem met een steen: alle stenen van die kleur weg). Een vierkant van 2 bij 2 geeft een vleermuis: die vliegt naar iets wat je nodig hebt voor je doel. Twee speciale stenen met elkaar wisselen geeft een dubbele klap; elk paar doet iets anders.

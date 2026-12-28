@@ -2,7 +2,7 @@
 // edelmijn-levels.js en het tekenwerk in edelmijn-teken.js. Begonnen uit het arcade-sjabloon (sjabloon-arcade-ui.js) van Stekky
 // Studio; de basis van de match-regels komt uit match3 van remarkablegames (MIT, zie de kop van edelmijn.js).
 //
-// Zit erin: de mijnkaart met 30 levels en sterren, per level een startkaart met de doelen, vegen of tikken om te
+// Zit erin: de mijnkaart met 90 levels en sterren, per level een startkaart met de doelen, vegen of tikken om te
 // wisselen (op de computer: pijltjes en Enter/spatie), animaties voor wisselen, wegspatten, vallen, boren, TNT,
 // nucleair en de vleermuis (vliegt naar je doel), een eigen klap voor elk paar speciale stenen, een hint als je even niets doet, schudden als er geen zet meer is, ❓ spelregels, geluid en trillen, je
 // Arcade (26 dec 2026, Marcel): COMBO ×n, punten die opspringen, stenen die naar je doel vliegen, een schuddend bord, de
@@ -22,6 +22,8 @@ import { maakEffecten } from './effecten.js?v=1'
 const T = (s, v) => (window.T || ((x, w) => String(x).replace(/\{(\w+)\}/g, (m, k) => (w && k in w) ? w[k] : m)))(s, v)
 Object.assign(window.FIBRO_EN ||= {}, {
   'Edelmijn': 'Gem Mine', 'De Bovenmijn': 'The Upper Mine', 'De Diepe Gang': 'The Deep Tunnel', 'De Kristalgrot': 'The Crystal Cave',
+  'De Oude Spoorlijn': 'The Old Railway', 'De Kleigroeve': 'The Clay Pit', 'De Vleermuizengrot': 'The Bat Cave', 'De Granietgangen': 'The Granite Tunnels',
+  'De Goudader': 'The Gold Vein', 'Het Hart van de Berg': 'The Heart of the Mountain',
   'Level {n}': 'Level {n}', 'zetten': 'moves', 'Spelen': 'Play', 'Kaart': 'Map', 'Opnieuw': 'Try again', 'Volgend level': 'Next level',
   'Spelregels': 'Rules', 'Terug naar het spel': 'Back to the game', 'Je doel:': 'Your goal:', 'In {n} zetten': 'In {n} moves',
   'Verzamel {n}': 'Collect {n}', 'Sla alle rotsblokken en graniet kapot': 'Smash all boulders and granite',

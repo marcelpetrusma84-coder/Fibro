@@ -1,4 +1,4 @@
-# proef510 (26 dec 2026, Marcel: "Maak het dat je elkaars stad kan bezoeken en samen iets kan doen"): Stekstad 🏙️ samen met
+# proef510 (26 dec 2026, Marcel: "Maak het dat je elkaars stad kan bezoeken en samen iets kan doen"): Citera 🏙️ samen met
 # een vriend. Twee telefoons op één spelkanaal (zoals in de chat), met spelnet.js; elk met een eigen browser en opslag.
 #  A. allebei het samen-scherm; wie geen stad heeft, kan alleen op bezoek of zelf beginnen
 #  B. op bezoek: Marcel moet eerst ja zeggen; Tijn ziet dezelfde stad, zonder gereedschap, en kan niets bouwen
@@ -7,7 +7,7 @@
 #  E. briefje: Tijn plakt er een, Marcel ziet het met zijn naam; cadeautje: één keer per dag $2.500
 #  F. Tijn gaat naar huis: Marcel krijgt een melding, en Tijn heeft nog zijn eigen (lege) begin: niets van Marcel bewaard
 #  G. uitnodigen om samen te bouwen: meteen mogen bouwen; Marcel sluit het spel: Tijn gaat vanzelf terug
-#  H. nee zeggen kan ook; Stekstad staat bij de spellen met een vriend; alles past op 360 breed
+#  H. nee zeggen kan ook; Citera staat bij de spellen met een vriend; alles past op 360 breed
 # Op de oude versie (alleen spelen) mislukt alles.
 # python3 -I proef510.py <map>
 import sys, os; sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
@@ -139,7 +139,7 @@ try:
         check(tot2(lambda: 'Begin je stad' in laag(q[2]), 25000), 'G Marcel stopt: Tijn gaat vanzelf terug')
         # ── H ──
         s = open(os.path.join(MAP, 'studio-spellen.js'), encoding='utf-8').read(); i = s.index('"id":"isocity"')
-        check('"vriend":true' in s[i:s.index('\n', i)], 'H Stekstad staat bij de spellen met een vriend')
+        check('"vriend":true' in s[i:s.index('\n', i)], 'H Citera staat bij de spellen met een vriend')
         b.close()
 except Exception as e:
     check(False, 'fout: %s' % e)

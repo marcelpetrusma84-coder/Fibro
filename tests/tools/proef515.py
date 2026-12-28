@@ -1,5 +1,5 @@
 # proef515 (27 dec 2026, Marcel: "in een tijdperk kiezen waar mee je begint, en dan dat het uiteindelijk een moderne stad
-# word"): de tijdperken van Stekstad 🏙️ (stadstijd.js, tests/gen/isocity/tijd.ts en tijd.tsx, isocity-ui.js).
+# word"): de tijdperken van Citera 🏙️ (stadstijd.js, tests/gen/isocity/tijd.ts en tijd.tsx, isocity-ui.js).
 #  A. een nieuwe stad: kies steentijd, middeleeuwen, stoom of modern; past op 360 breed
 #  B. middeleeuwen: andere gebouwen, zandwegen, eigen namen in het bouwmenu, en niets wat nog niet bestaat
 #  C. te weinig inwoners: je ziet hoe ver je bent; genoeg: naar de volgende tijd, de gebouwen wisselen één voor één

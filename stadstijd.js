@@ -1,4 +1,4 @@
-// stadstijd.js - de tijdperken van Stekstad 🏙️ (27 dec 2026, Marcel: "in een tijdperk kiezen waar je mee begint, en dan
+// stadstijd.js - de tijdperken van Citera 🏙️ (27 dec 2026, Marcel: "in een tijdperk kiezen waar je mee begint, en dan
 // dat het uiteindelijk een moderne stad wordt"). Alleen het rekenwerk; het beeld zit in tests/gen/isocity/tijd.ts(x).
 //
 // In gewone woorden: een nieuwe stad begint in de steentijd, de middeleeuwen, de tijd van stoom of modern. Heeft je stad genoeg

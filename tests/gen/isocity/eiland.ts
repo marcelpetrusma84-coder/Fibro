@@ -1,4 +1,4 @@
-// eiland.ts (28 dec 2026) - de rand van het eiland onder Stekstad: aarde en rots onder de twee voorste randen van de kaart.
+// eiland.ts (28 dec 2026) - de rand van het eiland onder Citera: aarde en rots onder de twee voorste randen van de kaart.
 // De kaart roept dit aan vóór hij de grond tekent, in de maten van de wereld (een vakje is 64 bij 38,4).
 import { isWinter } from './stijl'
 

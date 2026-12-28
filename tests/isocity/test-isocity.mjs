@@ -1,4 +1,4 @@
-// test-isocity.mjs (26 dec 2026): Stekstad 🏙️ zonder scherm. De mijlpalen, en of vendor/isocity/ compleet en veilig is.
+// test-isocity.mjs (26 dec 2026): Citera 🏙️ zonder scherm. De mijlpalen, en of vendor/isocity/ compleet en veilig is.
 import assert from 'node:assert/strict'
 import { readFileSync, existsSync, statSync, readdirSync } from 'node:fs'
 import path from 'node:path'
@@ -34,4 +34,6 @@ ok(Object.entries(nl).every(([k, v]) => v && gaten(k) === gaten(v)), 'elke verta
 const { STUDIO_SPELLEN } = await import('../../studio-spellen.js')
 const s = STUDIO_SPELLEN.find(x => x.id === 'isocity')
 ok(s && s.bron.spel === 'IsoCity' && s.bron.licentie === 'MIT' && s.met.vriend, 'in de Store, met de maker en de licentie, en met een vriend te spelen')
+ok(s.naam.join() === 'Citera,Citera' && /^Van steentijd tot nu/.test(s.uitleg[0]) && /^From Stone Age to today/.test(s.uitleg[1]), 'het spel heet Citera, in het Nederlands en het Engels')
+ok(!/Stekstad/.test(js + lees('isocity-ui.js').replace(/^\/\/.*$/gm, '') + lees('vendor/isocity/index.html')), 'de oude naam staat nergens meer in het spel')
 console.log('\nALLES GOED (' + n + ')')

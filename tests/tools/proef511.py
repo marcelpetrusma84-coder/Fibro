@@ -5,7 +5,7 @@
 #  D. de spelregels zijn van boven tot onder te lezen op kleine schermen (Patience, Elematter, 2048, Torenbouw)
 #  E. Sudoku liggend: alle cijfers en knoppen op het scherm; staand blijft het zoals het was
 #  F. Tanks: Escape sluit "Beurt voor …" niet
-#  G. Stekstad: Cijfers open = geen bouwstrook of regel eroverheen; HexGP in het Engels: KM/H
+#  G. Citera: Cijfers open = geen bouwstrook of regel eroverheen; HexGP in het Engels: KM/H
 # Op de oude versie mislukken A t/m G.
 # python3 -I proef511.py <map>
 import sys, os; sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
@@ -84,7 +84,7 @@ try:
         eerst = q.evaluate(zie); q.keyboard.press('Escape'); q.wait_for_timeout(200)
         zeg('F tanks: Escape laat "Beurt voor …" staan', eerst and q.evaluate(zie), str(eerst)); ctx.close()
 
-        # G. Stekstad en HexGP
+        # G. Citera en HexGP
         ctx, q = op('isocity'); wacht(q, "() => window.__stekstad && __stekstad.klaar()", 60000)
         q.locator('[data-keus=begin]').click(); q.locator('[data-keus=tijd-n]').click(); q.locator('[data-keus=beginnen]').click(); f = q.frames[-1]
         f.get_by_text('Geen tips meer').click(); f.locator('[data-menu=bouw]').tap(); f.locator('[data-gereed=tree]').tap()

@@ -1,4 +1,4 @@
-// test-stadshandel.mjs (27 dec 2026) - spullen, voertuigen en ritten in Stekstad (stadshandel.js).
+// test-stadshandel.mjs (27 dec 2026) - spullen, voertuigen en ritten in Citera (stadshandel.js).
 import assert from 'node:assert/strict'
 import * as H from '../../stadshandel.js'
 const rond = o => Object.fromEntries(Object.entries(o).map(([k, v]) => [k, Math.round(v * 100) / 100]))

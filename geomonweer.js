@@ -12,7 +12,7 @@
 //
 //   zetWeer(veld, { gebied, weer, nacht })   aanzetten of bijwerken (nacht 0..1); het veld heeft position:relative
 //   WEER_CSS                                 de stijl van de lagen
-//                                            opDonder: jouw functie in plaats van het gerommel (Stekstad: ander venster)
+//                                            opDonder: jouw functie in plaats van het gerommel (Citera: ander venster)
 //                                            geluid: false = alleen beeld
 //   zetWeerGeluid(soort, hard)               alleen het geluid, zonder beeld: 'regen', 'wind' of null (uit)
 //   donder()                                 één keer gerommel

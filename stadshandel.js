@@ -1,4 +1,4 @@
-// stadshandel.js - spullen maken, voertuigen kopen en handelen in Stekstad 🏙️ (27 dec 2026, Marcel: "ik wil ook dat je dan
+// stadshandel.js - spullen maken, voertuigen kopen en handelen in Citera 🏙️ (27 dec 2026, Marcel: "ik wil ook dat je dan
 // vrachtwagens, vliegtuigen of schepen moet kopen om te kunnen handelen"). Alleen het rekenwerk, zonder scherm; het scherm
 // is tests/gen/isocity/handel.tsx.
 //

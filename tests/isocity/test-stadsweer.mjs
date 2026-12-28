@@ -1,4 +1,4 @@
-// test-stadsweer.mjs (27 dec 2026) - de regels van het weer in Stekstad (stadsweer.js).
+// test-stadsweer.mjs (27 dec 2026) - de regels van het weer in Citera (stadsweer.js).
 import assert from 'node:assert/strict'
 import { SOORTEN, BEELD, soortVan, invloed, spelWeer, schoonWeer, BLOK_DAGEN } from '../../stadsweer.js'
 import { sfeerWeer } from '../../geomonsfeer.js'

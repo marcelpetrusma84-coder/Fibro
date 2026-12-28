@@ -1,4 +1,4 @@
-# stijl_lucht.py (28 dec 2026) - maakt de vier luchten van Marcel (Gemini) klaar voor Stekstad: dag, avond, nacht en regen.
+# stijl_lucht.py (28 dec 2026) - maakt de vier luchten van Marcel (Gemini) klaar voor Citera: dag, avond, nacht en regen.
 # Ze passen precies op elkaar, zodat het spel ze in elkaar kan laten overlopen (lucht.tsx).
 #   python3 tests/gen/isocity/stijl_lucht.py     bron: stijl/bron/lucht_*.jpg, uit: stijl/lucht_*.webp
 import os

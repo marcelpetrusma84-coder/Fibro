@@ -1,4 +1,4 @@
-# tijdperk.py (27 dec 2026, Marcel) - een blad met oude gebouwen van IsoCity (public/assets/ages/) klaarmaken voor Stekstad.
+# tijdperk.py (27 dec 2026, Marcel) - een blad met oude gebouwen van IsoCity (public/assets/ages/) klaarmaken voor Citera.
 #   python3 tests/gen/isocity/tijdperk.py <map met isometric-city>
 # Die bladen hebben een rode achtergrond, en veel daken zijn ook roodachtig: gewoon "rood eruit" geeft gaten in de daken.
 # Daarom alleen het rood dat aan de rand vastzit (of heel zuiver rood is), en de randjes krijgen de kleur van het gebouw.

@@ -1,5 +1,5 @@
 # proef516 (27 dec 2026, Marcel: "ik wil ook dat je dan vrachtwagens, vliegtuigen of schepen moet kopen om te kunnen
-# handelen"): handelen met buursteden in Stekstad 🏙️ (stadshandel.js, tests/gen/isocity/handel.tsx).
+# handelen"): handelen met buursteden in Citera 🏙️ (stadshandel.js, tests/gen/isocity/handel.tsx).
 #  A. de knop 📦, één keer kiezen waar je stad goed in is, je stad maakt spullen
 #  B. een voertuig kopen; zonder weg tot de rand kan het niet weg, en dat staat er
 #  C. verkopen en ruilen: spullen eraf, onderweg met een balkje, daarna geld of spullen erbij, en maar één keer

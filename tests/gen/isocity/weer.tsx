@@ -1,4 +1,4 @@
-// weer.tsx - het weer in het venster van Stekstad (27 dec 2026, Marcel): kiest het weer van nu, tekent het over de stad
+// weer.tsx - het weer in het venster van Citera (27 dec 2026, Marcel): kiest het weer van nu, tekent het over de stad
 // (geomonweer.js), legt sneeuw op het gras (stijl.ts) en laat linksboven een knopje met het weer zien.
 //   gewone snelheid  het echte weer, van isocity-ui.js: { stekky: 'weer', aan, echt: { soort, t } | null }
 //   doorspoelen      het weer van het spel (spelWeer); ook als er geen echt weer is

@@ -1,4 +1,4 @@
-// test-stadstijd.mjs (27 dec 2026) - de regels van de tijdperken in Stekstad (stadstijd.js).
+// test-stadstijd.mjs (27 dec 2026) - de regels van de tijdperken in Citera (stadstijd.js).
 import assert from 'node:assert/strict'
 import * as T from '../../stadstijd.js'
 

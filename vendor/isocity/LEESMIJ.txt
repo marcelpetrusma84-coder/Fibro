@@ -2,7 +2,8 @@ IsoCity in Stekky (vendor/isocity/)
 ===================================
 
 Wat dit is: de stedenbouwer IsoCity van Andrew Milich (2025, https://github.com/amilich/isometric-city, versie
-b774dd7), licentie MIT (zie LICENSE.txt). In Stekky heet het spel Stekstad.
+b774dd7), licentie MIT (zie LICENSE.txt). In Stekky heet het spel Citera (tot 28 dec 2026: Stekstad; daarom heten
+sommige mappen en bestanden nog stekstad).
 
 isocity.js, isocity.css en index.html zijn gebouwd: pas ze niet met de hand aan. De echte code van de maker staat op
 GitHub; wat Stekky eraan toevoegt en verandert, staat in tests/gen/isocity/ (bouw.mjs legt uit hoe je opnieuw bouwt).

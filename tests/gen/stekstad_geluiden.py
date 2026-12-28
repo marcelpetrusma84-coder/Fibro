@@ -1,4 +1,4 @@
-"""stekstad_geluiden.py (28 dec 2026, Marcel: "elke stad zijn eigen geluiden") - de geluiden van Stekstad.
+"""stekstad_geluiden.py (28 dec 2026, Marcel: "elke stad zijn eigen geluiden") - de geluiden van Citera.
 
 Doorlopend (loopt rond, het spel mengt ze naar wat er in beeld is):
   water, verkeer, stemmen, fabriek (motoren), smederij-stoom (stoommachine), vuur, krekels

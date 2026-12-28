@@ -1,4 +1,4 @@
-// isocity-ui.js - het scherm van Stekstad 🏙️ in Stekky (26 dec 2026, Marcel). Het spel zelf is IsoCity van Andrew Milich
+// isocity-ui.js - het scherm van Citera 🏙️ in Stekky (26 dec 2026, Marcel; het spel heette tot 28 dec 2026 Stekstad). Het spel zelf is IsoCity van Andrew Milich
 // (MIT, https://github.com/amilich/isometric-city), gebouwd in vendor/isocity/ (zie LEESMIJ.txt daar en
 // tests/gen/isocity/bouw.mjs). IsoCity is een React-programma met een eigen stijl; daarom draait het in een venster
 // (iframe) binnen dit scherm, zodat de stijl van Stekky en die van IsoCity elkaar niet in de weg zitten.
@@ -25,7 +25,7 @@ import { maakStadsklank } from './stadsklank.js?v=1'
 
 const T = (s, v) => (window.T || ((x, w) => String(x).replace(/\{(\w+)\}/g, (m, k) => (w && k in w) ? w[k] : m)))(s, v)
 Object.assign(window.FIBRO_EN ||= {}, {
-  'Stekstad': 'Stekstad', 'Spelregels': 'Rules', 'Terug': 'Back', 'Even laden…': 'Loading…',
+  'Citera': 'Citera', 'Van steentijd tot nu': 'From Stone Age to today', 'Spelregels': 'Rules', 'Terug': 'Back', 'Even laden…': 'Loading…',
   'Bouw je eigen stad, met wegen, wijken, treinen en vliegtuigen. Je stad wordt vanzelf bewaard.': 'Build your own city, with roads, zones, trains and planes. Your city is saved automatically.',
   'Verder bouwen': 'Keep building', 'Begin je stad': 'Start your city', 'Nieuwe stad': 'New city', '{naam}: {n} inwoners': '{naam}: {n} residents',
   'Meeste inwoners: {n}': 'Most residents: {n}', 'Weet je het zeker?': 'Are you sure?',
@@ -105,7 +105,7 @@ const vandaag = () => new Date().toLocaleDateString('sv-SE')
 
 export function start({ solo, spelKanaal, benIkSpeler1, vriendNaam } = {}) {
   const inhoud = document.getElementById('spelInhoud'), titel = document.getElementById('spelTitelBar')
-  if (titel) titel.textContent = '🏙️ ' + T('Stekstad') // STUDIO-TITEL
+  if (titel) titel.textContent = '🏙️ ' + T('Citera') // STUDIO-TITEL
   const record = () => (solo && typeof solo.record === 'function' ? Number(solo.record()) || 0 : 0)
   const taal = window.T && window.T.taal === 'en' ? 'en' : 'nl'
   const getal = n => Number(n || 0).toLocaleString(taal === 'en' ? 'en-GB' : 'nl-NL')
@@ -128,7 +128,7 @@ export function start({ solo, spelKanaal, benIkSpeler1, vriendNaam } = {}) {
   </style><div class="stk"><div class="stk-balk"><b></b></div><div class="stk-feest" role="status"></div></div>`
   const doos = inhoud.querySelector('.stk'), feest = doos.querySelector('.stk-feest')
   const venster = document.createElement('iframe')
-  venster.title = T('Stekstad')
+  venster.title = T('Citera')
   doos.prepend(venster)
   const spellaag = maakSpelLaag(doos, { opKnop: ontgrendel })
 
@@ -166,15 +166,15 @@ export function start({ solo, spelKanaal, benIkSpeler1, vriendNaam } = {}) {
   function toonStart() {
     wacht = null
     if (samen && klaar) return toonSamen()
-    if (!klaar) { spellaag.toon('🏙️ ' + T('Stekstad'), T('Even laden…'), [[T('Spelregels'), () => toonRegels(), { licht: true }, 'regels']], { lijst: true, midden: true }); return }
+    if (!klaar) { spellaag.toon('🏙️ ' + T('Citera'), T('Even laden…'), [[T('Spelregels'), () => toonRegels(), { licht: true }, 'regels']], { lijst: true, midden: true }); return }
     const s = stand || klaar
-    const regels = [T('Bouw je eigen stad, met wegen, wijken, treinen en vliegtuigen. Je stad wordt vanzelf bewaard.')]
+    const regels = [T('Van steentijd tot nu'), T('Bouw je eigen stad, met wegen, wijken, treinen en vliegtuigen. Je stad wordt vanzelf bewaard.')]
     if (record()) regels.push(T('Meeste inwoners: {n}', { n: getal(record()) }))
     const knoppen = klaar.heeft
       ? [['▶ ' + T('Verder bouwen'), begin, { klein: T('{naam}: {n} inwoners', { naam: s.naam, n: getal(s.bevolking) }) }, 'verder'], [T('Nieuwe stad'), zeker, { licht: true }, 'nieuw']]
       : [['▶ ' + T('Begin je stad'), kiesTijd, undefined, 'begin']]
     knoppen.push(['❓ ' + T('Spelregels'), () => toonRegels(), { licht: true }, 'regels'])
-    spellaag.toon('🏙️ ' + T('Stekstad'), regels.join('\n\n'), knoppen, { lijst: true, midden: true })
+    spellaag.toon('🏙️ ' + T('Citera'), regels.join('\n\n'), knoppen, { lijst: true, midden: true })
     zetStil()
   }
   const zeker = () => spellaag.toon(T('Weet je het zeker?'), T('Je huidige stad verdwijnt. Wil je hem houden? Bewaar hem dan eerst: Mijn stad en dan Instellingen.'),
@@ -199,8 +199,8 @@ export function start({ solo, spelKanaal, benIkSpeler1, vriendNaam } = {}) {
   let tijdNu = null
   function vraagNaam(tijd) {
     const veld = document.createElement('input')
-    veld.className = 'stk-naam'; veld.maxLength = 24; veld.value = T('Stekstad'); veld.setAttribute('aria-label', T('Hoe heet je stad?'))
-    const ga = () => { klaar.heeft = true; stand = null; zeg({ stekky: 'nieuw', naam: veld.value.trim() || T('Stekstad'), tijd }); begin() }
+    veld.className = 'stk-naam'; veld.maxLength = 24; veld.value = T('Citera'); veld.setAttribute('aria-label', T('Hoe heet je stad?'))
+    const ga = () => { klaar.heeft = true; stand = null; zeg({ stekky: 'nieuw', naam: veld.value.trim() || T('Citera'), tijd }); begin() }
     veld.onkeydown = e => { e.stopPropagation(); if (e.key === 'Enter') ga() }
     spellaag.toon(T('Hoe heet je stad?'), '', [['▶ ' + T('Beginnen'), ga, undefined, 'beginnen'], [T('Terug'), kiesTijd, { licht: true }, 'terug']], { lijst: true, midden: true, extra: veld })
   }
@@ -363,7 +363,7 @@ export function start({ solo, spelKanaal, benIkSpeler1, vriendNaam } = {}) {
   }
   function vraagAan(soort) {
     stuur({ t: soort }); wacht = { soort }
-    spellaag.toon('🏙️ ' + T('Stekstad'), T('Wachten op antwoord van {naam}…', { naam: vriend }), [[T('Annuleren'), () => { stuur({ t: 'niet' }); toonStart() }, { licht: true }, 'annuleer']], { lijst: true, midden: true })
+    spellaag.toon('🏙️ ' + T('Citera'), T('Wachten op antwoord van {naam}…', { naam: vriend }), [[T('Annuleren'), () => { stuur({ t: 'niet' }); toonStart() }, { licht: true }, 'annuleer']], { lijst: true, midden: true })
   }
   function krijgVraag(soort) {
     if (rol || !klaar || (soort === 'vraag' && !klaar.heeft)) return stuur({ t: 'nee' })
@@ -372,7 +372,7 @@ export function start({ solo, spelKanaal, benIkSpeler1, vriendNaam } = {}) {
       return neemAan(soort)
     }
     wacht = { soort: 'gevraagd' }; tril([30, 40, 30])
-    spellaag.toon('🏙️ ' + vriend, soort === 'nodig' ? T('{naam} vraagt je mee te bouwen in {stad}.', { naam: vriend, stad: (ander && ander.stad) || T('Stekstad') }) : T('{naam} wil bij je stad op bezoek. Alleen kijken, tenzij jij 👷 aanzet.', { naam: vriend }),
+    spellaag.toon('🏙️ ' + vriend, soort === 'nodig' ? T('{naam} vraagt je mee te bouwen in {stad}.', { naam: vriend, stad: (ander && ander.stad) || T('Citera') }) : T('{naam} wil bij je stad op bezoek. Alleen kijken, tenzij jij 👷 aanzet.', { naam: vriend }),
       [[T('Ja, leuk!'), () => neemAan(soort), undefined, 'ja'], [T('Nu niet'), () => { stuur({ t: 'nee' }); toonStart() }, { licht: true }, 'nee']], { lijst: true, midden: true })
     zetStil()
   }
@@ -416,7 +416,7 @@ export function start({ solo, spelKanaal, benIkSpeler1, vriendNaam } = {}) {
   function wordGast(magNu) {
     eigen = mijnStad(); rol = 'gast'; mag = magNu; stukken = null; geefDoor(); hallo()
     zeg({ stekky: 'pauze' })   // je eigen stad bewaren en stilzetten
-    spellaag.toon('🏙️ ' + vriend, T('Op weg naar {stad}…', { stad: (ander && ander.stad) || T('Stekstad') }), [[T('Terug naar mijn stad'), () => { stuur({ t: 'weg' }); stopSamen() }, { licht: true }, 'terug']], { lijst: true, midden: true })
+    spellaag.toon('🏙️ ' + vriend, T('Op weg naar {stad}…', { stad: (ander && ander.stad) || T('Citera') }), [[T('Terug naar mijn stad'), () => { stuur({ t: 'weg' }); stopSamen() }, { licht: true }, 'terug']], { lijst: true, midden: true })
     toonBalk()
     setTimeout(() => { if (rol === 'gast' && !uit) open(true) }, 700)
   }
@@ -518,7 +518,7 @@ export function start({ solo, spelKanaal, benIkSpeler1, vriendNaam } = {}) {
   function open(bezoek) {
     clearTimeout(laadTimer)
     venster.src = new URL('vendor/isocity/index.html?v=1', import.meta.url).href + '&taal=' + taal + (bezoek ? '&bezoek=1' : '') + (window.__stekstadTest ? '&test=1' : '')
-    laadTimer = setTimeout(() => { if (uit || (bezoek ? wacht && wacht.binnen : klaar)) return; if (bezoek) return stopSamen(T('De verbinding met {naam} is weg.', { naam: vriend })); spellaag.toon('🏙️ ' + T('Stekstad'), T('Het spel wil niet laden. Kijk of je internet hebt en probeer het opnieuw.'), [[T('Opnieuw proberen'), laad, undefined, 'opnieuw']], { lijst: true, midden: true }) }, 45000)
+    laadTimer = setTimeout(() => { if (uit || (bezoek ? wacht && wacht.binnen : klaar)) return; if (bezoek) return stopSamen(T('De verbinding met {naam} is weg.', { naam: vriend })); spellaag.toon('🏙️ ' + T('Citera'), T('Het spel wil niet laden. Kijk of je internet hebt en probeer het opnieuw.'), [[T('Opnieuw proberen'), laad, undefined, 'opnieuw']], { lijst: true, midden: true }) }, 45000)
   }
   function laad() { klaar = null; stand = null; wacht = null; toonStart(); open(false) }
   laad()

@@ -1,4 +1,4 @@
-// stadsweer.js - het weer in Stekstad 🏙️ (27 dec 2026, Marcel: "ik vind dat iedere stad zijn echte weer moet hebben").
+// stadsweer.js - het weer in Citera 🏙️ (27 dec 2026, Marcel: "ik vind dat iedere stad zijn echte weer moet hebben").
 //
 // In gewone woorden: op gewone snelheid heeft je stad het echte weer van een KNMI-weerstation dat jij kiest. Spoel je door,
 // dan maakt het spel zelf weer dat bij de maand past en om de vier speldagen wisselt. Dit bestand is alleen het rekenwerk

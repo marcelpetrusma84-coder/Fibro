@@ -1,4 +1,4 @@
-// tijd.tsx - de tijdperken in het venster van Stekstad (27 dec 2026, Marcel): houdt de stand bij (state.tijd), en laat een
+// tijd.tsx - de tijdperken in het venster van Citera (27 dec 2026, Marcel): houdt de stand bij (state.tijd), en laat een
 // knopje zien met hoe ver je bent. Kies je een oud gebouw, dan staat er een knop om er een monument van te maken.
 // Naar Stekky: { stad: 'tijd-tik', tijd, inwoners, mag, mon } (het knopje), { stad: 'tijd', nu } (nieuw tijdperk).
 // Van Stekky: { stekky: 'tijd-verder' }.

@@ -33,7 +33,7 @@ function Brug() {
       const b = e.data
       if (b.stekky === 'pauze') pauze()
       else if (b.stekky === 'verder' || b.stekky === 'start') verder()
-      else if (b.stekky === 'nieuw') { begonnen.aan = true; oud.current = null; newGame(String(b.naam || 'Stekstad').slice(0, 24), undefined, b.tijd) }
+      else if (b.stekky === 'nieuw') { begonnen.aan = true; oud.current = null; newGame(String(b.naam || 'Citera').slice(0, 24), undefined, b.tijd) }
       else if (b.stekky === 'bewaar') window.dispatchEvent(new Event('stekky-bewaar'))
     }
     window.addEventListener('message', luister)

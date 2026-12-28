@@ -1,4 +1,4 @@
-// bezoek.tsx - bij elkaar op bezoek en samen bouwen in Stekstad (26 dec 2026, Marcel). Draait in het venster van het spel;
+// bezoek.tsx - bij elkaar op bezoek en samen bouwen in Citera (26 dec 2026, Marcel). Draait in het venster van het spel;
 // isocity-ui.js stuurt de berichten door naar de telefoon van je vriend (spelnet.js, rechtstreeks). De stad van de
 // eigenaar is altijd de baas:
 //   eigenaar  stuurt één keer de hele stad ('vol') en daarna elke 2 seconden alleen de vakjes die veranderd zijn

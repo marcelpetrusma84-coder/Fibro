@@ -1,4 +1,4 @@
-# proef517 (28 dec 2026, Marcel: "een lucht/skybox"): de lucht achter Stekstad 🏙️ (stadslucht.js, tests/gen/isocity/lucht.tsx
+# proef517 (28 dec 2026, Marcel: "een lucht/skybox"): de lucht achter Citera 🏙️ (stadslucht.js, tests/gen/isocity/lucht.tsx
 # en eiland.ts). Op de oude versie (een donker vlak achter de stad) mislukt alles.
 #  A. overdag blauw, 's avonds oranje, 's nachts donker met sterren; regen grijs
 #  B. de wolken drijven en schuiven langzamer mee dan de stad; je kunt er gewoon doorheen tikken

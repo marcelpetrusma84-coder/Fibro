@@ -1,4 +1,4 @@
-# stijl.py (26 dec 2026, Marcel) - een blad met gebouwen dat Marcel in Gemini een eigen stijl gaf, passend maken voor Stekstad.
+# stijl.py (26 dec 2026, Marcel) - een blad met gebouwen dat Marcel in Gemini een eigen stijl gaf, passend maken voor Citera.
 #   python3 tests/gen/isocity/stijl.py <naam> <origineel.webp> [rijen] [--recht] [--rood]
 # --recht: alles staat al op de goede plek (controleer dat), dus niets verschuiven. Nodig als gebouwen elkaar bijna raken.
 # --haven=<blad>  neem de jachthaven (kolom 1, rij 5) uit dat andere blad: daar heeft hij geen eigen water, en dat hoort,

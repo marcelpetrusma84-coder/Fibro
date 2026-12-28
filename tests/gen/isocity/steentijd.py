@@ -1,4 +1,4 @@
-# steentijd.py (27 dec 2026, Marcel) - de steentijd van Stekstad, door Marcel getekend met Gemini, klaarmaken.
+# steentijd.py (27 dec 2026, Marcel) - de steentijd van Citera, door Marcel getekend met Gemini, klaarmaken.
 #   python3 tests/gen/isocity/steentijd.py
 # stijl/bron/stijl_steentijd.jpg (5 bij 4 gebouwen op roze) -> elk gebouw op de plek van IsoCity (5 bij 6, zie PLEK) in
 # stijl/bron/tijd_o.png, en stijl.py zet ze daarna even breed en op dezelfde plek als het gewone blad (stijl/tijd_o.webp).

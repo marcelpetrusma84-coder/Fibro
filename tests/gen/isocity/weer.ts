@@ -1,4 +1,4 @@
-// weer.ts - het weer van nu voor de rekenregels van Stekstad (27 dec 2026). weer.tsx zet het, simulation.ts leest het.
+// weer.ts - het weer van nu voor de rekenregels van Citera (27 dec 2026). weer.tsx zet het, simulation.ts leest het.
 import { invloed } from '../../../stadsweer.js'
 let nu = invloed('bewolkt'), wat = 'bewolkt', doel: { x: number; y: number } | null = null
 export const zetInvloed = (soort: string | null) => { wat = soort || 'bewolkt'; nu = invloed(wat); if (!nu.bliksem) doel = null }

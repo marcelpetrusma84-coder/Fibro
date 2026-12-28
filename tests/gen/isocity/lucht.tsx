@@ -1,4 +1,4 @@
-// lucht.tsx - de lucht achter Stekstad (28 dec 2026, Marcel). De stad is een eiland dat in de wolken zweeft.
+// lucht.tsx - de lucht achter Citera (28 dec 2026, Marcel). De stad is een eiland dat in de wolken zweeft.
 //
 // Lucht    een eigen tekenlaag ACHTER de stad: verloop, zon of maan, sterren en drijvende wolken. Schuif je de stad, dan
 //          schuiven de wolken langzamer mee: dat geeft diepte. De kleuren komen uit stadslucht.js (uur en weer).

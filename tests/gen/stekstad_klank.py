@@ -1,4 +1,4 @@
-"""stekstad_klank.py (28 dec 2026, Marcel) - het gereedschap voor de muziek en de geluiden van Stekstad.
+"""stekstad_klank.py (28 dec 2026, Marcel) - het gereedschap voor de muziek en de geluiden van Citera.
 
 Alles wordt met code gemaakt (geen opnames of samples), dus vrij te gebruiken, ook commercieel. De muziek staat in
 stekstad_muziek.py en de geluiden van de stad in stekstad_geluiden.py; die gebruiken allebei dit bestand.

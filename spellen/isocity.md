@@ -1,4 +1,4 @@
-# Bouwopdracht: Stekstad (🏙️)
+# Bouwopdracht: Citera (🏙️)
 
 *Gemaakt in Stekky Studio. Bouw dit spel volgens BLAUWDRUK-ARCADE.md en kijk eerst in BOUWSTENEN.md wat er al is. Het spel staat al overal aangemeld (studio-spellen.js) en gebruikt de eigen (of overgenomen) code in `isocity-ui.js` en `isocity.js` (installeerscript met --eigen-code).*
 
@@ -6,9 +6,9 @@
 
 - Soort: Arcadespel
 - Id: `isocity`
-- Naam: Stekstad (Engels: Stekstad)
-- Store, Nederlands: Bouw je eigen stad: leg wegen aan, teken wijken en zie huizen, winkels en fabrieken groeien. Met auto's, treinen, boten en vliegtuigen. Je stad wordt bewaard, dus je bouwt steeds verder. Met een vriend in de chat ga je bij elkaar op bezoek of bouw je samen.
-- Store, Engels: Build your own city: lay roads, draw zones and watch houses, shops and factories grow. With cars, trains, boats and planes. Your city is saved, so you can keep building. With a friend in the chat you visit each other or build together.
+- Naam: Citera (Engels: Citera)
+- Store, Nederlands: Van steentijd tot nu: leg wegen aan, teken wijken en zie huizen, winkels en fabrieken groeien. Met auto's, treinen, boten en vliegtuigen. Begin met hutten en groei door de tijd naar wolkenkrabbers. Je stad wordt bewaard. Met een vriend in de chat ga je bij elkaar op bezoek of bouw je samen.
+- Store, Engels: From Stone Age to today: lay roads, draw zones and watch houses, shops and factories grow. With cars, trains, boats and planes. Start with huts and grow through time to skyscrapers. Your city is saved. With a friend in the chat you visit each other or build together.
 - Doel: Een stad met zo veel mogelijk inwoners.
 
 ## Spelregels

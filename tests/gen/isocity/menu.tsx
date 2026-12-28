@@ -1,4 +1,4 @@
-// menu.tsx (27 dec 2026, Marcel) - het menu van Stekstad op de telefoon, in plaats van MobileToolbar van IsoCity.
+// menu.tsx (27 dec 2026, Marcel) - het menu van Citera op de telefoon, in plaats van MobileToolbar van IsoCity.
 //
 // Onderin vijf knoppen met een naam: Kijken, Bouwen, Weg, Slopen en Mijn stad. Bouwen is een lage strook met tabbladen en
 // kaartjes (de tekening uit het spel, de naam en de prijs); hij blijft open terwijl je bouwt, zodat je je stad ziet.

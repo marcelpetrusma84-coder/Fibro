@@ -1,4 +1,4 @@
-// test-stadslucht.mjs (28 dec 2026): de kleuren van de lucht achter Stekstad, zonder scherm.
+// test-stadslucht.mjs (28 dec 2026): de kleuren van de lucht achter Citera, zonder scherm.
 import assert from 'node:assert/strict'
 import { luchtNu, naarToe, luchtTeZien } from '../../stadslucht.js'
 import { SOORTEN } from '../../stadsweer.js'

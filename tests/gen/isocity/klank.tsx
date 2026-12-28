@@ -1,4 +1,4 @@
-// klank.tsx (28 dec 2026, Marcel) - vertelt Stekky wat er in Stekstad in beeld is, zodat je dat hoort, en het knopje 🎵.
+// klank.tsx (28 dec 2026, Marcel) - vertelt Stekky wat er in Citera in beeld is, zodat je dat hoort, en het knopje 🎵.
 // Het geluid zelf speelt de pagina eromheen (stadsklank.js), want daar zit de geluidskaart die na een tik open mag.
 //   naar Stekky: { stad: 'klank', m } (elke anderhalve seconde; m: zie mengKlank) en { stad: 'klank-tik' } (het knopje)
 //   van Stekky:  { stekky: 'klank', aan }

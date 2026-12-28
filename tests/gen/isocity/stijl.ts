@@ -1,4 +1,4 @@
-// stijl.ts (26 dec 2026, Marcel) - de grond en de voertuigen van Stekstad met de tekeningen van Marcel.
+// stijl.ts (26 dec 2026, Marcel) - de grond en de voertuigen van Citera met de tekeningen van Marcel.
 //
 // IsoCity schildert gras, water, wegen en stoepen in effen kleuren. verf(kleur) geeft voor zo'n kleur de tekening die
 // erbij hoort (of de kleur zelf, zolang de plaatjes nog laden of als je ver uitgezoomd bent). De tekening ligt vast aan

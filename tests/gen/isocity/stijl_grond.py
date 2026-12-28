@@ -1,4 +1,4 @@
-# stijl_grond.py (26 dec 2026, Marcel) - de grond en de voertuigen van Stekstad, door Marcel getekend met Gemini, klaarmaken.
+# stijl_grond.py (26 dec 2026, Marcel) - de grond en de voertuigen van Citera, door Marcel getekend met Gemini, klaarmaken.
 #   python3 tests/gen/isocity/stijl_grond.py
 # Leest stijl/bron/stijl_grond.jpg (3 bij 3 vlakken op roze: gras, bloemen, aarde / zand, water, asfalt / stoep, grind,
 # plein) en stijl/bron/stijl_voertuigen.jpg (4 bij 4: rood, blauw / taxi, politie / bus, vrachtwagen / brandweer,

@@ -1,5 +1,5 @@
 # proef514 (27 dec 2026, Marcel: "Ik vind dat iedere stad zijn echte weer moet hebben net als in het echte leven"): het weer
-# in Stekstad 🏙️ (stadsweer.js, tests/gen/isocity/weer.tsx, isocity-ui.js).
+# in Citera 🏙️ (stadsweer.js, tests/gen/isocity/weer.tsx, isocity-ui.js).
 #  A. zonder plaats: het weer van het spel, met een knopje; tik erop = uitleg en je plaats kiezen
 #  B. plaats gekozen: het echte weer van dat KNMI-station (regen, 6 graden), ook na opnieuw openen
 #  C. doorspoelen = weer van het spel; terug naar gewoon = het echte weer

@@ -1,4 +1,4 @@
-// stadslucht.js - de lucht achter Stekstad 🏙️ (28 dec 2026, Marcel: "een lucht/skybox"): alleen het rekenwerk.
+// stadslucht.js - de lucht achter Citera 🏙️ (28 dec 2026, Marcel: "een lucht/skybox"): alleen het rekenwerk.
 //
 // In gewone woorden: welke kleuren heeft de lucht op dit uur en met dit weer? Overdag blauw, 's ochtends en 's avonds oranje,
 // 's nachts donkerblauw met sterren; bij regen grijs, bij onweer donker, bij sneeuw en mist bleek. Tekenen gebeurt in

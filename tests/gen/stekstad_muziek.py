@@ -1,4 +1,4 @@
-"""stekstad_muziek.py (28 dec 2026, Marcel: "elk tijdperk zijn eigen achtergrondmuziek") - de muziek van Stekstad.
+"""stekstad_muziek.py (28 dec 2026, Marcel: "elk tijdperk zijn eigen achtergrondmuziek") - de muziek van Citera.
 
   muziek_o  steentijd: trommels, stenen, een botfluit en zacht zoemende stemmen (re mineur, vijf tonen)
   muziek_m  middeleeuwen: een dansje met luit, blokfluit, draailier en tamboerijn (dorisch, 6/8)

@@ -1,4 +1,4 @@
-# icoon.py (26 dec 2026) - maakt het spelicoon van Stekstad (128 x 128, doorzichtige WebP) uit gebouwen van IsoCity (MIT).
+# icoon.py (26 dec 2026) - maakt het spelicoon van Citera (128 x 128, doorzichtige WebP) uit gebouwen van IsoCity (MIT).
 #   python3 tests/gen/isocity/icoon.py <map met isometric-city> <uit.webp>
 import sys
 from PIL import Image, ImageDraw

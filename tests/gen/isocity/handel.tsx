@@ -1,4 +1,4 @@
-// handel.tsx - het handelsscherm van Stekstad (27 dec 2026, Marcel): je voorraad, voertuigen kopen en ze naar een buurstad
+// handel.tsx - het handelsscherm van Citera (27 dec 2026, Marcel): je voorraad, voertuigen kopen en ze naar een buurstad
 // sturen. De regels staan in stadshandel.js; de stand is state.handel. Een voertuig dat vertrekt of terugkomt, rijdt over het
 // scherm. Naar Stekky: { stad: 'handel', tekst, feest } (een melding).
 import React, { useEffect, useRef, useState } from 'react'

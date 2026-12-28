@@ -1,4 +1,4 @@
-// stadsklank.js - de muziek en de geluiden van Stekstad 🏙️ (28 dec 2026, Marcel: "elk tijdperk zijn eigen achtergrondmuziek"
+// stadsklank.js - de muziek en de geluiden van Citera 🏙️ (28 dec 2026, Marcel: "elk tijdperk zijn eigen achtergrondmuziek"
 // en "elke stad zijn eigen geluiden").
 //
 // In gewone woorden: elk tijdperk heeft een eigen muziekje, dat rond en rond speelt en overgaat in het volgende als je stad

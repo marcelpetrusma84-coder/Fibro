@@ -1,4 +1,4 @@
-# proef509 (26 dec 2026, Marcel: "We doen iso city"): Stekstad 🏙️, de stedenbouwer IsoCity (isocity-ui.js, vendor/isocity/).
+# proef509 (26 dec 2026, Marcel: "We doen iso city"): Citera 🏙️, de stedenbouwer IsoCity (isocity-ui.js, vendor/isocity/).
 #  A. telefoon van 360 breed: het startscherm, je stad een naam geven, de tijd staat stil tot je begint
 #     en de grond en de auto's zijn de tekeningen van Marcel (stijl.ts)
 #  B. bouwen met je vinger: slepen legt een hele weg en tekent een wijk, een tik zet één ding neer, met het pijltje
@@ -8,7 +8,7 @@
 #  E. pauze via ☰ zet de stad stil; de stad staat niet in localStorage; dicht en weer open = dezelfde stad
 #  F. nieuwe stad vraagt eerst of je het zeker weet; spelregels met de maker
 #  G. Engels via spel.html; liggend; op de computer; de maker in de Store
-# Op de oude versie (zonder Stekstad) mislukt alles.
+# Op de oude versie (zonder Citera) mislukt alles.
 # python3 -I proef509.py <map>
 import sys, os; sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 from proefhulp import *
@@ -37,6 +37,8 @@ try:
         start_spel(q, 'isocity-ui.js', {'solo': 'record:0'})
         check(wacht(q, KLAAR, 60000), 'A geladen')
         f = venster(q)
+        check('Citera' in kop(q) and 'Van steentijd tot nu' in kop(q), 'A het spel heet Citera')
+        if os.environ.get('PLAAT'): q.screenshot(path=os.environ['PLAAT'] + '/509-start.png')
         check('Begin je stad' in kop(q) and 'Verder bouwen' not in kop(q), 'A een nieuwe speler begint een stad')
         check(wacht(f, "() => __stad.stand().speed === 0", 5000), 'A de tijd staat stil achter het startscherm')
         q.wait_for_timeout(5600); q.evaluate("() => window.dispatchEvent(new CustomEvent('fibro-spel-pauze', { detail: { aan: true } }))"); q.evaluate("() => window.dispatchEvent(new CustomEvent('fibro-spel-pauze', { detail: { aan: false } }))"); q.wait_for_timeout(500)

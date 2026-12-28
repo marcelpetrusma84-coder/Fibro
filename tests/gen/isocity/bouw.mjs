@@ -35,7 +35,7 @@ const PLEKKEN = [
   // bewaren: ook meteen als Stekky het vraagt (pauze, weg van het scherm)
   ['src/context/GameContext.tsx', 'saveIntervalRef.current = setInterval(() => {', 'const bewaarNu = () => {'],
   ['src/context/GameContext.tsx', '}, 5000); // Save every 5 seconds', "}; saveIntervalRef.current = setInterval(bewaarNu, 5000); window.addEventListener('stekky-bewaar', bewaarNu);"],
-  ['src/context/GameContext.tsx', /'IsoCity'/g, "'Stekstad'"],
+  ['src/context/GameContext.tsx', /'IsoCity'/g, "'Citera'"],
   // een seintje bij bouwen (geluid en trillen doet isocity-ui.js)
   ['src/context/GameContext.tsx', "      if (tool === 'select') return prev;\n\n      const info = TOOL_INFO[tool];", "      if (tool === 'select') return prev;\n      window.dispatchEvent(new CustomEvent('stekky-bouw', { detail: tool }));\n\n      const info = TOOL_INFO[tool];"],
   // de balk bovenin: grotere knoppen, geen taal- en deelknop, woorden in het Nederlands
@@ -167,7 +167,7 @@ const PLEKKEN = [
   ['src/components/Game.tsx', "  const [navigationTarget,", "  useEffect(() => { window.dispatchEvent(new CustomEvent('stekky-kies', { detail: selectedTile })); }, [selectedTile]);\n  const [navigationTarget,"],
   // de versie voor de computer
   ['src/components/game/Sidebar.tsx', "import { msg, useMessages } from 'gt-next';", 'import { msg, useMessages' + GT],
-  ['src/components/game/Sidebar.tsx', '>ISOCITY<', '>Stekstad<'],
+  ['src/components/game/Sidebar.tsx', '>ISOCITY<', '>Citera<'],
   ['src/components/game/Sidebar.tsx', '          BUILDINGS\n', "          {vertaal('BUILDINGS')}\n"],
   ['src/components/game/Sidebar.tsx', 'title="Search (⌘K)"', "title={vertaal('Search')}"],
   ['src/components/game/Sidebar.tsx', / - Cost: \$/g, ' - $'],

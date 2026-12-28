@@ -1,4 +1,4 @@
-// test-stadsklank.mjs (28 dec 2026): wat hoor je in Stekstad? Zonder geluid: alleen het rekenwerk en de bestanden.
+// test-stadsklank.mjs (28 dec 2026): wat hoor je in Citera? Zonder geluid: alleen het rekenwerk en de bestanden.
 import assert from 'node:assert/strict'
 import { readFileSync, existsSync, statSync } from 'node:fs'
 import { mengKlank, klokToon, MUZIEK, LUSSEN, LOS } from '../../stadsklank.js'
@@ -32,6 +32,6 @@ for (const tijd of 'omsn') for (const weer of [...SOORTEN, null]) for (let uur =
   if (!Object.entries(k.lus).every(([x, v]) => x in LUSSEN && v > 0 && v <= 1) || !Object.entries(k.los).every(([x, v]) => LOS.includes(x) && v > 0 && v <= 10)) goed = false
 }
 ok(goed && Object.keys(mengKlank(null).lus).length === 0, 'altijd bestaande geluiden en nooit te hard')
-const namen = ['Stekstad', 'Amersfoort', 'Tijnstad', 'Marcelstad', 'Oerdorp', 'Nieuwhaven', 'Bos'].map(klokToon)
-ok(klokToon('Stekstad') === klokToon('Stekstad') && new Set(namen).size > 3 && namen.every(x => x > 0.7 && x < 1.4), 'elke stad heeft een eigen klok')
+const namen = ['Citera', 'Amersfoort', 'Tijnstad', 'Marcelstad', 'Oerdorp', 'Nieuwhaven', 'Bos'].map(klokToon)
+ok(klokToon('Citera') === klokToon('Citera') && new Set(namen).size > 3 && namen.every(x => x > 0.7 && x < 1.4), 'elke stad heeft een eigen klok')
 console.log('\nALLES GOED (' + n + ')')

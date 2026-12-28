@@ -21,6 +21,7 @@ import { maakSpelLaag } from './spellaag.js?v=1'
 import { BEELD, soortVan, schoonWeer } from './stadsweer.js?v=1'
 import { TIJDEN, MONUMENTEN, magVerder } from './stadstijd.js?v=1'
 import { zetWeerGeluid, donder } from './geomonweer.js?v=1'
+import { maakStadsklank } from './stadsklank.js?v=1'
 
 const T = (s, v) => (window.T || ((x, w) => String(x).replace(/\{(\w+)\}/g, (m, k) => (w && k in w) ? w[k] : m)))(s, v)
 Object.assign(window.FIBRO_EN ||= {}, {
@@ -77,6 +78,10 @@ Object.assign(window.FIBRO_EN ||= {}, {
   'Dit is het weer van het spel.': 'This is the weather of the game.', 'Kies een plaats in de buurt, dan krijgt je stad het echte weer.': 'Pick a place nearby and your city gets the real weather.',
   'Het echte weer is nu niet op te halen.': 'The real weather is not available right now.', 'Kies je plaats': 'Pick your place', 'Andere plaats': 'Another place',
   'Welk weerstation is bij jou in de buurt? Alleen jij ziet welke plaats je kiest.': 'Which weather station is near you? Only you can see which place you pick.', 'Dit weer': 'Use this weather',
+  'Muziek en geluid': 'Music and sound', 'Muziek: aan': 'Music: on', 'Muziek: uit': 'Music: off', 'Stadsgeluiden: aan': 'City sounds: on', 'Stadsgeluiden: uit': 'City sounds: off',
+  'Elk tijdperk heeft zijn eigen muziek. En elke stad klinkt anders: je hoort wat er in beeld is.': 'Every age has its own music. And every city sounds different: you hear what is on the screen.',
+  'Elk tijdperk heeft zijn eigen muziek, en je hoort wat er in je stad te zien is: water, verkeer, vogels of een smid. Met 🎵 zet je de muziek en de geluiden los van elkaar aan of uit.':
+    'Every age has its own music, and you hear what you see in your city: water, traffic, birds or a blacksmith. With 🎵 you turn the music and the sounds on or off separately.',
   'Weer uitzetten': 'Turn weather off', 'Weer aanzetten': 'Turn weather on', '⛈️ De bliksem slaat in!': '⛈️ Lightning strikes!', 'Terug naar de stad': 'Back to the city',
   'Het weer doet mee. Op gewone snelheid is het in je stad hetzelfde weer als buiten (KNMI). Spoel je door, dan maakt het spel zelf weer. Tik linksboven op het weer om te zien wat het doet.':
     'The weather matters. At normal speed your city has the same weather as outside (KNMI). When you fast forward, the game makes its own weather. Tap the weather at the top left to see what it does.',
@@ -140,7 +145,24 @@ export function start({ solo, spelKanaal, benIkSpeler1, vriendNaam } = {}) {
     if (hoogste > doorgegeven && hoogste > 0) { doorgegeven = hoogste; if (solo && typeof solo.nieuweScore === 'function') solo.nieuweScore(hoogste) }
   }
 
-  function begin() { spellaag.sluit(); wacht = null; zetStil(); try { venster.focus() } catch (e) { } }
+  // ——— muziek en stadsgeluiden (stadsklank.js) ———
+  const KLANKKEUS = 'fibro_isocity_klank', klank = maakStadsklank()
+  let klankKeus = { muziek: true, geluid: true }, begonnen = false, klankLaag = false
+  try { klankKeus = { muziek: localStorage.getItem('fibro_titelmuziek') !== 'uit', geluid: true, ...JSON.parse(localStorage.getItem(KLANKKEUS) || '{}') } } catch (e) { }
+  const zetKlank = () => klank.zet({ muziek: !!klankKeus.muziek, geluid: !!klankKeus.geluid, aan: begonnen && !menuPauze && !document.hidden && (!spellaag.open() || klankLaag) })
+  const stuurKlank = () => zeg({ stekky: 'klank', aan: !!(klankKeus.muziek || klankKeus.geluid) })
+  function toonKlank() {
+    const knop = (wat, tekst) => [tekst, () => {
+      klankKeus = { ...klankKeus, [wat]: !klankKeus[wat] }
+      try { localStorage.setItem(KLANKKEUS, JSON.stringify(klankKeus)) } catch (e) { }
+      stuurKlank(); toonKlank()
+    }, { licht: !klankKeus[wat] }, 'klank-' + wat]
+    spellaag.toon('🎵 ' + T('Muziek en geluid'), T('Elk tijdperk heeft zijn eigen muziek. En elke stad klinkt anders: je hoort wat er in beeld is.'),
+      [knop('muziek', '🎵 ' + T(klankKeus.muziek ? 'Muziek: aan' : 'Muziek: uit')), knop('geluid', '🐦 ' + T(klankKeus.geluid ? 'Stadsgeluiden: aan' : 'Stadsgeluiden: uit')), [T('Terug naar de stad'), begin, undefined, 'terug']], { lijst: true, midden: true })
+    klankLaag = true; zetStil(); zetKlank(); weerGeluid()
+  }
+
+  function begin() { spellaag.sluit(); wacht = null; klankLaag = false; if (!begonnen) { begonnen = true; try { window.dispatchEvent(new CustomEvent('fibro-spel-begint')) } catch (e) { } } zetStil(); zetKlank(); try { venster.focus() } catch (e) { } }
   function toonStart() {
     wacht = null
     if (samen && klaar) return toonSamen()
@@ -193,6 +215,7 @@ export function start({ solo, spelKanaal, benIkSpeler1, vriendNaam } = {}) {
       T('Je kiest zelf in welke tijd je stad begint: de steentijd, de middeleeuwen, de tijd van stoom of modern. Heb je genoeg inwoners, dan mag je naar de volgende tijd. Mooie oude gebouwen kun je bewaren als monument.'),
       T('Je stad maakt eten, bouwstenen, spullen en techniek. Tik op 📦 om te handelen: koop een voertuig en stuur het naar een buurstad. Een haven, station of vliegveld geeft meer mogelijkheden. Grote gebouwen, zoals een stadion, kosten ook spullen.'),
       T('Het weer doet mee. Op gewone snelheid is het in je stad hetzelfde weer als buiten (KNMI). Spoel je door, dan maakt het spel zelf weer. Tik linksboven op het weer om te zien wat het doet.'),
+      T('Elk tijdperk heeft zijn eigen muziek, en je hoort wat er in je stad te zien is: water, verkeer, vogels of een smid. Met 🎵 zet je de muziek en de geluiden los van elkaar aan of uit.'),
       T('Samen met een vriend (vanuit de chat): ga op bezoek in elkaars stad, plak briefjes en geef elke dag een cadeautje. Of bouw samen: de eigenaar bepaalt met 👷 of de ander mag bouwen. Slopen kan alleen de eigenaar.'),
       T('Je record is het grootste aantal inwoners dat je ooit had.'),
       T('Gebaseerd op IsoCity van Andrew Milich (MIT-licentie).'),
@@ -210,6 +233,10 @@ export function start({ solo, spelKanaal, benIkSpeler1, vriendNaam } = {}) {
     GELUID.feest(); tril([20, 40, 20, 40, 60])
   }
   function bericht(b) {
+    if (b.stad === 'klank') { if (klankLaag) return   // in het geluidsmenu staat de stad stil; je blijft horen wat je hoorde
+      klank.meting(b.m); if (b.m) klank.tijdperk(b.m.tijd); return }
+    if (b.stad === 'klank-tik') { toonKlank(); return }
+    if (b.stad === 'klaar') stuurKlank()
     if (weerBericht(b)) return
     if (b.stad === 'handel') { if (b.tekst) meld(String(b.tekst || '').slice(0, 60), 3500); if (b.feest) { GELUID.feest(); tril([20, 40, 20]) } else GELUID.weg(); return }
     if (b.stad === 'tijd-tik') { if (rol !== 'gast') toonTijd(b); return }
@@ -261,13 +288,14 @@ export function start({ solo, spelKanaal, benIkSpeler1, vriendNaam } = {}) {
       weerNu = schoonWeer(b); weerGeluid()
       if (rol === 'eigenaar') stuur({ t: 'weer', w: weerNu })
     } else if (b.stad === 'weer-tik') toonWeer()
-    else if (b.stad === 'donder') { if (!stil()) donder() }
-    else if (b.stad === 'inslag') { meld(T('⛈️ De bliksem slaat in!')); donder(); tril([40, 60, 80]) }
+    else if (b.stad === 'donder') { if (!stil() && klankKeus.geluid) donder() }
+    else if (b.stad === 'inslag') { meld(T('⛈️ De bliksem slaat in!')); if (klankKeus.geluid) donder(); tril([40, 60, 80]) }
     else return false
     return true
   }
   function weerGeluid() {
-    const s = weerNu && !stil() ? weerNu.soort : null
+    zetKlank()
+    const s = weerNu && !stil() && klankKeus.geluid ? weerNu.soort : null
     zetWeerGeluid(s === 'regen' || s === 'onweer' ? 'regen' : s === 'storm' || s === 'sneeuw' || s === 'mist' ? 'wind' : null, s === 'onweer' ? 1.5 : 1)
   }
   function toonWeer() {
@@ -409,7 +437,7 @@ export function start({ solo, spelKanaal, benIkSpeler1, vriendNaam } = {}) {
     }
     if (b.stad === 'klaar') { clearTimeout(laadTimer); zeg({ stekky: 'mag', aan: mag }); zeg({ stekky: 'weer', vast: vriendWeer }); stuur({ t: 'vol' }) }
     else if (b.stad === 'opnieuw') stuur({ t: 'vol' })
-    else if (b.stad === 'binnen') { if (wacht === null || !wacht.binnen) { wacht = { binnen: true }; spellaag.sluit(); GELUID.feest(); if (mag) meld(T('Je mag meebouwen!')) } }
+    else if (b.stad === 'binnen') { if (wacht === null || !wacht.binnen) { wacht = { binnen: true }; spellaag.sluit(); klankLaag = false; begonnen = true; GELUID.feest(); if (mag) meld(T('Je mag meebouwen!')) } }
     else if (b.stad === 'zet' && mag) stuur({ t: 'zet', l: b.l })
     else if (b.stad === 'brug' && mag) stuur({ t: 'brug', p: b.p, s: b.s })
     else if (b.stad === 'plak') stuur({ t: 'plak', x: b.x, y: b.y, e: b.e })
@@ -471,16 +499,16 @@ export function start({ solo, spelKanaal, benIkSpeler1, vriendNaam } = {}) {
   // alleen berichten van ons eigen venster
   window.addEventListener('message', e => { if (e.source === venster.contentWindow && e.origin === location.origin && e.data && e.data.stad) bericht(e.data) }, { signal: luisteren.signal })
 
-  const pauze = e => { menuPauze = !!(e.detail && e.detail.aan); zetStil(); if (menuPauze) geefDoor() }
+  const pauze = e => { menuPauze = !!(e.detail && e.detail.aan); zetStil(); zetKlank(); if (menuPauze) geefDoor() }
   window.addEventListener('fibro-spel-pauze', pauze)
-  const verborgen = () => { if (document.hidden) geefDoor() }
+  const verborgen = () => { zetKlank(); if (document.hidden) geefDoor() }
   document.addEventListener('visibilitychange', verborgen)
 
   // opruimen als het spel dichtgaat (het venster bewaart de stad zelf bij het sluiten)
   const kijker = new MutationObserver(() => { if (!doos.isConnected) stop() })
   function stop() {
     if (uit) return
-    uit = true; kijker.disconnect(); clearTimeout(feestTimer); clearTimeout(laadTimer); clearTimeout(rijKlok); clearInterval(halloKlok); clearInterval(weerKlok); clearInterval(geluidKlok); zetWeerGeluid(null)
+    uit = true; kijker.disconnect(); clearTimeout(feestTimer); clearTimeout(laadTimer); clearTimeout(rijKlok); clearInterval(halloKlok); clearInterval(weerKlok); clearInterval(geluidKlok); zetWeerGeluid(null); klank.stop()
     if (net) { if (rol) try { net.stuurNu({ t: 'weg' }) } catch (e) { } net.sluit() }
     geefDoor()
     luisteren.abort(); window.removeEventListener('fibro-spel-pauze', pauze); document.removeEventListener('visibilitychange', verborgen)
@@ -496,5 +524,5 @@ export function start({ solo, spelKanaal, benIkSpeler1, vriendNaam } = {}) {
   laad()
   haalEchtWeer(); weerKlok = setInterval(haalEchtWeer, 10 * 60e3 + 5000); geluidKlok = setInterval(weerGeluid, 700)
   if (samen) verbindSamen()
-  window.__stekstad = { klaar: () => !!klaar, stand: () => stand, hoogste: () => hoogste, venster, stil, stop, regels: toonRegels, weer: toonWeer, MIJLPALEN, test: { gast: w => { vriendWeer = schoonWeer(w); ander = ander || { stad: 'Tijnstad', n: 1, heeft: true }; wordGast(false) } }, samen: () => ({ rol, mag, ander, modus: net && net.modus() }), stuur }
+  window.__stekstad = { klaar: () => !!klaar, stand: () => stand, hoogste: () => hoogste, venster, stil, stop, regels: toonRegels, weer: toonWeer, klank: () => klank.staat(), MIJLPALEN, test: { gast: w => { vriendWeer = schoonWeer(w); ander = ander || { stad: 'Tijnstad', n: 1, heeft: true }; wordGast(false) } }, samen: () => ({ rol, mag, ander, modus: net && net.modus() }), stuur }
 }

@@ -3,7 +3,7 @@
 //   van Stekky: { stekky: 'start' | 'pauze' | 'verder' | 'nieuw' (naam, tijd) | 'bewaar' }
 //   (samen: 'deel', 'vol', 'zet', 'brug', 'pak', 'mag', 'cadeau', 'kies', 'plak', 'briefjes'; zie bezoek.tsx)
 //   naar Stekky: { stad: 'klaar' (heeft, naam, bevolking) | 'stand' (naam, bevolking, geld, jaar, tevreden) | 'bouw' (soort) }
-//   (het weer: zie weer.tsx; de tijdperken: zie tijd.tsx; handelen: zie handel.tsx)
+//   (het weer: zie weer.tsx; muziek en geluid: zie klank.tsx; de tijdperken: zie tijd.tsx; handelen: zie handel.tsx)
 import React, { useEffect, useRef } from 'react'
 import { createRoot } from 'react-dom/client'
 import { GameProvider, useGame } from '@/context/GameContext'

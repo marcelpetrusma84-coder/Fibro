@@ -34,6 +34,8 @@ const rond = (v: number, m: number) => ((v % m) + m) % m
 // Waar de kaart staat; meteen vanaf het begin bijgehouden, want de lucht komt iets later dan de kaart.
 let zicht: { offset: { x: number; y: number }; zoom: number } | null = null
 window.addEventListener('stekky-zicht', e => { zicht = (e as CustomEvent).detail })
+/** Waar de kaart staat, ook voor klank.tsx. */
+export const zichtNu = () => zicht
 
 // Zes wolken van bolletjes, wit met een zachte schaduw onderaan; later krijgen ze de kleur van de lucht.
 const VORM = [0, 1, 2, 3, 4, 5].map(n => Array.from({ length: 9 }, (_, i) => {

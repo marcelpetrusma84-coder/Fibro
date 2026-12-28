@@ -38,6 +38,9 @@ De lucht is van ons: lucht.tsx (een laag achter de stad, met wolken, zon, maan e
   eiland), met stadslucht.js uit de hoofdmap voor de kleuren bij het uur en het weer.
   De vier luchten (lucht_dag, lucht_avond, lucht_nacht, lucht_regen) maakte Marcel; stijl_lucht.py maakt ze klaar.
 
+De muziek en de stadsgeluiden zijn van ons: klank.tsx (meet wat er in beeld is, en het knopje) en stadsklank.js in de
+  hoofdmap (speelt het af). De bestanden staan in assets/stekstad/ en zijn met code gemaakt.
+
 Het menu op de telefoon is van ons: menu.tsx (met de stijl in stad.css) staat in de plaats van MobileToolbar van IsoCity.
   Een nieuw gebouw komt in de lijst TABS; de tekening en de prijs komen vanzelf uit het spel. Op de computer blijft de
   zijbalk van IsoCity.

@@ -20,7 +20,12 @@ ok(goed, 'elk uur en elk weer geeft geldige kleuren')
 ok(JSON.stringify(luchtNu(0, 'zon')) === JSON.stringify(luchtNu(24, 'zon')), 'middernacht sluit aan')
 ok(SOORTEN.filter(s => s !== 'zon').every(s => JSON.stringify(luchtNu(12, s)) !== JSON.stringify(dag)), 'elk weer heeft een eigen lucht')
 ok(som(luchtNu(12, 'onweer').boven) < som(luchtNu(12, 'regen').boven) && som(luchtNu(1, 'regen').boven) < som(luchtNu(12, 'regen').boven), 'onweer is donkerder dan regen, en regen is in de nacht donkerder')
-ok(luchtNu(1, 'onweer').sterren < 0.2, 'geen sterren achter dikke wolken')
+ok(luchtNu(12, 'regen').zon === 0 && luchtNu(1, 'onweer').sterren < 0.2, 'geen zon of sterren achter dikke wolken')
+const platen = (u, s) => { const l = luchtNu(u, s); return [l.dag, l.avond, l.nacht, l.regen].map(v => +v.toFixed(2)).join() }
+ok(platen(12, 'zon') === '1,0,0,0' && platen(18.5, 'zon') === '0,1,0,0' && platen(1, 'zon') === '0,0,1,0' && platen(12, 'regen') === '1,0,0,1', 'elke plaat van Marcel op zijn eigen moment')
+let samen = true
+for (const s of SOORTEN) for (let u = 0; u < 24; u += 0.25) { const l = luchtNu(u, s); if (Math.abs(l.dag + l.avond + l.nacht - 1) > 1e-9 || l.tintA < 0 || l.tintA > 1 || !l.tint.every(v => v >= 0 && v <= 255)) samen = false }
+ok(samen && luchtNu(12, 'regen').tintA === 0 && luchtNu(1, 'regen').tintA > 0.5, 'de platen zijn samen altijd één hele lucht, en regen is in de nacht donker')
 const half = naarToe(dag, nacht, 0.5); ok(Math.abs(half.sterren - 0.5) < 1e-9 && naarToe(dag, nacht, 9).sterren === 1, 'rustig van de ene lucht naar de andere')
 
 const beeld = { breed: 360, hoog: 400, maat: 50 }

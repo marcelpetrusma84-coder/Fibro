@@ -13,12 +13,18 @@ het dan (of breid het uit). Bouw het niet opnieuw.*
    Iets dat alleen voor één spel of pagina is, zet je bij [Alleen voor één onderdeel](#alleen-voor-één-onderdeel).
 4. **De controle** `tests/ui/test-bouwstenen.mjs` kijkt of elk script (`*.js` in de hoofdmap), elk SQL-bestand, elke
    edge function en elk installeerscript hier genoemd wordt, en of alles wat hier staat ook echt bestaat. Vergeten = rood.
+   `tests/ui/test-blauwdrukken.mjs` doet hetzelfde voor de blauwdrukken: elke blauwdruk staat hier, en wat ze noemen bestaat nog.
 5. **In de PR** schrijf je onder "Bouwstenen" welke je hergebruikte en welke er nieuw bij kwamen.
 
 Grotere uitleg staat in [BLAUWDRUK-BEURTSPEL.md](BLAUWDRUK-BEURTSPEL.md), [BLAUWDRUK-KAARTSPEL.md](BLAUWDRUK-KAARTSPEL.md),
 [BLAUWDRUK-GEOMON.md](BLAUWDRUK-GEOMON.md) (hoe alle onderdelen van Geomon in elkaar passen),
 [BLAUWDRUK-ARCADE.md](BLAUWDRUK-ARCADE.md), [BLAUWDRUK-PLATFORM.md](BLAUWDRUK-PLATFORM.md) (platformspellen, 15 dec 2026),
 [BLAUWDRUK-OVERNEMEN.md](BLAUWDRUK-OVERNEMEN.md) (een open-source spel overnemen, 25 dec 2026),
+per spelsoort (28 dec 2026): [BLAUWDRUK-RACE.md](BLAUWDRUK-RACE.md) (racen in 3D, uit HexGP; ook: een nieuwe baan toevoegen),
+[BLAUWDRUK-STAD.md](BLAUWDRUK-STAD.md) (stadsbouwspel, uit Citera),
+[BLAUWDRUK-DRIEOPEENRIJ.md](BLAUWDRUK-DRIEOPEENRIJ.md) (drie op een rij, uit Edelmijn; ook: levels maken en meten),
+[BLAUWDRUK-TORENS.md](BLAUWDRUK-TORENS.md) (torenverdediging, uit Elematter),
+[BLAUWDRUK-KAARTGEVECHT.md](BLAUWDRUK-KAARTGEVECHT.md) (kaartgevecht met eigen decks, uit OpenDuelyst),
 [BLAUWDRUK-MAKERS.md](BLAUWDRUK-MAKERS.md) (plan voor spellen van andere makers, met proefcode in `_losse-spellen/`; nog niet gebouwd, 25 dec 2026),
 [PLAN-STEKKY-STUDIO.md](PLAN-STEKKY-STUDIO.md) en in `docs/`.
 

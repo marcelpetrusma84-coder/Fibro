@@ -54,7 +54,7 @@ vendor/isocity/ (IsoCity, in Stekky: Citera)
 De stedenbouwer IsoCity van Andrew Milich (https://github.com/amilich/isometric-city, versie b774dd7, 2025): het spel, de
 regels van de stad en de plaatjes van de gebouwen. Gebouwd tot een script met tests/gen/isocity/bouw.mjs; wat er voor
 Stekky anders is, staat in vendor/isocity/LEESMIJ.txt. Het scherm eromheen (isocity-ui.js) en isocity.js zijn nieuw. Het
-spelicoon (spelicoon/isocity.webp) is gemaakt van gebouwen uit IsoCity (tests/gen/isocity/icoon.py).
+logo (vendor/isocity/logo.webp) en het spelicoon (spelicoon/isocity.webp) zijn van Marcel (tests/gen/isocity/logo.py).
 De getekende gebouwen (assets/sprites_red_water_new.webp) maakte Marcel Petrusma met Gemini naar het voorbeeld van dat
 blad (26 dec 2026), passend gemaakt met tests/gen/isocity/stijl.py.
 Licentie: MIT, Copyright (c) 2025 amilich - vendor/isocity/LICENSE.txt

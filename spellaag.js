@@ -13,6 +13,8 @@
 //       keus = data-keus (zo vinden de browsertests de knop)
 //     lijst: knoppen onder elkaar (klasse 'lijst' op de rij); midden: tekst in het midden (klasse 'mid' op de p);
 //     extra: een element dat boven de knoppen komt (en bij de volgende toon of sluit weer weggaat)
+//   laag.logo(kop, adres) → een plaatje in plaats van deze ene kop (op de andere schermen blijft het een gewone kop). Laadt het
+//     plaatje niet, dan blijft de tekst staan. Eigen stijl? Geef .logo h2 een maat en background:var(--logo).
 //   laag.sluit(), laag.open() (staat hij open?), laag.el (het element)
 //
 //   kiesTegenstander(laag, { kop, tekst, kies, terug, samen = true, niveaus, samenKlein })  → "Tegen wie?"
@@ -32,6 +34,7 @@ const NIVEAU_NAAM = { makkelijk: 'Makkelijk', normaal: 'Normaal', moeilijk: 'Moe
 export const SPELLAAG_STIJL = `
 .sl-laag{position:absolute;inset:0;background:rgba(26,10,46,.94);display:none;flex-direction:column;align-items:center;justify-content:flex-start;gap:10px;padding:70px 14px 16px;text-align:center;z-index:5;box-sizing:border-box;overflow:auto;color:#fff}
 .sl-laag h2{margin:0;font-size:24px}
+.sl-laag.logo h2{flex:none;width:min(420px,92vw,80vh);aspect-ratio:var(--logo-maat,3);background:var(--logo) center/contain no-repeat;font-size:0;color:transparent}
 .sl-laag p{margin:0;opacity:.92;max-width:500px;line-height:1.45;white-space:pre-line}
 .sl-laag .rij{display:grid;grid-template-columns:repeat(auto-fill,minmax(150px,1fr));gap:8px;width:min(520px,100%)}
 .sl-laag .rij.lijst{grid-template-columns:1fr;width:min(340px,100%)}
@@ -56,7 +59,8 @@ export function maakSpelLaag(element, { knopKlasse, html = false, extra = null, 
   }
   const kop = el.querySelector(':scope > h2'), tekstEl = el.querySelector(':scope > p'), rijEl = el.querySelector(':scope > .rij')
   const extraVak = extra ? el.querySelector(extra) : null
-  let erbij = null
+  let erbij = null, logoKop = null
+  const zetLogo = () => el.classList.toggle('logo', logoKop !== null && kop.textContent === logoKop)
   const haalExtraWeg = () => { if (erbij) { erbij.remove(); erbij = null } if (extraVak) extraVak.innerHTML = '' }
 
   function maakKnop(k) {
@@ -73,7 +77,7 @@ export function maakSpelLaag(element, { knopKlasse, html = false, extra = null, 
   const laag = {
     el,
     toon(titel, tekst, knoppen = [], opties = {}) {
-      kop.textContent = titel
+      kop.textContent = titel; zetLogo()
       tekstEl.textContent = tekst || ''
       tekstEl.style.display = tekst ? '' : 'none'
       if (opties.midden !== undefined) tekstEl.classList.toggle('mid', !!opties.midden)
@@ -94,6 +98,11 @@ export function maakSpelLaag(element, { knopKlasse, html = false, extra = null, 
       return rij
     },
     knop: maakKnop,
+    logo(titel, adres) {
+      const plaat = new Image()
+      plaat.onload = () => { logoKop = titel; kop.style.setProperty('--logo', 'url("' + plaat.src + '")'); kop.style.setProperty('--logo-maat', plaat.naturalWidth + '/' + plaat.naturalHeight); zetLogo() }
+      plaat.src = adres
+    },
     sluit() { el.style.display = 'none'; haalExtraWeg() },
     open: () => el.style.display === 'flex',
   }

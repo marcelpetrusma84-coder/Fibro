@@ -35,6 +35,8 @@ Het handelen is van ons: handel.tsx (het scherm) en handel.ts (gebouwen kosten o
 Het weer is van ons: weer.tsx (beeld en knopje) en weer.ts (de regels voor simulation.ts), met stadsweer.js uit de hoofdmap.
   isocity-ui.js haalt het echte weer op bij het KNMI; de plaats die je kiest blijft op je eigen toestel.
 
+Het logo is van Marcel (Gemini); logo.py knipt het uit en maakt er ook het spelicoon van (de C).
+
 De lucht is van ons: lucht.tsx (een laag achter de stad, met wolken, zon, maan en sterren) en eiland.ts (de rand van het
   eiland), met stadslucht.js uit de hoofdmap voor de kleuren bij het uur en het weer.
   De vier luchten (lucht_dag, lucht_avond, lucht_nacht, lucht_regen) maakte Marcel; stijl_lucht.py maakt ze klaar.

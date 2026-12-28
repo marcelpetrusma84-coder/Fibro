@@ -12,6 +12,7 @@ import { zetInvloed, zetInslag, weerNu } from './weer'
 import { zetSneeuw } from './stijl'
 import { GAST } from './opslag'
 import { isNL } from 'gt-next'
+import { Lucht } from './lucht.tsx'
 
 type W = { soort: string; t: number | null; echt: boolean }
 const INSLAG_MS = 8 * 60e3   // hooguit één inslag per 8 echte minuten, ook als je doorspoelt
@@ -69,11 +70,11 @@ export function Weer({ game, naar }: { game: any; naar: (b: object) => void }) {
   }, [soort, naar])
 
   if (!doos) return null
-  return createPortal(<>
+  return <><Lucht game={game} soort={soort} doos={doos} />{createPortal(<>
     <style>{WEER_CSS}</style>
     <div ref={laag} className="stad-weer" data-soort={soort || ''} style={{ background: (soort && TINT[soort]) || 'none' }} />
     {w && <button type="button" className="stad-weerknop" aria-label={isNL ? 'Het weer in deze stad' : 'The weather in this city'} onClick={() => naar({ stad: 'weer-tik' })}
       onTouchStart={e => e.stopPropagation()} onMouseDown={e => e.stopPropagation()}>{BEELD[w.soort]}{w.t != null && <b>{w.t}°</b>}{van.kies && <i>📍</i>}</button>}
-  </>, doos)
+  </>, doos)}</>
 }
 let laatste = Date.now() - INSLAG_MS + 60e3   // de eerste minuut nooit

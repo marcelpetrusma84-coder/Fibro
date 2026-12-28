@@ -93,8 +93,9 @@ export const NEON_PLAATJES = {
 const ZONDER_KLEIN = ['startbord']
 export function neonPad(naam, klein) { return 'textures.neon/' + naam + (klein && !ZONDER_KLEIN.includes(naam) ? '-klein' : '') + '.webp?v=1' }
 // alle eigen plaatjes laden (tegelijk met HexGL); een plaatje dat niet laadt, slaan we over
-export function laadNeonPlaatjes(basis, klein) {
-  return Promise.all(Object.entries(NEON_PLAATJES).map(([sleutel, naam]) => new Promise(klaar => {
+// alleenSchip: op de banen met een eigen landschap (hexgl-biomen.js) is de stad er niet
+export function laadNeonPlaatjes(basis, klein, alleenSchip = false) {
+  return Promise.all(Object.entries(NEON_PLAATJES).filter(([k]) => !alleenSchip || !/^(track|bonus)\./.test(k)).map(([sleutel, naam]) => new Promise(klaar => {
     const img = new Image()
     img.onload = () => klaar([sleutel, img]); img.onerror = () => klaar(null)
     img.src = new URL(neonPad(naam, klein), basis).href
@@ -103,8 +104,8 @@ export function laadNeonPlaatjes(basis, klein) {
 
 // na hexGL.load, vóór hexGL.init (dan bouwt HexGL de materialen met onze plaatjes)
 export function kleurNeon(hexGL, eigen = {}) {
-  const lib = hexGL.track.lib
-  const vervang = (sleutel, maak) => { try { const t = lib.get('textures', sleutel); if (t && t.image) { t.image = eigen[sleutel] || maak(t.image); t.needsUpdate = true } } catch (e) { } }
+  const lib = hexGL.track.lib, stad = !hexGL.track.eigenBaan
+  const vervang = (sleutel, maak) => { if (!stad && /^(track|bonus)\./.test(sleutel)) return; try { const t = lib.get('textures', sleutel); if (t && t.image) { t.image = eigen[sleutel] || maak(t.image); t.needsUpdate = true } } catch (e) { } }
   for (const k of ['track.cityscape.start.banner', 'track.cityscape.start.diffuse', 'bonus.base.diffuse', 'booster.diffuse']) vervang(k, img => img)
   hexGL.neonSchip = eigen['ship.feisar.diffuse'] || null
   vervang('track.cityscape.diffuse', kleurBaan)
@@ -113,7 +114,7 @@ export function kleurNeon(hexGL, eigen = {}) {
   vervang('track.cityscape.scrapers2.diffuse', img => kleurTorens(img, 2))
   // bij hoge kwaliteit: minder glans en weerspiegeling (anders worden de torens 's nachts wit)
   for (const k of ['track.cityscape.scrapers1.specular', 'track.cityscape.scrapers2.specular', 'track.cityscape.specular']) vervang(k, img => donker(img, 0.25))
-  try {   // de lucht (een kubus: +x, -x, +y, -y, +z, -z)
+  if (stad) try {   // de lucht (een kubus: +x, -x, +y, -y, +z, -z)
     const kubus = lib.get('texturesCube', 'skybox.dawnclouds'), maat = (kubus.image && kubus.image[0] && kubus.image[0].width) || 512
     kubus.image = ['zij', 'zij', 'boven', 'onder', 'zij', 'zij'].map(s => luchtVlak(maat, s)); kubus.needsUpdate = true
   } catch (e) { }
@@ -141,7 +142,7 @@ function maakRand(scene, lijn, kant, kleur, isBaan) {
   const n = pt.length
   for (let i = 0; i < n; i++) { const j = (i + 1) % n; geo.faces.push(new THREE.Face4(i * 2, i * 2 + 1, j * 2 + 1, j * 2)) }
   geo.computeFaceNormals()
-  const mesh = new THREE.Mesh(geo, new THREE.MeshBasicMaterial({ color: kleur, transparent: true, opacity: 0.55, blending: THREE.AdditiveBlending, depthWrite: false }))
+  const mesh = new THREE.Mesh(geo, new THREE.MeshBasicMaterial({ color: kleur, transparent: true, opacity: 0.55, blending: THREE.AdditiveBlending, depthWrite: false, fog: false }))
   mesh.doubleSided = true
   scene.add(mesh)
   return mesh
@@ -158,7 +159,7 @@ export function maakNeonEffecten(hexGL, lijn) {
   for (let i = 0; i < SPOOR; i++) spoorGeo.vertices.push(new THREE.Vector3(), new THREE.Vector3())
   for (let i = 0; i < SPOOR - 1; i++) spoorGeo.faces.push(new THREE.Face4(i * 2, i * 2 + 1, i * 2 + 3, i * 2 + 2))
   spoorGeo.computeFaceNormals(); spoorGeo.dynamic = true
-  const spoorMesh = new THREE.Mesh(spoorGeo, new THREE.MeshBasicMaterial({ color: NEON.spoor, transparent: true, opacity: 0.5, blending: THREE.AdditiveBlending, depthWrite: false }))
+  const spoorMesh = new THREE.Mesh(spoorGeo, new THREE.MeshBasicMaterial({ color: NEON.spoor, transparent: true, opacity: 0.5, blending: THREE.AdditiveBlending, depthWrite: false, fog: false }))
   spoorMesh.doubleSided = true; spoorMesh.visible = false; scene.add(spoorMesh)
   // vonken: een vaste voorraad, die we hergebruiken
   const VONKEN = 24, vonken = []
@@ -172,7 +173,7 @@ export function maakNeonEffecten(hexGL, lijn) {
   try {
     const s0 = c(), kaart = s0.collisionMap, ratio = s0.collisionPixelRatio
     const isBaan = (x, z) => kaart.getPixel(Math.round(kaart.pixels.width / 2 + x * ratio), Math.round(kaart.pixels.height / 2 + z * ratio)).r === 255
-    if (lijn && kaart && kaart.pixels) randen = [maakRand(scene, lijn, 1, 0x38e8ff, isBaan), maakRand(scene, lijn, -1, 0xff3fd1, isBaan)]
+    if (lijn && !hexGL.track.eigenBaan && kaart && kaart.pixels) randen = [maakRand(scene, lijn, 1, 0x38e8ff, isBaan), maakRand(scene, lijn, -1, 0xff3fd1, isBaan)]
   } catch (e) { randen = [] }
   function spat(p, zijkant) {
     for (let k = 0; k < 5; k++) {

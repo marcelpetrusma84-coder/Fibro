@@ -359,7 +359,8 @@ bkcore.hexgl.HexGL.prototype.initRenderer = function()
 	});
 
 	// desktop + quality mid or high
-	if(this.quality > 2)
+	// Stekky (28 dec 2026): niet op de banen van hexgl-biomen.js, daar zit het licht al in de kleuren (het werd te wit)
+	if(this.quality > 2 && !this.track.eigenBaan)
 	{
 		renderer.physicallyBasedShading = true;
 		renderer.gammaInput = true;
@@ -493,7 +494,7 @@ bkcore.hexgl.HexGL.prototype.initGameComposer = function()
 	// desktop + quality mid or high
 	if(this.quality > 2)
 	{
-		var effectBloom = new THREE.BloomPass( 0.8, 25, 4 , 256);
+		var effectBloom = new THREE.BloomPass( this.track.eigenBaan ? 0.3 : 0.8, 25, 4 , 256);
 
 		this.composers.game.addPass( effectBloom );
 

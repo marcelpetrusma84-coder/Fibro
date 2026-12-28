@@ -123,9 +123,9 @@ export function kiesPowerup(toeval, plaats = 1, aantal = 1) {
   return namen[namen.length - 1]
 }
 // De blokken op de baan: om de zoveel punten van de lijn een rij van drie (links, midden, rechts).
-export function powerupPlekken(n, om = 100, begin = 60) {
+export function powerupPlekken(n, om = 100, begin = 60, opzij = 14) {
   const p = []
-  for (let i = begin; i < n - 20; i += om) for (const baan of [-14, 0, 14]) p.push({ index: i, baan })
+  for (let i = begin; i < n - 20; i += om) for (const baan of [-opzij, 0, opzij]) p.push({ index: i, baan })
   return p
 }
 // Het punt van de lijn het dichtst bij (x, z). Met een vorig punt zoekt hij alleen in de buurt (snel, en een

@@ -58,3 +58,11 @@ In de cockpit (FPV, 26 dec 2026, hexgl-ui.js):
   (camera.up). Je eigen schip valt zo achter de camera. In CHASE zet hij camera.up weer recht.
 - cockpit/ (26 dec 2026): de binnenkant van je schip, liggend en staand, door Marcel gemaakt met Gemini (het groene raam is
   doorzichtig gemaakt met tests/gen/hexgl_cockpit.py). hexgl-ui.js legt hem over het 3D-beeld, alleen in de cockpit.
+
+De brede banen (28 dec 2026, hexgl-banen.js en hexgl-biomen.js: woestijn, poolnacht, jungle, vulkaan en strand). Neonstad
+(Cityscape) is niet veranderd; de nieuwe banen gebruiken er het schip, de camera en de race van:
+- bkcore/hexgl/tracks/Cityscape.js: kiesBestanden() (welke bestanden laden), kaartVan() (de botsing- en hoogtekaart),
+  bouwBaan() (een eigen landschap in plaats van de stad), maakLucht() en beweeg(dt) (water, sneeuw, vonken).
+- bkcore/hexgl/HexGL.js: op zo'n baan (track.eigenBaan) bij Ultra geen gamma en minder gloed: het licht zit al in de kleuren.
+- bkcore/hexgl/ShipControls.js: heeft de kaart duwTerug(), dan gaat een schip dat door de rand schiet meteen terug tot op
+  de rand (zo val je nooit van een brede baan).

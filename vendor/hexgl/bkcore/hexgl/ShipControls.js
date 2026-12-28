@@ -699,6 +699,9 @@ bkcore.hexgl.ShipControls.prototype.collisionCheck = function(dt)
 
 	if(collision.r < 255)
 	{
+		// Stekky (28 dec 2026): op de brede banen (hexgl-banen.js) meteen terug tot op de rand
+		if(this.collisionMap.duwTerug) this.collisionMap.duwTerug(this.dummy.position);
+
 		if(!this.stil) bkcore.Audio.play('crash');
 
 		// Shield

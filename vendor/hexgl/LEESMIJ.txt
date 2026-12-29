@@ -87,3 +87,6 @@ Loopings, buizen, halve pijpen en kombochten (29 dec 2026, hexgl-vormen.js):
 Sneller laden (29 dec 2026, hexgl-bestanden.js):
 - bkcore/threejs/Loader.js: stamp(url) zet de vingerafdruk achter elk adres (bkcore.AFDRUK), ook bij de zes kanten van de lucht.
 - bkcore/Audio.js: hetzelfde voor de geluiden.
+
+Het eerste schip (30 dec 2026): heet in Stekky Komeet (het id blijft 'feisar'). Uit textures/ en textures.full/ships/feisar/
+diffuse.webp is de Japanse tekst "Wipeout" op de vleugels weggehaald (de naam van een ander spel).

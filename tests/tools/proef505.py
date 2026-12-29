@@ -16,7 +16,7 @@ from playwright.sync_api import sync_playwright
 def keuzes(q):
     return q.evaluate("() => [...document.querySelectorAll('.hx-laag .rij button')].map(b => b.dataset.keus)")
 def knop(q, k):
-    q.locator('.hx-laag button[data-keus=%s]' % k).click()
+    hexgp_meer(q, k); q.locator('.hx-laag button[data-keus=%s]' % k).click()
 IK = "window.__hexgl.hexGL().components.shipControls"
 PLAATJES = """() => { const lib = window.__hexgl.hexGL().track.lib, t = k => lib.get('textures', k).image.tagName
     return [t('track.cityscape.diffuse'), t('track.cityscape.scrapers1.diffuse'), t('hex'), lib.get('texturesCube', 'skybox.dawnclouds').image[0].tagName] }"""

@@ -46,10 +46,11 @@ const GROEP_KLEUREN = [0xffffff, 0xff5a6e, 0x5ad1ff, 0xffd25a, 0x7dff8a, 0xff9a3
 const GROEP_STROOK = [-10, 10, -3, 3, -17, 17]
 const T = (s, v) => (window.T || ((x, w) => String(x).replace(/\{(\w+)\}/g, (m, k) => (w && k in w) ? w[k] : m)))(s, v)
 Object.assign(window.FIBRO_EN ||= {}, {
-  'Kies eerst een spelsoort, dan je voertuig en dan de baan. Alle voertuigen zijn meteen vrij, en elk voertuig is ergens beter in. In de hangar kies je ook een lak (🎨) en een sticker (⭐); nieuwe speel je vrij met medailles en dagelijkse uitdagingen. De computerschepen rijden altijd als de klasse.': 'First pick a mode, then your vehicle and then the track. All vehicles are available right away, and each one is better at something. In the hangar you also pick a paint (🎨) and a sticker (⭐); unlock new ones with medals and daily challenges. Computer ships always drive as the class.',
+  'Met Snel racen rijd je meteen, met je laatste voertuig en baan. Bij Meer races kies je eerst een spelsoort, dan je voertuig en dan de baan. Alle voertuigen zijn meteen vrij, en elk voertuig is ergens beter in. In de hangar kies je ook een lak (🎨) en een sticker (⭐); nieuwe speel je vrij met medailles en dagelijkse uitdagingen. De computerschepen rijden altijd als de klasse.': 'Quick race starts right away with your last vehicle and track. Under More races, first pick a mode, then your vehicle and then the track. All vehicles are available right away, and each one is better at something. In the hangar you also pick a paint (🎨) and a sticker (⭐); unlock new ones with medals and daily challenges. Computer ships always drive as the class.',
   'Spelsoorten (🎮): Uitschakelrace (elke ronde valt de laatste af), Overleven (ontploffen is het einde), Tegen de klok (elk checkpoint geeft seconden erbij) en Kampioenschap (4 races, punten per plaats).': 'Game modes (🎮): Elimination (the last one drops out every lap), Survival (blowing up is the end), Time attack (every checkpoint adds seconds) and Championship (4 races, points per place).',
   'Look: Neon nacht (standaard) of Klassiek, in ⚙️ Instellingen. Ziet het er op een oudere telefoon schokkerig uit, kies dan een lagere kwaliteit.': 'Look: Neon night (default) or Classic, in ⚙️ Settings. If it stutters on an older phone, pick a lower quality.',
   'Ronde {r}': 'Lap {r}', 'Look: {k}': 'Look: {k}', 'Neon nacht': 'Neon night', 'Klassiek': 'Classic',
+  'Snel racen': 'Quick race', '1 ronde': '1 lap', 'Meer races': 'More races', 'Kies zelf je spelsoort, voertuig en baan': 'Pick your own mode, vehicle and track',
   'Spelsoorten': 'Game modes', 'Uitschakelen, overleven, tegen de klok, kampioenschap': 'Elimination, survival, time attack, championship',
   'Tegen de computer, met power-ups. Ontplof je, dan sta je even later weer op de baan (behalve bij Overleven).': 'Against the computer, with power-ups. If you blow up, you are back on the track a moment later (except in Survival).',
   'Uitschakelrace': 'Elimination', 'Elke ronde valt de laatste af. Gewonnen: {n}×': 'The last one drops out every lap. Won: {n}×',
@@ -242,6 +243,8 @@ export function start({ solo, spelKanaal, benIkSpeler1 = true, vriendNaam, spele
     ${BANEN.map(b => `.hx-laag [data-keus="baan-${b.id}"]{background-image:linear-gradient(rgba(16,6,32,0) 25%,rgba(16,6,32,.88)),url(${metAfdruk(new URL('./vendor/hexgl/' + huidPad('kaart-' + b.id), import.meta.url).href)})}`).join('\n    ')}
     .hx-laag .rij{display:grid;grid-template-columns:1fr;gap:8px;width:min(340px,100%)}
     .hx-knop2{border:0;border-radius:14px;background:#8b3fd1;color:#fff;font:inherit;font-weight:800;font-size:17px;min-height:52px;padding:6px 14px}
+    .hx-knop2.groot{font-size:23px;min-height:84px;margin-bottom:6px;box-shadow:0 0 0 2px #c084fc,0 6px 22px rgba(139,63,209,.6)}
+    .hx-knop2.groot small{font-size:13px}
     .hx-knop2 small{display:block;font-weight:600;font-size:12px;opacity:.85;margin-top:2px}
     .hx-knop2.licht{background:#3a1d66}
     .hx-balk{position:absolute;left:0;right:0;bottom:0;height:4px;z-index:21;background:#ffffff14;pointer-events:none;transition:opacity .4s}
@@ -443,15 +446,27 @@ export function start({ solo, spelKanaal, benIkSpeler1 = true, vriendNaam, spele
     zetToestand('titel'); wil = null
     if (samen) return samenScherm()
     const u = uitdaging(), gedaan = dag.laatst === vandaag()
-    spellaag.toon(LOGO_KOP, T('Stap {n} van 3', { n: 1 }) + ': ' + T('kies een spelsoort') + (record() ? '\n' + T('Record {n}', { n: record() }) : '') + '\n📅 ' + uitdagingZin(u) + (gedaan ? ' ✅' : ''), [
-      ['▶ ' + T('Sprint · 1 ronde'), () => kies(1), T('Ongeveer een minuut'), 'sprint'],
-      ['🏆 ' + T('Grand Prix · 3 rondes'), () => kies(3), T('Drie keer de hele baan rond'), 'grandprix'],
+    // 29 dec 2026 (Marcel): een rustig startscherm. Snel racen = meteen rijden met je laatste voertuig en baan; de andere
+    // manieren om alleen te rijden staan achter Meer
+    spellaag.toon(LOGO_KOP, (record() ? T('Record {n}', { n: record() }) + '\n' : '') + '📅 ' + uitdagingZin(u) + (gedaan ? ' ✅' : ''), [
+      { tekst: '▶ ' + T('Snel racen'), doe: snelRacen, klein: schipNaam() + ' · ' + baanNaam() + ' · ' + T('1 ronde'), klasse: 'groot', keus: 'snel' },
       ['🤖 ' + T('Race tegen de computer'), computerScherm, T('Met power-ups, 3 rondes'), 'computer'],
-      ['👻 ' + T('Tegen een spookschip'), spookScherm, T('Je beste rit, of die van een vriend'), 'spook'],
       ['🏅 ' + T('Uitdaging en medailles'), dagScherm, gedaan ? T('Vandaag gehaald ✅') : T('Elke dag een nieuwe opdracht'), 'dag'],
-      ['🎮 ' + T('Spelsoorten'), modiScherm, T('Uitschakelen, overleven, tegen de klok, kampioenschap'), 'modi'],
+      ['🏁 ' + T('Meer races'), meerScherm, T('Kies zelf je spelsoort, voertuig en baan'), 'meer'],
       ['⚙️ ' + T('Instellingen'), () => instellingenScherm(), true, 'instellingen'],
       ['❓ ' + T('Spelregels'), () => regels(titelScherm), true, 'regels'],
+    ], { lijst: true })
+  }
+  const schipNaam = () => (H.SCHEPEN.find(s => s.id === garage.schip) || H.SCHEPEN[0]).naam
+  function snelRacen() { plan = { ga: snelRacen, terug: titelScherm, baanVast: false }; rij(1, null, null, null, null) }
+  function meerScherm() {
+    zetToestand('titel')
+    spellaag.toon('🏁 ' + T('Meer races'), T('Stap {n} van 3', { n: 1 }) + ': ' + T('kies een spelsoort'), [
+      ['▶ ' + T('Sprint · 1 ronde'), () => kies(1), T('Ongeveer een minuut'), 'sprint'],
+      ['🏆 ' + T('Grand Prix · 3 rondes'), () => kies(3), T('Drie keer de hele baan rond'), 'grandprix'],
+      ['👻 ' + T('Tegen een spookschip'), spookScherm, T('Je beste rit, of die van een vriend'), 'spook'],
+      ['🎮 ' + T('Spelsoorten'), modiScherm, T('Uitschakelen, overleven, tegen de klok, kampioenschap'), 'modi'],
+      [T('Terug'), titelScherm, true, 'terug'],
     ], { lijst: true })
   }
   // ——— de banen (28 dec 2026) ———
@@ -536,7 +551,7 @@ export function start({ solo, spelKanaal, benIkSpeler1 = true, vriendNaam, spele
       ['💀 ' + T('Overleven'), () => kiesNiveau('overleven'), T('Ontploffen is het einde. Record: {n} rondes', { n: ronden(modi.overleven) }), 'overleven'],
       ['⏱️ ' + T('Tegen de klok'), () => kies(99, null, null, null, 'klok'), T('Elk checkpoint geeft tijd. Record: {n} checkpoints', { n: modi.klok }), 'klok'],
       ['🏆 ' + T('Kampioenschap'), () => kiesNiveau('kampioen'), T('{n} races, punten per plaats. Kampioen: {k}×', { n: H.KAMPIOEN_RACES, k: kampioenTitels }), 'kampioen'],
-      [T('Terug'), titelScherm, true, 'terug'],
+      [T('Terug'), meerScherm, true, 'terug'],
     ], { lijst: true })
   }
   function kiesNiveau(soort) {
@@ -742,7 +757,7 @@ export function start({ solo, spelKanaal, benIkSpeler1 = true, vriendNaam, spele
     const tekst = knoppen.length ? T('Race tegen een eerdere rit. Het spook rijdt doorzichtig mee, precies zoals toen.')
       : T('Je hebt nog geen spookschip. Rij een sprint of Grand Prix: je beste rit wordt je spookschip.')
     spellaag.toon('👻 ' + T('Tegen een spookschip'), baanNaam() + '\n' + tekst + '\n' + T('Race je in de chat samen met een vriend, dan krijgen jullie elkaars beste rit.'),
-      [baanKnop(), ...knoppen.slice(0, 12), [T('Terug'), titelScherm, true, 'terug']], { lijst: true })
+      [baanKnop(), ...knoppen.slice(0, 12), [T('Terug'), meerScherm, true, 'terug']], { lijst: true })
   }
   function kiesSpook(naam, sp, eigen = false) { kies(sp.rondes, null, { naam, spook: sp, eigen }) }
   function bewaarSpoken() { spookOpslag(baan).bewaar(spoken) }
@@ -783,7 +798,7 @@ export function start({ solo, spelKanaal, benIkSpeler1 = true, vriendNaam, spele
   }
   // de spelsoort is gekozen: nu het voertuig, dan de baan, en dan rijden. Bij een spook of de uitdaging op tijd staat de baan vast
   function kies(n, tegen = null, spook = null, klasse = null, soort = null, vast = !!spook) {
-    plan = { ga: () => rij(n, tegen, spook, klasse, soort), terug: spook ? spookScherm : soort ? modiScherm : tegen ? computerScherm : titelScherm, baanVast: vast }
+    plan = { ga: () => rij(n, tegen, spook, klasse, soort), terug: spook ? spookScherm : soort ? modiScherm : tegen ? computerScherm : meerScherm, baanVast: vast }
     hangarScherm()
   }
   function stappenSamen(n) { plan = { ga: () => kiesSamen(n), terug: samenScherm, baanVast: false }; hangarScherm() }
@@ -1065,7 +1080,7 @@ export function start({ solo, spelKanaal, benIkSpeler1 = true, vriendNaam, spele
       T('Look: Neon nacht (standaard) of Klassiek, in ⚙️ Instellingen. Ziet het er op een oudere telefoon schokkerig uit, kies dan een lagere kwaliteit.'),
       T('Camera: achter je schip of in de cockpit (FPV), dan kijk je vanuit je eigen schip. Wissel tijdens de race met de knop 🎥 linksboven of de toets C, of kies het in ⚙️ Instellingen.'),
       T('Spelsoorten (🎮): Uitschakelrace (elke ronde valt de laatste af), Overleven (ontploffen is het einde), Tegen de klok (elk checkpoint geeft seconden erbij) en Kampioenschap (4 races, punten per plaats).'),
-      T('Kies eerst een spelsoort, dan je voertuig en dan de baan. Alle voertuigen zijn meteen vrij, en elk voertuig is ergens beter in. In de hangar kies je ook een lak (🎨) en een sticker (⭐); nieuwe speel je vrij met medailles en dagelijkse uitdagingen. De computerschepen rijden altijd als de klasse.'),
+      T('Met Snel racen rijd je meteen, met je laatste voertuig en baan. Bij Meer races kies je eerst een spelsoort, dan je voertuig en dan de baan. Alle voertuigen zijn meteen vrij, en elk voertuig is ergens beter in. In de hangar kies je ook een lak (🎨) en een sticker (⭐); nieuwe speel je vrij met medailles en dagelijkse uitdagingen. De computerschepen rijden altijd als de klasse.'),
       T('Medailles: rij de sprint of Grand Prix snel genoeg voor brons, zilver of goud (per klasse). Tegen de computer: brons voor winnen op makkelijk, zilver op normaal, goud op moeilijk. Elke dag is er een nieuwe uitdaging, voor iedereen dezelfde; haal je hem dagen op rij, dan groeit je reeks 🔥.'),
       T('Spookschip: je beste sprint en Grand Prix worden bewaard. Kies 👻 en race tegen je eigen beste rit, of tegen die van een vriend. Race je in de chat samen met een vriend, dan krijgen jullie vanzelf elkaars beste rit.'),
       T('Gebaseerd op HexGL van Thibaut Despoulain, opgeknapt door Marat Arguinbaev (MIT-licentie). Het schip: Charnel. De andere schepen: Quaternius (CC0). De baan: Nobiax. Neon nacht: Marcel. Geluid: mu6k, qubodup, kangaroovindaloo, beman87, IFartInUrGeneralDirection en Licson.'),

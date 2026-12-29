@@ -19,7 +19,7 @@ def laag(q):
 def keuzes(q):
     return q.evaluate("() => [...document.querySelectorAll('.hx-laag .rij button')].map(b => b.dataset.keus)")
 def knop(q, k):
-    q.locator('.hx-laag button[data-keus=%s]' % k).click()
+    hexgp_meer(q, k); q.locator('.hx-laag button[data-keus=%s]' % k).click()
 def race(q):
     return wacht(q, "() => window.__hexgl.toestand() === 'race'", 8000)
 def go(q):
@@ -59,7 +59,8 @@ try:
         check(wacht(q, "() => { const s = window.__hexgl.race().schepen.find(s => !s.ik); return !window.__hexgl.herstart().bezig(s.ctrl) && s.ctrl.active && !s.kapot && s.ctrl.shield === 1 && s.mesh.visible }", 5000), 'B en komt terug (niet kapot)')
         # ── C ──
         q.evaluate("() => window.__hexgl.naarMenu()")
-        check('modi' in keuzes(q), 'C 🎮 op het startscherm')
+        hexgp_meer(q, 'modi')   # 29 dec 2026: achter Meer races
+        check('modi' in keuzes(q), 'C 🎮 bij Meer races')
         knop(q, 'modi')
         check(keuzes(q) == ['uitschakel', 'overleven', 'klok', 'kampioen', 'terug'], 'C de spelsoorten: %s' % keuzes(q))
         # ── D ──
@@ -118,7 +119,7 @@ try:
         q = nieuwe_pagina(ctx, 'en')
         q.goto(BASIS + 'spel.html?spel=hexgl&demo=1')
         wacht(q, "() => !!document.getElementById('startKnop')", 10000); q.click('#startKnop')
-        wacht(q, "() => !!window.__hexgl && document.querySelector('.hx-laag button[data-keus=modi]')", 10000)
+        wacht(q, "() => !!window.__hexgl && document.querySelector('.hx-laag button[data-keus=meer]')", 10000)
         knop(q, 'modi')
         check('Game modes' in laag(q) and 'Elimination' in q.locator('.hx-laag button[data-keus=uitschakel]').text_content() and 'Champion: 1×' in q.locator('.hx-laag button[data-keus=kampioen]').text_content(), 'H Engels: %s' % laag(q))
         ctx.close(); b.close()

@@ -17,7 +17,7 @@ def laag(q):
 def keuzes(q):
     return q.evaluate("() => [...document.querySelectorAll('.hx-laag .rij button')].map(b => b.dataset.keus)")
 def knop(q, k):
-    q.locator('.hx-laag button[data-keus=%s]' % k).click()
+    hexgp_meer(q, k); q.locator('.hx-laag button[data-keus=%s]' % k).click()
 
 # een nagemaakte rit: rechtdoor vanaf de start (n punten), ms lang
 MAAK = """([n, ms, rondes, klasse]) => import('./hexgl.js').then(H => { const p = []
@@ -31,7 +31,7 @@ try:
         q = lege_spelpagina(ctx, 'solo')
         start_spel(q, 'hexgl-ui.js', {'solo': 'record:0'})
         # ── A ──
-        check(wacht(q, "() => window.__hexgl", 10000) and keuzes(q) == ['sprint', 'grandprix', 'computer', 'spook', 'dag', 'modi', 'instellingen', 'regels'], 'A 👻 op het startscherm (%s)' % keuzes(q))
+        check(wacht(q, "() => window.__hexgl", 10000) and keuzes(q) == ['snel', 'computer', 'dag', 'meer', 'instellingen', 'regels'], 'A het startscherm (%s)' % keuzes(q))
         knop(q, 'spook')
         check('nog geen spookschip' in laag(q) and 'samen met een vriend' in laag(q) and keuzes(q) == ['baan', 'terug'], 'A zonder rit: uitleg (%s)' % laag(q).replace('\n', ' / '))
         knop(q, 'terug')
@@ -104,7 +104,7 @@ try:
         q = nieuwe_pagina(ctx, 'en')
         q.goto(BASIS + 'spel.html?spel=hexgl&demo=1')
         wacht(q, "() => !!document.getElementById('startKnop')", 10000); q.click('#startKnop')
-        wacht(q, "() => !!window.__hexgl && document.querySelector('.hx-laag button[data-keus=spook]')", 10000)
+        wacht(q, "() => !!window.__hexgl && document.querySelector('.hx-laag button[data-keus=meer]')", 10000); hexgp_meer(q)
         check('Against a ghost ship' in q.locator('.hx-laag button[data-keus=spook]').text_content(), 'G Engels: Against a ghost ship')
         knop(q, 'spook')
         check("Marcel" in q.locator('.hx-laag').text_content() and 'Race an earlier run' in laag(q), 'G Engels: %s' % laag(q))

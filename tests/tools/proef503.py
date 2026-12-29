@@ -18,7 +18,7 @@ def laag(q):
 def keuzes(q):
     return q.evaluate("() => [...document.querySelectorAll('.hx-laag .rij button')].map(b => b.dataset.keus)")
 def knop(q, k):
-    q.locator('.hx-laag button[data-keus=%s]' % k).click()
+    hexgp_meer(q, k); q.locator('.hx-laag button[data-keus=%s]' % k).click()
 def h(q, k):
     q.locator('.hh [data-keus=%s]' % k).click()
 def naam(q): return q.locator('.hh-naam h2').text_content()
@@ -43,7 +43,7 @@ try:
         for k in ['fibro_hexgl_medailles', 'fibro_hexgl_winst', 'fibro_hexgl_dag', 'fibro_hexgl_garage']: q.evaluate("k => localStorage.removeItem(k)", k)
         start_spel(q, 'hexgl-ui.js', {'solo': 'record:0'})
         # ── A ──
-        check(wacht(q, "() => window.__hexgl", 10000) and 'Stap 1 van 3' in laag(q) and 'garage' not in keuzes(q) and 'baan' not in keuzes(q), 'A eerst de spelsoort (%s)' % keuzes(q))
+        check(wacht(q, "() => window.__hexgl", 10000) and hexgp_meer(q) is None and 'Stap 1 van 3' in laag(q) and 'garage' not in keuzes(q) and 'baan' not in keuzes(q), 'A eerst de spelsoort (%s)' % keuzes(q))
         knop(q, 'sprint')
         check(laag(q) == '' and naam(q) == 'Komeet' and 'Stap 2 van 3' in q.locator('.hh-kop').text_content() and bol(q) == [3, 3, 3, 3], 'A de hangar met de Feisar (%s)' % bol(q))
         check(staat(q, 'feisar:'), 'A de Feisar staat op het platform')
@@ -113,7 +113,7 @@ try:
             q = nieuwe_pagina(ctx, 'en')
             q.goto(BASIS + 'spel.html?spel=hexgl&demo=1')
             wacht(q, "() => !!document.getElementById('startKnop')", 10000); q.click('#startKnop')
-            wacht(q, "() => !!window.__hexgl && document.querySelector('.hx-laag button[data-keus=sprint]')", 10000)
+            wacht(q, "() => !!window.__hexgl && document.querySelector('.hx-laag button[data-keus=meer]')", 10000)
             knop(q, 'sprint'); h(q, 'hangar-volgende')
             t = q.locator('.hh').inner_text()
             check(all(w in t.lower() for w in ('vehicle selection', 'step 2 of 3', 'speed', 'sturdy', 'select vehicle', 'paint')), 'H Engels: %s' % t.replace('\n', ' / '))

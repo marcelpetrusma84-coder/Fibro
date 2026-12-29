@@ -17,7 +17,7 @@ from proefhulp import *
 from playwright.sync_api import sync_playwright
 
 def knop(q, k):
-    q.locator('.hx-laag button[data-keus=%s]' % k).click()
+    hexgp_meer(q, k); q.locator('.hx-laag button[data-keus=%s]' % k).click()
 IK = "window.__hexgl.hexGL().components.shipControls"
 # waar staat de camera, gezien vanuit het schip: vooruit (langs de neus), omhoog, en waar kijkt hij heen
 PLEK = """() => { const h = window.__hexgl.hexGL(), m = h.components.shipControls.mesh, cam = h.components.cameraChase.camera

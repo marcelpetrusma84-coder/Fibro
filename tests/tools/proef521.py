@@ -9,7 +9,7 @@
 import sys, os; sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 from proefhulp import *
 from playwright.sync_api import sync_playwright
-def knop(q, k): q.locator('.hx-laag button[data-keus=%s]' % k).click()
+def knop(q, k): hexgp_meer(q, k); q.locator('.hx-laag button[data-keus=%s]' % k).click()
 def tekst(q): return q.locator('.hx-laag p').first.text_content()
 def stand(q): return q.evaluate("() => { const t = bkcore.touch; return { stuur: t.steer, gas: t.gas, links: t.left, rechts: t.right, keer: window.__keer, camera: window.__hexgl.instellingen().camera } }")
 def kantel(q, beta, gamma, keer=25): q.evaluate("([b, g, n]) => { for (let i = 0; i < n; i++) window.dispatchEvent(new DeviceOrientationEvent('deviceorientation', { alpha: 0, beta: b, gamma: g })) }", [beta, gamma, keer])

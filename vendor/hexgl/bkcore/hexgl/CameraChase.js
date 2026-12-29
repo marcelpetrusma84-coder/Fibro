@@ -61,7 +61,9 @@ bkcore.hexgl.CameraChase.prototype.update = function(dt, ratio)
 	}
 	else if(this.mode == this.modes.CHASE)
 	{
-		this.camera.up.set(0,1,0);	// Stekky: terug uit de cockpit
+		// Stekky: terug uit de cockpit; en in een looping, buis of steile bocht (hexgl-vormen.js) kantelt de camera mee
+		var om = this.targetObject.omhoog;
+		if(om) this.camera.up.copy(om); else this.camera.up.set(0,1,0);
 		this.dir.set(0,0,1);
 		this.up.set(0,1,0);
 
@@ -73,7 +75,8 @@ bkcore.hexgl.CameraChase.prototype.update = function(dt, ratio)
 		this.target.copy(this.targetObject.position);
 		this.target.subSelf(this.dir.multiplyScalar(this.zoffset + this.speedOffset));
 		this.target.addSelf(this.up.multiplyScalar(this.yoffset));
-		this.target.y += -this.up.y + this.yoffset;
+		if(om) { var h = this.yoffset - this.up.dot(om); this.target.x += om.x*h; this.target.y += om.y*h; this.target.z += om.z*h; }
+		else this.target.y += -this.up.y + this.yoffset;
 		this.camera.position.copy(this.target);
 		
 		this.camera.lookAt(this.dir.normalize().multiplyScalar(this.viewOffset).addSelf(this.targetObject.position));

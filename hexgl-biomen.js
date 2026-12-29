@@ -8,7 +8,8 @@
 //   Bouw                 vormen bouwen met een kleur per vlak (ook voor hexgl-blikvangers.js: de grote blikvangers en de trucs)
 //   BIOMEN               per landschap de kleuren, de lucht, de mist en wat er staat
 import { RECLAME, borden, kiesPlekken, bouwBorden } from './hexgl-reclame.js?v=1'
-import { START_PUNT, WEG_ONDER, KLOK, gatVan, boostPlekken, baanVan, lijnVan, maakKaart } from './hexgl-banen.js?v=1'
+import { bouwVormen } from './hexgl-vormen.js?v=1'
+import { START_PUNT, WEG_ONDER, KLOK, gatVan, gatenVan, vormenVan, boostPlekken, baanVan, lijnVan, maakKaart } from './hexgl-banen.js?v=1'
 import { bouwBlikvangers } from './hexgl-blikvangers.js?v=1'
 
 export const BIOMEN = {
@@ -287,7 +288,7 @@ const zijkanten = lijn => lijn.map((p, i) => { const n = lijn.length, a = lijn[(
 function bouwStrook(scene, b, baan, lijn, { open = false, op = null, gat = null, dek }) {
   const n = lijn.length, m = open ? n - 1 : n, half = lijn[0][3], z = zijkanten(lijn), geo = new THREE.Geometry(), V = 200
   if (open) for (const [i, a, c] of [[0, 0, 1], [n - 1, n - 2, n - 1]]) { const dx = lijn[c][0] - lijn[a][0], dz = lijn[c][2] - lijn[a][2], l = Math.hypot(dx, dz); z[i] = [dz / l, -dx / l] }
-  const inGat = i => gat && i >= gat[0] && i < gat[1], keer = open ? m * 40 / V : Math.round(n * 40 / V), delen = 4, laag = open ? 1.2 : 0
+  const inGat = i => !!gat && gat.some(g => i >= g[0] && i < g[1]), keer = open ? m * 40 / V : Math.round(n * 40 / V), delen = 4, laag = open ? 1.2 : 0
   const pt = (i, o, h) => { const p = lijn[i % n], [zx, zz] = z[i % n]; return [p[0] + zx * o, p[1] - WEG_ONDER + h + (p[4] || 0) * o, p[2] + zz * o] }
   for (let i = 0; i <= m; i++) for (let k = 0; k <= delen; k++) geo.vertices.push(new THREE.Vector3(...pt(i, half * (1 - 2 * k / delen), -laag)))
   for (let i = 0; i < m; i++) for (let k = 0; k < delen; k++) {
@@ -322,7 +323,10 @@ function bouwStrook(scene, b, baan, lijn, { open = false, op = null, gat = null,
 function bouwWeg(scene, b, baan, lijn, zij) {
   const n = lijn.length, half = baan.half, dek = new THREE.MeshBasicMaterial({ map: textuur(b.dek || wegDoek(b, baan.id, b.grof ? 512 : 1024), true) }), alle = [[lijn, 0]]
   const ligtOp = (weg, open) => (x, z) => { for (let i = 0; i < weg.length - (open ? 1 : 0); i++) { const a = weg[i], c = weg[(i + 1) % weg.length], dx = c[0] - a[0], dz = c[2] - a[2], t = Math.max(0, Math.min(1, ((x - a[0]) * dx + (z - a[2]) * dz) / (dx * dx + dz * dz))); if (Math.hypot(a[0] + dx * t - x, a[2] + dz * t - z) < a[3] + 1) return true } return false }
-  const { z } = bouwStrook(scene, b, baan, lijn, { dek, gat: gatVan(baan, n), op: zij && ligtOp(zij, true) })
+  // de vormen (hexgl-vormen.js: buis, halve pijp, kombocht, looping) krijgen hun eigen wegdek, met hetzelfde plaatje
+  const vormen = vormenVan(baan.id), stukken = vormen.lijst.map(v => [v.van, v.tot])
+  const { z } = bouwStrook(scene, b, baan, lijn, { dek, gat: gatenVan(baan, n).concat(stukken), op: zij && ligtOp(zij, true) })
+  const extra = bouwVormen({ scene, baan, vormen, neon: b.neon, tweede: b.rand[0] === b.neon ? mengKleur(b.neon, 0xffffff, 0.55) : b.rand[0], rand: new THREE.MeshBasicMaterial({ map: textuur(randDoek(b), true) }), steen: b.steen ? licht(b.steen, 0.55) : 0x33343c, dek, keer: Math.round(n * 40 / 200), onder: WEG_ONDER })
   if (zij) { bouwStrook(scene, b, baan, zij, { dek, open: true, op: ligtOp(lijn, false) }); alle.push([zij, zij.length]) }
 
   // de versnellingsstroken
@@ -361,11 +365,12 @@ function bouwWeg(scene, b, baan, lijn, zij) {
   for (let i = 12; i < n - 6; i += 5) {
     const a = lijn[(i - 5 + n) % n], c = lijn[(i + 5) % n], p = lijn[i], bocht = Math.sin(Math.atan2(c[0] - p[0], c[2] - p[2]) - Math.atan2(p[0] - a[0], p[2] - a[2]))
     if (Math.abs(bocht) < 0.27) continue
-    if (gatVan(baan, n) && Math.abs(i - gatVan(baan, n)[0]) < 14 || baan.duik && p[1] < ZEE + 20) continue
+    if (vormen.bij(i - 2) || vormen.bij(i + 2) || gatVan(baan, n) && Math.abs(i - gatVan(baan, n)[0]) < 14 || baan.duik && p[1] < ZEE + 20) continue
     const buiten = bocht > 0 ? -1 : 1, [nx, nz] = z[i], o = (half + 13) * buiten, m = [p[0] + nx * o, p[1] - WEG_ONDER + (p[4] || 0) * o + 19, p[2] + nz * o]
     // de pijlen wijzen de bocht in: het bord loopt mee met de baan
     plaat([m[0] + nz * 30, m[1], m[2] - nx * 30], [m[0] - nz * 30, m[1], m[2] + nx * 30], 9, 24, links)
   }
+  return extra
 }
 
 // ——— het landschap ———
@@ -396,8 +401,12 @@ function wild(id, x, z) {   // hoe hoog het landschap is, ver van de baan
 export const ZEE = 366
 export function grondHoogte(baan, lijn, x, z, cel = 90) {
   const [d, y] = bijBaan(lijn, x, z), dicht = baan.half + cel * 1.5
-  const laag = baan.id === 'strand' ? Math.min(y - 60, ZEE - 14) : y - WEG_ONDER - 24   // bij de baan altijd onder het wegdek
+  let laag = baan.id === 'strand' ? Math.min(y - 60, ZEE - 14) : y - WEG_ONDER - 24   // bij de baan altijd onder het wegdek
   const diep = baan.id === 'strand' && y < ZEE + 30, f = glad((d - dicht) / (diep ? 520 : baan.id === 'strand' ? 160 : 420))
+  for (const s of baan.schansen || []) {   // onder een schans ligt de grond gewoon laag
+    const p = baan.punt[s.op], q = baan.punt[s.op + 1], l = Math.hypot(q[0] - p[0], q[2] - p[2]), vx = (q[0] - p[0]) / l, vz = (q[2] - p[2]) / l, langs = Math.abs((x - p[0]) * vx + (z - p[2]) * vz), dwars = Math.abs((x - p[0]) * vz - (z - p[2]) * vx)
+    laag -= (s.hoog + 22) * (1 - glad((langs - s.gat * 20 - 40) / (s.lang * 20 - s.gat * 20))) * (1 - glad((dwars - 300) / 200))
+  }
   if (baan.sprong) {   // een kloof dwars onder de sprong door
     const n = baan.punt.length, i = Math.round(baan.sprong.op * n), p = baan.punt[i], q = baan.punt[i + 1], l = Math.hypot(q[0] - p[0], q[2] - p[2]), vx = (q[0] - p[0]) / l, vz = (q[2] - p[2]) / l
     const langs = Math.abs((x - p[0]) * vx + (z - p[2]) * vz), dwars = Math.abs((x - p[0]) * vz - (z - p[2]) * vx), k = (1 - glad((langs - (baan.sprong.gat * 20 - 130)) / 130)) * (1 - glad((dwars - 420) / 260))
@@ -698,7 +707,7 @@ export function maakStad(bezet) {
       const b = { ...(ctx.neon ? STAD_KLEUR.neon : STAD_KLEUR.klassiek), eigenPoort: true }
       if (weg && !ctx.neon) b.dek = stadDek(weg)   // Neon nacht: het zeshoekige wegdek van Marcels nieuwe ontwerp
       if (strook) { const [d, g] = doek(512, 512); g.drawImage(strook, 0, 0, 512, 512); b.plaatje = new THREE.MeshBasicMaterial({ map: textuur(d, true) }) }
-      bouwWeg(scene, b, baan, lijn, null)
+      const extra = bouwWeg(scene, b, baan, lijn, null); this.beweeg = dt => { for (const f of extra.bewegen) f(dt) }
       // de startpoort van HexGL, uitgerekt tot over de brede weg (bij de start kijk je recht naar +z)
       const S = baan.half / 40 * 1.06, x = lijn[START_PUNT][0], y = lijn[START_PUNT][1]
       for (const [k, m] of [['start', this.materials.start], ['start.banner', this.materials.startBanner]]) { const p = ctx.createMesh(scene, this.lib.get('geometries', 'track.cityscape.' + k), x * (1 - S), -5 + (y - WEG_ONDER) * (1 - 1.5), lijn[START_PUNT][2] + 634, m); p.scale.set(S, 1.5, 1); p.doubleSided = true }
@@ -731,11 +740,11 @@ export function maakBiomBaan(baan) {
       let plekken = []
       if (huid.reclame && RECLAME[baan.id].aantal) {   // reclameborden (29 dec 2026): eerst hun plek, dan komt er niets voor te staan
         const grond = (x, z) => grondHoogte(baan, overal, x, z), dicht = (BLIJF_VRIJ[baan.id] || []).concat(PLEK[baan.id].map(([ding, x, z, s]) => [x, z, 230 * s]))
-        plekken = kiesPlekken({ lijn, zij, half: baan.half, ...RECLAME[baan.id], grond, vrij: (x, z, r) => !dicht.some(p => Math.hypot(p[0] - x, p[1] - z) < p[2] + r) && !bijDuik(baan, x, z, 420) })
+        plekken = kiesPlekken({ lijn, zij, half: baan.half, vormen: baan.vormen, ...RECLAME[baan.id], grond, vrij: (x, z, r) => !dicht.some(p => Math.hypot(p[0] - x, p[1] - z) < p[2] + r) && !bijDuik(baan, x, z, 420) })
         this.reclame = bouwBorden({ scene, id: baan.id, lijn, half: baan.half, Bouw, zon: b.zon, map: huid.reclame, plekken, voet: baan.id === 'strand' ? ZEE - 60 : null })
       }
       bouwDingen(scene, b, baan, lijn, zij, fijn, plekken)
-      bouwWeg(scene, b, baan, lijn, zij)
+      const extra = bouwWeg(scene, b, baan, lijn, zij); bewegen.push(...extra.bewegen)
       KLOK.t = 0; bewegen.push(dt => { KLOK.t += dt })
       bewegen.push(...bouwBlikvangers({ scene, camera, b, baan, lijn, zij, Bouw, zijkanten, grond: (x, z) => grondHoogte(baan, overal, x, z), DINGEN, toeval, textuur, doek, huidVan, reclameKlaar: lijst => { this.reclame = lijst }, vrij: (x, z, r) => bijBaan(overal, x, z)[0] > baan.half + r }))
       if (b.deeltje && fijn) bewegen.push(bouwDeeltjes(scene, b, camera))

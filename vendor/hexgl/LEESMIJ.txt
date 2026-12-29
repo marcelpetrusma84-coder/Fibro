@@ -76,3 +76,10 @@ Neonstad breed (29 dec 2026, hexgl-biomen.js, maakStad):
 - bkcore/hexgl/tracks/Cityscape.js: is er wegBreed(ctx, scene), dan bouwt die de weg, de startpoort en de strepen. De smalle
   weg van HexGL (track.js) en de twee kaarten (collision, height) worden dan niet meer geladen. De plaatjes wel: het wegdek,
   de poort, het startbord en de versnelling blijven Marcels eigen plaatjes (textures.neon/).
+
+Loopings, buizen, halve pijpen en kombochten (29 dec 2026, hexgl-vormen.js):
+- bkcore/hexgl/ShipControls.js: dummy.position (waar je op de platte kaart rijdt) en mesh.position (waar je het schip ziet)
+  zijn nu twee aparte plekken. Heeft de botsingkaart vormen, dan zet buig() het schip op de gebogen weg. Al het rekenwerk
+  (botsen, checkpoints, computerschepen, spookritten) gebruikt dummy; wat je ziet gebruikt mesh.
+- bkcore/hexgl/CameraChase.js: de camera kantelt mee met de weg (targetObject.omhoog).
+- bkcore/hexgl/ShipEffects.js: vonken bij het schip dat je ziet.

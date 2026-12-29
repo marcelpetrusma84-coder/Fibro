@@ -11,7 +11,7 @@ import { WEG_ONDER } from './hexgl-banen.js?v=1'
 
 export const RECLAME = {
   // sla: deze naam bestaat echt (nagezocht op 29 dec 2026), dus dat bord hangen we niet op
-  stad: { merken: ['ZOOMBREW', 'RAMENBOT', 'GLOWPAW', 'HOVRIQ', 'NITE OWLO', 'BLINKWEAR', 'CHIPCHOMP', 'SKYNAP'], sla: [7], aantal: 9, boven: [0.44, 0.765], paal: 0x3a3158, rand: 0xff3fd1, licht: true, metaal: 'stadmetaal', leeg: [[0.71, 0.8]], hoog: 48 },
+  stad: { merken: ['ZOOMBREW', 'RAMENBOT', 'GLOWPAW', 'HOVRIQ', 'NITE OWLO', 'BLINKWEAR', 'CHIPCHOMP', 'SKYNAP'], sla: [7], aantal: 9, boven: [0.578, 0.765], paal: 0x3a3158, rand: 0xff3fd1, licht: true, metaal: 'stadmetaal', leeg: [[0.71, 0.8]], hoog: 48 },
   station: { merken: ['ORBIGULP', 'THRUSTRIX', 'GRAVIGRUB', 'COMETWASH', 'STARLUGG', 'HULLFIX', 'WARPNAP', 'NEBULOLLY'], sla: [], aantal: 0 },
   strand: { merken: ['COCOZOOM', 'SHELLSCOOP', 'WAVOLA', 'SUNSPLAT', 'FLIPFIN', 'CRABBOLINO', 'PALMPOP', 'TIDEGLIDE'], sla: [4], aantal: 8, paal: 0xf4f6f8, rand: 0xff7ac0, leeg: [], hoog: 48 },
   woestijn: { merken: ['CACTIFIZZ', 'MIRAGOTEL', 'SCORCHOLA', 'GRITGONE', 'DUNEDOGGO', 'TURBINOX', 'SIPSTONE', 'BOLTBARN'], sla: [7], aantal: 7, paal: 0x8a6a50, rand: 0x9a6a48, metaal: 'metaal', leeg: [[0.4, 0.46], [0.54, 0.67]], hoog: 48 },
@@ -24,12 +24,12 @@ export function bordUv(nr) { const r = 0.004, u = nr % 2 / 2, v = 1 - Math.floor
 export const BREED = 190, HOOG = 95, DRAAI = 0.3   // een bord is 190 bij 95 en staat iets naar de weg toe gedraaid
 const KIJK = 13   // zoveel punten van de lijn (van 40) rijd je op het bord af
 // vrij(x, z, straal) = staat daar niets anders; grond(x, z) = hoe hoog het landschap daar is
-export function kiesPlekken({ lijn, zij = null, half, aantal, leeg = [], hoog = 26, vrij = () => true, grond = () => -1e4 }) {
+export function kiesPlekken({ lijn, zij = null, half, aantal, leeg = [], hoog = 26, vormen = [], vrij = () => true, grond = () => -1e4 }) {
   const n = lijn.length, uit = [], overal = zij ? lijn.concat(zij) : lijn, op = i => lijn[(i % n + n) % n]
   for (let v = 0; v < aantal; v++) {
     let beste = null
     for (let i = Math.floor(v * n / aantal) + 4; i < Math.floor((v + 1) * n / aantal) - 4; i++) {
-      const f = i / n; if (i < 14 || i > n - 8 || leeg.some(([a, b]) => f > a && f < b)) continue
+      const f = i / n; if (i < 14 || i > n - 8 || leeg.some(([a, b]) => f > a && f < b) || vormen.some(q => i > q.van - 3 && i < q.tot + 3)) continue   // (niet langs een looping, buis of kombocht)
       const p = op(i), a = op(i - 1), b = op(i + 1), l = Math.hypot(b[0] - a[0], b[2] - a[2]) || 1, vx = (b[0] - a[0]) / l, vz = (b[2] - a[2]) / l   // vooruit
       const k0 = op(i - KIJK), k1 = op(i - KIJK + 2), kl = Math.hypot(k1[0] - k0[0], k1[2] - k0[2]) || 1
       for (const kant of [1, -1]) {   // 1 = links van de weg

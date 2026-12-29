@@ -349,7 +349,11 @@ bkcore.hexgl.ShipControls.prototype.control = function(threeMesh)
 {
 	this.mesh = threeMesh;
 	this.mesh.martixAutoUpdate = false;
-	this.dummy.position = this.mesh.position;
+	// Stekky (29 dec 2026): dummy = waar het schip op de platte kaart rijdt, mesh = waar je het ziet (in een looping of buis
+	// is dat een andere plek, zie buig hieronder)
+	this.dummy.position = this.mesh.position.clone();
+	this.mesh.omhoog = new THREE.Vector3(0,1,0);
+	this.buiging = new THREE.Matrix4();
 };
 
 bkcore.hexgl.ShipControls.prototype.reset = function(position, rotation)
@@ -381,6 +385,23 @@ bkcore.hexgl.ShipControls.prototype.reset = function(position, rotation)
 
 	this.mesh.matrix.identity();
 	this.mesh.applyMatrix(this.dummy.matrix);
+	this.vormYaw = null;
+	this.buig();
+}
+
+// Stekky (29 dec 2026): het schip mee laten buigen met de weg (hexgl-vormen.js: looping, buis, halve pijp, kombocht)
+bkcore.hexgl.ShipControls.prototype.buig = function()
+{
+	var v = this.collisionMap && this.collisionMap.vormen, p = this.dummy.position, s = v && v.lijst.length ? v.stand(p) : null;
+	if(!s) { this.mesh.omhoog.set(0,1,0); return; }
+	var R = s.R, q = s.plek;
+	this.buiging.set(
+		R[0][0], R[0][1], R[0][2], q[0] - R[0][0]*p.x - R[0][1]*p.y - R[0][2]*p.z,
+		R[1][0], R[1][1], R[1][2], q[1] - R[1][0]*p.x - R[1][1]*p.y - R[1][2]*p.z,
+		R[2][0], R[2][1], R[2][2], q[2] - R[2][0]*p.x - R[2][1]*p.y - R[2][2]*p.z,
+		0, 0, 0, 1);
+	this.mesh.applyMatrix(this.buiging);
+	this.mesh.omhoog.set(s.omhoog[0], s.omhoog[1], s.omhoog[2]);
 }
 
 bkcore.hexgl.ShipControls.prototype.terminate = function()
@@ -604,6 +625,7 @@ bkcore.hexgl.ShipControls.prototype.update = function(dt)
 		}
 
 		this.mesh.applyMatrix(this.dummy.matrix);
+		this.buig();
 		this.mesh.updateMatrixWorld(true);
 	}
 
@@ -650,6 +672,7 @@ bkcore.hexgl.ShipControls.prototype.teleport = function(pos, quat)
 		}
 
 		this.mesh.applyMatrix(this.dummy.matrix);
+		this.buig();
 		this.mesh.updateMatrixWorld(true);
 	}
 }

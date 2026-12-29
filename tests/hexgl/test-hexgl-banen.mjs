@@ -49,6 +49,7 @@ for (const b of B.BANEN.slice(1)) {
   const naast = (i, o) => { const [x, z] = op(i, o); return (B.zijwegVan(b.id) || []).some(p => Math.hypot(p[0] - x, p[2] - z) < p[3] + B.RAND + 20) }   // (bij een splitsing is daar de andere weg)
   for (let i = 0; i < N; i++) for (const k of [-1, 1]) {
     if (kleur(i, 0).r !== 255 || kleur(i, (b.half - 8) * k).r !== 255) goed = false
+    if (B.vormenVan(b.id).dicht(i) || B.vormenVan(b.id).dicht(i - 1) || B.vormenVan(b.id).dicht(i + 1)) continue   // (een dichte buis heeft geen rand)
     if (naast(i, (b.half + 8) * k) || naast(i, (b.half + 60) * k)) continue
     if (!(kleur(i, (b.half + 8) * k).r < 255) || !(kleur(i, (b.half + 60) * k).r < kleur(i, (b.half + 20) * k).r)) ver = false
   }
@@ -94,7 +95,7 @@ B.zetBaan('stad'); ok(B.LIJN === B.lijnVan('stad').lijn, 'terug naar Neonstad')
   ok(Object.keys(Rec.RECLAME).join() === 'stad,station,strand,woestijn,mars,maan' && Object.keys(Rec.RECLAME).every(k => Rec.RECLAME[k].merken.length === 8 && maat('reclame-' + k).join() === '1024,1024'), 'reclame: zes banen met elk een plaatje van acht borden')
   ok(!Object.keys(Rec.RECLAME).some(k => Rec.borden(k).some(i => ['SKYNAP', 'FLIPFIN', 'BOLTBARN'].includes(Rec.RECLAME[k].merken[i]))) && Rec.borden('stad').length === 7 && Rec.borden('jungle').length === 0, 'reclame: de drie namen die echt bestaan hangen er niet')
   for (const id of ['stad', 'strand', 'woestijn', 'mars', 'maan']) {
-    const { lijn, zij } = B.lijnVan(id), half = B.baanVan(id).half, R = Rec.RECLAME[id], p = Rec.kiesPlekken({ lijn, zij, half, ...R })
+    const { lijn, zij } = B.lijnVan(id), half = B.baanVan(id).half, R = Rec.RECLAME[id], p = Rec.kiesPlekken({ lijn, zij, half, vormen: B.baanVan(id).vormen, ...R })
     ok(p.length >= R.aantal - 1 && p.every(q => lijn.concat(zij || []).every(w => [-1, 0, 1].every(e => Math.hypot(w[0] - q.x - q.ax * 95 * e, w[2] - q.z - q.az * 95 * e) >= (w[3] || half) + 12))), 'reclame ' + id + ': elk bord staat naast de weg')
     ok(p.every(q => { const w = lijn[q.i], a = lijn[(q.i - 13 + lijn.length) % lijn.length]; return q.nx * (a[0] - q.x) + q.nz * (a[2] - q.z) > 0 && q.nx * (w[0] - q.x) + q.nz * (w[2] - q.z) > 0 }), 'reclame ' + id + ': je ziet de voorkant als je eraan komt')
   }
@@ -120,6 +121,42 @@ B.zetBaan('stad'); ok(B.LIJN === B.lijnVan('stad').lijn, 'terug naar Neonstad')
   const s6 = schip(rl[ri + 8]); rk.kracht(s6, 1); ok(s6.boost === 0, 'Ruimtedok: buiten de ring niet')
   ok(rl.every((p, i) => rl.every((q, j) => { const v = Math.abs(i - j); return Math.min(v, rl.length - v) < 25 || Math.hypot(p[0] - q[0], p[2] - q[2]) > 700 })), 'Ruimtedok: de romp (330 aan elke kant) past nergens door zichzelf heen')
   const [d, dl] = kaart('strand'); ok(dl[Math.round(d.duik.op * dl.length)][1] < 270 && Math.min(...dl.slice(0, 250).map(p => p[1])) > 390, 'Koraalbaai: de weg gaat onder water')
+}
+
+// ——— de vormen (29 dec 2026): looping, buis, halve pijp, kombocht; ringen en laadstroken ———
+{
+  const alle = {}, ver = (a, b) => Math.hypot(a[0] - b[0], a[1] - b[1], a[2] - b[2])
+  for (const b of B.BANEN) {
+    const { lijn, zij } = B.lijnVan(b.id), n = lijn.length, V = B.vormenVan(b.id), om = (i, j) => { const d = Math.abs(i - j) % n; return Math.min(d, n - d) }
+    for (const v of V.lijst) {
+      alle[v.soort] = (alle[v.soort] || 0) + 1; const naam = b.id + ' ' + v.soort + ': '
+      const vrij = i => i < v.van - 1 || i > v.tot + 1
+      ok(v.van > B.START_PUNT + 3 && v.tot < n - 5 && B.boostPlekken(b, n).every(p => vrij(p.index)) && B.gatenVan(b, n).every(([p, q]) => q < v.van || p > v.tot), naam + 'niet op de start, een versnelling of een schans')
+      ok(!b.zijweg || v.tot < b.zijweg.van * n || v.van > b.zijweg.tot * n, naam + 'niet op een splitsing'); ok(!b.duik || Math.abs(b.duik.op * n - v.van) > b.duik.lang / 2 && v.tot < b.duik.op * n - b.duik.lang / 2 || v.van > b.duik.op * n, naam + 'niet onder water')
+      let glad = true, grootst = 0, plat = true
+      for (const o of [-0.9, 0, 0.9]) {
+        for (const s of [v.van, v.tot]) { const p = lijn[s], [zx, zz] = H.zijkant(lijn, s); if (ver(V.wereld(s, o * b.half, 0), [p[0] + zx * o * b.half, p[1], p[2] + zz * o * b.half]) > 0.5) plat = false }
+        for (let s = v.van; s < v.tot; s += 0.05) { const d = ver(V.wereld(s, o * b.half, 0), V.wereld(s + 0.05, o * b.half, 0)); grootst = Math.max(grootst, d); if (d > 7 || !(d >= 0)) glad = false }
+      }
+      ok(plat, naam + 'sluit aan op de gewone weg'); ok(glad, naam + 'nergens een sprongetje (' + grootst.toFixed(1) + ')')
+      const m = (v.van + v.tot) / 2, st = o => { const i = Math.floor(m), p = lijn[i], [zx, zz] = H.zijkant(lijn, i); return V.stand({ x: p[0] + zx * o, y: p[1], z: p[2] + zz * o }) }
+      if (v.soort === 'looping') {
+        ok(st(0).omhoog[1] < -0.95 && st(0).plek[1] > lijn[Math.floor(m)][1] + 230, naam + 'bovenin hang je op je kop')
+        let d = 1e9; const rij = []; for (let s = v.van; s <= v.tot; s += 0.5) rij.push([s, [-1, -0.5, 0, 0.5, 1].map(o => V.wereld(s, o * b.half, 0))])
+        for (const [s, p] of rij) for (const [t, q] of rij) if (t - s > 8) for (const x of p) for (const y of q) d = Math.min(d, ver(x, y))
+        ok(d > 22, naam + 'de weg raakt zichzelf niet (' + Math.round(d) + ')')
+      }
+      if (v.soort === 'buis') { ok(st(b.half * 0.99).omhoog[1] < -0.95 && ver(V.wereld(m, b.half, 0), V.wereld(m, -b.half, 0)) < 0.5, naam + 'boven je hoofd is hij dicht') }
+      if (v.soort === 'pijp') ok([-1, 1].every(k => Math.abs(st(b.half * 0.97 * k).omhoog[1]) < 0.15), naam + 'de zijkanten staan recht overeind')
+      if (v.soort === 'kom') { const h = Math.acos(st(b.half * 0.98 * v.buiten).omhoog[1]) * 57.3, bin = Math.acos(st(-b.half * 0.98 * v.buiten).omhoog[1]) * 57.3; ok(h > 70 && h < 85 && bin < 12, naam + 'steil aan de buitenkant (' + Math.round(h) + ' graden)') }
+    }
+    ok(b.hoepels.length >= 3 && b.laad.length === 2, b.id + ': ringen en laadstroken')
+    const { botsing } = B.maakKaart(b, lijn, zij), schip = (i, o) => { const p = lijn[i], [zx, zz] = H.zijkant(lijn, i); return { dummy: { position: { x: p[0] + zx * o * b.half, y: p[1], z: p[2] + zz * o * b.half } }, rotation: { y: 0 }, speed: 7, maxSpeed: 7, boost: 0, boosterSpeed: 1.4, shield: 0.5, maxShield: 1, stil: true } }
+    ok(b.hoepels.every(h => { const a = schip(h.bij, h.opzij), c = schip(h.bij, 0); botsing.kracht(a, 1); botsing.kracht(c, 1); return a.boost === 1.4 && c.boost === 0 }), b.id + ': door een ring = een duw, in het midden van de weg niet')
+    ok(b.laad.every(l => { const a = schip((l.van + l.tot) >> 1, l.opzij), c = schip((l.van + l.tot) >> 1, 0); botsing.kracht(a, 1); botsing.kracht(c, 1); return a.shield > 0.5 && a.laadt && c.shield === 0.5 }), b.id + ': de laadstrook laadt je schild op')
+  }
+  for (const b of B.BANEN) for (const s of b.schansen || []) { const l = B.lijnVan(b.id).lijn, h = s.lang / 2; ok(l[s.op][1] > l[s.op - h][1] + 15 && l[s.op][1] > l[s.op + h][1] + 15, b.id + ': een schans gaat echt omhoog en weer omlaag') }
+  ok(alle.looping === 4 && alle.buis === 4 && alle.pijp === 4 && alle.kom === 6, 'loopings, buizen, halve pijpen en kombochten (' + JSON.stringify(alle) + ')')
 }
 
 const biomen = lees('hexgl-biomen.js'), ui = lees('hexgl-ui.js')

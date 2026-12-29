@@ -148,7 +148,7 @@ bkcore.hexgl.ShipEffects.prototype.update = function(dt)
 		{
 			// RIGHT
 			this.shipControls.mesh.matrix.rotateAxis(this.particles.rightSparks.spawn);
-			this.particles.rightSparks.spawn.multiplyScalar(this.pOffsetS).addSelf(this.shipControls.dummy.position);
+			this.particles.rightSparks.spawn.multiplyScalar(this.pOffsetS).addSelf(this.shipControls.mesh.position);
 
 			this.shipControls.mesh.matrix.rotateAxis(this.particles.rightSparks.velocity);
 			this.particles.rightSparks.velocity.multiplyScalar(this.pVelS).addSelf(this.shipVelocity);
@@ -158,7 +158,7 @@ bkcore.hexgl.ShipEffects.prototype.update = function(dt)
 
 			// LEFT
 			this.shipControls.mesh.matrix.rotateAxis(this.particles.leftSparks.spawn);
-			this.particles.leftSparks.spawn.multiplyScalar(this.pOffsetS).addSelf(this.shipControls.dummy.position);
+			this.particles.leftSparks.spawn.multiplyScalar(this.pOffsetS).addSelf(this.shipControls.mesh.position);
 
 			this.shipControls.mesh.matrix.rotateAxis(this.particles.leftSparks.velocity);
 			this.particles.leftSparks.velocity.multiplyScalar(this.pVelS).addSelf(this.shipVelocity);

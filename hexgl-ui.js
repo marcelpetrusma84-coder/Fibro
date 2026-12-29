@@ -116,19 +116,22 @@ Object.assign(window.FIBRO_EN ||= {}, {
   'Je toestel kan geen 3D tonen (WebGL), dus HexGP werkt hier niet.': 'Your device cannot show 3D (WebGL), so HexGP does not work here.',
   'Race met je zwevende schip over de baan. Haal de finish zo snel als je kunt.': 'Race your hovering ship along the track. Reach the finish as fast as you can.',
   // de banen (28 dec 2026)
-  'Baan': 'Track', 'Kies een baan': 'Choose a track', 'Zes banen, elk in een ander landschap': 'Six tracks, each in a different landscape',
+  'Op de maan, met de aarde aan de hemel en een lange sprong over een krater.': 'On the moon, with the earth in the sky and a long jump over a crater.',
+  'Over de kloven van Mars, met een smalle weg dwars door een stad onder glas.': 'Over the canyons of Mars, with a narrow road straight through a city under glass.',
+  'Binnen in een ruimteschip, met publiek, grote ramen en ringen die je een duw geven.': 'Inside a spaceship, with an audience, big windows and rings that give you a push.',
+  'Baan': 'Track', 'Kies een baan': 'Choose a track', 'Negen banen, elk in een ander landschap': 'Nine tracks, each in a different landscape',
   'Alle banen zijn breed. Neonstad is de langste, met de scherpste bochten.': 'All tracks are wide. Neon City is the longest, with the sharpest bends.',
-  'Neonstad': 'Neon City', 'Duinenrit': 'Dune Run', 'Poolnacht': 'Polar Night', 'Junglepad': 'Jungle Trail', 'Vuurkrater': 'Fire Crater', 'Koraalbaai': 'Coral Bay',
+  'Neonstad': 'Neon City', 'Duinenrit': 'Dune Run', 'Poolnacht': 'Polar Night', 'Junglepad': 'Jungle Trail', 'Vuurkrater': 'Fire Crater', 'Koraalbaai': 'Coral Bay', 'Maanbasis': 'Moon Base', 'Marskloof': 'Mars Canyon', 'Ruimtedok': 'Space Dock',
   'De langste baan: hoog tussen de torens, met een magneettunnel.': 'The longest track: high among the towers, with a magnet tunnel.',
   'Woestijn: onder een rotsboog door en langs turbines met zijwind.': 'Desert: under a rock arch and past turbines with crosswind.',
   'Een sprong over een ijskloof, twee routes en een ingevroren ruimteschip.': 'A jump over an ice canyon, two routes and a frozen spaceship.',
   'Oerwoud met twee routes: buitenom, of smal dwars door de tempel.': 'Jungle with two routes: around, or narrow straight through the temple.',
   'Rond een vulkaan, met steile bochten en lavafonteinen die je een duw geven.': 'Around a volcano, with steep bends and lava fountains that give you a push.',
   'Over zee en door een glazen tunnel onder water. De breedste baan, fijn om te beginnen.': 'Over the sea and through a glass tunnel under water. The widest track, great to start with.',
-  'Banen (🗺️): Neonstad en vijf brede banen in de woestijn, op het ijs, in de jungle, bij een vulkaan en aan zee. Punten, medailles en de tijd van Tegen de klok zijn per baan eerlijk omgerekend. Spookschepen en records van de spelsoorten bewaart het spel per baan.':
-    'Tracks (🗺️): Neon City and five wide tracks in the desert, on the ice, in the jungle, by a volcano and at sea. Points, medals and the Time attack clock are converted fairly for each track. Ghost ships and game mode records are saved per track.',
-  'Trucs op de baan: zijwind bij de windturbines, een sprong over een kloof (je haalt hem altijd), en op twee banen splitst de weg: de smalle weg heeft extra versnelling. Kleurt een ring bij de lava oranje, vlieg er dan doorheen voor een duw.':
-    'Track tricks: crosswind at the wind turbines, a jump over a canyon (you always make it), and on two tracks the road splits: the narrow road has extra boosts. If a ring by the lava turns orange, fly through it for a push.',
+  'Banen (🗺️): negen brede banen, van een neonstad en de jungle tot de maan, Mars en binnen in een ruimteschip. Punten, medailles en de tijd van Tegen de klok zijn per baan eerlijk omgerekend. Spookschepen en records van de spelsoorten bewaart het spel per baan.':
+    'Tracks (🗺️): nine wide tracks, from a neon city and the jungle to the moon, Mars and inside a spaceship. Points, medals and the Time attack clock are converted fairly for each track. Ghost ships and game mode records are saved per track.',
+  'Trucs op de baan: zijwind bij de windturbines, een sprong over een kloof (je haalt hem altijd), en op drie banen splitst de weg: de smalle weg heeft extra versnelling. Kleurt een ring bij de lava oranje, vlieg er dan doorheen voor een duw. In het ruimteschip geven de grote ringen altijd een duw.':
+    'Track tricks: crosswind at the wind turbines, a jump over a canyon (you always make it), and on three tracks the road splits: the narrow road has extra boosts. If a ring by the lava turns orange, fly through it for a push. In the spaceship the big rings always give a push.',
   'Telefoon: houd rechts op het scherm je duim neer voor gas. Sturen doe je met je linkerduim: schuif hem opzij. Schuif verder voor de luchtrem in een scherpe bocht.':
     'Phone: hold your thumb on the right of the screen to thrust. Steer with your left thumb: slide it sideways. Slide further out to air brake in a tight corner.',
   'Toetsen: W of ↑ gas, A en D of ← en → sturen, Q en E luchtrem, S of ↓ remmen, Esc pauze, R opnieuw. Een controller werkt ook.':
@@ -425,7 +428,7 @@ export function start({ solo, spelKanaal, benIkSpeler1 = true, vriendNaam, spele
     ], { lijst: true })
   }
   // ——— de banen (28 dec 2026) ———
-  const baanKnop = () => ['🗺️ ' + T('Baan') + ': ' + baanNaam(), baanScherm, T('Zes banen, elk in een ander landschap'), 'baan']
+  const baanKnop = () => ['🗺️ ' + T('Baan') + ': ' + baanNaam(), baanScherm, T('Negen banen, elk in een ander landschap'), 'baan']
   function baanScherm() {
     zetToestand('titel')
     spellaag.toon('🗺️ ' + T('Kies een baan'), T('Alle banen zijn breed. Neonstad is de langste, met de scherpste bochten.'), [
@@ -1020,8 +1023,8 @@ export function start({ solo, spelKanaal, benIkSpeler1 = true, vriendNaam, spele
   function regels(terug) {
     spellaag.toon('❓ ' + T('Spelregels'), [
       T('Race met je zwevende schip over de baan. Haal de finish zo snel als je kunt.'),
-      T('Banen (🗺️): Neonstad en vijf brede banen in de woestijn, op het ijs, in de jungle, bij een vulkaan en aan zee. Punten, medailles en de tijd van Tegen de klok zijn per baan eerlijk omgerekend. Spookschepen en records van de spelsoorten bewaart het spel per baan.'),
-      T('Trucs op de baan: zijwind bij de windturbines, een sprong over een kloof (je haalt hem altijd), en op twee banen splitst de weg: de smalle weg heeft extra versnelling. Kleurt een ring bij de lava oranje, vlieg er dan doorheen voor een duw.'),
+      T('Banen (🗺️): negen brede banen, van een neonstad en de jungle tot de maan, Mars en binnen in een ruimteschip. Punten, medailles en de tijd van Tegen de klok zijn per baan eerlijk omgerekend. Spookschepen en records van de spelsoorten bewaart het spel per baan.'),
+      T('Trucs op de baan: zijwind bij de windturbines, een sprong over een kloof (je haalt hem altijd), en op drie banen splitst de weg: de smalle weg heeft extra versnelling. Kleurt een ring bij de lava oranje, vlieg er dan doorheen voor een duw. In het ruimteschip geven de grote ringen altijd een duw.'),
       T('Telefoon: houd rechts op het scherm je duim neer voor gas. Sturen doe je met je linkerduim: schuif hem opzij. Schuif verder voor de luchtrem in een scherpe bocht.'),
       T('Toetsen: W of ↑ gas, A en D of ← en → sturen, Q en E luchtrem, S of ↓ remmen, Esc pauze, R opnieuw. Een controller werkt ook.'),
       T('Elke keer dat je de rand raakt, kost dat schild. Is het schild op (of val je van de baan), dan ploft je schip om en sta je even later weer op de baan; dat kost tijd. Over de versnellingsstroken op de baan ga je sneller.'),

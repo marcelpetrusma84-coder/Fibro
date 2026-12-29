@@ -1,4 +1,4 @@
-# proef520 (29 dec 2026, Marcel): HexGP 🏁 de blikvangers en trucs op de zes banen, naar zijn eigen ontwerpen.
+# proef520 (29 dec 2026, Marcel): HexGP 🏁 de blikvangers en trucs op de banen, naar zijn eigen ontwerpen.
 #  A. de zijweg (Junglepad en Poolnacht): er helemaal overheen rijden zonder te botsen, en je plaats in de race klopt daarna
 #  B. Poolnacht: over de kloof springen; je haalt hem altijd, ook langzaam, en er is echt geen wegdek
 #  C. Duinenrit: de wind duwt je opzij. Vuurkrater: door een ring als de lava spuit = een duw
@@ -35,21 +35,26 @@ try:
         # 29 dec 2026: het keuzescherm heeft per baan een plaatje, en op elke baan zijn de huiden echt geladen
         q.locator('[data-keus=baan]').click()
         kaart = q.evaluate("() => [...document.querySelectorAll('.hx-laag [data-keus^=baan-]')].map(k => (getComputedStyle(k).backgroundImage.match(/kaart-(\\w+)/) || [])[1])")
-        check(kaart == ['stad', 'woestijn', 'ijs', 'jungle', 'vulkaan', 'strand'], 'plaatjes bij Kies een baan (%s)' % kaart)
-        for id in ['jungle', 'ijs']:   # A
+        check(kaart == ['stad', 'woestijn', 'ijs', 'jungle', 'vulkaan', 'strand', 'maan', 'mars', 'station'], 'plaatjes bij Kies een baan (%s)' % kaart)
+        for id in ['jungle', 'ijs', 'mars']:   # A
             baan(id); r = q.evaluate(ZIJWEG)
             check(r['t'] < 3000 and r['bots'] == 0 and not r['val'] and 0 <= r['over'] < 12 and r['boost'] > 20, 'A %s: over de zijweg, met versnelling, en je plaats klopt (%s)' % (id, r))
-        r = q.evaluate("""() => { const { h, B, H, c, zet, yaw } = window.__p, l = B.LIJN, [a, e] = B.gatVan(B.BAAN, l.length), uit = []
-          for (const v of [1.5, 5]) { zet(l, a - 10); let t = 0, hoog = 0, i = a - 10; for (; t < 2500 && i < e + 6; t++) { i = H.dichtstbij(l, c.dummy.position.x, c.dummy.position.z, i); const d = l[i + 3]; c.auto.steer = Math.max(-1, Math.min(1, -H.stuurFout(yaw(), c.dummy.position.x, c.dummy.position.z, d[0], d[2]) * 3.5)); c.speed = v; c.update(1); hoog = Math.max(hoog, c.dummy.position.y) } uit.push([t < 2500, c.falling, hoog > l[a - 10][1] + 25]) }
-          const m = l[(a + e) / 2], weg = h.manager.get('game').scene.children.filter(o => o.geometry && o.geometry.faceVertexUvs && o.geometry.faceVertexUvs[0].length && o.geometry.faces.length > 1500 && o.material.map)
-          const dek = weg.some(o => o.geometry.faces.some(f => { const w = [f.a, f.b, f.c, f.d].map(i => o.geometry.vertices[i]); return Math.abs((w[0].x + w[2].x) / 2 - m[0]) < 30 && Math.abs((w[0].z + w[2].z) / 2 - m[2]) < 30 })); return { uit, weg: weg.length, dek } }""")
-        check(r['uit'] == [[True, False, True]] * 2 and r['weg'] >= 1 and not r['dek'], 'B de sprong over de kloof (%s)' % r)
+        for id in ['ijs', 'maan']:   # B
+            baan(id)
+            r = q.evaluate("""() => { const { h, B, H, c, zet, yaw } = window.__p, l = B.LIJN, [a, e] = B.gatVan(B.BAAN, l.length), uit = []
+              for (const v of [1.5, 5]) { zet(l, a - 10); let t = 0, hoog = 0, i = a - 10; for (; t < 2500 && i < e + 6; t++) { i = H.dichtstbij(l, c.dummy.position.x, c.dummy.position.z, i); const d = l[i + 3]; c.auto.steer = Math.max(-1, Math.min(1, -H.stuurFout(yaw(), c.dummy.position.x, c.dummy.position.z, d[0], d[2]) * 3.5)); c.speed = v; c.update(1); hoog = Math.max(hoog, c.dummy.position.y) } uit.push([t < 2500, c.falling, hoog > l[a - 10][1] + 25]) }
+              const m = l[(a + e) / 2], weg = h.manager.get('game').scene.children.filter(o => o.geometry && o.geometry.faceVertexUvs && o.geometry.faceVertexUvs[0].length && o.geometry.faces.length > 1500 && o.material.map)
+              const dek = weg.some(o => o.geometry.faces.some(f => { const w = [f.a, f.b, f.c, f.d].map(i => o.geometry.vertices[i]); return Math.abs((w[0].x + w[2].x) / 2 - m[0]) < 30 && Math.abs((w[0].z + w[2].z) / 2 - m[2]) < 30 })); return { uit, weg: weg.length, dek } }""")
+            check(r['uit'] == [[True, False, True]] * 2 and r['weg'] >= 1 and not r['dek'], 'B %s: de sprong over de kloof (%s)' % (id, r))
         baan('woestijn')   # C
         r = q.evaluate("""() => { const { B, c, zet } = window.__p, l = B.LIJN, i = Math.round(0.585 * l.length), [zx, zz] = window.__p.H.zijkant(l, i); const ver = kracht => { zet(l, i); const oud = c.collisionMap.kracht; if (!kracht) c.collisionMap.kracht = null; for (let t = 0; t < 60; t++) { c.speed = 5; c.update(1) } c.collisionMap.kracht = oud; return c.dummy.position.x * zx + c.dummy.position.z * zz }; return ver(true) - ver(false) }""")
         check(r > 5, 'C de wind duwt je opzij (%.1f)' % r)
         baan('vulkaan')
         r = q.evaluate("""() => { const { B, c, zet } = window.__p, l = B.LIJN, i = Math.round(B.BAAN.geisers[1] * l.length); return [0, 1].map(aan => { zet(l, i - 1); B.KLOK.t = 0; while (B.spuit(B.KLOK.t, 1) !== !!aan) B.KLOK.t++; if (aan) B.KLOK.t += 3; let m = 0; for (let t = 0; t < 30; t++) { c.speed = 4; c.update(1); m = Math.max(m, c.boost) } return m }) }""")
         check(r[0] == 0 and r[1] > 1, 'C een duw van de lavafontein, alleen als hij spuit (%s)' % r)
+        baan('station')
+        r = q.evaluate("""() => { const { B, c, zet } = window.__p, l = B.LIJN, i = Math.round(B.BAAN.poorten[1] * l.length); return [0, 8].map(op => { zet(l, i + op - 1); B.KLOK.t = 0; let m = 0; for (let t = 0; t < 20; t++) { c.speed = 4; c.update(1); m = Math.max(m, c.boost) } return m }) }""")
+        check(r[0] > 1 and r[1] == 0, 'C een ring in het Ruimtedok geeft altijd een duw, ernaast niet (%s)' % r)
         baan('strand')   # D
         r = q.evaluate("""() => { const { h, B, c, zet } = window.__p, l = B.LIJN, f = h.manager.get('game').scene.fog; return [0.623, 0.2].map(d => { zet(l, Math.round(d * l.length)); for (let t = 0; t < 20; t++) c.update(1); h.components.cameraChase.update(1, 0); h.track.beweeg(1); return [f.color.getHex(), f.far] }) }""")
         check(r[0] == [0x2a93bb, 1500] and r[1] == [0xbfeaf2, 4300], 'D onder water blauwe mist, daarna gewoon (%s)' % r)

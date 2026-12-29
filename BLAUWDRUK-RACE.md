@@ -55,10 +55,13 @@ Allemaal los te kiezen, als een regel bij de baan in `BANEN` (`hexgl-banen.js`):
 | Tunnel onder water | `duik: { op, lang, diep }` | alleen bij Koraalbaai (de zee en het glas staan in `hexgl-biomen.js` en `hexgl-blikvangers.js`) |
 | Zijwind | `wind: { van, tot, kracht, ringen }` | duwt je opzij tussen de ringen |
 | Lavafonteinen | `geisers: [ … ]` | door de ring vliegen als hij spuit = een duw |
+| Ringen | `poorten: [ … ]` | door de ring vliegen = altijd een duw (Ruimtedok) |
 
 - **Huiden (29 december 2026):** rots, ijs, sneeuw, lava, tempelsteen en koraal zijn naadloze plaatjes uit Marcels eigen
   ontwerpen (`vendor/hexgl/textures.banen/`, gemaakt met `tests/gen/hexgp_huiden.py`). Een vorm krijgt er een met
-  `g.met('rots')`. Een huid is altijd 512 bij 512: een iPhone herhaalt een ander formaat niet.
+  `g.met('rots')`, en `g.glas()` geeft een doorzichtig deel. Een huid is altijd 512 bij 512: een iPhone herhaalt een ander formaat niet.
+- **Binnen rijden** (Ruimtedok): `binnen: true` in `BIOMEN` laat de grond weg; de romp loopt met de lijn mee (`station` in
+  `hexgl-blikvangers.js`). De baan moet dan overal minstens 700 van zichzelf af blijven.
 - **Hoe het eruitziet** staat in `hexgl-blikvangers.js`: per baan één functie, met `Bouw` (`balk`, `buis`, `blok`, `stapel`).
 - **Versnelling niet op een splitsing leggen**, en een splitsing niet over een checkpoint (0, 1/3 en 2/3 van de ronde).
 - **Neonstad** is sinds 29 december 2026 even breed als de andere banen. De weg loopt nog precies waar hij liep, en een

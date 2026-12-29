@@ -1,5 +1,5 @@
 # proef519 (28 dec 2026, Marcel): HexGP 🏁 de banen in andere landschappen.
-#  A. 🗺️ Baan op het startscherm: zes banen; een baan kiezen laadt hem en wordt onthouden
+#  A. 🗺️ Baan op het startscherm: negen banen; een baan kiezen laadt hem en wordt onthouden
 #  B. elke brede baan laadt, zonder de bestanden van de stad, en de automaat rijdt een ronde zonder de rand te raken, over
 #     alle checkpoints en in ongeveer de tijd die in hexgl-banen.js staat (par)
 #  C. in alle richtingen hard tegen de rand vliegen: je valt nooit van de baan, en één keer botsen kost weinig schild
@@ -57,12 +57,12 @@ try:
         # ── A ──
         check(wacht(q, "() => window.__hexgl", 10000) and 'Baan: 🌃 Neonstad' in tekst(q, 'baan'), 'A begin: Neonstad (%s)' % tekst(q, 'baan'))
         knop(q, 'baan')
-        check(keuzes(q) == ['baan-stad', 'baan-woestijn', 'baan-ijs', 'baan-jungle', 'baan-vulkaan', 'baan-strand', 'terug'] and '✓' in tekst(q, 'baan-stad'), 'A zes banen: %s' % keuzes(q))
+        check(keuzes(q) == ['baan-stad', 'baan-woestijn', 'baan-ijs', 'baan-jungle', 'baan-vulkaan', 'baan-strand', 'baan-maan', 'baan-mars', 'baan-station', 'terug'] and '✓' in tekst(q, 'baan-stad'), 'A negen banen: %s' % keuzes(q))
         knop(q, 'baan-woestijn')
         check('Duinenrit' in tekst(q, 'baan') and q.evaluate("() => localStorage.getItem('fibro_hexgl_baan')") == 'woestijn', 'A gekozen en onthouden (%s)' % tekst(q, 'baan'))
         check(geladen(q) and q.evaluate("() => window.__hexgl.hexGL().track.name") == 'woestijn', 'A de woestijn is geladen')
         # ── B en C ──
-        for baan in ['stad', 'woestijn', 'ijs', 'jungle', 'vulkaan', 'strand']:
+        for baan in ['stad', 'woestijn', 'ijs', 'jungle', 'vulkaan', 'strand', 'maan', 'mars', 'station']:
             q.evaluate("b => window.__hexgl.wisselBaan(b)", baan)
             if not check(geladen(q) and q.evaluate("() => window.__hexgl.hexGL().track.name") == {'stad': 'Cityscape'}.get(baan, baan), 'B %s: geladen' % baan): continue
             r = q.evaluate(RIJ, baan)
@@ -105,8 +105,8 @@ try:
         check(wacht(q1, "() => window.__hexgl.toestand() === 'race'", 90000) and wacht(q2, "() => window.__hexgl.toestand() === 'race'", 30000), 'F allebei racen')
         check([x.evaluate("() => window.__hexgl.hexGL().track.name") for x in (q1, q2)] == ['strand', 'strand'], 'F allebei op Koraalbaai')
         # ── G ──
-        en = q1.evaluate("() => ['Koraalbaai', 'Kies een baan', 'Zes banen, elk in een ander landschap'].map(z => (window.FIBRO_EN || {})[z])")
-        check(en == ['Coral Bay', 'Choose a track', 'Six tracks, each in a different landscape'], 'G Engels (%s)' % en)
+        en = q1.evaluate("() => ['Koraalbaai', 'Kies een baan', 'Negen banen, elk in een ander landschap'].map(z => (window.FIBRO_EN || {})[z])")
+        check(en == ['Coral Bay', 'Choose a track', 'Nine tracks, each in a different landscape'], 'G Engels (%s)' % en)
         ctx.close(); b.close()
 except Exception as e:
     check(False, 'fout: %s' % e)

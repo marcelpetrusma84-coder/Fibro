@@ -14,13 +14,23 @@ let n = 0
 const ok = (v, wat) => { assert.ok(v, wat); n++ }
 
 ok(B.BANEN.length === 6 && B.BANEN[0].id === 'stad' && new Set(B.BANEN.map(b => b.id)).size === 6, 'zes banen, Neonstad eerst')
-ok(B.LIJN === STAD && B.baanVan('bestaat-niet').id === 'stad' && B.leesBaan(null) === 'stad', 'begin en onbekend = Neonstad')
+ok(B.LIJN === B.lijnVan('stad').lijn && B.baanVan('bestaat-niet').id === 'stad' && B.leesBaan(null) === 'stad', 'begin en onbekend = Neonstad')
+// 29 dec 2026 (Marcel): Neonstad is even breed als de andere banen, en de weg loopt nog precies waar hij liep
+{
+  const l = B.LIJN, S = STAD
+  ok(l.length === S.length && l.every((p, i) => p[0] === S[i][0] && p[2] === S[i][2] && Math.abs(p[1] - S[i][1]) < 12), 'Neonstad: dezelfde weg')
+  ok(l.every(p => p[3] === 88) && B.zijwegVan('stad') === null && l.some(p => Math.abs(p[4]) > 0.1), 'Neonstad: breed en met schuine bochten')
+  const { botsing } = B.maakKaart(B.BAAN, l), px = v => Math.round(B.KAART / 2 + v * B.RATIO); let vrij = true, bij = 1e9
+  l.forEach((p, i) => { const [zx, zz] = H.zijkant(l, i); for (const o of [-82, 0, 82]) if (botsing.getPixel(px(p[0] + zx * o), px(p[2] + zz * o)).r !== 255) vrij = false; for (let j = i + 20; j < l.length - 20 + Math.min(0, i - 20); j++) bij = Math.min(bij, Math.hypot(p[0] - l[j][0], p[2] - l[j][2])) })
+  ok(vrij, 'Neonstad: overal ruimte tot vlak bij de rand'); ok(bij > 2 * 88 + 30, 'Neonstad: de weg raakt zichzelf nergens (' + Math.round(bij) + ')')
+  ok(B.boostPlekken(B.BAAN, l.length).length === 12, 'Neonstad: twaalf versnellingsstroken, zoals in HexGL')
+}
 ok(B.tempoFactor('stad', 0) === 1 && B.tempoFactor('stad', 1) === 1, 'Neonstad telt zoals altijd')
 
 for (const b of B.BANEN.slice(1)) {
   B.zetBaan(b.id)
   const lijn = B.LIJN, N = lijn.length
-  ok(B.BAAN === b && lijn !== STAD && N > 400 && B.LENGTE > 18000, b.id + ': zetBaan verandert LIJN en LENGTE')
+  ok(B.BAAN === b && lijn !== B.lijnVan('stad').lijn && N > 400 && B.LENGTE > 18000, b.id + ': zetBaan verandert LIJN en LENGTE')
   ok(b.half >= 80 && lijn.every(p => p.length === 5 && p[3] === b.half), b.id + ': meer dan twee keer zo breed als Neonstad')
   ok(lijn.every((p, i) => { const q = lijn[(i + 1) % N], d = Math.hypot(q[0] - p[0], q[2] - p[2]); return d > 30 && d < 50 && Math.abs(q[1] - p[1]) < 10 }), b.id + ': een gesloten lus zonder sprongen, nergens te steil')
   const R = Math.min(...H.bochtStralen(lijn))
@@ -72,7 +82,7 @@ for (const b of B.BANEN.slice(1)) {
   ok(H.powerupPlekken(N, 80, 60, Math.round(14 * b.half / 40)).every(p => p.baan === 0 || (Math.abs(p.baan) >= 28 && Math.abs(p.baan) < b.half - 20)), b.id + ': de blokken op de baan')
   for (const k of [0, 1]) { const f = B.tempoFactor(b.id, k); ok(f > 0.5 && f < 1 && Math.abs(H.punten(b.par[k] / f, 1) - H.punten(B.BANEN[0].par[k], 1)) <= 1, b.id + ': even goed gereden = even veel punten') }
 }
-B.zetBaan('stad'); ok(B.LIJN === STAD, 'terug naar Neonstad')
+B.zetBaan('stad'); ok(B.LIJN === B.lijnVan('stad').lijn, 'terug naar Neonstad')
 
 // ——— de trucs (29 dec 2026) ———
 {

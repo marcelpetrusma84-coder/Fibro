@@ -206,10 +206,10 @@ function strand({ scene, camera, b, baan, lijn, Bouw, toeval, n, z, uit, g, gron
 
 // ——— Neonstad: de magneettunnel en de gedraaide toren ———
 export const TUNNEL = [704, 748]   // op het lange rechte stuk (punten van de lijn)
-const TOREN = [960, 800, 0]   // x, z en hoe hoog hij begint
+export const TOREN = [960, 800, 0]   // x, z en hoe hoog hij begint
 export function versierStad(hexGL, lijn) {
   const scene = hexGL.manager.get('game').scene, n = lijn.length, g = new BouwStad([0.3, 0.8, 0.4]), z = lijn.map((p, i) => { const a = lijn[(i - 1 + n) % n], c = lijn[(i + 1) % n], l = Math.hypot(c[0] - a[0], c[2] - a[2]) || 1; return [(c[2] - a[2]) / l, -(c[0] - a[0]) / l] })
-  const [a, e] = TUNNEL, R = 66, H = 34, cy = 0x38e8ff, ma = 0xff3fd1, st = 0x2a2440
+  const [a, e] = TUNNEL, R = lijn[0][3] + 32, H = 34, cy = 0x38e8ff, ma = 0xff3fd1, st = 0x2a2440
   const om = (i, h, r = R) => plekOp(lijn, z, i).plek(Math.cos(h) * r, H + Math.sin(h) * r)
   for (let i = a, k = 0; i <= e; i += 4, k++) for (let q = 0; q < 12; q++) {
     const h = q / 12 * PI * 2, h2 = (q + 1) / 12 * PI * 2; g.balk(om(i, h), om(i, h2), 6, st, true); g.balk(om(i, h, R - 4), om(i, h2, R - 4), 2.4, k % 2 ? ma : cy, true)

@@ -33,8 +33,8 @@ import { maakOpnemer, maakSpookSchip } from './hexgl-spook.js?v=1'
 import { zetLak } from './hexgl-lak.js?v=1'
 import { maakHerstart } from './hexgl-herstart.js?v=1'
 import { LIJN, BANEN, baanVan, leesBaan, zetBaan, tempoFactor } from './hexgl-banen.js?v=1'
-import { maakBiomBaan } from './hexgl-biomen.js?v=1'
-import { versierStad } from './hexgl-blikvangers.js?v=1'
+import { maakBiomBaan, maakStad } from './hexgl-biomen.js?v=1'
+import { versierStad, TOREN } from './hexgl-blikvangers.js?v=1'
 import { laadModel, zetEigenModel, TEGEN_MODELLEN } from './hexgl-schepen.js?v=1'
 import { kleurNeon, maakNeonEffecten, laadNeonPlaatjes } from './hexgl-neon.js?v=1'
 
@@ -117,9 +117,9 @@ Object.assign(window.FIBRO_EN ||= {}, {
   'Race met je zwevende schip over de baan. Haal de finish zo snel als je kunt.': 'Race your hovering ship along the track. Reach the finish as fast as you can.',
   // de banen (28 dec 2026)
   'Baan': 'Track', 'Kies een baan': 'Choose a track', 'Zes banen, elk in een ander landschap': 'Six tracks, each in a different landscape',
-  'Neonstad is smal. De andere banen zijn meer dan twee keer zo breed, met ruime bochten.': 'Neon City is narrow. The other tracks are more than twice as wide, with gentle bends.',
+  'Alle banen zijn breed. Neonstad is de langste, met de scherpste bochten.': 'All tracks are wide. Neon City is the longest, with the sharpest bends.',
   'Neonstad': 'Neon City', 'Duinenrit': 'Dune Run', 'Poolnacht': 'Polar Night', 'Junglepad': 'Jungle Trail', 'Vuurkrater': 'Fire Crater', 'Koraalbaai': 'Coral Bay',
-  'De eerste baan: smal en bochtig, met een magneettunnel.': 'The first track: narrow and twisty, with a magnet tunnel.',
+  'De langste baan: hoog tussen de torens, met een magneettunnel.': 'The longest track: high among the towers, with a magnet tunnel.',
   'Woestijn: onder een rotsboog door en langs ringen met zijwind.': 'Desert: under a rock arch and through rings with crosswind.',
   'Een sprong over een ijskloof, twee routes en een ingevroren ruimteschip.': 'A jump over an ice canyon, two routes and a frozen spaceship.',
   'Oerwoud met twee routes: buitenom, of smal dwars door de tempel.': 'Jungle with two routes: around, or narrow straight through the temple.',
@@ -346,6 +346,7 @@ export function start({ solo, spelKanaal, benIkSpeler1 = true, vriendNaam, spele
     zetBaan(baan); opnemer = null
     const eigenBaan = baan === 'stad' ? null : baanVan(baan)
     if (eigenBaan) bkcore.hexgl.tracks[baan] = maakBiomBaan(eigenBaan)
+    else maakStad([[TOREN[0], TOREN[1], 200]])
     const [b, h] = maat()
     const mijn = hexGL = new bkcore.hexgl.HexGL({
       document, width: b, height: h, container: doos.querySelector('.hx-main'), overlay: doos.querySelector('.hx-overlay'),
@@ -425,7 +426,7 @@ export function start({ solo, spelKanaal, benIkSpeler1 = true, vriendNaam, spele
   const baanKnop = () => ['🗺️ ' + T('Baan') + ': ' + baanNaam(), baanScherm, T('Zes banen, elk in een ander landschap'), 'baan']
   function baanScherm() {
     zetToestand('titel')
-    spellaag.toon('🗺️ ' + T('Kies een baan'), T('Neonstad is smal. De andere banen zijn meer dan twee keer zo breed, met ruime bochten.'), [
+    spellaag.toon('🗺️ ' + T('Kies een baan'), T('Alle banen zijn breed. Neonstad is de langste, met de scherpste bochten.'), [
       ...BANEN.map(b => [baanNaam(b.id) + (b.id === baan ? ' ✓' : ''), () => { baanOpslag.bewaar(b.id); wisselBaan(b.id); tril(20); titelScherm() }, T(b.tekst), 'baan-' + b.id]),
       [T('Terug'), titelScherm, true, 'terug'],
     ], { lijst: true })

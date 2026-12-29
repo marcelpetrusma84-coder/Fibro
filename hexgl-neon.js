@@ -132,7 +132,7 @@ export function neonRandPunten(lijn, kant, isBaan, extra = -1) {
     let w = 0
     while (w < 400 && isBaan(p[0] + nx * (w + 2), p[2] + nz * (w + 2))) w += 2
     w = Math.max(4, w + extra)
-    uit.push([p[0] + nx * w, p[1], p[2] + nz * w, nx, nz])
+    uit.push([p[0] + nx * w, p[1] + (p[4] || 0) * w * kant, p[2] + nz * w, nx, nz])   // (p[4]: hoe schuin de weg ligt)
   }
   return uit
 }

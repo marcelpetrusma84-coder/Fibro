@@ -168,17 +168,17 @@ bkcore.hexgl.tracks.Cityscape = {
 		// mobile + quality low or mid
 		if(quality < 2) // LOW
 		{
-			if(!this.bouwBaan) this.materials.track = new THREE.MeshBasicMaterial({
+			if(!this.bouwBaan && !this.wegBreed) this.materials.track = new THREE.MeshBasicMaterial({
 				map: this.lib.get("textures", "track.cityscape.diffuse"),
 				ambient: 0xcccccc
 			});
 
-			if(!this.bouwBaan) this.materials.bonusBase = new THREE.MeshBasicMaterial({
+			if(!this.bouwBaan && !this.wegBreed) this.materials.bonusBase = new THREE.MeshBasicMaterial({
 				map: this.lib.get("textures", "bonus.base.diffuse"),
 				ambient: 0xcccccc
 			});
 
-			if(!this.bouwBaan) this.materials.bonusSpeed = new THREE.MeshBasicMaterial({
+			if(!this.bouwBaan && !this.wegBreed) this.materials.bonusSpeed = new THREE.MeshBasicMaterial({
 				color: 0x0096ff
 			});
 
@@ -217,7 +217,7 @@ bkcore.hexgl.tracks.Cityscape = {
 		// mobile + quality high
 		else // HIGH
 		{
-			if(!this.bouwBaan) this.materials.track = bkcore.Utils.createNormalMaterial({
+			if(!this.bouwBaan && !this.wegBreed) this.materials.track = bkcore.Utils.createNormalMaterial({
 				diffuse: this.lib.get("textures", "track.cityscape.diffuse"),
 				specular: this.lib.get("textures", "track.cityscape.specular"),
 				normal: this.lib.get("textures", "track.cityscape.normal"),
@@ -227,7 +227,7 @@ bkcore.hexgl.tracks.Cityscape = {
 				perPixel: true
 			});
 
-			if(!this.bouwBaan) this.materials.bonusBase = bkcore.Utils.createNormalMaterial({
+			if(!this.bouwBaan && !this.wegBreed) this.materials.bonusBase = bkcore.Utils.createNormalMaterial({
 				diffuse: this.lib.get("textures", "bonus.base.diffuse"),
 				specular: this.lib.get("textures", "bonus.base.specular"),
 				normal: this.lib.get("textures", "bonus.base.normal"),
@@ -238,7 +238,7 @@ bkcore.hexgl.tracks.Cityscape = {
 				perPixel: false
 			});
 
-			if(!this.bouwBaan) this.materials.bonusSpeed = new THREE.MeshBasicMaterial({
+			if(!this.bouwBaan && !this.wegBreed) this.materials.bonusSpeed = new THREE.MeshBasicMaterial({
 				color: 0x0096ff
 			});
 
@@ -424,15 +424,19 @@ bkcore.hexgl.tracks.Cityscape = {
 		if(this.bouwBaan) this.bouwBaan(ctx, scene, quality, camera);	// Stekky: een eigen baan (hexgl-biomen.js)
 		else
 		{
-			var track = ctx.createMesh(scene, this.lib.get("geometries", "track.cityscape"), 0, -5, 0, this.materials.track);
-			var bonusBase = ctx.createMesh(scene, this.lib.get("geometries", "bonus.base"), 0, -5, 0, this.materials.bonusBase);
-			var bonusSpeed = ctx.createMesh(scene, this.lib.get("geometries", "track.cityscape.bonus.speed"), 0, -5, 0, this.materials.bonusSpeed);
-			bonusSpeed.receiveShadow = false;
+			if(this.wegBreed) this.wegBreed(ctx, scene);	// Stekky (29 dec 2026): een brede weg door de stad (hexgl-biomen.js)
+			else
+			{
+				var track = ctx.createMesh(scene, this.lib.get("geometries", "track.cityscape"), 0, -5, 0, this.materials.track);
+				var bonusBase = ctx.createMesh(scene, this.lib.get("geometries", "bonus.base"), 0, -5, 0, this.materials.bonusBase);
+				var bonusSpeed = ctx.createMesh(scene, this.lib.get("geometries", "track.cityscape.bonus.speed"), 0, -5, 0, this.materials.bonusSpeed);
+				bonusSpeed.receiveShadow = false;
+				var start = ctx.createMesh(scene, this.lib.get("geometries", "track.cityscape.start"), 0, -5, 0, this.materials.start);
+				var startbanner = ctx.createMesh(scene, this.lib.get("geometries", "track.cityscape.start.banner"), 0, -5, 0, this.materials.startBanner);
+				startbanner.doubleSided = true;
+			}
 			var scrapers1 = ctx.createMesh(scene, this.lib.get("geometries", "track.cityscape.scrapers1"), 0, 0, 0, this.materials.scrapers1);
 			var scrapers2 = ctx.createMesh(scene, this.lib.get("geometries", "track.cityscape.scrapers2"), 0, 0, 0, this.materials.scrapers2);
-			var start = ctx.createMesh(scene, this.lib.get("geometries", "track.cityscape.start"), 0, -5, 0, this.materials.start);
-			var startbanner = ctx.createMesh(scene, this.lib.get("geometries", "track.cityscape.start.banner"), 0, -5, 0, this.materials.startBanner);
-			startbanner.doubleSided = true;
 		}
 
 		// CAMERA

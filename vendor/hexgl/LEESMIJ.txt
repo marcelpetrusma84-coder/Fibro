@@ -71,3 +71,8 @@ Trucs op de banen (29 dec 2026, hexgl-banen.js en hexgl-blikvangers.js):
 - bkcore/hexgl/ShipControls.js: heeft de botsingkaart kracht(), dan duwt die je schip (zijwind, lavafontein). Heeft de
   hoogtekaart zacht(), dan bepaalt die hoe ver het schip meehelt met een helling. Neonstad heeft ze niet.
 - bkcore/hexgl/tracks/Cityscape.js: naCamera(dt), na de camera (je schip draait om zijn as in de magneettunnel).
+
+Neonstad breed (29 dec 2026, hexgl-biomen.js, maakStad):
+- bkcore/hexgl/tracks/Cityscape.js: is er wegBreed(ctx, scene), dan bouwt die de weg, de startpoort en de strepen. De smalle
+  weg van HexGL (track.js) en de twee kaarten (collision, height) worden dan niet meer geladen. De plaatjes wel: het wegdek,
+  de poort, het startbord en de versnelling blijven Marcels eigen plaatjes (textures.neon/).

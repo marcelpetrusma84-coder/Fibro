@@ -1,4 +1,4 @@
-// hexgl-banen.js (28 dec 2026, Marcel) - de banen van HexGP 🏁: Neonstad (de baan van HexGL zelf) en vijf brede banen in
+// hexgl-banen.js (28 dec 2026, Marcel) - de banen van HexGP 🏁: Neonstad (de weg van HexGL, maar breed) en vijf banen in
 // andere landschappen: woestijn, poolnacht, jungle, vulkaan en strand. Zonder scherm (een Node-test loopt alles na);
 // hoe ze eruitzien staat in hexgl-biomen.js.
 //
@@ -13,8 +13,8 @@
 //   tempoFactor(id, kl)   hoe lang een ronde duurt tegenover Neonstad: voor eerlijke punten, medailles en Tegen de klok
 //
 // Een nieuwe baan: punten (van boven gezien, x en z tussen -2700 en 2700; de start is het eerste punt en je rijdt eerst
-// recht naar het tweede, met dezelfde x en een grotere z), half (de halve breedte; Neonstad is 40), hoog (heuvels:
-// [hoogte, hoe vaak per ronde, verschuiving]), boost (waar de versnellingsstroken liggen, als deel van de ronde) en par.
+// recht naar het tweede, met dezelfde x en een grotere z), half (de halve breedte), hoog (heuvels:
+// [hoogte, hoe vaak per ronde, verschuiving]), boost (waar de versnellingsstroken liggen, als deel van de ronde, of [punt, hoe ver opzij]) en par.
 // De trucs van een baan (29 dec 2026, allemaal als deel van de ronde; alles mag weg):
 //   kantel   hoe schuin de bochten hoogstens liggen (0.17 = de buitenkant 17 omhoog op 100 opzij)
 //   zijweg   { van, tot, half, rek, boost }: een tweede, smallere weg die splitst en weer aansluit (de computer rijdt de hoofdweg)
@@ -31,7 +31,8 @@ export const WEG_ONDER = 9     // zoveel ligt het wegdek onder de lijn (de lijn 
 
 // par: een ronde met de automaat (die netjes rijdt en remt), in ms: [Rustig, Snel]. Gemeten zoals tests/tools/proef519.py.
 export const BANEN = [
-  { id: 'stad', naam: 'Neonstad', icoon: '🌃', tekst: 'De eerste baan: smal en bochtig, met een magneettunnel.', half: 40, par: [74000, 59000] },
+  { id: 'stad', naam: 'Neonstad', icoon: '🌃', tekst: 'De langste baan: hoog tussen de torens, met een magneettunnel.', half: 88, par: [74000, 59000],
+    boost: [[30, 0.15], [104, -0.15], [178, -0.25], [257, -0.25], [326, 0], [370, 0.15], [483, 0], [518, 0.15], [603, 0.15], [697, 0.15], [741, -0.15], [788, 0.15]], kantel: 0.17 },
   { id: 'woestijn', naam: 'Duinenrit', icoon: '🏜️', tekst: 'Woestijn: onder een rotsboog door en langs ringen met zijwind.', half: 88, par: [55800, 41100],
     punten: [[-2450, -1200], [-2450, 0], [-2400, 1300], [-1700, 2350], [-700, 2250], [-350, 1300], [-700, 350], [-450, -450], [350, -500], [750, 300], [700, 1400], [1200, 2350], [2200, 2250], [2550, 1200], [2300, 200], [1900, -650], [2400, -1500], [2000, -2400], [900, -2350], [0, -1750], [-900, -1900], [-1700, -2500], [-2400, -2150]],
     hoog: [[110, 2, 0.3], [40, 7, 1.1]], boost: [0.09, 0.33, 0.56, 0.83],
@@ -53,14 +54,14 @@ export const BANEN = [
     hoog: [[30, 3, 0.5], [16, 8, 1.4]], boost: [0.07, 0.31, 0.7, 0.81],
     kantel: 0.12, duik: { op: 0.623, lang: 92, diep: 152 } },
 ]
+const BASIS_PAR = [74000, 59000]   // Neonstad: daar horen de punten en medailles bij
 export const baanVan = id => BANEN.find(b => b.id === id) || BANEN[0]
 export const leesBaan = id => baanVan(id).id
 
-export let LIJN = STAD_LIJN, LENGTE = STAD_LENGTE, BAAN = BANEN[0]
-const lijnen = new Map([['stad', { lijn: STAD_LIJN, lengte: STAD_LENGTE }]])
+const lijnen = new Map()
 export function lijnVan(id) {
   const b = baanVan(id)
-  if (!lijnen.has(b.id)) lijnen.set(b.id, maakLijn(b))
+  if (!lijnen.has(b.id)) lijnen.set(b.id, b.id === 'stad' ? maakStadLijn(b) : maakLijn(b))
   return lijnen.get(b.id)
 }
 export function zetBaan(id) {
@@ -69,12 +70,28 @@ export function zetBaan(id) {
   LIJN = l.lijn; LENGTE = l.lengte
   return BAAN
 }
-export const zijwegVan = id => id === 'stad' ? null : lijnVan(id).zij
-export const tempoFactor = (id, klasse) => { const k = klasse === 1 ? 1 : 0; return baanVan(id).par[k] / BANEN[0].par[k] }
+export const zijwegVan = id => lijnVan(id).zij
+export const tempoFactor = (id, klasse) => { const k = klasse === 1 ? 1 : 0; return id === BANEN[0].id ? 1 : baanVan(id).par[k] / BASIS_PAR[k] }
 
 // een punt op een gladde kromme door b en c (Catmull-Rom)
 const krom = (a, b, c, d, t) => 0.5 * (2 * b + (c - a) * t + (2 * a - 5 * b + 4 * c - d) * t * t + (3 * b - a - 3 * c + d) * t * t * t)
 const glad = t => { t = Math.max(0, Math.min(1, t)); return t * t * (3 - 2 * t) }
+
+// de bochten schuin: hoe scherper, hoe schuiner (de buitenkant omhoog); vlak bij de start, een splitsing, een sprong en een duik
+function schuin(baan, q, totaal) {
+  const n = q.length, om = (i, j) => { const d = Math.abs(i - j) % n; return Math.min(d, n - d) }, zw = baan.zijweg, sp = baan.sprong, du = baan.duik
+  let kant = q.map((p, i) => {
+    const a = q[(i - 5 + n) % n], b = q[(i + 5) % n], d = Math.atan2(b[0] - p[0], b[1] - p[1]) - Math.atan2(p[0] - a[0], p[1] - a[1]), k = Math.atan2(Math.sin(d), Math.cos(d)) / (5 * totaal / n)
+    let v = Math.max(-1, Math.min(1, -k / 0.0021)) * (baan.kantel || 0)
+    v *= glad((Math.min(i, n - i) - 10) / 14)
+    if (zw) for (const f of [zw.van, zw.tot]) v *= glad((om(i, Math.round(f * n)) - 22) / 14)
+    if (sp) v *= glad((om(i, Math.round(sp.op * n)) - sp.lang / 2) / 12)
+    if (du) v *= glad((om(i, Math.round(du.op * n)) - du.lang / 2) / 12)
+    return v
+  })
+  for (let r = 0; r < 14; r++) kant = kant.map((v, i) => (kant[(i - 1 + n) % n] + 2 * v + kant[(i + 1) % n]) / 4)
+  return kant
+}
 
 export function maakLijn(baan, afstand = 40) {
   const P = baan.punten, m = P.length
@@ -103,17 +120,7 @@ export function maakLijn(baan, afstand = 40) {
   // draaien, zodat je bij de start recht naar +z kijkt (zo zet HexGL de schepen neer)
   const hoek = Math.atan2(q[1][0] - q[n - 1][0], q[1][1] - q[n - 1][1]), c = Math.cos(hoek), s = Math.sin(hoek)
   const om = (i, j) => { const d = Math.abs(i - j) % n; return Math.min(d, n - d) }, zw = baan.zijweg, sp = baan.sprong, du = baan.duik
-  // de bochten schuin: hoe scherper, hoe schuiner (de buitenkant omhoog); vlak bij de start, een splitsing, een sprong en een duik
-  let kant = q.map((p, i) => {
-    const a = q[(i - 5 + n) % n], b = q[(i + 5) % n], d = Math.atan2(b[0] - p[0], b[1] - p[1]) - Math.atan2(p[0] - a[0], p[1] - a[1]), k = Math.atan2(Math.sin(d), Math.cos(d)) / (5 * totaal / n)
-    let v = Math.max(-1, Math.min(1, -k / 0.0021)) * (baan.kantel || 0)
-    v *= glad((Math.min(i, n - i) - 10) / 14)
-    if (zw) for (const f of [zw.van, zw.tot]) v *= glad((om(i, Math.round(f * n)) - 22) / 14)
-    if (sp) v *= glad((om(i, Math.round(sp.op * n)) - sp.lang / 2) / 12)
-    if (du) v *= glad((om(i, Math.round(du.op * n)) - du.lang / 2) / 12)
-    return v
-  })
-  for (let r = 0; r < 14; r++) kant = kant.map((v, i) => (kant[(i - 1 + n) % n] + 2 * v + kant[(i + 1) % n]) / 4)
+  const kant = schuin(baan, q, totaal)
   const lijn = q.map(([x, z], i) => {
     const f = i / n, rand = glad((Math.min(i, n - i) - 14) / 40)   // vlak bij de start
     let y = 400
@@ -123,6 +130,15 @@ export function maakLijn(baan, afstand = 40) {
     return [...[x * c - z * s, y, x * s + z * c, baan.half].map(v => Math.round(v * 10) / 10), Math.round((kant[i] || 0) * 1000) / 1000]
   })
   return { lijn, lengte: Math.round(totaal * 10) / 10, zij: zw ? maakZijweg(zw, lijn) : null }
+}
+
+// Neonstad (29 dec 2026, Marcel: even breed als de andere banen): de weg loopt precies waar hij in HexGL liep (hexgl-baan.js),
+// maar breder, met schuine bochten en iets gladdere hellingen. De smalle weg van HexGL laden we niet meer.
+function maakStadLijn(baan) {
+  const n = STAD_LIJN.length, kant = schuin(baan, STAD_LIJN.map(p => [p[0], p[2]]), STAD_LENGTE)
+  let y = STAD_LIJN.map(p => p[1])
+  for (let r = 0; r < 6; r++) y = y.map((v, i) => (y[(i - 1 + n) % n] + 2 * v + y[(i + 1) % n]) / 4)
+  return { lijn: STAD_LIJN.map((p, i) => [p[0], Math.round(y[i] * 10) / 10, p[2], baan.half, Math.round(kant[i] * 1000) / 1000]), lengte: STAD_LENGTE, zij: null }
 }
 
 // De tweede weg: een vloeiende boog van het ene punt van de lijn naar het andere, die met de hoofdweg mee begint en eindigt.
@@ -155,7 +171,7 @@ const dwarsVan = (lijn, i) => { const n = lijn.length, a = lijn[(i - 1 + n) % n]
 
 // de punten van de lijn waar een versnellingsstrook ligt, en aan welke kant (om en om links, rechts en midden)
 // (zij: het aantal punten van de zijweg, dan die van de zijweg)
-export function boostPlekken(baan, n, zij = 0) { if (zij) return ((baan.zijweg || {}).boost || []).map(f => ({ index: Math.round(f * zij), baan: 0, lang: 70, breed: 17 })); return (baan.boost || []).map((f, i) => ({ index: Math.round(f * n), baan: [-0.42, 0.42, 0][i % 3] * baan.half, lang: 70, breed: 17 })) }
+export function boostPlekken(baan, n, zij = 0) { if (zij) return ((baan.zijweg || {}).boost || []).map(f => ({ index: Math.round(f * zij), baan: 0, lang: 70, breed: 17 })); return (baan.boost || []).map((f, i) => ({ index: Array.isArray(f) ? f[0] : Math.round(f * n), baan: (Array.isArray(f) ? f[1] : [-0.42, 0.42, 0][i % 3]) * baan.half, lang: 70, breed: 17 })) }
 
 // De kaart: per pixel hoe hoog de baan is en of je erop mag. Zelfde kleuren als de plaatjes van HexGL: rood 255 = baan,
 // minder = de rand; blauw 0, 1, 2 = een checkpoint; groen en blauw 0 = een versnellingsstrook. De rand loopt langzaam af
@@ -226,7 +242,7 @@ export function maakKaart(baan, lijn, zij = null) {
   const waarde = (x, z) => binnen(x, z) ? hoog[z * W + x] : 16777215
   const hoogte = {
     loaded: true, pixels,
-    zacht: a => 4 * a / (1 + 10 * Math.abs(a)),   // hoe ver het schip meehelt met een helling: niet te ver op een steil stuk
+    zacht: a => Math.abs(a) < 0.3 ? 4 * a / (1 + 10 * Math.abs(a)) : a,   // hoe ver het schip meehelt met een helling: niet te ver op een steil stuk
     getPixel() { return { r: 0, g: 0, b: 0, a: 255 } },   // (HexGL vraagt hem op, maar gebruikt hem niet)
     getPixelFBilinear(fx, fz) {
       const x = Math.floor(fx), z = Math.floor(fz), a = fx - x, b = fz - z
@@ -237,3 +253,6 @@ export function maakKaart(baan, lijn, zij = null) {
   }
   return { botsing, hoogte }
 }
+
+export let LIJN, LENGTE, BAAN
+zetBaan('stad')

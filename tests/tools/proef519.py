@@ -22,7 +22,7 @@ def geladen(q): return wacht(q, "() => window.__hexgl && window.__hexgl.klaar()"
 # stap voor stap rijden zonder te tekenen: een ronde met de automaat, en daarna tegen de rand
 RIJ = """async baan => {
   const h = window.__hexgl.hexGL(), H = window.__hexgl.H, B = await import('./hexgl-banen.js?v=1'), R = await import('./hexgl-race.js?v=1')
-  const l = B.LIJN, c = h.components.shipControls, uit = { half: l[0][3], stad: Object.keys(h.track.lib.data.geometries).some(k => k.startsWith('track.')) }
+  const l = B.LIJN, c = h.components.shipControls, uit = { half: l[0][3], stad: Object.keys(h.track.lib.data.geometries).some(k => /^(bonus[.]base|track[.]cityscape)$/.test(k)), huizen: h.track.gebouwen || null }
   h.active = false; const geluid = bkcore.Audio.play; bkcore.Audio.play = () => {}
   h.difficulty = 0; h.tweakShipControls(); h.basisSchip = null
   const oud = h.gameplay, race = R.maakRace(h, { computers: 1, powerups: false }); race.automaat(true)
@@ -62,12 +62,14 @@ try:
         check('Duinenrit' in tekst(q, 'baan') and q.evaluate("() => localStorage.getItem('fibro_hexgl_baan')") == 'woestijn', 'A gekozen en onthouden (%s)' % tekst(q, 'baan'))
         check(geladen(q) and q.evaluate("() => window.__hexgl.hexGL().track.name") == 'woestijn', 'A de woestijn is geladen')
         # ── B en C ──
-        for baan in ['woestijn', 'ijs', 'jungle', 'vulkaan', 'strand']:
+        for baan in ['stad', 'woestijn', 'ijs', 'jungle', 'vulkaan', 'strand']:
             q.evaluate("b => window.__hexgl.wisselBaan(b)", baan)
-            if not check(geladen(q) and q.evaluate("() => window.__hexgl.hexGL().track.name") == baan, 'B %s: geladen' % baan): continue
+            if not check(geladen(q) and q.evaluate("() => window.__hexgl.hexGL().track.name") == {'stad': 'Cityscape'}.get(baan, baan), 'B %s: geladen' % baan): continue
             r = q.evaluate(RIJ, baan)
-            check(r['half'] >= 80 and not r['stad'], 'B %s: breed (%s), zonder de stad te laden' % (baan, r['half']))
+            check(r['half'] >= 80 and not r['stad'], 'B %s: breed (%s), zonder de oude smalle weg te laden' % (baan, r['half']))
             check(r['bots'] == 0 and r['cps'] in ('012', '0120') and abs(r['ms'] - r['par']) < 2500, 'B %s: een ronde zonder botsing (%s, par %s, checkpoints %s)' % (baan, r['ms'], r['par'], r['cps']))
+            if baan == 'stad':   # 29 dec 2026: Neonstad is ook breed; de gebouwen staan er niet op
+                check(len(r['huizen']) == 8 and q.evaluate("h => import('./hexgl-banen.js?v=1').then(B => h.every(b => B.LIJN.every(p => Math.hypot(Math.max(b[0] - p[0], 0, p[0] - b[1]), Math.max(b[2] - p[2], 0, p[2] - b[3])) > p[3] + 30)))", r['huizen']), 'B stad: alle acht gebouwen staan naast de weg')
             check(r['val'] == 0 and r['ver'] < 25 and r['schild'] > 0.7, 'C %s: nooit van de baan (%s), botsen kost weinig schild (%.2f)' % (baan, r['val'], r['schild']))
         # ── D ──
         q.evaluate("() => window.__hexgl.wisselBaan('jungle')"); geladen(q); q.evaluate("() => window.__hexgl.naarMenu()")

@@ -76,6 +76,9 @@ Allemaal los te kiezen, als een regel bij de baan in `BANEN` (`hexgl-banen.js`):
 - **Reclameborden (29 december 2026):** `hexgl-reclame.js`. Per baan een plaatje van 2 bij 4 borden met verzonnen merken
   (Marcel, Gemini; `tests/gen/hexgp_reclame.py` knipt ze). Het spel zoekt zelf plekken naast de weg waar je het bord goed ziet
   aankomen. Bestaat een naam echt, zet hem dan bij `sla`: dan hangt dat bord er niet.
+- **Hologrammen (29 december 2026):** `hexgl-hologram.js`, op Neonstad (alleen Neon nacht), Ruimtedok, Maanbasis en Marskloof. Vier
+  plaatjes per baan op een zwarte achtergrond (Marcel, Gemini; `tests/gen/hexgp_holo.py`). Zwart is doorzichtig, want het licht telt op.
+  Tegen een lichte lucht (Marskloof) wordt dat wit: zet daar `gewoon: true` en maak het plaatje met een doorzichtige achtergrond.
 - **Binnen rijden** (Ruimtedok): `binnen: true` in `BIOMEN` laat de grond weg; de romp loopt met de lijn mee (`station` in
   `hexgl-blikvangers.js`). De baan moet dan overal minstens 700 van zichzelf af blijven.
 - **Hoe het eruitziet** staat in `hexgl-blikvangers.js`: per baan één functie, met `Bouw` (`balk`, `buis`, `blok`, `stapel`).

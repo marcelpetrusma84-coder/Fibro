@@ -99,6 +99,15 @@ B.zetBaan('stad'); ok(B.LIJN === B.lijnVan('stad').lijn, 'terug naar Neonstad')
     ok(p.length >= R.aantal - 1 && p.every(q => lijn.concat(zij || []).every(w => [-1, 0, 1].every(e => Math.hypot(w[0] - q.x - q.ax * 95 * e, w[2] - q.z - q.az * 95 * e) >= (w[3] || half) + 12))), 'reclame ' + id + ': elk bord staat naast de weg')
     ok(p.every(q => { const w = lijn[q.i], a = lijn[(q.i - 13 + lijn.length) % lijn.length]; return q.nx * (a[0] - q.x) + q.nz * (a[2] - q.z) > 0 && q.nx * (w[0] - q.x) + q.nz * (w[2] - q.z) > 0 }), 'reclame ' + id + ': je ziet de voorkant als je eraan komt')
   }
+  // hologrammen (29 dec 2026): naast de weg en niet voor een reclamebord; boven de weg hoog genoeg, en niet bij een sprong of looping
+  const Holo = await import('../../hexgl-hologram.js')
+  for (const id of ['stad', 'station', 'maan', 'mars']) {
+    const { lijn, zij } = B.lijnVan(id), b = B.baanVan(id), h = Holo.HOLO[id], n0 = lijn.length, bo = Rec.kiesPlekken({ lijn, zij, half: b.half, vormen: b.vormen, ...Rec.RECLAME[id] }), p = Holo.holoPlekken({ id, lijn, zij, half: b.half, vormen: b.vormen, borden: bo })
+    ok(h.wat.length === 4 && [...h.volgorde].sort().join() === '0,1,2,3' && p.length >= h.aantal - 1, 'hologram ' + id + ': vier soorten, genoeg plekken (' + p.length + ')')
+    ok(p.every(q => lijn.concat(zij || []).every(w => Math.hypot(w[0] - q.x, w[2] - q.z) > (w[3] || b.half) + 40) && bo.every(r => Math.hypot(r.x - q.x, r.z - q.z) >= 300)), 'hologram ' + id + ': naast de weg, niet bij een bord')
+    ok(Holo.BOVEN > B.WEG_ONDER + 20 && h.boven.concat((h.zij || []).map(z => z[0])).every(i => i > B.START_PUNT + 3 && i < n0 && !B.vormenVan(id).bij(i) && B.gatenVan(b, n0).every(([a, e]) => i < a - 5 || i > e + 5)), 'hologram ' + id + ': boven de weg alleen op een gewoon stuk')
+    ok(fs.statSync(new URL('holo-' + id + '.webp', map)).size < 200000, 'hologram ' + id + ': een licht plaatje')
+  }
   ok(namen.length === 32 && namen.concat(B.BANEN.map(b => 'weg-' + b.id)).every(k => maat(k).every(v => v > 0 && (v & (v - 1)) === 0)), 'huiden: allemaal een macht van twee (anders herhaalt een iPhone ze niet)')
   ok(B.BANEN.every(b => maat('kaart-' + b.id)[0] === 960), 'elke baan heeft een plaatje in het keuzescherm')
 }

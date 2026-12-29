@@ -8,6 +8,7 @@
 //   Bouw                 vormen bouwen met een kleur per vlak (ook voor hexgl-blikvangers.js: de grote blikvangers en de trucs)
 //   BIOMEN               per landschap de kleuren, de lucht, de mist en wat er staat
 import { RECLAME, borden, kiesPlekken, bouwBorden } from './hexgl-reclame.js?v=1'
+import { HOLO, holoPlekken, bouwHolo } from './hexgl-hologram.js?v=1'
 import { bouwVormen } from './hexgl-vormen.js?v=1'
 import { START_PUNT, WEG_ONDER, KLOK, gatVan, gatenVan, vormenVan, boostPlekken, baanVan, lijnVan, maakKaart } from './hexgl-banen.js?v=1'
 import { bouwBlikvangers } from './hexgl-blikvangers.js?v=1'
@@ -36,7 +37,7 @@ export const BIOMEN = {
 // een eigen wegdek: weg-<baan>. In BIOMEN betekent 'dok=maanwand': wat hier 'dok' heet, krijgt het plaatje maanwand.
 export const HUIDEN = { rots: 280, zand: 420, metaal: 130, ijs: 280, sneeuw: 420, schip: 200, gras: 240, tempel: 170, schors: 130, vuurrots: 430, basalt: 260, lava: 300, koraal: 130, zee: 460, strandzand: 380, fontein: null, vuurring: null, poort: null, onderwater: null, maangrond: 680, maanrots: 240, maanwand: 130, marsgrond: 460, marsrots: 280, marswand: 160, dok: 240, plafond: 240, publiek: 120, gebouw: 260, stadmetaal: 90, stadsdak: 200, aarde: null }
 export const huidPad = naam => 'textures.banen/' + naam + '.webp?v=1'
-const huidLijst = (id, h) => [h.grond, ...h.extra, 'weg=weg-' + id, RECLAME[id] && 'reclame=reclame-' + id].filter(Boolean).map(k => { const [plek, plaatje = plek] = k.split('='); return [plek, plaatje] })
+const huidLijst = (id, h) => [h.grond, ...h.extra, 'weg=weg-' + id, RECLAME[id] && 'reclame=reclame-' + id, HOLO[id] && 'holo=holo-' + id].filter(Boolean).map(k => { const [plek, plaatje = plek] = k.split('='); return [plek, plaatje] })
 const STAD_HUID = { extra: ['gebouw', 'stadmetaal', 'stadsdak'] }
 let maat = {}   // naam -> hoeveel meter één herhaling is, van de baan die nu gebouwd wordt
 function laadHuiden(lib, lijst) {
@@ -742,6 +743,12 @@ export function maakBiomBaan(baan) {
         const grond = (x, z) => grondHoogte(baan, overal, x, z), dicht = (BLIJF_VRIJ[baan.id] || []).concat(PLEK[baan.id].map(([ding, x, z, s]) => [x, z, 230 * s]))
         plekken = kiesPlekken({ lijn, zij, half: baan.half, vormen: baan.vormen, ...RECLAME[baan.id], grond, vrij: (x, z, r) => !dicht.some(p => Math.hypot(p[0] - x, p[1] - z) < p[2] + r) && !bijDuik(baan, x, z, 420) })
         this.reclame = bouwBorden({ scene, id: baan.id, lijn, half: baan.half, Bouw, zon: b.zon, map: huid.reclame, plekken, voet: baan.id === 'strand' ? ZEE - 60 : null })
+      }
+      this.holo = null
+      if (huid.holo) {   // hologrammen (29 dec 2026), een stuk van de reclameborden vandaan
+        const grond = (x, z) => grondHoogte(baan, overal, x, z), dicht = (BLIJF_VRIJ[baan.id] || []).concat(PLEK[baan.id].map(([ding, x, z, s]) => [x, z, 230 * s]))
+        const holo = holoPlekken({ id: baan.id, lijn, zij, half: baan.half, vormen: baan.vormen, borden: plekken, grond, vrij: (x, z, r) => !dicht.some(p => Math.hypot(p[0] - x, p[1] - z) < p[2] + r) })
+        const h = bouwHolo({ scene, camera, id: baan.id, lijn, half: baan.half, Bouw, zon: b.zon, map: huid.holo, plekken: holo }); this.holo = h.lijst; bewegen.push(h.beweeg); plekken = plekken.concat(holo)
       }
       bouwDingen(scene, b, baan, lijn, zij, fijn, plekken)
       const extra = bouwWeg(scene, b, baan, lijn, zij); bewegen.push(...extra.bewegen)

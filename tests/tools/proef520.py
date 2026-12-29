@@ -45,6 +45,11 @@ try:
         for id in ['stad', 'station', 'strand', 'woestijn', 'mars', 'maan', 'jungle']:
             baan(id); r[id] = q.evaluate("() => { const t = window.__hexgl.hexGL().track; return t.reclame ? [t.reclame.length, [...new Set(t.reclame.map(b => b.merk))].length, t.reclame.some(b => ['SKYNAP', 'FLIPFIN', 'BOLTBARN'].includes(b.merk))] : null }")
         check(r['jungle'] is None and all(r[k] and r[k][0] >= 5 and r[k][1] >= 5 and not r[k][2] for k in r if k != 'jungle') and r['station'][0] > 20, 'reclameborden (%s)' % r)
+        # 29 dec 2026: hologrammen op vier banen: het plaatje is geladen, ze draaien naar je toe en bewegen
+        r = {}
+        for id in ['stad', 'station', 'maan', 'mars', 'jungle']:
+            baan(id); r[id] = q.evaluate("""() => { const { h } = window.__p, l = h.track.holo; if (!l) return null; const c = h.components.cameraChase.camera, a = l[0]; c.position.set(a.x + 300, a.y, a.z); h.track.beweeg(1); const y0 = a.m.position.y, d = Math.abs(a.m.rotation.y - Math.PI / 2); h.track.beweeg(60); return [l.length, new Set(l.map(x => x.wat)).size, l.every(x => x.m.material.map.image.width === 1024), d < 0.5, a.m.position.y !== y0, l.filter(x => x.boven).length >= 2] }""")
+        check(r['jungle'] is None and all(r[k] and r[k][0] >= 6 and r[k][1:] == [4, True, True, True, True] for k in r if k != 'jungle'), 'hologrammen (%s)' % r)
         for id in ['jungle', 'ijs', 'mars']:   # A
             baan(id); r = q.evaluate(ZIJWEG)
             check(r['t'] < 3000 and r['bots'] == 0 and not r['val'] and 0 <= r['over'] < 12 and r['boost'] > 20, 'A %s: over de zijweg, met versnelling, en je plaats klopt (%s)' % (id, r))

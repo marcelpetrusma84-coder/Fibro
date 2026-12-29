@@ -1,5 +1,5 @@
-// hexgl-banen.js (28 dec 2026, Marcel) - de banen van HexGP 🏁: Neonstad (de weg van HexGL, maar breed) en vijf banen in
-// andere landschappen: woestijn, poolnacht, jungle, vulkaan en strand. Zonder scherm (een Node-test loopt alles na);
+// hexgl-banen.js (28 dec 2026, Marcel) - de banen van HexGP 🏁: Neonstad (de weg van HexGL, maar breed) en acht banen in
+// andere landschappen: woestijn, poolnacht, jungle, vulkaan, strand, de maan, Mars en binnen in een ruimteschip. Zonder scherm (een Node-test loopt alles na);
 // hoe ze eruitzien staat in hexgl-biomen.js.
 //
 //   BANEN                 alle banen, op volgorde: { id, naam, icoon, tekst, half, par, … }
@@ -22,6 +22,7 @@
 //   duik     { op, lang, diep }: de weg gaat omlaag en weer omhoog (onder water)
 //   wind     { van, tot, kracht, ringen }: zijwind (kracht < 0 = de andere kant op)
 //   geisers  [ … ]: lavafonteinen; vlieg je door de ring terwijl hij spuit, dan krijg je een duw
+//   poorten  [ … ]: grote ringen die je altijd een duw geven
 // tests/hexgl/test-hexgl-banen.mjs kijkt of de bochten ruim genoeg zijn en de baan nergens te dicht langs zichzelf komt.
 import { LIJN as STAD_LIJN, LENGTE as STAD_LENGTE } from './hexgl-baan.js?v=1'
 
@@ -53,6 +54,18 @@ export const BANEN = [
     punten: [[-2350, -900], [-2350, 300], [-1850, 1250], [-1950, 2250], [-850, 2550], [150, 2050], [1150, 2300], [2200, 2250], [2550, 1250], [1950, 450], [900, 400], [0, 700], [-850, 300], [-750, -600], [200, -800], [1200, -600], [2200, -700], [2600, -1600], [1900, -2450], [700, -2250], [-500, -2000], [-1500, -2450], [-2250, -1950]],
     hoog: [[30, 3, 0.5], [16, 8, 1.4]], boost: [0.07, 0.31, 0.7, 0.81],
     kantel: 0.12, duik: { op: 0.623, lang: 92, diep: 152 } },
+  { id: 'maan', naam: 'Maanbasis', icoon: '🌙', tekst: 'Op de maan, met de aarde aan de hemel en een lange sprong over een krater.', half: 90, par: [61100, 45000],
+    punten: [[-2450, -900], [-2450, 500], [-2250, 1700], [-1350, 2400], [-350, 2000], [200, 1200], [870, 890], [1330, 1450], [1750, 2250], [2450, 2150], [2550, 1200], [2350, 200], [1700, -300], [800, -200], [-250, 150], [-1100, -200], [-1050, -1100], [-100, -1350], [1000, -1050], [2050, -1250], [2500, -2050], [1600, -2550], [400, -2250], [-800, -2450], [-1950, -2150]],
+    hoog: [[130, 2, 0.8], [40, 6, 0.3]], boost: [0.07, 0.3, 0.5, 0.92],
+    kantel: 0.18, sprong: { op: 0.72, lang: 44, hoog: 98, gat: 17 } },
+  { id: 'mars', naam: 'Marskloof', icoon: '🔴', tekst: 'Over de kloven van Mars, met een smalle weg dwars door een stad onder glas.', half: 88, par: [60200, 44300],
+    punten: [[-2500, -500], [-2500, 900], [-2000, 2100], [-800, 2500], [400, 2100], [1500, 2500], [2450, 1950], [2450, 900], [1600, 400], [500, 750], [-500, 1150], [-1250, 450], [-950, -500], [150, -650], [1300, -500], [2350, -650], [2550, -1650], [1700, -2350], [600, -1950], [-500, -1700], [-1350, -2400], [-2300, -1850]],
+    hoog: [[120, 3, 0.4], [36, 7, 1.6]], boost: [0.06, 0.4, 0.6, 0.85],
+    kantel: 0.2, zijweg: { van: 0.158, tot: 0.2839, half: 50, rek: 1.5, boost: [0.25, 0.76] } },
+  { id: 'station', naam: 'Ruimtedok', icoon: '🚀', tekst: 'Binnen in een ruimteschip, met publiek, grote ramen en ringen die je een duw geven.', half: 90, par: [46100, 35000],
+    punten: [[-2450, -1000], [-2450, 300], [-2350, 1600], [-1500, 2450], [-650, 1900], [-700, 800], [-350, -200], [600, -350], [950, 600], [900, 1700], [1700, 2450], [2500, 1800], [2500, 500], [2350, -700], [2450, -1800], [1500, -2450], [500, -1800], [-400, -1500], [-1100, -2250], [-2050, -2200]],
+    hoog: [[90, 2, 0.6], [34, 6, 0.2]], boost: [0.07, 0.41, 0.62, 0.9],
+    kantel: 0.2, poorten: [0.2, 0.33, 0.52, 0.8] },
 ]
 const BASIS_PAR = [74000, 59000]   // Neonstad: daar horen de punten en medailles bij
 export const baanVan = id => BANEN.find(b => b.id === id) || BANEN[0]
@@ -226,7 +239,7 @@ export function maakKaart(baan, lijn, zij = null) {
   }
   // (ShipControls) de zijwind, en de duw van een lavafontein die spuit
   const wind = baan.wind && { van: Math.round(baan.wind.van * n), tot: Math.round(baan.wind.tot * n), k: baan.wind.kracht }
-  const ringen = (baan.geisers || []).map(f => Math.round(f * n) % n).map(i => [lijn[i], dwarsVan(lijn, i)])
+  const ringen = (baan.geisers || baan.poorten || []).map(f => Math.round(f * n) % n).map(i => [lijn[i], dwarsVan(lijn, i)]), altijd = !!baan.poorten
   if (wind || ringen.length) botsing.kracht = (c, dt) => {
     const p = c.dummy.position
     if (wind) {
@@ -236,7 +249,7 @@ export function maakKaart(baan, lijn, zij = null) {
     }
     ringen.forEach(([q, [zx, zz]], i) => {
       const x = p.x - q[0], z = p.z - q[2]
-      if (Math.abs(-x * zz + z * zx) < 14 && Math.abs(x * zx + z * zz) < baan.half + 10 && spuit(KLOK.t, i)) c.boost = Math.max(c.boost, c.boosterSpeed)
+      if (Math.abs(-x * zz + z * zx) < 14 && Math.abs(x * zx + z * zz) < baan.half + 10 && (altijd || spuit(KLOK.t, i))) c.boost = Math.max(c.boost, c.boosterSpeed)
     })
   }
   const waarde = (x, z) => binnen(x, z) ? hoog[z * W + x] : 16777215

@@ -1,4 +1,4 @@
-// test-hexgl-banen.mjs (28 dec 2026) - de banen van HexGP 🏁 (hexgl-banen.js): Neonstad en vijf brede banen. Zijn ze breed,
+// test-hexgl-banen.mjs (28 dec 2026) - de banen van HexGP 🏁 (hexgl-banen.js): Neonstad en acht andere brede banen. Zijn ze breed,
 // zijn de bochten ruim, komt een baan nergens te dicht langs zichzelf, en klopt de botsing- en hoogtekaart?
 //   node tests/hexgl/test-hexgl-banen.mjs
 import assert from 'node:assert/strict'
@@ -13,7 +13,7 @@ const lees = f => readFileSync(path.join(REPO, f), 'utf8')
 let n = 0
 const ok = (v, wat) => { assert.ok(v, wat); n++ }
 
-ok(B.BANEN.length === 6 && B.BANEN[0].id === 'stad' && new Set(B.BANEN.map(b => b.id)).size === 6, 'zes banen, Neonstad eerst')
+ok(B.BANEN.length === 9 && B.BANEN[0].id === 'stad' && new Set(B.BANEN.map(b => b.id)).size === 9, 'negen banen, Neonstad eerst')
 ok(B.LIJN === B.lijnVan('stad').lijn && B.baanVan('bestaat-niet').id === 'stad' && B.leesBaan(null) === 'stad', 'begin en onbekend = Neonstad')
 // 29 dec 2026 (Marcel): Neonstad is even breed als de andere banen, en de weg loopt nog precies waar hij liep
 {
@@ -89,7 +89,7 @@ B.zetBaan('stad'); ok(B.LIJN === B.lijnVan('stad').lijn, 'terug naar Neonstad')
   const fs = await import('node:fs'), bron = fs.readFileSync(new URL('../../hexgl-biomen.js', import.meta.url), 'utf8'), map = new URL('../../vendor/hexgl/textures.banen/', import.meta.url)
   const namen = [...bron.match(/HUIDEN = \{([^}]*)\}/)[1].matchAll(/(\w+):/g)].map(m => m[1])
   const maat = naam => { const d = fs.readFileSync(new URL(naam + '.webp', map)), i = d.indexOf('VP8 '); return [d.readUInt16LE(i + 14) & 16383, d.readUInt16LE(i + 16) & 16383] }
-  ok(namen.length === 14 && namen.every(k => maat(k).every(v => v > 0 && (v & (v - 1)) === 0)), 'huiden: allemaal een macht van twee (anders herhaalt een iPhone ze niet)')
+  ok(namen.length === 20 && namen.every(k => maat(k).every(v => v > 0 && (v & (v - 1)) === 0)), 'huiden: allemaal een macht van twee (anders herhaalt een iPhone ze niet)')
   ok(B.BANEN.every(b => maat('kaart-' + b.id)[0] === 960), 'elke baan heeft een plaatje in het keuzescherm')
 }
 
@@ -105,6 +105,11 @@ B.zetBaan('stad'); ok(B.LIJN === B.lijnVan('stad').lijn, 'terug naar Neonstad')
   B.KLOK.t = 0; const s3 = schip(gl[i]); gk.kracht(s3, 1); ok(s3.boost === 0, 'Vuurkrater: geen duw als de lava niet spuit')
   B.KLOK.t = t + 5; gk.kracht(s3, 1); ok(s3.boost === 1.4, 'Vuurkrater: een duw als hij spuit'); B.KLOK.t = 0
   const [y, yl] = kaart('ijs'), [a, e] = B.gatVan(y, yl.length); ok(e - a === 10 && B.gatVan(w, 500) === null && yl[(a + e) / 2][1] > yl[a - 12][1] + 40, 'Poolnacht: een schans met een gat erin')
+  // de ruimte (29 dec 2026)
+  const [o, ol] = kaart('maan'), [oa, oe] = B.gatVan(o, ol.length); ok(oe - oa === 16 && ol[(oa + oe) / 2][1] > ol[oa - 16][1] + 60, 'Maanbasis: een lange sprong over de krater')
+  const [r, rl, rk] = kaart('station'), ri = Math.round(r.poorten[1] * rl.length), s5 = schip(rl[ri]); B.KLOK.t = 0; rk.kracht(s5, 1); ok(s5.boost === 1.4, 'Ruimtedok: een ring geeft altijd een duw')
+  const s6 = schip(rl[ri + 8]); rk.kracht(s6, 1); ok(s6.boost === 0, 'Ruimtedok: buiten de ring niet')
+  ok(rl.every((p, i) => rl.every((q, j) => { const v = Math.abs(i - j); return Math.min(v, rl.length - v) < 25 || Math.hypot(p[0] - q[0], p[2] - q[2]) > 700 })), 'Ruimtedok: de romp (330 aan elke kant) past nergens door zichzelf heen')
   const [d, dl] = kaart('strand'); ok(dl[Math.round(d.duik.op * dl.length)][1] < 270 && Math.min(...dl.slice(0, 250).map(p => p[1])) > 390, 'Koraalbaai: de weg gaat onder water')
 }
 

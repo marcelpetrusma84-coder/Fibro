@@ -353,12 +353,12 @@ export const SCHEPEN = [
   { id: 'zwaluw', naam: 'Zwaluw', model: 'striker', tekst: 'Wendbaar: scherpe bochten zonder remmen.', top: 0.98, optrek: 1.05, bocht: 1.18, schild: 1.1, boost: 1, vrij: { soort: 'start' } },
   { id: 'schotel', naam: 'Schotel', model: 'pancake', tekst: 'Een vliegende schotel: rond en stevig, rustig in de bocht.', top: 0.98, optrek: 0.95, bocht: 1, schild: 0.65, boost: 1.05, vrij: { soort: 'start' } },
   { id: 'rebel', naam: 'Rebel', model: 'insurgent', tekst: 'Snel weg en stevig, een goede allesrijder.', top: 1, optrek: 1.15, bocht: 1.05, schild: 0.85, boost: 1, vrij: { soort: 'start' } },
-  { id: 'pijl', naam: 'Pijl', model: 'dispatcher', tekst: 'De hoogste topsnelheid, maar zwaar in de bocht.', top: 1.07, optrek: 0.95, bocht: 0.9, schild: 1.1, boost: 1, vrij: { soort: 'start' } },
+  { id: 'pijl', naam: 'Pijl', model: 'dispatcher', tekst: 'Een heel hoge topsnelheid, maar zwaar in de bocht.', top: 1.07, optrek: 0.95, bocht: 0.9, schild: 1.1, boost: 1, vrij: { soort: 'start' } },
   { id: 'havik', naam: 'Havik', model: 'challenger', tekst: 'Snel en stabiel, met een sterke boost.', top: 1.04, optrek: 1.05, bocht: 0.97, schild: 1, boost: 1.15, vrij: { soort: 'start' } },
   { id: 'donder', naam: 'Donder', model: 'spitfire', tekst: 'Snel weg en een sterke boost, maar breekbaar.', top: 1.03, optrek: 1.3, bocht: 1, schild: 1.35, boost: 1.3, vrij: { soort: 'start' } },
   { id: 'schaduw', naam: 'Schaduw', model: 'omen', tekst: 'Heel snel en wendbaar, maar je moet de rand ontwijken.', top: 1.06, optrek: 1, bocht: 1.05, schild: 1.2, boost: 1.05, vrij: { soort: 'start' } },
   { id: 'zenit', naam: 'Zenit', model: 'zenith', tekst: 'Van alles een beetje beter.', top: 1.05, optrek: 1.1, bocht: 1.08, schild: 0.85, boost: 1.1, vrij: { soort: 'start' } },
-  { id: 'schaar', naam: 'Schaar', model: 'executioner', tekst: 'Het snelste schip van allemaal, maar lastig in de bocht.', top: 1.09, optrek: 1.1, bocht: 0.95, schild: 1.15, boost: 1.1, vrij: { soort: 'start' } },
+  { id: 'schaar', naam: 'Schaar', model: 'executioner', tekst: 'Het snelste schip, maar lastig in de bocht.', top: 1.09, optrek: 1.1, bocht: 0.95, schild: 1.15, boost: 1.1, vrij: { soort: 'start' } },
 ]
 // een lak: drie kleuren voor de lichte delen (hoofd), de donkere delen (tweede) en de oranje strepen (accent)
 export const LAKKEN = [

@@ -1,5 +1,5 @@
 # proef501 (25 dec 2026, Marcel): HexGL 🏁 tegen een spookschip.
-#  A. op het startscherm 👻 Tegen een spookschip; zonder rit: uitleg hoe je er een krijgt (alleen Terug)
+#  A. op het startscherm 👻 Tegen een spookschip; zonder rit: uitleg hoe je er een krijgt (alleen de baan en Terug)
 #  B. een sprint rijden: je rit wordt opgenomen; na de finish "Je nieuwe spookschip: deze rit" en hij is bewaard
 #  C. 👻 je eigen beste sprint kiezen: het spook staat bij de start, rijdt na Go! waar jij toen reed, met 👻 erboven
 #  D. sneller dan je spook: "… sneller dan je eigen spook!" en de nieuwe rit wordt je spookschip; langzamer: niet
@@ -33,7 +33,7 @@ try:
         # ── A ──
         check(wacht(q, "() => window.__hexgl", 10000) and keuzes(q) == ['sprint', 'grandprix', 'computer', 'spook', 'dag', 'modi', 'instellingen', 'regels'], 'A 👻 op het startscherm (%s)' % keuzes(q))
         knop(q, 'spook')
-        check('nog geen spookschip' in laag(q) and 'samen met een vriend' in laag(q) and keuzes(q) == ['terug'], 'A zonder rit: uitleg (%s)' % laag(q).replace('\n', ' / '))
+        check('nog geen spookschip' in laag(q) and 'samen met een vriend' in laag(q) and keuzes(q) == ['baan', 'terug'], 'A zonder rit: uitleg (%s)' % laag(q).replace('\n', ' / '))
         knop(q, 'terug')
         check(wacht(q, "() => window.__hexgl.klaar()", 90000), 'A de baan is geladen')
         # ── B ──

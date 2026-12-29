@@ -15,7 +15,7 @@ from playwright.sync_api import sync_playwright
 
 def keuzes(q):
     return q.evaluate("() => [...document.querySelectorAll('.hx-laag .rij button')].map(b => b.dataset.keus)")
-def knop(q, k): q.locator('.hx-laag button[data-keus=%s]' % k).click()
+def knop(q, k): hexgp_meer(q, k); q.locator('.hx-laag button[data-keus=%s]' % k).click()
 def tekst(q, k): return q.locator('.hx-laag button[data-keus=%s]' % k).text_content()
 def geladen(q): return wacht(q, "() => window.__hexgl && window.__hexgl.klaar()", 90000)
 

@@ -33,7 +33,7 @@ try:
             q.evaluate("b => window.__hexgl.wisselBaan(b)", id)
             check(wacht(q, "() => window.__hexgl.klaar()", 90000), id + ' geladen'); q.evaluate(KLAAR)
         # 29 dec 2026: het keuzescherm heeft per baan een plaatje, en op elke baan zijn de huiden echt geladen
-        q.locator('[data-keus=sprint]').click(); q.locator('[data-keus=hangar-kies]').click()
+        hexgp_meer(q); q.locator('[data-keus=sprint]').click(); q.locator('[data-keus=hangar-kies]').click()
         kaart = q.evaluate("() => [...document.querySelectorAll('.hx-laag [data-keus^=baan-]')].map(k => (getComputedStyle(k).backgroundImage.match(/kaart-(\\w+)/) || [])[1])")
         check(kaart == ['stad', 'woestijn', 'ijs', 'jungle', 'vulkaan', 'strand', 'maan', 'mars', 'station'], 'plaatjes bij Kies een baan (%s)' % kaart)
         # 29 dec 2026: Marcels texturen: elke baan heeft zijn eigen wegdek, en wat in BIOMEN staat is er ook echt

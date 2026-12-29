@@ -44,6 +44,6 @@ De lucht is van ons: lucht.tsx (een laag achter de stad, met wolken, zon, maan e
 De muziek en de stadsgeluiden zijn van ons: klank.tsx (meet wat er in beeld is, en het knopje) en stadsklank.js in de
   hoofdmap (speelt het af). De bestanden staan in assets/stekstad/ en zijn met code gemaakt.
 
-Het menu op de telefoon is van ons: menu.tsx (met de stijl in stad.css) staat in de plaats van MobileToolbar van IsoCity.
-  Een nieuw gebouw komt in de lijst TABS; de tekening en de prijs komen vanzelf uit het spel. Op de computer blijft de
-  zijbalk van IsoCity.
+Het menu is van ons: menu.tsx (met de stijl in stad.css) staat in de plaats van MobileToolbar en, sinds 30 dec 2026, ook van
+  de zijbalk op de computer. Een nieuw gebouw komt in de lijst TABS; de tekening en de prijs komen vanzelf uit het spel. Op
+  de computer (pc) staat de strook meteen open en zijn er sneltoetsen (zie de kop van menu.tsx).

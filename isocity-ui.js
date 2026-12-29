@@ -42,6 +42,7 @@ Object.assign(window.FIBRO_EN ||= {}, {
   'Je krijgt geld van belasting. Raak je geld kwijt, bouw dan even niets of verhoog de belasting een beetje. Tik bovenin op de naam van je stad voor alle cijfers.':
     'You earn money from taxes. Losing money? Stop building for a while or raise the tax a little. Tap the name of your city at the top for all the numbers.',
   'Schuif en zoom met twee vingers. Bij Kijken schuif je ook met één vinger.': 'Move and zoom with two fingers. With Look selected you can also move with one finger.',
+  'Op de computer: sleep om te bouwen, schuif met W, A, S en D of de pijltjes en zoom met het muiswiel. Toetsen: 1 tot 7 voor de groepen, Q kijken, E bouwen, R weg, X slopen, P pauze.': 'On a computer: drag to build, move with W, A, S and D or the arrow keys and zoom with the mouse wheel. Keys: 1 to 7 for the groups, Q look, E build, R road, X demolish, P pause.',
   'Je record is het grootste aantal inwoners dat je ooit had.': 'Your best score is the most residents you ever had.',
   'Samen met {naam}': 'Together with {naam}', 'Wachten op {naam}…': 'Waiting for {naam}…', 'Samen bouwen in mijn stad': 'Build together in my city', 'Op bezoek bij {naam}': 'Visit {naam}',
   'Alleen verder bouwen': 'Keep building alone', '{naam} is er!': '{naam} is here!', '{naam} heeft nog geen stad. Nodig {naam} uit in die van jou.': '{naam} has no city yet. Invite {naam} to yours.',
@@ -213,6 +214,7 @@ export function start({ solo, spelKanaal, benIkSpeler1, vriendNaam } = {}) {
       T('De balkjes W, K en F bovenin laten zien wat je stad nodig heeft. Met politie, brandweer, scholen en parken worden je inwoners blijer.'),
       T('Je krijgt geld van belasting. Raak je geld kwijt, bouw dan even niets of verhoog de belasting een beetje. Tik bovenin op de naam van je stad voor alle cijfers.'),
       T('Schuif en zoom met twee vingers. Bij Kijken schuif je ook met één vinger.'),
+      T('Op de computer: sleep om te bouwen, schuif met W, A, S en D of de pijltjes en zoom met het muiswiel. Toetsen: 1 tot 7 voor de groepen, Q kijken, E bouwen, R weg, X slopen, P pauze.'),
       T('Je kiest zelf in welke tijd je stad begint: de steentijd, de middeleeuwen, de tijd van stoom of modern. Heb je genoeg inwoners, dan mag je naar de volgende tijd. Mooie oude gebouwen kun je bewaren als monument.'),
       T('Je stad maakt eten, bouwstenen, spullen en techniek. Tik op 📦 om te handelen: koop een voertuig en stuur het naar een buurstad. Een haven, station of vliegveld geeft meer mogelijkheden. Grote gebouwen, zoals een stadion, kosten ook spullen.'),
       T('Het weer doet mee. Op gewone snelheid is het in je stad hetzelfde weer als buiten (KNMI). Spoel je door, dan maakt het spel zelf weer. Tik linksboven op het weer om te zien wat het doet.'),

@@ -83,6 +83,7 @@ Bij elkaar op bezoek of samen bouwen, rechtstreeks van telefoon naar telefoon (`
   beweging" en op trage telefoons (`lichtestand.js`).
 - **Geluid speelt in de pagina, niet in het venster**, want daar zit de geluidskaart die na een tik open mag.
 - **Knoppen van een ander spel zijn te klein.** Citera heeft daarom een eigen menu: onderin vijf grote knoppen met een naam.
+  Sinds 30 dec 2026 ook op de computer: dan staat de strook met kaartjes meteen open en zijn er sneltoetsen.
 
 ## Een heel ander bouwspel maken
 

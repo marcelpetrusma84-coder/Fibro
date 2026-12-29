@@ -56,6 +56,9 @@ Allemaal los te kiezen, als een regel bij de baan in `BANEN` (`hexgl-banen.js`):
 | Zijwind | `wind: { van, tot, kracht, ringen }` | duwt je opzij tussen de ringen |
 | Lavafonteinen | `geisers: [ … ]` | door de ring vliegen als hij spuit = een duw |
 
+- **Huiden (29 december 2026):** rots, ijs, sneeuw, lava, tempelsteen en koraal zijn naadloze plaatjes uit Marcels eigen
+  ontwerpen (`vendor/hexgl/textures.banen/`, gemaakt met `tests/gen/hexgp_huiden.py`). Een vorm krijgt er een met
+  `g.met('rots')`. Een huid is altijd 512 bij 512: een iPhone herhaalt een ander formaat niet.
 - **Hoe het eruitziet** staat in `hexgl-blikvangers.js`: per baan één functie, met `Bouw` (`balk`, `buis`, `blok`, `stapel`).
 - **Versnelling niet op een splitsing leggen**, en een splitsing niet over een checkpoint (0, 1/3 en 2/3 van de ronde).
 - **Neonstad** is sinds 29 december 2026 even breed als de andere banen. De weg loopt nog precies waar hij liep, en een

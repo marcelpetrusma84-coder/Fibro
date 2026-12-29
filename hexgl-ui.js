@@ -33,7 +33,7 @@ import { maakOpnemer, maakSpookSchip } from './hexgl-spook.js?v=1'
 import { zetLak } from './hexgl-lak.js?v=1'
 import { maakHerstart } from './hexgl-herstart.js?v=1'
 import { LIJN, BANEN, baanVan, leesBaan, zetBaan, tempoFactor } from './hexgl-banen.js?v=1'
-import { maakBiomBaan, maakStad } from './hexgl-biomen.js?v=1'
+import { maakBiomBaan, maakStad, huidPad } from './hexgl-biomen.js?v=1'
 import { versierStad, TOREN } from './hexgl-blikvangers.js?v=1'
 import { laadModel, zetEigenModel, TEGEN_MODELLEN } from './hexgl-schepen.js?v=1'
 import { kleurNeon, maakNeonEffecten, laadNeonPlaatjes } from './hexgl-neon.js?v=1'
@@ -120,15 +120,15 @@ Object.assign(window.FIBRO_EN ||= {}, {
   'Alle banen zijn breed. Neonstad is de langste, met de scherpste bochten.': 'All tracks are wide. Neon City is the longest, with the sharpest bends.',
   'Neonstad': 'Neon City', 'Duinenrit': 'Dune Run', 'Poolnacht': 'Polar Night', 'Junglepad': 'Jungle Trail', 'Vuurkrater': 'Fire Crater', 'Koraalbaai': 'Coral Bay',
   'De langste baan: hoog tussen de torens, met een magneettunnel.': 'The longest track: high among the towers, with a magnet tunnel.',
-  'Woestijn: onder een rotsboog door en langs ringen met zijwind.': 'Desert: under a rock arch and through rings with crosswind.',
+  'Woestijn: onder een rotsboog door en langs turbines met zijwind.': 'Desert: under a rock arch and past turbines with crosswind.',
   'Een sprong over een ijskloof, twee routes en een ingevroren ruimteschip.': 'A jump over an ice canyon, two routes and a frozen spaceship.',
   'Oerwoud met twee routes: buitenom, of smal dwars door de tempel.': 'Jungle with two routes: around, or narrow straight through the temple.',
   'Rond een vulkaan, met steile bochten en lavafonteinen die je een duw geven.': 'Around a volcano, with steep bends and lava fountains that give you a push.',
   'Over zee en door een glazen tunnel onder water. De breedste baan, fijn om te beginnen.': 'Over the sea and through a glass tunnel under water. The widest track, great to start with.',
   'Banen (🗺️): Neonstad en vijf brede banen in de woestijn, op het ijs, in de jungle, bij een vulkaan en aan zee. Punten, medailles en de tijd van Tegen de klok zijn per baan eerlijk omgerekend. Spookschepen en records van de spelsoorten bewaart het spel per baan.':
     'Tracks (🗺️): Neon City and five wide tracks in the desert, on the ice, in the jungle, by a volcano and at sea. Points, medals and the Time attack clock are converted fairly for each track. Ghost ships and game mode records are saved per track.',
-  'Trucs op de baan: zijwind bij de draaiende ringen, een sprong over een kloof (je haalt hem altijd), en op twee banen splitst de weg: de smalle weg heeft extra versnelling. Kleurt een ring bij de lava oranje, vlieg er dan doorheen voor een duw.':
-    'Track tricks: crosswind at the spinning rings, a jump over a canyon (you always make it), and on two tracks the road splits: the narrow road has extra boosts. If a ring by the lava turns orange, fly through it for a push.',
+  'Trucs op de baan: zijwind bij de windturbines, een sprong over een kloof (je haalt hem altijd), en op twee banen splitst de weg: de smalle weg heeft extra versnelling. Kleurt een ring bij de lava oranje, vlieg er dan doorheen voor een duw.':
+    'Track tricks: crosswind at the wind turbines, a jump over a canyon (you always make it), and on two tracks the road splits: the narrow road has extra boosts. If a ring by the lava turns orange, fly through it for a push.',
   'Telefoon: houd rechts op het scherm je duim neer voor gas. Sturen doe je met je linkerduim: schuif hem opzij. Schuif verder voor de luchtrem in een scherpe bocht.':
     'Phone: hold your thumb on the right of the screen to thrust. Steer with your left thumb: slide it sideways. Slide further out to air brake in a tight corner.',
   'Toetsen: W of ↑ gas, A en D of ← en → sturen, Q en E luchtrem, S of ↓ remmen, Esc pauze, R opnieuw. Een controller werkt ook.':
@@ -227,6 +227,8 @@ export function start({ solo, spelKanaal, benIkSpeler1 = true, vriendNaam, spele
     .hx-laag.logo{padding-top:20px}
     .hx-laag.logo h2{flex:none;width:min(330px,82vw,58vh);aspect-ratio:800/415;background:var(--logo) center/contain no-repeat;font-size:0;color:transparent}
     .hx-laag p{margin:0;opacity:.92;max-width:520px;line-height:1.45;white-space:pre-line}
+    .hx-laag [data-keus^="baan-"]{min-height:118px;display:flex;flex-direction:column;justify-content:flex-end;align-items:center;gap:2px;padding:8px 10px;border:2px solid rgba(192,132,252,.55);background-color:#2a1248;background-size:cover;background-position:center;text-shadow:0 1px 3px #000,0 0 8px #000}
+    ${BANEN.map(b => `.hx-laag [data-keus="baan-${b.id}"]{background-image:linear-gradient(rgba(16,6,32,0) 25%,rgba(16,6,32,.88)),url(${new URL('./vendor/hexgl/' + huidPad('kaart-' + b.id), import.meta.url).href})}`).join('\n    ')}
     .hx-laag .rij{display:grid;grid-template-columns:1fr;gap:8px;width:min(340px,100%)}
     .hx-knop2{border:0;border-radius:14px;background:#8b3fd1;color:#fff;font:inherit;font-weight:800;font-size:17px;min-height:52px;padding:6px 14px}
     .hx-knop2 small{display:block;font-weight:600;font-size:12px;opacity:.85;margin-top:2px}
@@ -1019,7 +1021,7 @@ export function start({ solo, spelKanaal, benIkSpeler1 = true, vriendNaam, spele
     spellaag.toon('❓ ' + T('Spelregels'), [
       T('Race met je zwevende schip over de baan. Haal de finish zo snel als je kunt.'),
       T('Banen (🗺️): Neonstad en vijf brede banen in de woestijn, op het ijs, in de jungle, bij een vulkaan en aan zee. Punten, medailles en de tijd van Tegen de klok zijn per baan eerlijk omgerekend. Spookschepen en records van de spelsoorten bewaart het spel per baan.'),
-      T('Trucs op de baan: zijwind bij de draaiende ringen, een sprong over een kloof (je haalt hem altijd), en op twee banen splitst de weg: de smalle weg heeft extra versnelling. Kleurt een ring bij de lava oranje, vlieg er dan doorheen voor een duw.'),
+      T('Trucs op de baan: zijwind bij de windturbines, een sprong over een kloof (je haalt hem altijd), en op twee banen splitst de weg: de smalle weg heeft extra versnelling. Kleurt een ring bij de lava oranje, vlieg er dan doorheen voor een duw.'),
       T('Telefoon: houd rechts op het scherm je duim neer voor gas. Sturen doe je met je linkerduim: schuif hem opzij. Schuif verder voor de luchtrem in een scherpe bocht.'),
       T('Toetsen: W of ↑ gas, A en D of ← en → sturen, Q en E luchtrem, S of ↓ remmen, Esc pauze, R opnieuw. Een controller werkt ook.'),
       T('Elke keer dat je de rand raakt, kost dat schild. Is het schild op (of val je van de baan), dan ploft je schip om en sta je even later weer op de baan; dat kost tijd. Over de versnellingsstroken op de baan ga je sneller.'),

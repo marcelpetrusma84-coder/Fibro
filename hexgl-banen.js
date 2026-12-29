@@ -33,7 +33,7 @@ export const WEG_ONDER = 9     // zoveel ligt het wegdek onder de lijn (de lijn 
 export const BANEN = [
   { id: 'stad', naam: 'Neonstad', icoon: '🌃', tekst: 'De langste baan: hoog tussen de torens, met een magneettunnel.', half: 88, par: [74000, 59000],
     boost: [[30, 0.15], [104, -0.15], [178, -0.25], [257, -0.25], [326, 0], [370, 0.15], [483, 0], [518, 0.15], [603, 0.15], [697, 0.15], [741, -0.15], [788, 0.15]], kantel: 0.17 },
-  { id: 'woestijn', naam: 'Duinenrit', icoon: '🏜️', tekst: 'Woestijn: onder een rotsboog door en langs ringen met zijwind.', half: 88, par: [55800, 41100],
+  { id: 'woestijn', naam: 'Duinenrit', icoon: '🏜️', tekst: 'Woestijn: onder een rotsboog door en langs turbines met zijwind.', half: 88, par: [55800, 41100],
     punten: [[-2450, -1200], [-2450, 0], [-2400, 1300], [-1700, 2350], [-700, 2250], [-350, 1300], [-700, 350], [-450, -450], [350, -500], [750, 300], [700, 1400], [1200, 2350], [2200, 2250], [2550, 1200], [2300, 200], [1900, -650], [2400, -1500], [2000, -2400], [900, -2350], [0, -1750], [-900, -1900], [-1700, -2500], [-2400, -2150]],
     hoog: [[110, 2, 0.3], [40, 7, 1.1]], boost: [0.09, 0.33, 0.56, 0.83],
     kantel: 0.17, wind: { van: 0.565, tot: 0.65, kracht: 0.3, ringen: [0.58, 0.603, 0.626, 0.647] } },

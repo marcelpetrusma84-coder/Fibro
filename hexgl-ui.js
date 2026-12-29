@@ -34,6 +34,7 @@ import { zetLak } from './hexgl-lak.js?v=1'
 import { maakHerstart } from './hexgl-herstart.js?v=1'
 import { LIJN, BANEN, baanVan, leesBaan, zetBaan, tempoFactor } from './hexgl-banen.js?v=1'
 import { maakBiomBaan, maakStad, huidPad } from './hexgl-biomen.js?v=1'
+import { maakKantel } from './kantelsturen.js?v=1'
 import { maakHangar } from './hexgl-hangar.js?v=1'
 import { versierStad, TOREN } from './hexgl-blikvangers.js?v=1'
 import { laadModel, zetEigenModel, TEGEN_MODELLEN } from './hexgl-schepen.js?v=1'
@@ -130,6 +131,11 @@ Object.assign(window.FIBRO_EN ||= {}, {
     'Tracks (🗺️): nine wide tracks, from a neon city and the jungle to the moon, Mars and inside a spaceship. Points, medals and the Time attack clock are converted fairly for each track. Ghost ships and game mode records are saved per track.',
   'Trucs op de baan: zijwind bij de windturbines, een sprong over een kloof (je haalt hem altijd), en op drie banen splitst de weg: de smalle weg heeft extra versnelling. Kleurt een ring bij de lava oranje, vlieg er dan doorheen voor een duw. In het ruimteschip geven de grote ringen altijd een duw.':
     'Track tricks: crosswind at the wind turbines, a jump over a canyon (you always make it), and on three tracks the road splits: the narrow road has extra boosts. If a ring by the lava turns orange, fly through it for a push. In the spaceship the big rings always give a push.',
+  'Sturen: {k}': 'Steering: {k}', 'Met je duim': 'With your thumb', 'Kantelen': 'Tilt', 'Gevoelig: {k}': 'Sensitivity: {k}', 'Rem': 'Brake',
+  'Kantel je telefoon als een stuur: het bolletje beweegt mee. Rechts op het scherm is gas, links is de rem.': 'Tilt your phone like a steering wheel: the dot moves along. The right of the screen is thrust, the left is the brake.',
+  'Je telefoon gaf geen toestemming voor kantelen. Sluit de app helemaal, open hem opnieuw en kies dan Sta toe.': 'Your phone did not allow tilting. Close the app completely, open it again and then choose Allow.',
+  'Ik merk geen beweging. Dit toestel heeft geen kantelsensor, of die staat uit.': 'I notice no movement. This device has no tilt sensor, or it is off.',
+  'Liever kantelen? Zet in ⚙️ Instellingen Sturen op Kantelen. Dan stuur je door je telefoon als een stuur te draaien: rechts op het scherm is gas, links is de rem.': 'Prefer tilting? In ⚙️ Settings, set Steering to Tilt. Then you steer by turning your phone like a steering wheel: the right of the screen is thrust, the left is the brake.',
   'Telefoon: houd rechts op het scherm je duim neer voor gas. Sturen doe je met je linkerduim: schuif hem opzij. Schuif verder voor de luchtrem in een scherpe bocht.':
     'Phone: hold your thumb on the right of the screen to thrust. Steer with your left thumb: slide it sideways. Slide further out to air brake in a tight corner.',
   'Toetsen: W of ↑ gas, A en D of ← en → sturen, Q en E luchtrem, S of ↓ remmen, Esc pauze, R opnieuw. Een controller werkt ook.':
@@ -277,6 +283,9 @@ export function start({ solo, spelKanaal, benIkSpeler1 = true, vriendNaam, spele
     .hx-cam.aan{background:#8b3fd1}
     .hx-item{position:absolute;right:30px;bottom:calc(var(--dials,80px) + 128px);z-index:8;width:68px;height:68px;border-radius:50%;border:3px solid #c084fc;background:rgba(26,10,46,.7);font-size:34px;line-height:1;display:none;align-items:center;justify-content:center;padding:0;touch-action:manipulation}
     .hx-item.vol{display:flex}
+    .hx-kantelmeter{flex:none;position:relative;width:220px;height:28px;border:2px solid #c084fc;border-radius:16px;background:#1a0a2e;box-sizing:border-box}
+    .hx-kantelmeter::before{content:'';position:absolute;left:50%;top:4px;bottom:4px;width:2px;margin-left:-1px;background:#ffffff55}
+    .hx-kantelmeter i{position:absolute;left:50%;top:2px;width:20px;height:20px;margin-left:-10px;border-radius:50%;background:#c084fc}
     .hx-melding{position:absolute;left:50%;top:30%;transform:translateX(-50%);z-index:9;font:900 28px Audiowide,sans-serif;color:#fff;text-shadow:0 2px 10px #000;pointer-events:none;opacity:0;transition:opacity .25s}
     .hx-melding.aan{opacity:1}
     .hx-klok{position:absolute;left:50%;top:15%;transform:translateX(-50%);z-index:9;font:900 34px Audiowide,sans-serif;color:#fff;text-shadow:0 2px 10px #000;pointer-events:none}
@@ -288,7 +297,7 @@ export function start({ solo, spelKanaal, benIkSpeler1 = true, vriendNaam, spele
       <div class="hx-main"></div><div class="hx-overlay"></div><img class="hx-cockpit" alt="" draggable="false">
       <div class="hx-pad hx-stuur"><svg class="hx-knop" viewBox="0 0 46 20" aria-hidden="true"><path d="M10 3 3 10l7 7M36 3l7 7-7 7"/></svg><span></span></div>
       <div class="hx-pad hx-gas"><svg viewBox="0 0 46 20" aria-hidden="true"><path d="m14 12 9-8 9 8M14 18l9-8 9 8"/></svg><span></span></div>
-      <button type="button" class="hx-cam">🎥</button><div class="hx-plaats"></div><button type="button" class="hx-item" aria-label="Power-up"></button><div class="hx-melding"></div><div class="hx-neon"><div class="strepen"></div><div class="tijd"></div><div class="ronde"></div><div class="bord"></div><div class="onder"><div class="snel"><b>0</b><small>${T('KM/U')}</small></div><div class="balken"><div class="balk s"><i></i></div><div class="balk h"><i></i></div></div></div></div><div class="hx-klok" style="display:none"></div>
+      <button type="button" class="hx-cam">🎥</button><div class="hx-plaats"></div><button type="button" class="hx-item" data-gas aria-label="Power-up"></button><div class="hx-melding"></div><div class="hx-neon"><div class="strepen"></div><div class="tijd"></div><div class="ronde"></div><div class="bord"></div><div class="onder"><div class="snel"><b>0</b><small>${T('KM/U')}</small></div><div class="balken"><div class="balk s"><i></i></div><div class="balk h"><i></i></div></div></div></div><div class="hx-klok" style="display:none"></div>
     </div>
     <div class="hx-laag"><h2></h2><p></p><div class="rij"></div></div>
     <div class="hx-balk"><i></i></div>
@@ -296,7 +305,7 @@ export function start({ solo, spelKanaal, benIkSpeler1 = true, vriendNaam, spele
   const doos = inhoud.querySelector('.hx'), buhne = doos.querySelector('.hx-buhne'), balk = doos.querySelector('.hx-balk')
   doos.querySelector('.hx-stuur span').textContent = T('Sturen')
   doos.querySelector('.hx-gas span').textContent = T('Gas')
-  const spellaag = maakSpelLaag(doos.querySelector('.hx-laag'), { knopKlasse: 'hx-knop2', opKnop: () => { if (window.bkcore && bkcore.Audio) { bkcore.Audio.unlock(); bkcore.Audio.playClick() } } })
+  const spellaag = maakSpelLaag(doos.querySelector('.hx-laag'), { knopKlasse: 'hx-knop2', opKnop: () => { if (instellingen.sturen === 'kantel') kantel.start(); if (window.bkcore && bkcore.Audio) { bkcore.Audio.unlock(); bkcore.Audio.playClick() } } })
   // het logo (26 dec 2026, van Marcel) in plaats van de kop '🏁 HexGP'; laadt het niet, dan blijft de kop gewoon staan
   const LOGO_KOP = '🏁 HexGP'
   spellaag.logo(LOGO_KOP, new URL('./vendor/hexgl/logo-hexgp.webp?v=1', import.meta.url).href)
@@ -324,12 +333,28 @@ export function start({ solo, spelKanaal, benIkSpeler1 = true, vriendNaam, spele
   let net = null, vriendKlaar = false, vriendGezien = false, klaarZetels = new Set(), goTimer = 0, raceId = 0, wachtGo = null, laatsteSnel = 0, laatsteHallo = 0, samenTimer = 0, uitslagKlaar = false
   const camKnop = doos.querySelector('.hx-cam')
   camKnop.setAttribute('aria-label', T('Camera wisselen')); camKnop.title = T('Camera wisselen')
-  camKnop.addEventListener('click', e => { e.stopPropagation(); wisselCamera(); camKnop.blur() })
   const itemKnop = doos.querySelector('.hx-item'), plaatsEl = doos.querySelector('.hx-plaats'), meldEl = doos.querySelector('.hx-melding'), neonEl = doos.querySelector('.hx-neon'), klokEl = doos.querySelector('.hx-klok')
   function meld(tekst, ms = 1100) { meldEl.textContent = tekst; meldEl.classList.add('aan'); clearTimeout(meldTimer); meldTimer = setTimeout(() => meldEl.classList.remove('aan'), ms) }
-  itemKnop.onclick = e => { e.stopPropagation(); if (race2 && toestand === 'race' && !eigenPauze && !menuPauze) race2.gebruik() }
+  // Een knop in de race (29 dec 2026): hij werkt zodra je vinger hem raakt. Een gewone klik komt niet als er al een andere vinger op
+  // het scherm staat, en dat is in een race bijna altijd zo.
+  function raceKnop(knop, doe) {
+    let al = 0
+    knop.addEventListener('pointerdown', e => { if (e.pointerType === 'mouse') return; al = performance.now(); doe() })
+    knop.addEventListener('click', e => { e.stopPropagation(); const net2 = performance.now() - al < 700; al = -1e9; if (!net2) doe() })
+  }
+  raceKnop(camKnop, () => { wisselCamera(); camKnop.blur() })
+  raceKnop(itemKnop, () => { if (race2 && toestand === 'race' && !eigenPauze && !menuPauze) race2.gebruik() })
+  // sturen door te kantelen (kantelsturen.js): de linkerkant van het scherm is dan de rem
+  let kantelMeter = null
+  const kantel = maakKantel({ vol: () => H.KANTEL_VOL[instellingen.gevoelig], bij: w => {
+    if (window.bkcore && bkcore.touch) bkcore.touch.setTilt(w)
+    const aan = w !== null; if (buhne.classList.contains('kantel') !== aan) { buhne.classList.toggle('kantel', aan); doos.querySelector('.hx-stuur span').textContent = T(aan ? 'Rem' : 'Sturen') }
+    if (kantelMeter && kantelMeter.isConnected) kantelMeter.firstChild.style.transform = 'translateX(' + (w || 0) * 92 + 'px)'
+  } })
+  // met kantelen mag het scherm tijdens de race niet meedraaien (lukt alleen als de app het hele scherm heeft)
+  function zetSchermVast(vast) { const o = window.screen && screen.orientation; try { if (vast) { const p = o.lock(o.type); if (p && p.catch) p.catch(() => {}) } else o.unlock() } catch (e) { } }
   const maat = () => { const r = doos.getBoundingClientRect(); return [Math.max(100, Math.round(r.width)), Math.max(100, Math.round(r.height))] }
-  const zetToestand = t => { toestand = t; buhne.classList.toggle('race', t === 'race') }
+  const zetToestand = t => { if (instellingen.sturen === 'kantel' && (t === 'race') !== (toestand === 'race')) zetSchermVast(t === 'race'); toestand = t; buhne.classList.toggle('race', t === 'race') }
 
   // ——— laden (achter het startscherm) ———
   function voortgang(deel) {
@@ -419,7 +444,7 @@ export function start({ solo, spelKanaal, benIkSpeler1 = true, vriendNaam, spele
       ['👻 ' + T('Tegen een spookschip'), spookScherm, T('Je beste rit, of die van een vriend'), 'spook'],
       ['🏅 ' + T('Uitdaging en medailles'), dagScherm, gedaan ? T('Vandaag gehaald ✅') : T('Elke dag een nieuwe opdracht'), 'dag'],
       ['🎮 ' + T('Spelsoorten'), modiScherm, T('Uitschakelen, overleven, tegen de klok, kampioenschap'), 'modi'],
-      ['⚙️ ' + T('Instellingen'), instellingenScherm, true, 'instellingen'],
+      ['⚙️ ' + T('Instellingen'), () => instellingenScherm(), true, 'instellingen'],
       ['❓ ' + T('Spelregels'), () => regels(titelScherm), true, 'regels'],
     ], { lijst: true })
   }
@@ -769,13 +794,13 @@ export function start({ solo, spelKanaal, benIkSpeler1 = true, vriendNaam, spele
     zetToestand('titel')
     if (!benIkSpeler1) {
       spellaag.toon(samenKop(), (vriendGezien ? T('Wachten tot {naam} een race kiest…', { naam: vriend }) : T('Verbinden met {naam}…', { naam: vriend })) + '\n' + T('Met power-ups, tegen elkaar'),
-        [['🚀 ' + T('Voertuig') + ': ' + H.schipVan(garage.schip).naam, () => { plan = { ga: samenScherm, terug: samenScherm, baanVast: true }; hangarScherm() }, undefined, 'voertuig'], ['⚙️ ' + T('Instellingen'), instellingenScherm, true, 'instellingen'], ['❓ ' + T('Spelregels'), () => regels(samenScherm), true, 'regels']], { lijst: true })
+        [['🚀 ' + T('Voertuig') + ': ' + H.schipVan(garage.schip).naam, () => { plan = { ga: samenScherm, terug: samenScherm, baanVast: true }; hangarScherm() }, undefined, 'voertuig'], ['⚙️ ' + T('Instellingen'), () => instellingenScherm(), true, 'instellingen'], ['❓ ' + T('Spelregels'), () => regels(samenScherm), true, 'regels']], { lijst: true })
       return
     }
     spellaag.toon(samenKop(), (groep ? T('Kies een race. Iedereen rijdt mee.') + (computerZetels.length ? '\n' + (computerZetels.length === 1 ? T('De computer rijdt mee op de lege plek.') : T('De computer rijdt mee op de {n} lege plekken.', { n: computerZetels.length })) : '') : T('Kies een race. {naam} rijdt mee.', { naam: vriend })) + '\n' + T('Met power-ups, tegen elkaar'), [
       ['▶ ' + T('Sprint · 1 ronde'), () => stappenSamen(1), T('Ongeveer een minuut'), 'sprint'],
       ['🏆 ' + T('Grand Prix · 3 rondes'), () => stappenSamen(3), T('Drie keer de hele baan rond'), 'grandprix'],
-      ['⚙️ ' + T('Instellingen'), instellingenScherm, true, 'instellingen'],
+      ['⚙️ ' + T('Instellingen'), () => instellingenScherm(), true, 'instellingen'],
       ['❓ ' + T('Spelregels'), () => regels(samenScherm), true, 'regels'],
     ], { lijst: true })
   }
@@ -938,9 +963,23 @@ export function start({ solo, spelKanaal, benIkSpeler1 = true, vriendNaam, spele
     const zetPlaats = () => { if (race2 && toestand === 'race') plaatsEl.innerHTML = race2.plaats() + '<small>/' + (computer.aantal + 1) + '</small>' }
     zetPlaats(); plaatsTimer = setInterval(zetPlaats, 250)
   }
-  function instellingenScherm() {
-    const aanUit = b => T(b ? 'aan' : 'uit')
-    spellaag.toon('⚙️ ' + T('Instellingen'), T('Snel is harder en moeilijker. Een lagere kwaliteit is soepeler op een oudere telefoon.'), [
+  function kiesSturen() {
+    if (instellingen.sturen === 'kantel') { instellingen.sturen = 'duim'; kantel.stop(); bewaarInstellingen(); instellingenScherm(); return }
+    instellingen.sturen = 'kantel'; const p = kantel.start(); instellingenScherm()
+    p.then(uit => {
+      if (dicht || instellingen.sturen !== 'kantel') return
+      if (uit !== 'aan') { instellingen.sturen = 'duim'; kantel.stop() }
+      bewaarInstellingen()
+      if (doos.querySelector('.hx-laag [data-keus=sturen]')) instellingenScherm(uit === 'aan' ? '' : uit === 'nee' ? T('Je telefoon gaf geen toestemming voor kantelen. Sluit de app helemaal, open hem opnieuw en kies dan Sta toe.') : T('Ik merk geen beweging. Dit toestel heeft geen kantelsensor, of die staat uit.'))
+    })
+  }
+  function instellingenScherm(melding = '') {
+    const aanUit = b => T(b ? 'aan' : 'uit'), kantelt = instellingen.sturen === 'kantel'
+    kantelMeter = null
+    if (kantelt) { kantelMeter = document.createElement('div'); kantelMeter.className = 'hx-kantelmeter'; kantelMeter.innerHTML = '<i></i>' }
+    spellaag.toon('⚙️ ' + T('Instellingen'), melding || (kantelt ? T('Kantel je telefoon als een stuur: het bolletje beweegt mee. Rechts op het scherm is gas, links is de rem.') : T('Snel is harder en moeilijker. Een lagere kwaliteit is soepeler op een oudere telefoon.')), [
+      [T('Sturen: {k}', { k: T(kantelt ? 'Kantelen' : 'Met je duim') }), kiesSturen, undefined, 'sturen'],
+      ...(kantelt ? [[T('Gevoelig: {k}', { k: T(['Laag', 'Normaal', 'Hoog'][instellingen.gevoelig]) }), () => { instellingen.gevoelig = (instellingen.gevoelig + 1) % 3; bewaarInstellingen(); instellingenScherm() }, undefined, 'gevoelig']] : []),
       [T('Klasse: {k}', { k: T(KLASSE_NAAM[instellingen.klasse]) }), () => { instellingen.klasse = 1 - instellingen.klasse; bewaarInstellingen(); instellingenScherm() }, undefined, 'klasse'],
       [T('Kwaliteit: {k}', { k: T(KWALITEIT_NAAM[instellingen.kwaliteit]) }), () => {
         instellingen.kwaliteit = (instellingen.kwaliteit + 1) % H.KWALITEIT.length; bewaarInstellingen(); instellingenScherm()
@@ -955,7 +994,7 @@ export function start({ solo, spelKanaal, benIkSpeler1 = true, vriendNaam, spele
       [T('Meters: {k}', { k: aanUit(instellingen.meters) }), () => { instellingen.meters = !instellingen.meters; bewaarInstellingen(); instellingenScherm() }, undefined, 'meters'],
       [T('Camera: {k}', { k: T(instellingen.camera === 'cockpit' ? 'Cockpit (FPV)' : 'Achter het schip') }), () => { wisselCamera(); instellingenScherm() }, undefined, 'camera'],
       [T('Terug'), titelScherm, true, 'terug'],
-    ], { lijst: true })
+    ], { lijst: true, extra: kantelMeter })
   }
   // de camera: achter het schip (zoals HexGL) of in de cockpit (FPV, 26 dec 2026; CameraChase.js, modes.COCKPIT)
   function zetCamera() {
@@ -1011,6 +1050,7 @@ export function start({ solo, spelKanaal, benIkSpeler1 = true, vriendNaam, spele
       T('Banen (🗺️): negen brede banen, van een neonstad en de jungle tot de maan, Mars en binnen in een ruimteschip. Punten, medailles en de tijd van Tegen de klok zijn per baan eerlijk omgerekend. Spookschepen en records van de spelsoorten bewaart het spel per baan.'),
       T('Trucs op de baan: zijwind bij de windturbines, een sprong over een kloof (je haalt hem altijd), en op drie banen splitst de weg: de smalle weg heeft extra versnelling. Kleurt een ring bij de lava oranje, vlieg er dan doorheen voor een duw. In het ruimteschip geven de grote ringen altijd een duw.'),
       T('Telefoon: houd rechts op het scherm je duim neer voor gas. Sturen doe je met je linkerduim: schuif hem opzij. Schuif verder voor de luchtrem in een scherpe bocht.'),
+      T('Liever kantelen? Zet in ⚙️ Instellingen Sturen op Kantelen. Dan stuur je door je telefoon als een stuur te draaien: rechts op het scherm is gas, links is de rem.'),
       T('Toetsen: W of ↑ gas, A en D of ← en → sturen, Q en E luchtrem, S of ↓ remmen, Esc pauze, R opnieuw. Een controller werkt ook.'),
       T('Elke keer dat je de rand raakt, kost dat schild. Is het schild op (of val je van de baan), dan ploft je schip om en sta je even later weer op de baan; dat kost tijd. Over de versnellingsstroken op de baan ga je sneller.'),
       T('Sprint is 1 ronde, de Grand Prix 3. Hoe sneller je bent, hoe meer punten (1 ronde in 50 seconden is 10.000 punten). In de klasse Snel ga je harder.'),
@@ -1162,6 +1202,10 @@ export function start({ solo, spelKanaal, benIkSpeler1 = true, vriendNaam, spele
     if (e.code === 'Enter' && !e.repeat && toestand === 'titel' && (!document.activeElement || document.activeElement === document.body)) { e.preventDefault(); kies(1) }
   }
   window.addEventListener('keydown', toets)
+  // ook ☰ werkt met je andere duim nog op het scherm (zie raceKnop)
+  let menuAl = 0
+  const opMenuVinger = e => { const k = !e.isPrimary && toestand === 'race' && e.target.closest && e.target.closest('#spelMenuKnop'); if (k && performance.now() - menuAl > 700) { menuAl = performance.now(); k.click() } }
+  window.addEventListener('pointerdown', opMenuVinger, true)
   const volger = volgMaat(doos, m => { zetCockpit(); if (hexGL && klaar) hexGL.resize(Math.max(100, Math.round(m.breed)), Math.max(100, Math.round(m.hoog))) })
   // opruimen als het spel dichtgaat
   const weg = setInterval(() => {
@@ -1170,7 +1214,8 @@ export function start({ solo, spelKanaal, benIkSpeler1 = true, vriendNaam, spele
     hangar.dicht(); clearTimeout(opnieuwTimer); clearTimeout(vastTimer)
     clearInterval(plaatsTimer); clearInterval(samenTimer); clearTimeout(goTimer); if (net) try { net.sluit() } catch (e) { }
     try { if (race2) race2.stop(); if (hexGL) hexGL.dispose(); bkcore.Audio.stop('bg'); bkcore.Audio.stop('wind') } catch (e) { }
-    if (losTouch) losTouch()
+    kantel.stop(); if (losTouch) losTouch()
+    window.removeEventListener('pointerdown', opMenuVinger, true); if (instellingen.sturen === 'kantel') zetSchermVast(false)
     volger.stop()
     window.removeEventListener('fibro-spel-pauze', opPauze); document.removeEventListener('visibilitychange', opZicht); window.removeEventListener('keydown', toets)
   }, 1000)

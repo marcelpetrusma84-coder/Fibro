@@ -17,6 +17,7 @@ export const RACES = { sprint: 1, grandprix: 3 }
 export const KLASSEN = ['rustig', 'snel']
 export const KWALITEIT = ['laag', 'middel', 'hoog', 'ultra']
 export const CAMERAS = ['achter', 'cockpit']   // achter het schip (zoals HexGL) of in de cockpit (FPV, 26 dec 2026)
+export const KANTEL_VOL = [34, 24, 16]   // sturen door te kantelen: bij hoeveel graden je helemaal stuurt (gevoelig: laag, normaal, hoog)
 export const MAX_TIJD = 30 * 60 * 1000   // langer dan een half uur over een race telt niet
 
 export function punten(ms, rondes = 1) {
@@ -32,7 +33,7 @@ export function tijdTekst(ms) {
 }
 
 export function beginInstellingen({ aanraak = false } = {}) {
-  return { kwaliteit: aanraak ? 1 : 3, klasse: 0, meters: true, look: 'neon', camera: 'achter' }   // look: 'neon' (Neon nacht, 25 dec 2026) of 'klassiek'; camera: 'achter' of 'cockpit' (FPV, 26 dec 2026)
+  return { kwaliteit: aanraak ? 1 : 3, klasse: 0, meters: true, look: 'neon', camera: 'achter', sturen: 'duim', gevoelig: 1 }   // look: 'neon' (Neon nacht, 25 dec 2026) of 'klassiek'; camera: 'achter' of 'cockpit' (FPV, 26 dec 2026)
 }
 
 export function leesInstellingen(o, standaard = beginInstellingen()) {
@@ -43,6 +44,8 @@ export function leesInstellingen(o, standaard = beginInstellingen()) {
     if (typeof o.meters === 'boolean') s.meters = o.meters
     if (o.look === 'neon' || o.look === 'klassiek') s.look = o.look
     if (CAMERAS.includes(o.camera)) s.camera = o.camera
+    if (o.sturen === 'duim' || o.sturen === 'kantel') s.sturen = o.sturen
+    if (Number.isInteger(o.gevoelig) && o.gevoelig >= 0 && o.gevoelig < KANTEL_VOL.length) s.gevoelig = o.gevoelig
   }
   return s
 }

@@ -23,10 +23,17 @@ ok(Number.isInteger(H.punten(53217, 1)), 'hele punten')
 // ——— tijd ———
 ok(H.tijdTekst(50000) === '0:50,00' && H.tijdTekst(83456) === '1:23,45' && H.tijdTekst(-1) === '0:00,00' && H.tijdTekst(605000) === '10:05,00', 'tijdTekst')
 // ——— instellingen ———
-ok(JSON.stringify(H.beginInstellingen({ aanraak: true })) === '{"kwaliteit":1,"klasse":0,"meters":true,"look":"neon","camera":"achter"}', 'telefoon begint op middel, in Neon nacht, camera achter het schip')   // 25 dec 2026: look erbij; 26 dec 2026: camera erbij (FPV)
+ok(JSON.stringify(H.beginInstellingen({ aanraak: true })) === '{"kwaliteit":1,"klasse":0,"meters":true,"look":"neon","camera":"achter","sturen":"duim","gevoelig":1}', 'telefoon begint op middel, in Neon nacht, camera achter het schip, sturen met je duim')   // 25 dec 2026: look erbij; 26 dec 2026: camera erbij (FPV); 29 dec 2026: sturen en gevoelig erbij
 ok(H.beginInstellingen({ aanraak: false }).kwaliteit === 3, 'computer begint op ultra')
 const st = H.beginInstellingen()
-ok(JSON.stringify(H.leesInstellingen({ kwaliteit: 2, klasse: 1, meters: false, look: 'klassiek' })) === '{"kwaliteit":2,"klasse":1,"meters":false,"look":"klassiek","camera":"achter"}', 'bewaarde instellingen')
+ok(JSON.stringify(H.leesInstellingen({ kwaliteit: 2, klasse: 1, meters: false, look: 'klassiek' })) === '{"kwaliteit":2,"klasse":1,"meters":false,"look":"klassiek","camera":"achter","sturen":"duim","gevoelig":1}', 'bewaarde instellingen')
+{   // 29 dec 2026: sturen door te kantelen (kantelsturen.js)
+  const K = await import('../../kantelsturen.js'), rond = x => Math.round(x)
+  ok(rond(K.kantelHoek(45, 0, 0)) === 0 && rond(K.kantelHoek(90, 20, 0)) === 0 && rond(K.kantelHoek(0, 20, 0)) === 20 && rond(K.kantelHoek(0, -20, 0)) === -20, 'kantelen staand: rechts omlaag = plus')
+  ok(rond(K.kantelHoek(20, -60, 90)) === 20 && rond(K.kantelHoek(-20, -60, 90)) === -20 && rond(K.kantelHoek(20, 60, 270)) === -20 && rond(K.kantelHoek(0, -60, 90)) === 0, 'kantelen liggend, naar beide kanten gedraaid')
+  ok(K.kantelStuur(1) === 0 && K.kantelStuur(24) === 1 && K.kantelStuur(-90) === -1 && Math.abs(K.kantelStuur(13) - 0.5) < 1e-9 && K.kantelStuur(14, 16) > K.kantelStuur(14, 34), 'kantelen: recht vooruit, halverwege en helemaal; gevoelig')
+  ok(H.leesInstellingen({ sturen: 'kantel', gevoelig: 2 }).sturen === 'kantel' && H.leesInstellingen({ sturen: 'neus', gevoelig: 9 }).sturen === 'duim' && H.leesInstellingen({ gevoelig: 9 }).gevoelig === 1, 'sturen: bewaard, onbekend = met je duim')
+}
 ok(H.leesInstellingen({ camera: 'cockpit' }).camera === 'cockpit' && H.leesInstellingen({ camera: 'helikopter' }).camera === 'achter' && H.leesInstellingen({}).camera === 'achter', 'camera: cockpit (FPV) bewaard, onbekend of niet bewaard = achter het schip')
 ok(H.leesInstellingen({ look: 'disco' }).look === 'neon' && H.leesInstellingen({ kwaliteit: 2 }).look === 'neon', 'look: onbekend of niet bewaard = Neon nacht')
 ok(JSON.stringify(H.leesInstellingen({ kwaliteit: 9, klasse: 'x', meters: 'ja' })) === JSON.stringify(st), 'foute instellingen = de standaard')

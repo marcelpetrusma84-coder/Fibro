@@ -7,7 +7,7 @@
 //                        Hij doet het schip, de camera en de race zoals Neonstad (Cityscape.js) en vervangt de rest.
 //   Bouw                 vormen bouwen met een kleur per vlak (ook voor hexgl-blikvangers.js: de grote blikvangers en de trucs)
 //   BIOMEN               per landschap de kleuren, de lucht, de mist en wat er staat
-import { START_PUNT, WEG_ONDER, KLOK, gatVan, boostPlekken, lijnVan, maakKaart } from './hexgl-banen.js?v=1'
+import { START_PUNT, WEG_ONDER, KLOK, gatVan, boostPlekken, baanVan, lijnVan, maakKaart } from './hexgl-banen.js?v=1'
 import { bouwBlikvangers } from './hexgl-blikvangers.js?v=1'
 
 export const BIOMEN = {
@@ -249,7 +249,7 @@ function bouwStrook(scene, b, baan, lijn, { open = false, op = null, gat = null,
     for (const [q, h] of [[i, hoog], [j, hoog], [j, hoog + 20], [i, hoog + 20]]) hek.vertices.push(new THREE.Vector3(...pt(q, (half + 3) * kant, h)))
     hek.faces.push(new THREE.Face4(h0, h0 + 1, h0 + 2, h0 + 3)); hek.faceVertexUvs[0].push([[0, 0], [1, 0], [1, 1], [0, 1]].map(v => new THREE.UV(...v)))
     // pijlers onder de weg, tot in de grond
-    if (kant === 1 && i % 12 === 6 && !(baan.duik && lijn[i][1] < ZEE + 40)) { const p = pt(i, 0, -voet); r.stapel(p[0], p[1] - 170, p[2], [[0, 24, onder], [140, 16, onder], [172, 40, onder]], 6, 0, null, false) }
+    if (kant === 1 && !b.zwevend && i % 12 === 6 && !(baan.duik && lijn[i][1] < ZEE + 40)) { const p = pt(i, 0, -voet); r.stapel(p[0], p[1] - 170, p[2], [[0, 24, onder], [140, 16, onder], [172, 40, onder]], 6, 0, null, false) }
   }
   scene.add(r.mesh())
   hek.computeFaceNormals(); hek.computeBoundingSphere()
@@ -257,7 +257,7 @@ function bouwStrook(scene, b, baan, lijn, { open = false, op = null, gat = null,
   return { pt, z }
 }
 function bouwWeg(scene, b, baan, lijn, zij) {
-  const n = lijn.length, half = baan.half, dek = new THREE.MeshBasicMaterial({ map: textuur(wegDoek(b, baan.id), true) }), alle = [[lijn, 0]]
+  const n = lijn.length, half = baan.half, dek = new THREE.MeshBasicMaterial({ map: textuur(b.dek || wegDoek(b, baan.id), true) }), alle = [[lijn, 0]]
   const ligtOp = (weg, open) => (x, z) => { for (let i = 0; i < weg.length - (open ? 1 : 0); i++) { const a = weg[i], c = weg[(i + 1) % weg.length], dx = c[0] - a[0], dz = c[2] - a[2], t = Math.max(0, Math.min(1, ((x - a[0]) * dx + (z - a[2]) * dz) / (dx * dx + dz * dz))); if (Math.hypot(a[0] + dx * t - x, a[2] + dz * t - z) < a[3] + 1) return true } return false }
   const { z } = bouwStrook(scene, b, baan, lijn, { dek, gat: gatVan(baan, n), op: zij && ligtOp(zij, true) })
   if (zij) { bouwStrook(scene, b, baan, zij, { dek, open: true, op: ligtOp(lijn, false) }); alle.push([zij, zij.length]) }
@@ -269,12 +269,17 @@ function bouwWeg(scene, b, baan, lijn, zij) {
     for (const [l, o] of [[-1, 1], [-1, -1], [1, -1], [1, 1]]) g.vertices.push(new THREE.Vector3(q[0] + vx * l * p.lang / 2 + zx * (p.baan + o * p.breed), q[1] - WEG_ONDER + 1.2 + op * l * p.lang / 2 + sch * (p.baan + o * p.breed), q[2] + vz * l * p.lang / 2 + zz * (p.baan + o * p.breed)))
     g.faces.push(new THREE.Face4(0, 1, 2, 3)); g.faceVertexUvs[0].push([[0, 0], [1, 0], [1, 1], [0, 1]].map(v => new THREE.UV(...v))); g.computeFaceNormals()
     const m = new THREE.Mesh(g, pijl); m.doubleSided = true; scene.add(m)
+    if (b.plaatje) {   // Neonstad: het eigen plaatje van de versnelling eronder, twee keer achter elkaar
+      const h = new THREE.Geometry(); for (const v of g.vertices) h.vertices.push(new THREE.Vector3(v.x, v.y - 0.5, v.z))
+      h.faces.push(new THREE.Face4(0, 1, 2, 3)); h.faceVertexUvs[0].push([[0, 0], [1, 0], [1, 2], [0, 2]].map(v => new THREE.UV(...v))); h.computeFaceNormals()
+      const o = new THREE.Mesh(h, b.plaatje); o.doubleSided = true; scene.add(o)
+    }
   } }
 
   // de startpoort: twee palen, een bord erboven en een geblokte streep op de weg
   const st = lijn[START_PUNT], [zx, zz] = z[START_PUNT], y = st[1] - WEG_ONDER, w = half + 14, op = (o, h, v = 0) => [st[0] + zx * o - zz * v, y + h, st[2] + zz * o + zx * v]
   const poort = new Bouw(b.zon)
-  for (const k of [1, -1]) { poort.balk(op(w * k, -60), op(w * k, 64), 11, b.rand[0]); poort.balk(op(w * k, 64), op(w * k, 76), 16, 0xffffff, true) }
+  if (!b.eigenPoort) for (const k of [1, -1]) { poort.balk(op(w * k, -60), op(w * k, 64), 11, b.rand[0]); poort.balk(op(w * k, 64), op(w * k, 76), 16, 0xffffff, true) }
   for (let k = 0; k < 16; k++) for (let v = 0; v < 2; v++) {
     const o = -half + k * half / 8, a = [[o, v * 12], [o + half / 8, v * 12], [o + half / 8, v * 12 + 12], [o, v * 12 + 12]].map(([o2, v2]) => poort.punt(...op(o2, 0.8, v2)))
     poort.vlak(a, (k + v) % 2 ? 0xffffff : 0x15101c, null, true)
@@ -286,7 +291,7 @@ function bouwWeg(scene, b, baan, lijn, zij) {
     g.faces.push(new THREE.Face4(0, 1, 2, 3)); g.faceVertexUvs[0].push([[0, 0], [1, 0], [1, 1], [0, 1]].map(v => new THREE.UV(...v))); g.computeFaceNormals()
     const m = new THREE.Mesh(g, map); m.doubleSided = true; scene.add(m); return m
   }
-  plaat(op(w, 0), op(-w, 0), 40, 62, new THREE.MeshBasicMaterial({ map: textuur(startDoek(b)) }))   // links naar rechts, zoals je aan komt rijden
+  if (!b.eigenPoort) plaat(op(w, 0), op(-w, 0), 40, 62, new THREE.MeshBasicMaterial({ map: textuur(startDoek(b)) }))   // links naar rechts, zoals je aan komt rijden
 
   // pijlborden aan de buitenkant van de scherpere bochten: zo zie je op tijd welke kant het op gaat
   const links = new THREE.MeshBasicMaterial({ map: textuur(bordDoek(b.rand[0])) })
@@ -504,6 +509,70 @@ function bouwDeeltjes(scene, b, camera) {
 }
 
 // ——— de baan voor HexGL ———
+// ——— Neonstad (29 dec 2026): de stad van HexGL, met een brede weg ———
+const STAD_KLEUR = {
+  neon: { weg: ['#1b1533', '#282047', '#38e8ff'], neon: 0x38e8ff, rand: [0xff3fd1, 0x2a2440], grond: ['#12092a'], zon: [0.3, 0.8, 0.4], zwevend: true },
+  klassiek: { weg: ['#46505c', '#57626f', '#7fd4ff'], neon: 0x4fc3ff, rand: [0x2f9bff, 0xe8eef4], grond: ['#39424d'], zon: [0.3, 0.8, 0.4], zwevend: true },
+}
+// Een gebouw dat in de weg staat, schuift naar de dichtstbijzijnde vrije plek (en wordt zo nodig iets smaller).
+// blokken = [x0, x1, z0, z1] per gebouw; geeft per gebouw [schuif x, schuif z, schaal]
+export function verplaatsGebouwen(blokken, lijn, vrij, bezet = []) {
+  const ver = (b, x, z) => Math.hypot(Math.max(b[0] - x, 0, x - b[1]), Math.max(b[2] - z, 0, z - b[3]))
+  const maak = ([x0, x1, z0, z1], dx, dz, s) => { const mx = (x0 + x1) / 2 + dx, mz = (z0 + z1) / 2 + dz, b = (x1 - x0) / 2 * s, d = (z1 - z0) / 2 * s; return [mx - b, mx + b, mz - d, mz + d] }
+  const staat = [], past = b => lijn.every(p => ver(b, p[0], p[2]) >= vrij) && bezet.every(([x, z, r]) => ver(b, x, z) >= r) && staat.every(q => !q || b[0] > q[1] + 20 || b[1] < q[0] - 20 || b[2] > q[3] + 20 || b[3] < q[2] - 20)
+  const uit = blokken.map((b, i) => { const goed = lijn.every(p => ver(b, p[0], p[2]) >= vrij); staat[i] = goed ? b : null; return goed ? [0, 0, 1] : null })
+  blokken.forEach((b, i) => {
+    if (uit[i]) return
+    for (const s of [1, 0.85, 0.7, 0.55]) for (let r = 0; r <= 640; r += 20) for (let k = 0; k < 24; k++) {
+      const h = k / 24 * Math.PI * 2, dx = Math.cos(h) * r, dz = Math.sin(h) * r, nu = maak(b, dx, dz, s)
+      if (past(nu)) { staat[i] = nu; uit[i] = [dx, dz, s]; return }
+    }
+    uit[i] = [0, 0, 0]   // nergens plek: weg ermee
+  })
+  return uit
+}
+function gebouwenAanDeKant(geos, lijn, vrij, bezet) {
+  const huizen = []
+  for (const g of geos) {
+    const ouder = g.vertices.map((_, i) => i), w = i => { while (ouder[i] !== i) i = ouder[i]; return i }, m = {}
+    for (const f of g.faces) for (const x of [f.b, f.c, f.d]) if (x != null) ouder[w(x)] = w(f.a)
+    g.vertices.forEach((v, i) => { (m[w(i)] = m[w(i)] || []).push(v) })
+    huizen.push(...Object.values(m))
+  }
+  const blok = h => [Math.min(...h.map(v => v.x)), Math.max(...h.map(v => v.x)), Math.min(...h.map(v => v.z)), Math.max(...h.map(v => v.z))], blokken = huizen.map(blok)
+  verplaatsGebouwen(blokken, lijn, vrij, bezet).forEach(([dx, dz, s], i) => { const [x0, x1, z0, z1] = blokken[i], mx = (x0 + x1) / 2, mz = (z0 + z1) / 2; for (const v of huizen[i]) { v.x = mx + (v.x - mx) * s + dx; v.z = mz + (v.z - mz) * s + dz; if (!s) v.y = -9000 } })
+  for (const g of geos) { g.computeBoundingSphere(); g.verticesNeedUpdate = true }
+  return huizen.map(blok)
+}
+// het wegdek van Neonstad: het stuk met de rijbaan uit het plaatje van de weg (Marcels eigen, of bij Klassiek dat van HexGL)
+function stadDek(img) {
+  const [d, g] = doek(1024, 1024), b = img.naturalWidth || img.width, h = img.naturalHeight || img.height
+  g.drawImage(img, 0, h * 0.3035, b * 0.7, h * 0.695, 0, 0, 1024, 1024)
+  return d
+}
+export function maakStad(bezet) {
+  const baan = baanVan('stad'), { lijn } = lijnVan('stad'), kaart = maakKaart(baan, lijn)
+  return Object.assign(bkcore.hexgl.tracks.Cityscape, {
+    kiesBestanden(d) {   // de smalle weg en de strepen van HexGL zijn niet meer nodig (de plaatjes wel)
+      const uit = {}
+      for (const [soort, lijst] of Object.entries(d)) uit[soort] = Object.fromEntries(Object.entries(lijst).filter(([k]) => soort === 'analysers' ? false : soort === 'geometries' ? !/^(bonus\.base|track\.cityscape|track\.cityscape\.bonus\.speed)$/.test(k) : !/^(bonus\.base|track\.cityscape)\.(normal|specular)$/.test(k)))
+      return uit
+    },
+    kaartVan: soort => soort === 'height' ? kaart.hoogte : kaart.botsing,
+    wegBreed(ctx, scene) {
+      this.gebouwen = gebouwenAanDeKant(['scrapers1', 'scrapers2'].map(k => this.lib.get('geometries', 'track.cityscape.' + k)), lijn, baan.half + 34, bezet)
+      const plaatje = k => (this.lib.get('textures', k) || {}).image, weg = plaatje('track.cityscape.diffuse'), strook = plaatje('bonus.base.diffuse')
+      const b = { ...(ctx.neon ? STAD_KLEUR.neon : STAD_KLEUR.klassiek), eigenPoort: true }
+      if (weg) b.dek = stadDek(weg)
+      if (strook) { const [d, g] = doek(512, 512); g.drawImage(strook, 0, 0, 512, 512); b.plaatje = new THREE.MeshBasicMaterial({ map: textuur(d, true) }) }
+      bouwWeg(scene, b, baan, lijn, null)
+      // de startpoort van HexGL, uitgerekt tot over de brede weg (bij de start kijk je recht naar +z)
+      const S = baan.half / 40 * 1.06, x = lijn[START_PUNT][0], y = lijn[START_PUNT][1]
+      for (const [k, m] of [['start', this.materials.start], ['start.banner', this.materials.startBanner]]) { const p = ctx.createMesh(scene, this.lib.get('geometries', 'track.cityscape.' + k), x * (1 - S), -5 + (y - WEG_ONDER) * (1 - 1.5), lijn[START_PUNT][2] + 634, m); p.scale.set(S, 1.5, 1); p.doubleSided = true }
+    },
+  })
+}
+
 export function maakBiomBaan(baan) {
   const b = BIOMEN[baan.id], { lijn, zij } = lijnVan(baan.id), kaart = maakKaart(baan, lijn, zij), bewegen = [], overal = zij ? lijn.concat(zij) : lijn
   baan = { ...baan, punt: lijn }

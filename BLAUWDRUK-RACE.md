@@ -58,7 +58,9 @@ Allemaal los te kiezen, als een regel bij de baan in `BANEN` (`hexgl-banen.js`):
 
 - **Hoe het eruitziet** staat in `hexgl-blikvangers.js`: per baan één functie, met `Bouw` (`balk`, `buis`, `blok`, `stapel`).
 - **Versnelling niet op een splitsing leggen**, en een splitsing niet over een checkpoint (0, 1/3 en 2/3 van de ronde).
-- Neonstad blijft precies zoals hij rijdt: de magneettunnel is alleen te zien. Zo blijven de records eerlijk.
+- **Neonstad** is sinds 29 december 2026 even breed als de andere banen. De weg loopt nog precies waar hij liep, en een
+  ronde met de automaat duurt even lang als eerst (daar liggen de versnellingsstroken op afgesteld). Zo blijven de records
+  en medailles eerlijk. De gebouwen van HexGL schuiven vanzelf opzij (`verplaatsGebouwen`). De magneettunnel is alleen te zien.
 
 ## Wat een baan prettig maakt
 

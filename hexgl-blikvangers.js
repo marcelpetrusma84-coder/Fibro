@@ -10,7 +10,7 @@
 //                        rijdt en telt precies zoals altijd)
 // Wat een truc met je schip doet (zijwind, de duw van een lavafontein, de sprong), staat in hexgl-banen.js.
 import { WEG_ONDER, KLOK, SPUIT_DUUR, spuitFase, spuit, gatVan } from './hexgl-banen.js?v=1'
-import { Bouw as BouwStad, ZEE, BUIS_HOOG } from './hexgl-biomen.js?v=1'
+import { Bouw as BouwStad, ZEE, BUIS_HOOG, huidVan } from './hexgl-biomen.js?v=1'
 
 const PI = Math.PI, AS_Y = () => new THREE.Vector3(0, 1, 0), AS_Z = () => new THREE.Vector3(0, 0, 1)
 // het assenstelsel bij punt i van een lijn: plek(opzij, omhoog, vooruit)
@@ -65,9 +65,9 @@ function woestijn({ scene, b, baan, lijn, Bouw, toeval, textuur, doek, n, z, uit
   const zand = textuur(zd, true), hoeken = [], uv = []
   for (const f of baan.wind.ringen) {
     const p = op(f), huis = new Bouw(b.zon), rad = new Bouw(b.zon), q = new THREE.Quaternion(), q1 = new THREE.Quaternion(), as = AS_Z(); let h = f * 40
-    ring(huis, R, 20, 18, C[0], b.neon); huis.buis([[0, 0, -9], [0, 0, 12]], 13, 10, C[1], [0, 1, 0])
-    for (let i = 0; i < 6; i++) { const u = i / 6 * PI * 2 + 0.26; huis.balk([Math.cos(u) * (R + 9), Math.sin(u) * (R + 9), -13], [Math.cos(u) * (R + 9), Math.sin(u) * (R + 9), 13], 17, C[2]) }
-    huis.blok([0, -R - 46, 0], [1, 0], 92, 40, 54, C[1], false, 0.75); huis.blok([0, -R - 130, 0], [1, 0], 120, 90, 70, C[0], false, 0.8)
+    ring(huis, R, 20, 18, C[0], b.neon); const staal = huis.met('metaal'); staal.buis([[0, 0, -9], [0, 0, 12]], 13, 10, C[1], [0, 1, 0])
+    for (let i = 0; i < 6; i++) { const u = i / 6 * PI * 2 + 0.26; staal.balk([Math.cos(u) * (R + 9), Math.sin(u) * (R + 9), -13], [Math.cos(u) * (R + 9), Math.sin(u) * (R + 9), 13], 17, C[2]) }
+    staal.blok([0, -R - 46, 0], [1, 0], 92, 40, 54, C[1], false, 0.75); staal.blok([0, -R - 130, 0], [1, 0], 120, 90, 70, C[0], false, 0.8)
     for (let i = 0; i < 10; i++) { const u = i / 10 * PI * 2, v = u + 0.2; rad.vlak([rad.punt(Math.cos(u) * 12, Math.sin(u) * 12, -4), rad.punt(Math.cos(u) * 62, Math.sin(u) * 62, -7), rad.punt(Math.cos(v) * 62, Math.sin(v) * 62, 7), rad.punt(Math.cos(v) * 12, Math.sin(v) * 12, 4)], [C[1], C[2], 0xb0a89f, C[0]], null, true) }
     rad.buis([[0, 0, -12], [0, 0, 17]], [15, 8], 10, b.neon, [0, 1, 0], true)
     q.setFromAxisAngle(AS_Y(), Math.atan2(-p.zij[0] * kant, -p.zij[1] * kant))
@@ -173,7 +173,7 @@ function jungle(d) {
 
 // ——— Vuurkrater: lavafonteinen. De ring vliegt in brand als hij gaat spuiten; vlieg je er dan door, dan krijg je een duw ———
 function vulkaan({ scene, camera, b, baan, Bouw, toeval, textuur, doek, huidVan, uit, op, g, half }) {
-  const kies = toeval(15), vuur = huidVan('fontein') || textuur(gloedDoek(doek, 'rgba(255,130,30,1)')), vlam = huidVan('vuurring'), gloed = textuur(gloedDoek(doek, 'rgba(255,110,20,.8)')), rots = g.met('vuurrots')
+  const kies = toeval(15), vuur = huidVan('fontein') || textuur(gloedDoek(doek, 'rgba(255,130,30,1)')), vlam = huidVan('vuurring'), gloed = textuur(gloedDoek(doek, 'rgba(255,110,20,.8)')), rots = g.met('basalt')
   baan.geisers.forEach((f, i) => {
     const s = op(f), m = new Bouw(b.zon); ring(m, half + 24, 9, 24, 0x5a5c66, 0xffffff)
     const r = m.mesh(), R = half + 24, Z = R / 0.85; zetRing(r, s, 18); scene.add(r)
@@ -266,7 +266,7 @@ export const TUNNEL = [704, 748]   // op het lange rechte stuk (punten van de li
 export const TOREN = [960, 800, 0]   // x, z en hoe hoog hij begint
 export function versierStad(hexGL, lijn) {
   const scene = hexGL.manager.get('game').scene, n = lijn.length, g = new BouwStad([0.3, 0.8, 0.4]), z = lijn.map((p, i) => { const a = lijn[(i - 1 + n) % n], c = lijn[(i + 1) % n], l = Math.hypot(c[0] - a[0], c[2] - a[2]) || 1; return [(c[2] - a[2]) / l, -(c[0] - a[0]) / l] })
-  const [a, e] = TUNNEL, R = lijn[0][3] + 32, H = 34, cy = 0x38e8ff, ma = 0xff3fd1, st = 0x2a2440
+  const [a, e] = TUNNEL, R = lijn[0][3] + 32, H = 34, cy = 0x38e8ff, ma = 0xff3fd1, st = 0x2a2440, S = g.met('stadmetaal'), dak = g.met('stadsdak')
   const om = (i, h, r = R) => plekOp(lijn, z, i).plek(Math.cos(h) * r, H + Math.sin(h) * r)
   // zware donkere ringen met een brede band licht, balken in de lengte en glas ertussen
   const [ld, lc] = [document.createElement('canvas')].map(q => { q.width = 256; q.height = 32; return [q, q.getContext('2d')] })[0], kl = [[0, '#ff6ae0'], [0.3, '#c88cff'], [0.5, '#9fe8ff'], [0.72, '#d08cff'], [1, '#ff6ae0']], lv = lc.createLinearGradient(0, 0, 256, 0); for (const [q, w] of kl) lv.addColorStop(q, w)
@@ -276,13 +276,13 @@ export function versierStad(hexGL, lijn) {
   for (let i = a; i <= e; i += 4) {
     for (let q = 0; q < N; q++) {
       const h = q / N * PI * 2, h2 = (q + 1) / N * PI * 2
-      g.balk(om2(i, h, R + 6, -7), om2(i, h2, R + 6, -7), 13, st); g.balk(om2(i, h, R + 6, 7), om2(i, h2, R + 6, 7), 13, 0x3b3354)
+      S.balk(om2(i, h, R + 6, -7), om2(i, h2, R + 6, -7), 13, st); S.balk(om2(i, h, R + 6, 7), om2(i, h2, R + 6, 7), 13, 0x3b3354)
       hk.push(om2(i, h, R - 1, -10), om2(i, h2, R - 1, -10), om2(i, h2, R - 1, 10), om2(i, h, R - 1, 10)); uv.push([[q / 5, 0], [(q + 1) / 5, 0], [(q + 1) / 5, 1], [q / 5, 1]])
       if (i < e) glas.push(om2(i, h, R), om2(i, h2, R), om2(i + 4, h2, R), om2(i + 4, h, R))
     }
-    for (let q = 0; q < 8; q++) { const h = (q + 0.5) / 8 * PI * 2; g.balk(om2(i, h, R - 5, 0), om2(i, h, R + 13, 0), 24, 0x4a4164); g.balk(om2(i, h, R - 9, -7), om2(i, h, R - 9, 7), 3, ma, true) }
+    for (let q = 0; q < 8; q++) { const h = (q + 0.5) / 8 * PI * 2; S.balk(om2(i, h, R - 5, 0), om2(i, h, R + 13, 0), 24, 0x4a4164); g.balk(om2(i, h, R - 9, -7), om2(i, h, R - 9, 7), 3, ma, true) }
   }
-  for (let i = a; i < e; i++) for (let q = 0; q < 8; q++) { const h = (q + 0.5) / 8 * PI * 2; g.balk(om(i, h, R + 3), om(i + 1, h, R + 3), 8, st); if (i % 2) g.balk(om2(i, h, R - 2, 6), om2(i, h, R - 2, 26), 2.6, q % 2 ? ma : 0xffb0f0, true) }
+  for (let i = a; i < e; i++) for (let q = 0; q < 8; q++) { const h = (q + 0.5) / 8 * PI * 2; S.balk(om(i, h, R + 3), om(i + 1, h, R + 3), 8, st); if (i % 2) g.balk(om2(i, h, R - 2, 6), om2(i, h, R - 2, 26), 2.6, q % 2 ? ma : 0xffb0f0, true) }
   plaatje(scene, lt, hk, { transparent: false, depthWrite: true, fog: false }, uv)
   plaatje(scene, null, glas, { color: 0x9a7cff, opacity: 0.09, fog: false })
   // de gedraaide toren: glad, met ramen en twee brede linten van licht
@@ -306,10 +306,11 @@ export function versierStad(hexGL, lijn) {
     staat.push([x, y, rad]); geteld++
     const top = (i % 3 ? 500 + kies() * 1100 : 100 + kies() * 700), voet = -900, k = i % 2, H4 = [[-br, -di], [br, -di], [br, di], [-br, di]].map(([o, v]) => [x + o / 2, y + v / 2])
     for (let q = 0; q < 4; q++) { const p = H4[q], v = H4[(q + 1) % 4], l = q % 2 ? di : br, u0 = Math.floor(kies() * 4) / 4; lagen[k].push([p[0], voet, p[1]], [v[0], voet, v[1]], [v[0], top, v[1]], [p[0], top, p[1]]); luvs[k].push([[u0, 0], [u0 + l / 330, 0], [u0 + l / 330, (top - voet) / 330], [u0, (top - voet) / 330]]) }
-    g.blok([x, top, y], [1, 0], br, 5, di, 0x2a2244); g.blok([x + br * 0.15, top + 5, y], [1, 0], br * 0.5, 24, di * 0.5, 0x352b55); if (i % 2) { g.balk([x, top, y], [x, top + 130, y], 4, 0x4a4164); g.blok([x, top + 128, y], [1, 0], 9, 9, 9, 0xff3a4a, true) }
+    dak.blok([x, top, y], [1, 0], br, 5, di, 0x2a2244); S.blok([x + br * 0.15, top + 5, y], [1, 0], br * 0.5, 24, di * 0.5, 0x352b55); if (i % 2) { g.balk([x, top, y], [x, top + 130, y], 4, 0x4a4164); g.blok([x, top + 128, y], [1, 0], 9, 9, 9, 0xff3a4a, true) }
     if (i % 4 === 0) { const c = [ma, cy, 0xffa03c][i % 3]; g.blok([H4[0][0], top - 260, (H4[0][1] + H4[3][1]) / 2], [1, 0], 6, 170, 34, c, true); g.balk([H4[0][0], top + 3, H4[0][1]], [H4[1][0], top + 3, H4[1][1]], 5, c, true) }
   }
-  lagen.forEach((h, k) => plaatje(scene, ramen[k], h, { transparent: false, depthWrite: true, fog: false, color: 0xa890d8 }, luvs[k]))
+  const gevel = huidVan('gebouw')   // de helft van de torens krijgt de gevel van Marcels vel met texturen, de rest zijn eerdere torens
+  lagen.forEach((h, k) => plaatje(scene, k && gevel || ramen[k], h, { transparent: false, depthWrite: true, fog: false, color: k && gevel ? 0xffffff : 0xa890d8 }, luvs[k]))
   const mesh = g.mesh({ fog: false }); scene.add(mesh); mesh.children.forEach(m => { m.material.fog = false })
   // je schip draait in de tunnel twee keer om zijn as: na de camera, zodat het beeld zelf rustig recht blijft staan
   const as = AS_Z(), glad = t => t * t * (3 - 2 * t)
@@ -395,7 +396,7 @@ function station(d) {
       vl(wand, 214, -40, 330, -40, 0xffffff); vl(wand, 330, -40, 330, 74, 0xb0d8f0); vl(wand, 330, 74, 246, 74, 0xffffff); vl(g, 326, 40, 326, 52, 0x8fe8ff, true); vl(g, 300, 73, 280, 73, 0xffe0a0, true)
     } else vl(wand, 214, -40, 246, 74, 0xffffff)
     if (s % 2 === 0) {   // de tribune
-      vl(wand, 246, 74, 238, 92, 0xffffff); vl(g, 237, 88, 237, 92, 0xffc23c, true); const h = [P(i, k, 240, 92), P(j, k, 240, 92), P(j, k, 304, 138), P(i, k, 304, 138)]; volk.push(...h); volkUv.push([[i / 5, 0], [j / 5, 0], [j / 5, 0.75], [i / 5, 0.75]]); vl(wand, 304, 138, 304, 164, 0xffffff); vl(g, 296, 166, 270, 172, 0xfff0d0, true); vl(wand, 304, 164, 262, 176, 0xffffff)
+      vl(wand, 246, 74, 238, 92, 0xffffff); vl(g, 237, 88, 237, 92, 0xffc23c, true); const h = [P(i, k, 240, 92), P(j, k, 240, 92), P(j, k, 304, 138), P(i, k, 304, 138)]; volk.push(...h); volkUv.push([[i / 3, 0], [j / 3, 0], [j / 3, 0.75], [i / 3, 0.75]]); vl(wand, 304, 138, 304, 164, 0xffffff); vl(g, 296, 166, 270, 172, 0xfff0d0, true); vl(wand, 304, 164, 262, 176, 0xffffff)
     } else { vl(wand, 246, 74, 268, 120, 0xffffff); vl(wand, 268, 120, 262, 176, 0xffffff) }
     if (!rand && s !== 3) glasH.push(P(i, k, 262, 176), P(j, k, 262, 176), P(j, k, 196, 296), P(i, k, 196, 296))   // een raam naar de ruimte
     else vl(wand, 262, 176, 196, 296, 0xffffff)

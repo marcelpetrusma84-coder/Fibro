@@ -36,6 +36,10 @@ try:
         q.locator('[data-keus=sprint]').click(); q.locator('[data-keus=hangar-kies]').click()
         kaart = q.evaluate("() => [...document.querySelectorAll('.hx-laag [data-keus^=baan-]')].map(k => (getComputedStyle(k).backgroundImage.match(/kaart-(\\w+)/) || [])[1])")
         check(kaart == ['stad', 'woestijn', 'ijs', 'jungle', 'vulkaan', 'strand', 'maan', 'mars', 'station'], 'plaatjes bij Kies een baan (%s)' % kaart)
+        # 29 dec 2026: Marcels texturen: elke baan heeft zijn eigen wegdek, en wat in BIOMEN staat is er ook echt
+        for id, plek, plaatje in [('stad', 'gebouw', 'gebouw'), ('maan', 'dok', 'maanwand'), ('vulkaan', 'lava', 'lava')]:
+            baan(id); r = q.evaluate("async p => { const { huidVan } = await import('./hexgl-biomen.js?v=1'); return ['weg', p].map(k => { const t = huidVan(k); return t && t.image.width === 512 ? t.image.src.match(/([\\w-]+)\\.webp/)[1] : null }) }", plek)
+            check(r == ['weg-' + id, plaatje], 'eigen texturen op %s (%s)' % (id, r))
         for id in ['jungle', 'ijs', 'mars']:   # A
             baan(id); r = q.evaluate(ZIJWEG)
             check(r['t'] < 3000 and r['bots'] == 0 and not r['val'] and 0 <= r['over'] < 12 and r['boost'] > 20, 'A %s: over de zijweg, met versnelling, en je plaats klopt (%s)' % (id, r))

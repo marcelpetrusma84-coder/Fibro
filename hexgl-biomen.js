@@ -1,6 +1,6 @@
 // hexgl-biomen.js (28 dec 2026, Marcel) - hoe de brede banen van HexGP 🏁 eruitzien: het wegdek, de randen, het landschap,
 // de lucht en wat er in de lucht zweeft. De vorm van de banen staat in hexgl-banen.js. Alles wordt hier getekend en
-// gebouwd (geen 3D-bestanden of plaatjes om te laden) en is licht voor de telefoon: MeshBasicMaterial (het soort dat ook
+// gebouwd (geen 3D-bestanden; wel "huiden": naadloze plaatjes uit Marcels eigen ontwerpen, zie HUIDEN) en is licht voor de telefoon: MeshBasicMaterial (het soort dat ook
 // op de iPhone goed gaat), het zonlicht zit al in de kleuren, en al het landschap is samen maar een paar vormen.
 //
 //   maakBiomBaan(baan)   een baan voor HexGL: bkcore.hexgl.tracks[baan.id] = maakBiomBaan(baan), en dan new HexGL({ track })
@@ -11,18 +11,24 @@ import { START_PUNT, WEG_ONDER, KLOK, gatVan, boostPlekken, baanVan, lijnVan, ma
 import { bouwBlikvangers } from './hexgl-blikvangers.js?v=1'
 
 export const BIOMEN = {
-  woestijn: { lucht: ['#7d5a78', '#d99a72', '#f8d9a0'], mist: 0xf0cf9c, mistVan: 1500, zon: [0.55, 0.6, -0.55], zonKleur: '#fff6d8', bergen: ['#d9a873', '#c58a5c'],
-    grond: [0xe2b06a, 0xd29a55, 0xc4834a], weg: ['#6d5d55', '#7d6b60', '#4ff5e6'], neon: 0x2ff0e0, rand: [0x2fd8cc, 0x4a3f3c], planeet: { op: [0.42, 0.34, 0.84], straal: 0.34, kleur: '#d9a487', ring: '#f3d9b8' }, deeltje: { kleur: 0xffe2b0, maat: 5, vallen: -0.05, waai: 1.6, aantal: 90 } },
+  woestijn: { lucht: ['#8a5a62', '#d08f70', '#f3cfa0'], mist: 0xe9bd92, mistVan: 1500, zon: [0.55, 0.6, -0.55], zonKleur: '#fff6d8', bergen: ['#d9a873', '#c58a5c'],
+    grond: [0xffd9b0, 0xf2bd90, 0xe0a070], huid: { grond: 'zand', extra: ['rots'] }, wolk: { kleur: '#ffe9cf', sterk: 0.55, maat: 1.5 }, weg: ['#5f5a59', '#77706c', '#4ff5e6'], neon: 0x2ff0e0, rand: [0x2fd8cc, 0x4a3f3c], steen: 0x76706c, planeet: { op: [0.42, 0.34, 0.84], straal: 0.42, kleur: '#d9a487', ring: '#f3d9b8' }, deeltje: { kleur: 0xffe2b0, maat: 5, vallen: -0.05, waai: 1.6, aantal: 90 } },
   ijs: { lucht: ['#050b24', '#12305c', '#4f8fb5'], mist: 0x3f7196, mistVan: 1300, zon: [-0.4, 0.75, 0.5], zonKleur: '#e8f6ff', maan: true, sterren: 260, noorderlicht: true, bergen: ['#3b6587', '#2b4c6e'],
-    grond: [0xe9f5ff, 0xc3def0, 0x9fc6e2], weg: ['#2f4862', '#3b5875', '#ffc766'], neon: 0xffb038, rand: [0xffb038, 0x31465c], deeltje: { kleur: 0xffffff, maat: 7, vallen: 0.9, waai: 0.5, aantal: 170 } },
-  jungle: { lucht: ['#3f9fc9', '#a5dccb', '#dff0c0'], mist: 0xb4d6a8, mistVan: 1000, zon: [0.35, 0.8, 0.45], zonKleur: '#fffbe0', bergen: ['#7fb08a', '#5c9069'],
-    grond: [0x4e9a45, 0x3a7f3a, 0x6aa84a], weg: ['#4b4a40', '#5a594b', '#ffe066'], neon: 0xffd23c, rand: [0xffd23c, 0x3b3426], deeltje: { kleur: 0xf6ffb0, maat: 6, vallen: -0.08, waai: 0.4, aantal: 80 } },
+    grond: [0xe9f5ff, 0xc3def0, 0x9fc6e2], huid: { grond: 'sneeuw', extra: ['ijs', 'schip'] }, weg: ['#3a424d', '#515b68', '#ffc25a'], neon: 0xffb038, rand: [0xffb038, 0x31465c], steen: 0x4a4f58, deeltje: { kleur: 0xffffff, maat: 7, vallen: 0.9, waai: 0.5, aantal: 170 } },
+  jungle: { lucht: ['#5fa08c', '#a9cfa9', '#e6efc4'], mist: 0xa9cba0, mistVan: 1000, zon: [0.35, 0.8, 0.45], zonKleur: '#fffbe0', bergen: ['#7fb08a', '#5c9069'],
+    grond: [0x4e9a45, 0x3a7f3a, 0x6aa84a], huid: { grond: 'gras', extra: ['tempel', 'schors', 'poort'] }, wolk: { kleur: '#f4f6dc', sterk: 0.6, maat: 1.2 }, weg: ['#7a705c', '#948871', '#fff3d0'], neon: 0xffd23c, rand: [0xffd23c, 0x3b3426], steen: 0x857c68, deeltje: { kleur: 0xf6ffb0, maat: 6, vallen: -0.08, waai: 0.4, aantal: 80 } },
   vulkaan: { lucht: ['#12060a', '#3c0f12', '#c2401c'], mist: 0x5a1c14, mistVan: 1200, zon: [0.1, 0.8, -0.2], zonKleur: '#ff9a4a', gloed: true, sterren: 60, bergen: ['#451714', '#2a0d0f'],
-    grond: [0x3a2c2e, 0x2a2024, 0x4c3532], weg: ['#2b2a2f', '#38363c', '#7ff0ff'], neon: 0x5fe8ff, rand: [0x5fe8ff, 0x26232a], deeltje: { kleur: 0xff8a2a, maat: 7, vallen: -0.9, waai: 0.7, aantal: 150 } },
-  strand: { lucht: ['#1c82d8', '#6cc8f2', '#d9f5f7'], mist: 0xbfeaf2, mistVan: 1700, zon: [-0.5, 0.65, 0.5], zonKleur: '#ffffff', wolken: true, bergen: ['#9fd3d6', '#82bfc4'],
-    grond: [0xf7e2ab, 0xefd08c, 0x7cc06a], weg: ['#8f9aa8', '#a3aebb', '#ff5fbd'], neon: 0xff4fb0, rand: [0xff4fb0, 0xf2f6fa], water: [0x22b8c9, 0x159cbb], deeltje: null },
+    grond: [0xffffff, 0xd8c4c4, 0xffd8c8], huid: { grond: 'vuurrots', extra: ['fontein', 'vuurring'] }, wolk: { kleur: '#a8281a', sterk: 0.75, maat: 1.7, donker: '#1c0608' }, weg: ['#37383f', '#4b4d56', '#7ff0ff'], neon: 0x5fe8ff, rand: [0x5fe8ff, 0x26232a], steen: 0x3c3d45, deeltje: { kleur: 0xff8a2a, maat: 7, vallen: -0.9, waai: 0.7, aantal: 150 } },
+  strand: { lucht: ['#1c82d8', '#6cc8f2', '#d9f5f7'], mist: 0xbfeaf2, mistVan: 1700, zon: [-0.5, 0.65, 0.5], zonKleur: '#ffffff', bergen: ['#9fd3d6', '#82bfc4'],
+    grond: [0xf7e2ab, 0xefd08c, 0x7cc06a], huid: { grond: null, extra: ['koraal', 'onderwater'] }, wolk: { kleur: '#ffffff', sterk: 0.95, maat: 1.1 }, weg: ['#6f7678', '#868e90', '#ff6cc4'], neon: 0xff4fb0, rand: [0xff4fb0, 0xf2f6fa], steen: 0xb9bfc2, water: [0x22b8c9, 0x159cbb], deeltje: null },
 }
 
+// De huiden (29 dec 2026, Marcel): naadloze plaatjes die uit zijn eigen ontwerpen voor de banen komen (vendor/hexgl/textures.banen/).
+// Per huid hoeveel meter één herhaling is; null = een los plaatje (vuur, de tempelpoort, de zee onder water).
+export const HUIDEN = { rots: 190, zand: 260, ijs: 210, sneeuw: 330, schip: 260, gras: 230, tempel: 150, schors: 120, vuurrots: 330, koraal: 120, fontein: null, vuurring: null, poort: null, onderwater: null }
+export const huidPad = naam => 'textures.banen/' + naam + '.webp?v=1'
+let huid = {}   // naam -> THREE.Texture, van de baan die nu gebouwd wordt
+export const huidVan = naam => huid[naam] || null
 // ——— hulpjes ———
 const rgb = h => [h >> 16 & 255, h >> 8 & 255, h & 255]
 const css = h => typeof h === 'string' ? h : '#' + ('00000' + h.toString(16)).slice(-6)
@@ -36,19 +42,30 @@ const glad = t => { t = Math.max(0, Math.min(1, t)); return t * t * (3 - 2 * t) 
 
 // Vormen bouwen met een kleur per vlak. Het zonlicht rekenen we één keer uit en zit in de kleur.
 export class Bouw {
-  constructor(zon) { this.g = new THREE.Geometry(); const l = Math.hypot(...zon); this.zon = zon.map(v => v / l); this.kleuren = new Map() }
+  // huid: de naam uit HUIDEN; dan is de kleur per vlak alleen nog een zweem over het plaatje
+  constructor(zon, naam = null) { this.g = new THREE.Geometry(); this.huid = naam && huid[naam] ? naam : null; this.sub = {}; const l = Math.hypot(...zon); this.zon = zon.map(v => v / l); this.kleuren = new Map() }
   kleur(h) { h = Math.round(h); if (!this.kleuren.has(h)) this.kleuren.set(h, new THREE.Color(h)); return this.kleuren.get(h) }
+  // een deel van dezelfde vorm met een andere huid ('' = zonder)
+  met(naam) { if (naam === (this.huid || '') || (naam && !huid[naam])) return this; if (!this.sub[naam]) { this.sub[naam] = new Bouw(this.zon, naam || null) } return this.sub[naam] }
+  leeg() { return !this.g.faces.length && Object.values(this.sub).every(b => b.leeg()) }
+  alle(doe) { for (const v of this.g.vertices) doe(v); for (const b of Object.values(this.sub)) b.alle(doe) }
   punt(x, y, z) { return this.g.vertices.push(new THREE.Vector3(x, y, z)) - 1 }
   // midden: een punt binnen in de vorm, zodat we weten wat de buitenkant is; schijn: geeft zelf licht
   vlak(idx, kleur, midden, schijn) {
+    if (schijn && this.huid) { const l = this.met(''); return l.vlak(idx.map(i => { const v = this.g.vertices[i]; return l.punt(v.x, v.y, v.z) }), kleur, midden, true) }   // wat licht geeft, heeft geen huid
     const [a, b, c] = idx.map(i => this.g.vertices[i])
     let nx = (b.y - a.y) * (c.z - a.z) - (b.z - a.z) * (c.y - a.y), ny = (b.z - a.z) * (c.x - a.x) - (b.x - a.x) * (c.z - a.z), nz = (b.x - a.x) * (c.y - a.y) - (b.y - a.y) * (c.x - a.x)
     const l = Math.hypot(nx, ny, nz) || 1
     if (midden ? nx * (a.x - midden[0]) + ny * (a.y - midden[1]) + nz * (a.z - midden[2]) < 0 : ny < 0) { nx = -nx; ny = -ny; nz = -nz }
-    const zon = Math.max(0, (nx * this.zon[0] + ny * this.zon[1] + nz * this.zon[2]) / l), f = schijn ? 1 : 0.52 + 0.55 * zon + 0.08 * ny / l
+    const zon = Math.max(0, (nx * this.zon[0] + ny * this.zon[1] + nz * this.zon[2]) / l), f = schijn ? 1 : this.huid ? 0.6 + 0.5 * zon + 0.08 * ny / l : 0.52 + 0.55 * zon + 0.08 * ny / l
+    if (this.huid) { const zweem = h => { const q = rgb(h), m = Math.max(...q, 1); return q.reduce((t, v) => t * 256 + Math.round(255 * (0.55 + 0.45 * v / m)), 0) }; kleur = Array.isArray(kleur) ? kleur.map(zweem) : zweem(kleur) }
     const k = Array.isArray(kleur) ? kleur.map(h => this.kleur(licht(h, f))) : idx.map(() => this.kleur(licht(kleur, f)))
     const v = idx.length === 4 ? new THREE.Face4(...idx) : new THREE.Face3(...idx)
     v.vertexColors = k; this.g.faces.push(v)
+    if (this.huid) {   // het plaatje erop leggen vanaf de kant waar het vlak naar kijkt
+      const S = HUIDEN[this.huid], ax = Math.abs(nx), ay = Math.abs(ny), az = Math.abs(nz), plat = ay > ax * 1.3 && ay > az * 1.3
+      this.g.faceVertexUvs[0].push(idx.map(i => { const p = this.g.vertices[i]; return plat ? new THREE.UV(p.x / S, p.z / S) : new THREE.UV((ax > az ? p.z : p.x) / S, p.y / S) }))
+    }
   }
   // een ring van n hoeken op hoogte y; r mag [rx, rz] zijn
   ring(x, y, z, r, n, draai = 0, ruw = null) {
@@ -105,13 +122,17 @@ export class Bouw {
   mesh(opties = {}) {
     this.g.computeFaceNormals(); this.g.computeBoundingSphere()
     for (const k of Object.keys(opties)) if (opties[k] === undefined) delete opties[k]
-    const m = new THREE.Mesh(this.g, new THREE.MeshBasicMaterial({ vertexColors: THREE.VertexColors, ...opties }))
+    const m = new THREE.Mesh(this.g, new THREE.MeshBasicMaterial({ vertexColors: THREE.VertexColors, ...(this.huid ? { map: huid[this.huid] } : {}), ...opties }))
     m.doubleSided = true
+    for (const b of Object.values(this.sub)) if (!b.leeg()) m.add(b.mesh(opties))
     return m
   }
 }
 
 // ——— de lucht: zes vlakken om je heen, die op elkaar aansluiten ———
+const RT = 64, ruisTafel = (() => { const k = toeval(123), t = new Float32Array(RT * RT); for (let i = 0; i < t.length; i++) t[i] = k(); return t })()
+function vlakRuis(x, y) { const i = Math.floor(x), j = Math.floor(y), f = x - i, e = y - j, u = f * f * (3 - 2 * f), v = e * e * (3 - 2 * e), g = (a, b) => ruisTafel[(b & RT - 1) * RT + (a & RT - 1)]; return (g(i, j) * (1 - u) + g(i + 1, j) * u) * (1 - v) + (g(i, j + 1) * (1 - u) + g(i + 1, j + 1) * u) * v }
+const nevelRuis = (x, y) => vlakRuis(x, y) * 0.5 + vlakRuis(x * 2.1 + 7, y * 2.1) * 0.27 + vlakRuis(x * 4.3, y * 4.3 + 3) * 0.15 + vlakRuis(x * 9.1, y * 9.1) * 0.08
 function maakLucht(b, maat) {
   const ruis = h => Math.sin(h * 3 + 1) * 0.5 + Math.sin(h * 7 + 2.2) * 0.3 + Math.sin(h * 17 + 0.7) * 0.2   // rondom gelijk (hele getallen)
   const zl = Math.hypot(...b.zon), zon = b.zon.map(v => v / zl), [boven, midden, onder] = b.lucht.map(k => rgb(getal(k)))
@@ -135,9 +156,11 @@ function maakLucht(b, maat) {
           const lijn = mid + 0.05 * Math.sin(hoek * 2 + mid * 9) + 0.03 * Math.sin(hoek * 5), s = Math.exp(-(((h - lijn) / (h > lijn ? dik : dik * 0.35)) ** 2)) * (0.35 + 0.3 * Math.sin(hoek * 23 + h * 6) * 0.5 + 0.2)
           c = c.map((v, q) => v + kl[q] * s * 0.75)
         }
-        if (b.wolken && h > 0.03) {
-          const u = r[0] / r[1], w = r[2] / r[1], n = Math.sin(u * 1.7 + 1) * Math.cos(w * 1.3) + 0.6 * Math.sin(u * 3.7 + w * 2.9) + 0.35 * Math.sin(u * 8.1 - w * 6.3) + 0.2 * Math.sin(w * 17 + u * 13)
-          const s = glad((n - 0.55) / 0.9) * Math.min(1, h * 5) * 0.85; c = c.map(v => v + (255 - v) * s)
+        if (b.wolk) {   // geschilderde wolken, in een paar tinten
+          const o = b.wolk, q = o.maat / (h + 0.16), n = nevelRuis(r[0] / l * q + 9, r[2] / l * q * 1.6 + 5), s = Math.min(1, h * 9) * o.sterk
+          const dek = glad((n - 0.5) / 0.16), top = glad((n - 0.6) / 0.12), wk = rgb(getal(o.kleur))
+          if (o.donker) { const dk = rgb(getal(o.donker)), z = glad((0.5 - n) / 0.2) * s; c = c.map((v, k) => v + (dk[k] - v) * z) }
+          c = c.map((v, k) => v + (wk[k] * (0.82 + 0.18 * top) - v) * dek * (0.6 + 0.4 * top) * s)
         }
         if (b.planeet) {   // een grote planeet met een ring, half in de nevel
           const o = b.planeet, q = o.op, ql = Math.hypot(...q), n = q.map(v => v / ql), sl = Math.hypot(n[0], n[2]), zij = [n[2] / sl, 0, -n[0] / sl], om = [-n[1] * n[0] / sl, sl, -n[1] * n[2] / sl]
@@ -169,22 +192,39 @@ function maakLucht(b, maat) {
 // ——— plaatjes: het wegdek, de pijlen, de startpoort en de bochtborden ———
 function doek(b, h) { const d = document.createElement('canvas'); d.width = b; d.height = h; return [d, d.getContext('2d')] }
 function textuur(d, herhaal) { const t = new THREE.Texture(d); if (herhaal) t.wrapS = t.wrapT = THREE.RepeatWrapping; t.needsUpdate = true; t.anisotropy = 4; return t }
-function wegDoek(b, soort) {
-  const [d, g] = doek(512, 512), kies = toeval(5), [donker, lichter, streep] = b.weg
-  g.fillStyle = donker; g.fillRect(0, 0, 512, 512)
-  for (let i = 0; i < 1500; i++) { g.fillStyle = kies() < 0.5 ? lichter : 'rgba(0,0,0,.16)'; const m = 1 + kies() * 3; g.fillRect(kies() * 512, kies() * 512, m, m * (1 + kies() * 4)) }
-  g.fillStyle = 'rgba(0,0,0,.2)'; g.fillRect(0, 0, 512, 3); g.fillRect(0, 256, 512, 2)   // platen
-  // een zweem van het landschap aan de zijkanten (zand, sneeuw, mos)
-  for (const [x, r] of [[0, 1], [512, -1]]) { const v = g.createLinearGradient(x, 0, x + 74 * r, 0), [q, w, e] = rgb(b.grond[0]); v.addColorStop(0, `rgba(${q},${w},${e},.65)`); v.addColorStop(1, `rgba(${q},${w},${e},0)`); g.fillStyle = v; g.fillRect(r > 0 ? 0 : 438, 0, 74, 512) }
-  // zeshoekige platen, en twee stroken die licht geven
-  const zeshoek = (x, y, r) => { g.beginPath(); for (let i = 0; i <= 6; i++) { const h = i * Math.PI / 3; g[i ? 'lineTo' : 'moveTo'](x + Math.cos(h) * r, y + Math.sin(h) * r) } }
-  const R = 64 / Math.sqrt(3), rij = (x0, x1, kleur, vul) => { for (let k = 0; k * R * 1.5 < 512 + R; k++) { const x = k * R * 1.5; if (x < x0 || x > x1) continue; for (let y = k % 2 ? 0 : 32; y <= 512; y += 64) { zeshoek(x, y, R - 2); if (vul) { g.fillStyle = vul; g.fill() } g.strokeStyle = kleur; g.lineWidth = 2; g.stroke() } } }
-  rij(0, 512, 'rgba(0,0,0,.22)')
-  for (const [a, e] of [[60, 175], [337, 452]]) rij(a, e, streep, 'rgba(0,0,0,.28)')
-    if (soort === 'vulkaan') { g.strokeStyle = 'rgba(255,110,30,.75)'; g.lineWidth = 2; for (let i = 0; i < 7; i++) { let x = kies() * 512, y = kies() * 440 + 30; g.beginPath(); g.moveTo(x, y); for (let k = 0; k < 4; k++) { x += (kies() - 0.5) * 60; y += (kies() - 0.5) * 34; g.lineTo(x, y) } g.stroke() } }
-  g.fillStyle = streep; g.shadowColor = streep; g.shadowBlur = 8
-  g.fillRect(20, 0, 7, 512); g.fillRect(485, 0, 7, 512)      // de lijnen langs de kant
-  g.fillRect(252, 60, 8, 180); g.fillRect(252, 316, 8, 180)   // de streep in het midden
+function wegDoek(b, soort, M = 1024) {   // naar Marcels ontwerpen: grote zeshoekige platen, en streepjes licht langs de kant
+  const [d, g] = doek(M, M), kies = toeval(5), [donker, lichter, streep] = b.weg, neon = css(b.neon), e = M / 1024
+  g.scale(e, e); g.fillStyle = donker; g.fillRect(0, 0, 1024, 1024)
+  const RH = 1024 / 11, R = RH / Math.sqrt(3), zes = (x, y, r) => { g.beginPath(); for (let i = 0; i <= 6; i++) { const h = i * Math.PI / 3; g[i ? 'lineTo' : 'moveTo'](x + Math.cos(h) * r, y + Math.sin(h) * r) } }
+  for (let k = 0; k * R * 1.5 < 1024 + R; k++) {
+    const x = 512 + (k % 2 ? 1 : -1) * Math.ceil(k / 2) * R * 1.5, kol = Math.ceil(k / 2) % 2
+    for (let j = -1; j <= 11; j++) {
+      const y = j * RH + (kol ? RH / 2 : 0), t = toeval((k + 1) * 131 + ((j + 11) % 11) * 17)()   // boven en onder gelijk
+      zes(x, y, R - 1); g.globalAlpha = 0.15 + t * 0.4; g.fillStyle = t < 0.25 ? '#000' : lichter; g.fill()
+      g.globalAlpha = 0.38; g.strokeStyle = '#000'; g.lineWidth = 3.4; g.stroke(); zes(x, y + 2.5, R - 5); g.globalAlpha = 0.14; g.strokeStyle = '#fff'; g.lineWidth = 2; g.stroke()
+    }
+  }
+  g.globalAlpha = 1
+  for (let i = 0; i < 260; i++) { const x = kies() * 1024, l = 30 + kies() * 170, y = kies() * (1024 - l); g.fillStyle = kies() < 0.55 ? 'rgba(0,0,0,.10)' : 'rgba(255,255,255,.05)'; g.fillRect(x, y, 1 + kies() * 5, l) }   // slijtage in de rijrichting
+  for (const x of [330, 694]) { const v = g.createLinearGradient(x - 60, 0, x + 60, 0); v.addColorStop(0, 'rgba(0,0,0,0)'); v.addColorStop(0.5, 'rgba(0,0,0,.2)'); v.addColorStop(1, 'rgba(0,0,0,0)'); g.fillStyle = v; g.fillRect(x - 60, 0, 120, 1024) }
+  g.fillStyle = 'rgba(0,0,0,.45)'; g.fillRect(0, 506, 1024, 9); g.fillStyle = 'rgba(255,255,255,.12)'; g.fillRect(0, 515, 1024, 3)   // een naad tussen twee platen
+  const [q, w, z] = rgb(typeof b.grond[0] === 'number' ? b.grond[0] : getal(b.grond[0]))
+  if (soort !== 'vulkaan' && soort !== 'strand') for (const [x, r] of [[0, 1], [1024, -1]]) { const v = g.createLinearGradient(x, 0, x + 110 * r, 0); v.addColorStop(0, `rgba(${q},${w},${z},.4)`); v.addColorStop(1, `rgba(${q},${w},${z},0)`); g.fillStyle = v; g.fillRect(r > 0 ? 0 : 914, 0, 110, 1024) }
+  // de lijnen: een vaste lijn langs de kant, daarnaast streepjes licht, en witte strepen in het midden
+  g.fillStyle = streep; g.shadowColor = neon; g.shadowBlur = 26 * e
+  for (const x of [34, 976]) g.fillRect(x, 0, 14, 1024)
+  for (const x of [150, 856]) for (const y of [40, 296, 552, 808]) { g.fillRect(x, y, 18, 150); g.fillStyle = 'rgba(255,255,255,.7)'; g.fillRect(x + 5, y + 6, 8, 138); g.fillStyle = streep }
+  g.shadowBlur = 0; g.fillStyle = 'rgba(240,244,248,.8)'; for (const y of [120, 632]) g.fillRect(505, y, 14, 250)
+  return d
+}
+// de rand langs de weg: betonblokken met een lamp erin (boven: de binnenkant, daaronder de bovenkant en de buitenkant)
+function randDoek(b) {
+  const [d, g] = doek(256, 128), k = css(b.neon), s = css(b.steen || 0x6d6a68)
+  g.fillStyle = s; g.fillRect(0, 0, 256, 128)
+  g.fillStyle = 'rgba(255,255,255,.22)'; g.fillRect(0, 60, 256, 36); g.fillStyle = 'rgba(0,0,0,.35)'; g.fillRect(0, 96, 256, 32); g.fillRect(0, 50, 256, 10)
+  const kies = toeval(3); for (let i = 0; i < 90; i++) { g.fillStyle = i % 2 ? 'rgba(0,0,0,.12)' : 'rgba(255,255,255,.1)'; g.fillRect(kies() * 256, kies() * 128, 3 + kies() * 22, 1 + kies() * 3) }
+  g.fillStyle = 'rgba(0,0,0,.6)'; g.fillRect(0, 0, 5, 128); g.fillRect(126, 0, 4, 128)
+  g.fillStyle = '#1a1c22'; g.fillRect(34, 12, 188, 32); g.shadowColor = k; g.shadowBlur = 14; g.fillStyle = k; g.fillRect(44, 19, 168, 17); g.shadowBlur = 0; g.fillStyle = 'rgba(255,255,255,.75)'; g.fillRect(52, 24, 152, 6)
   return d
 }
 function pijlDoek() {
@@ -203,11 +243,12 @@ function bordDoek(kleur) {
 }
 // het energiehek op de rand: doorzichtig, met zeshoekjes en een lichte bovenrand
 function hekDoek(b) {
-  const [d, g] = doek(128, 64), k = css(b.neon), R = 12
-  g.globalAlpha = 0.2; g.fillStyle = k; g.fillRect(0, 0, 128, 64)
-  g.globalAlpha = 0.6; g.strokeStyle = k; g.lineWidth = 1.6
-  for (let i = 0; i * 18.3 < 140; i++) for (let y = i % 2 ? 0 : 10.7; y < 70; y += 21.4) { g.beginPath(); for (let q = 0; q <= 6; q++) { const h = q * Math.PI / 3; g[q ? 'lineTo' : 'moveTo'](i * 18.3 + Math.cos(h) * R, y + Math.sin(h) * R) } g.stroke() }
-  g.globalAlpha = 1; g.fillStyle = k; g.fillRect(0, 0, 128, 5); g.globalAlpha = 0.8; g.fillRect(0, 0, 4, 64)
+  const [d, g] = doek(256, 64), k = css(b.neon), R = 13
+  g.globalAlpha = 0.24; g.fillStyle = k; g.fillRect(0, 0, 256, 64)
+  g.globalAlpha = 0.4; g.strokeStyle = k; g.lineWidth = 1.6
+  for (let i = 0; i * 19.7 < 270; i++) for (let y = i % 2 ? 0 : 11.3; y < 76; y += 22.6) { g.beginPath(); for (let q = 0; q <= 6; q++) { const h = q * Math.PI / 3; g[q ? 'lineTo' : 'moveTo'](i * 19.7 + Math.cos(h) * R, y + Math.sin(h) * R) } g.stroke() }
+  g.globalAlpha = 0.8; for (const [y, h] of [[22, 2], [42, 2]]) { g.fillStyle = k; g.fillRect(0, y, 256, h) }
+  g.globalAlpha = 1; g.strokeStyle = k; g.lineWidth = 5; g.strokeRect(9, 3, 238, 58); g.globalAlpha = 0.7; g.strokeStyle = '#fff'; g.lineWidth = 1.5; g.strokeRect(9, 3, 238, 58)
   return d
 }
 function startDoek(b) {
@@ -237,27 +278,28 @@ function bouwStrook(scene, b, baan, lijn, { open = false, op = null, gat = null,
   geo.computeFaceNormals(); geo.computeBoundingSphere()
   const weg = new THREE.Mesh(geo, dek); weg.doubleSided = true; scene.add(weg)
 
-  const r = new Bouw(b.zon), hoog = 7, dik = 5, voet = 34, hek = new THREE.Geometry(), onder = baan.id === 'strand' ? 0xb9c4cf : licht(b.rand[1], 0.85)
+  const r = new Bouw(b.zon), hoog = 9, dik = 8, voet = 34, hek = new THREE.Geometry(), blok = new THREE.Geometry(), onder = b.steen ? licht(b.steen, 0.7) : 0x55525a, paal = 0x2b2d35
+  const vier = (geo, punten, uv) => { const h0 = geo.vertices.length; for (const p of punten) geo.vertices.push(new THREE.Vector3(...p)); geo.faces.push(new THREE.Face4(h0, h0 + 1, h0 + 2, h0 + 3)); geo.faceVertexUvs[0].push(uv.map(v => new THREE.UV(...v))) }
   for (const kant of [1, -1]) for (let i = 0; i < m; i++) {
     const j = i + 1, buur = pt(i, (half + 3) * kant, 0), buur2 = pt(j, (half + 3) * kant, 0)
     if (inGat(i) || (op && (op(buur[0], buur[2]) || op(buur2[0], buur2[2])))) continue
-    const stuk = q => [[half, -1], [half + 1, hoog], [half + dik, hoog], [half + dik + 2, -voet], [half - 26, -voet]].map(([o, h]) => r.punt(...pt(q, o * kant, h)))
-    const s = stuk(i), t = stuk(j)
-    r.vlak([s[0], t[0], t[1], s[1]], b.rand[Math.floor(i / 2) % 2], null, true); r.vlak([s[1], t[1], t[2], s[2]], b.neon, null, true)
-    r.vlak([s[2], t[2], t[3], s[3]], onder, null, true); r.vlak([s[3], t[3], t[4], s[4]], licht(onder, 0.6), null, true)
-    const h0 = hek.vertices.length
-    for (const [q, h] of [[i, hoog], [j, hoog], [j, hoog + 20], [i, hoog + 20]]) hek.vertices.push(new THREE.Vector3(...pt(q, (half + 3) * kant, h)))
-    hek.faces.push(new THREE.Face4(h0, h0 + 1, h0 + 2, h0 + 3)); hek.faceVertexUvs[0].push([[0, 0], [1, 0], [1, 1], [0, 1]].map(v => new THREE.UV(...v)))
+    const P = (q, o, h) => pt(q, o * kant, h), u0 = i % 2 / 2, u1 = u0 + 0.5
+    for (const [[o0, h0], [o1, h1], v0, v1] of [[[half, -1], [half + 1.5, hoog], 0.62, 1], [[half + 1.5, hoog], [half + dik, hoog], 0.27, 0.5], [[half + dik, hoog], [half + dik + 2, -voet * 0.4], 0.24, 0.02]]) vier(blok, [P(i, o0, h0), P(j, o0, h0), P(j, o1, h1), P(i, o1, h1)], [[u0, v0], [u1, v0], [u1, v1], [u0, v1]])
+    const s = [i, j].map(q => [[half + dik + 2, -voet * 0.4], [half - 26, -voet]].map(([o, h]) => r.punt(...P(q, o, h)))); r.vlak([s[0][0], s[1][0], s[1][1], s[0][1]], licht(onder, 0.7), null, true)
+    vier(hek, [P(i, half + 5, hoog), P(j, half + 5, hoog), P(j, half + 7.5, hoog + 16), P(i, half + 7.5, hoog + 16)], [[u0, 0], [u1, 0], [u1, 1], [u0, 1]])
+    if (i % 2 === 0) { r.balk(P(i, half + 5.5, hoog - 2), P(i, half + 8.5, hoog + 18), 4, paal, true); r.balk(P(i, half + 3.6, hoog + 5), P(i, half + 5.8, hoog + 14), 1.3, b.neon, true) }
     // pijlers onder de weg, tot in de grond
-    if (kant === 1 && !b.zwevend && i % 12 === 6 && !(baan.duik && lijn[i][1] < ZEE + 40)) { const p = pt(i, 0, -voet); r.stapel(p[0], p[1] - 170, p[2], [[0, 24, onder], [140, 16, onder], [172, 40, onder]], 6, 0, null, false) }
+    if (kant === 1 && !b.zwevend && i % 12 === 6 && !(baan.duik && lijn[i][1] < ZEE + 40)) { const p = pt(i, 0, -voet); r.stapel(p[0], p[1] - 170, p[2], [[0, 24, onder], [140, 16, onder], [172, 46, onder]], 6, 0, null, false) }
   }
+  blok.computeFaceNormals(); blok.computeBoundingSphere()
+  const bl = new THREE.Mesh(blok, new THREE.MeshBasicMaterial({ map: textuur(randDoek(b), true) })); bl.doubleSided = true; scene.add(bl)
   scene.add(r.mesh())
   hek.computeFaceNormals(); hek.computeBoundingSphere()
-  const h = new THREE.Mesh(hek, new THREE.MeshBasicMaterial({ map: textuur(hekDoek(b), true), transparent: true, opacity: 0.75, depthWrite: false })); h.doubleSided = true; scene.add(h)
+  const h = new THREE.Mesh(hek, new THREE.MeshBasicMaterial({ map: textuur(hekDoek(b), true), transparent: true, opacity: 0.7, depthWrite: false })); h.doubleSided = true; scene.add(h)
   return { pt, z }
 }
 function bouwWeg(scene, b, baan, lijn, zij) {
-  const n = lijn.length, half = baan.half, dek = new THREE.MeshBasicMaterial({ map: textuur(b.dek || wegDoek(b, baan.id), true) }), alle = [[lijn, 0]]
+  const n = lijn.length, half = baan.half, dek = new THREE.MeshBasicMaterial({ map: textuur(b.dek || wegDoek(b, baan.id, b.grof ? 512 : 1024), true) }), alle = [[lijn, 0]]
   const ligtOp = (weg, open) => (x, z) => { for (let i = 0; i < weg.length - (open ? 1 : 0); i++) { const a = weg[i], c = weg[(i + 1) % weg.length], dx = c[0] - a[0], dz = c[2] - a[2], t = Math.max(0, Math.min(1, ((x - a[0]) * dx + (z - a[2]) * dz) / (dx * dx + dz * dz))); if (Math.hypot(a[0] + dx * t - x, a[2] + dz * t - z) < a[3] + 1) return true } return false }
   const { z } = bouwStrook(scene, b, baan, lijn, { dek, gat: gatVan(baan, n), op: zij && ligtOp(zij, true) })
   if (zij) { bouwStrook(scene, b, baan, zij, { dek, open: true, op: ligtOp(lijn, false) }); alle.push([zij, zij.length]) }
@@ -336,14 +378,14 @@ export function grondHoogte(baan, lijn, x, z, cel = 90) {
 }
 // ligt dit punt bij het stuk van de weg dat onder water gaat (strand)
 function bijDuik(baan, x, z, ver) { if (!baan.duik) return false; for (const p of baan.punt) if (p[1] < ZEE + 14 && Math.abs(p[0] - x) < ver && Math.abs(p[2] - z) < ver) return true; return false }
+function bijKloof(baan, x, z) { const p = baan.punt[Math.round(baan.sprong.op * baan.punt.length)]; return Math.hypot(p[0] - x, p[2] - z) < 760 }
 function bouwGrond(scene, b, baan, lijn, fijn) {
-  const n = fijn ? 102 : 80, cel = 2 * WIJD / n, g = new Bouw(b.zon), hoogte = [], kies = toeval(31)
+  const n = fijn ? 102 : 80, cel = 2 * WIJD / n, basis = new Bouw(b.zon, b.huid.grond), kloof = baan.sprong ? basis.met('ijs') : basis, g = basis, hoogte = [], kies = toeval(31)
   for (let j = 0; j <= n; j++) for (let i = 0; i <= n; i++) { const x = -WIJD + i * cel, z = -WIJD + j * cel, h = grondHoogte(baan, lijn, x, z, cel); hoogte.push(h); g.punt(x, h, z) }
   const kleurVan = (x, z, h) => {
     const t = 0.5 + 0.5 * golf(x * 3.1, z * 2.7), k = mengKleur(b.grond[0], b.grond[1], t)
-    if (baan.sprong && h < 330) return mengKleur(0x16364f, 0x6fb4dc, glad((h - 130) / 200))
     if (baan.id === 'strand') return h < ZEE - 40 ? mengKleur(0x1f6f8f, 0x8fc6b4, glad((h - 180) / 150)) : h < ZEE + 18 ? b.grond[0] : mengKleur(b.grond[0], b.grond[2], glad((h - ZEE - 18) / 14))
-    if (baan.id === 'vulkaan') { const barst = Math.abs(Math.sin(x * 0.006 + 3 * golf(x, z)) * Math.cos(z * 0.0055 - 2 * golf(z, x))); return barst < 0.035 ? 0xff5a14 : k }
+    if (baan.id === 'vulkaan' && !huid.vuurrots) { const barst = Math.abs(Math.sin(x * 0.006 + 3 * golf(x, z)) * Math.cos(z * 0.0055 - 2 * golf(z, x))); return barst < 0.035 ? 0xff5a14 : k }
     return mengKleur(k, b.grond[2], glad((h - 420) / 180) * 0.8)
   }
   const kl = hoogte.map((h, q) => kleurVan(-WIJD + (q % (n + 1)) * cel, -WIJD + Math.floor(q / (n + 1)) * cel, h))
@@ -351,7 +393,8 @@ function bouwGrond(scene, b, baan, lijn, fijn) {
     const a = j * (n + 1) + i, idx = [a, a + 1, a + n + 2, a + n + 1]
     if (baan.id === 'strand' && idx.every(q => hoogte[q] < ZEE - 8) && !bijDuik(baan, -WIJD + i * cel, -WIJD + j * cel, 700)) continue   // onder water zie je het niet
     const f = 0.97 + kies() * 0.06
-    g.vlak(idx, idx.map(q => licht(kl[q], f)))
+    if (kloof !== basis && Math.min(...idx.map(q => hoogte[q])) < 340 && bijKloof(baan, -WIJD + i * cel, -WIJD + j * cel)) kloof.vlak(idx.map(q => { const v = g.g.vertices[q]; return kloof.punt(v.x, v.y, v.z) }), 0xffffff)
+    else g.vlak(idx, idx.map(q => licht(kl[q], f)))
   }
   scene.add(g.mesh())
 }
@@ -363,21 +406,26 @@ const DINGEN = {
     for (const kant of k() < 0.3 ? [1] : [1, -1]) { const u = h * (0.35 + k() * 0.25), e = 15 * s * kant; g.balk([x, y + u, z], [x + e, y + u, z], 7 * s, c); g.balk([x + e, y + u - 3 * s, z], [x + e, y + u + 20 * s, z], 7 * s, c) }
   },
   tafelberg(g, x, y, z, s, k) {
-    const r = 95 * s, d = k() * 3; let h = -20; const lagen = [[h, r * 1.35, 0xb5623a]]
+    const r = 95 * s, d = k() * 3; let h = -20; g = g.met('rots'); const lagen = [[h, r * 1.35, 0xb5623a]]
     for (const [dh, f, c] of [[60, 1.08, 0xb5623a], [30, 1, 0xd98550], [50, 0.95, 0xa8542f], [26, 0.9, 0xe09a62], [44, 0.86, 0xb5623a]]) { h += dh * s; lagen.push([h, r * f, c]) }
     g.stapel(x, y, z, lagen, 9, d, k)
   },
-  piramide(g, x, y, z, s) { const l = []; for (let i = 0; i < 7; i++) l.push([i * 38 * s - 12, (230 - i * 32) * s, i % 2 ? 0xd9b06c : 0xe8c583], [i * 38 * s + 26 * s, (230 - i * 32) * s, i % 2 ? 0xd9b06c : 0xe8c583]); l.push([300 * s, 0, 0xf6dc9c]); g.stapel(x, y, z, l, 4, Math.PI / 4) },
-  rots(g, x, y, z, s, k, kleur) { g.stapel(x, y, z, [[-14, 34 * s, kleur], [20 * s, 30 * s, kleur], [38 * s, 15 * s, licht(kleur, 1.12)]], 6, k() * 3, k) },
+  piramide(g, x, y, z, s) { g = g.met('rots'); const l = []; for (let i = 0; i < 7; i++) l.push([i * 38 * s - 12, (230 - i * 32) * s, i % 2 ? 0xd9b06c : 0xe8c583], [i * 38 * s + 26 * s, (230 - i * 32) * s, i % 2 ? 0xd9b06c : 0xe8c583]); l.push([300 * s, 0, 0xf6dc9c]); g.stapel(x, y, z, l, 4, Math.PI / 4) },
+  rots(g, x, y, z, s, k, kleur) { g = g.met({ 11887162: 'rots', 12377328: 'ijs', 3812398: 'vuurrots', 8028264: 'tempel' }[kleur] || ''); g.stapel(x, y, z, [[-14, 34 * s, kleur], [20 * s, 30 * s, kleur], [38 * s, 15 * s, licht(kleur, 1.12)]], 6, k() * 3, k) },
   den(g, x, y, z, s) { g.stapel(x, y - 6, z, [[0, 5 * s, 0x4a3324], [22 * s, 5 * s, 0x4a3324]], 5, 0, null, false); for (const [h, r] of [[16, 30], [40, 23], [62, 15]]) { g.stapel(x, y + h * s, z, [[0, r * s, 0x2f6a5b], [14 * s, r * 0.62 * s, 0x2f6a5b], [34 * s, 0, 0xeaf6ff]], 7, h, null, false) } },
   kristal(g, x, y, z, s, k) { const kl = [0x7fd8ff, 0xa9ecff, 0x9fb8ff][Math.floor(k() * 3)]; for (let i = 0; i < 3; i++) { const h = (50 + k() * 90) * s, r = (9 + k() * 9) * s, dx = (k() - 0.5) * 40 * s, dz = (k() - 0.5) * 40 * s; g.stapel(x + dx, y - 10, z + dz, [[0, r * 0.8, kl], [h * 0.75, r, kl], [h, 0, 0xeefcff]], 6, k() * 3) } },
-  ijsberg(g, x, y, z, s, k) { g.stapel(x, y, z, [[-20, 150 * s, 0xa8d4ee], [90 * s, 115 * s, 0xc6e6f7], [170 * s, 55 * s, 0xe8f7ff], [250 * s, 0, 0xffffff]], 7, k() * 3, k) },
+  ijsberg(g, x, y, z, s, k) { const d = k() * 3; g.met('ijs').stapel(x, y, z, [[-20, 150 * s, 0xffffff], [70 * s, 128 * s, 0xffffff], [150 * s, 100 * s, 0xffffff], [215 * s, 62 * s, 0xffffff]], 9, d, k); g.met('sneeuw').stapel(x, y + 205 * s, z, [[0, 72 * s, 0xffffff], [18 * s, 60 * s, 0xffffff], [52 * s, 22 * s, 0xffffff], [62 * s, 0, 0xffffff]], 9, d, k) },
   iglo(g, x, y, z, s) { g.stapel(x, y - 4, z, [[0, 40 * s, 0xe4f3fc], [18 * s, 37 * s, 0xf4fbff], [32 * s, 26 * s, 0xe4f3fc], [42 * s, 0, 0xffffff]], 10); g.balk([x, y + 9 * s, z], [x + 52 * s, y + 9 * s, z], 22 * s, 0xd2e8f5); g.balk([x + 51 * s, y + 7 * s, z], [x + 53 * s, y + 7 * s, z], 14 * s, 0xffc56b, true) },
-  boom(g, x, y, z, s, k) { const st = 0x6b4a2c, h = (70 + k() * 60) * s, bl = [0x2f8a3c, 0x3fa04a, 0x257536][Math.floor(k() * 3)]; g.stapel(x, y - 10, z, [[0, 11 * s, st], [14 * s, 7 * s, st], [h, 5 * s, st]], 6, 0, null, false); for (const [u, r] of [[0, 46], [26, 36]]) g.stapel(x + (k() - 0.5) * 16 * s, y + h + (u - 26) * s, z + (k() - 0.5) * 16 * s, [[0, r * 0.6 * s, bl], [14 * s, r * s, bl], [34 * s, r * 0.72 * s, licht(bl, 1.15)], [46 * s, 0, licht(bl, 1.25)]], 7, k() * 3, k) },
-  struik(g, x, y, z, s, k) { const bl = [0x46a24b, 0x5cb04a, 0x2f8a4c][Math.floor(k() * 3)]; g.stapel(x, y - 8, z, [[0, 20 * s, bl], [16 * s, 26 * s, bl], [32 * s, 12 * s, licht(bl, 1.2)]], 6, k() * 3, k); if (k() < 0.5) g.stapel(x + 14 * s, y + 18 * s, z, [[0, 3 * s, 0xff5fa0], [6 * s, 6 * s, 0xff5fa0], [9 * s, 0, 0xffe066]], 5) },
-  tempel(g, x, y, z, s) { const a = 0x9aa07c, c = 0x7f8a66, l = []; for (let i = 0; i < 6; i++) l.push([i * 44 * s - 30, (220 - i * 32) * s, i % 2 ? c : a], [i * 44 * s + 14 * s, (220 - i * 32) * s, i % 2 ? c : a]); g.stapel(x, y, z, l, 4, Math.PI / 4); const h = y + 234 * s; for (const [i, j] of [[1, 1], [1, -1], [-1, 1], [-1, -1]]) g.balk([x + 26 * i * s, h, z + 26 * j * s], [x + 26 * i * s, h + 40 * s, z + 26 * j * s], 12 * s, a); g.stapel(x, h + 40 * s, z, [[0, 52 * s, c], [12 * s, 52 * s, a], [34 * s, 0, 0x5c9a4a]], 4, Math.PI / 4) },
-  basalt(g, x, y, z, s, k) { for (let i = 0; i < 5; i++) { const h = (50 + k() * 110) * s, c = [0x3a3036, 0x2c252b, 0x4a3b3e][i % 3]; g.stapel(x + (k() - 0.5) * 60 * s, y - 14, z + (k() - 0.5) * 60 * s, [[0, 15 * s, c], [h, 15 * s, c]], 6) } },
-  lavapoel(g, x, y, z, s, k) { g.stapel(x, y, z, [[-20, 70 * s, 0x2a1c1e], [12, 54 * s, 0x3c2826]], 9, 0, k, false); const r = g.ring(x, y + 8, z, 52 * s, 9), m = g.punt(x, y + 8, z); for (let i = 0; i < 9; i++) g.vlak([r[i], r[(i + 1) % 9], m], [0xff5a14, 0xff5a14, 0xffc23c], null, true) },
+  boom(g, x, y, z, s, k) {   // een oude woudreus: wortels, een dikke stam en een breed bladerdak
+    const st = g.met('schors'), bl = g.met('gras'), h = (110 + k() * 80) * s, d = k() * 3
+    st.stapel(x, y - 12, z, [[0, 30 * s, 0xffffff], [16 * s, 17 * s, 0xffffff], [h * 0.5, 11 * s, 0xffffff], [h + 6, 9 * s, 0xffffff]], 7, d, k, false)
+    for (let i = 0; i < 4; i++) { const q = d + i * 1.57 + k(), a = [x + Math.cos(q) * 10 * s, y + 24 * s, z + Math.sin(q) * 10 * s], e = [x + Math.cos(q) * 40 * s, y - 14, z + Math.sin(q) * 40 * s]; st.balk(a, e, 9 * s, 0xffffff) }
+    for (let i = 0; i < 3; i++) { const q = d + i * 2.1, r = i ? 34 * s : 0, m = (i ? 40 : 58) * s; bl.stapel(x + Math.cos(q) * r, y + h - (i ? 14 : 0) * s, z + Math.sin(q) * r, [[0, m * 0.45, 0x8a9a80], [10 * s, m, 0xd8e8c8], [26 * s, m * 0.82, 0xffffff], [42 * s, m * 0.35, 0xffffff], [46 * s, 0, 0xffffff]], 8, d + i, k) }
+  },
+  struik(g, x, y, z, s, k) { const w = g; g = g.met('gras'); const bl = [0x46a24b, 0x5cb04a, 0x2f8a4c][Math.floor(k() * 3)]; g.stapel(x, y - 8, z, [[0, 20 * s, bl], [16 * s, 26 * s, bl], [32 * s, 12 * s, licht(bl, 1.2)]], 6, k() * 3, k); if (k() < 0.5) w.met('').stapel(x + 14 * s, y + 18 * s, z, [[0, 3 * s, 0xff5fa0], [6 * s, 6 * s, 0xff5fa0], [9 * s, 0, 0xffe066]], 5) },
+  tempel(g, x, y, z, s) { g = g.met('tempel'); const a = 0x9aa07c, c = 0x7f8a66, l = []; for (let i = 0; i < 6; i++) l.push([i * 44 * s - 30, (220 - i * 32) * s, i % 2 ? c : a], [i * 44 * s + 14 * s, (220 - i * 32) * s, i % 2 ? c : a]); g.stapel(x, y, z, l, 4, Math.PI / 4); const h = y + 234 * s; for (const [i, j] of [[1, 1], [1, -1], [-1, 1], [-1, -1]]) g.balk([x + 26 * i * s, h, z + 26 * j * s], [x + 26 * i * s, h + 40 * s, z + 26 * j * s], 12 * s, a); g.stapel(x, h + 40 * s, z, [[0, 52 * s, c], [12 * s, 52 * s, a], [34 * s, 0, 0x5c9a4a]], 4, Math.PI / 4) },
+  basalt(g, x, y, z, s, k) { g = g.met('vuurrots'); for (let i = 0; i < 5; i++) { const h = (50 + k() * 110) * s, c = [0x3a3036, 0x2c252b, 0x4a3b3e][i % 3]; g.stapel(x + (k() - 0.5) * 60 * s, y - 14, z + (k() - 0.5) * 60 * s, [[0, 19 * s, c], [h * 0.7, 14 * s, c], [h, 5 * s, c]], 6, k() * 3, k) } },
+  lavapoel(g, x, y, z, s, k) { g.met('vuurrots').stapel(x, y, z, [[-20, 70 * s, 0x2a1c1e], [12, 54 * s, 0x3c2826]], 9, 0, k, false); const r = g.ring(x, y + 8, z, 52 * s, 9), m = g.punt(x, y + 8, z); for (let i = 0; i < 9; i++) g.vlak([r[i], r[(i + 1) % 9], m], [0xff5a14, 0xff5a14, 0xffc23c], null, true) },
   geblakerd(g, x, y, z, s, k) { const c = 0x1c1417, h = 80 * s; g.stapel(x, y - 6, z, [[0, 7 * s, c], [h, 2.5 * s, c]], 5); for (let i = 0; i < 4; i++) { const u = h * (0.4 + 0.15 * i), q = k() * 6.28, l = (30 - i * 5) * s; g.balk([x, y + u, z], [x + Math.cos(q) * l, y + u + l * 0.7, z + Math.sin(q) * l], 3 * s, c) } },
   palm(g, x, y, z, s, k) {
     const st = 0x9a7347, h = (75 + k() * 40) * s, q = k() * 6.28, bx = Math.cos(q) * 20 * s, bz = Math.sin(q) * 20 * s; let v = [x, y - 8, z]
@@ -394,7 +442,7 @@ Object.assign(DINGEN, {
   // zonnepanelen op een poot
   spiegel(g, x, y, z, s) { g.stapel(x, y - 10, z, [[0, 13 * s, 0x6b5c54], [70 * s, 5 * s, 0x7d6c62]], 6); for (const [a, h] of [[-1, 0], [1, 0]]) { const p = [[8, 66], [56, 66], [56, 106], [8, 106]].map(([o, u]) => g.punt(x + o * a * s, y + u * s, z + (u - 86) * 0.8 * s)); g.vlak(p, [0x23406e, 0x3a6cae, 0x5b96d8, 0x3a6cae], null, true); g.balk([x, y + 62 * s, z], [x + 32 * a * s, y + 84 * s, z + 3 * s], 4 * s, 0x6b5c54) } },
   // een oude steen met een lijn licht erin
-  steen(g, x, y, z, s, k, kl) { const c = 0x6f7560, q = k() * 3; g.stapel(x, y - 12, z, [[0, 22 * s, c], [70 * s, 17 * s, c], [96 * s, 15 * s, 0x5c8a48], [102 * s, 0, 0x6aa04c]], 5, q); for (const [u, o] of [[26, 24], [48, 21.5], [70, 19]]) g.stapel(x, y - 12 + u * s, z, [[0, o * s, kl, true], [5 * s, o * s, kl, true]], 5, q, null, false) },
+  steen(g, x, y, z, s, k, kl) { const c = 0x6f7560, q = k() * 3; g.met('schors').stapel(x, y - 12, z, [[0, 22 * s, 0xffffff], [70 * s, 17 * s, 0xffffff], [96 * s, 15 * s, 0xffffff], [112 * s, 0, 0xffffff]], 5, q); for (const [u, o] of [[26, 24], [48, 21.5], [70, 19]]) g.stapel(x, y - 12 + u * s, z, [[0, o * s, kl, true], [5 * s, o * s, kl, true]], 5, q, null, false) },
   // een tribune met publiek, die naar de baan kijkt (r = de richting van de baan af)
   tribune(g, x, y, z, s, k, kl, r) {
     const l = [-r[1], r[0]], p = (o, h, v) => [x + r[0] * v * s + l[0] * o * s, y + h * s, z + r[1] * v * s + l[1] * o * s], w = 0xeef3f7
@@ -410,7 +458,7 @@ Object.assign(DINGEN, {
 const PLANTEN = {
   woestijn: [['basis', 4, 60, 330, 1, 1.5, 0x2ff0e0], ['spiegel', 9, 60, 420, 1.1, 2], ['cactus', 110, 40, 420, 0.7, 1.5], ['rots', 80, 30, 500, 0.5, 1.6, 0xb5623a], ['tafelberg', 26, 260, 1100, 0.8, 1.9]],
   ijs: [['den', 150, 40, 560, 0.8, 1.7], ['kristal', 60, 30, 380, 0.7, 1.5], ['ijsberg', 18, 330, 1200, 0.8, 1.6], ['basis', 6, 60, 330, 0.9, 1.4, 0xffb038], ['iglo', 5, 40, 200, 0.9, 1.3], ['rots', 40, 30, 420, 0.5, 1.4, 0xbcdcf0]],
-  jungle: [['steen', 30, 26, 150, 0.7, 1.4, 0xffd23c], ['boom', 230, 45, 560, 0.9, 1.9], ['struik', 160, 28, 260, 0.7, 1.5], ['rots', 30, 30, 300, 0.6, 1.5, 0x7a8068]],
+  jungle: [['steen', 34, 26, 130, 0.8, 1.6, 0x8dff5a], ['boom', 135, 45, 560, 0.9, 1.9], ['struik', 160, 28, 260, 0.7, 1.5], ['rots', 30, 30, 300, 0.6, 1.5, 0x7a8068]],
   vulkaan: [['basalt', 60, 45, 520, 0.7, 1.7], ['lavapoel', 34, 70, 480, 0.7, 1.8], ['geblakerd', 60, 35, 380, 0.7, 1.4], ['rots', 60, 30, 500, 0.6, 1.7, 0x3a2c2e]],
   strand: [['tribune', 7, 34, 70, 1, 1.2, 0xff4fb0], ['jacht', 12, 90, 900, 1, 1.8], ['palm', 170, 40, 900, 0.8, 1.6], ['parasol', 45, 40, 600, 0.8, 1.2], ['rots', 40, 40, 700, 0.5, 1.5, 0xff9a86]],
 }
@@ -427,7 +475,7 @@ const BLIJF_VRIJ = { ijs: [[700, 1500, 600]], strand: [[950, -1480, 230]] }
 function bouwDingen(scene, b, baan, lijn, zij, fijn) {
   const kies = toeval(baan.naam.length * 97 + 13), z = zijkanten(lijn), n = lijn.length, half = baan.half, staat = (BLIJF_VRIJ[baan.id] || []).slice(), overal = zij ? lijn.concat(zij) : lijn
   let g = new Bouw(b.zon)
-  const af = () => { if (g.g.faces.length) { scene.add(g.mesh()); g = new Bouw(b.zon) } }
+  const af = () => { if (!g.leeg()) { scene.add(g.mesh()); g = new Bouw(b.zon) } }
   for (const [ding, x, zz, s] of PLEK[baan.id]) {
     let y = grondHoogte(baan, overal, x, zz)
     if (baan.id === 'strand') { g.stapel(x, ZEE, zz, [[-30, 190, 0xf7e2ab], [16, 130, 0xf7e2ab], [30, 70, 0x7cc06a]], 11, 0, kies); y = ZEE + 28 }
@@ -451,12 +499,12 @@ function bouwDingen(scene, b, baan, lijn, zij, fijn) {
     af()
   }
   if (baan.id === 'vulkaan') for (const [x, zz, r, h] of VULKANEN) {   // met lava die eruit loopt
-    const v = new Bouw(b.zon), hoeken = 22, ringen = 9, pt = []
+    const v = new Bouw(b.zon, 'vuurrots'), hoeken = 26, ringen = 11, pt = []
     const y0 = 330, straal = f => r * (1 - 0.8 * Math.pow(f, 0.62)), ruw = toeval(9), bobbel = Array.from({ length: hoeken }, () => 0.93 + ruw() * 0.14)
     for (let k = 0; k <= ringen; k++) for (let i = 0; i < hoeken; i++) { const f = k / ringen, a = i / hoeken * 6.2832; pt.push(v.punt(x + Math.cos(a) * straal(f) * bobbel[i], y0 + h * f * (k === ringen ? 0.96 + ruw() * 0.05 : 1), zz + Math.sin(a) * straal(f) * bobbel[i])) }
     for (let k = 0; k < ringen; k++) for (let i = 0; i < hoeken; i++) {
-      const j = (i + 1) % hoeken, lava = [2, 7, 8, 13, 18].includes(i) && k >= (i % 3) + 1, a = [pt[k * hoeken + i], pt[k * hoeken + j], pt[(k + 1) * hoeken + j], pt[(k + 1) * hoeken + i]]
-      v.vlak(a, lava ? (k > 5 ? 0xffb02e : 0xff5a14) : mengKleur(0x33211f, 0x5a3c3a, ruw()), [x, y0 + h * k / ringen, zz], lava)
+      const j = (i + 1) % hoeken, lava = [2, 7, 13, 18, 23].includes(i) && k >= (i % 3) + 1, a = [pt[k * hoeken + i], pt[k * hoeken + j], pt[(k + 1) * hoeken + j], pt[(k + 1) * hoeken + i]]
+      v.vlak(a, lava ? (k > 5 ? 0xffb02e : 0xff5a14) : mengKleur(0xc0a8a8, 0xffffff, ruw()), [x, y0 + h * k / ringen, zz], lava)
     }
     const m = v.punt(x, y0 + h * 0.88, zz); for (let i = 0; i < hoeken; i++) v.vlak([pt[ringen * hoeken + i], pt[ringen * hoeken + (i + 1) % hoeken], m], [0xff6a1a, 0xff6a1a, 0xffe07a], null, true)
     scene.add(v.mesh())
@@ -511,8 +559,8 @@ function bouwDeeltjes(scene, b, camera) {
 // ——— de baan voor HexGL ———
 // ——— Neonstad (29 dec 2026): de stad van HexGL, met een brede weg ———
 const STAD_KLEUR = {
-  neon: { weg: ['#1b1533', '#282047', '#38e8ff'], neon: 0x38e8ff, rand: [0xff3fd1, 0x2a2440], grond: ['#12092a'], zon: [0.3, 0.8, 0.4], zwevend: true },
-  klassiek: { weg: ['#46505c', '#57626f', '#7fd4ff'], neon: 0x4fc3ff, rand: [0x2f9bff, 0xe8eef4], grond: ['#39424d'], zon: [0.3, 0.8, 0.4], zwevend: true },
+  neon: { weg: ['#2a2838', '#3c3a4e', '#ffc766'], neon: 0xe85cff, steen: 0x3a3548, rand: [0xff3fd1, 0x2a2440], grond: ['#12092a'], zon: [0.3, 0.8, 0.4], zwevend: true },
+  klassiek: { weg: ['#46505c', '#57626f', '#7fd4ff'], neon: 0x4fc3ff, steen: 0xaab4be, rand: [0x2f9bff, 0xe8eef4], grond: ['#39424d'], zon: [0.3, 0.8, 0.4], zwevend: true },
 }
 // Een gebouw dat in de weg staat, schuift naar de dichtstbijzijnde vrije plek (en wordt zo nodig iets smaller).
 // blokken = [x0, x1, z0, z1] per gebouw; geeft per gebouw [schuif x, schuif z, schaal]
@@ -563,7 +611,7 @@ export function maakStad(bezet) {
       this.gebouwen = gebouwenAanDeKant(['scrapers1', 'scrapers2'].map(k => this.lib.get('geometries', 'track.cityscape.' + k)), lijn, baan.half + 34, bezet)
       const plaatje = k => (this.lib.get('textures', k) || {}).image, weg = plaatje('track.cityscape.diffuse'), strook = plaatje('bonus.base.diffuse')
       const b = { ...(ctx.neon ? STAD_KLEUR.neon : STAD_KLEUR.klassiek), eigenPoort: true }
-      if (weg) b.dek = stadDek(weg)
+      if (weg && !ctx.neon) b.dek = stadDek(weg)   // Neon nacht: het zeshoekige wegdek van Marcels nieuwe ontwerp
       if (strook) { const [d, g] = doek(512, 512); g.drawImage(strook, 0, 0, 512, 512); b.plaatje = new THREE.MeshBasicMaterial({ map: textuur(d, true) }) }
       bouwWeg(scene, b, baan, lijn, null)
       // de startpoort van HexGL, uitgerekt tot over de brede weg (bij de start kijk je recht naar +z)
@@ -583,11 +631,14 @@ export function maakBiomBaan(baan) {
     kiesBestanden(d) {
       const uit = {}
       for (const [soort, lijst] of Object.entries(d)) uit[soort] = Object.fromEntries(Object.entries(lijst).filter(([k]) => !/^(track\.|bonus\.|skybox\.)/.test(k)))
+      for (const k of [b.huid.grond, ...b.huid.extra]) if (k) uit.textures['huid.' + k] = huidPad(k)
       return uit
     },
     kaartVan: soort => soort === 'height' ? kaart.hoogte : kaart.botsing,
     bouwBaan(ctx, scene, quality, camera) {
       const fijn = quality > 0
+      b.grof = !fijn; huid = {}
+      for (const k of [b.huid.grond, ...b.huid.extra]) { const t = k && this.lib.get('textures', 'huid.' + k); if (t && t.image) { if (HUIDEN[k] || k === 'onderwater') t.wrapS = t.wrapT = THREE.RepeatWrapping; t.anisotropy = 4; t.needsUpdate = true; huid[k] = t } }
       scene.fog = new THREE.Fog(b.mist, b.mistVan * 0.35, 4300)
       bewegen.length = 0
       bouwGrond(scene, b, baan, overal, fijn)
@@ -595,7 +646,7 @@ export function maakBiomBaan(baan) {
       bouwDingen(scene, b, baan, lijn, zij, fijn)
       bouwWeg(scene, b, baan, lijn, zij)
       KLOK.t = 0; bewegen.push(dt => { KLOK.t += dt })
-      bewegen.push(...bouwBlikvangers({ scene, camera, b, baan, lijn, zij, Bouw, zijkanten, grond: (x, z) => grondHoogte(baan, overal, x, z), DINGEN, toeval, textuur, doek }))
+      bewegen.push(...bouwBlikvangers({ scene, camera, b, baan, lijn, zij, Bouw, zijkanten, grond: (x, z) => grondHoogte(baan, overal, x, z), DINGEN, toeval, textuur, doek, huidVan, vrij: (x, z, r) => bijBaan(overal, x, z)[0] > baan.half + r }))
       if (b.deeltje && fijn) bewegen.push(bouwDeeltjes(scene, b, camera))
     },
     maakLucht(quality) {

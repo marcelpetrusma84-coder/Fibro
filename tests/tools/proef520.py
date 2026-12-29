@@ -32,6 +32,10 @@ try:
         def baan(id):
             q.evaluate("b => window.__hexgl.wisselBaan(b)", id)
             check(wacht(q, "() => window.__hexgl.klaar()", 90000), id + ' geladen'); q.evaluate(KLAAR)
+        # 29 dec 2026: het keuzescherm heeft per baan een plaatje, en op elke baan zijn de huiden echt geladen
+        q.locator('[data-keus=baan]').click()
+        kaart = q.evaluate("() => [...document.querySelectorAll('.hx-laag [data-keus^=baan-]')].map(k => (getComputedStyle(k).backgroundImage.match(/kaart-(\\w+)/) || [])[1])")
+        check(kaart == ['stad', 'woestijn', 'ijs', 'jungle', 'vulkaan', 'strand'], 'plaatjes bij Kies een baan (%s)' % kaart)
         for id in ['jungle', 'ijs']:   # A
             baan(id); r = q.evaluate(ZIJWEG)
             check(r['t'] < 3000 and r['bots'] == 0 and not r['val'] and 0 <= r['over'] < 12 and r['boost'] > 20, 'A %s: over de zijweg, met versnelling, en je plaats klopt (%s)' % (id, r))

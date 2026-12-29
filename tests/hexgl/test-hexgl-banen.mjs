@@ -84,6 +84,15 @@ for (const b of B.BANEN.slice(1)) {
 }
 B.zetBaan('stad'); ok(B.LIJN === B.lijnVan('stad').lijn, 'terug naar Neonstad')
 
+// ——— de huiden: de plaatjes uit Marcels ontwerpen (29 dec 2026) ———
+{
+  const fs = await import('node:fs'), bron = fs.readFileSync(new URL('../../hexgl-biomen.js', import.meta.url), 'utf8'), map = new URL('../../vendor/hexgl/textures.banen/', import.meta.url)
+  const namen = [...bron.match(/HUIDEN = \{([^}]*)\}/)[1].matchAll(/(\w+):/g)].map(m => m[1])
+  const maat = naam => { const d = fs.readFileSync(new URL(naam + '.webp', map)), i = d.indexOf('VP8 '); return [d.readUInt16LE(i + 14) & 16383, d.readUInt16LE(i + 16) & 16383] }
+  ok(namen.length === 14 && namen.every(k => maat(k).every(v => v > 0 && (v & (v - 1)) === 0)), 'huiden: allemaal een macht van twee (anders herhaalt een iPhone ze niet)')
+  ok(B.BANEN.every(b => maat('kaart-' + b.id)[0] === 960), 'elke baan heeft een plaatje in het keuzescherm')
+}
+
 // ——— de trucs (29 dec 2026) ———
 {
   const kaart = id => { const b = B.baanVan(id), l = B.lijnVan(id).lijn; return [b, l, B.maakKaart(b, l, B.zijwegVan(id)).botsing] }

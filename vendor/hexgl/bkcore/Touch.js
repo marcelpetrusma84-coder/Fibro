@@ -4,10 +4,13 @@
  *
  * ShipControls reads bkcore.touch on every frame. The two hexagons on screen (#pads) only show what the thumbs do:
  * a thumb may land anywhere on its half. Any key or mouse press puts the hexagons away again.
+ *
+ * Stekky (29 dec 2026): setTilt(-1..1) steers by tilting the phone (kantelsturen.js). The left half is then the air brake:
+ * in a corner on the inside, going straight on both sides. A button with data-gas keeps the throttle on while you press it.
  */
 var bkcore = bkcore || {};
 
-bkcore.touch = { steer: 0, gas: false, left: false, right: false, release: function() {} };
+bkcore.touch = { steer: 0, gas: false, left: false, right: false, tilt: null, release: function() {}, setTilt: function(v) { bkcore.touch.tilt = v; } };
 
 (function() {
 	'use strict';
@@ -34,6 +37,12 @@ bkcore.touch = { steer: 0, gas: false, left: false, right: false, release: funct
 		state.left = dx < -AIR * room;
 		state.right = dx > AIR * room;
 		state.gas = Object.keys(gas).length > 0;
+		if(state.tilt !== null)
+		{
+			state.steer = state.tilt;
+			state.left = steerId !== null && state.tilt < 0.15;
+			state.right = steerId !== null && state.tilt > -0.15;
+		}
 
 		knob.style.transform = 'translateX(' + (state.steer * 22) + 'px)';
 		steerPad.classList.toggle('on', steerId !== null);
@@ -49,6 +58,12 @@ bkcore.touch = { steer: 0, gas: false, left: false, right: false, release: funct
 		sync();
 	}
 
+	state.setTilt = function(v)
+	{
+		state.tilt = v;
+		sync();
+	};
+
 	state.release = function()
 	{
 		steerId = null;
@@ -58,7 +73,9 @@ bkcore.touch = { steer: 0, gas: false, left: false, right: false, release: funct
 
 	function down(e)
 	{
-		if(e.pointerType === 'mouse' || e.target.closest('button')) return;
+		if(e.pointerType === 'mouse') return;
+		var button = e.target.closest('button');
+		if(button && !button.hasAttribute('data-gas')) return;
 		if(e.clientX >= window.innerWidth / 2) gas[e.pointerId] = true;
 		else if(steerId === null)
 		{
@@ -74,6 +91,9 @@ bkcore.touch = { steer: 0, gas: false, left: false, right: false, release: funct
 		x = e.clientX;
 		sync();
 	}
+	// geen inzoomen, vergrootglas of tekst kiezen als er meer vingers op het scherm staan
+	function still(e) { if(e.cancelable && !e.target.closest('button')) e.preventDefault(); }
+	stage.addEventListener('touchstart', still, { passive: false });
 	stage.addEventListener('pointerdown', down);
 	window.addEventListener('pointermove', move);
 	window.addEventListener('pointerup', lift);
@@ -90,6 +110,7 @@ bkcore.touch = { steer: 0, gas: false, left: false, right: false, release: funct
 	return function()
 	{
 		state.release();
+		stage.removeEventListener('touchstart', still);
 		stage.removeEventListener('pointerdown', down);
 		window.removeEventListener('pointermove', move);
 		window.removeEventListener('pointerup', lift);

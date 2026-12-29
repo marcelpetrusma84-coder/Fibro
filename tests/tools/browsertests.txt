@@ -260,3 +260,4 @@ proef517 | 75 | Citera de lucht: blauw overdag, oranje avond, nacht met sterren,
 proef518 | 90 | Citera muziek en geluiden: eigen muziek per tijdperk, je hoort wat er in beeld is, 🎵 muziek en stadsgeluiden los aan en uit, onthouden, pauze en dicht is stil, liggend, computer, Engels (proef518)
 proef519 | 130 | HexGP de banen: kiezen en onthouden, acht brede banen in andere landschappen (ook maan, Mars en ruimteschip), een ronde zonder botsing, nooit van de baan vallen, punten eerlijk omgerekend, spookschip per baan, de uitdaging op Neonstad, samen dezelfde baan, Engels (proef519)
 proef520 | 40 | HexGP de blikvangers en trucs: over de zijweg rijden, de sprong over de kloof, zijwind, lavafonteinen, de tunnel onder water, draaien in de magneettunnel (proef520)
+proef521 | 45 | HexGP besturing: meer knoppen tegelijk (sturen, gas, power-up, camera en menu), sturen door te kantelen met de rem links, gevoelig, geen sensor of geen toestemming, Engels (proef521)

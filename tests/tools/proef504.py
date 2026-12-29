@@ -59,7 +59,8 @@ try:
         check(wacht(q, "() => { const s = window.__hexgl.race().schepen.find(s => !s.ik); return !window.__hexgl.herstart().bezig(s.ctrl) && s.ctrl.active && !s.kapot && s.ctrl.shield === 1 && s.mesh.visible }", 5000), 'B en komt terug (niet kapot)')
         # ── C ──
         q.evaluate("() => window.__hexgl.naarMenu()")
-        check('modi' in keuzes(q), 'C 🎮 op het startscherm')
+        hexgp_meer(q, 'modi')   # 29 dec 2026: achter Meer races
+        check('modi' in keuzes(q), 'C 🎮 bij Meer races')
         knop(q, 'modi')
         check(keuzes(q) == ['uitschakel', 'overleven', 'klok', 'kampioen', 'terug'], 'C de spelsoorten: %s' % keuzes(q))
         # ── D ──

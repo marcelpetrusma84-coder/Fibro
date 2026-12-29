@@ -36,13 +36,15 @@ export function kiesPlekken({ lijn, zij = null, half, aantal, leeg = [], hoog = 
         const o = half + 30 + BREED / 2, x = p[0] + vz * o * kant, z = p[2] - vx * o * kant, y = p[1] - WEG_ONDER + hoog
         const c = Math.cos(DRAAI), s = Math.sin(DRAAI) * kant, ax = -vz * c + vx * s, az = vx * c + vz * s   // van links naar rechts over het bord
         const h = [-1, 0, 1].map(e => [x + ax * BREED / 2 * e, z + az * BREED / 2 * e])
-        if (overal.some(q => h.some(([hx, hz]) => Math.hypot(q[0] - hx, q[2] - hz) < (q[3] || half) + 12))) continue   // nooit op of boven een stuk weg
+        // hoe recht staat het voor je als je eraan komt? Kan deze plek niet meer winnen, dan slaan we het dure rekenwerk hieronder over
+        const dx = x - k0[0], dz = z - k0[2], d = Math.hypot(dx, dz) || 1, hoek = Math.acos(Math.max(-1, Math.min(1, (dx * (k1[0] - k0[0]) + dz * (k1[2] - k0[2])) / kl / d))), klim = Math.abs(p[1] - k0[1]) * 0.0008
+        if (beste && hoek + klim >= beste.score) continue
+        if (overal.some(q => { const r = (q[3] || half) + 12; return h.some(([hx, hz]) => (q[0] - hx) * (q[0] - hx) + (q[2] - hz) * (q[2] - hz) < r * r) })) continue   // nooit op of boven een stuk weg
         if (!vrij(x, z, BREED / 2 + 14)) continue
         const g = Math.max(...h.map(([hx, hz]) => grond(hx, hz))); if (g > y - 4) continue   // niet in een berg
-        // hoe recht staat het voor je als je eraan komt? Een klein beetje straf als het landschap ervoor hoger is
-        const dx = x - k0[0], dz = z - k0[2], d = Math.hypot(dx, dz) || 1, hoek = Math.acos(Math.max(-1, Math.min(1, (dx * (k1[0] - k0[0]) + dz * (k1[2] - k0[2])) / kl / d)))
+        // een klein beetje straf als het landschap ervoor hoger is
         let dichtbij = 0; for (let t = 0.3; t < 0.95; t += 0.16) if (grond(k0[0] + dx * t, k0[2] + dz * t) > k0[1] + (y - k0[1]) * t + 14) dichtbij++
-        const score = hoek + dichtbij * 0.4 + Math.abs(p[1] - k0[1]) * 0.0008
+        const score = hoek + dichtbij * 0.4 + klim
         if (!beste || score < beste.score) beste = { score, i, kant, x, y, z, ax, az, nx: -vx * c - vz * s, nz: -vz * c + vx * s, grond: g }
       }
     }

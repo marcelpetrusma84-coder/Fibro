@@ -691,8 +691,10 @@ function stadDek(img) {
   g.drawImage(img, 0, h * 0.3035, b * 0.7, h * 0.695, 0, 0, 1024, 1024)
   return d
 }
+// de botsingskaart pas uitrekenen als iemand hem vraagt (hexgl-ui.js doet dat terwijl de plaatjes binnenkomen)
+const eenKeer = maak => { let k = null; return () => k || (k = maak()) }
 export function maakStad(bezet) {
-  const baan = baanVan('stad'), { lijn } = lijnVan('stad'), kaart = maakKaart(baan, lijn)
+  const baan = baanVan('stad'), { lijn } = lijnVan('stad'), kaart = eenKeer(() => maakKaart(baan, lijn))
   return Object.assign(bkcore.hexgl.tracks.Cityscape, {
     kiesBestanden(d) {   // de smalle weg en de strepen van HexGL zijn niet meer nodig (de plaatjes wel)
       const uit = {}
@@ -700,7 +702,7 @@ export function maakStad(bezet) {
       for (const [plek, plaatje] of huidLijst('stad', STAD_HUID)) uit.textures['huid.' + plek] = huidPad(plaatje)
       return uit
     },
-    kaartVan: soort => soort === 'height' ? kaart.hoogte : kaart.botsing,
+    kaartVan: soort => soort === 'height' ? kaart().hoogte : kaart().botsing,
     wegBreed(ctx, scene) {
       laadHuiden(this.lib, ctx.neon ? huidLijst('stad', STAD_HUID) : [])   // Klassiek blijft de stad van HexGL
       this.gebouwen = gebouwenAanDeKant(['scrapers1', 'scrapers2'].map(k => this.lib.get('geometries', 'track.cityscape.' + k)), lijn, baan.half + 34, bezet)
@@ -717,7 +719,7 @@ export function maakStad(bezet) {
 }
 
 export function maakBiomBaan(baan) {
-  const b = BIOMEN[baan.id], { lijn, zij } = lijnVan(baan.id), kaart = maakKaart(baan, lijn, zij), bewegen = [], overal = zij ? lijn.concat(zij) : lijn
+  const b = BIOMEN[baan.id], { lijn, zij } = lijnVan(baan.id), kaart = eenKeer(() => maakKaart(baan, lijn, zij)), bewegen = [], overal = zij ? lijn.concat(zij) : lijn
   baan = { ...baan, punt: lijn }
   const track = Object.create(bkcore.hexgl.tracks.Cityscape)
   return Object.assign(track, {
@@ -729,7 +731,7 @@ export function maakBiomBaan(baan) {
       for (const [plek, plaatje] of huidLijst(baan.id, b.huid)) uit.textures['huid.' + plek] = huidPad(plaatje)
       return uit
     },
-    kaartVan: soort => soort === 'height' ? kaart.hoogte : kaart.botsing,
+    kaartVan: soort => soort === 'height' ? kaart().hoogte : kaart().botsing,
     bouwBaan(ctx, scene, quality, camera) {
       const fijn = quality > 0
       b.grof = !fijn; laadHuiden(this.lib, huidLijst(baan.id, b.huid))

@@ -62,7 +62,13 @@ bkcore.threejs.Loader = function(opts)
 bkcore.threejs.Loader.prototype.address = function(type, name, url)
 {
 	url = (bkcore.BASIS || '') + url;	// Stekky: de bestanden staan in vendor/hexgl/
-	return this.stuck && this.stuck[type][name] === false ? this.fresh(url) : url;
+	return this.stuck && this.stuck[type][name] === false ? this.fresh(url) : this.stamp(url);
+}
+
+// Stekky (29 dec 2026): the fingerprint of the file behind its address (hexgl-bestanden.js), so the phone may keep it
+bkcore.threejs.Loader.prototype.stamp = function(url)
+{
+	return bkcore.AFDRUK ? bkcore.AFDRUK(url) : url;
 }
 
 bkcore.threejs.Loader.prototype.fresh = function(url)
@@ -204,7 +210,7 @@ bkcore.threejs.Loader.prototype.loadTextureCube = function(name, url)
 		url.replace("%1", "px"), url.replace("%1", "nx"),
 		url.replace("%1", "py"), url.replace("%1", "ny"),
 		url.replace("%1", "pz"), url.replace("%1", "nz")
-	];
+	].map(function(u){ return self.stamp(u) });
 
 	this.updateState("texturesCube", name, false);
 	this.data.texturesCube[name] = THREE.ImageUtils.loadTextureCube( 

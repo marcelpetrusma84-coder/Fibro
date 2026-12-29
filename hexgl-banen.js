@@ -224,9 +224,11 @@ export function maakKaart(baan, lijn, zij = null) {
     const dicht = k => weg === lijn && vormen.dicht(k) && vormen.dicht(k + 0.99), buis = dicht(i), voor = dicht(i - 1), na = dicht(i + 1)   // in een dichte buis is er geen rand
     const x0 = Math.max(0, Math.floor(px(Math.min(a[0], b[0]) - r))), x1 = Math.min(W - 1, Math.ceil(px(Math.max(a[0], b[0]) + r)))
     const z0 = Math.max(0, Math.floor(px(Math.min(a[2], b[2]) - r))), z1 = Math.min(W - 1, Math.ceil(px(Math.max(a[2], b[2]) + r)))
-    for (let pz = z0; pz <= z1; pz++) for (let pix = x0; pix <= x1; pix++) {
-      const x = (pix - W / 2) / RATIO - a[0], z = (pz - W / 2) / RATIO - a[2]
-      const t = Math.max(0, Math.min(1, (x * dx + z * dz) / L2)), ex = x - dx * t, ez = z - dz * t, d = Math.sqrt(ex * ex + ez * ez), k = pz * W + pix, extra = buis && (t > 0 || voor) && (t < 1 || na) ? 30 : 0
+    for (let pz = z0; pz <= z1; pz++) for (let pix = x0, z = (pz - W / 2) / RATIO - a[2], zz = z * dz, rij = pz * W; pix <= x1; pix++) {
+      const x = (pix - W / 2) / RATIO - a[0], k = rij + pix, lim = ver[k] + half + 30
+      let t = (x * dx + zz) / L2; if (t < 0) t = 0; else if (t > 1) t = 1
+      const ex = x - dx * t, ez = z - dz * t, d2 = ex * ex + ez * ez; if (lim <= 0 || d2 >= lim * lim) continue   // een ander stuk weg is hier dichterbij (sneller: geen wortel nodig)
+      const d = Math.sqrt(d2), extra = buis && (t > 0 || voor) && (t < 1 || na) ? 30 : 0
       if (d - half - extra < ver[k]) { ver[k] = d - half - extra; if (d < r) hoog[k] = (a[1] + (b[1] - a[1]) * t + (ex * dz - ez * dx) / ll * (ka + (kb - ka) * t) - 4) * 10 }   // (-4 en ×10: heightBias en heightScale van HexGL)
     }
   }

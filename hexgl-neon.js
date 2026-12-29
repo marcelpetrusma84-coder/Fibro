@@ -6,6 +6,7 @@
 //   kleurNeon(hexGL)               na hexGL.load en vóór hexGL.init: de plaatjes in de bibliotheek vervangen
 //   const fx = maakNeonEffecten(hexGL)   na hexGL.init; elk beeld fx.update(); fx.reset(); fx.stop()
 // De oude look (Klassiek) blijft te kiezen in Instellingen (instellingen.look).
+import { metAfdruk } from './hexgl-bestanden.js?v=1'
 export const NEON = {
   lucht: ['#06020f', '#140726', '#3a0f5c', '#b0247a'],   // van boven naar de horizon
   baan: '#1a0a2e', streep: '#ff3fd1', rand: '#38e8ff', raam: ['#ff3fd1', '#38e8ff', '#c084fc', '#c084fc', '#ff9a3c'],
@@ -98,7 +99,7 @@ export function laadNeonPlaatjes(basis, klein, alleenSchip = false) {
   return Promise.all(Object.entries(NEON_PLAATJES).filter(([k]) => !alleenSchip || !/^(track|bonus)\./.test(k)).map(([sleutel, naam]) => new Promise(klaar => {
     const img = new Image()
     img.onload = () => klaar([sleutel, img]); img.onerror = () => klaar(null)
-    img.src = new URL(neonPad(naam, klein), basis).href
+    img.src = metAfdruk(new URL(neonPad(naam, klein), basis).href)
   }))).then(l => Object.fromEntries(l.filter(Boolean)))
 }
 

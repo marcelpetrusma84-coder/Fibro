@@ -34,6 +34,7 @@ import { zetLak } from './hexgl-lak.js?v=1'
 import { maakHerstart } from './hexgl-herstart.js?v=1'
 import { LIJN, BANEN, baanVan, leesBaan, zetBaan, tempoFactor } from './hexgl-banen.js?v=1'
 import { maakBiomBaan, maakStad, huidPad } from './hexgl-biomen.js?v=1'
+import { metAfdruk } from './hexgl-bestanden.js?v=1'
 import { maakKantel } from './kantelsturen.js?v=1'
 import { maakHangar } from './hexgl-hangar.js?v=1'
 import { versierStad, TOREN } from './hexgl-blikvangers.js?v=1'
@@ -182,18 +183,19 @@ const winstOpslag = maakPotje('fibro_hexgl_winst')   // overwinningen tegen de c
 function heeftWebGL() {
   try { const c = document.createElement('canvas'); return !!(c.getContext('webgl') || c.getContext('experimental-webgl')) } catch (e) { return false }
 }
-// De scripts van HexGL: gewone scripts (geen modules), één voor één, en maar één keer per pagina.
+// De scripts van HexGL: gewone scripts (geen modules), maar één keer per pagina. We vragen ze allemaal tegelijk op (29 dec
+// 2026: één voor één kostte op een telefoon ruim een seconde); async = false zorgt dat ze toch in de goede volgorde draaien.
 let scriptsKlaar = null
 function laadScripts() {
   if (window.bkcore && window.bkcore.hexgl && window.bkcore.hexgl.HexGL) return Promise.resolve()
   if (scriptsKlaar) return scriptsKlaar
-  scriptsKlaar = H.SCRIPTS.reduce((vorige, pad) => vorige.then(() => new Promise((klaar, mis) => {
+  scriptsKlaar = Promise.all(H.SCRIPTS.map(pad => new Promise((klaar, mis) => {
     const s = document.createElement('script')
     s.src = new URL(pad, import.meta.url).href
     s.async = false
     s.onload = () => klaar(); s.onerror = () => mis(new Error('HexGL: ' + pad))
     document.head.appendChild(s)
-  })), Promise.resolve()).catch(e => { scriptsKlaar = null; throw e })
+  }))).catch(e => { scriptsKlaar = null; throw e })
   return scriptsKlaar
 }
 
@@ -237,7 +239,7 @@ export function start({ solo, spelKanaal, benIkSpeler1 = true, vriendNaam, spele
     .hx-laag.logo h2{flex:none;width:min(330px,82vw,58vh);aspect-ratio:800/415;background:var(--logo) center/contain no-repeat;font-size:0;color:transparent}
     .hx-laag p{margin:0;opacity:.92;max-width:520px;line-height:1.45;white-space:pre-line}
     .hx-laag [data-keus^="baan-"]{min-height:118px;display:flex;flex-direction:column;justify-content:flex-end;align-items:center;gap:2px;padding:8px 10px;border:2px solid rgba(192,132,252,.55);background-color:#2a1248;background-size:cover;background-position:center;text-shadow:0 1px 3px #000,0 0 8px #000}
-    ${BANEN.map(b => `.hx-laag [data-keus="baan-${b.id}"]{background-image:linear-gradient(rgba(16,6,32,0) 25%,rgba(16,6,32,.88)),url(${new URL('./vendor/hexgl/' + huidPad('kaart-' + b.id), import.meta.url).href})}`).join('\n    ')}
+    ${BANEN.map(b => `.hx-laag [data-keus="baan-${b.id}"]{background-image:linear-gradient(rgba(16,6,32,0) 25%,rgba(16,6,32,.88)),url(${metAfdruk(new URL('./vendor/hexgl/' + huidPad('kaart-' + b.id), import.meta.url).href)})}`).join('\n    ')}
     .hx-laag .rij{display:grid;grid-template-columns:1fr;gap:8px;width:min(340px,100%)}
     .hx-knop2{border:0;border-radius:14px;background:#8b3fd1;color:#fff;font:inherit;font-weight:800;font-size:17px;min-height:52px;padding:6px 14px}
     .hx-knop2 small{display:block;font-weight:600;font-size:12px;opacity:.85;margin-top:2px}
@@ -391,6 +393,7 @@ export function start({ solo, spelKanaal, benIkSpeler1 = true, vriendNaam, spele
       onError(s) { console.warn('HexGL: kon niet laden: ' + s) },
       onProgress(p) { if (mijn === hexGL) voortgang(p.total ? p.loaded / p.total : 0) },
     })
+    setTimeout(() => { if (mijn === hexGL && !dicht) mijn.track.kaartVan('collision') }, 0)   // de kaart van de baan uitrekenen terwijl de bestanden binnenkomen
     function geladen(eigen) {
         if (mijn !== hexGL || dicht) return   // de kwaliteit is intussen veranderd, of het spel is dicht
         if (instellingen.look === 'neon') kleurNeon(hexGL, eigen)   // Neon nacht: de plaatjes, vóór init
@@ -420,6 +423,7 @@ export function start({ solo, spelKanaal, benIkSpeler1 = true, vriendNaam, spele
     laadScripts().then(() => {
       if (dicht) return
       bkcore.BASIS = new URL('./vendor/hexgl/', import.meta.url).href
+      bkcore.AFDRUK = metAfdruk
       bkcore.LETTER = 'Audiowide'
       bkcore.HUD_RECHTS = document.getElementById('spelMenuKnop') ? 52 : 0   // de rondeteller niet onder het ☰-menu
       bkcore.tekst = w => T(HUD_WOORD[w] || w)

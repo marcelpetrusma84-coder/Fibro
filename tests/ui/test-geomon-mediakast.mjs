@@ -8,7 +8,7 @@ import vm from 'node:vm'
 
 const map = new URL('../../', import.meta.url)
 const sw = readFileSync(new URL('service-worker.js', map), 'utf8')
-const regels = sw.split('\n').filter(r => /^const (IS_MEDIA|IS_GEOMON|isMedia) =/.test(r)).join('\n')
+const regels = sw.split('\n').filter(r => /^const (IS_MEDIA|IS_GEOMON|IS_HEXGP|isHexgp|isMedia) =/.test(r)).join('\n')
 const isMedia = vm.runInNewContext(regels + '; isMedia', {})
 const ja = a => isMedia(new URL(a, 'https://stekky.online/'))
 

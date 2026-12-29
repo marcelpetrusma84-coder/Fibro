@@ -464,6 +464,7 @@ bkcore.hexgl.tracks.Cityscape = {
 				this.objects.components.shipEffects.update(dt);
 				if(ctx.track.beweeg) ctx.track.beweeg(dt);	// Stekky: water, sneeuw, vonken (hexgl-biomen.js)
 				this.objects.components.cameraChase.update(dt, this.objects.components.shipControls.getSpeedRatio());
+				if(ctx.track.naCamera) ctx.track.naCamera(dt);	// Stekky: draaien in de magneettunnel (hexgl-blikvangers.js)
 				bkcore.Audio.updateSpeed(this.objects.components.shipControls.getRealSpeedRatio());
 			}
 

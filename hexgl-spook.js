@@ -42,7 +42,10 @@ export function maakSpookSchip(hexGL, spook, { naam = '', kleur = 0xc084fc } = {
     const p = H.spookOp(spook, t)
     mesh.visible = !!p; if (bord) bord.visible = !!p
     if (!p) return
-    mesh.position.set(p[0], p[1], p[2])
+    // op de brede banen op de hoogte van de baan van nu (29 dec 2026: die kregen schuine bochten, een sprong en een tunnel)
+    const s = hexGL.components.shipControls, k = s && s.heightMap
+    const y = k && k.zacht ? k.getPixelFBilinear(k.pixels.width / 2 + p[0] * s.heightPixelRatio, k.pixels.height / 2 + p[2] * s.heightPixelRatio) / s.heightScale + s.heightBias : 1e9
+    mesh.position.set(p[0], y < 16000 ? y : p[1], p[2])
     mesh.quaternion.set(p[3], p[4], p[5], p[6])
   }
   update()

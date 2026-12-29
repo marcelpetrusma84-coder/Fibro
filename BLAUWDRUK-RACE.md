@@ -14,6 +14,7 @@ de power-ups liggen, waar je terugkomt na een ontploffing en hoe lang de klok lo
 | `hexgl.js` | Alle rekenregels zonder scherm: punten, medailles, de dagelijkse uitdaging, power-ups, plaats in de race, garage, spookritten, spelsoorten | Ja, grotendeels los van 3D |
 | `hexgl-banen.js` | De banen als een rijtje punten: `BANEN`, `zetBaan`, `LIJN`, `maakLijn`, `maakKaart`, `tempoFactor` | Ja |
 | `hexgl-biomen.js` | Hoe een baan eruitziet, helemaal in code getekend: weg, randen, grond, bomen, lucht, sneeuw | Ja, met Three.js |
+| `hexgl-blikvangers.js` | De grote blikvangers en de trucs: rotsboog, windringen, tempelpoort, lavafonteinen, tunnel onder water, magneettunnel | Ja, met Three.js |
 | `hexgl-race.js` | Computerschepen, power-ups, raketten, mijnen en de schepen van vrienden | Ja |
 | `hexgl-herstart.js` | Ontploffen en even later terug op de baan | Ja |
 | `hexgl-spook.js` | Je rit opnemen en als spookschip laten meerijden | Ja |
@@ -40,7 +41,24 @@ de power-ups liggen, waar je terugkomt na een ontploffing en hoe lang de klok lo
 5. **Rijden:** zet het id in `tests/tools/proef519.py` (bij de lijst van het menu en bij de banen die hij rijdt). Die rijdt een ronde, vliegt in alle richtingen tegen de rand en zegt
    hoeveel ms een ronde kost: dat is `par` voor Rustig. Snel is bij de brede banen ongeveer 0,74 keer zo lang.
 
-**Een brug of kruising kan niet:** de kaart kent per plek maar één hoogte.
+**Een brug of kruising kan niet:** de kaart kent per plek maar één hoogte. Daarom ook geen looping of echte kurkentrekker.
+
+## Trucs en blikvangers (29 december 2026)
+
+Allemaal los te kiezen, als een regel bij de baan in `BANEN` (`hexgl-banen.js`):
+
+| Truc | Regel | Wat het doet |
+|---|---|---|
+| Schuine bochten | `kantel: 0.17` | hoe scherper de bocht, hoe schuiner; vanzelf vlak bij de start en een splitsing |
+| Splitsing | `zijweg: { van, tot, half, rek, boost }` | een tweede, smallere weg. Hij moet ongeveer even lang zijn als de hoofdweg; de computer rijdt de hoofdweg |
+| Sprong | `sprong: { op, lang, hoog, gat }` | een schans en een stuk zonder wegdek. Je haalt hem altijd |
+| Tunnel onder water | `duik: { op, lang, diep }` | alleen bij Koraalbaai (de zee en het glas staan in `hexgl-biomen.js` en `hexgl-blikvangers.js`) |
+| Zijwind | `wind: { van, tot, kracht, ringen }` | duwt je opzij tussen de ringen |
+| Lavafonteinen | `geisers: [ … ]` | door de ring vliegen als hij spuit = een duw |
+
+- **Hoe het eruitziet** staat in `hexgl-blikvangers.js`: per baan één functie, met `Bouw` (`balk`, `buis`, `blok`, `stapel`).
+- **Versnelling niet op een splitsing leggen**, en een splitsing niet over een checkpoint (0, 1/3 en 2/3 van de ronde).
+- Neonstad blijft precies zoals hij rijdt: de magneettunnel is alleen te zien. Zo blijven de records eerlijk.
 
 ## Wat een baan prettig maakt
 
@@ -91,7 +109,7 @@ tegen de klok en kampioenschap. Ze gebruiken allemaal dezelfde race; alleen het 
 ## Testen
 
 - Node: `tests/hexgl/test-hexgl.mjs` (de regels) en `tests/hexgl/test-hexgl-banen.mjs` (de banen).
-- Browser: `proef498` tot en met `proef505`, `proef507` en `proef519`.
+- Browser: `proef498` tot en met `proef505`, `proef507`, `proef519` en `proef520`.
 - **Reken stap voor stap, zonder te tekenen** (zoals `RIJ` in `proef519.py`): een hele ronde kost dan een paar tellen. Of zet
   `hexGL.versnel` hoger. `race.automaat(true)` laat ook jouw schip vanzelf rijden.
 - Of het soepel loopt, zie je alleen op een echte telefoon.

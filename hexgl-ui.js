@@ -34,6 +34,7 @@ import { zetLak } from './hexgl-lak.js?v=1'
 import { maakHerstart } from './hexgl-herstart.js?v=1'
 import { LIJN, BANEN, baanVan, leesBaan, zetBaan, tempoFactor } from './hexgl-banen.js?v=1'
 import { maakBiomBaan } from './hexgl-biomen.js?v=1'
+import { versierStad } from './hexgl-blikvangers.js?v=1'
 import { laadModel, zetEigenModel, TEGEN_MODELLEN } from './hexgl-schepen.js?v=1'
 import { kleurNeon, maakNeonEffecten, laadNeonPlaatjes } from './hexgl-neon.js?v=1'
 
@@ -118,14 +119,16 @@ Object.assign(window.FIBRO_EN ||= {}, {
   'Baan': 'Track', 'Kies een baan': 'Choose a track', 'Zes banen, elk in een ander landschap': 'Six tracks, each in a different landscape',
   'Neonstad is smal. De andere banen zijn meer dan twee keer zo breed, met ruime bochten.': 'Neon City is narrow. The other tracks are more than twice as wide, with gentle bends.',
   'Neonstad': 'Neon City', 'Duinenrit': 'Dune Run', 'Poolnacht': 'Polar Night', 'Junglepad': 'Jungle Trail', 'Vuurkrater': 'Fire Crater', 'Koraalbaai': 'Coral Bay',
-  'De eerste baan: smal en bochtig, tussen de torens.': 'The first track: narrow and winding, between the towers.',
-  'Woestijn: brede bochten tussen rode rotsen en cactussen.': 'Desert: wide bends between red rocks and cacti.',
-  'Sneeuw en ijs onder het noorderlicht, met lange snelle stukken.': 'Snow and ice under the northern lights, with long fast stretches.',
-  'Diep in het oerwoud: slingerend, met heuvels en een oude tempel.': 'Deep in the jungle: winding, with hills and an old temple.',
-  'Rond een vulkaan: langs lava omhoog en hard weer naar beneden.': 'Around a volcano: up past the lava and back down at speed.',
-  'Over het water langs palmeilanden. De breedste baan, fijn om te beginnen.': 'Over the water past palm islands. The widest track, great to start on.',
+  'De eerste baan: smal en bochtig, met een magneettunnel.': 'The first track: narrow and twisty, with a magnet tunnel.',
+  'Woestijn: onder een rotsboog door en langs ringen met zijwind.': 'Desert: under a rock arch and through rings with crosswind.',
+  'Een sprong over een ijskloof, twee routes en een ingevroren ruimteschip.': 'A jump over an ice canyon, two routes and a frozen spaceship.',
+  'Oerwoud met twee routes: buitenom, of smal dwars door de tempel.': 'Jungle with two routes: around, or narrow straight through the temple.',
+  'Rond een vulkaan, met steile bochten en lavafonteinen die je een duw geven.': 'Around a volcano, with steep bends and lava fountains that give you a push.',
+  'Over zee en door een glazen tunnel onder water. De breedste baan, fijn om te beginnen.': 'Over the sea and through a glass tunnel under water. The widest track, great to start with.',
   'Banen (🗺️): Neonstad en vijf brede banen in de woestijn, op het ijs, in de jungle, bij een vulkaan en aan zee. Punten, medailles en de tijd van Tegen de klok zijn per baan eerlijk omgerekend. Spookschepen en records van de spelsoorten bewaart het spel per baan.':
     'Tracks (🗺️): Neon City and five wide tracks in the desert, on the ice, in the jungle, by a volcano and at sea. Points, medals and the Time attack clock are converted fairly for each track. Ghost ships and game mode records are saved per track.',
+  'Trucs op de baan: zijwind bij de draaiende ringen, een sprong over een kloof (je haalt hem altijd), en op twee banen splitst de weg: de smalle weg heeft extra versnelling. Kleurt een ring bij de lava oranje, vlieg er dan doorheen voor een duw.':
+    'Track tricks: crosswind at the spinning rings, a jump over a canyon (you always make it), and on two tracks the road splits: the narrow road has extra boosts. If a ring by the lava turns orange, fly through it for a push.',
   'Telefoon: houd rechts op het scherm je duim neer voor gas. Sturen doe je met je linkerduim: schuif hem opzij. Schuif verder voor de luchtrem in een scherpe bocht.':
     'Phone: hold your thumb on the right of the screen to thrust. Steer with your left thumb: slide it sideways. Slide further out to air brake in a tight corner.',
   'Toetsen: W of ↑ gas, A en D of ← en → sturen, Q en E luchtrem, S of ↓ remmen, Esc pauze, R opnieuw. Een controller werkt ook.':
@@ -301,7 +304,7 @@ export function start({ solo, spelKanaal, benIkSpeler1 = true, vriendNaam, spele
   let hexGL = null, klaar = false, wil = null, rondes = 1, toestand = 'titel', eigenPauze = false, menuPauze = false
   let losTouch = null, opnieuwTimer = 0, vastTimer = 0, laadDeel = 0, dicht = false
   // spelsoort: null (gewoon) | 'uitschakel' | 'overleven' | 'klok' | 'kampioen'; herstart: omploffen en terug (hexgl-herstart.js)
-  let neonFx = null, herstart = null, spelsoort = null, klokRace = null, kampioen = null, modi = H.leesModi(modiOpslag(baan).lees()), uitUitslag = null
+  let stadExtra = null, neonFx = null, herstart = null, spelsoort = null, klokRace = null, kampioen = null, modi = H.leesModi(modiOpslag(baan).lees()), uitUitslag = null
   let race2 = null, computer = null, plaatsTimer = 0, meldTimer = 0   // computer: { niveau, aantal } bij een race tegen de computer
   let winst = H.leesWinst(winstOpslag.lees())
   // spookschip: wat bewaard is, waar je nu tegen rijdt ({ naam, spook }), de opname van je rit, en wat er van een vriend binnenkomt
@@ -360,7 +363,9 @@ export function start({ solo, spelKanaal, benIkSpeler1 = true, vriendNaam, spele
     function geladen(eigen) {
         if (mijn !== hexGL || dicht) return   // de kwaliteit is intussen veranderd, of het spel is dicht
         if (instellingen.look === 'neon') kleurNeon(hexGL, eigen)   // Neon nacht: de plaatjes, vóór init
-        hexGL.init(); hexGL.warm(); zetCamera()
+        hexGL.init()
+        if (!eigenBaan) { try { stadExtra = versierStad(hexGL, LIJN) } catch (e) { console.warn(e) } }   // de magneettunnel en de toren
+        hexGL.warm(); zetCamera()
         klaar = true; voortgang(1)
         if (race2) { try { race2.stop() } catch (e) { } race2 = null }
         maakOmploffen()
@@ -1013,6 +1018,7 @@ export function start({ solo, spelKanaal, benIkSpeler1 = true, vriendNaam, spele
     spellaag.toon('❓ ' + T('Spelregels'), [
       T('Race met je zwevende schip over de baan. Haal de finish zo snel als je kunt.'),
       T('Banen (🗺️): Neonstad en vijf brede banen in de woestijn, op het ijs, in de jungle, bij een vulkaan en aan zee. Punten, medailles en de tijd van Tegen de klok zijn per baan eerlijk omgerekend. Spookschepen en records van de spelsoorten bewaart het spel per baan.'),
+      T('Trucs op de baan: zijwind bij de draaiende ringen, een sprong over een kloof (je haalt hem altijd), en op twee banen splitst de weg: de smalle weg heeft extra versnelling. Kleurt een ring bij de lava oranje, vlieg er dan doorheen voor een duw.'),
       T('Telefoon: houd rechts op het scherm je duim neer voor gas. Sturen doe je met je linkerduim: schuif hem opzij. Schuif verder voor de luchtrem in een scherpe bocht.'),
       T('Toetsen: W of ↑ gas, A en D of ← en → sturen, Q en E luchtrem, S of ↓ remmen, Esc pauze, R opnieuw. Een controller werkt ook.'),
       T('Elke keer dat je de rand raakt, kost dat schild. Is het schild op (of val je van de baan), dan ploft je schip om en sta je even later weer op de baan; dat kost tijd. Over de versnellingsstroken op de baan ga je sneller.'),
@@ -1185,7 +1191,7 @@ export function start({ solo, spelKanaal, benIkSpeler1 = true, vriendNaam, spele
   window.__hexgl = {
     H, toestand: () => toestand, klaar: () => klaar, hexGL: () => hexGL, rondes: () => rondes, instellingen: () => ({ ...instellingen }),
     pauze: () => ({ eigen: eigenPauze, menu: menuPauze, hexgl: !!(hexGL && hexGL.paused) }),
-    cockpitSchok: () => cpSchok, race: () => race2, baan: () => baan, wisselBaan, eerlijk, computer: () => computer, wisselCamera, cameraModus: () => { const cc = hexGL && hexGL.components && hexGL.components.cameraChase; return cc ? cc.mode : null }, naarMenu, neon: () => neonFx, herstart: () => herstart, spelsoort: () => spelsoort, klokRace: () => klokRace, kampioen: () => kampioen, modi: () => H.leesModi(modi), garage: () => ({ ...garage }), medailles: () => ({ ...medailles }), dag: () => ({ ...dag }), uitdaging, spoken: () => H.leesSpoken(spoken), spookKeus: () => spookKeus, spookSchip: () => spookSchip, opnemer: () => opnemer, winst: () => ({ ...winst }), samen: () => ({ samen, groep, mijnZetel: groep ? mijnZetel : 0, vriendGezien, vriendKlaar, klaarZetels: [...klaarZetels], net: net && net.modus() }),
+    cockpitSchok: () => cpSchok, race: () => race2, baan: () => baan, stadExtra: () => stadExtra, wisselBaan, eerlijk, computer: () => computer, wisselCamera, cameraModus: () => { const cc = hexGL && hexGL.components && hexGL.components.cameraChase; return cc ? cc.mode : null }, naarMenu, neon: () => neonFx, herstart: () => herstart, spelsoort: () => spelsoort, klokRace: () => klokRace, kampioen: () => kampioen, modi: () => H.leesModi(modi), garage: () => ({ ...garage }), medailles: () => ({ ...medailles }), dag: () => ({ ...dag }), uitdaging, spoken: () => H.leesSpoken(spoken), spookKeus: () => spookKeus, spookSchip: () => spookSchip, opnemer: () => opnemer, winst: () => ({ ...winst }), samen: () => ({ samen, groep, mijnZetel: groep ? mijnZetel : 0, vriendGezien, vriendKlaar, klaarZetels: [...klaarZetels], net: net && net.modus() }),
     einde: (ms, gefinisht = true, aantal = rondes) => { if (hexGL) { hexGL.active = false } onRaceEnd(gefinisht ? 1 : 2, ms, [ms], aantal) },
   }
 }

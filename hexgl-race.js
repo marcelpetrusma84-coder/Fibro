@@ -146,9 +146,9 @@ export function maakRace(hexGL, { computers = 3, niveau = 'normaal', powerups = 
   const blokken = []
   const blokGeo = new THREE.CubeGeometry(9, 9, 9)
   if (powerups) for (const p of H.powerupPlekken(N, ruim > 1 ? 80 : 100, 60, Math.round(14 * ruim))) {
-    const [x, y, z] = LIJN[p.index], [zx, zz] = H.zijkant(LIJN, p.index)
+    const [x, y, z, , helling = 0] = LIJN[p.index], [zx, zz] = H.zijkant(LIJN, p.index)
     const mesh = voeg(new THREE.Mesh(blokGeo, new THREE.MeshBasicMaterial({ color: 0xc084fc, transparent: true, opacity: 0.8 })))
-    mesh.position.set(x + zx * p.baan, y + 10, z + zz * p.baan)
+    mesh.position.set(x + zx * p.baan, y + 10 + helling * p.baan, z + zz * p.baan)
     blokken.push({ ...p, mesh, terug: 0 })
   }
   const raketten = [], mijnen = []
@@ -295,7 +295,7 @@ export function maakRace(hexGL, { computers = 3, niveau = 'normaal', powerups = 
       if (r.doel && r.pos >= doelAf) { raak(r.doel, 'raket'); r.tot = 0 }
       if (r.tot <= t) { scene.remove(r.mesh); raketten.splice(k, 1); continue }
       const i = Math.floor(r.pos) % N, f = r.pos % 1, a = LIJN[i], b = LIJN[(i + 1) % N], [zx, zz] = H.zijkant(LIJN, i)
-      r.mesh.position.set(a[0] + (b[0] - a[0]) * f + zx * r.baan, a[1] + (b[1] - a[1]) * f + 6, a[2] + (b[2] - a[2]) * f + zz * r.baan)
+      r.mesh.position.set(a[0] + (b[0] - a[0]) * f + zx * r.baan, a[1] + (b[1] - a[1]) * f + 6 + (a[4] || 0) * r.baan, a[2] + (b[2] - a[2]) * f + zz * r.baan)
       r.mesh.rotation.y = Math.atan2(b[0] - a[0], b[2] - a[2])
     }
     for (let k = mijnen.length - 1; k >= 0; k--) {

@@ -66,3 +66,8 @@ De brede banen (28 dec 2026, hexgl-banen.js en hexgl-biomen.js: woestijn, poolna
 - bkcore/hexgl/HexGL.js: op zo'n baan (track.eigenBaan) bij Ultra geen gamma en minder gloed: het licht zit al in de kleuren.
 - bkcore/hexgl/ShipControls.js: heeft de kaart duwTerug(), dan gaat een schip dat door de rand schiet meteen terug tot op
   de rand (zo val je nooit van een brede baan).
+
+Trucs op de banen (29 dec 2026, hexgl-banen.js en hexgl-blikvangers.js):
+- bkcore/hexgl/ShipControls.js: heeft de botsingkaart kracht(), dan duwt die je schip (zijwind, lavafontein). Heeft de
+  hoogtekaart zacht(), dan bepaalt die hoe ver het schip meehelt met een helling. Neonstad heeft ze niet.
+- bkcore/hexgl/tracks/Cityscape.js: naCamera(dt), na de camera (je schip draait om zijn as in de magneettunnel).

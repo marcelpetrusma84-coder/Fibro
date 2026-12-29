@@ -545,6 +545,8 @@ bkcore.hexgl.ShipControls.prototype.update = function(dt)
 	//this.movement.multiplyScalar(dt);
 	//this.rotation.multiplyScalar(dt);
 
+	// Stekky (29 dec 2026): zijwind en lavafonteinen (hexgl-banen.js)
+	if(this.active && this.collisionMap && this.collisionMap.kracht) this.collisionMap.kracht(this, dt);
 	this.dummy.translateX(this.movement.x);
 	this.dummy.translateZ(this.movement.z);
 
@@ -804,7 +806,7 @@ bkcore.hexgl.ShipControls.prototype.heightCheck = function(dt)
 	var nheight = this.heightMap.getPixelFBilinear(x, z) / this.heightScale + this.heightBias;
 
 	if(nheight < 16777)
-		this.gradientTarget = -Math.atan2(nheight-height, 5.0)*this.gradientScale;
+		this.gradientTarget = this.heightMap.zacht ? -this.heightMap.zacht(Math.atan2(nheight-height, 5.0)) : -Math.atan2(nheight-height, 5.0)*this.gradientScale;	// Stekky: zacht = hexgl-banen.js
 
 	// tilt
 	this.tiltVector.set(5,0,0);
@@ -827,7 +829,7 @@ bkcore.hexgl.ShipControls.prototype.heightCheck = function(dt)
 	}
 
 	if(nheight < 16777)
-		this.tiltTarget = Math.atan2(nheight-height, 5.0)*this.tiltScale;
+		this.tiltTarget = this.heightMap.zacht ? this.heightMap.zacht(Math.atan2(nheight-height, 5.0)) : Math.atan2(nheight-height, 5.0)*this.tiltScale;
 };
 
 bkcore.hexgl.ShipControls.prototype.getRealSpeed = function(scale)

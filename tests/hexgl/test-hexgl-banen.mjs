@@ -21,7 +21,7 @@ for (const b of B.BANEN.slice(1)) {
   B.zetBaan(b.id)
   const lijn = B.LIJN, N = lijn.length
   ok(B.BAAN === b && lijn !== STAD && N > 400 && B.LENGTE > 18000, b.id + ': zetBaan verandert LIJN en LENGTE')
-  ok(b.half >= 80 && lijn.every(p => p.length === 4 && p[3] === b.half), b.id + ': meer dan twee keer zo breed als Neonstad')
+  ok(b.half >= 80 && lijn.every(p => p.length === 5 && p[3] === b.half), b.id + ': meer dan twee keer zo breed als Neonstad')
   ok(lijn.every((p, i) => { const q = lijn[(i + 1) % N], d = Math.hypot(q[0] - p[0], q[2] - p[2]); return d > 30 && d < 50 && Math.abs(q[1] - p[1]) < 10 }), b.id + ': een gesloten lus zonder sprongen, nergens te steil')
   const R = Math.min(...H.bochtStralen(lijn))
   ok(R > 400, b.id + ': ruime bochten (straal ' + Math.round(R) + ', Neonstad ' + Math.round(Math.min(...H.bochtStralen(STAD))) + ')')
@@ -32,12 +32,14 @@ for (const b of B.BANEN.slice(1)) {
   ok(Math.abs(Math.atan2(lijn[1][0] - lijn[0][0], lijn[1][2] - lijn[0][2])) < 0.03, b.id + ': bij de start recht vooruit')
 
   // de kaart, zoals ShipControls en Gameplay hem lezen
-  const { botsing, hoogte } = B.maakKaart(b, lijn), px = v => 1024 + v * B.RATIO
+  const { botsing, hoogte } = B.maakKaart(b, lijn, B.zijwegVan(b.id)), px = v => 1024 + v * B.RATIO
   const op = (i, o) => { const p = lijn[(i + N) % N], [zx, zz] = H.zijkant(lijn, (i + N) % N); return [p[0] + zx * o, p[2] + zz * o] }
   const kleur = (i, o) => { const [x, z] = op(i, o); return botsing.getPixel(Math.round(px(x)), Math.round(px(z))) }
   let goed = true, ver = true
+  const naast = (i, o) => { const [x, z] = op(i, o); return (B.zijwegVan(b.id) || []).some(p => Math.hypot(p[0] - x, p[2] - z) < p[3] + B.RAND + 20) }   // (bij een splitsing is daar de andere weg)
   for (let i = 0; i < N; i++) for (const k of [-1, 1]) {
     if (kleur(i, 0).r !== 255 || kleur(i, (b.half - 8) * k).r !== 255) goed = false
+    if (naast(i, (b.half + 8) * k) || naast(i, (b.half + 60) * k)) continue
     if (!(kleur(i, (b.half + 8) * k).r < 255) || !(kleur(i, (b.half + 60) * k).r < kleur(i, (b.half + 20) * k).r)) ver = false
   }
   ok(goed, b.id + ': overal over de hele breedte baan'); ok(ver, b.id + ': daarnaast de rand, die langzaam afloopt')
@@ -50,11 +52,42 @@ for (const b of B.BANEN.slice(1)) {
   ok(Math.abs(af - b.half - 4) < 8, b.id + ': door de rand geschoten = terug tot op de rand (' + Math.round(af - b.half) + ')')
   const midden = { x: lijn[9][0], y: 0, z: lijn[9][2] }; botsing.duwTerug(midden); ok(midden.x === lijn[9][0] && midden.z === lijn[9][2], b.id + ': op de baan duwt er niets')
 
+  // 29 dec 2026: schuine bochten, en de kaart is aan de buitenkant ook echt hoger
+  const hel = lijn.map(p => p[4]), schuinst = hel.reduce((m, v, i) => Math.abs(v) > Math.abs(hel[m]) ? i : m, 0), y = o => { const [x, z] = op(schuinst, o); return hoogte.getPixelFBilinear(px(x), px(z)) / 10 + 4 }
+  ok(Math.abs(hel[schuinst]) > 0.08 && Math.abs(hel[schuinst]) <= b.kantel && lijn.slice(0, 8).every(p => p[4] === 0), b.id + ': schuine bochten, recht bij de start')
+  ok(Math.abs((y(60) - y(-60)) / 120 - hel[schuinst]) < 0.03, b.id + ': de hoogtekaart helt mee')
+  const a0 = lijn[(schuinst - 4 + N) % N], a1 = lijn[schuinst], a2 = lijn[(schuinst + 4) % N], links = (a2[0] - a1[0]) * (a1[2] - a0[2]) - (a2[2] - a1[2]) * (a1[0] - a0[0]) > 0
+  ok(links === hel[schuinst] < 0, b.id + ': de buitenkant van de bocht is hoog')
+  if (b.zijweg) {
+    const zij = B.zijwegVan(b.id), M = zij.length, i0 = Math.round(b.zijweg.van * N), i1 = Math.round(b.zijweg.tot * N); let i = i0, ver = 0
+    for (const p of zij) { i = H.dichtstbij(lijn, p[0], p[2], i); ver = Math.max(ver, Math.hypot(p[0] - lijn[i][0], p[2] - lijn[i][2])) }
+    ok(i === i1 && ver > b.half + b.zijweg.half + 100, b.id + ': de zijweg is echt een andere weg, en je plaats in de race loopt goed door (' + Math.round(ver) + ')')
+    ok(Math.abs(M - (i1 - i0)) <= 6, b.id + ': beide wegen zijn ongeveer even lang (' + M + ' en ' + (i1 - i0) + ')')
+    ok(zij.every((p, k) => !k || Math.abs(p[1] - zij[k - 1][1]) < 10) && [0, M - 1].every(k => Math.abs(zij[k][1] - lijn[k ? i1 : i0][1]) < 1), b.id + ': de zijweg sluit aan en is nergens te steil')
+    ok(zij.every(p => botsing.getPixel(Math.round(px(p[0])), Math.round(px(p[2]))).r === 255 && Math.abs(hoogte.getPixelFBilinear(px(p[0]), px(p[2])) / 10 + 4 - p[1]) < 3), b.id + ': de zijweg staat op de kaart')
+    ok(B.boostPlekken(b, N, M).length === 2 && B.boostPlekken(b, N, M).every(q => botsing.getPixel(Math.round(px(zij[q.index][0])), Math.round(px(zij[q.index][2]))).g === 0), b.id + ': versnelling op de zijweg')
+  } else ok(B.zijwegVan(b.id) === null, b.id + ': geen zijweg')
+
   // de power-ups verder uit elkaar, en eerlijke punten
   ok(H.powerupPlekken(N, 80, 60, Math.round(14 * b.half / 40)).every(p => p.baan === 0 || (Math.abs(p.baan) >= 28 && Math.abs(p.baan) < b.half - 20)), b.id + ': de blokken op de baan')
   for (const k of [0, 1]) { const f = B.tempoFactor(b.id, k); ok(f > 0.5 && f < 1 && Math.abs(H.punten(b.par[k] / f, 1) - H.punten(B.BANEN[0].par[k], 1)) <= 1, b.id + ': even goed gereden = even veel punten') }
 }
 B.zetBaan('stad'); ok(B.LIJN === STAD, 'terug naar Neonstad')
+
+// ——— de trucs (29 dec 2026) ———
+{
+  const kaart = id => { const b = B.baanVan(id), l = B.lijnVan(id).lijn; return [b, l, B.maakKaart(b, l, B.zijwegVan(id)).botsing] }
+  const schip = (p, o = 0, z = [0, 0]) => ({ dummy: { position: { x: p[0] + z[0] * o, y: p[1], z: p[2] + z[1] * o } }, speed: 7, maxSpeed: 7, boost: 0, boosterSpeed: 1.4 })
+  const [w, wl, wk] = kaart('woestijn'), m = Math.round((w.wind.van + w.wind.tot) / 2 * wl.length), s = schip(wl[m]), v = { ...s.dummy.position }; wk.kracht(s, 1)
+  const [zx, zz] = H.zijkant(wl, m), duw = (s.dummy.position.x - v.x) * zx + (s.dummy.position.z - v.z) * zz
+  ok(Math.abs(duw - w.wind.kracht) < 0.02, 'Duinenrit: zijwind bij de ringen (' + duw.toFixed(2) + ')')
+  const s2 = schip(wl[100]); wk.kracht(s2, 1); ok(s2.dummy.position.x === wl[100][0], 'Duinenrit: verderop waait het niet')
+  const [g, gl, gk] = kaart('vulkaan'), i = Math.round(g.geisers[0] * gl.length); let t = 0; while (!B.spuit(t, 0)) t++
+  B.KLOK.t = 0; const s3 = schip(gl[i]); gk.kracht(s3, 1); ok(s3.boost === 0, 'Vuurkrater: geen duw als de lava niet spuit')
+  B.KLOK.t = t + 5; gk.kracht(s3, 1); ok(s3.boost === 1.4, 'Vuurkrater: een duw als hij spuit'); B.KLOK.t = 0
+  const [y, yl] = kaart('ijs'), [a, e] = B.gatVan(y, yl.length); ok(e - a === 10 && B.gatVan(w, 500) === null && yl[(a + e) / 2][1] > yl[a - 12][1] + 40, 'Poolnacht: een schans met een gat erin')
+  const [d, dl] = kaart('strand'); ok(dl[Math.round(d.duik.op * dl.length)][1] < 270 && Math.min(...dl.slice(0, 250).map(p => p[1])) > 390, 'Koraalbaai: de weg gaat onder water')
+}
 
 const biomen = lees('hexgl-biomen.js'), ui = lees('hexgl-ui.js')
 for (const b of B.BANEN) {

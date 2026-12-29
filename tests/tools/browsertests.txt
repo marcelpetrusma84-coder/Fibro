@@ -259,3 +259,4 @@ proef516 | 75 | Citera handelen met buursteden: spullen maken, een voertuig kope
 proef517 | 75 | Citera de lucht: blauw overdag, oranje avond, nacht met sterren, grijs bij regen, wolken die drijven, de rand van het eiland, niets tekenen als er geen lucht te zien is, minder beweging, liggend, computer (proef517)
 proef518 | 90 | Citera muziek en geluiden: eigen muziek per tijdperk, je hoort wat er in beeld is, 🎵 muziek en stadsgeluiden los aan en uit, onthouden, pauze en dicht is stil, liggend, computer, Engels (proef518)
 proef519 | 90 | HexGP de banen: kiezen en onthouden, vijf brede banen in andere landschappen, een ronde zonder botsing, nooit van de baan vallen, punten eerlijk omgerekend, spookschip per baan, de uitdaging op Neonstad, samen dezelfde baan, Engels (proef519)
+proef520 | 40 | HexGP de blikvangers en trucs: over de zijweg rijden, de sprong over de kloof, zijwind, lavafonteinen, de tunnel onder water, draaien in de magneettunnel (proef520)

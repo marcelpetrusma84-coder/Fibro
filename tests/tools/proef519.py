@@ -40,7 +40,7 @@ RIJ = """async baan => {
   for (let i = 5; i < l.length; i += 90) for (let a = 0; a < 12; a++) {
     const P = H.terugPlek(l, i, 0); let y = P.yaw + a * Math.PI / 6 + 0.01; while (y > Math.PI) y -= 2 * Math.PI
     c.reset(new THREE.Vector3(P.x, P.y, P.z), new THREE.Vector3(0, H.yawNaarDraai(y), 0)); c.active = true; c.speed = c.maxSpeed; c.auto = { steer: 0, gas: true, left: false, right: false }
-    for (let s = 0; s < 150 && !c.falling; s++) { c.update(1); const q = l[H.dichtstbij(l, c.dummy.position.x, c.dummy.position.z)]; uit.ver = Math.max(uit.ver, Math.hypot(q[0] - c.dummy.position.x, q[2] - c.dummy.position.z) - q[3]) }
+    for (let s = 0; s < 150 && !c.falling; s++) { c.update(1); const p = c.dummy.position; uit.ver = Math.max(uit.ver, Math.min(...[l, B.zijwegVan(baan)].filter(Boolean).map(w => { const q = w[H.dichtstbij(w, p.x, p.z)]; return Math.hypot(q[0] - p.x, q[2] - p.z) - q[3] }))) }
     if (c.falling || c.destroyed) uit.val++
     uit.schild = Math.min(uit.schild, c.shield)
   }

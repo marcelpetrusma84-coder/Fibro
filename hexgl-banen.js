@@ -8,11 +8,20 @@
 //   LIJN, LENGTE          de lijn over de baan van nu: punten op ongeveer 40 van elkaar, [x, y, z, halve breedte]
 //   maakLijn(baan)        de lijn van een eigen baan uit zijn punten (een gesloten, gladde lus)
 //   maakKaart(baan, lijn) de botsing- en hoogtekaart voor ShipControls (zoals de plaatjes van Neonstad, maar berekend)
+//   zijwegVan(id)         de tweede weg van een gesplitste route (een open lijn), of null
+//   KLOK, spuit(t, i)     de klok van de trucs op de baan, en of lavafontein i nu spuit
 //   tempoFactor(id, kl)   hoe lang een ronde duurt tegenover Neonstad: voor eerlijke punten, medailles en Tegen de klok
 //
 // Een nieuwe baan: punten (van boven gezien, x en z tussen -2700 en 2700; de start is het eerste punt en je rijdt eerst
 // recht naar het tweede, met dezelfde x en een grotere z), half (de halve breedte; Neonstad is 40), hoog (heuvels:
 // [hoogte, hoe vaak per ronde, verschuiving]), boost (waar de versnellingsstroken liggen, als deel van de ronde) en par.
+// De trucs van een baan (29 dec 2026, allemaal als deel van de ronde; alles mag weg):
+//   kantel   hoe schuin de bochten hoogstens liggen (0.17 = de buitenkant 17 omhoog op 100 opzij)
+//   zijweg   { van, tot, half, rek, boost }: een tweede, smallere weg die splitst en weer aansluit (de computer rijdt de hoofdweg)
+//   sprong   { op, lang, hoog, gat }: een schans; over 'gat' punten is er geen wegdek. Je vliegt er altijd overheen
+//   duik     { op, lang, diep }: de weg gaat omlaag en weer omhoog (onder water)
+//   wind     { van, tot, kracht, ringen }: zijwind (kracht < 0 = de andere kant op)
+//   geisers  [ … ]: lavafonteinen; vlieg je door de ring terwijl hij spuit, dan krijg je een duw
 // tests/hexgl/test-hexgl-banen.mjs kijkt of de bochten ruim genoeg zijn en de baan nergens te dicht langs zichzelf komt.
 import { LIJN as STAD_LIJN, LENGTE as STAD_LENGTE } from './hexgl-baan.js?v=1'
 
@@ -22,22 +31,27 @@ export const WEG_ONDER = 9     // zoveel ligt het wegdek onder de lijn (de lijn 
 
 // par: een ronde met de automaat (die netjes rijdt en remt), in ms: [Rustig, Snel]. Gemeten zoals tests/tools/proef519.py.
 export const BANEN = [
-  { id: 'stad', naam: 'Neonstad', icoon: '🌃', tekst: 'De eerste baan: smal en bochtig, tussen de torens.', half: 40, par: [74000, 59000] },
-  { id: 'woestijn', naam: 'Duinenrit', icoon: '🏜️', tekst: 'Woestijn: brede bochten tussen rode rotsen en cactussen.', half: 88, par: [55800, 41100],
+  { id: 'stad', naam: 'Neonstad', icoon: '🌃', tekst: 'De eerste baan: smal en bochtig, met een magneettunnel.', half: 40, par: [74000, 59000] },
+  { id: 'woestijn', naam: 'Duinenrit', icoon: '🏜️', tekst: 'Woestijn: onder een rotsboog door en langs ringen met zijwind.', half: 88, par: [55800, 41100],
     punten: [[-2450, -1200], [-2450, 0], [-2400, 1300], [-1700, 2350], [-700, 2250], [-350, 1300], [-700, 350], [-450, -450], [350, -500], [750, 300], [700, 1400], [1200, 2350], [2200, 2250], [2550, 1200], [2300, 200], [1900, -650], [2400, -1500], [2000, -2400], [900, -2350], [0, -1750], [-900, -1900], [-1700, -2500], [-2400, -2150]],
-    hoog: [[110, 2, 0.3], [40, 7, 1.1]], boost: [0.09, 0.33, 0.58, 0.83] },
-  { id: 'ijs', naam: 'Poolnacht', icoon: '❄️', tekst: 'Sneeuw en ijs onder het noorderlicht, met lange snelle stukken.', half: 92, par: [55700, 41000],
+    hoog: [[110, 2, 0.3], [40, 7, 1.1]], boost: [0.09, 0.33, 0.56, 0.83],
+    kantel: 0.17, wind: { van: 0.565, tot: 0.65, kracht: 0.3, ringen: [0.58, 0.603, 0.626, 0.647] } },
+  { id: 'ijs', naam: 'Poolnacht', icoon: '❄️', tekst: 'Een sprong over een ijskloof, twee routes en een ingevroren ruimteschip.', half: 92, par: [55700, 41000],
     punten: [[-2500, -800], [-2500, 700], [-2350, 1900], [-1400, 2450], [0, 2350], [1400, 2450], [2400, 2050], [2400, 1050], [1500, 650], [300, 750], [-650, 550], [-750, -350], [200, -650], [1400, -500], [2350, -750], [2450, -1850], [1500, -2400], [200, -2200], [-1100, -2400], [-2200, -2000]],
-    hoog: [[90, 3, 2.0], [26, 8, 0.4]], boost: [0.05, 0.3, 0.55, 0.8] },
-  { id: 'jungle', naam: 'Junglepad', icoon: '🌴', tekst: 'Diep in het oerwoud: slingerend, met heuvels en een oude tempel.', half: 82, par: [52600, 38700],
+    hoog: [[90, 3, 2.0], [26, 8, 0.4]], boost: [0.05, 0.3, 0.55, 0.72],
+    kantel: 0.16, sprong: { op: 0.618, lang: 30, hoog: 72, gat: 11 }, zijweg: { van: 0.777, tot: 0.9233, half: 50, rek: 1.5, boost: [0.35, 0.68] } },
+  { id: 'jungle', naam: 'Junglepad', icoon: '🌴', tekst: 'Oerwoud met twee routes: buitenom, of smal dwars door de tempel.', half: 82, par: [52600, 38700],
     punten: [[-2500, -300], [-2500, 700], [-2250, 1700], [-1400, 1850], [-950, 950], [-300, 600], [350, 1200], [300, 2150], [1200, 2550], [2200, 2100], [2300, 1050], [1500, 550], [550, 150], [450, -650], [1300, -900], [2200, -1050], [2450, -1950], [1500, -2500], [550, -2050], [-300, -1350], [-1050, -1850], [-1900, -2150], [-2450, -1350]],
-    hoog: [[120, 3, 1.0], [44, 8, 0.2]], boost: [0.06, 0.27, 0.52, 0.76] },
-  { id: 'vulkaan', naam: 'Vuurkrater', icoon: '🌋', tekst: 'Rond een vulkaan: langs lava omhoog en hard weer naar beneden.', half: 86, par: [54400, 40000],
+    hoog: [[120, 3, 1.0], [44, 8, 0.2]], boost: [0.06, 0.27, 0.62, 0.8],
+    kantel: 0.16, zijweg: { van: 0.3785, tot: 0.5529, half: 48, rek: 1.5, boost: [0.3, 0.72] } },
+  { id: 'vulkaan', naam: 'Vuurkrater', icoon: '🌋', tekst: 'Rond een vulkaan, met steile bochten en lavafonteinen die je een duw geven.', half: 86, par: [54400, 40000],
     punten: [[-2500, -600], [-2500, 700], [-1900, 1900], [-700, 2500], [700, 2450], [1900, 1850], [2500, 700], [2450, -700], [1950, -1650], [1150, -1500], [1000, -500], [1150, 400], [600, 1150], [-400, 1200], [-1150, 550], [-1150, -400], [-500, -1150], [-250, -1950], [-1000, -2550], [-2100, -1950]],
-    hoog: [[330, 1, 0.2], [60, 5, 0.9]], boost: [0.08, 0.35, 0.6, 0.85] },
-  { id: 'strand', naam: 'Koraalbaai', icoon: '🏝️', tekst: 'Over het water langs palmeilanden. De breedste baan, fijn om te beginnen.', half: 96, par: [57500, 42300],
+    hoog: [[330, 1, 0.2], [60, 5, 0.9]], boost: [0.08, 0.35, 0.6, 0.85],
+    kantel: 0.24, geisers: [0.17, 0.215, 0.26, 0.79] },
+  { id: 'strand', naam: 'Koraalbaai', icoon: '🏝️', tekst: 'Over zee en door een glazen tunnel onder water. De breedste baan, fijn om te beginnen.', half: 96, par: [57500, 42300],
     punten: [[-2350, -900], [-2350, 300], [-1850, 1250], [-1950, 2250], [-850, 2550], [150, 2050], [1150, 2300], [2200, 2250], [2550, 1250], [1950, 450], [900, 400], [0, 700], [-850, 300], [-750, -600], [200, -800], [1200, -600], [2200, -700], [2600, -1600], [1900, -2450], [700, -2250], [-500, -2000], [-1500, -2450], [-2250, -1950]],
-    hoog: [[30, 3, 0.5], [16, 8, 1.4]], boost: [0.07, 0.31, 0.56, 0.81] },
+    hoog: [[30, 3, 0.5], [16, 8, 1.4]], boost: [0.07, 0.31, 0.7, 0.81],
+    kantel: 0.12, duik: { op: 0.623, lang: 92, diep: 152 } },
 ]
 export const baanVan = id => BANEN.find(b => b.id === id) || BANEN[0]
 export const leesBaan = id => baanVan(id).id
@@ -55,6 +69,7 @@ export function zetBaan(id) {
   LIJN = l.lijn; LENGTE = l.lengte
   return BAAN
 }
+export const zijwegVan = id => id === 'stad' ? null : lijnVan(id).zij
 export const tempoFactor = (id, klasse) => { const k = klasse === 1 ? 1 : 0; return baanVan(id).par[k] / BANEN[0].par[k] }
 
 // een punt op een gladde kromme door b en c (Catmull-Rom)
@@ -87,50 +102,95 @@ export function maakLijn(baan, afstand = 40) {
   const [q, totaal] = verdeel(p), n = q.length
   // draaien, zodat je bij de start recht naar +z kijkt (zo zet HexGL de schepen neer)
   const hoek = Math.atan2(q[1][0] - q[n - 1][0], q[1][1] - q[n - 1][1]), c = Math.cos(hoek), s = Math.sin(hoek)
+  const om = (i, j) => { const d = Math.abs(i - j) % n; return Math.min(d, n - d) }, zw = baan.zijweg, sp = baan.sprong, du = baan.duik
+  // de bochten schuin: hoe scherper, hoe schuiner (de buitenkant omhoog); vlak bij de start, een splitsing, een sprong en een duik
+  let kant = q.map((p, i) => {
+    const a = q[(i - 5 + n) % n], b = q[(i + 5) % n], d = Math.atan2(b[0] - p[0], b[1] - p[1]) - Math.atan2(p[0] - a[0], p[1] - a[1]), k = Math.atan2(Math.sin(d), Math.cos(d)) / (5 * totaal / n)
+    let v = Math.max(-1, Math.min(1, -k / 0.0021)) * (baan.kantel || 0)
+    v *= glad((Math.min(i, n - i) - 10) / 14)
+    if (zw) for (const f of [zw.van, zw.tot]) v *= glad((om(i, Math.round(f * n)) - 22) / 14)
+    if (sp) v *= glad((om(i, Math.round(sp.op * n)) - sp.lang / 2) / 12)
+    if (du) v *= glad((om(i, Math.round(du.op * n)) - du.lang / 2) / 12)
+    return v
+  })
+  for (let r = 0; r < 14; r++) kant = kant.map((v, i) => (kant[(i - 1 + n) % n] + 2 * v + kant[(i + 1) % n]) / 4)
   const lijn = q.map(([x, z], i) => {
     const f = i / n, rand = glad((Math.min(i, n - i) - 14) / 40)   // vlak bij de start
     let y = 400
     for (const [h, keer, bij] of baan.hoog) y += rand * h * (1 - Math.cos(2 * Math.PI * keer * f + bij)) / 2
-    return [x * c - z * s, y, x * s + z * c, baan.half].map(v => Math.round(v * 10) / 10)
+    if (sp) { const u = om(i, Math.round(sp.op * n)) / (sp.lang / 2); if (u < 1) y += sp.hoog * (1 + Math.cos(Math.PI * u)) / 2 }
+    if (du) y -= du.diep * glad((du.lang / 2 - om(i, Math.round(du.op * n))) / 29)
+    return [...[x * c - z * s, y, x * s + z * c, baan.half].map(v => Math.round(v * 10) / 10), Math.round((kant[i] || 0) * 1000) / 1000]
   })
-  return { lijn, lengte: Math.round(totaal * 10) / 10 }
+  return { lijn, lengte: Math.round(totaal * 10) / 10, zij: zw ? maakZijweg(zw, lijn) : null }
 }
 
+// De tweede weg: een vloeiende boog van het ene punt van de lijn naar het andere, die met de hoofdweg mee begint en eindigt.
+function maakZijweg(zw, lijn) {
+  const n = lijn.length, i0 = Math.round(zw.van * n), i1 = Math.round(zw.tot * n), p = lijn[i0], q = lijn[i1], r = i => { const a = lijn[i - 1], b = lijn[i + 1], l = Math.hypot(b[0] - a[0], b[2] - a[2]); return [(b[0] - a[0]) / l, (b[2] - a[2]) / l] }
+  const D = Math.hypot(q[0] - p[0], q[2] - p[2]) * (zw.rek || 1), u = r(i0), v = r(i1), ruw = []
+  for (let k = 0; k <= 400; k++) { const t = k / 400, a = 2 * t ** 3 - 3 * t * t + 1, b = t ** 3 - 2 * t * t + t, c = 3 * t * t - 2 * t ** 3, d = t ** 3 - t * t; ruw.push([a * p[0] + b * u[0] * D + c * q[0] + d * v[0] * D, a * p[2] + b * u[1] * D + c * q[2] + d * v[1] * D]) }
+  const cum = [0]; for (let k = 1; k <= 400; k++) cum.push(cum[k - 1] + Math.hypot(ruw[k][0] - ruw[k - 1][0], ruw[k][1] - ruw[k - 1][1]))
+  const m = Math.round(cum[400] / 40), uit = []
+  for (let i = 0, k = 0; i <= m; i++) {
+    const d = i / m * cum[400]; while (k < 399 && cum[k + 1] < d) k++
+    const t = (d - cum[k]) / (cum[k + 1] - cum[k]), x = ruw[k][0] + (ruw[k + 1][0] - ruw[k][0]) * t, z = ruw[k][1] + (ruw[k + 1][1] - ruw[k][1]) * t
+    // de hoogte: waar hij nog tegen de hoofdweg aan ligt even hoog, daarna vloeiend naar het andere eind
+    let dd = 1e18, yy = 0
+    for (let j = i0 - 4; j < i1 + 4; j++) { const a = lijn[j], b = lijn[j + 1], dx = b[0] - a[0], dz = b[2] - a[2], f = Math.max(0, Math.min(1, ((x - a[0]) * dx + (z - a[2]) * dz) / (dx * dx + dz * dz))), e = (a[0] + dx * f - x) ** 2 + (a[2] + dz * f - z) ** 2; if (e < dd) { dd = e; yy = a[1] + (b[1] - a[1]) * f } }
+    const w = glad((Math.sqrt(dd) - p[3] - zw.half - 20) / 260)
+    uit.push([x, yy + (p[1] + (q[1] - p[1]) * glad(i / m) - yy) * w, z, zw.half, 0].map(v => Math.round(v * 10) / 10))
+  }
+  return uit
+}
+
+// ——— de trucs op de baan ———
+export const KLOK = { t: 0 }   // in beelden van 1/60 tel; hexgl-biomen.js laat hem lopen (stil bij pauze)
+export const SPUIT_DUUR = 4.2  // zo vaak spuit een lavafontein (tellen), en hij spuit de laatste 1,5 tel
+export const spuitFase = (t, i) => (t / 60 + i * 0.9) % SPUIT_DUUR
+export const spuit = (t, i) => spuitFase(t, i) > SPUIT_DUUR - 1.5
+// waar een lijn een gat heeft (de sprong): de punten [eerste, laatste] zonder wegdek
+export const gatVan = (baan, n) => { const s = baan.sprong; if (!s) return null; const m = Math.round(s.op * n), h = Math.floor(s.gat / 2); return [m - h, m + h] }
+const dwarsVan = (lijn, i) => { const n = lijn.length, a = lijn[(i - 1 + n) % n], b = lijn[(i + 1) % n], l = Math.hypot(b[0] - a[0], b[2] - a[2]); return [(b[2] - a[2]) / l, -(b[0] - a[0]) / l] }
+
 // de punten van de lijn waar een versnellingsstrook ligt, en aan welke kant (om en om links, rechts en midden)
-export function boostPlekken(baan, n) { return (baan.boost || []).map((f, i) => ({ index: Math.round(f * n), baan: [-0.42, 0.42, 0][i % 3] * baan.half, lang: 70, breed: 17 })) }
+// (zij: het aantal punten van de zijweg, dan die van de zijweg)
+export function boostPlekken(baan, n, zij = 0) { if (zij) return ((baan.zijweg || {}).boost || []).map(f => ({ index: Math.round(f * zij), baan: 0, lang: 70, breed: 17 })); return (baan.boost || []).map((f, i) => ({ index: Math.round(f * n), baan: [-0.42, 0.42, 0][i % 3] * baan.half, lang: 70, breed: 17 })) }
 
 // De kaart: per pixel hoe hoog de baan is en of je erop mag. Zelfde kleuren als de plaatjes van HexGL: rood 255 = baan,
 // minder = de rand; blauw 0, 1, 2 = een checkpoint; groen en blauw 0 = een versnellingsstrook. De rand loopt langzaam af
 // (over RAND eenheden): dan weet je schip altijd naar welke kant het terug moet, ook als je er recht in vliegt.
 export const RAND = 90
-export function maakKaart(baan, lijn) {
-  const W = KAART, n = lijn.length, r = baan.half + RAND + 20
+export function maakKaart(baan, lijn, zij = null) {
+  const W = KAART, n = lijn.length
   const ver = new Float32Array(W * W).fill(1e9), hoog = new Float32Array(W * W).fill(16777215), soort = new Uint8Array(W * W)
   const px = v => W / 2 + v * RATIO
-  for (let i = 0; i < n; i++) {
-    const a = lijn[i], b = lijn[(i + 1) % n], dx = b[0] - a[0], dz = b[2] - a[2], L2 = dx * dx + dz * dz
+  // ver: hoe ver buiten de rand (onder 0 = op de baan). Bij een splitsing telt de weg waar je het meest op zit.
+  for (const [weg, stukken, half] of [[lijn, n, baan.half], ...(zij ? [[zij, zij.length - 1, zij[0][3]]] : [])]) for (let i = 0; i < stukken; i++) {
+    const r = half + RAND + 20, a = weg[i], b = weg[(i + 1) % weg.length], ka = a[4] || 0, kb = b[4] || 0, ll = Math.hypot(b[0] - a[0], b[2] - a[2]), dx = b[0] - a[0], dz = b[2] - a[2], L2 = dx * dx + dz * dz
     const x0 = Math.max(0, Math.floor(px(Math.min(a[0], b[0]) - r))), x1 = Math.min(W - 1, Math.ceil(px(Math.max(a[0], b[0]) + r)))
     const z0 = Math.max(0, Math.floor(px(Math.min(a[2], b[2]) - r))), z1 = Math.min(W - 1, Math.ceil(px(Math.max(a[2], b[2]) + r)))
     for (let pz = z0; pz <= z1; pz++) for (let pix = x0; pix <= x1; pix++) {
       const x = (pix - W / 2) / RATIO - a[0], z = (pz - W / 2) / RATIO - a[2]
       const t = Math.max(0, Math.min(1, (x * dx + z * dz) / L2)), ex = x - dx * t, ez = z - dz * t, d = Math.sqrt(ex * ex + ez * ez), k = pz * W + pix
-      if (d < ver[k]) { ver[k] = d; if (d < r) hoog[k] = (a[1] + (b[1] - a[1]) * t - 4) * 10 }   // (-4 en ×10: heightBias en heightScale van HexGL)
+      if (d - half < ver[k]) { ver[k] = d - half; if (d < r) hoog[k] = (a[1] + (b[1] - a[1]) * t + (ex * dz - ez * dx) / ll * (ka + (kb - ka) * t) - 4) * 10 }   // (-4 en ×10: heightBias en heightScale van HexGL)
     }
   }
   // stroken dwars over de baan (checkpoints) en op de baan (versnelling): soort 1, 2, 3 = checkpoint 0, 1, 2; 4 = versnelling
-  const vlak = (i, opzij, lang, breed, s) => {
-    const p = lijn[i % n], q = lijn[(i + 1) % n], l = Math.hypot(q[0] - p[0], q[2] - p[2]), vx = (q[0] - p[0]) / l, vz = (q[2] - p[2]) / l
+  const vlak = (i, opzij, lang, breed, s, lijst = lijn) => {
+    const p = lijst[i % lijst.length], q = lijst[(i + 1) % lijst.length], l = Math.hypot(q[0] - p[0], q[2] - p[2]), vx = (q[0] - p[0]) / l, vz = (q[2] - p[2]) / l
     const mx = p[0] + vz * opzij, mz = p[2] - vx * opzij, R = Math.hypot(lang, breed)
     for (let pz = Math.floor(px(mz - R)); pz <= px(mz + R); pz++) for (let pix = Math.floor(px(mx - R)); pix <= px(mx + R); pix++) {
       const x = (pix - W / 2) / RATIO - mx, z = (pz - W / 2) / RATIO - mz, k = pz * W + pix
-      if (Math.abs(x * vx + z * vz) <= lang / 2 && Math.abs(x * vz - z * vx) <= breed && ver[k] <= baan.half) soort[k] = s
+      if (Math.abs(x * vx + z * vz) <= lang / 2 && Math.abs(x * vz - z * vx) <= breed && ver[k] <= 0) soort[k] = s
     }
   }
   for (let c = 0; c < 3; c++) vlak(START_PUNT + Math.round(c * n / 3), 0, 70, baan.half + 4, c + 1)
   for (const b of boostPlekken(baan, n)) vlak(b.index, b.baan, b.lang, b.breed, 4)
+  if (zij) for (const b of boostPlekken(baan, n, zij.length)) vlak(b.index, b.baan, b.lang, b.breed, 4, zij)
 
   const pixels = { width: W, height: W }, binnen = (x, z) => x >= 0 && z >= 0 && x < W && z < W
-  const rood = (x, z) => { x = Math.round(x); z = Math.round(z); if (!binnen(x, z)) return 0; const d = ver[z * W + x] - baan.half; return d <= 0 ? 255 : d >= RAND ? 0 : Math.round(250 * (1 - d / RAND)) }
+  const rood = (x, z) => { x = Math.round(x); z = Math.round(z); if (!binnen(x, z)) return 0; const d = ver[z * W + x]; return d <= 0 ? 255 : d >= RAND ? 0 : Math.round(250 * (1 - d / RAND)) }
   const botsing = {
     loaded: true, pixels,
     getPixel(x, z) {
@@ -142,15 +202,31 @@ export function maakKaart(baan, lijn) {
     getPixelBilinear(x, z) { return this.getPixel(x, z) },
     // (ShipControls) een schip dat door de rand schiet, meteen terug tot op de rand: zo val je nooit van de baan
     duwTerug(p) {
-      const x = Math.round(px(p.x)), z = Math.round(px(p.z)), hier = binnen(x, z) ? ver[z * W + x] : 0, over = hier - baan.half - 4
-      if (!(over > 0) || hier > r) return
+      const x = Math.round(px(p.x)), z = Math.round(px(p.z)), hier = binnen(x, z) ? ver[z * W + x] : 0, over = hier - 4
+      if (!(over > 0) || hier > RAND + 20) return
       const w = (a, b) => binnen(a, b) ? ver[b * W + a] : hier, gx = w(x + 3, z) - w(x - 3, z), gz = w(x, z + 3) - w(x, z - 3), l = Math.hypot(gx, gz)
       if (l > 0 && l < 1e6) { p.x -= gx / l * over; p.z -= gz / l * over }
     },
   }
+  // (ShipControls) de zijwind, en de duw van een lavafontein die spuit
+  const wind = baan.wind && { van: Math.round(baan.wind.van * n), tot: Math.round(baan.wind.tot * n), k: baan.wind.kracht }
+  const ringen = (baan.geisers || []).map(f => Math.round(f * n) % n).map(i => [lijn[i], dwarsVan(lijn, i)])
+  if (wind || ringen.length) botsing.kracht = (c, dt) => {
+    const p = c.dummy.position
+    if (wind) {
+      let d = (baan.half + 40) ** 2, i = -1
+      for (let k = wind.van; k <= wind.tot; k++) { const e = (lijn[k][0] - p.x) ** 2 + (lijn[k][2] - p.z) ** 2; if (e < d) { d = e; i = k } }
+      if (i >= 0) { const [zx, zz] = dwarsVan(lijn, i), f = wind.k * Math.sin(Math.PI * (i - wind.van) / (wind.tot - wind.van)) * Math.min(1, c.speed / c.maxSpeed) * dt; p.x += zx * f; p.z += zz * f }
+    }
+    ringen.forEach(([q, [zx, zz]], i) => {
+      const x = p.x - q[0], z = p.z - q[2]
+      if (Math.abs(-x * zz + z * zx) < 14 && Math.abs(x * zx + z * zz) < baan.half + 10 && spuit(KLOK.t, i)) c.boost = Math.max(c.boost, c.boosterSpeed)
+    })
+  }
   const waarde = (x, z) => binnen(x, z) ? hoog[z * W + x] : 16777215
   const hoogte = {
     loaded: true, pixels,
+    zacht: a => 4 * a / (1 + 10 * Math.abs(a)),   // hoe ver het schip meehelt met een helling: niet te ver op een steil stuk
     getPixel() { return { r: 0, g: 0, b: 0, a: 255 } },   // (HexGL vraagt hem op, maar gebruikt hem niet)
     getPixelFBilinear(fx, fz) {
       const x = Math.floor(fx), z = Math.floor(fz), a = fx - x, b = fz - z

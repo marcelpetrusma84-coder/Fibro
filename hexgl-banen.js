@@ -221,12 +221,12 @@ export function maakKaart(baan, lijn, zij = null) {
   // ver: hoe ver buiten de rand (onder 0 = op de baan). Bij een splitsing telt de weg waar je het meest op zit.
   for (const [weg, stukken, half] of [[lijn, n, baan.half], ...(zij ? [[zij, zij.length - 1, zij[0][3]]] : [])]) for (let i = 0; i < stukken; i++) {
     const r = half + RAND + 20, a = weg[i], b = weg[(i + 1) % weg.length], ka = a[4] || 0, kb = b[4] || 0, ll = Math.hypot(b[0] - a[0], b[2] - a[2]), dx = b[0] - a[0], dz = b[2] - a[2], L2 = dx * dx + dz * dz
-    const extra = weg === lijn && vormen.dicht(i) && vormen.dicht(i + 0.99) ? 30 : 0   // in een dichte buis is er geen rand
+    const dicht = k => weg === lijn && vormen.dicht(k) && vormen.dicht(k + 0.99), buis = dicht(i), voor = dicht(i - 1), na = dicht(i + 1)   // in een dichte buis is er geen rand
     const x0 = Math.max(0, Math.floor(px(Math.min(a[0], b[0]) - r))), x1 = Math.min(W - 1, Math.ceil(px(Math.max(a[0], b[0]) + r)))
     const z0 = Math.max(0, Math.floor(px(Math.min(a[2], b[2]) - r))), z1 = Math.min(W - 1, Math.ceil(px(Math.max(a[2], b[2]) + r)))
     for (let pz = z0; pz <= z1; pz++) for (let pix = x0; pix <= x1; pix++) {
       const x = (pix - W / 2) / RATIO - a[0], z = (pz - W / 2) / RATIO - a[2]
-      const t = Math.max(0, Math.min(1, (x * dx + z * dz) / L2)), ex = x - dx * t, ez = z - dz * t, d = Math.sqrt(ex * ex + ez * ez), k = pz * W + pix
+      const t = Math.max(0, Math.min(1, (x * dx + z * dz) / L2)), ex = x - dx * t, ez = z - dz * t, d = Math.sqrt(ex * ex + ez * ez), k = pz * W + pix, extra = buis && (t > 0 || voor) && (t < 1 || na) ? 30 : 0
       if (d - half - extra < ver[k]) { ver[k] = d - half - extra; if (d < r) hoog[k] = (a[1] + (b[1] - a[1]) * t + (ex * dz - ez * dx) / ll * (ka + (kb - ka) * t) - 4) * 10 }   // (-4 en ×10: heightBias en heightScale van HexGL)
     }
   }

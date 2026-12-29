@@ -28,11 +28,11 @@ try:
         start_spel(q1, 'hexgl-ui.js', {'kanaal': [1, 'hx499'], 'benIkSpeler1': True, 'vriendNaam': 'Tijn'})
         start_spel(q2, 'hexgl-ui.js', {'kanaal': [2, 'hx499'], 'benIkSpeler1': False, 'vriendNaam': 'Marcel'})
         # ── A ──
-        check(wacht(q1, "() => window.__hexgl && window.__hexgl.samen().samen", 10000) and keuzes(q1) == ['baan', 'sprint', 'grandprix', 'instellingen', 'regels'] and 'Samen racen met Tijn' in laag(q1), 'A speler 1 kiest de race (%s)' % keuzes(q1))
+        check(wacht(q1, "() => window.__hexgl && window.__hexgl.samen().samen", 10000) and keuzes(q1) == ['sprint', 'grandprix', 'instellingen', 'regels'] and 'Samen racen met Tijn' in laag(q1), 'A speler 1 kiest de race (%s)' % keuzes(q1))
         check(wacht(q2, "() => window.__hexgl && window.__hexgl.samen().vriendGezien", 15000) and 'Wachten tot Marcel een race kiest' in laag(q2) and 'sprint' not in keuzes(q2), 'A speler 2 wacht (%s)' % laag(q2))
         check(wacht(q1, "() => window.__hexgl.klaar()", 90000) and wacht(q2, "() => window.__hexgl.klaar()", 90000), 'A allebei de baan geladen')
         # ── B ──
-        q1.locator('.hx-laag button[data-keus=sprint]').click()
+        q1.locator('.hx-laag button[data-keus=sprint]').click(); hexgp_door(q1)
         check(wacht(q1, "() => window.__hexgl.toestand() === 'race'", 15000) and wacht(q2, "() => window.__hexgl.toestand() === 'race'", 15000), 'B allebei racen')
         st = [q.evaluate("() => [window.__hexgl.rondes(), window.__hexgl.race().schepen.length, window.__hexgl.race().schepen.filter(s => s.vriend).map(s => s.naam)]") for q in (q1, q2)]
         check(st[0] == [1, 2, ['Tijn']] and st[1] == [1, 2, ['Marcel']], 'B 1 ronde, 2 schepen: %s' % st)

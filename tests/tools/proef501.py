@@ -1,5 +1,5 @@
 # proef501 (25 dec 2026, Marcel): HexGL 🏁 tegen een spookschip.
-#  A. op het startscherm 👻 Tegen een spookschip; zonder rit: uitleg hoe je er een krijgt (alleen Terug)
+#  A. op het startscherm 👻 Tegen een spookschip; zonder rit: uitleg hoe je er een krijgt (alleen de baan en Terug)
 #  B. een sprint rijden: je rit wordt opgenomen; na de finish "Je nieuwe spookschip: deze rit" en hij is bewaard
 #  C. 👻 je eigen beste sprint kiezen: het spook staat bij de start, rijdt na Go! waar jij toen reed, met 👻 erboven
 #  D. sneller dan je spook: "… sneller dan je eigen spook!" en de nieuwe rit wordt je spookschip; langzamer: niet
@@ -31,13 +31,13 @@ try:
         q = lege_spelpagina(ctx, 'solo')
         start_spel(q, 'hexgl-ui.js', {'solo': 'record:0'})
         # ── A ──
-        check(wacht(q, "() => window.__hexgl", 10000) and keuzes(q) == ['baan', 'sprint', 'grandprix', 'computer', 'spook', 'dag', 'modi', 'garage', 'instellingen', 'regels'], 'A 👻 op het startscherm (%s)' % keuzes(q))
+        check(wacht(q, "() => window.__hexgl", 10000) and keuzes(q) == ['sprint', 'grandprix', 'computer', 'spook', 'dag', 'modi', 'instellingen', 'regels'], 'A 👻 op het startscherm (%s)' % keuzes(q))
         knop(q, 'spook')
-        check('nog geen spookschip' in laag(q) and 'samen met een vriend' in laag(q) and keuzes(q) == ['terug'], 'A zonder rit: uitleg (%s)' % laag(q).replace('\n', ' / '))
+        check('nog geen spookschip' in laag(q) and 'samen met een vriend' in laag(q) and keuzes(q) == ['baan', 'terug'], 'A zonder rit: uitleg (%s)' % laag(q).replace('\n', ' / '))
         knop(q, 'terug')
         check(wacht(q, "() => window.__hexgl.klaar()", 90000), 'A de baan is geladen')
         # ── B ──
-        knop(q, 'sprint')
+        knop(q, 'sprint'); hexgp_door(q)
         check(wacht(q, "() => window.__hexgl.hexGL().components.shipControls.active", 20000), 'B Go!')
         q.keyboard.down('ArrowUp'); q.wait_for_timeout(4000); q.keyboard.up('ArrowUp')
         n = q.evaluate("() => window.__hexgl.opnemer().aantal()")
@@ -48,8 +48,8 @@ try:
         check(bewaard == 's1;1;0;60000', 'B bewaard: %s' % bewaard)
         # ── C ──
         knop(q, 'menu'); knop(q, 'spook')
-        check(keuzes(q) == ['eigen-1', 'terug'] and '1:00,00' in q.locator('.hx-laag button[data-keus=eigen-1]').text_content(), 'C de lijst: %s' % keuzes(q))
-        knop(q, 'eigen-1')
+        check(keuzes(q) == ['baan', 'eigen-1', 'terug'] and '1:00,00' in q.locator('.hx-laag button[data-keus=eigen-1]').text_content(), 'C de lijst: %s' % keuzes(q))
+        knop(q, 'eigen-1'); hexgp_door(q)
         check(wacht(q, "() => window.__hexgl.toestand() === 'race' && window.__hexgl.spookSchip()", 5000), 'C racen tegen je eigen spook')
         start = q.evaluate("() => { const s = window.__hexgl.spookSchip(), p = window.__hexgl.hexGL().components.shipControls.dummy.position; return [s.mesh.visible, Math.round(s.mesh.position.distanceTo(p)), s.mesh.children.length] }")
         check(start[0] and start[1] < 20 and start[2] >= 1, 'C het spook staat bij de start, met een bordje (%s)' % start)
@@ -63,7 +63,7 @@ try:
         t = laag(q)
         check('5,00 s sneller dan je eigen spook' in t and 'Je nieuwe spookschip' in t, 'D sneller: %s' % t.replace('\n', ' / '))
         check(q.evaluate("() => window.__hexgl.spoken().eigen['1'].split(';')[3]") == '55000', 'D de snellere rit is nu je spook')
-        knop(q, 'menu'); knop(q, 'spook'); knop(q, 'eigen-1')
+        knop(q, 'menu'); knop(q, 'spook'); knop(q, 'eigen-1'); hexgp_door(q)
         wacht(q, "() => window.__hexgl.toestand() === 'race'", 5000)
         q.evaluate("() => window.__hexgl.einde(58000, true, 1)")
         t = laag(q)
@@ -91,9 +91,9 @@ try:
         start_spel(q, 'hexgl-ui.js', {'solo': 'record:0'})
         wacht(q, "() => window.__hexgl", 10000); knop(q, 'spook')
         lijst = q.evaluate("() => [...document.querySelectorAll('.hx-laag .rij button')].map(b => b.dataset.keus + ':' + b.textContent)")
-        check(len(lijst) == 3 and 'Marcel' in lijst[0] and '0:41,00' in lijst[0] and 'Grand Prix' in lijst[1], 'F het spook van Marcel in de lijst (%s)' % lijst)
+        check(len(lijst) == 4 and 'Marcel' in lijst[1] and '0:41,00' in lijst[1] and 'Grand Prix' in lijst[2], 'F het spook van Marcel in de lijst (%s)' % lijst)
         check(wacht(q, "() => window.__hexgl.klaar()", 90000), 'F geladen')
-        knop(q, 'vriend-1')
+        knop(q, 'vriend-1'); hexgp_door(q)
         check(wacht(q, "() => window.__hexgl.toestand() === 'race' && window.__hexgl.spookSchip()", 5000), 'F racen tegen het spook van Marcel')
         check(q.evaluate("() => [window.__hexgl.hexGL().difficulty, window.__hexgl.instellingen().klasse]") == [1, 0], 'F zijn klasse (Snel) telt, je eigen instelling blijft')
         q.evaluate("() => window.__hexgl.einde(45000, true, 1)")

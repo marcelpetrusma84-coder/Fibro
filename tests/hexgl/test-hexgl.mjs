@@ -181,14 +181,14 @@ ok(H.datumTekst(new Date(2027, 0, 7)) === '2027-01-07' && H.gisteren('2027-01-01
     ok(S.hoekLicht(0, 1, 0) > 0.9 && S.hoekLicht(0, -1, 0) === 0.5, 'model: schaduw in de hoeken, nooit helemaal donker')
   }
   ok(H.SCHEPEN.every(s => !H.COMPUTER_NAMEN.includes(s.naam)), 'garage: geen schip heet als een computerschip')
-  ok(H.SCHEPEN.filter(s => H.isVrij(s, leeg)).map(s => s.id).join() === 'feisar' && H.LAKKEN.filter(s => H.isVrij(s, leeg)).length === 4 && H.STICKERS.filter(s => H.isVrij(s, leeg)).length === 3, 'garage: in het begin vrij: de Feisar, 4 lakken, 3 stickers')
+  // 29 dec 2026 (Marcel): alle voertuigen zijn meteen beschikbaar; lakken en stickers speel je nog vrij
+  ok(H.SCHEPEN.every(s => H.isVrij(s, leeg)) && H.LAKKEN.filter(s => H.isVrij(s, leeg)).length === 4 && H.STICKERS.filter(s => H.isVrij(s, leeg)).length === 3, 'garage: in het begin vrij: alle schepen, 4 lakken, 3 stickers')
   ok(H.medaillePunten({ '1-0': 'goud', '1-1': 'zilver', '3-0': 'brons', x: 'goud' }, { makkelijk: 0, normaal: 1, moeilijk: 0 }) === 8, 'garage: medaillepunten (goud 3, zilver 2, brons 1, en de computer)')
   ok(H.medaillePunten({ '1-0': 'goud', '1-1': 'goud', '3-0': 'goud', '3-1': 'goud' }, { makkelijk: 0, normaal: 0, moeilijk: 1 }) === 15, 'garage: hoogstens 15 punten')
   const st = n => ({ ...leeg, medailles: n >= 3 ? { '1-0': 'goud' } : {}, winst: { makkelijk: n >= 1 ? 1 : 0, normaal: 0, moeilijk: 0 } })
-  ok(H.isVrij(H.schipVan('bolwerk'), st(1)) && !H.isVrij(H.schipVan('zwaluw'), st(1)) && H.isVrij(H.schipVan('zwaluw'), st(3)), 'garage: Bolwerk na een winst, Zwaluw bij 3 punten')
-  ok(H.isVrij(H.schipVan('zenit'), { ...leeg, dag: { laatst: '2027-01-07', reeks: 1, totaal: 7 } }) && !H.isVrij(H.schipVan('zenit'), { ...leeg, dag: { laatst: '2027-01-07', reeks: 1, totaal: 6 } }), 'garage: Zenit na 7 uitdagingen')
-  ok(H.vrijTekst(H.schipVan('pijl'))[0] === 'Haal {n} medaillepunten.' && H.vrijTekst(H.stickerVan('raket'))[0] === 'Haal {n} dagelijkse uitdaging.', 'garage: hoe je iets vrijspeelt')
-  ok(JSON.stringify(H.leesGarage({ schip: 'zenit', lak: 'rood', sticker: 'ster' }, leeg)) === '{"schip":"feisar","lak":"rood","sticker":"ster"}' && JSON.stringify(H.leesGarage(null, leeg)) === '{"schip":"feisar","lak":"origineel","sticker":"geen"}', 'garage: op slot of niets bewaard = het eerste')
+  ok(!H.isVrij(H.lakVan('stekky'), st(1)) && H.isVrij(H.lakVan('stekky'), st(3)), 'garage: de lak Stekky bij 2 punten')
+  ok(H.vrijTekst(H.lakVan('nacht'))[0] === 'Haal {n} medaillepunten.' && H.vrijTekst(H.stickerVan('raket'))[0] === 'Haal {n} dagelijkse uitdaging.', 'garage: hoe je iets vrijspeelt')
+  ok(JSON.stringify(H.leesGarage({ schip: 'zenit', lak: 'goud', sticker: 'ster' }, leeg)) === '{"schip":"zenit","lak":"origineel","sticker":"ster"}' && JSON.stringify(H.leesGarage(null, leeg)) === '{"schip":"feisar","lak":"origineel","sticker":"geen"}', 'garage: een lak op slot of niets bewaard = het eerste')
   const basis = { maxSpeed: 7, boosterSpeed: 3.5, thrust: 0.02, angularSpeed: 0.0125, airAngularSpeed: 0.0135, shieldDamage: 0.06, airResist: 0.02 }
   const z = H.schipWaarden(basis, H.schipVan('donder'))
   ok(Math.abs(z.maxSpeed - 7.21) < 1e-9 && Math.abs(z.boosterSpeed - 3.5 * 1.03 * 1.3) < 1e-9 && Math.abs(z.thrust - 0.026) < 1e-9 && Math.abs(z.shieldDamage - 0.081) < 1e-9 && z.airResist === 0.02 && basis.maxSpeed === 7, 'garage: de eigenschappen van de Donder (en de klasse blijft heel)')

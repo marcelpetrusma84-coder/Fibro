@@ -23,6 +23,7 @@
 #   start_spel(q, bestand, opties)  importeer een spel-UI en roep start() aan; opties.kanaal = [nr, naam] maakt een KANAAL
 #   RUST, HAND          JavaScript: er vliegt geen kaart meer / de ids van de kaarten in je hand
 #   dubbeltik(q, sel)   twee keer tikken op het zichtbare deel van een element (een kaart die half bedekt is)
+#   hexgp_door(q, baan)   HexGP: na de spelsoort het voertuig kiezen, en dan de baan (None = de baan van nu)
 import sys, os, re, json, time, base64, functools, http.server, threading
 
 MAP = os.path.abspath(sys.argv[1] if len(sys.argv) > 1 else '.')
@@ -59,6 +60,12 @@ BASIS = 'http://127.0.0.1:%d/Fibro/' % _srv.server_port
 def wacht(pg, js, ms=12000):
     try: pg.wait_for_function(js, timeout=ms); return True
     except Exception: return False
+
+
+def hexgp_door(pg, baan=None):
+    pg.locator('[data-keus=hangar-kies]').click()
+    if pg.evaluate("() => !!document.querySelector('.hx-laag [data-keus=baan-stad]') && getComputedStyle(document.querySelector('.hx-laag')).display !== 'none'"):
+        pg.locator('.hx-laag [data-keus=baan-%s]' % (baan or pg.evaluate("() => window.__hexgl.baan()"))).click()
 
 
 def browser(p):

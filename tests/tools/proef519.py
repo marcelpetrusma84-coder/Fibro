@@ -55,12 +55,13 @@ try:
         q.evaluate("() => { localStorage.removeItem('fibro_hexgl_baan'); localStorage.setItem('fibro_hexgl_instellingen', JSON.stringify({ kwaliteit: 0, klasse: 0 })) }")
         start_spel(q, 'hexgl-ui.js', {'solo': 'record:0'})
         # ── A ──
-        check(wacht(q, "() => window.__hexgl", 10000) and 'Baan: 🌃 Neonstad' in tekst(q, 'baan'), 'A begin: Neonstad (%s)' % tekst(q, 'baan'))
-        knop(q, 'baan')
+        check(wacht(q, "() => window.__hexgl", 10000) and q.evaluate("() => window.__hexgl.baan()") == 'stad', 'A begin: Neonstad')
+        knop(q, 'sprint'); q.locator('[data-keus=hangar-kies]').click()   # 29 dec 2026: eerst de spelsoort, dan het voertuig, dan de baan
         check(keuzes(q) == ['baan-stad', 'baan-woestijn', 'baan-ijs', 'baan-jungle', 'baan-vulkaan', 'baan-strand', 'baan-maan', 'baan-mars', 'baan-station', 'terug'] and '✓' in tekst(q, 'baan-stad'), 'A negen banen: %s' % keuzes(q))
         knop(q, 'baan-woestijn')
-        check('Duinenrit' in tekst(q, 'baan') and q.evaluate("() => localStorage.getItem('fibro_hexgl_baan')") == 'woestijn', 'A gekozen en onthouden (%s)' % tekst(q, 'baan'))
+        check(q.evaluate("() => localStorage.getItem('fibro_hexgl_baan')") == 'woestijn', 'A gekozen en onthouden')
         check(geladen(q) and q.evaluate("() => window.__hexgl.hexGL().track.name") == 'woestijn', 'A de woestijn is geladen')
+        check(wacht(q, "() => window.__hexgl.toestand() === 'race'", 10000), 'A en dan begint de race vanzelf'); q.evaluate("() => window.__hexgl.naarMenu()")
         # ── B en C ──
         for baan in ['stad', 'woestijn', 'ijs', 'jungle', 'vulkaan', 'strand', 'maan', 'mars', 'station']:
             q.evaluate("b => window.__hexgl.wisselBaan(b)", baan)
@@ -73,12 +74,12 @@ try:
             check(r['val'] == 0 and r['ver'] < 25 and r['schild'] > 0.7, 'C %s: nooit van de baan (%s), botsen kost weinig schild (%.2f)' % (baan, r['val'], r['schild']))
         # ── D ──
         q.evaluate("() => window.__hexgl.wisselBaan('jungle')"); geladen(q); q.evaluate("() => window.__hexgl.naarMenu()")
-        knop(q, 'computer'); knop(q, 'normaal'); knop(q, 'aantal-3')
+        knop(q, 'computer'); knop(q, 'normaal'); knop(q, 'aantal-3'); hexgp_door(q)
         check(wacht(q, "() => window.__hexgl.hexGL().components.shipControls.active", 25000), 'D Go! in de jungle tegen drie schepen')
         voor = q.evaluate("() => { window.__hexgl.hexGL().versnel = 4; window.__hexgl.race().automaat(true); return window.__hexgl.race().schepen[0].index }")
         check(wacht(q, "() => window.__hexgl.race().schepen.every(s => s.index > 40 && s.ctrl.speed > 1)", 25000), 'D iedereen rijdt')
         q.evaluate("() => window.__hexgl.naarMenu()")
-        knop(q, 'sprint'); wacht(q, "() => window.__hexgl.hexGL().components.shipControls.active", 25000); q.keyboard.down('ArrowUp'); wacht(q, "() => window.__hexgl.opnemer().aantal() > 12", 10000); q.keyboard.up('ArrowUp')
+        knop(q, 'sprint'); hexgp_door(q); wacht(q, "() => window.__hexgl.hexGL().components.shipControls.active", 25000); q.keyboard.down('ArrowUp'); wacht(q, "() => window.__hexgl.opnemer().aantal() > 12", 10000); q.keyboard.up('ArrowUp')
         q.evaluate("() => window.__hexgl.einde(48000, true, 1)")
         t = q.locator('.hx-laag p').text_content()
         verwacht = round(5e8 / (48000 / (52600 / 74000)))
@@ -89,7 +90,7 @@ try:
         # ── E ──
         q.evaluate("() => { for (let d = 1; d < 29; d++) { window.__hexglDatum = '2026-03-' + String(d).padStart(2, '0'); if (window.__hexgl.uitdaging().soort === 'tijd') break } window.__hexgl.naarMenu() }")
         check('(Neonstad)' in q.locator('.hx-laag p').text_content(), 'E de uitdaging zegt op welke baan')
-        knop(q, 'dag'); knop(q, 'doen')
+        knop(q, 'dag'); knop(q, 'doen'); hexgp_door(q)
         check(q.evaluate("() => window.__hexgl.baan()") == 'stad' and geladen(q) and wacht(q, "() => window.__hexgl.toestand() === 'race'", 5000) and q.evaluate("() => window.__hexgl.hexGL().track.name") == 'Cityscape', 'E ▶ de uitdaging rijdt op Neonstad')
         ctx.close()
         # ── F ──
@@ -99,9 +100,8 @@ try:
         start_spel(q1, 'hexgl-ui.js', {'kanaal': [1, 'hx519'], 'benIkSpeler1': True, 'vriendNaam': 'Tijn'})
         start_spel(q2, 'hexgl-ui.js', {'kanaal': [2, 'hx519'], 'benIkSpeler1': False, 'vriendNaam': 'Marcel'})
         geladen(q1); geladen(q2)
-        knop(q1, 'baan'); knop(q1, 'baan-strand')
-        check(q2.evaluate("() => window.__hexgl.baan()") == 'stad' and 'baan' not in keuzes(q2), 'F Tijn kiest geen baan')
-        knop(q1, 'sprint')
+        check('sprint' not in keuzes(q2) and 'voertuig' in keuzes(q2), 'F Tijn kiest wel een voertuig, geen baan')
+        knop(q1, 'sprint'); hexgp_door(q1, 'strand')
         check(wacht(q1, "() => window.__hexgl.toestand() === 'race'", 90000) and wacht(q2, "() => window.__hexgl.toestand() === 'race'", 30000), 'F allebei racen')
         check([x.evaluate("() => window.__hexgl.hexGL().track.name") for x in (q1, q2)] == ['strand', 'strand'], 'F allebei op Koraalbaai')
         # ── G ──

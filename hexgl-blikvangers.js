@@ -9,6 +9,7 @@
 //   versierStad(hexGL)   Neonstad: de magneettunnel en de toren; je schip draait daar om zijn as (alleen te zien, het
 //                        rijdt en telt precies zoals altijd)
 // Wat een truc met je schip doet (zijwind, de duw van een lavafontein, de sprong), staat in hexgl-banen.js.
+import { RECLAME, borden, bordUv, kiesPlekken, bouwBorden } from './hexgl-reclame.js?v=1'
 import { WEG_ONDER, KLOK, SPUIT_DUUR, spuitFase, spuit, gatVan } from './hexgl-banen.js?v=1'
 import { Bouw as BouwStad, ZEE, BUIS_HOOG, huidVan } from './hexgl-biomen.js?v=1'
 
@@ -300,6 +301,8 @@ export function versierStad(hexGL, lijn) {
   // de stad eromheen: torens met verlichte ramen, tot in de diepte
   let s0 = 4242; const kies = () => { s0 = (Math.imul(s0, 1664525) + 1013904223) >>> 0; return s0 / 4294967296 }
   const lagen = [[], []], luvs = [[], []], staat = (hexGL.track.gebouwen || []).map(q => [(q[0] + q[1]) / 2, (q[2] + q[3]) / 2, Math.hypot(q[1] - q[0], q[3] - q[2]) / 2]).concat([[tx, tz, 230]]); let geteld = 0
+  const dozen = hexGL.track.gebouwen || [], borden = huidVan('reclame') ? kiesPlekken({ lijn, half: lijn[0][3], ...RECLAME.stad, vrij: (x, y, r) => Math.hypot(x - tx, y - tz) > 230 + r && !dozen.some(q => Math.hypot(Math.max(q[0] - x, 0, x - q[1]), Math.max(q[2] - y, 0, y - q[3])) < r) }) : []
+  staat.push(...borden.map(p => [p.x, p.z, 100]))
   for (let i = 0; i < 900 && geteld < 120; i++) {
     const h = kies() * PI * 2, w = kies(), ver = i % 3 ? 2700 + w * 2600 : w * 2600, x = Math.cos(h) * ver, y = Math.sin(h) * ver, br = 90 + kies() * 130, di = 90 + kies() * 130, rad = Math.hypot(br, di) / 2 * 1.42
     if (lijn.some(p => Math.hypot(p[0] - x, p[2] - y) < p[3] + 60 + rad) || staat.some(p => Math.hypot(p[0] - x, p[1] - y) < p[2] + rad + 30)) continue
@@ -311,6 +314,9 @@ export function versierStad(hexGL, lijn) {
   }
   const gevel = huidVan('gebouw')   // de helft van de torens krijgt de gevel van Marcels vel met texturen, de rest zijn eerdere torens
   lagen.forEach((h, k) => plaatje(scene, k && gevel || ramen[k], h, { transparent: false, depthWrite: true, fog: false, color: k && gevel ? 0xffffff : 0xa890d8 }, luvs[k]))
+  // reclameborden (29 dec 2026): alleen in Neon nacht (Klassiek heeft de plaatjes niet)
+  const reclame = huidVan('reclame')
+  if (reclame) hexGL.track.reclame = bouwBorden({ scene, id: 'stad', lijn, half: lijn[0][3], Bouw: BouwStad, zon: [0.3, 0.8, 0.4], map: reclame, mist: false, plekken: borden })
   const mesh = g.mesh({ fog: false }); scene.add(mesh); mesh.children.forEach(m => { m.material.fog = false })
   // je schip draait in de tunnel twee keer om zijn as: na de camera, zodat het beeld zelf rustig recht blijft staan
   const as = AS_Z(), glad = t => t * t * (3 - 2 * t)
@@ -415,9 +421,22 @@ function station(d) {
   plaatje(scene, huidVan('publiek'), volk, { transparent: false, depthWrite: true }, volkUv)
   // schermen met de race erop
   const [sd, c] = doek(256, 128), ks = toeval(14); c.fillStyle = '#0a2a44'; c.fillRect(0, 0, 256, 128); for (let i = 0; i < 26; i++) { c.strokeStyle = ['#5fe0ff', '#e87cff', '#ffc23c', '#8ff0ff'][i % 4]; c.globalAlpha = 0.35 + ks() * 0.5; c.lineWidth = 1 + ks() * 4; c.beginPath(); c.moveTo(128, 44); c.lineTo(128 + (ks() - 0.5) * 640, 160); c.stroke() } c.globalAlpha = 1; c.fillStyle = '#ffc93c'; c.beginPath(); c.moveTo(128, 70); c.lineTo(154, 104); c.lineTo(128, 96); c.lineTo(102, 104); c.fill(); c.strokeStyle = '#9ff0ff'; c.lineWidth = 6; c.strokeRect(3, 3, 250, 122)
-  const beeld = textuur(sd); plaatje(scene, beeld, scherm, { transparent: false, depthWrite: true, fog: false }, schermUv)
-  const hang = [], hangUv = []; for (const f of [0.045, 0.25, 0.43, 0.6, 0.7, 0.93]) { const i = Math.round(f * n), q = (o, h, v) => P(i, 1, o, h, v); g.balk(q(0, 326, 0), q(0, 262, 0), 12, 0x4a4f57); for (const e of [1, -1]) { hang.push(q(104 * e, 196, -34 * 1), q(12 * e, 188, 6), q(12 * e, 252, 6), q(104 * e, 268, -34)); hangUv.push([[e > 0 ? 0 : 1, 0], [e > 0 ? 1 : 0, 0], [e > 0 ? 1 : 0, 1], [e > 0 ? 0 : 1, 1]]); g.balk(q(0, 262, 0), q(58 * e, 262, -14), 7, 0x4a4f57) } }
-  plaatje(scene, beeld, hang, { opacity: 0.88, fog: false }, hangUv)
+  const beeld = textuur(sd), rec = huidVan('reclame'), nrs = borden('station'), recH = [], recUv = [], namen = []; plaatje(scene, beeld, scherm, { transparent: false, depthWrite: true, fog: false }, schermUv)
+  const hang = [], hangUv = []; for (const f of [0.045, 0.25, 0.43, 0.6, 0.7, 0.93]) { const i = Math.round(f * n), q = (o, h, v) => P(i, 1, o, h, v); g.balk(q(0, 326, 0), q(0, 184, 0), 12, 0x4a4f57); for (const e of [1, -1]) { hang.push(q(134 * e, 122, -30), q(10 * e, 116, 6), q(10 * e, 180, 6), q(134 * e, 186, -30)); hangUv.push([[e > 0 ? 0 : 1, 0], [e > 0 ? 1 : 0, 0], [e > 0 ? 1 : 0, 1], [e > 0 ? 0 : 1, 1]]); g.balk(q(0, 184, 5), q(134 * e, 190, -29), 7, 0x4a4f57); g.balk(q(0, 114, 5), q(134 * e, 118, -29), 7, 0x4a4f57) } }
+  // reclame (29 dec 2026): op de schermen boven de weg, op de helft van de schermen aan de wand, en onder de tribunes
+  const zet = (h, nr) => { recH.push(...h); recUv.push(bordUv(nr)); namen.push({ nr, merk: RECLAME.station.merken[nr] }) }
+  if (rec) {
+    // hang: links van de weg (e = 1) loopt het bord van buiten naar binnen, rechts andersom: zo lees je het altijd van links naar rechts
+    for (let i = 0; i < hang.length; i += 4) { const h = hang.slice(i, i + 4), l = i / 4; zet(l % 2 ? [h[1], h[0], h[3], h[2]] : h, nrs[(l * 3) % nrs.length]) }
+    let t = 1
+    for (const k of [1, -1]) for (let i = 0; i + 8 < n; i += 10) {
+      const s = (soort(i) + (k < 0 ? 1 : 0)) % 4, lees = (a, e, o0, h0, o1, h1) => { const [v, w] = k > 0 ? [a, e] : [a, e]; return [P(v, k, o0, h0), P(w, k, o0, h0), P(w, k, o1, h1), P(v, k, o1, h1)] }
+      const zetK = (h, nr) => zet(k > 0 ? h : [h[1], h[0], h[3], h[2]], nr)
+      if (s % 2 === 0) for (const a of [0, 4]) zetK(lees(i + a, i + a + 4, 222, 2, 242, 80), nrs[(t++ * 3) % nrs.length])
+      if (s === 3 && blok(i) % 8 > 3) zetK(lees(i + 2, i + 6, 241, 195, 200, 270), nrs[(t++ * 3) % nrs.length])
+    }
+    const vast = plaatje(scene, rec, recH, { transparent: false, depthWrite: true, fog: false }, recUv); vast.doubleSided = true; d.reclameKlaar && d.reclameKlaar(namen)
+  } else plaatje(scene, beeld, hang, { opacity: 0.88, fog: false }, hangUv)
   // de ringen: vlieg je erdoor, dan krijg je een duw. Ze pulsen, zodat je ze van ver ziet
   for (const f of baan.poorten) {
     const s = plekOp(lijn, z, Math.round(f * n)), m = new Bouw(b.zon); ring(m, half + 40, 18, 24, 0x6d737b, 0xffffff); for (let q = 0; q < 8; q++) { const u = q / 8 * PI * 2 + 0.39; m.balk([Math.cos(u) * (half + 46), Math.sin(u) * (half + 46), -14], [Math.cos(u) * (half + 46), Math.sin(u) * (half + 46), 14], 22, q % 2 ? 0x8a9098 : 0x565c64) }

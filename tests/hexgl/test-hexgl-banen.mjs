@@ -89,6 +89,15 @@ B.zetBaan('stad'); ok(B.LIJN === B.lijnVan('stad').lijn, 'terug naar Neonstad')
   const fs = await import('node:fs'), bron = fs.readFileSync(new URL('../../hexgl-biomen.js', import.meta.url), 'utf8'), map = new URL('../../vendor/hexgl/textures.banen/', import.meta.url)
   const namen = [...bron.match(/HUIDEN = \{([^}]*)\}/)[1].matchAll(/(\w+):/g)].map(m => m[1])
   const maat = naam => { const d = fs.readFileSync(new URL(naam + '.webp', map)), i = d.indexOf('VP8 '); return [d.readUInt16LE(i + 14) & 16383, d.readUInt16LE(i + 16) & 16383] }
+  // reclameborden (29 dec 2026): nooit op de weg, en geen naam die echt bestaat
+  const Rec = await import('../../hexgl-reclame.js')
+  ok(Object.keys(Rec.RECLAME).join() === 'stad,station,strand,woestijn,mars,maan' && Object.keys(Rec.RECLAME).every(k => Rec.RECLAME[k].merken.length === 8 && maat('reclame-' + k).join() === '1024,1024'), 'reclame: zes banen met elk een plaatje van acht borden')
+  ok(!Object.keys(Rec.RECLAME).some(k => Rec.borden(k).some(i => ['SKYNAP', 'FLIPFIN', 'BOLTBARN'].includes(Rec.RECLAME[k].merken[i]))) && Rec.borden('stad').length === 7 && Rec.borden('jungle').length === 0, 'reclame: de drie namen die echt bestaan hangen er niet')
+  for (const id of ['stad', 'strand', 'woestijn', 'mars', 'maan']) {
+    const { lijn, zij } = B.lijnVan(id), half = B.baanVan(id).half, R = Rec.RECLAME[id], p = Rec.kiesPlekken({ lijn, zij, half, ...R })
+    ok(p.length >= R.aantal - 1 && p.every(q => lijn.concat(zij || []).every(w => [-1, 0, 1].every(e => Math.hypot(w[0] - q.x - q.ax * 95 * e, w[2] - q.z - q.az * 95 * e) >= (w[3] || half) + 12))), 'reclame ' + id + ': elk bord staat naast de weg')
+    ok(p.every(q => { const w = lijn[q.i], a = lijn[(q.i - 13 + lijn.length) % lijn.length]; return q.nx * (a[0] - q.x) + q.nz * (a[2] - q.z) > 0 && q.nx * (w[0] - q.x) + q.nz * (w[2] - q.z) > 0 }), 'reclame ' + id + ': je ziet de voorkant als je eraan komt')
+  }
   ok(namen.length === 32 && namen.concat(B.BANEN.map(b => 'weg-' + b.id)).every(k => maat(k).every(v => v > 0 && (v & (v - 1)) === 0)), 'huiden: allemaal een macht van twee (anders herhaalt een iPhone ze niet)')
   ok(B.BANEN.every(b => maat('kaart-' + b.id)[0] === 960), 'elke baan heeft een plaatje in het keuzescherm')
 }

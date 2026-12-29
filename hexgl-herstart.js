@@ -8,7 +8,7 @@
 //   herstart.update()       elk beeld; herstart.boem(x, y, z) = alleen de vuurbal (het schip van een vriend)
 //   herstart.bezig(ctrl)    staat dit schip nu stil na een ontploffing?
 import * as H from './hexgl.js?v=1'
-import { LIJN } from './hexgl-banen.js?v=1'
+import { LIJN, BAAN, vormenVan } from './hexgl-banen.js?v=1'
 
 // (Three.js r50: een kind is niet vanzelf onzichtbaar als zijn ouder het is; het model uit de garage, de motorvlam)
 function zichtbaar(mesh, aan) { mesh.visible = aan; for (const k of mesh.children) if (!k.isBord) zichtbaar(k, aan) }
@@ -42,7 +42,7 @@ export function maakHerstart(hexGL, { mag = () => true, opBoem = () => {} } = {}
     wacht.set(ctrl, { tot: nu() + H.HERSTART_MS, index })
     ctrl.speed = 0; ctrl.boost = 0; ctrl.active = false
     if (ctrl.mesh) zichtbaar(ctrl.mesh, false)
-    boem(p.x, p.y, p.z)
+    const [bx, by, bz] = vormenVan(BAAN.id).plek(p.x, p.y, p.z); boem(bx, by, bz)
     opBoem(ctrl, { x: p.x, y: p.y, z: p.z })
   }
   function terug(ctrl, w) {

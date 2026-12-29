@@ -9,8 +9,9 @@
 //   versierStad(hexGL)   Neonstad: de magneettunnel en de toren; je schip draait daar om zijn as (alleen te zien, het
 //                        rijdt en telt precies zoals altijd)
 // Wat een truc met je schip doet (zijwind, de duw van een lavafontein, de sprong), staat in hexgl-banen.js.
+import { holoPlekken, bouwHolo } from './hexgl-hologram.js?v=1'
 import { RECLAME, borden, bordUv, kiesPlekken, bouwBorden } from './hexgl-reclame.js?v=1'
-import { WEG_ONDER, KLOK, SPUIT_DUUR, spuitFase, spuit, gatVan } from './hexgl-banen.js?v=1'
+import { baanVan, WEG_ONDER, KLOK, SPUIT_DUUR, spuitFase, spuit, gatVan } from './hexgl-banen.js?v=1'
 import { Bouw as BouwStad, ZEE, BUIS_HOOG, huidVan } from './hexgl-biomen.js?v=1'
 
 const PI = Math.PI, AS_Y = () => new THREE.Vector3(0, 1, 0), AS_Z = () => new THREE.Vector3(0, 0, 1)
@@ -301,8 +302,9 @@ export function versierStad(hexGL, lijn) {
   // de stad eromheen: torens met verlichte ramen, tot in de diepte
   let s0 = 4242; const kies = () => { s0 = (Math.imul(s0, 1664525) + 1013904223) >>> 0; return s0 / 4294967296 }
   const lagen = [[], []], luvs = [[], []], staat = (hexGL.track.gebouwen || []).map(q => [(q[0] + q[1]) / 2, (q[2] + q[3]) / 2, Math.hypot(q[1] - q[0], q[3] - q[2]) / 2]).concat([[tx, tz, 230]]); let geteld = 0
-  const dozen = hexGL.track.gebouwen || [], borden = huidVan('reclame') ? kiesPlekken({ lijn, half: lijn[0][3], ...RECLAME.stad, vrij: (x, y, r) => Math.hypot(x - tx, y - tz) > 230 + r && !dozen.some(q => Math.hypot(Math.max(q[0] - x, 0, x - q[1]), Math.max(q[2] - y, 0, y - q[3])) < r) }) : []
-  staat.push(...borden.map(p => [p.x, p.z, 100]))
+  const dozen = hexGL.track.gebouwen || [], vormen = baanVan('stad').vormen, vrij = (x, y, r) => Math.hypot(x - tx, y - tz) > 230 + r && !dozen.some(q => Math.hypot(Math.max(q[0] - x, 0, x - q[1]), Math.max(q[2] - y, 0, y - q[3])) < r)
+  const borden = huidVan('reclame') ? kiesPlekken({ lijn, half: lijn[0][3], vormen, ...RECLAME.stad, vrij }) : [], holo = huidVan('holo') ? holoPlekken({ id: 'stad', lijn, half: lijn[0][3], vormen, borden, vrij }) : []
+  staat.push(...borden.concat(holo).map(p => [p.x, p.z, 100]))
   for (let i = 0; i < 900 && geteld < 120; i++) {
     const h = kies() * PI * 2, w = kies(), ver = i % 3 ? 2700 + w * 2600 : w * 2600, x = Math.cos(h) * ver, y = Math.sin(h) * ver, br = 90 + kies() * 130, di = 90 + kies() * 130, rad = Math.hypot(br, di) / 2 * 1.42
     if (lijn.some(p => Math.hypot(p[0] - x, p[2] - y) < p[3] + 60 + rad) || staat.some(p => Math.hypot(p[0] - x, p[1] - y) < p[2] + rad + 30)) continue
@@ -317,6 +319,11 @@ export function versierStad(hexGL, lijn) {
   // reclameborden (29 dec 2026): alleen in Neon nacht (Klassiek heeft de plaatjes niet)
   const reclame = huidVan('reclame')
   if (reclame) hexGL.track.reclame = bouwBorden({ scene, id: 'stad', lijn, half: lijn[0][3], Bouw: BouwStad, zon: [0.3, 0.8, 0.4], map: reclame, mist: false, plekken: borden })
+  hexGL.track.holo = null
+  if (huidVan('holo')) {   // hologrammen (29 dec 2026), ook alleen in Neon nacht
+    const h = bouwHolo({ scene, camera: hexGL.components.cameraChase.camera, id: 'stad', lijn, half: lijn[0][3], Bouw: BouwStad, zon: [0.3, 0.8, 0.4], map: huidVan('holo'), mist: false, plekken: holo }), eerst = hexGL.track.beweeg
+    hexGL.track.holo = h.lijst; hexGL.track.beweeg = dt => { if (eerst) eerst(dt); h.beweeg(dt) }
+  }
   const mesh = g.mesh({ fog: false }); scene.add(mesh); mesh.children.forEach(m => { m.material.fog = false })
   // je schip draait in de tunnel twee keer om zijn as: na de camera, zodat het beeld zelf rustig recht blijft staan
   const as = AS_Z(), glad = t => t * t * (3 - 2 * t)
@@ -422,7 +429,7 @@ function station(d) {
   // schermen met de race erop
   const [sd, c] = doek(256, 128), ks = toeval(14); c.fillStyle = '#0a2a44'; c.fillRect(0, 0, 256, 128); for (let i = 0; i < 26; i++) { c.strokeStyle = ['#5fe0ff', '#e87cff', '#ffc23c', '#8ff0ff'][i % 4]; c.globalAlpha = 0.35 + ks() * 0.5; c.lineWidth = 1 + ks() * 4; c.beginPath(); c.moveTo(128, 44); c.lineTo(128 + (ks() - 0.5) * 640, 160); c.stroke() } c.globalAlpha = 1; c.fillStyle = '#ffc93c'; c.beginPath(); c.moveTo(128, 70); c.lineTo(154, 104); c.lineTo(128, 96); c.lineTo(102, 104); c.fill(); c.strokeStyle = '#9ff0ff'; c.lineWidth = 6; c.strokeRect(3, 3, 250, 122)
   const beeld = textuur(sd), rec = huidVan('reclame'), nrs = borden('station'), recH = [], recUv = [], namen = []; plaatje(scene, beeld, scherm, { transparent: false, depthWrite: true, fog: false }, schermUv)
-  const hang = [], hangUv = []; for (const f of [0.045, 0.25, 0.43, 0.6, 0.7, 0.93]) { const i = Math.round(f * n), q = (o, h, v) => P(i, 1, o, h, v); g.balk(q(0, 326, 0), q(0, 184, 0), 12, 0x4a4f57); for (const e of [1, -1]) { hang.push(q(134 * e, 122, -30), q(10 * e, 116, 6), q(10 * e, 180, 6), q(134 * e, 186, -30)); hangUv.push([[e > 0 ? 0 : 1, 0], [e > 0 ? 1 : 0, 0], [e > 0 ? 1 : 0, 1], [e > 0 ? 0 : 1, 1]]); g.balk(q(0, 184, 5), q(134 * e, 190, -29), 7, 0x4a4f57); g.balk(q(0, 114, 5), q(134 * e, 118, -29), 7, 0x4a4f57) } }
+  const hang = [], hangUv = []; for (const f of [0.045, 0.25, 0.43, 0.65, 0.7, 0.93]) { const i = Math.round(f * n), q = (o, h, v) => P(i, 1, o, h, v); g.balk(q(0, 326, 0), q(0, 184, 0), 12, 0x4a4f57); for (const e of [1, -1]) { hang.push(q(134 * e, 122, -30), q(10 * e, 116, 6), q(10 * e, 180, 6), q(134 * e, 186, -30)); hangUv.push([[e > 0 ? 0 : 1, 0], [e > 0 ? 1 : 0, 0], [e > 0 ? 1 : 0, 1], [e > 0 ? 0 : 1, 1]]); g.balk(q(0, 184, 5), q(134 * e, 190, -29), 7, 0x4a4f57); g.balk(q(0, 114, 5), q(134 * e, 118, -29), 7, 0x4a4f57) } }
   // reclame (29 dec 2026): op de schermen boven de weg, op de helft van de schermen aan de wand, en onder de tribunes
   const zet = (h, nr) => { recH.push(...h); recUv.push(bordUv(nr)); namen.push({ nr, merk: RECLAME.station.merken[nr] }) }
   if (rec) {

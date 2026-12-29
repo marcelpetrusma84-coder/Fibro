@@ -261,3 +261,4 @@ proef518 | 90 | Citera muziek en geluiden: eigen muziek per tijdperk, je hoort w
 proef519 | 130 | HexGP de banen: kiezen en onthouden, acht brede banen in andere landschappen (ook maan, Mars en ruimteschip), een ronde zonder botsing, nooit van de baan vallen, punten eerlijk omgerekend, spookschip per baan, de uitdaging op Neonstad, samen dezelfde baan, Engels (proef519)
 proef520 | 40 | HexGP de blikvangers en trucs: over de zijweg rijden, de sprong over de kloof, zijwind, lavafonteinen, de tunnel onder water, draaien in de magneettunnel (proef520)
 proef521 | 45 | HexGP besturing: meer knoppen tegelijk (sturen, gas, power-up, camera en menu), sturen door te kantelen met de rem links, gevoelig, geen sensor of geen toestemming, Engels (proef521)
+proef522 | 40 | HexGP vormen: looping (jij, de camera, een vriend en een spookschip op hun kop), rond over het plafond van een buis, een kombocht op volle snelheid, ringen, laadstroken en de uitleg (proef522)

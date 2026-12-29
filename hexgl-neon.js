@@ -184,18 +184,20 @@ export function maakNeonEffecten(hexGL, lijn) {
   }
   function update() {
     const s = c(); if (!s || !s.dummy) return
-    const p = s.dummy.position, actief = s.active && s.mesh && s.mesh.visible
+    const p = (s.mesh || s.dummy).position, actief = s.active && s.mesh && s.mesh.visible
     // spoor: elke 2 beelden een plek erbij
-    if (++tel % 2 === 0) { if (!actief) plekken.length = 0; else { plekken.unshift(p.clone()); if (plekken.length > SPOOR) plekken.pop() } }
+    if (++tel % 2 === 0) { if (!actief) plekken.length = 0; else { { const a = p.clone(); a.om = s.mesh.omhoog ? s.mesh.omhoog.clone() : new THREE.Vector3(0, 1, 0); plekken.unshift(a) } if (plekken.length > SPOOR) plekken.pop() } }
     const snel = Math.min(1, (s.speed || 0) / (s.maxSpeed || 1))
     spoorMesh.visible = plekken.length >= 3 && snel > 0.15
     if (spoorMesh.visible) {
       const v = spoorGeo.vertices
       for (let i = 0; i < SPOOR; i++) {
         const a = plekken[Math.min(i, plekken.length - 1)], b = plekken[Math.min(i + 1, plekken.length - 1)] || a
-        let dx = a.x - b.x, dz = a.z - b.z; const l = Math.hypot(dx, dz) || 1; dx /= l; dz /= l
-        const w = 1.6 * (1 - i / SPOOR) * (0.4 + 0.6 * snel), y = a.y - 1.5
-        v[i * 2].set(a.x + dz * w, y, a.z - dx * w); v[i * 2 + 1].set(a.x - dz * w, y, a.z + dx * w)
+        const om = a.om, dx = a.x - b.x, dy = a.y - b.y, dz = a.z - b.z   // haaks op de weg, ook op zijn kop in een looping
+        let qx = om.y * dz - om.z * dy, qy = om.z * dx - om.x * dz, qz = om.x * dy - om.y * dx; const l = Math.hypot(qx, qy, qz) || 1
+        const w = 1.6 * (1 - i / SPOOR) * (0.4 + 0.6 * snel) / l; qx *= w; qy *= w; qz *= w
+        const x = a.x - om.x * 1.5, y = a.y - om.y * 1.5, z = a.z - om.z * 1.5
+        v[i * 2].set(x + qx, y + qy, z + qz); v[i * 2 + 1].set(x - qx, y - qy, z - qz)
       }
       spoorGeo.verticesNeedUpdate = true
       spoorMesh.material.opacity = 0.25 + 0.4 * snel

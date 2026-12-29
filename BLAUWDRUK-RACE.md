@@ -15,6 +15,7 @@ de power-ups liggen, waar je terugkomt na een ontploffing en hoe lang de klok lo
 | `hexgl-banen.js` | De banen als een rijtje punten: `BANEN`, `zetBaan`, `LIJN`, `maakLijn`, `maakKaart`, `tempoFactor` | Ja |
 | `hexgl-biomen.js` | Hoe een baan eruitziet, helemaal in code getekend: weg, randen, grond, bomen, lucht, sneeuw | Ja, met Three.js |
 | `hexgl-blikvangers.js` | De grote blikvangers en de trucs: rotsboog, windringen, tempelpoort, lavafonteinen, tunnel onder water, magneettunnel | Ja, met Three.js |
+| `hexgl-vormen.js` | Loopings, buizen, halve pijpen, kombochten, ringen en laadstroken | Ja, het rekendeel ook zonder Three.js |
 | `hexgl-race.js` | Computerschepen, power-ups, raketten, mijnen en de schepen van vrienden | Ja |
 | `hexgl-herstart.js` | Ontploffen en even later terug op de baan | Ja |
 | `hexgl-spook.js` | Je rit opnemen en als spookschip laten meerijden | Ja |
@@ -41,7 +42,8 @@ de power-ups liggen, waar je terugkomt na een ontploffing en hoe lang de klok lo
 5. **Rijden:** zet het id in `tests/tools/proef519.py` (bij de lijst van het menu en bij de banen die hij rijdt). Die rijdt een ronde, vliegt in alle richtingen tegen de rand en zegt
    hoeveel ms een ronde kost: dat is `par` voor Rustig. Snel is bij de brede banen ongeveer 0,74 keer zo lang.
 
-**Een brug of kruising kan niet:** de kaart kent per plek maar één hoogte. Daarom ook geen looping of echte kurkentrekker.
+**Een brug of kruising kan niet:** de kaart kent per plek maar één hoogte. Een looping of een buis kan wel: het spel rekent
+dan door op de platte kaart en `hexgl-vormen.js` buigt de weg, het schip en de camera (zie hieronder).
 
 ## Trucs en blikvangers (29 december 2026)
 
@@ -56,7 +58,16 @@ Allemaal los te kiezen, als een regel bij de baan in `BANEN` (`hexgl-banen.js`):
 | Zijwind | `wind: { van, tot, kracht, ringen }` | duwt je opzij tussen de ringen |
 | Lavafonteinen | `geisers: [ … ]` | door de ring vliegen als hij spuit = een duw |
 | Ringen | `poorten: [ … ]` | door de ring vliegen = altijd een duw (Ruimtedok) |
+| Vormen | `vormen: [{ soort, van, tot }]` | `looping`, `buis`, `pijp` of `kom`, van en tot in punten van de lijn |
+| Kleine schans | `schansen: [{ op, lang, hoog, gat }]` | zoals de sprong, maar zonder kloof; op in punten van de lijn |
+| Mikringen | `hoepels: [{ bij, opzij, zweef }]` | een gele ring naast het midden: raak je hem, dan krijg je een duw |
+| Laadstrook | `laad: [{ van, tot, opzij }]` | een groene strook die je schild oplaadt |
 
+- **Vormen (29 december 2026):** een looping heeft een bijna recht stuk van ongeveer 30 punten nodig, een buis of halve pijp 35 tot 40,
+  een kombocht precies de lengte van een scherpe bocht (steeds dezelfde kant op). Niet op een splitsing, sprong, duik of versnelling.
+  De magneet stuurt de bocht mee, dus computerschepen remmen er niet. In een dichte buis is er geen rand: wie over het plafond
+  gaat, komt op de kaart aan de andere kant terug. Zet je iets in de wereld neer dat op de weg ligt, reken de plek dan om met
+  `vormenVan(id).plek(x, y, z)`; een schip dat je zelf tekent zet je neer met `buigMee` (`hexgl-race.js`).
 - **Huiden (29 december 2026):** wegdek, rots, ijs, sneeuw, lava, tempelsteen, koraal en de rest zijn naadloze plaatjes die Marcel
   zelf maakte (`vendor/hexgl/textures.banen/`). Per baan één vel van 2 bij 2: linksboven het wegdek, daarna drie texturen.
   `tests/gen/hexgp_texturen.py` knipt de vellen en maakt ze naadloos; vuur, aarde en menuplaatjes komen uit `hexgp_huiden.py`.
@@ -65,6 +76,9 @@ Allemaal los te kiezen, als een regel bij de baan in `BANEN` (`hexgl-banen.js`):
 - **Reclameborden (29 december 2026):** `hexgl-reclame.js`. Per baan een plaatje van 2 bij 4 borden met verzonnen merken
   (Marcel, Gemini; `tests/gen/hexgp_reclame.py` knipt ze). Het spel zoekt zelf plekken naast de weg waar je het bord goed ziet
   aankomen. Bestaat een naam echt, zet hem dan bij `sla`: dan hangt dat bord er niet.
+- **Hologrammen (29 december 2026):** `hexgl-hologram.js`, op Neonstad (alleen Neon nacht), Ruimtedok, Maanbasis en Marskloof. Vier
+  plaatjes per baan op een zwarte achtergrond (Marcel, Gemini; `tests/gen/hexgp_holo.py`). Zwart is doorzichtig, want het licht telt op.
+  Tegen een lichte lucht (Marskloof) wordt dat wit: zet daar `gewoon: true` en maak het plaatje met een doorzichtige achtergrond.
 - **Binnen rijden** (Ruimtedok): `binnen: true` in `BIOMEN` laat de grond weg; de romp loopt met de lijn mee (`station` in
   `hexgl-blikvangers.js`). De baan moet dan overal minstens 700 van zichzelf af blijven.
 - **Hoe het eruitziet** staat in `hexgl-blikvangers.js`: per baan één functie, met `Bouw` (`balk`, `buis`, `blok`, `stapel`).

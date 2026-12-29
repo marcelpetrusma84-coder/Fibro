@@ -26,7 +26,7 @@
 // over de lijn stuurt: het kijkt een stukje vooruit (verder als het harder gaat) en stuurt naar dat punt, met een eigen
 // baantje links of rechts. In scherpe bochten remt het met de luchtrem. De schepen gaan door elkaar heen (eerlijk bij
 // een trage verbinding later, en geen gedoe op de smalle baan).
-import { LIJN, LENGTE, BAAN } from './hexgl-banen.js?v=1'
+import { LIJN, LENGTE, BAAN, vormenVan } from './hexgl-banen.js?v=1'
 import * as H from './hexgl.js?v=1'
 import { lakDoek } from './hexgl-lak.js?v=1'
 import { modelMesh, zetVlam } from './hexgl-schepen.js?v=1'
@@ -66,6 +66,14 @@ export function maakTegenSchip(hexGL, kleur, model = null) {
   return mesh
 }
 
+// een schip dat zelf niet rekent (een vriend, een spookschip) op zijn plek zetten: p en q op de platte kaart (hexgl-vormen.js)
+export function buigMee(vormen, mesh, p, q) {
+  const s = vormen.lijst.length ? vormen.stand(p) : null
+  if (!s) { mesh.position.set(p.x, p.y, p.z); mesh.quaternion.copy(q); return }
+  const R = s.R, m = new THREE.Matrix4(R[0][0], R[0][1], R[0][2], 0, R[1][0], R[1][1], R[1][2], 0, R[2][0], R[2][1], R[2][2], 0, 0, 0, 0, 1), k = new THREE.Quaternion(); k.setFromRotationMatrix(m)
+  mesh.position.set(...s.plek); mesh.quaternion.multiply(k, q)
+}
+
 // een schip zichtbaar of niet, met zijn kinderen (de motorvlam, het model); het naambordje regelt de race zelf
 // (Three.js r50: een kind is niet vanzelf onzichtbaar als zijn ouder het is)
 export function toon(mesh, aan) { mesh.visible = aan; for (const k of mesh.children) if (!k.isBord) toon(k, aan) }
@@ -93,7 +101,10 @@ export function raceKlok(hexGL) { const g = hexGL.gameplay; if (!g) return 0; re
 export function maakRace(hexGL, { computers = 3, niveau = 'normaal', powerups = true, toeval = Math.random, opMelding = () => {}, opPowerup = () => {}, opGeraakt = () => {},
   vrienden = [], opStuur = () => {}, computerIds = null, computerNamen = null, stuurComputers = false, mijnId = 'ik', ikOpzij = 0, herstart = null, uitschakel = false, opUit = () => {}, modellen = [] } = {}) {
   // de baan van nu (hexgl-banen.js); ruim = hoeveel breder hij is dan Neonstad (de schepen en blokken verder uit elkaar)
-  const N = LIJN.length, STRAAL = H.bochtStralen(LIJN), ruim = BAAN.half / 40
+  const N = LIJN.length, ruim = BAAN.half / 40
+  // in een vorm (hexgl-vormen.js) stuurt de magneet de bocht mee: daar hoeft niemand te remmen
+  const vormen = vormenVan(BAAN.id), STRAAL = H.bochtStralen(LIJN).map((r, i) => vormen.bij(i) ? 1e5 : r)
+  const zet = (mesh, x, y, z) => mesh.position.set(...vormen.plek(x, y, z))   // van de platte kaart naar waar het echt is
   const track = hexGL.track, lib = track.lib
   const spel = hexGL.manager.get('game'), scene = spel.scene
   const speler = hexGL.components.shipControls
@@ -134,8 +145,9 @@ export function maakRace(hexGL, { computers = 3, niveau = 'normaal', powerups = 
     const mesh = voeg(maakTegenSchip(hexGL, kleur))
     mesh.useQuaternion = true
     toon(mesh, false)
+    const plat = new THREE.Vector3(), draai = new THREE.Quaternion()   // op de platte kaart; het schip zelf buigt mee met de weg
     const bord = bordje(mesh, v.naam, kleur)
-    schepen.push({ bord, id: v.id, naam: v.naam, kleur, vriend: true, mesh, ctrl: { dummy: { position: mesh.position }, speed: 0, shield: 1 }, ik: false, index: 0, ronde: 0,
+    schepen.push({ bord, id: v.id, naam: v.naam, kleur, vriend: true, mesh, draai, ctrl: { dummy: { position: plat }, speed: 0, shield: 1 }, ik: false, index: 0, ronde: 0,
       binnen: null, kapot: false, item: null, effect: {}, doel: null })
   }
   const vriendVan = id => schepen.find(s => s.vriend && s.id === id)
@@ -148,8 +160,8 @@ export function maakRace(hexGL, { computers = 3, niveau = 'normaal', powerups = 
   if (powerups) for (const p of H.powerupPlekken(N, ruim > 1 ? 80 : 100, 60, Math.round(14 * ruim))) {
     const [x, y, z, , helling = 0] = LIJN[p.index], [zx, zz] = H.zijkant(LIJN, p.index)
     const mesh = voeg(new THREE.Mesh(blokGeo, new THREE.MeshBasicMaterial({ color: 0xc084fc, transparent: true, opacity: 0.8 })))
-    mesh.position.set(x + zx * p.baan, y + 10 + helling * p.baan, z + zz * p.baan)
-    blokken.push({ ...p, mesh, terug: 0 })
+    const plat = { x: x + zx * p.baan, z: z + zz * p.baan }; zet(mesh, plat.x, y + 10 + helling * p.baan, plat.z)
+    blokken.push({ ...p, mesh, plat, terug: 0 })
   }
   const raketten = [], mijnen = []
   let afgevuurd = 0, ikGebruikt = 0   // ikGebruikt: hoeveel power-ups jij deze race gebruikte (de dagelijkse uitdaging)   // hoeveel raketten er weg zijn gevlogen (voor de browsertest: een raket die meteen raakt, is al weg)
@@ -189,7 +201,7 @@ export function maakRace(hexGL, { computers = 3, niveau = 'normaal', powerups = 
     } else if (item === 'mijn') {
       const p = s.ctrl.dummy.position
       const mesh = voeg(new THREE.Mesh(mijnGeo, new THREE.MeshBasicMaterial({ color: 0xff3355 })))
-      mesh.position.set(p.x, p.y + 3, p.z)
+      zet(mesh, p.x, p.y + 3, p.z)
       mijnen.push({ van: s, mesh, x: p.x, z: p.z, vanaf: t + 800, tot: t + H.POWERUPS.mijn.duur })
       if (vrienden.length && (s.ik || stuurComputers)) opStuur({ t: 'mijn', van: s.ik ? undefined : s.id, x: Math.round(p.x), y: Math.round(p.y), z: Math.round(p.z) })
     } else if (item === 'storing') {
@@ -261,7 +273,7 @@ export function maakRace(hexGL, { computers = 3, niveau = 'normaal', powerups = 
       // blokken oppakken
       if (powerups && !s.item && s.binnen == null) for (const b of blokken) {
         if (b.terug > t) continue
-        const dx = b.mesh.position.x - p.x, dz = b.mesh.position.z - p.z
+        const dx = b.plat.x - p.x, dz = b.plat.z - p.z
         if (dx * dx + dz * dz < 15 * 15) {
           b.terug = t + 4000; b.mesh.visible = false
           const volgorde = H.rangorde(schepen.map(o => ({ id: o.id, afstand: afstandVan(o), binnen: o.binnen, kapot: o.kapot })))
@@ -271,7 +283,7 @@ export function maakRace(hexGL, { computers = 3, niveau = 'normaal', powerups = 
         }
       }
       // effecten
-      if (s.bol) { s.bol.visible = beschermd(s); if (s.bol.visible) s.bol.position.set(p.x, p.y + 1, p.z) }
+      if (s.bol) { s.bol.visible = beschermd(s); if (s.bol.visible) zet(s.bol, p.x, p.y + 1, p.z) }
       if (s.effect.storing > t) c.speed = Math.min(c.speed, c.maxSpeed * 0.8)
     }
     for (const b of blokken) { if (!b.mesh.visible && b.terug <= t) b.mesh.visible = true; b.mesh.rotation.y += 0.04 * dt; b.mesh.rotation.x += 0.025 * dt }
@@ -295,7 +307,7 @@ export function maakRace(hexGL, { computers = 3, niveau = 'normaal', powerups = 
       if (r.doel && r.pos >= doelAf) { raak(r.doel, 'raket'); r.tot = 0 }
       if (r.tot <= t) { scene.remove(r.mesh); raketten.splice(k, 1); continue }
       const i = Math.floor(r.pos) % N, f = r.pos % 1, a = LIJN[i], b = LIJN[(i + 1) % N], [zx, zz] = H.zijkant(LIJN, i)
-      r.mesh.position.set(a[0] + (b[0] - a[0]) * f + zx * r.baan, a[1] + (b[1] - a[1]) * f + 6 + (a[4] || 0) * r.baan, a[2] + (b[2] - a[2]) * f + zz * r.baan)
+      zet(r.mesh, a[0] + (b[0] - a[0]) * f + zx * r.baan, a[1] + (b[1] - a[1]) * f + 6 + (a[4] || 0) * r.baan, a[2] + (b[2] - a[2]) * f + zz * r.baan)
       r.mesh.rotation.y = Math.atan2(b[0] - a[0], b[2] - a[2])
     }
     for (let k = mijnen.length - 1; k >= 0; k--) {
@@ -315,8 +327,10 @@ export function maakRace(hexGL, { computers = 3, niveau = 'normaal', powerups = 
     const d = s.doel; if (!d || s.binnen != null || s.kapot) { toon(s.mesh, false); return }   // binnen of kapot: van de baan
     toon(s.mesh, true)
     const f = Math.min(1, 0.5 * dt)
-    s.mesh.position.x += (d.x - s.mesh.position.x) * f; s.mesh.position.y += (d.y - s.mesh.position.y) * f; s.mesh.position.z += (d.z - s.mesh.position.z) * f
-    s.mesh.quaternion.slerpSelf(d.q, f)
+    const p = s.ctrl.dummy.position
+    if (Math.hypot(d.x - p.x, d.z - p.z) > 120) p.set(d.x, d.y, d.z)   // over het plafond van een buis: op de kaart een sprong naar de andere kant
+    p.x += (d.x - p.x) * f; p.y += (d.y - p.y) * f; p.z += (d.z - p.z) * f
+    s.draai.slerpSelf(d.q, f); buigMee(vormen, s.mesh, p, s.draai)
     if (s.bol) { s.bol.visible = s.effect.schild > klok(); if (s.bol.visible) s.bol.position.copy(s.mesh.position) }
   }
   function ontvang(m) {
@@ -333,14 +347,14 @@ export function maakRace(hexGL, { computers = 3, niveau = 'normaal', powerups = 
     if (m.t === 's' && [m.x, m.y, m.z, m.a, m.b, m.c, m.d].every(Number.isFinite)) {
       const eerst = !s.doel
       s.doel = { x: m.x, y: m.y, z: m.z, q: new THREE.Quaternion(m.a, m.b, m.c, m.d) }
-      if (eerst) { s.mesh.position.set(m.x, m.y, m.z); s.mesh.quaternion.copy(s.doel.q) }
+      if (eerst) { s.ctrl.dummy.position.set(m.x, m.y, m.z); s.draai.copy(s.doel.q); buigMee(vormen, s.mesh, s.ctrl.dummy.position, s.draai) }
       if (Number.isInteger(m.i) && m.i >= 0 && m.i < N) s.index = m.i
       if (Number.isInteger(m.r)) s.ronde = m.r
       s.effect.schild = m.sch ? t + 400 : 0
       if (m.sch && !s.bol) s.bol = voeg(new THREE.Mesh(schildGeo, new THREE.MeshBasicMaterial({ color: 0x8be9ff, transparent: true, opacity: 0.28, blending: THREE.AdditiveBlending })))
     } else if (m.t === 'mijn' && [m.x, m.y, m.z].every(Number.isFinite)) {
       const mesh = voeg(new THREE.Mesh(mijnGeo, new THREE.MeshBasicMaterial({ color: 0xff3355 })))
-      mesh.position.set(m.x, m.y + 3, m.z)
+      zet(mesh, m.x, m.y + 3, m.z)
       mijnen.push({ van: s, mesh, x: m.x, z: m.z, vanaf: t, tot: t + H.POWERUPS.mijn.duur })
     } else if (m.t === 'binnen' && Number.isFinite(m.ms)) { s.binnen = m.ms; opMelding('🏁 ' + s.naam) }
     else if (m.t === 'kapot') { s.kapot = true; opMelding('💥 ' + s.naam) }

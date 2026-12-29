@@ -57,8 +57,10 @@ Allemaal los te kiezen, als een regel bij de baan in `BANEN` (`hexgl-banen.js`):
 | Lavafonteinen | `geisers: [ … ]` | door de ring vliegen als hij spuit = een duw |
 | Ringen | `poorten: [ … ]` | door de ring vliegen = altijd een duw (Ruimtedok) |
 
-- **Huiden (29 december 2026):** rots, ijs, sneeuw, lava, tempelsteen en koraal zijn naadloze plaatjes uit Marcels eigen
-  ontwerpen (`vendor/hexgl/textures.banen/`, gemaakt met `tests/gen/hexgp_huiden.py`). Een vorm krijgt er een met
+- **Huiden (29 december 2026):** wegdek, rots, ijs, sneeuw, lava, tempelsteen, koraal en de rest zijn naadloze plaatjes die Marcel
+  zelf maakte (`vendor/hexgl/textures.banen/`). Per baan één vel van 2 bij 2: linksboven het wegdek, daarna drie texturen.
+  `tests/gen/hexgp_texturen.py` knipt de vellen en maakt ze naadloos; vuur, aarde en menuplaatjes komen uit `hexgp_huiden.py`.
+  Een baan pakt vanzelf `weg-<baan>`; `'dok=maanwand'` in `BIOMEN` geeft een vorm een ander plaatje op die baan. Een vorm krijgt er een met
   `g.met('rots')`, en `g.glas()` geeft een doorzichtig deel. Een huid is altijd 512 bij 512: een iPhone herhaalt een ander formaat niet.
 - **Binnen rijden** (Ruimtedok): `binnen: true` in `BIOMEN` laat de grond weg; de romp loopt met de lijn mee (`station` in
   `hexgl-blikvangers.js`). De baan moet dan overal minstens 700 van zichzelf af blijven.

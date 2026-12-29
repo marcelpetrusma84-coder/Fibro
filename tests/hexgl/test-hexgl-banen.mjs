@@ -89,7 +89,7 @@ B.zetBaan('stad'); ok(B.LIJN === B.lijnVan('stad').lijn, 'terug naar Neonstad')
   const fs = await import('node:fs'), bron = fs.readFileSync(new URL('../../hexgl-biomen.js', import.meta.url), 'utf8'), map = new URL('../../vendor/hexgl/textures.banen/', import.meta.url)
   const namen = [...bron.match(/HUIDEN = \{([^}]*)\}/)[1].matchAll(/(\w+):/g)].map(m => m[1])
   const maat = naam => { const d = fs.readFileSync(new URL(naam + '.webp', map)), i = d.indexOf('VP8 '); return [d.readUInt16LE(i + 14) & 16383, d.readUInt16LE(i + 16) & 16383] }
-  ok(namen.length === 20 && namen.every(k => maat(k).every(v => v > 0 && (v & (v - 1)) === 0)), 'huiden: allemaal een macht van twee (anders herhaalt een iPhone ze niet)')
+  ok(namen.length === 32 && namen.concat(B.BANEN.map(b => 'weg-' + b.id)).every(k => maat(k).every(v => v > 0 && (v & (v - 1)) === 0)), 'huiden: allemaal een macht van twee (anders herhaalt een iPhone ze niet)')
   ok(B.BANEN.every(b => maat('kaart-' + b.id)[0] === 960), 'elke baan heeft een plaatje in het keuzescherm')
 }
 

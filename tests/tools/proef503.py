@@ -45,7 +45,7 @@ try:
         # ── A ──
         check(wacht(q, "() => window.__hexgl", 10000) and 'Stap 1 van 3' in laag(q) and 'garage' not in keuzes(q) and 'baan' not in keuzes(q), 'A eerst de spelsoort (%s)' % keuzes(q))
         knop(q, 'sprint')
-        check(laag(q) == '' and naam(q) == 'Feisar' and 'Stap 2 van 3' in q.locator('.hh-kop').text_content() and bol(q) == [3, 3, 3, 3], 'A de hangar met de Feisar (%s)' % bol(q))
+        check(laag(q) == '' and naam(q) == 'Komeet' and 'Stap 2 van 3' in q.locator('.hh-kop').text_content() and bol(q) == [3, 3, 3, 3], 'A de hangar met de Feisar (%s)' % bol(q))
         check(staat(q, 'feisar:'), 'A de Feisar staat op het platform')
         h0 = q.evaluate("() => window.__hexgl.hangar().hoek"); wacht(q, "() => window.__hexgl.hangar().hoek > %s + 0.2" % h0, 15000)
         check(q.evaluate("() => window.__hexgl.hangar().hoek") > h0 + 0.2, 'A en draait vanzelf rond')
@@ -55,7 +55,7 @@ try:
             h(q, 'hangar-volgende'); goed = staat(q, s + ':'); wacht(q, "() => { const n = window.__hexgl.hangar().beelden; return new Promise(ok => setTimeout(() => ok(window.__hexgl.hangar().beelden > n), 700)) }", 8000); vol.append(q.evaluate(VOL) if goed else 0)
         check(all(n > 250 for n in vol), 'B elk voertuig staat er echt (%s)' % vol)
         check('🔒' not in q.locator('.hh').text_content() and bol(q)[0] == 5, 'B geen slotjes')
-        h(q, 'hangar-volgende'); check(naam(q) == 'Feisar', 'B na de laatste weer de eerste')
+        h(q, 'hangar-volgende'); check(naam(q) == 'Komeet', 'B na de laatste weer de eerste')
         # ── C ──
         h(q, 'hangar-lak'); h(q, 'lak-rood')
         tex = q.evaluate(TEXTUUR)

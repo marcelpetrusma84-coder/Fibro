@@ -62,6 +62,9 @@ Allemaal los te kiezen, als een regel bij de baan in `BANEN` (`hexgl-banen.js`):
   `tests/gen/hexgp_texturen.py` knipt de vellen en maakt ze naadloos; vuur, aarde en menuplaatjes komen uit `hexgp_huiden.py`.
   Een baan pakt vanzelf `weg-<baan>`; `'dok=maanwand'` in `BIOMEN` geeft een vorm een ander plaatje op die baan. Een vorm krijgt er een met
   `g.met('rots')`, en `g.glas()` geeft een doorzichtig deel. Een huid is altijd 512 bij 512: een iPhone herhaalt een ander formaat niet.
+- **Reclameborden (29 december 2026):** `hexgl-reclame.js`. Per baan een plaatje van 2 bij 4 borden met verzonnen merken
+  (Marcel, Gemini; `tests/gen/hexgp_reclame.py` knipt ze). Het spel zoekt zelf plekken naast de weg waar je het bord goed ziet
+  aankomen. Bestaat een naam echt, zet hem dan bij `sla`: dan hangt dat bord er niet.
 - **Binnen rijden** (Ruimtedok): `binnen: true` in `BIOMEN` laat de grond weg; de romp loopt met de lijn mee (`station` in
   `hexgl-blikvangers.js`). De baan moet dan overal minstens 700 van zichzelf af blijven.
 - **Hoe het eruitziet** staat in `hexgl-blikvangers.js`: per baan één functie, met `Bouw` (`balk`, `buis`, `blok`, `stapel`).

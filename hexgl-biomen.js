@@ -7,6 +7,7 @@
 //                        Hij doet het schip, de camera en de race zoals Neonstad (Cityscape.js) en vervangt de rest.
 //   Bouw                 vormen bouwen met een kleur per vlak (ook voor hexgl-blikvangers.js: de grote blikvangers en de trucs)
 //   BIOMEN               per landschap de kleuren, de lucht, de mist en wat er staat
+import { RECLAME, borden, kiesPlekken, bouwBorden } from './hexgl-reclame.js?v=1'
 import { START_PUNT, WEG_ONDER, KLOK, gatVan, boostPlekken, baanVan, lijnVan, maakKaart } from './hexgl-banen.js?v=1'
 import { bouwBlikvangers } from './hexgl-blikvangers.js?v=1'
 
@@ -34,7 +35,7 @@ export const BIOMEN = {
 // een eigen wegdek: weg-<baan>. In BIOMEN betekent 'dok=maanwand': wat hier 'dok' heet, krijgt het plaatje maanwand.
 export const HUIDEN = { rots: 280, zand: 420, metaal: 130, ijs: 280, sneeuw: 420, schip: 200, gras: 240, tempel: 170, schors: 130, vuurrots: 430, basalt: 260, lava: 300, koraal: 130, zee: 460, strandzand: 380, fontein: null, vuurring: null, poort: null, onderwater: null, maangrond: 680, maanrots: 240, maanwand: 130, marsgrond: 460, marsrots: 280, marswand: 160, dok: 240, plafond: 240, publiek: 120, gebouw: 260, stadmetaal: 90, stadsdak: 200, aarde: null }
 export const huidPad = naam => 'textures.banen/' + naam + '.webp?v=1'
-const huidLijst = (id, h) => [h.grond, ...h.extra, 'weg=weg-' + id].filter(Boolean).map(k => { const [plek, plaatje = plek] = k.split('='); return [plek, plaatje] })
+const huidLijst = (id, h) => [h.grond, ...h.extra, 'weg=weg-' + id, RECLAME[id] && 'reclame=reclame-' + id].filter(Boolean).map(k => { const [plek, plaatje = plek] = k.split('='); return [plek, plaatje] })
 const STAD_HUID = { extra: ['gebouw', 'stadmetaal', 'stadsdak'] }
 let maat = {}   // naam -> hoeveel meter één herhaling is, van de baan die nu gebouwd wordt
 function laadHuiden(lib, lijst) {
@@ -553,8 +554,8 @@ const PLEK = {
 }
 // hier staat straks een blikvanger (hexgl-blikvangers.js): [x, z, straal]
 const BLIJF_VRIJ = { ijs: [[700, 1500, 600]], strand: [[950, -1480, 230]], mars: [[850, 2680, 400]] }
-function bouwDingen(scene, b, baan, lijn, zij, fijn) {
-  const kies = toeval(baan.naam.length * 97 + 13), z = zijkanten(lijn), n = lijn.length, half = baan.half, staat = (BLIJF_VRIJ[baan.id] || []).slice(), overal = zij ? lijn.concat(zij) : lijn
+function bouwDingen(scene, b, baan, lijn, zij, fijn, borden = []) {
+  const kies = toeval(baan.naam.length * 97 + 13), z = zijkanten(lijn), n = lijn.length, half = baan.half, staat = (BLIJF_VRIJ[baan.id] || []).concat(borden.map(p => [p.x, p.z, 95]), borden.map(p => [p.x + p.nx * 130, p.z + p.nz * 130, 60])), overal = zij ? lijn.concat(zij) : lijn
   let g = new Bouw(b.zon)
   const af = () => { if (!g.leeg()) { scene.add(g.mesh()); g = new Bouw(b.zon) } }
   for (const [ding, x, zz, s] of PLEK[baan.id]) {
@@ -726,10 +727,17 @@ export function maakBiomBaan(baan) {
       bewegen.length = 0
       if (!b.binnen) bouwGrond(scene, b, baan, overal, fijn)
       if (b.water) bewegen.push(bouwWater(scene, b, baan))
-      bouwDingen(scene, b, baan, lijn, zij, fijn)
+      this.reclame = null
+      let plekken = []
+      if (huid.reclame && RECLAME[baan.id].aantal) {   // reclameborden (29 dec 2026): eerst hun plek, dan komt er niets voor te staan
+        const grond = (x, z) => grondHoogte(baan, overal, x, z), dicht = (BLIJF_VRIJ[baan.id] || []).concat(PLEK[baan.id].map(([ding, x, z, s]) => [x, z, 230 * s]))
+        plekken = kiesPlekken({ lijn, zij, half: baan.half, ...RECLAME[baan.id], grond, vrij: (x, z, r) => !dicht.some(p => Math.hypot(p[0] - x, p[1] - z) < p[2] + r) && !bijDuik(baan, x, z, 420) })
+        this.reclame = bouwBorden({ scene, id: baan.id, lijn, half: baan.half, Bouw, zon: b.zon, map: huid.reclame, plekken, voet: baan.id === 'strand' ? ZEE - 60 : null })
+      }
+      bouwDingen(scene, b, baan, lijn, zij, fijn, plekken)
       bouwWeg(scene, b, baan, lijn, zij)
       KLOK.t = 0; bewegen.push(dt => { KLOK.t += dt })
-      bewegen.push(...bouwBlikvangers({ scene, camera, b, baan, lijn, zij, Bouw, zijkanten, grond: (x, z) => grondHoogte(baan, overal, x, z), DINGEN, toeval, textuur, doek, huidVan, vrij: (x, z, r) => bijBaan(overal, x, z)[0] > baan.half + r }))
+      bewegen.push(...bouwBlikvangers({ scene, camera, b, baan, lijn, zij, Bouw, zijkanten, grond: (x, z) => grondHoogte(baan, overal, x, z), DINGEN, toeval, textuur, doek, huidVan, reclameKlaar: lijst => { this.reclame = lijst }, vrij: (x, z, r) => bijBaan(overal, x, z)[0] > baan.half + r }))
       if (b.deeltje && fijn) bewegen.push(bouwDeeltjes(scene, b, camera))
     },
     maakLucht(quality) {

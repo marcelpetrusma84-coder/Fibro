@@ -40,6 +40,11 @@ try:
         for id, plek, plaatje in [('stad', 'gebouw', 'gebouw'), ('maan', 'dok', 'maanwand'), ('vulkaan', 'lava', 'lava')]:
             baan(id); r = q.evaluate("async p => { const { huidVan } = await import('./hexgl-biomen.js?v=1'); return ['weg', p].map(k => { const t = huidVan(k); return t && t.image.width === 512 ? t.image.src.match(/([\\w-]+)\\.webp/)[1] : null }) }", plek)
             check(r == ['weg-' + id, plaatje], 'eigen texturen op %s (%s)' % (id, r))
+        # 29 dec 2026: reclameborden op zes banen; niet op de wilde banen, en nooit een naam die echt bestaat
+        r = {}
+        for id in ['stad', 'station', 'strand', 'woestijn', 'mars', 'maan', 'jungle']:
+            baan(id); r[id] = q.evaluate("() => { const t = window.__hexgl.hexGL().track; return t.reclame ? [t.reclame.length, [...new Set(t.reclame.map(b => b.merk))].length, t.reclame.some(b => ['SKYNAP', 'FLIPFIN', 'BOLTBARN'].includes(b.merk))] : null }")
+        check(r['jungle'] is None and all(r[k] and r[k][0] >= 5 and r[k][1] >= 5 and not r[k][2] for k in r if k != 'jungle') and r['station'][0] > 20, 'reclameborden (%s)' % r)
         for id in ['jungle', 'ijs', 'mars']:   # A
             baan(id); r = q.evaluate(ZIJWEG)
             check(r['t'] < 3000 and r['bots'] == 0 and not r['val'] and 0 <= r['over'] < 12 and r['boost'] > 20, 'A %s: over de zijweg, met versnelling, en je plaats klopt (%s)' % (id, r))

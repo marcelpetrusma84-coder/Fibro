@@ -79,6 +79,7 @@ bkcore.Audio.init();
 bkcore.Audio.addSound = function(src, id, loop, callback, usePanner) {
 	// Stekky: de bestanden staan in vendor/hexgl/, en wie geen Ogg Vorbis kan, krijgt dezelfde klank als MP3
 	src = (bkcore.BASIS || '') + src;
+	if(bkcore.AFDRUK) src = bkcore.AFDRUK(src);	// Stekky: hexgl-bestanden.js
 	try { if (!document.createElement('audio').canPlayType('audio/ogg; codecs="vorbis"')) src = src.replace(/\.ogg$/, '.mp3'); } catch (e) {}
 	if (bkcore.Audio.sounds[id]) {	// here or on its way since an earlier quality setting
 		if (typeof callback === 'function') callback();

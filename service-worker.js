@@ -152,7 +152,11 @@ const IS_MEDIA = /\/(stickers\/f[1-9]\/\d{2}\.webp|geluiden\/[a-z0-9-]+\.mp3|kaa
 // ruimOudeVersiesOp). Vervang je een Geomon-plaatje, verhoog dan zijn ?v= (of VELD_VERSIE / GELUID_VERSIE). De kaart
 // (assets/geomon/kaart/) niet: die is te groot en heeft zijn eigen bewaarplek.
 const IS_GEOMON = /\/assets\/geomon\/(?:(?:veld|geluid|wereld)\/)?[a-z0-9-]+\.(?:webp|mp3)$/
-const isMedia = url => IS_MEDIA.test(url.pathname) || (IS_GEOMON.test(url.pathname) && url.searchParams.has('v'))
+// 29 dec 2026 (Marcel: "sneller laden"): ook de plaatjes, vormen en geluiden van HexGP, alleen met een echte vingerafdruk (tien
+// tekens, hexgl-bestanden.js): dan hoeft de telefoon ze maar één keer op te halen.
+const IS_HEXGP = /\/vendor\/hexgl\/(?:textures[a-z.]*|geometries|schepen|audio)\/[A-Za-z0-9_\/-]+\.(?:webp|jpg|png|js|json|ogg|mp3)$/
+const isHexgp = url => IS_HEXGP.test(url.pathname) && /^[0-9a-f]{10}$/.test(url.searchParams.get('v') || '')
+const isMedia = url => IS_MEDIA.test(url.pathname) || (IS_GEOMON.test(url.pathname) && url.searchParams.has('v')) || isHexgp(url)
 async function ruimOudeVersiesOp(kast, url) { // hetzelfde bestand met een andere ?v= (oude MP3_VERSIE) eruit
   try {
     for (const k of await kast.keys()) {
@@ -199,7 +203,7 @@ self.addEventListener('fetch', function(event) {
     if (url.origin !== self.location.origin) return
 
       // Scripts en CSS met ?v=: direct uit de cache
-      if (url.searchParams.has('v') && /\.(js|css)$/.test(url.pathname)) {
+      if (url.searchParams.has('v') && /\.(js|css)$/.test(url.pathname) && !isHexgp(url)) {
         event.respondWith(
           caches.open(CACHE_VERSION).then(async function(cache) {
             const hit = await cache.match(req)

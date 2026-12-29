@@ -262,3 +262,4 @@ proef519 | 130 | HexGP de banen: kiezen en onthouden, acht brede banen in andere
 proef520 | 40 | HexGP de blikvangers en trucs: over de zijweg rijden, de sprong over de kloof, zijwind, lavafonteinen, de tunnel onder water, draaien in de magneettunnel (proef520)
 proef521 | 45 | HexGP besturing: meer knoppen tegelijk (sturen, gas, power-up, camera en menu), sturen door te kantelen met de rem links, gevoelig, geen sensor of geen toestemming, Engels (proef521)
 proef522 | 40 | HexGP vormen: looping (jij, de camera, een vriend en een spookschip op hun kop), rond over het plafond van een buis, een kombocht op volle snelheid, ringen, laadstroken en de uitleg (proef522)
+proef523 | 25 | HexGP sneller laden: de scripts komen tegelijk binnen, geen kaartplaatjes, alles met een vingerafdruk, en de tweede keer komen de plaatjes uit de kast van de portier (proef523)

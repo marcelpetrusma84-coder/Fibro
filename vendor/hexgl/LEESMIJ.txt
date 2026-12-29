@@ -83,3 +83,7 @@ Loopings, buizen, halve pijpen en kombochten (29 dec 2026, hexgl-vormen.js):
   (botsen, checkpoints, computerschepen, spookritten) gebruikt dummy; wat je ziet gebruikt mesh.
 - bkcore/hexgl/CameraChase.js: de camera kantelt mee met de weg (targetObject.omhoog).
 - bkcore/hexgl/ShipEffects.js: vonken bij het schip dat je ziet.
+
+Sneller laden (29 dec 2026, hexgl-bestanden.js):
+- bkcore/threejs/Loader.js: stamp(url) zet de vingerafdruk achter elk adres (bkcore.AFDRUK), ook bij de zes kanten van de lucht.
+- bkcore/Audio.js: hetzelfde voor de geluiden.

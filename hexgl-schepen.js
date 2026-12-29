@@ -7,6 +7,8 @@
 //   zetEigenModel(hexGL, model, kleur)  jouw schip: het model in plaats van de Feisar (null = de Feisar terug)
 // Licht voor de telefoon: geen echte lampen (MeshBasicMaterial), de schaduw zit in de kleur van elke hoek.
 
+import { metAfdruk } from './hexgl-bestanden.js?v=1'
+
 export const MODELLEN = ['striker', 'omen', 'challenger', 'spitfire', 'imperial', 'dispatcher', 'zenith', 'executioner', 'insurgent', 'pancake', 'bob']
 export const TEGEN_MODELLEN = ['striker', 'omen', 'challenger', 'spitfire', 'imperial']   // die rijden tegen je (die laden we vooraf)
 
@@ -17,7 +19,7 @@ export function modelPad(naam, soort, klein) {
 export function laadModel(naam, basis, klein = false) {
   const sleutel = naam + (klein ? ':k' : '')
   if (!geladen.has(sleutel)) {
-    const url = p => new URL(modelPad(naam, p, klein), basis).href
+    const url = p => metAfdruk(new URL(modelPad(naam, p, klein), basis).href)
     geladen.set(sleutel, Promise.all([
       fetch(url('vorm')).then(r => { if (!r.ok) throw new Error(r.status); return r.json() }),
       new Promise((ok, mis) => { const img = new Image(); img.onload = () => ok(img); img.onerror = mis; img.src = url('beeld') }),

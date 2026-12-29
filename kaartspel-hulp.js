@@ -189,7 +189,10 @@ export function zetKaartStijl(stijl) {
   laadVooruit(stijl)
   try { window.dispatchEvent(new CustomEvent('fibro-kaartstijl', { detail: { stijl } })) } catch (e) {}
 }
-queueMicrotask(() => laadVooruit(kaartStijl()))   // alvast ophalen, zodat vliegende kaarten niet even leeg zijn
+// Alvast ophalen, zodat vliegende kaarten niet even leeg zijn. Pas bij de eerste kaart of tafel (29 dec 2026): ook spellen zonder
+// kaarten (zoals HexGP) gebruiken dit bestand, voor tril(), en die haalden anders een half MB aan kaartplaatjes op.
+let kaartenNodig = false
+function kaartenKomen() { if (kaartenNodig) return; kaartenNodig = true; queueMicrotask(() => laadVooruit(kaartStijl())) }
 
 const svgCache = new Map()
 const modernCache = new Map()
@@ -401,6 +404,7 @@ function studioCijferKaart(stijl, id) {
   return svg
 }
 export function kaartSvg(id, stijl = kaartStijl()) {
+  kaartenKomen()
   if (stijl === 'modern') return modernKaart(id)
   if (stijl === 'vrolijk') return vrolijkKaart(id)
   if (KAARTSTIJLEN[stijl]?.studio === 'plaatjes' && !/^J[12]$/.test(id) && !STUDIO_PLAATJES.includes(kaartDelen(id).waarde)) return studioCijferKaart(stijl, id)
@@ -429,6 +433,7 @@ export const ACHTERKANTEN = {
   stekky: { van: '#8b3fd1', midden: '#6a2bab', naar: '#1a0a2e', lijn: '#c084fc' },
 }
 export function achterkantSvg(stijl) {
+  kaartenKomen()
   if (!stijl && kaartStijl() === 'vrolijk') stijl = 'vrolijk'
   if (stijl === 'vrolijk') return vrolijkAchterkant()
   if (stijl === 'modern' || (!stijl && kaartStijl() === 'modern')) return modernAchterkant()
@@ -691,6 +696,7 @@ const esc = s => String(s).replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;',
 export const REACTIES = ['😂', '😱', '🔥', '😎', '🙈', '👏']
 
 export function maakKaartTafel(container, opties = {}) {
+  kaartenKomen()
   zetStijl()
   const o = { groep: id => kaartDelen(id).waarde, magSpelen: () => false, onSpeel() {}, onPak() {}, onReactie() {}, onSelectie() {}, ...opties }
   const haptiek = patroon => {

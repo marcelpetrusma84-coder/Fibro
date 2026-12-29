@@ -102,7 +102,7 @@ even goed gereden = even veel punten. Spookschepen en records van de spelsoorten
 ## Wat het leuk houdt
 
 Medailles (brons, zilver, goud), een dagelijkse uitdaging die voor iedereen hetzelfde is (`zaadje.js` met de datum), een
-garage met schepen die je vrijspeelt, spookritten van jezelf en je vrienden, en vier spelsoorten: uitschakelen, overleven,
+hangar met twaalf schepen die meteen vrij zijn (draaiend in 3D, `hexgl-hangar.js`), spookritten van jezelf en je vrienden, en vier spelsoorten: uitschakelen, overleven,
 tegen de klok en kampioenschap. Ze gebruiken allemaal dezelfde race; alleen het einde is anders.
 
 ## Let op (hier ging het mis)

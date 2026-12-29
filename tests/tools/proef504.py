@@ -35,7 +35,7 @@ try:
         start_spel(q, 'hexgl-ui.js', {'solo': 'record:0'})
         check(wacht(q, "() => window.__hexgl && window.__hexgl.klaar()", 90000), 'de baan is geladen')
         # ── A ──
-        knop(q, 'sprint'); race(q); check(go(q), 'A Go!')
+        knop(q, 'sprint'); hexgp_door(q); race(q); check(go(q), 'A Go!')
         q.keyboard.down('ArrowUp'); q.wait_for_timeout(1500)
         q.evaluate("() => { %s.shield = 0 }" % IK)
         check(wacht(q, "() => window.__hexgl.herstart().bezig(%s)" % IK, 2000), 'A schild op: omploffen')
@@ -52,7 +52,7 @@ try:
         q.keyboard.up('ArrowUp')
         # ── B ──
         q.evaluate("() => window.__hexgl.naarMenu()")
-        knop(q, 'computer'); knop(q, 'normaal'); knop(q, 'aantal-1'); race(q); go(q)
+        knop(q, 'computer'); knop(q, 'normaal'); knop(q, 'aantal-1'); hexgp_door(q); race(q); go(q)
         q.wait_for_timeout(1500)
         q.evaluate("() => { window.__hexgl.race().schepen.find(s => !s.ik).ctrl.shield = 0 }")
         check(wacht(q, "() => { const s = window.__hexgl.race().schepen.find(s => !s.ik); return window.__hexgl.herstart().bezig(s.ctrl) }", 3000), 'B het computerschip ploft om')
@@ -63,7 +63,7 @@ try:
         knop(q, 'modi')
         check(keuzes(q) == ['uitschakel', 'overleven', 'klok', 'kampioen', 'terug'], 'C de spelsoorten: %s' % keuzes(q))
         # ── D ──
-        knop(q, 'overleven'); knop(q, 'normaal'); race(q); go(q)
+        knop(q, 'overleven'); knop(q, 'normaal'); hexgp_door(q); race(q); go(q)
         check(q.evaluate("() => [window.__hexgl.spelsoort(), window.__hexgl.computer().aantal, window.__hexgl.hexGL().maxLaps]") == ['overleven', 5, 99], 'D Overleven: 5 tegenstanders, zonder einde')
         q.evaluate("() => { window.__hexgl.race().schepen.find(s => !s.ik).ctrl.shield = 0 }")
         check(wacht(q, "() => window.__hexgl.race().schepen.some(s => !s.ik && window.__hexgl.herstart().bezig(s.ctrl))", 3000), 'D de computer komt wel terug')
@@ -72,7 +72,7 @@ try:
         check(wacht(q, "() => window.__hexgl.toestand() === 'einde'", 10000), 'D jouw schild op: het einde')
         check('rondes overleefd' in laag(q) and 'Nieuw record' in laag(q) and q.evaluate("() => window.__hexgl.modi().overleven") > 0, 'D %s' % laag(q).replace('\n', ' / '))
         # ── E ──
-        knop(q, 'menu'); knop(q, 'modi'); knop(q, 'uitschakel'); knop(q, 'normaal'); race(q); go(q)
+        knop(q, 'menu'); knop(q, 'modi'); knop(q, 'uitschakel'); knop(q, 'normaal'); hexgp_door(q); race(q); go(q)
         check(q.evaluate("() => [window.__hexgl.spelsoort(), window.__hexgl.hexGL().maxLaps]") == ['uitschakel', 5], 'E Uitschakelrace: 5 rondes')
         # de eerste (een computerschip) heeft een ronde af: de laatste valt af
         q.evaluate("() => { const r = window.__hexgl.race(), s = r.schepen; s.find(x => x.id === 'c0').ronde = 1; s.find(x => x.id === 'c1').ronde = -3 }")
@@ -87,7 +87,7 @@ try:
             q.wait_for_timeout(400)
         check(wacht(q, "() => window.__hexgl.toestand() === 'einde'", 10000) and 'Jij bent de laatste die over is' in laag(q) and q.evaluate("() => window.__hexgl.modi().uitschakel.normaal") == 1, 'E gewonnen: %s' % laag(q).replace('\n', ' / '))
         # ── F ──
-        knop(q, 'menu'); knop(q, 'modi'); knop(q, 'klok'); race(q)
+        knop(q, 'menu'); knop(q, 'modi'); knop(q, 'klok'); hexgp_door(q); race(q)
         wacht(q, "() => document.querySelector('.hx-klok').textContent !== ''", 3000)
         check(q.evaluate("() => [window.__hexgl.spelsoort(), getComputedStyle(document.querySelector('.hx-klok')).display, document.querySelector('.hx-klok').textContent]") == ['klok', 'block', '22,1'], 'F de klok in beeld: 22,1')
         go(q)
@@ -100,7 +100,7 @@ try:
         q.evaluate("() => { const t = window.__hexgl.hexGL().gameplay.timer; t.time.start -= 60000 }")
         check(wacht(q, "() => window.__hexgl.toestand() === 'einde'", 8000) and '2 checkpoints' in laag(q) and 'Nieuw record' in laag(q) and q.evaluate("() => window.__hexgl.modi().klok") == 2, 'F de tijd is op: %s' % laag(q).replace('\n', ' / '))
         # ── G ──
-        knop(q, 'menu'); knop(q, 'modi'); knop(q, 'kampioen'); knop(q, 'normaal'); race(q)
+        knop(q, 'menu'); knop(q, 'modi'); knop(q, 'kampioen'); knop(q, 'normaal'); hexgp_door(q); race(q)
         check(q.evaluate("() => [window.__hexgl.rondes(), window.__hexgl.computer().aantal, window.__hexgl.kampioen().race]") == [1, 5, 1], 'G 1 ronde, 5 tegenstanders, race 1')
         for r in range(1, 5):
             race(q)

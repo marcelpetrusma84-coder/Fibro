@@ -46,7 +46,7 @@ try:
         check(q.evaluate("() => window.__hexgl.instellingen().camera") == 'achter', 'A standaard: achter het schip')
         check(q.locator('.hx-cam').count() == 1 and not q.locator('.hx-cam').is_visible(), 'A de knop 🎥 staat niet op het startscherm')
         # ── B ──
-        knop(q, 'sprint')
+        knop(q, 'sprint'); hexgp_door(q)
         check(wacht(q, "() => window.__hexgl.toestand() === 'race'", 5000) and q.locator('.hx-cam').is_visible(), 'B in de race: de knop 🎥')
         check(wacht(q, "() => %s.active" % IK, 20000), 'Go!')
         q.wait_for_timeout(300)
@@ -96,7 +96,7 @@ try:
         start_spel(q, 'hexgl-ui.js', {'solo': 'record:0'})
         check(wacht(q, "() => window.__hexgl && window.__hexgl.klaar()", 90000), 'F opnieuw geopend en geladen')
         check(q.evaluate("() => window.__hexgl.instellingen().camera") == 'cockpit', 'F de cockpit is onthouden')
-        knop(q, 'sprint')
+        knop(q, 'sprint'); hexgp_door(q)
         wacht(q, "() => window.__hexgl.toestand() === 'race'", 5000); q.wait_for_timeout(300)
         pl = q.evaluate(PLEK)
         check(q.evaluate(MODUS) == 2 and pl['voor'] > 4.2, 'F de race begint in de cockpit (%s)' % pl)

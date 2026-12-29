@@ -344,13 +344,14 @@ export function dagGehaald(dag, datum) {
 export const huidigeReeks = (dag, datum) => dag.laatst === datum || dag.laatst === gisteren(datum) ? dag.reeks : 0
 
 // ——— De garage (25 dec 2026, Marcel): meer schepen, kleuren (lak) en stickers ———
+// 29 dec 2026 (Marcel): het eerste schip heet Komeet (eerst Feisar, een naam uit WipEout). Het id blijft 'feisar', anders zijn bewaarde garages weg.
 // Er is één 3D-schip (de Feisar uit HexGL); de andere schepen zijn dat schip met andere eigenschappen: een factor op
 // de topsnelheid (top), het optrekken (optrek), de bochten (bocht), hoeveel schild de rand kost (schild: lager =
 // steviger) en de boost. Alle schepen zijn meteen vrij (29 dec 2026, Marcel). Lakken en stickers: vrijspelen met medaillepunten (brons 1, zilver 2, goud 3; vier tijdritten en de computer,
 // samen hoogstens 15) of met gehaalde dagelijkse uitdagingen.
 // Sinds 25 dec 2026 heeft elk schip (behalve de Feisar) een eigen 3D-model (model: hexgl-schepen.js).
 export const SCHEPEN = [
-  { id: 'feisar', naam: 'Feisar', tekst: 'Het eerste schip: overal even goed in.', top: 1, optrek: 1, bocht: 1, schild: 1, boost: 1, vrij: { soort: 'start' } },
+  { id: 'feisar', naam: 'Komeet', tekst: 'Het eerste schip: overal even goed in.', top: 1, optrek: 1, bocht: 1, schild: 1, boost: 1, vrij: { soort: 'start' } },
   { id: 'bolwerk', naam: 'Bolwerk', model: 'imperial', tekst: 'Zwaar en stevig: de rand kost veel minder schild.', top: 0.97, optrek: 0.9, bocht: 0.95, schild: 0.55, boost: 1, vrij: { soort: 'start' } },
   { id: 'mug', naam: 'Mug', model: 'bob', tekst: 'Klein en vlug: snel weg en scherp in de bocht, maar breekbaar.', top: 0.97, optrek: 1.2, bocht: 1.2, schild: 1.3, boost: 1, vrij: { soort: 'start' } },
   { id: 'zwaluw', naam: 'Zwaluw', model: 'striker', tekst: 'Wendbaar: scherpe bochten zonder remmen.', top: 0.98, optrek: 1.05, bocht: 1.18, schild: 1.1, boost: 1, vrij: { soort: 'start' } },

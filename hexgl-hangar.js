@@ -16,7 +16,7 @@ const T = (s, v) => (window.T || ((x, w) => String(x).replace(/\{(\w+)\}/g, (m, 
 Object.assign(window.FIBRO_EN ||= {}, {
   'Voertuig selectie': 'Vehicle selection', 'Selecteer voertuig': 'Select vehicle', 'Vorig voertuig': 'Previous vehicle', 'Volgend voertuig': 'Next vehicle',
   'Stap {n} van 3': 'Step {n} of 3', 'Snelheid': 'Speed', 'Optrekken': 'Acceleration', 'Bochten': 'Cornering', 'Stevig': 'Sturdy',
-  'Lak': 'Paint', 'Sticker': 'Sticker', 'Geen': 'None', 'Een sticker past alleen op de Feisar.': 'A sticker only fits the Feisar.', 'Laden…': 'Loading…',
+  'Lak': 'Paint', 'Sticker': 'Sticker', 'Geen': 'None', 'Een sticker past alleen op de Komeet.': 'A sticker only fits the Komeet.', 'Laden…': 'Loading…',
 })
 const STIJL = `
 .hh{position:absolute;inset:0;z-index:20;display:none;overflow:hidden;background:linear-gradient(#0b141c,#16232d 45%,#0c141b);color:#fff;font-family:inherit;touch-action:none}
@@ -170,7 +170,7 @@ export function maakHangar(houder, { basis, klein, feisar, slot, tik = () => {} 
       rij.append(k)
     }
     const p = document.createElement('p'); p.className = 'hh-uitleg'
-    p.textContent = uitleg || (paneel === 'sticker' && sch.model ? T('Een sticker past alleen op de Feisar.') : T((paneel === 'lak' ? H.lakVan(o.keuze.lak) : H.stickerVan(o.keuze.sticker)).naam))
+    p.textContent = uitleg || (paneel === 'sticker' && sch.model ? T('Een sticker past alleen op de Komeet.') : T((paneel === 'lak' ? H.lakVan(o.keuze.lak) : H.stickerVan(o.keuze.sticker)).naam))
     vak.append(rij, p)
   }
   function stap(d) {

@@ -269,3 +269,4 @@ proef526 | 22 | Edelmijn muziek: begint na een tik, drie stukken (boven, diep, h
 proef527 | 75 | Muziek in Sprongbot, Elematter, Tanks of Freedom en OpenDuelyst: begint na een tik, extra trommels op spannende momenten, aan en uit in ☰ en onthouden, het spel dicht is stil, Engels (proef527)
 proef528 | 19 | Kleine spellen beter: Sudoku met hint en Puzzel van de dag tegen je vrienden, 2048 zet terug, Parity hint en sterren, Torenbouw met de streep van je vriend, muziek en titelscherm Video Poker, Hoger of lager niet in de Store maar wel bij de casinospellen (proef528)
 proef529 | 14 | Stekky Store: drie grote spellen bovenaan, kopjes, alleen of samen, lees meer, downloaden en meteen ▶ Spelen, Engels (proef529)
+proef530 | 35 | OpenDuelyst online loopt niet vast: opgeven tijdens de beurt van de ander, een klok die voorloopt, het spel opnieuw openen, een fout in een animatie (proef530)

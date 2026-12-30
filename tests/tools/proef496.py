@@ -90,8 +90,8 @@ try:
         q2.evaluate("() => window.__duelyst.online.mis(1)")
         nr1 = q1.evaluate("() => window.__duelyst.online.nr()")
         q1.evaluate("() => window.__duelyst.eindeBeurt()")
-        q2.wait_for_timeout(500)
-        check(q2.evaluate("() => window.__duelyst.spel().aan") == 0, 'F speler 2 heeft de zet gemist')
+        # 30 dec 2026: niet na een halve seconde naar de stand kijken: soms had speler 2 hem dan al opgevraagd en was hij al hersteld
+        check(wacht(q2, "() => window.__duelyst.online.gemist() === 1", 5000), 'F speler 2 heeft de zet gemist')
         check(wacht(q2, "() => window.__duelyst.spel().aan === 1 && window.__duelyst.online.nr() >= %d" % (nr1 + 1), 10000), 'F speler 2 vraagt de stand op en loopt weer gelijk')
         check(q1.evaluate(STAND) == q2.evaluate(STAND), 'F de stand is gelijk')
         # ── G ── de beurtklok: zet de start van de beurt van speler 2 91 s terug

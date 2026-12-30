@@ -512,7 +512,9 @@ export function start({ solo, spelKanaal, benIkSpeler1 = true, vriendNaam } = {}
     return true
   }
 
-  async function speelAf(lijst) {
+  // Gaat er in een animatie iets mis, dan slaan we de rest over: het spel zelf klopt al, en het mag nooit blijven hangen (30 dec 2026)
+  async function speelAf(lijst) { try { await speelAf2(lijst) } catch (e) { console.warn('[duelyst] animatie', e); bouwBeeld() } }
+  async function speelAf2(lijst) {
     for (const gb of lijst) {
       const b = gb.eenheid != null ? beeld.get(gb.eenheid) : null
       const nu = () => performance.now() - tijd0
@@ -719,6 +721,9 @@ export function start({ solo, spelKanaal, benIkSpeler1 = true, vriendNaam } = {}
   }
   // Een nieuwere stand van de ander (beurtnet.js zorgt voor de volgorde en gooit oude standen weg)
   async function ontvang(sp, { gebeurd, nieuw: anderPotje, volgend }) {
+    if (!spel && sp.winnaar !== null) return   // je opent het spel opnieuw en het vorige potje was al klaar: gewoon een deck kiezen
+    // De beurtklok loopt op je EIGEN klok: loopt de klok van de ander voor of achter, dan scheelt dat anders in je beurttijd (30 dec 2026)
+    if (sp.fase === 'spel') sp.beurtStart = spel && !anderPotje && spel.fase === 'spel' && spel.aan === sp.aan && spel.beurt === sp.beurt && spel.beurtStart ? spel.beurtStart : Date.now()
     const zelfde = volgend && spel && spel.fase === 'spel' && sp.fase === 'spel'
     const nieuw = anderPotje || !spel
     const wasMijn = spel && spel.fase === 'spel' && isMij(spel.aan)
@@ -732,6 +737,17 @@ export function start({ solo, spelKanaal, benIkSpeler1 = true, vriendNaam } = {}
     if (laag.style.display === 'flex' && !voorbij && laag.querySelector('h2').textContent.startsWith(T('Wachten op {naam}…', { naam: vriend }).slice(0, 6))) sluitLaag()
     if (!wasMijn && isMij(spel.aan)) { GELUID.beurt(); meld(T('Jouw beurt')) }
   }
+  // Opgeven mag ook als de ander aan zet is. Dan kan zijn zet jouw opgave kruisen (allebei hetzelfde nummer), of je bericht raakt
+  // zoek. Daarom een eigen bericht erbij, en we herhalen het zolang de ander nog doorspeelt (30 dec 2026: hij bleef anders
+  // eeuwig wachten).
+  let ikGafOp = 0   // het spelId van het potje dat ik opgaf
+  function geefOpOnline() {
+    if (!spel || voorbij) return
+    ikGafOp = net.spelId
+    S.geefOp(spel, ikOnline)
+    stuurZet(S.gebeurtenissen(spel)); stuur('opgeef', { spelId: ikGafOp })
+    einde()
+  }
   function opnieuw() {
     if (!online) { kiesLeger(); return }
     ronde = Math.max(Date.now(), ronde + 1, net.spelId + 1)
@@ -740,6 +756,14 @@ export function start({ solo, spelKanaal, benIkSpeler1 = true, vriendNaam } = {}
     kiesLeger()
   }
   if (online) {
+    net.on('opgeef', async p => {
+      while (bezig && doos.isConnected) await wacht(40)
+      if (!spel || voorbij || p.spelId !== net.spelId) return
+      S.geefOp(spel, 1 - ikOnline); S.gebeurtenissen(spel); sluitLaag(); await einde()
+    })
+    // ik gaf op, maar de ander speelt nog door of wacht op mij: hij miste het bericht
+    const nogEens = p => { if (ikGafOp && voorbij && p.spelId === ikGafOp) stuur('opgeef', { spelId: ikGafOp }) }
+    net.on('zet', nogEens); net.on('vraag-stand', nogEens)
     net.on('deck', p => {
       if (!p.deck || S.deckFouten(p.deck).length) return
       if ((p.ronde ?? 0) > ronde && (voorbij || !spel)) { ronde = p.ronde }
@@ -767,7 +791,7 @@ export function start({ solo, spelKanaal, benIkSpeler1 = true, vriendNaam } = {}
     if (tel % 3 === 0) {
       if (mijnDeck && (!spel || voorbij || net.spelId <= ronde)) stuur('deck', { deck: mijnDeck, ronde })
       const wacht2 = !spel || voorbij ? false : spel.fase === 'omruilen' ? (spel.omgeruild[0] ? 1 : 0) !== ikOnline : !isMij(spel.aan)
-      if (wacht2 || (mijnDeck && ikOnline === 1)) net.vraagStand()
+      if (!spel || wacht2 || (mijnDeck && ikOnline === 1)) net.vraagStand()   // !spel: je opende het spel opnieuw; loopt er nog een potje, dan krijg je dat terug
     }
   }, 1000) : null
   const klokTekst = () => {
@@ -905,7 +929,7 @@ export function start({ solo, spelKanaal, benIkSpeler1 = true, vriendNaam } = {}
       [T('Terug naar het spel'), () => sluitLaag()],
       ['❓ ' + T('Spelregels'), () => toonRegels(toonMenu)],
       ...(online ? [] : [['↻ ' + T('Nieuw spel'), () => kiesLeger()]]),
-      ['🏳️ ' + T('Opgeven'), () => toonLaag(T('Opgeven'), T('Weet je het zeker? Dan wint de ander.'), [[T('Ja, opgeven'), () => { sluitLaag(); S.geefOp(spel, online ? ikOnline : spel.computer[0] ? 1 : spel.computer[1] ? 0 : spel.aan); if (online) stuurZet(S.gebeurtenissen(spel)); einde() }], [T('Nee'), () => toonMenu()]], true)],
+      ['🏳️ ' + T('Opgeven'), () => toonLaag(T('Opgeven'), T('Weet je het zeker? Dan wint de ander.'), [[T('Ja, opgeven'), () => { sluitLaag(); if (online) { geefOpOnline(); return } S.geefOp(spel, spel.computer[0] ? 1 : spel.computer[1] ? 0 : spel.aan); einde() }], [T('Nee'), () => toonMenu()]], true)],
     ])
   }
   doos.querySelector('.du-menu').onclick = () => { ontgrendel(); toonMenu() }
@@ -939,10 +963,10 @@ export function start({ solo, spelKanaal, benIkSpeler1 = true, vriendNaam } = {}
   // test-haakje
   window.__duelyst = {
     muziek: muziek.staat, S, spel: () => spel, bezig: () => bezig, voorbij: () => voorbij, keuze: () => keuze, klaar: () => !!spel && !bezig,
-    tik, kiesKaart, kiesBloed, eindeBeurt: () => eindeBeurt(), nieuw, laad, vervang, online: { ik: ikOnline, nr: () => net && net.nr, spelId: () => net && net.spelId, ronde: () => ronde, mis: n => net && net.mis(n) },
+    tik, kiesKaart, kiesBloed, eindeBeurt: () => eindeBeurt(), nieuw, laad, vervang, online: { ik: ikOnline, nr: () => net && net.nr, spelId: () => net && net.spelId, ronde: () => ronde, mis: n => net && net.mis(n), gemist: () => net && net.gemist },
     scherm: (x, y) => { const [cx, cy] = vakMidden(x, y), r = canvas.getBoundingClientRect(); return { x: r.left + cx, y: r.top + cy } },
   }
 
-  kiesLeger()
+  kiesLeger(); if (online) net.vraagStand()
   return () => { lopend = false; if (klokTimer) clearInterval(klokTimer); window.removeEventListener('keydown', toets); window.removeEventListener('fibro-spel-pauze', pauze); volger.stop(); if (net) net.stop() }
 }

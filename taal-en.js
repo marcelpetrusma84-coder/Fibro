@@ -3813,4 +3813,11 @@ window.FIBRO_EN = {
   "Toetsenbord: pijltjes of A en D lopen, pijltje omhoog, W of spatie springen, B bouwen.": "Keyboard: arrows or A and D to walk, up arrow, W or space to jump, B to build.",
   "🧱 Bouwen: het spel staat stil. Tik op een leeg vakje voor een blok, tik op je blok om het weg te halen. Hoogstens {n} blokken per level. De tijd loopt wel door.": "🧱 Build: the game pauses. Tap an empty square for a block, tap your block to remove it. At most {n} blocks per level. The clock keeps running.",
   "Sociaal": "Social",
+// ---- 🔗 Apparaat koppelen (30 dec 2026; de rest staat in koppelen.js) ----
+  "🔗 Apparaat koppelen": "🔗 Link a device",
+  "🔗 Koppeling stoppen": "🔗 Stop linking",
+  "🔗 Koppelen met je telefoon": "🔗 Link with your phone",
+  "De koppeling is gestopt. Je gegevens zijn van dit apparaat gewist.": "Linking has stopped. Your data has been erased from this device.",
+  "Verder": "Continue",
+  "Koppelen": "Link",
 }

@@ -263,7 +263,7 @@ proef520 | 16 | HexGP de blikvangers en trucs: over de zijweg rijden, de sprong 
 proef521 | 14 | HexGP besturing: meer knoppen tegelijk (sturen, gas, power-up, camera en menu), sturen door te kantelen met de rem links, gevoelig, geen sensor of geen toestemming, Engels (proef521)
 proef522 | 3 | HexGP vormen: looping (jij, de camera, een vriend en een spookschip op hun kop), rond over het plafond van een buis, een kombocht op volle snelheid, ringen, laadstroken en de uitleg (proef522)
 proef532 | 40 | HexGP vering en heuvels: loskomen, vallen en doorveren (ook op een langzame telefoon), bijsturen in de lucht, losse camera, schaduw en landing, en een ronde op alle negen banen (proef532)
-proef533 | 30 | HexGP: het beeld vanzelf lager als de telefoon hapert, vastliep of het 3D-beeld verliest; zelf kiezen zet het uit (proef533)
+proef540 | 30 | HexGP: het beeld vanzelf lager als de telefoon hapert, vastliep of het 3D-beeld verliest; zelf kiezen zet het uit (proef540)
 proef523 | 6 | HexGP sneller laden: de scripts komen tegelijk binnen, geen kaartplaatjes, alles met een vingerafdruk, en de tweede keer komen de plaatjes uit de kast van de portier (proef523)
 proef524 | 9 | Citera op de computer: hetzelfde menu als op de telefoon (strook met kaartjes onder de stad, geen zijbalk), met de muis precies bouwen, sneltoetsen, Zoeken, Begroting, kaartlagen, lage laptop, Engels (proef524)
 proef525 | 18 | Citera: geen lege balk boven de stad, het ☰-menu over geen knop, en de uitleg in stappen: knoppen lichten op, wegklikken, verder waar je was of opnieuw, overslaan, Engels (proef525)
@@ -273,3 +273,4 @@ proef528 | 19 | Kleine spellen beter: Sudoku met hint en Puzzel van de dag tegen
 proef529 | 14 | Stekky Store: drie grote spellen bovenaan, kopjes, alleen of samen, lees meer, downloaden en meteen ▶ Spelen, Engels (proef529)
 proef530 | 35 | OpenDuelyst online loopt niet vast: opgeven tijdens de beurt van de ander, een klok die voorloopt, het spel opnieuw openen, een fout in een animatie (proef530)
 proef531 | 45 | Uitleg in stappen van OpenDuelyst en Tanks of Freedom: tikken waar de ring staat tot je wint, wegklikken en verdergaan, je echte potje blijft bewaard, Engels (proef531)
+proef533 | 45 | Apparaat koppelen: QR-code, 4 cijfers alleen op je telefoon, 3 keer fout, Home en foto's over WebRTC, stoppen wist alles, Engels (proef533)

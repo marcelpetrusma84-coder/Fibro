@@ -102,6 +102,7 @@
 //   - Testmodus (binnen "lopen"): open Home met ?geomontest=1 (uit: ?geomontest=0); dan staat er een knop 🚶 +100 m.
 // Hij beweegt met een eenvoudige animatie (ademen en wiebelen); met honger, vies of verdrietig beweegt hij trager.
 // Alles staat op dit toestel (geomon.js); persoonlijk, dus alleen op je eigen Home.
+import { isGeleend } from './koppelregels.js?v=1'
 import * as G from './geomon.js?v=27'
 import * as V from './geomongevecht.js?v=13'
 import * as D from './geomondubbel.js?v=4'
@@ -748,6 +749,13 @@ export function tekenGeomonWidget(c, { uid = '', T = globalThis.T || vul, storag
   const tt = (s, w) => { try { return T(s, w) } catch (e) { return vul(s, w) } }
   const isEn = () => { try { return localStorage.getItem('fibro_taal') === 'en' } catch (e) { return false } }
   const soortNaam = s => (isEn() ? s.naamEn : s.naam)
+  // 30 dec 2026: op een gekoppeld apparaat (koppelen.js) blijft Geomon op je telefoon, anders raak je iets kwijt of dubbel
+  if (isGeleend(storage)) {
+    if (globalThis.window) Object.assign(window.FIBRO_EN = window.FIBRO_EN || {}, { "🥚 Je geomon wonen op je telefoon. Speel daar verder.": "🥚 Your geomon live on your phone. Keep playing there." })
+    const p = document.createElement('div'); p.className = 'gmw-geleend'; p.textContent = tt('🥚 Je geomon wonen op je telefoon. Speel daar verder.')
+    p.style.cssText = 'display:flex;align-items:center;justify-content:center;height:100%;padding:16px;text-align:center;font-size:15px;line-height:1.5'
+    c.replaceChildren(p); return
+  }
   let st = G.laad(storage, uid, nu())
   const doos = document.createElement('div'); doos.className = 'gmw'
   c.replaceChildren(doos)

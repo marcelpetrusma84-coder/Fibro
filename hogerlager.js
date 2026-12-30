@@ -47,6 +47,24 @@ export function raad(ronde, keuze) {
   return { ...ronde, klaar: true, keuze, uitslag, gelijk: a === b }
 }
 
+// Zonder tokens (30 dec 2026, Marcel: "van Hoger of lager wil ik een wachtspel maken"): hoeveel goed achter elkaar?
+// De omgedraaide kaart is meteen de volgende kaart. Dezelfde waarde: je mag door, maar het telt niet mee.
+//   nieuweReeks(rng)            { kaart, volgende, klaar: false, reeks: 0 }
+//   raadReeks(stand, keuze)     { ...stand, klaar: true, reeks, gelijk, uitslag: 'winst' | 'verlies' }
+//   verderReeks(stand, rng)     goed geraden: verder met de omgedraaide kaart; mis: een nieuwe reeks
+export const nieuweReeks = (rng = Math.random) => ({ ...nieuweRonde(rng), reeks: 0 })
+export function raadReeks(stand, keuze) {
+  if (!stand || stand.klaar || !KEUZES.includes(keuze)) return null
+  const a = rang(stand.kaart), b = rang(stand.volgende), gelijk = a === b
+  const goed = gelijk || (b > a) === (keuze === 'hoger')
+  return { ...stand, klaar: true, keuze, gelijk, uitslag: goed ? 'winst' : 'verlies', reeks: stand.reeks + (goed && !gelijk ? 1 : 0) }
+}
+export function verderReeks(stand, rng = Math.random) {
+  if (stand.uitslag !== 'winst') return nieuweReeks(rng)
+  const d = schud(maakDeck('52').filter(k => k !== stand.volgende), rng)
+  return { kaart: stand.volgende, volgende: d[0], klaar: false, reeks: stand.reeks }
+}
+
 export function terugKans() {
   // over alle 13 waarden, met de beste keuze én met de slechtste keuze die nog kan
   let beste = 0, slechtste = 0

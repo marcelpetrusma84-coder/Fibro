@@ -67,6 +67,7 @@ try:
         wacht(q, "() => window.__torenbouw && window.__torenbouw.geladen()", 15000)
         q.evaluate("() => { document.getElementById('spelInhoud').style.height = '844px' }")
         check(wacht(q, "() => document.querySelector('.tbw-vak canvas').getBoundingClientRect().height > 700", 3000), 'B iPhone: de pagina wordt pas later groot, het veld groeit mee (%s)' % q.locator('.tbw-vak canvas').bounding_box())
+        q.wait_for_timeout(500)   # het veld wordt nog één keer opnieuw opgebouwd; precies dan is er even geen canvas (30 dec 2026)
         r = q.locator('.tbw-vak canvas').bounding_box()
         check(r['y'] >= 56 and r['width'] >= 380, 'B iPhone: het veld vult het scherm onder het ☰-menu (%s)' % r)
         q.locator('.tbw-laag .rij button').click()

@@ -2,13 +2,15 @@
 
 *Gemaakt in Stekky Studio. Bouw dit spel volgens BLAUWDRUK-KAARTSPEL.md en kijk eerst in BOUWSTENEN.md wat er al is. Het spel staat al overal aangemeld (studio-spellen.js) en heeft een werkend beginspel uit `sjabloon-automaat-ui.js` in `hogerlager-ui.js` (en `hogerlager.js`). Vervang dat beginspel door de echte regels hieronder.*
 
+> **30 dec 2026 (Marcel):** alleen nog een wachtspelletje. Het staat niet meer in de Store en niet meer op de casino-widget. In elke wachtkamer (naast Mollen meppen) speel je zonder tokens: hoe lang wordt je reeks? Bij Poker en Black Jack kan het ook met tokens (18+), zoals hieronder. Wie het al op Home had staan, houdt het.
+
 ## Wat
 
 - Soort: Kaartspel
 - Id: `hogerlager`
 - Naam: Hoger of lager (Engels: Higher or lower)
-- Store, Nederlands: Je ziet een kaart: is de volgende hoger of lager? Snel, simpel en spannend. Ook als wachtspelletje bij Poker en Black Jack. Met of zonder casino-tokens (18+).
-- Store, Engels: You see a card: is the next one higher or lower? Quick, simple and exciting. Also a waiting game at Poker and Black Jack. With or without casino tokens (18+).
+- Store, Nederlands: Je ziet een kaart: is de volgende hoger of lager? Een wachtspelletje voor als je op je vrienden wacht: hoe lang wordt jouw reeks?
+- Store, Engels: You see a card: is the next one higher or lower? A waiting game while you wait for your friends: how long is your streak?
 
 ## Spelregels
 

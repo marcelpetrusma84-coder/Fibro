@@ -49,7 +49,7 @@ export function maakAftelklok({ seconden = DEMO_SECONDEN, nu = () => Date.now(),
 // De lijst voor de startpagina uit SOLO_SPELLEN (solo.js): elk spel dat je zonder vriend kunt spelen.
 // naamVan(id) geeft de naam in de goede taal (titelNaam uit titelscherm.js); icoonVan(id) het plaatje (spelicoon.js).
 export function demoSpellen(soloSpellen, { naamVan = null, icoonVan = null } = {}) {
-  const ids = Object.keys(soloSpellen || {}).filter(id => /^[a-z][a-z0-9_-]{1,30}$/.test(id))
+  const ids = Object.keys(soloSpellen || {}).filter(id => /^[a-z][a-z0-9_-]{1,30}$/.test(id) && !soloSpellen[id].wachtspel)   // een wachtspelletje staat er niet tussen (30 dec 2026)
   const plek = id => { const i = EERST.indexOf(id); return i < 0 ? EERST.length + ids.indexOf(id) : i }
   return ids.sort((a, b) => plek(a) - plek(b)).map(id => ({
     id, soort: soortVan(id),

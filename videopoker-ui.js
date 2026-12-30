@@ -10,6 +10,8 @@
 import * as V from './videopoker.js?v=3'
 import { ficheCss } from './fiches.js?v=1' // 1 dec 2026: Marcels pokerchips, één bouwsteen voor elk casinospel
 import { kaartSvg, achterkantSvg, kaartNaam, zetStijl as zetKaartStijl, kaartGeluid, tril } from './kaartspel-hulp.js?v=42'
+import { maakSpelMuziek, MUZIEKREGEL } from './lusmuziek.js?v=1'
+import { maakFeest } from './feestje.js?v=1'
 import { supabase } from './supabase.js?v=95'
 
 const T = (s, v) => (window.T || ((x, w) => String(x).replace(/\{(\w+)\}/g, (m, k) => (w && k in w) ? w[k] : m)))(s, v)
@@ -91,6 +93,8 @@ export function start() {
     + '<div class="vp-knoppen"><button type="button" class="vp-knop" data-naam="tip"></button><button type="button" class="vp-knop groot" data-naam="hoofd"></button><button type="button" class="vp-knop" data-naam="uitleg">❓</button></div>'
   inhoud.replaceChildren(doos)
   const $ = s => doos.querySelector(s)
+  // loungejazz op de achtergrond en een feestje bij een goede hand (30 dec 2026, Marcel; tests/gen/rustige_muziek.py)
+  const muziek = maakSpelMuziek({ spel: 'videopoker', doos, stukken: { lounge: 64 * 60 / 108 }, luid: 0.18, kies: () => ({ stuk: 'lounge' }) }), feest = maakFeest(doos)
   const melding = (t, goud = false) => { $('.vp-melding').textContent = t; $('.vp-melding').classList.toggle('goud', goud) }
 
   function tekenTabel() {
@@ -190,7 +194,7 @@ export function start() {
     houd = [false, false, false, false, false]
     teken()
     const naam = T(uitslag.naam)
-    if (uitslag.maal >= 2) { melding(metTokens ? T('{hand}! +{n}', { hand: naam, n: getal(uitslag.uitbetaling) }) : naam + '!', true); kaartGeluid.win(); tril([30, 50, 30]) }
+    if (uitslag.maal >= 2) { melding(metTokens ? T('{hand}! +{n}', { hand: naam, n: getal(uitslag.uitbetaling) }) : naam + '!', true); kaartGeluid.win(); tril([30, 50, 30]); if (uitslag.maal >= 3) { muziek.demp(1100); feest({ n: Math.min(140, 25 + uitslag.maal * 4), tekst: naam + '!' }) } }
     else if (uitslag.maal === 1) { melding(metTokens ? T('{hand}: je inzet terug', { hand: naam }) : naam + '!', true); kaartGeluid.speciaal() }
     else { melding(T('Geen winst. Nog een keer?')); kaartGeluid.verlies() }
     try { window.fibroSoloUitslag?.(uitslag.maal > 0 ? 'winst' : 'verlies') } catch (e) {}   // het scorebord (spel.html)
@@ -204,7 +208,7 @@ export function start() {
     const d = document.createElement('div'); d.className = 'kt-keuze vp-regels'
     d.innerHTML = '<div class="kt-keuzekaart" role="dialog" aria-modal="true" style="max-width:440px;text-align:left;max-height:80vh;overflow:auto">'
       + '<div style="font-weight:800;font-size:17px;margin-bottom:8px">' + esc(T('Spelregels van Video Poker')) + '</div>'
-      + '<ul style="margin:0 0 12px;padding-left:18px;line-height:1.45;font-size:14px">' + REGELS.filter(t => casino || !/tokens/.test(t)).map(t => '<li>' + esc(T(t)) + '</li>').join('') + '</ul>'
+      + '<ul style="margin:0 0 12px;padding-left:18px;line-height:1.45;font-size:14px">' + REGELS.filter(t => casino || !/tokens/.test(t)).concat(MUZIEKREGEL).map(t => '<li>' + esc(T(t)) + '</li>').join('') + '</ul>'
       + '<button type="button" class="kt-knop kt-nadruk">' + esc(T('Terug')) + '</button></div>'
     d.querySelector('button').onclick = () => d.remove()
     doos.appendChild(d)
@@ -225,4 +229,6 @@ export function start() {
     if (fase === 'deel' && !ronde) metTokens = true   // al zonder tokens begonnen: dan blijft dat zo (je kunt wisselen)
     teken()
   })()
+  // voor de browsertest
+  window.__videopoker = { muziek: muziek.staat }
 }

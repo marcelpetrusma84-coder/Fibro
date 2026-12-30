@@ -5,10 +5,12 @@
 // kleiner de kans, hoe meer. De volgende kaart draait om. Daarna "Nieuwe kaart". Dezelfde waarde = verloren.
 //  - Met tokens (18+): kies 5, 10, 25, 50 of 100. De SERVER deelt en betaalt uit (sql/casino-volwassen.sql), want het
 //    kan meer dan 2× zijn (v3: eerst altijd 2×, dat was te veel).
-//  - Zonder tokens (onder de 18, zonder internet of account) speel je gewoon voor de lol, met dezelfde regels.
+//  - Zonder tokens (onder de 18, zonder internet of account): hoeveel goed achter elkaar? Je langste reeks wordt onthouden
+//    (30 dec 2026, Marcel: Hoger of lager is nu een wachtspelletje en staat niet meer in de Store).
 //  - Twee manieren: als spel (start(), in #spelInhoud van spel.html) en als wachtspelletje in een kleiner vak
 //    (maakHogerLager(host, { casino }), wachtspellen.js).
 import * as R from './hogerlager.js?v=2'
+import { maakFeest } from './feestje.js?v=1'
 import { ficheCss } from './fiches.js?v=1' // 1 dec 2026: Marcels pokerchips, één bouwsteen voor elk casinospel
 import { kaartSvg, achterkantSvg, kaartNaam, zetStijl as zetKaartStijl, kaartGeluid, tril } from './kaartspel-hulp.js?v=42'
 import { INZETTEN, MINIMUM } from './casino.js?v=9'
@@ -17,6 +19,10 @@ import { supabase } from './supabase.js?v=95'
 const T = (s, v) => (window.T || ((x, w) => String(x).replace(/\{(\w+)\}/g, (m, k) => (w && k in w) ? w[k] : m)))(s, v)
 Object.assign(window.FIBRO_EN ||= {}, {
   'Hoger of lager': 'Higher or lower', '⬆ Hoger · {m}': '⬆ Higher · {m}', '⬇ Lager · {m}': '⬇ Lower · {m}', 'Nieuwe kaart': 'New card',
+  '⬆ Hoger': '⬆ Higher', '⬇ Lager': '⬇ Lower', 'Reeks {n} · beste {b}': 'Streak {n} · best {b}', 'Goed!': 'Right!', 'Dezelfde waarde: je mag door.': 'Same value: you may go on.',
+  'Mis! Je reeks was {n}.': 'Wrong! Your streak was {n}.', '🏆 Nieuw record: {n} op een rij!': '🏆 New record: {n} in a row!', 'Nog een keer': 'Again',
+  'Goed? Dan ga je verder met die kaart. Hoeveel haal je er achter elkaar?': 'Right? Then you go on with that card. How many can you get in a row?',
+  'Dezelfde waarde telt niet mee, maar je mag wel door. Mis = je reeks begint opnieuw.': 'The same value does not count, but you may go on. Wrong = your streak starts again.',
   'Met tokens': 'With tokens', 'Zonder tokens': 'Without tokens', 'Inzet': 'Bet', 'Is de volgende kaart hoger of lager?': 'Is the next card higher or lower?',
   'Goed geraden!': 'Well guessed!', 'Goed geraden! +{n}': 'Well guessed! +{n}', 'Dezelfde waarde: verloren.': 'Same value: you lose.',
   'Helaas, mis.': 'Too bad, wrong.', 'De kaarten worden geschud...': 'Shuffling the cards...',
@@ -64,7 +70,7 @@ export function maakHogerLager(host, { casino = null, vol = false, opUitslag = (
   server = casino ? R.maakHogerLagerServer({ supabase, inzetten: INZETTEN }) : null } = {}) {
   zetKaartStijl(); zetStijl()
   const locale = (window.T && window.T.locale) || 'nl-NL'
-  let saldo = null, metTokens = false, bezig = false, ronde = R.nieuweRonde()   // ronde.rondeId = van de server
+  let saldo = null, metTokens = false, bezig = false, ronde = R.nieuweReeks()   // ronde.rondeId = van de server
   let inzet = (() => { try { const n = Number(localStorage.getItem('fibro_hogerlager_inzet')); return INZETTEN.includes(n) ? n : 10 } catch (e) { return 10 } })()
 
   const doos = document.createElement('div'); doos.className = 'hl' + (vol ? ' vol' : '')
@@ -72,13 +78,14 @@ export function maakHogerLager(host, { casino = null, vol = false, opUitslag = (
     + '<div class="hl-kaarten"><span class="hl-nu"></span><span class="hl-volgende"></span></div><div class="hl-melding" aria-live="polite"></div>'
     + '<div class="hl-knoppen"><button type="button" class="hl-knop" data-naam="hoger"></button><button type="button" class="hl-knop" data-naam="lager"></button>'
     + '<button type="button" class="hl-knop licht" data-naam="uitleg" aria-label="' + esc(T('Spelregels')) + '">❓</button></div>'
-  const $ = s => doos.querySelector(s)
+  const $ = s => doos.querySelector(s), feest = maakFeest(doos)
+  let beste = (() => { try { return Math.max(0, Math.floor(Number(localStorage.getItem('fibro_hogerlager_reeks')) || 0)) } catch (e) { return 0 } })(), wasBeste = beste
   const melding = t => { $('.hl-melding').textContent = t }
   const fout = e => T(e && e.reden === 'te-weinig' ? 'Zoveel tokens heb je niet. Je kunt tot -100 staan.' : 'De server doet het nu niet. Speel zonder tokens of probeer het zo nog eens.')
 
   function teken() {
     const s = $('.hl-saldo')
-    s.textContent = metTokens ? '🪙 ' + saldo : casino ? T('Zonder tokens') : ''   // onder de 18 niets over tokens
+    s.textContent = metTokens ? '🪙 ' + saldo : T('Reeks {n} · beste {b}', { n: ronde.reeks || 0, b: beste })
     s.classList.toggle('min', metTokens && saldo < 0)
     const w = $('.hl-wissel'); w.hidden = saldo === null; w.textContent = metTokens ? T('Zonder tokens') : T('Met tokens'); w.disabled = bezig
     // past je gekozen fiche niet meer (je zou onder -100 komen), dan de grootste die nog wel kan
@@ -90,6 +97,12 @@ export function maakHogerLager(host, { casino = null, vol = false, opUitslag = (
     $('.hl-volgende').innerHTML = ronde.klaar ? kaartSvg(ronde.volgende) : achterkantSvg()
     $('.hl-volgende').setAttribute('aria-label', ronde.klaar ? kaartNaam(ronde.volgende) : '?')
     const h = $('[data-naam=hoger]'), l = $('[data-naam=lager]')
+    if (!metTokens) {
+      h.textContent = ronde.klaar ? T('Nog een keer') : T('⬆ Hoger'); l.textContent = T('⬇ Lager'); l.hidden = ronde.klaar && ronde.uitslag !== 'winst'
+      for (const b of doos.querySelectorAll('.hl-knop')) b.disabled = bezig && b.dataset.naam !== 'uitleg'
+      if (ronde.klaar && ronde.uitslag === 'winst') h.textContent = T('⬆ Hoger')
+      return
+    }
     const mh = ronde.kaart ? R.maal100(ronde.kaart, 'hoger') : 0, ml = ronde.kaart ? R.maal100(ronde.kaart, 'lager') : 0
     h.textContent = ronde.klaar ? T('Nieuwe kaart') : T('⬆ Hoger · {m}', { m: R.maalTekst(mh, locale) })
     l.textContent = T('⬇ Lager · {m}', { m: R.maalTekst(ml, locale) }); l.hidden = ronde.klaar
@@ -103,15 +116,39 @@ export function maakHogerLager(host, { casino = null, vol = false, opUitslag = (
   // een nieuwe kaart: met tokens van de server (nog zonder inzet), anders op het toestel
   async function nieuw() {
     if (bezig) return
+    if (!metTokens) { ronde = R.verderReeks(ronde); wasBeste = beste; melding(T('Is de volgende kaart hoger of lager?')); kaartGeluid.schud(); teken(); return }
     bezig = true; melding(T('De kaarten worden geschud...')); kaartGeluid.schud()
     if (metTokens) {
       ronde = { kaart: null, klaar: false }; teken()
       try { const d = await server.deel(); ronde = { kaart: d.kaart, rondeId: d.rondeId, klaar: false } }
-      catch (e) { metTokens = false; ronde = R.nieuweRonde(); bezig = false; melding(fout(e)); kaartGeluid.nee(); teken(); return }
-    } else ronde = R.nieuweRonde()
+      catch (e) { metTokens = false; ronde = R.nieuweReeks(); bezig = false; melding(fout(e)); kaartGeluid.nee(); teken(); return }
+    }
     bezig = false; melding(T('Is de volgende kaart hoger of lager?')); teken()
   }
+  // zonder tokens: de reeks. Goed = de omgedraaide kaart schuift door en je kunt meteen weer kiezen
+  async function kiesReeks(keuze) {
+    if (bezig || ronde.klaar) return
+    bezig = true; ronde = R.raadReeks(ronde, keuze); teken()
+    $('.hl-volgende').animate([{ transform: 'rotateY(90deg)' }, { transform: 'none' }], { duration: 260 }); kaartGeluid.deel()
+    await wacht(260)
+    const goed = ronde.uitslag === 'winst'
+    if (ronde.reeks > beste) { beste = ronde.reeks; try { localStorage.setItem('fibro_hogerlager_reeks', String(beste)) } catch (e) { } }
+    if (goed) {
+      melding(ronde.gelijk ? T('Dezelfde waarde: je mag door.') : T('Goed!')); kaartGeluid.pop(); tril(12)
+      if (!ronde.gelijk && ronde.reeks % 5 === 0) feest({ n: 24, tekst: String(ronde.reeks) })
+      await wacht(480); if (!doos.isConnected) return
+      if (metTokens) return   // ondertussen naar tokens gewisseld
+      ronde = R.verderReeks(ronde); bezig = false; teken()
+      $('.hl-nu').animate([{ transform: 'translateX(70%)' }, { transform: 'none' }], { duration: 200, easing: 'ease-out' })
+      return
+    }
+    if (ronde.reeks > wasBeste && ronde.reeks > 1) { melding(T('🏆 Nieuw record: {n} op een rij!', { n: ronde.reeks })); feest({ n: 60 }); kaartGeluid.win() }
+    else { melding(T('Mis! Je reeks was {n}.', { n: ronde.reeks })); kaartGeluid.verlies() }
+    tril([30, 40, 30]); try { opUitslag('verlies') } catch (e) { }
+    bezig = false; teken()
+  }
   async function kies(keuze) {
+    if (!metTokens) return kiesReeks(keuze)
     if (bezig || ronde.klaar || !ronde.kaart || !R.maal100(ronde.kaart, keuze)) return
     bezig = true; teken()
     let plus = 0
@@ -121,7 +158,7 @@ export function maakHogerLager(host, { casino = null, vol = false, opUitslag = (
         ronde = { ...ronde, volgende: r.volgende, klaar: true, keuze, uitslag: r.uitslag, gelijk: r.gelijk }
         saldo = r.saldo; plus = r.uitbetaling - r.inzet
       } catch (e) { bezig = false; melding(fout(e)); kaartGeluid.nee(); teken(); return }
-    } else ronde = R.raad(ronde, keuze)
+    }
     teken()
     $('.hl-volgende').animate([{ transform: 'rotateY(90deg)' }, { transform: 'none' }], { duration: 260 })
     kaartGeluid.deel()
@@ -134,10 +171,10 @@ export function maakHogerLager(host, { casino = null, vol = false, opUitslag = (
   }
   function toonRegels() {
     doos.querySelector('.hl-regels')?.remove()
-    const lijst = ['Je ziet een kaart. Raad of de volgende hoger of lager is (aas is het hoogst, 2 het laagst).',
+    const lijst = !metTokens ? ['Je ziet een kaart. Raad of de volgende hoger of lager is (aas is het hoogst, 2 het laagst).', 'Goed? Dan ga je verder met die kaart. Hoeveel haal je er achter elkaar?', 'Dezelfde waarde telt niet mee, maar je mag wel door. Mis = je reeks begint opnieuw.'] : ['Je ziet een kaart. Raad of de volgende hoger of lager is (aas is het hoogst, 2 het laagst).',
       'Goed geraden = gewonnen. Fout of dezelfde waarde = verloren.',
       'Op de knop staat wat je wint: hoe kleiner de kans, hoe meer. Bij een 8 is het ongeveer 2×; bij een 3 "lager" meer dan 12×.']
-    if (casino) lijst.push('Eerlijk gezegd: welke keuze je ook maakt, op de lange duur krijg je ongeveer 97 van elke 100 terug.',
+    if (metTokens) lijst.push('Eerlijk gezegd: welke keuze je ook maakt, op de lange duur krijg je ongeveer 97 van elke 100 terug.',
       'Met tokens (18+) deelt de server de kaarten, zodat niemand valsspeelt. Zonder tokens speel je gewoon voor de lol.')   // onder de 18: niets over tokens
     const d = document.createElement('div'); d.className = 'hl-regels'
     d.innerHTML = '<div role="dialog" aria-modal="true"><div style="font-weight:800;font-size:17px;margin-bottom:8px">' + esc(T('Spelregels van Hoger of lager')) + '</div><ul>'
@@ -148,7 +185,7 @@ export function maakHogerLager(host, { casino = null, vol = false, opUitslag = (
   $('[data-naam=hoger]').onclick = () => (ronde.klaar ? nieuw() : kies('hoger'))
   $('[data-naam=lager]').onclick = () => kies('lager')
   $('[data-naam=uitleg]').onclick = toonRegels
-  $('.hl-wissel').onclick = () => { if (bezig || saldo === null) return; metTokens = !metTokens; nieuw() }
+  $('.hl-wissel').onclick = () => { if (bezig || saldo === null) return; metTokens = !metTokens; if (!metTokens) ronde = R.nieuweReeks(); nieuw() }
   host.replaceChildren(doos)
   melding(T('Is de volgende kaart hoger of lager?'))
   teken()
@@ -158,7 +195,7 @@ export function maakHogerLager(host, { casino = null, vol = false, opUitslag = (
     try { ov = casino && server ? await casino.overzicht() : null } catch (e) {}
     if (!ov || !doos.isConnected) return
     saldo = ov.saldo
-    if (!bezig && !ronde.klaar) { metTokens = true; nieuw() } else teken()
+    if (!bezig && !ronde.klaar && !ronde.reeks) { metTokens = true; nieuw() } else teken()
   })()
   return { el: doos }
 }

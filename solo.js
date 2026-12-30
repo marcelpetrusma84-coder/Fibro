@@ -558,4 +558,4 @@ export const SOLO_SPELLEN = {
 // (export bot) en wordt pas opgehaald als je speelt. Alleen via de Store, net als de kaartspellen.
 for (const s of STUDIO_SPELLEN) if (s.met.computer)
   SOLO_SPELLEN[s.id] = { naam: s.naam[0], icon: s.icoon, bestand: studioBestand(s), bot: luieBot(s), store: true, studio: true,
-    ...(s.zonderKanaal ? { zonderKanaal: true } : {}), ...(s.arcade ? { arcade: true } : {}) }   // arcade: startscherm met je record, solo.nieuweScore   // 27 nov 2026: Video Poker speel je alleen, zonder niveau en zonder computerspeler
+    ...(s.zonderKanaal ? { zonderKanaal: true } : {}), ...(s.arcade ? { arcade: true } : {}), ...(s.wachtspel ? { wachtspel: true } : {}) }   // arcade: startscherm met je record, solo.nieuweScore   // 27 nov 2026: Video Poker speel je alleen, zonder niveau en zonder computerspeler

@@ -26,6 +26,7 @@
 //   kan(bord, i)                 de cijfers die in vakje i kunnen (niet al in die rij, kolom of dat blok)
 //   nieuwSpel(puzzel, oplossing, niveau)   een spel; zet(spel, i, cijfer), proberen(spel, aan), houden(spel), weghalen(spel)
 //   fouten(spel)                 de vakjes die je fout hebt ingevuld; klaar(spel): alles goed ingevuld?
+//   hint(spel, i)                zet het goede cijfer in een vakje; dagTijd(spel, seconden): de tijd voor de Puzzel van de dag
 //   punten(spel, seconden)       de punten voor een opgeloste puzzel
 export const NIVEAUS = { makkelijk: 72, normaal: 96, moeilijk: 128, heelmoeilijk: 192 }
 export const NIVEAU_NAMEN = { makkelijk: 'Makkelijk', normaal: 'Normaal', moeilijk: 'Moeilijk', heelmoeilijk: 'Heel moeilijk' }
@@ -124,7 +125,7 @@ export function maakPuzzel(niveau = 'normaal', rng = Math.random) {
 // ---- het spel ----
 // vast[i]: een cijfer van de puzzel (kun je niet veranderen); proef[i]: een blauw cijfer (Proberen)
 export function nieuwSpel(puzzel, oplossing, niveau = 'normaal') {
-  return { niveau, puzzel: puzzel.slice(), oplossing: oplossing.slice(), bord: puzzel.slice(), proef: Array(81).fill(false), proberen: false, foutenGetoond: 0, opgelost: false }
+  return { niveau, puzzel: puzzel.slice(), oplossing: oplossing.slice(), bord: puzzel.slice(), proef: Array(81).fill(false), proberen: false, foutenGetoond: 0, hints: 0, opgelost: false }
 }
 export const isVast = (spel, i) => spel.puzzel[i] > 0
 
@@ -145,27 +146,47 @@ export function weghalen(spel) {
   const bord = spel.bord.map((c, i) => (spel.proef[i] ? 0 : c))
   return { ...spel, bord, proef: Array(81).fill(false), proberen: false }
 }
-export const opnieuw = (spel) => ({ ...nieuwSpel(spel.puzzel, spel.oplossing, spel.niveau), foutenGetoond: spel.foutenGetoond })
+export const opnieuw = (spel) => ({ ...nieuwSpel(spel.puzzel, spel.oplossing, spel.niveau), foutenGetoond: spel.foutenGetoond, hints: spel.hints })
 export const fouten = (spel) => spel.bord.map((c, i) => (c && c !== spel.oplossing[i] ? i : -1)).filter(i => i >= 0)
 export const leegOver = (spel) => spel.bord.filter(c => !c).length
 export const klaar = (spel) => spel.bord.every((c, i) => c === spel.oplossing[i])
 export const toonFouten = (spel) => ({ ...spel, foutenGetoond: spel.foutenGetoond + 1 })
+// Een hint (30 dec 2026): zet het goede cijfer in vakje i. Is dat vol of vast (of i < 0), dan in het makkelijkste vakje: eerst een
+// dat je fout hebt, anders het lege vakje waar de minste cijfers kunnen. Een fout cijfer dat in de weg staat, gaat weg.
+// Geeft { spel, i, cijfer }, of null als er niets te helpen valt.
+export function hint(spel, i = -1) {
+  if (spel.opgelost || klaar(spel)) return null
+  const goed = j => spel.bord[j] === spel.oplossing[j]
+  if (i < 0 || goed(i)) {
+    const mis = fouten(spel)
+    if (mis.length) i = mis[0]
+    else { let beste = 10; i = -1; for (let j = 0; j < 81; j++) if (!spel.bord[j]) { const n = kan(spel.bord, j).length; if (n < beste) { beste = n; i = j } } }
+  }
+  const c = spel.oplossing[i], bord = spel.bord.slice(), proef = spel.proef.slice()
+  for (let j = 0; j < 81; j++) if (j !== i && bord[j] === c && !goed(j) && (rij(j) === rij(i) || kol(j) === kol(i) || (Math.floor(rij(j) / 3) === Math.floor(rij(i) / 3) && Math.floor(kol(j) / 3) === Math.floor(kol(i) / 3)))) { bord[j] = 0; proef[j] = false }
+  bord[i] = c; proef[i] = false
+  return { spel: { ...spel, bord, proef, hints: spel.hints + 1 }, i, cijfer: c }
+}
 export const losOp = (spel) => ({ ...spel, bord: spel.oplossing.slice(), proef: Array(81).fill(false), proberen: false, opgelost: true })
 
 // Punten: de basis van het niveau, tot twee keer zoveel als je snel bent (binnen 5 minuten het dubbele, na een half
-// uur alleen de basis), en elke keer Fouten tonen kost een kwart. Opgelost met Oplossen: 0.
+// uur alleen de basis), elke keer Fouten tonen kost een kwart en elke hint een tiende. Opgelost met Oplossen: 0.
 export function punten(spel, seconden) {
   if (spel.opgelost || !klaar(spel)) return 0
   const basis = BASISPUNTEN[spel.niveau] || BASISPUNTEN.normaal
   const t = Math.max(0, Number(seconden) || 0)
   const snel = t <= 300 ? 1 : t >= 1800 ? 0 : 1 - (t - 300) / 1500
-  const straf = Math.max(0.25, 1 - 0.25 * spel.foutenGetoond)
+  const straf = Math.max(0.25, 1 - 0.25 * spel.foutenGetoond - 0.1 * (spel.hints || 0))
   return Math.round(basis * (1 + snel) * straf)
 }
 
+// De tijd die telt bij de Puzzel van de dag: elke hint en elke keer Fouten tonen kost een halve minuut.
+export const STRAF_SEC = 30
+export const dagTijd = (spel, seconden) => Math.floor(seconden) + STRAF_SEC * ((spel.hints || 0) + spel.foutenGetoond)
+
 // Bewaren en verder spelen
 export function bewaar(spel, seconden) {
-  return { n: spel.niveau, p: spel.puzzel.join(''), o: spel.oplossing.join(''), b: spel.bord.join(''), e: spel.proef.map(x => (x ? 1 : 0)).join(''), pr: spel.proberen ? 1 : 0, f: spel.foutenGetoond, t: Math.floor(seconden) || 0 }
+  return { n: spel.niveau, p: spel.puzzel.join(''), o: spel.oplossing.join(''), b: spel.bord.join(''), e: spel.proef.map(x => (x ? 1 : 0)).join(''), pr: spel.proberen ? 1 : 0, f: spel.foutenGetoond, h: spel.hints || 0, t: Math.floor(seconden) || 0 }
 }
 export function laad(o) {
   if (!o || !NIVEAUS[o.n]) return null
@@ -182,6 +203,7 @@ export function laad(o) {
   spel.proef = typeof o.e === 'string' && /^[01]{81}$/.test(o.e) ? [...o.e].map((x, i) => x === '1' && b[i] > 0 && !p[i]) : Array(81).fill(false)
   spel.proberen = o.pr === 1
   spel.foutenGetoond = Math.max(0, Math.floor(Number(o.f) || 0))
+  spel.hints = Math.max(0, Math.floor(Number(o.h) || 0))
   return { spel, seconden: Math.max(0, Math.floor(Number(o.t) || 0)) }
 }
 

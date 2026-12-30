@@ -18,5 +18,14 @@ export function canvasMaat(breed, hoog) {
   return { breed: b, hoog: h }
 }
 
+// De strepen van je vrienden (30 dec 2026): waar staat een toren van `doel` verdiepingen op het scherm? top = de y van jouw
+// bovenkant, blok = hoe hoog een verdieping is. Buiten beeld: null.
+export function streepY({ doel, verdiepingen, top, blok, hoog }) {
+  const y = top - (doel - verdiepingen) * blok
+  return y > hoog * 0.02 && y < hoog ? y : null
+}
+// Wie is de eerste die je nog moet inhalen? (de laagste die hoger is dan jij)
+export const volgende = (lijst, verdiepingen) => lijst.filter(r => r.score > verdiepingen).sort((a, b) => a.score - b.score)[0] || null
+
 // Een arcadespel speel je alleen: geen computerspeler voor het kanaal nodig.
 export function bot() { return { ontvang() {}, stop() {} } }

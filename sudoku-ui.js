@@ -11,6 +11,8 @@ import * as S from './sudoku.js?v=1'
 import { kaartGeluid, tril } from './kaartspel-hulp.js?v=42'
 import { maakSpelLaag } from './spellaag.js?v=1'
 import { maakPotje } from './potje.js?v=1'
+import { maakVriendScore, dagNr, pakDag, leesDag, zaad } from './vriendscore.js?v=1'
+import { maakFeest } from './feestje.js?v=1'
 import { volgMaat } from './canvasmaat.js?v=1'
 
 const T = (s, v) => (window.T || ((x, w) => String(x).replace(/\{(\w+)\}/g, (m, k) => (w && k in w) ? w[k] : m)))(s, v)
@@ -31,8 +33,16 @@ Object.assign(window.FIBRO_EN ||= {}, {
     "Tap an empty square, then a number. Numbers that can't go there (because they are already in that row, column or box) are grey. ⌫ clears a square. On a computer: arrow keys and number keys.",
   'Twijfel je? Zet Proberen aan: je cijfers worden blauw. Klopt het, kies dan Houden; zo niet, dan haalt Weghalen alle blauwe cijfers weer weg.':
     'Not sure? Turn on Try: your numbers turn blue. If it works out, choose Keep; if not, Remove takes all blue numbers away again.',
-  'Hoe moeilijker en hoe sneller, hoe meer punten. Fouten tonen kost punten; met Oplossen krijg je geen punten.':
-    'The harder and the faster, the more points. Show mistakes costs points; Solve gives no points.',
+  'Hoe moeilijker en hoe sneller, hoe meer punten. Een hint en Fouten tonen kosten punten; met Oplossen krijg je geen punten.':
+    'The harder and the faster, the more points. A hint and Show mistakes cost points; Solve gives no points.',
+  '📅 Puzzel van de dag: elke dag één puzzel die voor iedereen hetzelfde is. Je tijd staat naast die van je vrienden. Een hint of Fouten tonen kost daar een halve minuut, en je mag hem één keer doen.':
+    '📅 Puzzle of the day: one puzzle every day, the same for everyone. Your time is shown next to your friends\' times. There, a hint or Show mistakes costs half a minute, and you can only do it once.',
+  'Hint': 'Hint', 'Hier hoort een {n}.': 'A {n} goes here.', 'Puzzel van de dag': 'Puzzle of the day', 'Begin': 'Start', 'Verder spelen': 'Continue',
+  'Vandaag dezelfde puzzel voor iedereen. Wie is het snelst?': 'The same puzzle for everyone today. Who is the fastest?',
+  'Een hint of Fouten tonen kost een halve minuut.': 'A hint or Show mistakes costs half a minute.',
+  'Jouw tijd: {t}': 'Your time: {t}', 'Je hebt hem vandaag opgegeven. Morgen is er een nieuwe.': 'You gave up today. There is a new one tomorrow.',
+  'Morgen is er een nieuwe.': 'There is a new one tomorrow.', 'Jij': 'You', 'Vriend': 'Friend', 'Even kijken…': 'Just a moment…',
+  'Nog niemand van je vrienden heeft hem af.': 'None of your friends have finished it yet.', 'Andere puzzel': 'Another puzzle',
   'Gebaseerd op sudoku-js van Thomas Baruchel (MIT-licentie).': 'Based on sudoku-js by Thomas Baruchel (MIT licence).',
 })
 
@@ -41,16 +51,16 @@ const tijdTekst = s => Math.floor(s / 60) + ':' + String(s % 60).padStart(2, '0'
 
 // Een puzzel maken, liefst in de worker (dan blijft het scherm soepel); lukt dat niet, dan hier.
 let werker = null, volgnr = 0
-function maak(niveau) {
+function maak(niveau, dag = '') {   // dag: de tekst waar de dobbelsteen mee begint (Puzzel van de dag)
   return new Promise(ok => {
-    const hier = () => setTimeout(() => ok(S.maakPuzzel(niveau)), 30)
+    const hier = () => setTimeout(() => ok(dag ? S.maakPuzzel(niveau, zaad(dag)) : S.maakPuzzel(niveau)), 30)
     try {
       werker ||= new Worker(new URL('./sudoku-worker.js?v=1', import.meta.url), { type: 'module' })
       const id = ++volgnr
       const klaar = ({ data }) => { if (data && data.id === id) { werker.removeEventListener('message', klaar); data.uit ? ok(data.uit) : hier() } }
       werker.addEventListener('message', klaar)
       werker.onerror = () => { werker = null; hier() }
-      werker.postMessage({ id, niveau })
+      werker.postMessage({ id, niveau, dag })
     } catch (e) { hier() }
   })
 }
@@ -86,6 +96,13 @@ export function start({ solo } = {}) {
     .sdk-acties{display:flex;gap:6px;width:100%;max-width:480px;flex:none}
     .sdk-acties button{flex:1;min-height:44px;border:0;border-radius:10px;font:inherit;font-weight:700;font-size:14px;background:#2d1450;color:#fff;padding:0 4px}
     .sdk-acties button.aan{background:#0a85ff}
+    .sdk-cel.hint{animation:sdk-hint 1.6s ease}
+    @keyframes sdk-hint{0%,60%{background:#86efac;color:#14532d}}
+    .sdk-dagen{list-style:none;margin:0;padding:0;width:100%;max-width:320px;display:grid;gap:6px;text-align:left}
+    .sdk-dagen li{display:flex;gap:10px;background:#2d1450;border-radius:10px;padding:9px 12px;font-weight:700}
+    .sdk-dagen li.ik{background:#6a2bab}
+    .sdk-dagen li span{flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+    .sdk-dagen li.leeg{justify-content:center;font-weight:500;opacity:.85}
     .sdk-acties button[hidden]{display:none}
     .sdk-tip{opacity:.75;font-size:13px;text-align:center;max-width:480px;min-height:1.2em}
     /* liggend: het bord links, de knoppen ernaast (27 dec 2026: eerst vielen de cijfers onder het scherm) */
@@ -104,6 +121,7 @@ export function start({ solo } = {}) {
   <div class="sdk">
     <div class="sdk-kop">
       <div class="sdk-vak"><b class="sdk-niveau"></b><small class="sdk-tijd">0:00</small></div>
+      <button type="button" class="sdk-knop sdk-dag">📅</button>
       <button type="button" class="sdk-knop sdk-hulp">❓</button>
       <button type="button" class="sdk-knop sdk-nieuw">↻</button>
     </div>
@@ -113,6 +131,7 @@ export function start({ solo } = {}) {
       <button type="button" class="sdk-proberen"></button>
       <button type="button" class="sdk-houden" hidden></button>
       <button type="button" class="sdk-weghalen" hidden></button>
+      <button type="button" class="sdk-hint"></button>
       <button type="button" class="sdk-fouten"></button>
       <button type="button" class="sdk-oplossen"></button>
     </div>
@@ -123,8 +142,11 @@ export function start({ solo } = {}) {
   const $ = s => doos.querySelector(s)
   $('.sdk-hulp').setAttribute('aria-label', T('Spelregels')); $('.sdk-nieuw').setAttribute('aria-label', T('Nieuwe puzzel'))
   $('.sdk-proberen').textContent = '✏️ ' + T('Proberen'); $('.sdk-houden').textContent = '✓ ' + T('Houden'); $('.sdk-weghalen').textContent = '✗ ' + T('Weghalen')
-  $('.sdk-fouten').textContent = '🔍 ' + T('Fouten tonen'); $('.sdk-oplossen').textContent = '💡 ' + T('Oplossen')
+  $('.sdk-fouten').textContent = '🔍 ' + T('Fouten tonen'); $('.sdk-oplossen').textContent = '🏁 ' + T('Oplossen'); $('.sdk-hint').textContent = '💡 ' + T('Hint')
+  $('.sdk-dag').setAttribute('aria-label', T('Puzzel van de dag'))
+  const feest = maakFeest(doos)
 
+  let dag = 0   // 0 = een gewone puzzel; anders de dag van de Puzzel van de dag
   let spel = null, seconden = 0, gekozen = -1, foutVakjes = new Set(), gepauzeerd = false, bezig = false, klaarGemeld = false
   const cellen = []
   for (let i = 0; i < 81; i++) {
@@ -180,39 +202,74 @@ export function start({ solo } = {}) {
     $('.sdk-proberen').classList.toggle('aan', spel.proberen)
     const proefIn = spel.proef.some(Boolean)
     $('.sdk-houden').hidden = $('.sdk-weghalen').hidden = !spel.proberen && !proefIn
-    $('.sdk-fouten').hidden = $('.sdk-oplossen').hidden = spel.proberen || proefIn
+    $('.sdk-fouten').hidden = $('.sdk-oplossen').hidden = $('.sdk-hint').hidden = spel.proberen || proefIn
     bordEl.classList.toggle('klaar', S.klaar(spel))
-    $('.sdk-niveau').textContent = T(S.NIVEAU_NAMEN[spel.niveau])
+    $('.sdk-niveau').textContent = dag ? '📅 ' + dagDatum(dag) : T(S.NIVEAU_NAMEN[spel.niveau])
     $('.sdk-tijd').textContent = tijdTekst(seconden)
     $('.sdk-tip').textContent = spel.proberen ? T('Proberen staat aan: je cijfers worden blauw.') : (g < 0 ? T('Tik op een leeg vakje en daarna op een cijfer.') : '')
   }
   // potje.js: bewaard tot de puzzel klaar is
   const potje = maakPotje(OPSLAG, { uitpakken: S.laad })
-  function bewaarPotje() { potje.bewaar(!spel || S.klaar(spel) ? null : S.bewaar(spel, seconden)) }
+  // de Puzzel van de dag heeft zijn eigen potje (je gewone puzzel blijft staan) en onthoudt je uitslag van vandaag
+  const dagPotje = maakPotje(OPSLAG + '_dag', { uitpakken: o => { const l = S.laad(o); return l && o.dag > 0 ? { ...l, dag: o.dag } : null } })
+  const dagKlaar = maakPotje(OPSLAG + '_dagklaar', { geldig: o => !!o && o.dag > 0 })   // { dag, sec } (sec -1 = opgegeven)
+  const vrienden = maakVriendScore({ spel: 'sudoku-dag' })
+  const dagDatum = n => new Date(2026, 0, n).toLocaleDateString((window.T && window.T.locale) || 'nl-NL', { day: 'numeric', month: 'short' })
+  function bewaarPotje() { if (dag) dagPotje.bewaar(!spel || S.klaar(spel) ? null : { ...S.bewaar(spel, seconden), dag }); else potje.bewaar(!spel || S.klaar(spel) ? null : S.bewaar(spel, seconden)) }
 
   // ---- lagen ----
   // spellaag.js: knoppen [tekst, doe, licht]
   const spellaag = maakSpelLaag(laag, { knopKlasse: 'sdk-knop' })
-  const toonLaag = (kop, tekst, knoppen) => spellaag.toon(kop, tekst, knoppen)
+  const toonLaag = (kop, tekst, knoppen, extra) => spellaag.toon(kop, tekst, knoppen, { extra })
   const sluitLaag = () => spellaag.sluit()
   const laagOpen = () => spellaag.open()
   function kiesNiveau() {
     const knoppen = Object.keys(S.NIVEAUS).map(n => [T(S.NIVEAU_NAMEN[n]), () => nieuwePuzzel(n)])
+    knoppen.push(['📅 ' + T('Puzzel van de dag'), toonDag, true])
     if (spel && !S.klaar(spel)) {
-      knoppen.push([T('Opnieuw beginnen (deze puzzel)'), () => { spel = S.opnieuw(spel); seconden = 0; foutVakjes.clear(); gekozen = -1; klaarGemeld = false; bewaarPotje(); sluitLaag(); teken() }, true])
+      knoppen.push([T('Opnieuw beginnen (deze puzzel)'), () => { spel = S.opnieuw(spel); if (!dag) seconden = 0; foutVakjes.clear(); gekozen = -1; klaarGemeld = false; bewaarPotje(); sluitLaag(); teken() }, true])
       knoppen.push([T('Terug naar het spel'), sluitLaag, true])
     }
     toonLaag(T('Kies een niveau'), '', knoppen)
-    // een niveau-knop start een nieuwe puzzel: die mag Esc niet indrukken (24 dec 2026)
-    laag.querySelectorAll('.rij button').forEach((b, i) => { if (i < Object.keys(S.NIVEAUS).length) b.dataset.niveau = '1' })
+    // een niveau-knop start een nieuwe puzzel: die mag Esc niet indrukken (24 dec 2026); de Puzzel van de dag ook niet
+    laag.querySelectorAll('.rij button').forEach((b, i) => { if (i <= Object.keys(S.NIVEAUS).length) b.dataset.niveau = '1' })
   }
-  async function nieuwePuzzel(niveau) {
+  // ---- 📅 de Puzzel van de dag (30 dec 2026, Marcel): voor iedereen dezelfde, met de tijden van je vrienden ----
+  function toonDag() {
+    const nu = dagNr(), klaar = dagKlaar.lees(), gedaan = klaar && klaar.dag === nu ? klaar : null, half = dagPotje.lees()
+    if (!dag) bewaarPotje()
+    const lijst = document.createElement('ul'); lijst.className = 'sdk-dagen'; lijst.innerHTML = '<li class="leeg"></li>'; lijst.firstChild.textContent = T('Even kijken…')
+    const terug = spel && !S.klaar(spel) ? [[T('Terug naar het spel'), sluitLaag, true]] : [[T('Andere puzzel'), kiesNiveau, true]]
+    if (gedaan) toonLaag('📅 ' + T('Puzzel van de dag'), gedaan.sec < 0 ? T('Je hebt hem vandaag opgegeven. Morgen is er een nieuwe.') : T('Jouw tijd: {t}', { t: tijdTekst(gedaan.sec) }) + '\n' + T('Morgen is er een nieuwe.'), terug, lijst)
+    else toonLaag('📅 ' + T('Puzzel van de dag'), T('Vandaag dezelfde puzzel voor iedereen. Wie is het snelst?') + '\n' + T('Een hint of Fouten tonen kost een halve minuut.'),
+      [['▶ ' + T(half && half.dag === nu ? 'Verder spelen' : 'Begin'), startDag], ...(dag === nu ? [] : terug)], lijst)
+    vrienden.lijst().then(rijen => {
+      if (!lijst.isConnected) return
+      const van = rijen.map(r => ({ ...r, ...leesDag(r.score) })).filter(r => r.dag === nu)
+      if (gedaan && gedaan.sec >= 0 && !van.some(r => r.ik)) van.push({ ik: true, seconden: gedaan.sec })
+      van.sort((a, b) => a.seconden - b.seconden)
+      lijst.replaceChildren(...van.map((r, i) => {
+        const li = document.createElement('li'); if (r.ik) li.className = 'ik'
+        const n = document.createElement('span'); n.textContent = (i + 1) + '. ' + (r.ik ? T('Jij') : r.naam || T('Vriend'))
+        const t = document.createElement('b'); t.textContent = tijdTekst(r.seconden); li.append(n, t); return li
+      }))
+      if (!van.some(r => !r.ik)) { const li = document.createElement('li'); li.className = 'leeg'; li.textContent = T('Nog niemand van je vrienden heeft hem af.'); lijst.append(li) }
+    })
+  }
+  async function startDag() {
+    if (bezig) return
+    const nu = dagNr(), half = dagPotje.lees()
+    if (half && half.dag === nu) { dag = nu; spel = half.spel; seconden = half.seconden; gekozen = -1; foutVakjes = new Set(); klaarGemeld = false; sluitLaag(); teken(); return }
+    await nieuwePuzzel('normaal', nu)
+  }
+  async function nieuwePuzzel(niveau, voorDag = 0) {
     if (bezig) return
     bezig = true
     toonLaag(T('Puzzel maken…'), T(S.NIVEAU_NAMEN[niveau]), [])
-    const { puzzel, oplossing } = await maak(niveau)
+    const { puzzel, oplossing } = await maak(niveau, voorDag ? 'stekky-sudoku-' + voorDag : '')
     bezig = false
     if (!doos.isConnected) return
+    dag = voorDag
     spel = S.nieuwSpel(puzzel, oplossing, niveau); seconden = 0; gekozen = -1; foutVakjes = new Set(); klaarGemeld = false
     bewaarPotje(); sluitLaag(); teken(); kaartGeluid.schud()
   }
@@ -221,7 +278,8 @@ export function start({ solo } = {}) {
       T('Vul elk leeg vakje met een cijfer van 1 tot en met 9. In elke rij, elke kolom en elk blok van 3 bij 3 komt elk cijfer precies één keer voor. Elke puzzel heeft maar één oplossing.'),
       T('Tik op een leeg vakje en daarna op een cijfer. Cijfers die daar niet kunnen (omdat ze al in die rij, kolom of dat blok staan), zijn grijs. Met ⌫ maak je een vakje weer leeg. Op de computer: pijltjes en de cijfertoetsen.'),
       T('Twijfel je? Zet Proberen aan: je cijfers worden blauw. Klopt het, kies dan Houden; zo niet, dan haalt Weghalen alle blauwe cijfers weer weg.'),
-      T('Hoe moeilijker en hoe sneller, hoe meer punten. Fouten tonen kost punten; met Oplossen krijg je geen punten.'),
+      T('Hoe moeilijker en hoe sneller, hoe meer punten. Een hint en Fouten tonen kosten punten; met Oplossen krijg je geen punten.'),
+      T('📅 Puzzel van de dag: elke dag één puzzel die voor iedereen hetzelfde is. Je tijd staat naast die van je vrienden. Een hint of Fouten tonen kost daar een halve minuut, en je mag hem één keer doen.'),
       T('Gebaseerd op sudoku-js van Thomas Baruchel (MIT-licentie).'),
     ].join('\n\n'), [[T('Terug naar het spel'), sluitLaag]])
   }
@@ -246,12 +304,26 @@ export function start({ solo } = {}) {
     const p = S.punten(spel, seconden), oudRecord = record()
     if (p > 0 && solo && typeof solo.nieuweScore === 'function') solo.nieuweScore(p)
     bewaarPotje()
-    kaartGeluid.win(); tril([40, 40, 80, 40, 120])
+    kaartGeluid.win(); tril([40, 40, 80, 40, 120]); feest({ n: 90 })
+    if (dag) {
+      const sec = S.dagTijd(spel, seconden); dagKlaar.bewaar({ dag, sec }); vrienden.bewaar(pakDag(dag, sec))
+      const ditDag = spel; setTimeout(() => { if (spel === ditDag && !laagOpen()) toonDag() }, 900)
+      return
+    }
     const dit = spel   // begin je meteen een nieuwe puzzel, dan komt dit er niet meer overheen
     setTimeout(() => spel === dit && !laagOpen() && toonLaag(p > oudRecord ? T('🏆 Nieuw record: {n} punten!', { n: p }) : T('Opgelost! 🎉'),
       T('{niveau} in {tijd}', { niveau: T(S.NIVEAU_NAMEN[spel.niveau]), tijd: tijdTekst(seconden) }) + ' · ' + T('{n} punten', { n: p }),
       [['↻ ' + T('Nieuwe puzzel'), kiesNiveau]]), 700)
   }
+  $('.sdk-hint').onclick = e => {
+    e.stopPropagation(); if (!spel || gepauzeerd || laagOpen()) return
+    const h = S.hint(spel, gekozen); if (!h) return
+    spel = h.spel; gekozen = h.i; foutVakjes.delete(h.i); bewaarPotje(); teken()
+    const c = cellen[h.i]; c.classList.remove('hint'); void c.offsetWidth; c.classList.add('hint'); setTimeout(() => c.classList.remove('hint'), 1600)
+    $('.sdk-tip').textContent = T('Hier hoort een {n}.', { n: h.cijfer }); kaartGeluid.pop(); tril(12)
+    if (S.klaar(spel)) opgelost()
+  }
+  $('.sdk-dag').onclick = e => { e.stopPropagation(); if (!bezig && !laagOpen()) toonDag() }
   $('.sdk-proberen').onclick = e => { e.stopPropagation(); if (!spel || laagOpen() || spel.opgelost) return; spel = S.proberen(spel, !spel.proberen); bewaarPotje(); teken(); kaartGeluid.tik() }
   $('.sdk-houden').onclick = e => { e.stopPropagation(); if (!spel) return; spel = S.houden(spel); bewaarPotje(); teken(); kaartGeluid.leg(); if (S.klaar(spel)) opgelost() }
   $('.sdk-weghalen').onclick = e => { e.stopPropagation(); if (!spel) return; spel = S.weghalen(spel); bewaarPotje(); teken(); kaartGeluid.veeg() }
@@ -265,7 +337,7 @@ export function start({ solo } = {}) {
   $('.sdk-oplossen').onclick = e => {
     e.stopPropagation(); if (!spel || laagOpen() || spel.opgelost) return
     toonLaag('💡 ' + T('Oplossen'), T('Wil je de oplossing zien? Dan krijg je voor deze puzzel geen punten.'), [
-      [T('Ja, oplossen'), () => { spel = S.losOp(spel); klaarGemeld = true; foutVakjes.clear(); gekozen = -1; bewaarPotje(); sluitLaag(); teken(); $('.sdk-tip').textContent = T('De oplossing staat erin. Geen punten voor deze puzzel.') }],
+      [T('Ja, oplossen'), () => { spel = S.losOp(spel); klaarGemeld = true; if (dag) dagKlaar.bewaar({ dag, sec: -1 }); foutVakjes.clear(); gekozen = -1; bewaarPotje(); sluitLaag(); teken(); $('.sdk-tip').textContent = T('De oplossing staat erin. Geen punten voor deze puzzel.') }],
       [T('Nee'), sluitLaag, true]])
   }
   $('.sdk-hulp').onclick = e => { e.stopPropagation(); toonRegels() }
@@ -314,5 +386,5 @@ export function start({ solo } = {}) {
   if (bewaard) { spel = bewaard.spel; seconden = bewaard.seconden; teken() }
   else kiesNiveau()
   // voor de browsertest
-  window.__sudoku = { spel: () => spel, seconden: () => seconden, zet: (s, sec = 0) => { spel = s; seconden = sec; gekozen = -1; foutVakjes = new Set(); klaarGemeld = false; sluitLaag(); teken() }, S }
+  window.__sudoku = { dag: () => dag, spel: () => spel, seconden: () => seconden, zet: (s, sec = 0, d = 0) => { dag = d; spel = s; seconden = sec; gekozen = -1; foutVakjes = new Set(); klaarGemeld = false; sluitLaag(); teken() }, S }
 }

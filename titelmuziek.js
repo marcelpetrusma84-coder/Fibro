@@ -288,6 +288,12 @@ DEUNTJES.pokertexasholdem = { bestand: './assets/poker/gilded-spades.mp3?v=1', b
     { klank: 'piano', vol: 0.1, stap: 2, noten: '. . G4 . . . G4 . | . . G4 . . . G4 . | . . C4 . . . C4 . | . . D#4 . . . D#4 . | . . G4 . . . G4 . | . . E4 . . . E4 . | . . C4 . . . B3 . | . . G4 . . . . .' },
     { slag: true, vol: 0.12, stap: 2, noten: '. h . h . h . h' }
 ] }
+// Video Poker: een swingend automaatdeuntje, zelf geschreven (30 dec 2026)
+DEUNTJES.videopoker = { bpm: 138, stemmen: [
+    { klank: 'speelgoed', vol: 0.26, stap: 2, noten: 'G4 C5 E5 G5 . E5 G5 . | A5 . G5 E5 . C5 . . | F5 A5 . F5 D5 . F5 . | G5 . E5 . C5 . . . | G4 C5 E5 G5 . E5 G5 . | C6 . A5 F5 . A5 . . | G5 . F5 D5 . B4 D5 . | C5 . G4 . C5 . . .' },
+    { klank: 'bas', vol: 0.26, stap: 2, noten: 'C3 . E3 . G3 . A3 . | C3 . B2 . A2 . G2 . | D3 . F3 . A3 . F3 . | C3 . E3 . G3 . E3 . | C3 . E3 . G3 . A3 . | F3 . A3 . C4 . A3 . | G3 . F3 . D3 . B2 . | C3 . G2 . C3 . . .' },
+    { slag: true, vol: 0.16, stap: 2, noten: 'k . h . s . h h' }
+] }
 DEUNTJES.eenentwintigen = DEUNTJES.pokertexasholdem   // 1 dec 2026 (Marcel): Gilded Age Black Jack, dezelfde muziek als Gilded Age Poker
 
 // ── Afspelen ──

@@ -2717,6 +2717,9 @@ window.openMenu = function() {
   // 3 dec 2026: herstelcode kwijt? Maak een nieuwe met de sleutel op dit toestel (herstel-herinnering.js)
   item(g, T('\u{1F510} Nieuwe herstelcode'), () => import('./herstel-herinnering.js?v=4').then(h => h.openNieuweHerstelcode(supabase, window._uid))
     .catch(() => alert(T('Dit lukte niet. Probeer het later opnieuw.')))).id = 'menuHerstelcode'
+  // 30 dec 2026 (Marcel): versleutelde reservekopie van geomon, levels, Citera en potjes (niet op een gekoppeld apparaat)
+  if (!isGeleend()) item(g, T('💾 Reservekopie'), () => import('./reservekopie-ui.js?v=1').then(m => m.openReservekopie(supabase, window._uid))
+    .catch(() => alert(T('Dit lukte niet. Probeer het later opnieuw.')))).id = 'menuReservekopie'
   item(g, T('\u{1F4E6} Mijn gegevens downloaden'), () => openAccount('gegevens'))
   item(g, T('\u{1F5D1}\uFE0F Account verwijderen'), () => openAccount('verwijderen')).style.color = '#fca5a5'
   g = groep(T('Mijn Stekky'), 'menuKopFibro', T('Over, spelregels, privacy, app installeren, fout melden'))
@@ -3072,6 +3075,8 @@ async function init() {
   import('./nieuwbij.js?v=1').then(m => m.toonNieuwBij(document.getElementById('nieuwBij'), session.user.id))
     .catch(e => console.warn('[nieuwbij]', e))
   // v270: nog geen eigen naam (weergavenaam)? Dan een keer vragen, zodat vrienden weten wie je bent (eigennaam.js)
+  // 30 dec 2026: elke dag vanzelf een reservekopie, als je dat aanzette (reservekopie.js)
+  setTimeout(() => { try { if (JSON.parse(localStorage.getItem('fibro_reservekopie_' + window._uid) || '{}').aan) import('./reservekopie.js?v=1').then(m => m.vanzelf(supabase, window._uid)).catch(e => console.warn('[reservekopie]', e)) } catch (e) {} }, window.__kopieSnel ? 500 : 25000)
   setTimeout(() => import('./eigennaam.js?v=1').then(m => m.vraagEigenNaam(session.user.id, {
     naOpslaan: naam => { const el = document.getElementById('heroNaam'); if (el) el.textContent = naam }
   })).catch(e => console.warn('[eigennaam]', e)), 1500)

@@ -10,7 +10,7 @@
 // De gegevens gaan rechtstreeks en versleuteld (koppelregels.js); de server bewaart er niets van.
 import { supabase } from './supabase.js?v=95'
 import * as R from './koppelregels.js?v=1'
-import { openDb, dbSleutels, wisGeleend, stopHier } from './koppelwacht.js?v=1'
+import { openDb, dbSleutels, andereDbs, wisGeleend, stopHier } from './koppelwacht.js?v=1'
 import { laadScript, startScan } from './qrscan.js?v=1'
 import { maakVel, knop, alinea, zetAan } from './account.js?v=7'
 
@@ -448,7 +448,7 @@ export function koppelDitApparaat() {
         await supabase.auth.signOut({ scope: 'local' }).catch(() => {})
         mislukt(T('Er is niets gekoppeld.')); return
       }
-      vlag = { id: a.id, uid, tot: new Date(r.tot).getTime(), bezig: true, blijft: lsNu.filter(k => !k.includes(uid)), blijftDb: fotos.filter(k => !String(k).includes(uid)) }
+      vlag = { id: a.id, uid, tot: new Date(r.tot).getTime(), bezig: true, blijftDbs: await andereDbs(), blijft: lsNu.filter(k => !k.includes(uid)), blijftDb: fotos.filter(k => !String(k).includes(uid)) }
       localStorage.setItem(R.VLAG, JSON.stringify(vlag))
       const p = balk()
       vak.replaceChildren(alinea(T('Je gegevens komen nu van je telefoon. Houd Stekky open op allebei de apparaten.')), p); zeg(T('Verbinden…'))

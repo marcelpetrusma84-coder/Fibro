@@ -341,6 +341,9 @@ export function openVerwijderen(uid) {
     invoer.disabled = true
     v.status.textContent = T('Bezig met verwijderen…')
     try {
+      // 30 dec 2026: eerst je reservekopieën weg (reservekopie.js). Lukt dat niet, dan stoppen we: er mag niets achterblijven.
+      const kopie = await supabase.storage.from('reservekopie').remove([uid + '/1', uid + '/2'])
+      if (kopie.error && !/not found|404/i.test(String(kopie.error.message) + (kopie.error.statusCode || ''))) throw kopie.error
       const { data, error } = await supabase.rpc('verwijder_mijn_account', { p_bevestiging: invoer.value.trim() })
       // 'Account niet gevonden': de vorige poging is wel aangekomen
       if (error && !/Account niet gevonden/i.test(error.message || '')) throw error

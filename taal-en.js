@@ -3814,6 +3814,7 @@ window.FIBRO_EN = {
   "🧱 Bouwen: het spel staat stil. Tik op een leeg vakje voor een blok, tik op je blok om het weg te halen. Hoogstens {n} blokken per level. De tijd loopt wel door.": "🧱 Build: the game pauses. Tap an empty square for a block, tap your block to remove it. At most {n} blocks per level. The clock keeps running.",
   "Sociaal": "Social",
 // ---- 🔗 Apparaat koppelen (30 dec 2026; de rest staat in koppelen.js) ----
+  "💾 Reservekopie": "💾 Backup",
   "🔗 Apparaat koppelen": "🔗 Link a device",
   "🔗 Koppeling stoppen": "🔗 Stop linking",
   "🔗 Koppelen met je telefoon": "🔗 Link with your phone",

@@ -23,10 +23,26 @@ ok(Number.isInteger(H.punten(53217, 1)), 'hele punten')
 // ——— tijd ———
 ok(H.tijdTekst(50000) === '0:50,00' && H.tijdTekst(83456) === '1:23,45' && H.tijdTekst(-1) === '0:00,00' && H.tijdTekst(605000) === '10:05,00', 'tijdTekst')
 // ——— instellingen ———
-ok(JSON.stringify(H.beginInstellingen({ aanraak: true })) === '{"kwaliteit":1,"klasse":0,"meters":true,"look":"neon","camera":"achter","sturen":"duim","gevoelig":1}', 'telefoon begint op middel, in Neon nacht, camera achter het schip, sturen met je duim')   // 25 dec 2026: look erbij; 26 dec 2026: camera erbij (FPV); 29 dec 2026: sturen en gevoelig erbij
+ok(JSON.stringify(H.beginInstellingen({ aanraak: true })) === '{"kwaliteit":1,"klasse":0,"meters":true,"look":"neon","camera":"achter","sturen":"duim","gevoelig":1,"automatisch":true,"scherp":0}', 'telefoon begint op middel, in Neon nacht, camera achter het schip, sturen met je duim')   // 25 dec 2026: look erbij; 26 dec 2026: camera erbij (FPV); 29 dec 2026: sturen en gevoelig erbij
 ok(H.beginInstellingen({ aanraak: false }).kwaliteit === 3, 'computer begint op ultra')
 const st = H.beginInstellingen()
-ok(JSON.stringify(H.leesInstellingen({ kwaliteit: 2, klasse: 1, meters: false, look: 'klassiek' })) === '{"kwaliteit":2,"klasse":1,"meters":false,"look":"klassiek","camera":"achter","sturen":"duim","gevoelig":1}', 'bewaarde instellingen')
+ok(JSON.stringify(H.leesInstellingen({ kwaliteit: 2, klasse: 1, meters: false, look: 'klassiek' })) === '{"kwaliteit":2,"klasse":1,"meters":false,"look":"klassiek","camera":"achter","sturen":"duim","gevoelig":1,"automatisch":true,"scherp":0}', 'bewaarde instellingen')
+{   // 30 dec 2026: vanzelf een lager beeld als het hapert (hexgl-soepel.js)
+  const S = await import('../../hexgl-soepel.js')
+  ok(H.beginInstellingen({ aanraak: true, zwak: true }).kwaliteit === 0 && H.beginInstellingen({ aanraak: false, zwak: true }).kwaliteit === 3, 'een trage telefoon begint op laag')
+  ok(H.leesInstellingen({ automatisch: false, scherp: 2 }).automatisch === false && H.leesInstellingen({ scherp: 2 }).scherp === 2 && H.leesInstellingen({ scherp: 7 }).scherp === 0, 'automatisch en scherp bewaard')
+  // een nagemaakte telefoon: duur(trede) = hoe lang een beeld duurt
+  const rijd = (duur, tellen = 40, trede = 0, extra = () => 0) => { const log = []; let t = 0, laag = 0; const m = S.maakSoepel({ trede, zet: n => log.push([Math.round(t / 1000), n]), opMinimum: () => laag++ }); m.rust(0); for (let k = 0; t < tellen * 1000; k++) { t += duur(m.trede(), t) + extra(k); m.beeld(t) } return { log, laag, trede: m.trede() } }
+  ok(rijd(() => 16.7).log.length === 0 && rijd(() => 24).log.length === 0, 'loopt het soepel, dan verandert er niets')
+  let r = rijd(n => [50, 30, 18][n]); ok(r.trede === 2 && r.laag === 0 && r.log.length === 2 && r.log[0][0] <= 7, 'te traag: binnen zeven tellen minder scherp, tot het soepel loopt (' + JSON.stringify(r) + ')')
+  r = rijd(n => [40, 20, 15][n]); ok(r.trede === 1 && r.log.length === 1, 'één trede is genoeg')
+  r = rijd(() => 33.4); ok(r.trede === 0 && r.laag === 0 && r.log.length === 2, 'spaarstand (nooit meer dan 30 beelden): het helpt niet, dus weer scherp, en daarna met rust laten')
+  r = rijd(n => [90, 70, 55][n]); ok(r.trede === 2 && r.laag === 1, 'op de laagste trede nog te traag: één keer melden, voor een lagere kwaliteit')
+  r = rijd(() => 16.7, 40, 0, k => k % 200 === 199 ? 900 : 0); ok(r.log.length === 0, 'een losse hapering telt niet')
+  r = rijd(() => 1000, 60); ok(r.log.length > 0, 'één beeld per tel is wel te traag')
+  let staat = null, nu = 1e12; const w = S.maakWaakhond({ bewaar: v => { staat = v }, lees: () => staat, wis: () => { staat = null } }, () => nu)
+  w.aan(); ok(w.vastgelopen() && !w.vastgelopen(), 'waakhond: één keer vastgelopen'); w.aan(); w.uit(); ok(!w.vastgelopen(), 'waakhond: netjes gestopt'); w.aan(); nu += 3600000; ok(!w.vastgelopen(), 'waakhond: lang geleden telt niet')
+}
 {   // 29 dec 2026: sturen door te kantelen (kantelsturen.js)
   const K = await import('../../kantelsturen.js'), rond = x => Math.round(x)
   ok(rond(K.kantelHoek(45, 0, 0)) === 0 && rond(K.kantelHoek(90, 20, 0)) === 0 && rond(K.kantelHoek(0, 20, 0)) === 20 && rond(K.kantelHoek(0, -20, 0)) === -20, 'kantelen staand: rechts omlaag = plus')

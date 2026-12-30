@@ -49,6 +49,8 @@ bkcore.hexgl.HexGL = function(opts)
 	this.viewWidth = this.width;	// what the player sees; LOW draws the track at half of it
 	this.viewHeight = this.height;
 
+	this.scherpte = 1;	// Stekky (30 dec 2026, hexgl-soepel.js): 0.75 = driekwart van de puntjes breed en hoog
+
 	if(this.quality === 0)
 	{
 		this.width /= 2;
@@ -155,7 +157,8 @@ bkcore.hexgl.HexGL.prototype.resize = function(w, h)
 	if(rw === this.viewWidth && rh === this.viewHeight) return;
 	this.viewWidth = rw;
 	this.viewHeight = rh;
-	if(this.quality === 0) { rw = Math.round(rw / 2); rh = Math.round(rh / 2); }
+	var deel = (this.quality === 0 ? 0.5 : 1) * this.scherpte;
+	if(deel !== 1) { rw = Math.round(rw * deel); rh = Math.round(rh * deel); }
 	this.width = rw;
 	this.height = rh;
 	if(this.renderer) this.renderer.setSize(rw, rh);
@@ -174,6 +177,16 @@ bkcore.hexgl.HexGL.prototype.resize = function(w, h)
 		var gs = this.manager && this.manager.get("game");
 		if(gs && gs.objects) gs.objects.composers = this.composers;
 	}
+}
+
+// Stekky (30 dec 2026): minder of meer puntjes, ook midden in een race; het beeld blijft even groot op het scherm
+bkcore.hexgl.HexGL.prototype.zetScherpte = function(s)
+{
+	if(s === this.scherpte) return;
+	this.scherpte = s;
+	var w = this.viewWidth, h = this.viewHeight;
+	this.viewWidth = 0;
+	this.resize(w, h);
 }
 
 bkcore.hexgl.HexGL.prototype.restart = function()

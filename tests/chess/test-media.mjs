@@ -76,6 +76,7 @@ function mediaElement() {
   })
 }
 
+// opties: magSpelOproep(van) = speel ik nu met deze vriend?   onOproep(info) = er belt iemand
 function setup(userId = 'a') {
   const clock = fakeClock(), channels = [], signals = [], peers = [], statuses = []
   const media = Object.fromEntries(['lokaalMedia', 'remoteMedia', 'remoteAudio'].map(id => [id, mediaElement()]))
@@ -183,15 +184,22 @@ function setup(userId = 'a') {
     Date: class extends Date { static now() { return clock.now() } }, queueMicrotask
   })
   vm.runInContext(script, context, { filename: 'bellen.js' })
-  const api = context.api
+  const api = context.api, oproepen = []
+  let speeltMet = null
   assert.equal(typeof api.getMediaStatus, 'function', 'media status API is exported')
   assert.equal(typeof api.hervatGeluid, 'function', 'manual audio playback recovery is exported')
   api.initBellen(userId, {
     onEind() { ended++ }, onVerbonden() { connected++ },
-    onMediaStatus(status) { statuses.push({ ...status }) }
+    onMediaStatus(status) { statuses.push({ ...status }) },
+    onOproep(info) { oproepen.push(info) }, magSpelOproep: van => speeltMet === van
   })
   return {
-    api, media, peers, statuses, clock, channels, signals,
+    api, media, peers, statuses, clock, channels, signals, oproepen,
+    set speeltMet(value) { speeltMet = value },
+    async uitnodiging(payload) {
+      channels.findLast(item => item.topic === 'realtime:bel-uitnodiging-' + userId && !item.removed).emit('uitnodiging', payload)
+      await settle()
+    },
     get ended() { return ended }, get connected() { return connected },
     set failOffer(value) { failOffer = value }, set failCapture(value) { failCapture = value },
     set failAudioCapture(value) { failAudioCapture = value },
@@ -416,6 +424,41 @@ for (const userId of ['a', 'b']) {
   assert.equal(app.api.getMediaStatus().localVideo, false)
   assert.equal(gate.stream.getVideoTracks()[0].readyState, 'ended', 'a late camera track is released')
   assert.equal(app.media.lokaalMedia.srcObject, null)
+}
+
+// 30 dec 2026 (gevonden door dusty van Tweakers): een vriend kan je microfoon niet aanzetten zonder dat je opneemt.
+{
+  const app = setup()
+  const antwoorden = () => app.signals.filter(s => s.event === 'signaal' && s.payload.type === 'geaccepteerd').length
+  await app.uitnodiging({ van: 'b', video: false, spel: true })
+  assert.equal(app.api.getMediaStatus().localAudioAvailable, false, 'geen spel open: spel: true zet de microfoon niet aan')
+  assert.equal(antwoorden() + app.peers.length + app.oproepen.length, 0, 'en de beller krijgt niets terug')
+  app.speeltMet = 'c'
+  await app.uitnodiging({ van: 'b', video: false, spel: true })
+  assert.equal(app.api.getMediaStatus().localAudioAvailable, false, 'een spel met een ander: ook dan niet')
+  await app.uitnodiging({ van: 'b', video: false, spel: false })
+  assert.equal(app.oproepen.length, 1, 'een gewone oproep gaat gewoon over')
+  assert.equal(app.api.getMediaStatus().localAudioAvailable, false, 'maar neemt niet vanzelf op')
+  await app.signal('offer', { type: 'offer', sdp: 'nog-niet-opgenomen' })
+  assert.equal(app.peers.length, 0, 'nog niet opgenomen: geen verbinding, ook niet als de beller er een aanbiedt')
+  await app.uitnodiging({}); await app.uitnodiging(undefined)
+  assert.equal(app.oproepen.length, 1, 'een kapot bericht doet niets')
+}
+{
+  const app = setup()
+  app.speeltMet = 'b'
+  await app.uitnodiging({ van: 'b', video: false, spel: true })
+  assert.equal(app.api.getMediaStatus().localAudioAvailable, true, 'met je tegenstander praat je nog steeds vanzelf')
+  assert.equal(app.signals.filter(s => s.payload.type === 'geaccepteerd').length, 1)
+  // een andere vriend belt tijdens dat gesprek: het gesprek blijft heel
+  const pc = app.peers[0], open = app.channels.findLast(c => c.topic.startsWith('realtime:belgesprek_') && !c.removed)
+  await app.uitnodiging({ van: 'c', video: false, spel: false })
+  assert.equal(app.oproepen.length, 0)
+  assert.equal(open.removed, false, 'het kanaal van het lopende gesprek blijft open')
+  assert.equal(app.peers.length, 1); assert.notEqual(pc.connectionState, 'closed')
+  await app.api.hangOp()
+  await app.uitnodiging({ van: 'c', video: false, spel: false })
+  assert.equal(app.oproepen.length, 1, 'na het ophangen komt een nieuwe oproep weer binnen')
 }
 
 console.log('PASS: actual track status, camera before/during call setup, pending/failed negotiation, remote mute/unmute/off/end, single audio output, autoplay recovery, transient disconnect recovery, receive-only call and microphone permission recovery, simultaneous camera offers with buffered ICE, and hangup during camera capture.')

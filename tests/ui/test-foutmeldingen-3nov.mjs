@@ -21,7 +21,7 @@ const lees = f => readFileSync(new URL('../../' + f, import.meta.url), 'utf8')
 // 2. 'lokaleStream is null' en 'Called in wrong state: stable' (bellen.js)
 {
   const b = lees('bellen.js')
-  assert.match(b, /if \(!peerConnection && !lokaleStream\) \{ console\.warn\('\[bellen\] offer zonder gesprek genegeerd'\); return \}\n  if \(!peerConnection\) maakPeerConnection\(\)/)
+  assert.match(b, /if \(!peerConnection\) \{ console\.warn\('\[bellen\] offer zonder gesprek genegeerd'\); return \}\n/)
   assert.match(b, /;\(lokaleStream \? lokaleStream\.getTracks\(\) : \[\]\)\.forEach\(track => \{/)
   assert.match(b, /if \(antwoordVerwerkt\.has\(pc\)\) return\n    antwoordVerwerkt\.add\(pc\)\n    await pc\.setRemoteDescription/)
   for (const f of ['chat.html', 'bellen.html', 'bel-luisteraar.js']) assert.match(lees(f), /bellen\.js\?v=16[2-9]/, f)

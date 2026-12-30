@@ -403,7 +403,10 @@ function studioCijferKaart(stijl, id) {
   studioCache.set(sleutel, svg)
   return svg
 }
+// 30 dec 2026: een kaart kan van het toestel van een ander komen: alleen letters en cijfers in het plaatje (geen HTML)
+const schoonId = id => String(id).replace(/[^\w-]/g, '')
 export function kaartSvg(id, stijl = kaartStijl()) {
+  id = schoonId(id)
   kaartenKomen()
   if (stijl === 'modern') return modernKaart(id)
   if (stijl === 'vrolijk') return vrolijkKaart(id)
@@ -705,7 +708,7 @@ export function maakKaartTafel(container, opties = {}) {
   }
   // v5: een spel met een vaste kaartstijl (o.stijl) tekent altijd die kaarten en achterkant, zonder knop 🎴
   let vast = KAARTSTIJLEN[o.stijl] ? o.stijl : null
-  const kaart = id => o.kaartWeergave?.(id) || kaartSvg(id, vast || kaartStijl())
+  const kaart = id => o.kaartWeergave?.(schoonId(id)) || kaartSvg(id, vast || kaartStijl())
   const rug = () => vast ? achterkantSvg(vast) : achterkantSvg(o.achterkant)
   if (vast) laadVooruit(vast)
   container.innerHTML = ''

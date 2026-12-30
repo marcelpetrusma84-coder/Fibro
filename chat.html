@@ -436,7 +436,7 @@ window.veiligeUrl = function(v){
 </dialog>
 
 <div class="buzz-overlay" id="buzzOverlay"><div class="buzz-overlay-inner"><svg viewBox="0 0 24 24" width="110" height="110" fill="#facc15" style="filter:drop-shadow(0 0 18px rgba(250,204,21,0.9))"><path d="M13 2 L4 14 h6 l-1 8 9-12 h-6 z"/></svg></div></div>
-<div id="oproepModal" style="display:none;position:fixed;inset:0;background:rgba(0,0,0,0.85);z-index:99;flex-direction:column;align-items:center;justify-content:center;gap:16px;">
+<div id="oproepModal" style="display:none;position:fixed;inset:0;background:rgba(0,0,0,0.85);z-index:300;flex-direction:column;align-items:center;justify-content:center;gap:16px;">
   <div style="width:100px;height:100px;border-radius:50%;background:linear-gradient(135deg,#c084fc,#f0abfc);display:flex;align-items:center;justify-content:center;font-size:44px;animation:pulse 1.2s ease-in-out infinite;overflow:hidden;" id="oproepAvatar">👤</div>
   <div style="font-size:22px;font-weight:600;color:white;" id="oproepNaam" data-t>Onbekend</div>
   <div style="font-size:14px;color:rgba(255,255,255,0.6);" id="oproepType" data-t>📞 Gesprek</div>
@@ -851,12 +851,15 @@ window.veiligeUrl = function(v){
         if (isVideoSpel()) syncSpelMedia()
       },
       onEigenVideoOntvangen: (actief) => { if (isVideoSpel()) zetSpelVideoStatus({ gezien: actief }) },
+      // 30 dec 2026: een spelgesprek neemt alleen vanzelf op als ik nu met deze vriend speel (bellen.js)
+      magSpelOproep: van => speelIkMet(van),
       onOproep: async (info) => {
         window._inkomendVanId = info.van
         window._inkomendVideo = info.videoModus || false
 
-        // Als er een spel actief is, automatisch opnemen (audio)
-        if (spelActief) {
+        // Belt degene met wie ik nu speel, dan automatisch opnemen (audio). Een andere vriend: gewoon laten overgaan
+        // (30 dec 2026; eerst werd tijdens een spel elke oproep opgenomen, van wie dan ook).
+        if (speelIkMet(info.van)) {
           const ok = await accepteerOproep(false)
           if (!ok) { spelBelActief = false; return }
           const muteBtn = document.getElementById('spelMuteBtn')
@@ -2934,6 +2937,8 @@ console.timeLog('[chat] berichten', 'opgehaald')
   let spelActief = null
   let spelGestopt = false // v243: je vriend heeft het spel verlaten; het spel loopt dan niet door onder de melding
   let spelTegenstander = null
+  // Heb ik nu een spel open met deze vriend? (bepaalt of een spelgesprek vanzelf opneemt)
+  const speelIkMet = van => Boolean(spelActief && van && (spelTegenstander?.id === van || (spelSpelers || []).includes(van)))
   let spelChatCrypto = null
   let spelSessieId = null
   let spelSpelers = null

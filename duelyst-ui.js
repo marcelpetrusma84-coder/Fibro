@@ -24,6 +24,7 @@ import * as les from './duelyst-les.js?v=1'
 import { maakEffecten, zwevendGetal } from './effecten.js?v=1'
 
 const T = (s, v) => (window.T || ((x, w) => String(x).replace(/\{(\w+)\}/g, (m, k) => (w && k in w) ? w[k] : m)))(s, v)
+const esc = t => String(t).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]))   // 30 dec 2026: wat van je vriend komt, blijft tekst
 Object.assign(window.FIBRO_EN ||= {}, {
   'Kies je leger': 'Choose your faction', 'je vriend': 'your friend', 'Wachten op {naam}…': 'Waiting for {naam}…', '{naam} kiest een deck.': '{naam} is choosing a deck.', '{naam} heeft een deck gekozen.': '{naam} has chosen a deck.', '{naam} ruilt kaarten om.': '{naam} is swapping cards.', 'Ander deck': 'Other deck', '{naam} wil nog een keer!': '{naam} wants to play again!', 'Er komt een {naam} uit': 'A {naam} will hatch', 'Gedispeld': 'Dispelled', 'Provoceer': 'Provoke', 'Vliegen': 'Flying', 'Afstand': 'Ranged', 'Dubbel': 'Celerity', 'Razernij': 'Frenzy', 'Knal': 'Blast', 'Rugsteek': 'Backstab', 'Krachtveld': 'Forcefield', 'Spreuk-immuun': 'Spell immune', 'Kan niet lopen': 'Can\'t move', 'Slaat niet terug': 'No counterattack', 'Vernietigt': 'Destroys', 'Niet tegen generaals': 'Not against Generals',
   'Decks: kies een kant-en-klaar deck of bouw er zelf een bij Mijn decks: je generaal en 39 kaarten van je leger of neutraal, max 3 dezelfde. Alle 299 kaarten van de basisset doen mee.': 'Decks: pick a ready-made deck or build your own under My decks: your General and 39 cards of your faction or neutral, max 3 of the same. All 299 cards of the core set are in.', 'Kies je deck': 'Choose your deck', 'Speler 2: kies je deck': 'Player 2: choose your deck', 'kant-en-klaar': 'ready-made', 'Mijn decks': 'My decks', 'Mijn deck': 'My deck', 'Bouw je eigen decks met alle kaarten': 'Build your own decks with all cards', 'Kies een doel voor de openingszet': 'Choose a target for the Opening Gambit', 'Kies een vakje voor de openingszet': 'Choose a square for the Opening Gambit', 'Deze kaart kun je niet vervangen': 'This card cannot be replaced', '{naam} is nu de generaal!': '{naam} is now the General!', 'Artefact kapot: {naam}': 'Artifact broken: {naam}', 'Speler 2: kies je leger': 'Player 2: choose your faction', 'Tegen wie?': 'Against whom?',
@@ -333,8 +334,8 @@ export function start({ solo, spelKanaal, benIkSpeler1 = true, vriendNaam } = {}
     for (const p of [0, 1]) {
       const el = doos.querySelector('.du-sp' + p), s = spel.spelers[p], gen = S.generaalVan(spel, p)
       el.style.setProperty('--k', KLEUR[p]); el.classList.toggle('aan', spel.aan === p && !voorbij)
-      const art = s.artefacten.map(a => '🛡' + a.duur).join(' ')
-      el.innerHTML = `<i></i>${naamVan(p)} ❤️${gen ? S.leven(spel, gen) : 0} 💧${s.mana}/${s.maxMana}${spel.aan === p ? klokTekst() : ''}${art ? ` <span class="du-art">${art}</span>` : ''}`
+      const art = s.artefacten.map(a => '🛡' + esc(a.duur)).join(' ')
+      el.innerHTML = `<i></i>${esc(naamVan(p))} ❤️${gen ? esc(S.leven(spel, gen)) : 0} 💧${esc(s.mana)}/${esc(s.maxMana)}${spel.aan === p ? klokTekst() : ''}${art ? ` <span class="du-art">${art}</span>` : ''}`
     }
   }
   function kaartCanvas(c, id, groot = false, prijs = null) {
@@ -389,7 +390,7 @@ export function start({ solo, spelKanaal, benIkSpeler1 = true, vriendNaam } = {}
     if (!id && !spel) { info.innerHTML = ''; return }
     if (!id) {
       const p = zichtbareSpeler()
-      info.innerHTML = spel && !voorbij ? `<div class="du-i-tekst">${spel.aan === p && isMij(spel.aan) ? T('Jouw beurt') : T('{wie} is aan zet…', { wie: naamVan(spel.aan) })} · ${T('Deck: {n}', { n: spel.spelers[p].deck.length })}</div>` : ''
+      info.innerHTML = spel && !voorbij ? `<div class="du-i-tekst">${spel.aan === p && isMij(spel.aan) ? T('Jouw beurt') : T('{wie} is aan zet…', { wie: esc(naamVan(spel.aan)) })} · ${T('Deck: {n}', { n: esc(spel.spelers[p].deck.length) })}</div>` : ''
       return
     }
     const k = KAARTEN[id]
@@ -397,7 +398,7 @@ export function start({ solo, spelKanaal, benIkSpeler1 = true, vriendNaam } = {}
     let stats = ''
     if (k.soort === 'eenheid') {
       const atk = eenheid ? S.aanval(spel, eenheid) : k.atk, hp = eenheid ? S.leven(spel, eenheid) : k.hp
-      stats = ` · ⚔️${atk} ❤️${hp}`
+      stats = ` · ⚔️${esc(atk)} ❤️${esc(hp)}`
       if (eenheid && eenheid.ei) stats += ' · ' + T('Er komt een {naam} uit', { naam: KAARTEN[eenheid.ei].naam })
       if (eenheid && eenheid.gedispeld) stats += ' · ' + T('Gedispeld')
       if (eenheid) { const extra = SLEUTELS.filter(([n]) => S.heeft(spel, eenheid, n) && !(k[n] && !eenheid.gedispeld)).map(([, t]) => T(t)); if (extra.length) stats += ' · ' + extra.join(', ') }
@@ -405,7 +406,7 @@ export function start({ solo, spelKanaal, benIkSpeler1 = true, vriendNaam } = {}
       else if (eenheid && eenheid.moe && eenheid.speler === spel.aan) stats += ' · ' + T('Moet nog een beurt wachten')
     }
     const leger = T(LEGERS[k.leger].naam)
-    info.innerHTML = `<div class="du-i-tekst"><b>${k.naam}</b> · 💧${spel && !eenheid ? S.kost(spel, spel.aan, id, keuze && keuze.soort === 'bloed') : k.mana}${stats} <small>(${soort}, ${leger})</small><br>${T(k.tekst[0]) || ''}</div>`
+    info.innerHTML = `<div class="du-i-tekst"><b>${k.naam}</b> · 💧${esc(spel && !eenheid ? S.kost(spel, spel.aan, id, keuze && keuze.soort === 'bloed') : k.mana)}${stats} <small>(${soort}, ${leger})</small><br>${T(k.tekst[0]) || ''}</div>`
     if (keuze && keuze.soort === 'kaart' && !eenheid) {
       const b = document.createElement('button'); b.type = 'button'; b.className = 'du-vervang'; b.textContent = '⏎ ' + T('Vervang')
       b.disabled = !S.magVervangen(spel, spel.aan, keuze.index)

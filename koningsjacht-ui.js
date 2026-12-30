@@ -994,10 +994,10 @@ export function start({ spelKanaal = null, benIkSpeler1 = true, vriendNaam = '',
     let extra = ''
     if (modus === 'beleg' && beleg) {
       const f = beleg.spelers[hij], v = K.vijandInfo(f)
-      extra = pil((beleg.aanZet === hij ? '▶ ' : '') + '⚔️ ' + esc(naam)) + pil('🏰 ' + esc(T('Jouw kasteel')) + ': ' + (12 - f.verslagen) + (v ? ' · ❤ ' + v.over : ''))
+      extra = pil((beleg.aanZet === hij ? '▶ ' : '') + '⚔️ ' + esc(naam)) + pil('🏰 ' + esc(T('Jouw kasteel')) + ': ' + esc(12 - f.verslagen) + (v ? ' · ❤ ' + esc(v.over) : ''))
     } else if (modus === 'samen') extra = pil((s.aanZet === hij ? '▶ ' : '') + '🤝 ' + esc(naam) + ': ' + K.hand(s, hij).length)
-    else if (samenSpel) extra = pil((modus === 'duel' ? '⚔️ ' : '🏁 ') + esc(naam) + ': ' + (tegen ? tegen.verslagen : 0) + '/12' + (tegen && tegen.klaar && !tegen.gewonnen ? ' 💀' : ''))
-    tafel.info(steen('👑',s.verslagen + '/12','<path d="M3 7l4 4 5-7 5 7 4-4-2 11H5zM6 21h12"/>') + steen('🃏',s.narren,'<path d="M4 18h16M6 18V8l4 4 2-8 2 8 4-4v10M5 5h.01M12 2h.01M19 5h.01"/>') + (samenSpel ? '' : steen('🗑️',s.afleg.length,'<rect x="4" y="8" width="11" height="13" rx="1"/><path d="M9 8V3h11v13h-5M7 12h5M7 16h5"/>')) + extra)
+    else if (samenSpel) extra = pil((modus === 'duel' ? '⚔️ ' : '🏁 ') + esc(naam) + ': ' + esc(tegen ? tegen.verslagen : 0) + '/12' + (tegen && tegen.klaar && !tegen.gewonnen ? ' 💀' : ''))
+    tafel.info(steen('👑',esc(s.verslagen) + '/12','<path d="M3 7l4 4 5-7 5 7 4-4-2 11H5zM6 21h12"/>') + steen('🃏',esc(s.narren),'<path d="M4 18h16M6 18V8l4 4 2-8 2 8 4-4v10M5 5h.01M12 2h.01M19 5h.01"/>') + (samenSpel ? '' : steen('🗑️',s.afleg.length,'<rect x="4" y="8" width="11" height="13" rx="1"/><path d="M9 8V3h11v13h-5M7 12h5M7 16h5"/>')) + extra)
   }
   // Het paneel bovenin: kasteel, de vijand, zijn leven, aanval, schild en waar hij niet tegen kan
   function tekenVijand(s, { kaart = true } = {}) {
@@ -1020,7 +1020,7 @@ export function start({ spelKanaal = null, benIkSpeler1 = true, vriendNaam = '',
     if (!v) { kaartEl.innerHTML = ''; for (const c of ['.kj-naam', '.kj-regel', '.kj-immuun']) p.querySelector(c).textContent = ''; return }
     if (kaart && (kaartEl.dataset.id !== v.id || kaartEl.dataset.stijl !== STIJL)) { kaartEl.innerHTML = kaartSvg(v.id, STIJL); kaartEl.dataset.id = v.id; kaartEl.dataset.stijl = STIJL }
     p.querySelector('.kj-naam').textContent = vijandNaam(v.id)
-    p.querySelector('.kj-regel').innerHTML = '<span>⚔️ ' + v.slag + (s.schild ? ' <s style="opacity:.6">' + v.aanval + '</s>' : '') + '</span>' + (s.schild ? '<span>🛡️ ' + s.schild + '</span>' : '')
+    p.querySelector('.kj-regel').innerHTML = '<span>⚔️ ' + esc(v.slag) + (s.schild ? ' <s style="opacity:.6">' + esc(v.aanval) + '</s>' : '') + '</span>' + (s.schild ? '<span>🛡️ ' + esc(s.schild) + '</span>' : '')
     const im = p.querySelector('.kj-immuun')
     im.innerHTML = '<span>' + esc(T('Immuun voor')) + '</span><b class="kj-immuun-icoon" data-kleur="' + v.kleur + '" role="img" aria-label="' + esc(T(KLEURNAAM[v.kleur])) + '"><span aria-hidden="true">' + KLEUR_TEKEN[v.kleur] + '</span></b>'
     p.setAttribute('aria-label', vijandNaam(v.id) + ': ' + v.over + '/' + v.leven)

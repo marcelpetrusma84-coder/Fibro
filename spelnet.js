@@ -14,6 +14,8 @@
 // De uitnodiger (host) begint de verbinding (verbind()); de ander antwoordt vanzelf.
 // Elk bericht is een gewoon object; het gaat als JSON over de lijn.
 
+import { veiligBericht } from './veiligbericht.js?v=1' // 30 dec 2026: geen HTML van de ander in het spel
+
 const OPEN_BINNEN = 10000      // zo lang mag het opzetten van de rechtstreekse verbinding duren
 const RESERVE_MS = 250         // via het spelkanaal: hooguit 4 berichten per seconde
 const MAX_BERICHT = 16000      // groter sturen we niet (ook niet rechtstreeks)
@@ -36,6 +38,7 @@ export function maakSpelNet({ spelKanaal, host, naam, isActief, opBericht, opMod
     let m = null
     try { m = typeof tekst === 'string' ? JSON.parse(tekst) : tekst } catch (e) { return }
     if (!m || typeof m !== 'object') return
+    veiligBericht(m)
     try { opBericht(m, zeker) } catch (e) { console.warn('[spelnet] bericht', e) }
   }
 

@@ -21,6 +21,7 @@
 //                             de uitnodiging bovenin (ook als je er eerst niet was).
 import { STUDIO_SPELLEN, studioSpel, spelBestand, spelIcoon } from './studio-spellen.js?v=92'
 import { maakSpelMenu } from './spelmenu.js?v=2'
+import { veiligBericht } from './veiligbericht.js?v=1' // 30 dec 2026: geen HTML van een ander in het spel
 import { molKnop } from './mollenmeppen.js?v=4' // 26 nov 2026: Mollen meppen terwijl je in de wachtkamer wacht
 import { isCasinoSpel, wachtspelKnoppen } from './wachtspellen.js?v=16' // 28 nov 2026: bij Poker een gokje terwijl je wacht
 
@@ -208,6 +209,7 @@ export function maakGroepKaartspel({ ik, groepId, kanaal, leden, naamVan, toast 
   // ── Wat er over het groepskanaal binnenkomt (event 'gs') ──
   function ontvang(p) {
     if (!p || typeof p !== 'object' || !GELDIG.test(String(p.van)) || p.van === ik || !lid(p.van)) return
+    veiligBericht(p)
     // iemand opent net de groep (bijvoorbeeld via de pushmelding): mijn open wachtkamer nog eens laten zien
     if (p.e === 'hallo') { if (lobby && lobby.host === ik) { stuur('open', { sessie: lobby.sessie, spel: lobby.spel }); stuurLobby() } return }
     const sessie = typeof p.sessie === 'string' && /^[0-9a-z]{6,24}$/.test(p.sessie) ? p.sessie : null

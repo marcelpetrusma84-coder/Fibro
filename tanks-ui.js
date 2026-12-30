@@ -24,6 +24,7 @@ import { maakStapUitleg } from './stapuitleg.js?v=1'
 import * as les from './tanks-les.js?v=1'
 
 const T = (s, v) => (window.T || ((x, w) => String(x).replace(/\{(\w+)\}/g, (m, k) => (w && k in w) ? w[k] : m)))(s, v)
+const esc = t => String(t).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]))   // 30 dec 2026: wat van je vriend komt, blijft tekst
 Object.assign(window.FIBRO_EN ||= {}, {
   'Kies een kaart': 'Choose a map', 'Tegen wie?': 'Against whom?', 'Makkelijk': 'Easy', 'Normaal': 'Normal', 'Moeilijk': 'Hard',
   'Samen op één telefoon': 'Together on one phone', 'Tegen de computer': 'Against the computer', 'Verder spelen': 'Continue',
@@ -293,7 +294,7 @@ export function start({ solo, spelKanaal, benIkSpeler1 = true, vriendNaam } = {}
     if (u) {
       const e = S.EENHEID[u.soort]
       kaartje.appendChild(portret(u.soort, u.speler))
-      tekst.innerHTML = `<b style="color:${KLEUR[u.speler]}"></b><br>❤️ ${u.leven}/${e.leven} · ⚡ ${u.ap}/${e.ap} · 💥 ${e.aanval}<br><span style="opacity:.8"></span>`
+      tekst.innerHTML = `<b style="color:${KLEUR[u.speler]}"></b><br>❤️ ${esc(u.leven)}/${e.leven} · ⚡ ${esc(u.ap)}/${e.ap} · 💥 ${e.aanval}<br><span style="opacity:.8"></span>`
       tekst.querySelector('b').textContent = T(e.naam)
       tekst.querySelector('span').textContent = u.ap >= 1 ? T('Kan terugslaan') : T('Klaar voor deze beurt')
       kaartje.appendChild(tekst)

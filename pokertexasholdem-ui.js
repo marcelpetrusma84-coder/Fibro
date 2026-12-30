@@ -196,7 +196,7 @@ export function start({ spelKanaal, benIkSpeler1, vriendNaam, spelers: groep, mi
         + '<span class="pk-mini">' + s.handen[z].map(k => '<span>' + kaartSvg(k) + '</span>').join('') + '</span>'
         + '<span class="pk-plus">' + (u.gewonnen[z] ? '+' + getal(u.gewonnen[z]) : '') + '</span></div>').join('') + '</div>'
     }
-    middenEl.innerHTML = '<div class="pk-pillen">' + pil(T('Hand {n}', { n: s.hand })) + pil(T('Blinds {a}/{b}', { a: s.blinds[0], b: s.blinds[1] }))
+    middenEl.innerHTML = '<div class="pk-pillen">' + pil(T('Hand {n}', { n: s.hand })) + pil(T('Blinds {a}/{b}', { a: esc(s.blinds[0]), b: esc(s.blinds[1]) }))
       + pil(T('Pot {n}', { n: getal(potNu) }), 'pot') + '</div>'
       + '<div class="pk-bord">' + bord + '</div>' + uitslagHtml
       + '<div class="pk-pillen">' + ikInfo.join('') + '</div>'

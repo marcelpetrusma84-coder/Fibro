@@ -1,6 +1,7 @@
 // sessie.js — sessiebewaking Fibro (2 september 2026)
 // Onderscheid tussen een echte uitlog en een tijdelijke hapering.
 import { supabase } from './supabase.js?v=95'
+import './koppelwacht.js?v=1' // 30 dec 2026: op een gekoppeld apparaat: is de koppeling nog geldig?
 
 const BEWUST = 'fibro_bewust_uitloggen'
 const slaap = ms => new Promise(r => setTimeout(r, ms))

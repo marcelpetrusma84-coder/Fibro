@@ -356,6 +356,7 @@ import { homeDefs, lijstWidget, tekenLijstWidget, magZien } from './widgets.js?v
 import * as GB from './gastenboekstijl.js?v=2'
 import { spelIcoonHtml } from './spelicoon.js?v=98' // 30 okt 2026: plaatjes uit de spellen
 import { initSync, lokaleVriendNaam } from './sync.js?v=270'
+import { isGeleend } from './koppelregels.js?v=1'
 import { maakProfielLikes, itemVan } from './profielreacties.js?v=2' // v258: likes op je eigen profiel
 import { supabase } from './supabase.js?v=95'
 import { eisSessie, startBewaking } from './sessie.js?v=95'
@@ -2710,6 +2711,9 @@ window.openMenu = function() {
     ;(m.querySelector('#menuKopInstellingen-lijst') || g).appendChild(b)
   }
   g = groep(T('Accountinstellingen'), 'menuKopAccount', T('Herstelcode, gegevens downloaden, account verwijderen'))
+  // 30 dec 2026 (Marcel): een ander apparaat tijdelijk koppelen met een QR-code en 4 cijfers (koppelen.js)
+  item(g, isGeleend() ? T('🔗 Koppeling stoppen') : T('🔗 Apparaat koppelen'), () => (isGeleend() ? import('./koppelwacht.js?v=1').then(m => m.vraagStoppen())
+    : import('./koppelen.js?v=1').then(m => m.openKoppelen(window._uid))).catch(() => alert(T('Dit lukte niet. Probeer het later opnieuw.')))).id = 'menuKoppelen'
   // 3 dec 2026: herstelcode kwijt? Maak een nieuwe met de sleutel op dit toestel (herstel-herinnering.js)
   item(g, T('\u{1F510} Nieuwe herstelcode'), () => import('./herstel-herinnering.js?v=4').then(h => h.openNieuweHerstelcode(supabase, window._uid))
     .catch(() => alert(T('Dit lukte niet. Probeer het later opnieuw.')))).id = 'menuHerstelcode'
@@ -2973,6 +2977,7 @@ async function openAccount(wat) {
 // UITLOGGEN
 // ════════════════════════════════
 window.uitloggen = async function() {
+  if (isGeleend()) return import('./koppelwacht.js?v=1').then(m => m.vraagStoppen()) // 30 dec 2026: gekoppeld apparaat: ook alles wissen
   if (!confirm(T('Weet je zeker dat je wilt uitloggen?'))) return
   const btn = document.getElementById('uitlogBtn')
   if (btn) { btn.textContent = '⏳'; btn.disabled = true }

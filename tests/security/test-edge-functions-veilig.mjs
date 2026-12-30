@@ -26,8 +26,11 @@ for (const f of functies) {
   const p = path.join(MAP, f, 'index.ts')
   if (!existsSync(p)) { fout.push(f + ': geen index.ts'); continue }
   const code = readFileSync(p, 'utf8')
-  // 1
-  if (zonderInlog.has(f) && !/auth\.getUser\(/.test(code)) fout.push(f + ': verify_jwt = false, maar de functie kijkt niet zelf wie er belt')
+  // 1 (30 dec 2026: apparaat-koppelen kan niet kijken wie er belt, want het andere apparaat is nog niet ingelogd. Daar is
+  // de controle het geheim van de aanvraag plus de 4 cijfers, geteld in de database: koppel_code)
+  if (f === 'apparaat-koppelen') {
+    if (code.indexOf('rpc("koppel_code"') < 0 || code.indexOf('rpc("koppel_code"') > code.indexOf('generateLink')) fout.push(f + ': maakt een inlogpas zonder eerst de 4 cijfers te controleren')
+  } else if (zonderInlog.has(f) && !/auth\.getUser\(/.test(code)) fout.push(f + ': verify_jwt = false, maar de functie kijkt niet zelf wie er belt')
   // 2
   const haaltZelf = /fetch\(\s*(?!BASIS\b|["'`]https:\/\/api\.)/.test(code)
   if (haaltZelf) {

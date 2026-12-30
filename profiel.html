@@ -640,6 +640,7 @@ import { laadThema, bewaarThemaCache } from './thema.js?v=239'
 import { startHeartbeat } from './heartbeat.js?v=118'
 import { volgOnline } from './onlinestip.js?v=2' // v274: vrienden zien meteen of je de app in beeld hebt
 import { initSync } from './sync.js?v=270'
+import { isGeleend } from './koppelregels.js?v=1'
 import { initP2pFoto, stuurFotoP2P, isVriendOnline } from './p2pfoto.js?v=149'
 import { startStickermaker } from './stickermaker.js?v=251'
 import { tekenFibroVellen, stickerWidgetDef, maakSchakelaar, widgetId, stickerNaam, zetStijl as zetStickerStijl } from './stickerwidget.js?v=244'
@@ -1551,7 +1552,7 @@ window.slaAllesOp=async function(){
   else{widgetBewaking.markSaved(opgeslagenWidgets);msg.className='status-msg success';msg.textContent=T('✓ Profiel opgeslagen!');setTimeout(()=>msg.className='status-msg',2000)}
   window.scrollTo(0,0)
 }
-window.uitloggen=async function(){sessionStorage.setItem('fibro_bewust_uitloggen','1');localStorage.removeItem('fibro_lettertype');localStorage.removeItem('fibro_lettertype');try{localStorage.removeItem('fibro_thema_'+huidigeUser.id);localStorage.removeItem('fibro_profielcache_'+huidigeUser.id)}catch(e){};try{const u=huidigeUser.id;Object.keys(localStorage).forEach(k=>{if(k.startsWith('fibro_chatlog_'+u+'_')||k==='fibro_chatvrienden_'+u||k==='fibro_gastenboek_'+u||k==='fibro_vriendenpagina_'+u||k==='fibro_chatlogs_bewaard_'+u||k.startsWith('fibro_vriendgb_'+u+'_')||k==='fibro_nietverstuurd_'+u||(k.startsWith('vriend_cache_')&&k.endsWith('_'+u)))localStorage.removeItem(k)})}catch(e){};await supabase.auth.signOut({scope:'local'});await import('./chat-melding.js?v=1').then(m=>m.wisChatMelding(huidigeUser.id)).catch(()=>{});window.location.href='login.html'}
+window.uitloggen=async function(){if(isGeleend())return import('./koppelwacht.js?v=1').then(m=>m.vraagStoppen());sessionStorage.setItem('fibro_bewust_uitloggen','1');localStorage.removeItem('fibro_lettertype');localStorage.removeItem('fibro_lettertype');try{localStorage.removeItem('fibro_thema_'+huidigeUser.id);localStorage.removeItem('fibro_profielcache_'+huidigeUser.id)}catch(e){};try{const u=huidigeUser.id;Object.keys(localStorage).forEach(k=>{if(k.startsWith('fibro_chatlog_'+u+'_')||k==='fibro_chatvrienden_'+u||k==='fibro_gastenboek_'+u||k==='fibro_vriendenpagina_'+u||k==='fibro_chatlogs_bewaard_'+u||k.startsWith('fibro_vriendgb_'+u+'_')||k==='fibro_nietverstuurd_'+u||(k.startsWith('vriend_cache_')&&k.endsWith('_'+u)))localStorage.removeItem(k)})}catch(e){};await supabase.auth.signOut({scope:'local'});await import('./chat-melding.js?v=1').then(m=>m.wisChatMelding(huidigeUser.id)).catch(()=>{});window.location.href='login.html'}
 
 // v248: de stand van de meldingen op dit toestel, en de knop
 let beginschermModule = null

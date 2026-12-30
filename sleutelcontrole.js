@@ -9,6 +9,8 @@
 //  - Het veiligheidsnummer is voor jullie allebei hetzelfde: SHA-256 over beide accounts en beide publieke sleutels,
 //    gesorteerd. De vergelijking gebeurt op de toestellen; de server ziet niets.
 //  - Scannen: de camera met jsQR (vendor/jsqr/jsQR.js, pas geladen bij het scannen). Het beeld gaat nergens heen.
+import { laadScript, startScan } from './qrscan.js?v=1' // 30 dec 2026: het scannen staat nu daar (ook voor koppelen.js)
+
 const T = (s, v) => (window.T ? window.T(s, v) : String(s).replace(/\{(\w+)\}/g, (m, k) => (v && k in v) ? v[k] : m))
 
 export const SCHAKELAAR = 'fibro_sleutelcontrole'
@@ -84,15 +86,6 @@ const KNOP = 'display:block;width:100%;min-height:46px;border-radius:12px;font:i
 const HOOFD = KNOP + 'border:none;background:linear-gradient(135deg,var(--accent,#c084fc),var(--accent2,#f0abfc));color:#1a0a2e'
 const LICHT = KNOP + 'border:1px solid #c084fc66;background:#ffffff0d;color:#f3e8ff;font-weight:600'
 
-function laadScript(src) {
-  return new Promise((ok, fout) => {
-    if (document.querySelector('script[data-bron="' + src + '"]')) { ok(); return }
-    const s = document.createElement('script'); s.src = src; s.dataset.bron = src
-    s.onload = () => ok(); s.onerror = () => fout(new Error('laden mislukt: ' + src))
-    document.head.appendChild(s)
-  })
-}
-
 export function openControle(naSluiten) {
   if (!huidig) return
   const { mijnId, vriendId, naam, cijfers } = huidig
@@ -136,53 +129,39 @@ export function openControle(naSluiten) {
     try { new window.QRCode(q('.sc-qr'), { text: qrTekst(mijnId, vriendId, cijfers), width: 200, height: 200, correctLevel: window.QRCode.CorrectLevel.M }) } catch (e) { q('.sc-qr').hidden = true }
   }, () => { q('.sc-qr').hidden = true })
 
-  let stroom = null, timer = null
+  let stopCamera = null
   function stopScan() {
-    if (timer) { clearTimeout(timer); timer = null }
-    if (stroom) { stroom.getTracks().forEach(t => t.stop()); stroom = null }
+    if (stopCamera) { stopCamera(); stopCamera = null }
     q('.sc-scan').hidden = true
     scanKnop.textContent = T('📷 Scan de code van {naam}', { naam })
   }
   scanKnop.onclick = async () => {
-    if (stroom) { stopScan(); return }
+    if (stopCamera) { stopScan(); return }
     uitslag.textContent = ''
-    let video = q('.sc-scan video')
-    try {
-      stroom = await navigator.mediaDevices.getUserMedia({ video: { facingMode: 'environment' }, audio: false })
-    } catch (e) { uitslag.style.color = '#fca5a5'; uitslag.textContent = T('Stekky mag de camera niet gebruiken. Vergelijk dan de 60 cijfers.'); return }
     q('.sc-scan').hidden = false
     q('.sc-scan-tekst').textContent = T('Richt de camera op de QR-code van {naam}.', { naam })
     scanKnop.textContent = T('Stoppen met scannen')
-    video.srcObject = stroom
-    try { await video.play() } catch (e) {}
-    try { await laadScript('vendor/jsqr/jsQR.js?v=1') } catch (e) { stopScan(); uitslag.textContent = T('Scannen lukt hier niet. Vergelijk dan de 60 cijfers.'); return }
-    const doek = document.createElement('canvas'), ctx = doek.getContext('2d', { willReadFrequently: true })
-    const kijk = () => {
-      if (!stroom || !laag.isConnected) return
-      if (video.readyState >= 2 && video.videoWidth) {
-        const schaal = Math.min(1, 640 / video.videoWidth)
-        doek.width = Math.round(video.videoWidth * schaal); doek.height = Math.round(video.videoHeight * schaal)
-        ctx.drawImage(video, 0, 0, doek.width, doek.height)
-        const beeld = ctx.getImageData(0, 0, doek.width, doek.height)
-        const code = window.jsQR && window.jsQR(beeld.data, doek.width, doek.height, { inversionAttempts: 'dontInvert' })
-        if (code && code.data) {
-          const r = vergelijkScan(code.data, mijnId, vriendId, cijfers)
-          if (r === 'goed') {
-            markeer(mijnId, vriendId, cijfers); stopScan(); toonStand()
-            uitslag.style.color = '#86efac'; uitslag.textContent = T('✅ Klopt! De sleutel van {naam} is echt. Laat {naam} nu ook jouw code scannen.', { naam })
-            return
-          }
-          if (r === 'anders') {
-            vergeet(mijnId, vriendId); stopScan(); toonStand()
-            uitslag.style.color = '#fca5a5'; uitslag.textContent = T('⚠️ Klopt NIET. De sleutels zijn anders dan bij {naam}. Stuur nog niets geheims en vraag {naam} om Stekky opnieuw te openen.', { naam })
-            return
-          }
-          if (r === 'ander-account') q('.sc-scan-tekst').textContent = T('Dit is de code van iemand anders, niet van {naam}.', { naam })
+    try {
+      const stop = await startScan(q('.sc-scan video'), tekst => {
+        const r = vergelijkScan(tekst, mijnId, vriendId, cijfers)
+        if (r === 'goed') {
+          markeer(mijnId, vriendId, cijfers); stopScan(); toonStand()
+          uitslag.style.color = '#86efac'; uitslag.textContent = T('✅ Klopt! De sleutel van {naam} is echt. Laat {naam} nu ook jouw code scannen.', { naam })
+          return true
         }
-      }
-      timer = setTimeout(kijk, 200)
+        if (r === 'anders') {
+          vergeet(mijnId, vriendId); stopScan(); toonStand()
+          uitslag.style.color = '#fca5a5'; uitslag.textContent = T('⚠️ Klopt NIET. De sleutels zijn anders dan bij {naam}. Stuur nog niets geheims en vraag {naam} om Stekky opnieuw te openen.', { naam })
+          return true
+        }
+        if (r === 'ander-account') q('.sc-scan-tekst').textContent = T('Dit is de code van iemand anders, niet van {naam}.', { naam })
+        return false
+      })
+      if (!laag.isConnected) stop(); else stopCamera = stop
+    } catch (e) {
+      stopScan(); uitslag.style.color = '#fca5a5'
+      uitslag.textContent = e.message === 'camera' ? T('Stekky mag de camera niet gebruiken. Vergelijk dan de 60 cijfers.') : T('Scannen lukt hier niet. Vergelijk dan de 60 cijfers.')
     }
-    kijk()
   }
   kloppen.onclick = () => {
     if (!confirm(T('Heb je de 60 cijfers vergeleken met die op het scherm van {naam}, en zijn ze allemaal hetzelfde?', { naam }))) return

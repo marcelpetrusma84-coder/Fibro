@@ -27,6 +27,7 @@ import * as SB from './syncbeurt.js?v=1'
 import * as Postbus from './postbus.js?v=1' // v251: kleine profielupdates ook als je niet tegelijk online bent
 import { versleutel, ontsleutelBericht, haalPrivateKeyOp, sleutelVingerafdruk, isZelfdeSleutel } from './crypto.js?v=183'
 import { eigenHandtekening, bewaarVriendHandtekening } from './profielbundel.js?v=2' // 17 nov 2026: profiel via vrienden, stap 3
+import { isGeleend } from './koppelregels.js?v=1'
 import * as Doorgeven from './doorgeven.js?v=11' // 17 nov 2026: stap 4, een profiel via een gezamenlijke vriend
 
 let huidigeUserId = null
@@ -212,6 +213,9 @@ function slotVrijgeven() {
 export function initSync(userId, callbacks = {}) {
   huidigeUserId = userId
   onOnlineChangeCallback = callbacks.onOnlineChange || null
+  // 30 dec 2026: op een gekoppeld apparaat (koppelen.js) staat maar een geleende kopie van je profiel: die gaat niet naar
+  // je vrienden. Dat blijft je telefoon doen.
+  if (isGeleend()) { console.log('[sync] Gekoppeld apparaat - geen sync'); return }
   window.addEventListener('pagehide', slotVrijgeven)
   luisterNaarWekkers()
   slotTimer = setInterval(() => {

@@ -271,3 +271,4 @@ proef528 | 19 | Kleine spellen beter: Sudoku met hint en Puzzel van de dag tegen
 proef529 | 14 | Stekky Store: drie grote spellen bovenaan, kopjes, alleen of samen, lees meer, downloaden en meteen ▶ Spelen, Engels (proef529)
 proef530 | 35 | OpenDuelyst online loopt niet vast: opgeven tijdens de beurt van de ander, een klok die voorloopt, het spel opnieuw openen, een fout in een animatie (proef530)
 proef531 | 45 | Uitleg in stappen van OpenDuelyst en Tanks of Freedom: tikken waar de ring staat tot je wint, wegklikken en verdergaan, je echte potje blijft bewaard, Engels (proef531)
+proef532 | 45 | Apparaat koppelen: QR-code, 4 cijfers alleen op je telefoon, 3 keer fout, Home en foto's over WebRTC, stoppen wist alles, Engels (proef532)

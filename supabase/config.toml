@@ -29,3 +29,10 @@ entrypoint = "./functions/fediverse/index.ts"
 enabled = true
 verify_jwt = false
 entrypoint = "./functions/weer-ophalen/index.ts"
+
+# 30 dec 2026: een ander apparaat koppelen (koppelen.js). Het andere apparaat is nog niet ingelogd; de functie controleert
+# zelf het geheim van de aanvraag en de 4 cijfers (hoogstens 3 pogingen, sql/apparaat-koppelen.sql).
+[functions.apparaat-koppelen]
+enabled = true
+verify_jwt = false
+entrypoint = "./functions/apparaat-koppelen/index.ts"

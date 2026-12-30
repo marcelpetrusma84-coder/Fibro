@@ -31,6 +31,7 @@ const STIJL = `
 .su-kaart small{display:block;color:#d9b8ff;font-weight:800;font-size:12px}
 .su-kaart button{border:0;border-radius:12px;background:#8b3fd1;color:#fff;font:inherit;font-weight:800;min-height:44px;min-width:44px;padding:0 12px;flex:none}
 .su-kaart .su-x{background:#1a0a2e;padding:0}
+@media(min-width:700px){.su-kaart{min-height:66px}}
 .su-kaart.nee{animation:sunee .3s}
 @keyframes sunee{25%{transform:translateX(-6px)}75%{transform:translateX(6px)}}
 .su-ring{position:absolute;z-index:4;pointer-events:none;box-sizing:border-box;border:3px solid #ffd65a;border-radius:14px;box-shadow:0 0 0 2px #1a0a2e,0 0 14px #ffd65a;display:none;animation:suring 1s ease-in-out infinite}

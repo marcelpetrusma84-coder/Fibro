@@ -149,6 +149,7 @@ export function start({ solo, spelKanaal, benIkSpeler1 = true, vriendNaam } = {}
     .du-laag .rij button small{display:block;font-weight:600;font-size:12px;opacity:.85;margin-top:2px}
     .du-leger{display:flex;flex-direction:column;align-items:center;gap:2px;padding:6px 6px 10px!important}
     .du-leger canvas{width:84px;height:84px}
+    .du-laag .rij [data-keus=uitleg]{grid-column:1/-1;justify-content:center;min-height:62px}
     .du-leger.kies{box-shadow:0 0 0 3px #c084fc}
     .du-om{display:flex;flex-wrap:wrap;gap:8px;justify-content:center;width:min(520px,100%)}
     .du-om .du-kaart{flex:none;width:92px;max-width:none;height:112px}

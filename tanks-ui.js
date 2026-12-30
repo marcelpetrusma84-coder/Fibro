@@ -67,7 +67,7 @@ Object.assign(window.FIBRO_EN ||= {}, {
 // de uitleg in stappen (tanks-les.js)
 Object.assign(window.FIBRO_EN, {
   'Jij bent blauw. Je wint als een soldaat van jou het rode hoofdkwartier inneemt. Dat staat hier. De gele ring wijst steeds aan waar je tikt.': 'You are blue. You win when one of your soldiers captures the red headquarters. It is right here. The yellow ring always shows where to tap.',
-  'Tik op je soldaat en dan op het vakje dat oplicht. Elk vakje kost 1 actiepunt (⚡ AP).': 'Tap your soldier, then the square that lights up. Every square costs 1 action point (⚡ AP).',
+  'Tik op je soldaat en dan op het vakje in de ring. Elk vakje kost 1 actiepunt (⚡ AP).': 'Tap your soldier, then the square in the ring. Every square costs 1 action point (⚡ AP).',
   'Neem de kazerne in: tik op je soldaat en dan op het gebouw. Alleen soldaten kunnen dit. Hij gaat naar binnen.': 'Capture the barracks: tap your soldier, then the building. Only soldiers can do this. He goes inside.',
   'De kazerne is van jou. Tik erop en dan onderaan op Maak soldaat. Dat kost 25 AP.': 'The barracks are yours. Tap them, then Build soldier at the bottom. That costs 25 AP.',
   'Rijd met je tank naar de vijand: tik op de tank en dan op het vakje naast de rode soldaat.': 'Drive your tank to the enemy: tap the tank, then the square next to the red soldier.',
@@ -136,6 +136,8 @@ export function start({ solo, spelKanaal, benIkSpeler1 = true, vriendNaam } = {}
     .tk-laag p{margin:0;opacity:.92;max-width:480px;line-height:1.45;white-space:pre-line}
     .tk-laag .rij{display:grid;grid-template-columns:repeat(auto-fill,minmax(150px,1fr));gap:8px;width:min(520px,100%)}
     .tk-laag .rij button small{display:block;font-weight:600;font-size:12px;opacity:.85}
+    .tk-laag .rij [data-keus=uitleg]{grid-column:1/-1}
+    .tk-laag .rij [data-keus=uitleg]:first-child{box-shadow:0 0 0 2px #ffd65a}
     .tk-laag .rij.lijst{grid-template-columns:1fr;width:min(340px,100%)}
   </style>
   <div class="tk">

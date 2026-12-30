@@ -16,7 +16,7 @@ export function begin() {
 }
 export const STAPPEN = [
   { id: 'doel', tekst: 'Jij bent blauw. Je wint als een soldaat van jou het rode hoofdkwartier inneemt. Dat staat hier. De gele ring wijst steeds aan waar je tikt.', wijs: spel => hq(spel, 1) },
-  { id: 'loop', tekst: 'Tik op je soldaat en dan op het vakje dat oplicht. Elk vakje kost 1 actiepunt (⚡ AP).', zet: spel => ({ soort: 'beweeg', eenheid: mijn(spel, S.SOLDAAT), x: 3, y: 2 }) },
+  { id: 'loop', tekst: 'Tik op je soldaat en dan op het vakje in de ring. Elk vakje kost 1 actiepunt (⚡ AP).', zet: spel => ({ soort: 'beweeg', eenheid: mijn(spel, S.SOLDAAT), x: 3, y: 2 }) },
   { id: 'inname', tekst: 'Neem de kazerne in: tik op je soldaat en dan op het gebouw. Alleen soldaten kunnen dit. Hij gaat naar binnen.', zet: spel => ({ soort: 'inname', eenheid: mijn(spel, S.SOLDAAT), gebouw: kazerne(spel) }) },
   { id: 'maak', tekst: 'De kazerne is van jou. Tik erop en dan onderaan op Maak soldaat. Dat kost 25 AP.', zet: spel => ({ soort: 'maak', gebouw: kazerne(spel) }) },
   { id: 'tank', tekst: 'Rijd met je tank naar de vijand: tik op de tank en dan op het vakje naast de rode soldaat.', zet: spel => ({ soort: 'beweeg', eenheid: mijn(spel, S.TANK), x: 5, y: 4 }) },

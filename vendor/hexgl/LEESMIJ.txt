@@ -90,3 +90,7 @@ Sneller laden (29 dec 2026, hexgl-bestanden.js):
 
 Het eerste schip (30 dec 2026): heet in Stekky Komeet (het id blijft 'feisar'). Uit textures/ en textures.full/ships/feisar/
 diffuse.webp is de Japanse tekst "Wipeout" op de vleugels weggehaald (de naam van een ander spel).
+
+Vering, zwaartekracht en een losse camera (30 dec 2026, hexgl-veer.js; alleen op een baan met golven):
+- bkcore/hexgl/ShipControls.js: veren() laat het schip aan een veer boven de weg hangen. Over een top kom je los; bergaf ga je harder.
+- bkcore/hexgl/CameraChase.js: losser() laat de camera iets achterlopen, meedeinen en kort schudden bij een landing.

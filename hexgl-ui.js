@@ -39,6 +39,7 @@ import { maakKantel } from './kantelsturen.js?v=1'
 import { maakHangar } from './hexgl-hangar.js?v=1'
 import { versierStad, TOREN } from './hexgl-blikvangers.js?v=1'
 import { laadModel, zetEigenModel, TEGEN_MODELLEN } from './hexgl-schepen.js?v=1'
+import { maakVeerEffect } from './hexgl-veer.js?v=1'
 import { kleurNeon, maakNeonEffecten, laadNeonPlaatjes } from './hexgl-neon.js?v=1'
 
 // met de groep: de kleur van elk schip (zetel 1 tot 6) en de strook waarop je begint (opzij van het midden)
@@ -323,7 +324,7 @@ export function start({ solo, spelKanaal, benIkSpeler1 = true, vriendNaam, spele
   let hexGL = null, klaar = false, wil = null, rondes = 1, toestand = 'titel', eigenPauze = false, menuPauze = false
   let losTouch = null, opnieuwTimer = 0, vastTimer = 0, laadDeel = 0, dicht = false
   // spelsoort: null (gewoon) | 'uitschakel' | 'overleven' | 'klok' | 'kampioen'; herstart: omploffen en terug (hexgl-herstart.js)
-  let stadExtra = null, neonFx = null, herstart = null, spelsoort = null, klokRace = null, kampioen = null, modi = H.leesModi(modiOpslag(baan).lees()), uitUitslag = null
+  let stadExtra = null, neonFx = null, veerFx = null, herstart = null, spelsoort = null, klokRace = null, kampioen = null, modi = H.leesModi(modiOpslag(baan).lees()), uitUitslag = null
   let race2 = null, computer = null, plaatsTimer = 0, meldTimer = 0   // computer: { niveau, aantal } bij een race tegen de computer
   let winst = H.leesWinst(winstOpslag.lees())
   // spookschip: wat bewaard is, waar je nu tegen rijdt ({ naam, spook }), de opname van je rit, en wat er van een vriend binnenkomt
@@ -407,6 +408,7 @@ export function start({ solo, spelKanaal, benIkSpeler1 = true, vriendNaam, spele
         if (race2) { try { race2.stop() } catch (e) { } race2 = null }
         maakOmploffen()
         laadTegenModellen()
+        veerFx = maakVeerEffect({ hexGL, opLanding: k => tril(Math.round(Math.min(45, 8 + k * 7))) })   // schaduw en landing (hexgl-veer.js)
         neonFx = instellingen.look === 'neon' ? maakNeonEffecten(hexGL, LIJN) : null
         zetNeonHud()
         pasLakToe()
@@ -499,7 +501,7 @@ export function start({ solo, spelKanaal, benIkSpeler1 = true, vriendNaam, spele
   }
   // ——— omploffen en de spelsoorten ———
   const ikCtrl = () => hexGL && hexGL.components && hexGL.components.shipControls
-  function zetExtra(x) { if (neonFx) neonFx.reset(); hexGL.extra = { update: dt => { if (herstart) herstart.update(); if (neonFx) { neonFx.update(); neonHud() } cockpitBeweeg(dt); x.update(dt) } } }
+  function zetExtra(x) { if (neonFx) neonFx.reset(); hexGL.extra = { update: dt => { if (herstart) herstart.update(); if (veerFx) veerFx.update(dt); if (neonFx) { neonFx.update(); neonHud() } cockpitBeweeg(dt); x.update(dt) } } }
   // Neon nacht: onze eigen meters (in de stijl van Stekky) in plaats van die van HexGL; de woorden (Get ready, 3, 2, 1,
   // Go!, Ronde 2) komen groot in het midden
   let bordTimer = 0

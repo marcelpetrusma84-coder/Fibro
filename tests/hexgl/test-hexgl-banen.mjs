@@ -18,7 +18,7 @@ ok(B.LIJN === B.lijnVan('stad').lijn && B.baanVan('bestaat-niet').id === 'stad' 
 // 29 dec 2026 (Marcel): Neonstad is even breed als de andere banen, en de weg loopt nog precies waar hij liep
 {
   const l = B.LIJN, S = STAD
-  ok(l.length === S.length && l.every((p, i) => p[0] === S[i][0] && p[2] === S[i][2] && Math.abs(p[1] - S[i][1]) < 12), 'Neonstad: dezelfde weg')
+  ok(l.length === S.length && l.every((p, i) => p[0] === S[i][0] && p[2] === S[i][2] && p[1] - S[i][1] > -12 && p[1] - S[i][1] < 117), 'Neonstad: dezelfde weg, met bulten erop (30 dec 2026)')
   ok(l.every(p => p[3] === 88) && B.zijwegVan('stad') === null && l.some(p => Math.abs(p[4]) > 0.1), 'Neonstad: breed en met schuine bochten')
   const { botsing } = B.maakKaart(B.BAAN, l), px = v => Math.round(B.KAART / 2 + v * B.RATIO); let vrij = true, bij = 1e9
   l.forEach((p, i) => { const [zx, zz] = H.zijkant(l, i); for (const o of [-82, 0, 82]) if (botsing.getPixel(px(p[0] + zx * o), px(p[2] + zz * o)).r !== 255) vrij = false; for (let j = i + 20; j < l.length - 20 + Math.min(0, i - 20); j++) bij = Math.min(bij, Math.hypot(p[0] - l[j][0], p[2] - l[j][2])) })
@@ -32,7 +32,7 @@ for (const b of B.BANEN.slice(1)) {
   const lijn = B.LIJN, N = lijn.length
   ok(B.BAAN === b && lijn !== B.lijnVan('stad').lijn && N > 400 && B.LENGTE > 18000, b.id + ': zetBaan verandert LIJN en LENGTE')
   ok(b.half >= 80 && lijn.every(p => p.length === 5 && p[3] === b.half), b.id + ': meer dan twee keer zo breed als Neonstad')
-  ok(lijn.every((p, i) => { const q = lijn[(i + 1) % N], d = Math.hypot(q[0] - p[0], q[2] - p[2]); return d > 30 && d < 50 && Math.abs(q[1] - p[1]) < 10 }), b.id + ': een gesloten lus zonder sprongen, nergens te steil')
+  ok(lijn.every((p, i) => { const q = lijn[(i + 1) % N], d = Math.hypot(q[0] - p[0], q[2] - p[2]); return d > 30 && d < 50 && Math.abs(q[1] - p[1]) < 28.5 }), b.id + ': een gesloten lus zonder sprongen, nergens te steil')
   const R = Math.min(...H.bochtStralen(lijn))
   ok(R > 400, b.id + ': ruime bochten (straal ' + Math.round(R) + ', Neonstad ' + Math.round(Math.min(...H.bochtStralen(STAD))) + ')')
   ok(lijn.every(p => Math.abs(p[0]) + b.half + B.RAND + 20 < 3000 && Math.abs(p[2]) + b.half + B.RAND + 20 < 3000), b.id + ': past op de kaart')
@@ -74,7 +74,7 @@ for (const b of B.BANEN.slice(1)) {
     for (const p of zij) { i = H.dichtstbij(lijn, p[0], p[2], i); ver = Math.max(ver, Math.hypot(p[0] - lijn[i][0], p[2] - lijn[i][2])) }
     ok(i === i1 && ver > b.half + b.zijweg.half + 100, b.id + ': de zijweg is echt een andere weg, en je plaats in de race loopt goed door (' + Math.round(ver) + ')')
     ok(Math.abs(M - (i1 - i0)) <= 6, b.id + ': beide wegen zijn ongeveer even lang (' + M + ' en ' + (i1 - i0) + ')')
-    ok(zij.every((p, k) => !k || Math.abs(p[1] - zij[k - 1][1]) < 10) && [0, M - 1].every(k => Math.abs(zij[k][1] - lijn[k ? i1 : i0][1]) < 1), b.id + ': de zijweg sluit aan en is nergens te steil')
+    ok(zij.every((p, k) => !k || Math.abs(p[1] - zij[k - 1][1]) < 28.5) && [0, M - 1].every(k => Math.abs(zij[k][1] - lijn[k ? i1 : i0][1]) < 1), b.id + ': de zijweg sluit aan en is nergens te steil')
     ok(zij.every(p => botsing.getPixel(Math.round(px(p[0])), Math.round(px(p[2]))).r === 255 && Math.abs(hoogte.getPixelFBilinear(px(p[0]), px(p[2])) / 10 + 4 - p[1]) < 3), b.id + ': de zijweg staat op de kaart')
     ok(B.boostPlekken(b, N, M).length === 2 && B.boostPlekken(b, N, M).every(q => botsing.getPixel(Math.round(px(zij[q.index][0])), Math.round(px(zij[q.index][2]))).g === 0), b.id + ': versnelling op de zijweg')
   } else ok(B.zijwegVan(b.id) === null, b.id + ': geen zijweg')
@@ -130,6 +130,27 @@ B.zetBaan('stad'); ok(B.LIJN === B.lijnVan('stad').lijn, 'terug naar Neonstad')
   const s6 = schip(rl[ri + 8]); rk.kracht(s6, 1); ok(s6.boost === 0, 'Ruimtedok: buiten de ring niet')
   ok(rl.every((p, i) => rl.every((q, j) => { const v = Math.abs(i - j); return Math.min(v, rl.length - v) < 25 || Math.hypot(p[0] - q[0], p[2] - q[2]) > 700 })), 'Ruimtedok: de romp (330 aan elke kant) past nergens door zichzelf heen')
   const [d, dl] = kaart('strand'); ok(dl[Math.round(d.duik.op * dl.length)][1] < 270 && Math.min(...dl.slice(0, 250).map(p => p[1])) > 390, 'Koraalbaai: de weg gaat onder water')
+}
+
+// ——— hoge duinen met vering (30 dec 2026, hexgl-veer.js) ———
+{
+  const V = await import('../../hexgl-veer.js'), b = B.baanVan('woestijn'), { lijn } = B.lijnVan('woestijn'), n = lijn.length, f = V.maakHoogte(b.golven, n)
+  const steil = lijn.map((p, i) => Math.atan(Math.abs(lijn[(i + 1) % n][1] - p[1]) / 40) * 57.3)
+  ok(Math.max(...steil) > 30 && Math.max(...steil) < 36, 'duinen: tot ruim 30 graden steil (' + Math.round(Math.max(...steil)) + ')')
+  ok(Math.max(...lijn.map(p => p[1])) - Math.min(...lijn.map(p => p[1])) > 400, 'duinen: echte hoogteverschillen')
+  ok(b.golven.every(([s, h], i) => f(s) === h && s < n && (!i || s > b.golven[i - 1][0])) && Math.abs(f(n - 0.001) - f(0)) < 0.01, 'duinen: elke hoogte klopt, en de ronde sluit')
+  ok(b.vormen.every(v => [...Array(v.tot - v.van + 5)].every((_, i) => f(v.van - 2 + i) === f(v.van))) && [...Array(9)].every((_, i) => f(i) === 0), 'duinen: vlak bij de start, de looping en de halve pijp')
+  const k = B.maakKaart(b, lijn), m = i => { const p = lijn[i], q = lijn[i + 1]; return k.hoogte.getPixelFBilinear(1024 + (p[0] + q[0]) / 2 * B.RATIO, 1024 + (p[2] + q[2]) / 2 * B.RATIO) / 10 + 4 }
+  ok([90, 105, 150, 330, 410].every(i => Math.abs(m(i) - 400 - f(i + 0.5)) < 0.1) && k.hoogte.veer.zwaar === V.VEER.zwaar, 'duinen: de hoogtekaart loopt vloeiend mee')
+// alle banen (30 dec 2026): hoog, maar nergens te steil, en vlak bij de start, een looping, een buis en een sprong
+  for (const b of B.BANEN) {
+    const { lijn, zij } = B.lijnVan(b.id), n = lijn.length, f = V.maakHoogte(b.golven, n), hel = l => Math.max(...l.slice(1).map((p, i) => Math.abs(p[1] - l[i][1]) / Math.hypot(p[0] - l[i][0], p[2] - l[i][2]))), g = Math.atan(hel(lijn)) * 57.3
+    ok(g > (b.id === 'station' ? 15 : 24) && g < 36 && (!zij || hel(zij) < 0.72), b.id + ': hoge heuvels, nergens te steil (' + Math.round(g) + ' graden)')
+    const vlak = (a, e) => { for (let i = a; i <= e; i++) if (f(i) !== f(a)) return false; return true }
+    ok(vlak(0, 8) && b.vormen.every(v => vlak(v.van - 2, v.tot + 1)) && (b.schansen || []).every(q => vlak(q.op - q.lang / 2, q.op + q.lang / 2)) && [b.sprong, b.duik].every(q => !q || vlak(Math.round(q.op * n) - q.lang / 2, Math.round(q.op * n) + q.lang / 2)), b.id + ': vlak waar het moet')
+    ok(!b.zijweg || [b.zijweg.van, b.zijweg.tot].every(q => vlak(Math.round(q * n) - 5, Math.round(q * n) + 5)), b.id + ': vlak bij een splitsing')
+    ok(b.veer.omlaag > 0, b.id + ': bergaf harder')
+  }
 }
 
 // ——— de vormen (29 dec 2026): looping, buis, halve pijp, kombocht; ringen en laadstroken ———

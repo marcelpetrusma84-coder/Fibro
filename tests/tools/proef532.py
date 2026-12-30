@@ -1,143 +1,61 @@
-# proef532 (30 dec 2026, Marcel): 🔗 een ander apparaat koppelen met een QR-code en 4 cijfers (koppelen.js, koppelregels.js,
-# koppelwacht.js). Twee losse browservensters (telefoon en pc) met een nagemaakte server; de gegevens gaan echt over WebRTC.
-#  A. de pc toont een QR-code; een verkeerde code op de telefoon koppelt niets; de 4 cijfers staan ALLEEN op de telefoon
-#  B. een fout cijfer mag, daarna goed: Home, sleutel, foto's (ook als bestand) komen over; Geomon, slot en inlogpas niet
-#  C. op de pc: balk, geen profielsync, Geomon zegt "op je telefoon"; stoppen wist alles van jou en niets van een ander
-#  D. drie keer fout = opnieuw beginnen; een onderbroken of op de telefoon gestopte koppeling wordt gewist; Engels
-# python3 -I proef532.py <map> [map voor schermfoto's]
+# proef532 (30 dec 2026, Marcel): HexGP 🏁 vering, zwaartekracht, een losse camera en hoge heuvels (hexgl-veer.js). A tot en met E op Duinenrit.
+#  A. over een duintop kom je los, je valt en je veert door; op een langzame telefoon (minder beelden) vlieg je even ver
+#  B. in de lucht kun je bijsturen
+#  C. de camera loopt achter, deint mee, schudt kort bij een landing en komt nooit onder de weg
+#  D. de schaduw is er alleen als je vliegt, en bij een landing trilt het
+#  E. bergaf ga je harder dan bergop
+#  F. op alle negen banen rijdt de automaat een ronde: overal kom je los, nergens tegen de rand, nooit te hoog, en ongeveer in par
+# Op de oude versie mislukt A tot en met F.
+# python3 -I proef532.py <map>
 import sys, os; sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 from proefhulp import *
 from playwright.sync_api import sync_playwright
-FOTO = sys.argv[2] if len(sys.argv) > 2 else None
-UID = 'aaaaaaaa-0000-4000-8000-000000000532'; ANDER = 'bbbbbbbb-0000-4000-8000-000000000532'; VID = 'cccccccc-0000-4000-8000-000000000532'
-TEL, PC = sessie(UID), sessie(UID)
-PC['refresh_token'] = 'pc'; d = PC['access_token'].split('.')
-PC['access_token'] = d[0] + '.' + d[1] + '.pc'
-S = {}; gezien = []   # de nagemaakte server: één koppeling tegelijk; gezien = alles wat de pc voor de cijfers te horen kreeg
 
-def server(wie):
-    def f(route, u, b):
-        def geef(x): route.fulfill(status=200, headers={'access-control-allow-origin': '*'}, json=x); return True
-        if route.request.method == 'OPTIONS':
-            route.fulfill(status=200, headers={'access-control-allow-origin': '*', 'access-control-allow-headers': '*'}); return True
-        if '/functions/v1/apparaat-koppelen' in u:
-            S['pog'] += 1
-            if S['status'] != 'code' or b['geheim'] != 'ab' * 32: return geef({'uitslag': 'verlopen'})
-            if b['code'] == S['code']:
-                S['status'] = 'klaar'; S['geldig'] = True
-                return geef({'uitslag': 'goed', 'tot': time.strftime('%Y-%m-%dT%H:%M:%SZ', time.gmtime(time.time() + 43200)), 'telefoon': S['tel'], 'pas': {'access_token': PC['access_token'], 'refresh_token': 'pc'}})
-            if S['pog'] >= 3: S['status'] = 'dicht'; return geef({'uitslag': 'op'})
-            return geef({'uitslag': 'fout', 'over': 3 - S['pog']})
-        if '/functions/' in u: return geef({})
-        m = re.search(r'/rpc/(koppel_\w+)', u)
-        if m:
-            n = m[1]
-            if n == 'koppel_nieuw':
-                S.clear(); S.update(status='wacht', pub=b['p_publiek'], naam=b['p_naam'], pog=0, sein={}, code='0427', geldig=False)
-                return geef({'id': VID, 'kort': 'ABCDEFGH', 'geheim': 'ab' * 32, 'seconden': 120})
-            if n == 'koppel_stand': gezien.append(S['status']); return geef({'status': S['status'], 'seconden': 50})
-            if n == 'koppel_bekijk': return geef({'id': VID, 'publiek': S['pub'], 'naam': S['naam']} if b['p_kort'] == 'ABCDEFGH' and S['status'] == 'wacht' else None)
-            if n == 'koppel_akkoord': S.update(status='code', tel=b['p_publiek']); return geef({'code': S['code'], 'seconden': 60})
-            if n == 'koppel_voortgang': return geef({'status': S['status']})
-            if n == 'koppel_sein':
-                if b.get('p_sein'): S['sein'][wie] = b['p_sein']
-                return geef(S['sein'].get('pc' if wie == 'tel' else 'tel'))
-            if n == 'koppel_lijst': return geef([{'id': VID, 'naam': S['naam'], 'gemaakt': '2026-12-30T10:00:00Z', 'tot': '2026-12-30T22:00:00Z'}] if S.get('geldig') else [])
-            if n in ('koppel_stop', 'koppel_afbreken'): S['status'] = 'dicht'; S['geldig'] = False; return geef(True)
-            if n == 'koppel_geldig': return geef(bool(S.get('geldig')))
-        if '/auth/v1/user' in u: return geef(TEL['user'])
-        if '/auth/v1/logout' in u: route.fulfill(status=204, headers={'access-control-allow-origin': '*'}); return True
-        if '/profiles' in u:
-            r = {'id': UID, 'username': 'Marcel', 'public_key': 'x' * 40, 'widgets': []}
-            return geef(r if 'pgrst.object' in (route.request.headers.get('accept') or '') else [r])
-    return f
+KLAAR = """async () => { const h = window.__hexgl.hexGL(), B = await import('./hexgl-banen.js?v=1'), V = await import('./hexgl-veer.js?v=1').catch(() => ({})), H = window.__hexgl.H, c = h.components.shipControls
+  h.active = false; bkcore.Audio.play = () => {}
+  const zet = i => { const P = H.terugPlek(B.LIJN, i, 0); c.reset(new THREE.Vector3(P.x, P.y, P.z), new THREE.Vector3(0, H.yawNaarDraai(P.yaw), 0)); c.active = true; c.auto = { steer: 0, gas: true, left: false, right: false } }
+  const volg = i => { const l = B.LIJN, p = c.dummy.position, q = l[(i + 4) % l.length], d = c.dummy.matrix.elements, w = Math.atan2(q[0] - p.x, q[2] - p.z) - Math.atan2(d[8], d[10]); c.auto.steer = Math.max(-1, Math.min(1, -3 * Math.atan2(Math.sin(w), Math.cos(w)))) }
+  // rijd van punt a naar punt b, op volle snelheid, met stappen van dt
+  const rijd = (a, b, dt, elk) => { zet(a); let i = a, k = 0, r = { hoog: 0, laag: 0, lucht: 0, klap: 0 }; const l0 = c.landingen || 0
+    for (; k < 4000 && i < b; k++) { c.speed = c.maxSpeed; volg(i); c.update(dt); i = H.dichtstbij(B.LIJN, c.dummy.position.x, c.dummy.position.z, i); const weg = c.wegHoogte === undefined ? c.dummy.position.y : c.wegHoogte, op = c.dummy.position.y - weg; r.hoog = Math.max(r.hoog, op); r.laag = Math.min(r.laag, op); if (op > 3) r.lucht += dt; if (elk) elk(i, op) }
+    r.landingen = (c.landingen || 0) - l0; r.k = k; return r }
+  window.__p = { h, B, H, V, c, zet, volg, rijd } }"""
 
-VUL = """async uid => {
-  const db = await new Promise(ok => { const r = indexedDB.open('FibroDB', 2); r.onupgradeneeded = e => { if (!e.target.result.objectStoreNames.contains('fotos')) e.target.result.createObjectStore('fotos', { keyPath: 'id' }) }; r.onsuccess = () => ok(r.result) })
-  const groot = new Uint8Array(700000); for (let i = 0; i < groot.length; i++) groot[i] = i * 7
-  const t = db.transaction('fotos', 'readwrite'), s = t.objectStore('fotos')
-  s.put({ id: 'foto_1_' + uid, data: 'data:image/png;base64,' + 'A'.repeat(50000) })
-  s.put({ id: 'muziek_' + uid, data: new Blob([groot], { type: 'audio/mpeg' }) })
-  s.put({ id: 'chatfoto_' + uid + '_9', chatfoto: 1, bytes: groot.buffer.slice(0, 40000), type: 'image/webp', mijn: true })
-  s.put({ id: 'foto_van_bbbbbbbb-0000-4000-8000-000000000532', data: 'van een ander account' })
-  await new Promise(ok => { t.oncomplete = ok }); db.close() }"""
-DB = """async () => { const db = await new Promise(ok => { const r = indexedDB.open('FibroDB', 2); r.onsuccess = () => ok(r.result) }); const st = db.transaction('fotos').objectStore('fotos')
-  const a = await new Promise(ok => { const q = st.getAll(); q.onsuccess = () => ok(q.result) }); db.close(); const uit = {}
-  for (const r of a) { let v = r.data ?? r.bytes, som = 0; if (v instanceof Blob) v = await v.arrayBuffer(); if (v instanceof ArrayBuffer) { const b = new Uint8Array(v); for (const x of b) som += x; uit[r.id] = [b.length, som, r.data?.type || r.type] } else uit[r.id] = String(v).length } return uit }"""
-LS = "() => Object.fromEntries(Object.entries(localStorage))"
-
-def foto(q, naam):
-    if FOTO: q.screenshot(path=os.path.join(FOTO, 'proef532_%s.png' % naam))
-def pc_open(b, taal='nl', extra=None):
-    c = context(b, 1000, 800); nep_supabase(c, server('pc')); inloggen(c, None, taal, extra)
-    q = nieuwe_pagina(c, 'pc'); q.goto(BASIS + 'login.html'); return c, q
-def qr(q):
-    q.wait_for_selector('#koppel-knop'); wacht(q, "() => !!document.getElementById('koppel-knop').onclick"); q.click('#koppel-knop'); q.wait_for_selector('#koppelQr', timeout=20000)
-def tel_vel(q): q.evaluate("u => { document.getElementById('koppelScherm')?.remove(); return import('./koppelen.js?v=1').then(m => m.openKoppelen(u)) }", UID); q.wait_for_selector('#koppelScan')
-def tel_typ(q, code):
-    q.evaluate("() => { document.querySelector('#koppelScherm details').open = true }"); q.fill('#koppelTyp', code); q.click('#koppelTypVerder')
-def tot_cijfers(tel, pc):
-    qr(pc); tel_vel(tel); tel_typ(tel, pc.inner_text('#koppelLang')); tel.wait_for_selector('#koppelJa'); tel.click('#koppelJa'); tel.wait_for_selector('#koppelCode'); pc.wait_for_selector('#koppelCijfers', timeout=8000)
-
-with sync_playwright() as p:
-    b = p.chromium.launch(args=['--no-proxy-server', '--disable-features=WebRtcHideLocalIpsWithMdns'])
-    ct = context(b, 360, 780); nep_supabase(ct, server('tel'))
-    inloggen(ct, TEL, 'nl', {'fibro_privkey_' + UID: 'GEHEIM', 'fibro_widgets_profiel_' + UID: '[{"id":"klok"}]', 'fibro_lettertype': 'Lora', 'fibro_geomon_' + UID: '{"mijn":1}', 'fibro_appslot': '{"aan":true}',
-                             'vriend_cache_' + ANDER: '{"naam":"Sanne"}', 'fibro_privkey_' + ANDER: 'VAN EEN ANDER'})
-    tel = nieuwe_pagina(ct, 'telefoon'); tel.goto(BASIS + 'over.html'); tel.evaluate(VUL, UID)
-    # ── A ──
-    cp, pc = pc_open(b, extra={'fibro_privkey_' + ANDER: 'BLIJFT', 'fibro_lettertype': 'Eigen'})
-    pc.evaluate(VUL.replace("s.put({ id: 'foto_1_' + uid", "if (0) s.put({ id: ''").replace("s.put({ id: 'muziek_'", "if (0) s.put({ id: ''").replace("s.put({ id: 'chatfoto_'", "if (0) s.put({ id: ''"), UID)
-    qr(pc); foto(pc, 'pc_qr')
-    tekst = pc.get_attribute('#koppelQr', 'data-tekst'); lang = pc.inner_text('#koppelLang')
-    check(tekst.startswith('stekky-koppel:1:ABCDEFGH:') and re.match(r'^ABCD-EFGH-[A-Z2-9]{4}-[A-Z2-9]{4}$', lang), 'pc: QR-code en een lange code (%s)' % lang)
-    leesbaar = pc.evaluate("""async () => { const { laadScript } = await import('./qrscan.js?v=1'); await laadScript('vendor/jsqr/jsQR.js?v=1'); const c = document.querySelector('#koppelQr canvas'), d = document.createElement('canvas'); d.width = d.height = c.width + 40
-        const x = d.getContext('2d'); x.fillStyle = '#fff'; x.fillRect(0, 0, 999, 999); x.drawImage(c, 20, 20); const i = x.getImageData(0, 0, d.width, d.height); return jsQR(i.data, d.width, d.height)?.data }""")
-    check(leesbaar == tekst, 'de getekende QR-code is echt te scannen')
-    tel_vel(tel); foto(tel, 'tel_begin'); tel_typ(tel, 'ABCD-EFGH-AAAA-AAAA')
-    check(wacht(tel, "() => /past niet/.test(document.getElementById('koppelScherm').innerText)") and S['status'] == 'wacht', 'een andere vingerafdruk: niets gekoppeld')
-    tel_typ(tel, lang.lower()); tel.wait_for_selector('#koppelJa'); foto(tel, 'tel_vraag')
-    check('Chrome' in tel.inner_text('#koppelNaam') and 'voor je hebt' in tel.inner_text('#koppelScherm') and S['status'] == 'wacht', 'telefoon vraagt eerst, met de naam van het apparaat en de waarschuwing')
-    tel.click('#koppelJa'); tel.wait_for_selector('#koppelCode'); foto(tel, 'tel_code')
-    check(tel.inner_text('#koppelCode') == '0427' and 'aan niemand' in tel.inner_text('#koppelScherm'), 'de 4 cijfers staan op de telefoon')
-    pc.wait_for_selector('#koppelCijfers'); foto(pc, 'pc_cijfers')
-    check('0427' not in pc.content(), 'de pc laat de 4 cijfers niet zien')
-    check(tel.evaluate("() => document.documentElement.scrollWidth <= 360"), 'past op 360 px breed')
-    # ── B ──
-    pc.fill('#koppelCijfers', '1111'); check(wacht(pc, "() => /nog 2 keer/.test(document.getElementById('koppelDit').innerText)"), 'fout: nog 2 keer')
-    pc.fill('#koppelCijfers', '0427')
-    check(wacht(pc, "() => location.pathname.endsWith('index.html')", 40000), 'goed: Stekky gaat open op de pc')
-    check(wacht(tel, "() => /✓ Gekoppeld/.test(document.getElementById('koppelScherm').innerText)"), 'telefoon: gekoppeld'); foto(tel, 'tel_klaar')
-    pc.wait_for_selector('#koppelBalk', timeout=15000); ls = pc.evaluate(LS); db = pc.evaluate(DB); van = tel.evaluate(DB)
-    check(ls.get('fibro_privkey_' + UID) == 'GEHEIM' and 'klok' in ls.get('fibro_widgets_profiel_' + UID, '') and 'vriend_cache_' + ANDER in ls, 'sleutel, Home en vrienden zijn over')
-    mijn = ['foto_1_' + UID, 'muziek_' + UID, 'chatfoto_' + UID + '_9']
-    check(all(db.get(k) == van[k] for k in mijn), "foto's en bestanden zijn precies hetzelfde (%s)" % [db.get(k) for k in mijn])
-    check('fibro_geomon_' + UID not in ls and 'fibro_appslot' not in ls and 'pc' in ls.get('sb-qmgatbphiplrfxrljtbe-auth-token', ''), 'Geomon en het slot niet mee; de pc heeft een eigen inlogpas')
-    check(ls['fibro_privkey_' + ANDER] == 'BLIJFT' and ls['fibro_lettertype'] == 'Eigen', 'wat van een ander was, is niet aangeraakt')
-    check(tel.locator('.koppel-rij').count() == 1, 'telefoon: het apparaat staat in de lijst')
-    # ── C ──
-    foto(pc, 'pc_home')
-    r = pc.evaluate("""async uid => { const w = await import('./geomonwidget.js?v=73'); const d = document.createElement('div'); w.tekenGeomonWidget(d, { uid }); return d.innerText || d.textContent }""", UID)
-    check('op je telefoon' in r, 'Geomon-widget: op je telefoon')
-    pc.evaluate("() => { window.confirm = () => true }"); pc.click('#koppelStop')
-    check(wacht(pc, "() => location.pathname.endsWith('login.html') && !localStorage.getItem('fibro_gekoppeld') && /gestopt/.test(document.getElementById('login-msg')?.textContent || '')", 20000), 'stoppen: terug naar inloggen')
-    pc.wait_for_timeout(500); ls = pc.evaluate(LS); db = pc.evaluate(DB)
-    check(not [k for k in ls if UID in k or k.startswith('sb-') or k.startswith('vriend_') or 'gekoppeld' in k], 'alles van jou is gewist (%s)' % list(ls))
-    check(not [k for k in db if UID in k] and 'foto_van_' + ANDER in db and ls.get('fibro_privkey_' + ANDER) == 'BLIJFT', "foto's gewist, die van een ander niet")
-    check(not S['geldig'], 'de server weet dat het gestopt is')
-    check(tel.evaluate(LS).get('fibro_privkey_' + UID) == 'GEHEIM', 'op je telefoon staat alles nog')
-    # ── D ──
-    tot_cijfers(tel, pc)
-    for c in ('1111', '2222', '3333'):
-        pc.wait_for_selector('#koppelCijfers:enabled'); pc.fill('#koppelCijfers', c); pc.wait_for_timeout(500)
-    check(wacht(pc, "() => /3 keer fout/.test(document.getElementById('koppelDit').innerText) && !!document.getElementById('koppelNieuw')"), 'pc: 3 keer fout = nieuwe QR-code')
-    check(wacht(tel, "() => /3 keer fout/.test(document.getElementById('koppelScherm').innerText)"), 'telefoon hoort het ook')
-    pc.reload(); tot_cijfers(tel, pc); pc.fill('#koppelCijfers', '0427'); check(wacht(pc, "() => location.pathname.endsWith('index.html') && !!document.getElementById('koppelBalk')", 40000), 'daarna lukt het gewoon weer')
-    S['geldig'] = False; pc.reload()
-    check(wacht(pc, "() => location.pathname.endsWith('login.html') && !localStorage.getItem('fibro_gekoppeld') && !Object.keys(localStorage).some(k => k.includes('%s'))" % UID, 20000), 'op je telefoon gestopt: de pc wist zichzelf'); wacht(pc, "() => /gestopt/.test(document.getElementById('login-msg')?.textContent || '')"); pc.wait_for_timeout(1500)
-    pc.evaluate("u => { localStorage.setItem('fibro_privkey_' + u, 'half'); localStorage.setItem('fibro_gekoppeld', JSON.stringify({ id: 'x', uid: u, tot: Date.now() + 1e7, bezig: true, blijft: [], blijftDb: [] })) }", UID); pc.goto(BASIS + 'login.html')
-    check(wacht(pc, "() => !localStorage.getItem('fibro_gekoppeld') && !Object.keys(localStorage).some(k => k.includes('%s'))" % UID), 'halverwege afgebroken: gewist')
-    ce, en = pc_open(b, 'en'); check(en.inner_text('#koppel-knop').strip() == '🔗 Link with your phone', 'Engels: de knop'); qr(en)
-    check('Account settings' in en.inner_text('#koppelDit') and 'scan this code' in en.inner_text('#koppelDit'), 'Engels: de uitleg')
-    b.close()
+try:
+    with sync_playwright() as p:
+        b = browser(p); ctx = context(b, 640, 360, has_touch=True)
+        q = lege_spelpagina(ctx, 'a')
+        q.evaluate("() => localStorage.setItem('fibro_hexgl_instellingen', JSON.stringify({ kwaliteit: 0, klasse: 0 }))")
+        start_spel(q, 'hexgl-ui.js', {'solo': 'record:0'})
+        wacht(q, "() => window.__hexgl", 10000)
+        def baan(id):
+            q.evaluate("b => window.__hexgl.wisselBaan(b)", id)
+            check(wacht(q, "() => window.__hexgl.klaar()", 90000), id + ' geladen'); q.evaluate(KLAAR)
+        baan('woestijn')
+        r = q.evaluate("() => [1, 2, 0.5].map(dt => window.__p.rijd(98, 150, dt))")
+        a, traag, snel = r
+        check(8 < a['hoog'] < 90 and a['lucht'] > 40 and a['landingen'] >= 2 and -6 < a['laag'] < -2, 'A loskomen, vallen en doorveren (%s)' % a)
+        check(all(abs(x['hoog'] - a['hoog']) < 0.35 * a['hoog'] + 3 and x['landingen'] >= 2 for x in (traag, snel)), 'A even ver op een langzame en een snelle telefoon (%s, %s)' % (traag, snel))
+        r = q.evaluate("""() => [0, 1].map(stuur => { const { c, H, B, zet, volg } = window.__p; zet(318); let i = 318, los = 0, begin = null; const kijk = () => { const d = c.dummy.matrix.elements; return Math.atan2(d[8], d[10]) }
+          for (let k = 0; k < 600; k++) { c.speed = c.maxSpeed; volg(i); if (c.lucht > 0 && c.dummy.position.y - c.wegHoogte > 6) { if (begin === null) begin = kijk(); c.auto.steer = stuur; los++ } else if (los) break; c.update(1); i = H.dichtstbij(B.LIJN, c.dummy.position.x, c.dummy.position.z, i); if (los > 15) break } return begin === null ? 0 : Math.abs(kijk() - begin) })""")
+        check(r[1] > 0.1 and r[0] < r[1] / 2, 'B bijsturen in de lucht (%s)' % r)
+        r = q.evaluate("""() => { const { h, c, rijd } = window.__p, cc = h.components.cameraChase, kam = cc.camera; cc.mode = cc.modes.CHASE; cc.rustig = false; let dein = [0, 0], onder = 1e9, na = 0, schud = 0
+          rijd(98, 150, 1, () => { cc.update(1, 1); dein = [Math.min(dein[0], cc.dein), Math.max(dein[1], cc.dein)]; schud = Math.max(schud, cc.schud || 0); const d = c.mesh.matrix.elements, a = new THREE.Vector3(d[8], d[9], d[10]).normalize(); if (cc.traag) na = Math.max(na, a.distanceTo(cc.traag)); onder = Math.min(onder, kam.position.y - (c.wegHoogte - 9)) })
+          return { dein, onder, na, schud } }""")
+        check(r['dein'][0] < -0.8 and r['dein'][1] > 1 and r['na'] > 0.05 and r['schud'] > 0.2 and r['onder'] > 2, 'C een losse camera, altijd boven de weg (%s)' % r)
+        r = q.evaluate("""() => { const { h, c, V, rijd } = window.__p, s = h.manager.get('game').scene, voor = s.children.length, tik = [], fx = V.maakVeerEffect({ hexGL: h, opLanding: k => tik.push(k) }), schaduw = s.children[voor]; let vlieg = 0, grond = 0
+          rijd(98, 150, 1, (i, op) => { fx.update(1); if (schaduw.visible && op > 4) vlieg++; if (schaduw.visible && op < 1) grond++ }); fx.stop(); return { vlieg, grond, tik: tik.length, weg: s.children.length === voor } }""")
+        check(r['vlieg'] > 20 and r['grond'] == 0 and r['tik'] >= 2 and r['weg'], 'D de schaduw en de landing (%s)' % r)
+        r = q.evaluate("() => { const { c, rijd } = window.__p, w = { op: 0, af: 0 }; rijd(54, 98, 1, i => { if (i === 70) w.op = c.getRealSpeed(100); if (i === 90) w.af = c.getRealSpeed(100) }); return w }")
+        check(r['af'] > r['op'] + 100, 'E bergaf harder dan bergop (%s)' % r)
+        for id in ['stad', 'woestijn', 'ijs', 'jungle', 'vulkaan', 'strand', 'maan', 'mars', 'station']:   # F
+            baan(id)
+            r = q.evaluate("""async () => { const { h, c } = window.__p, R = await import('./hexgl-race.js?v=1'), B = await import('./hexgl-banen.js?v=1'), oud = h.gameplay, race = R.maakRace(h, { computers: 0, powerups: false, toeval: () => 0.5 })
+              race.automaat(true); c.reset(h.track.spawn, h.track.spawnRotation); race.reset(); h.gameplay = { step: 4, timer: { time: { elapsed: 0 } }, update() {} }; const ik = race.schepen[0]; let k = 0, hoog = 0, vlucht = 0, bots = 0
+              for (; k < 6000 && ik.ronde < 1; k++) { h.gameplay.timer.time.elapsed = k * 16.667; c.active = true; c.update(1); race.update(1); const op = c.dummy.position.y - c.wegHoogte; hoog = Math.max(hoog, op); if (op > 4) vlucht++; if (c.collision.left || c.collision.right || c.collision.front) bots++ }
+              race.stop(); h.gameplay = oud; c.auto = null; return { ms: Math.round(k * 16.667), par: B.BAAN.par[0], hoog: Math.round(hoog), vlucht, bots } }""")
+            check(abs(r['ms'] - r['par']) < 900 and 5 < r['hoog'] < 125 and r['vlucht'] > 20 and r['bots'] == 0, 'F %s: een ronde over de heuvels (%s)' % (id, r))
+        ctx.close(); b.close()
+except Exception as e:
+    check(False, 'fout: %s' % e)
 klaar()

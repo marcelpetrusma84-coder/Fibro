@@ -48,7 +48,12 @@ try:
             k = q.locator('.item[data-id=%s] .speel-knop' % spel); k.scroll_into_view_if_needed(); y = q.evaluate('() => scrollY'); k.click()
             if spel == 'toepen': wacht(q, "() => !!document.querySelector('.fibro-titelscherm')", 8000); q.wait_for_timeout(700); q.click('.fibro-titelscherm', position={'x': 180, 'y': 450})
             check(wacht(q, "() => (document.querySelector('iframe.fibro-spelvenster') || {}).src?.includes('spel=%s')" % spel, 10000), 'F %s opent in een venster' % spel)
-            f = [x for x in q.frames if 'spel.html' in x.url]; wacht(f[-1], "() => typeof (document.getElementById('sluitKnop') || {}).onclick === 'function'", 15000); f[-1].evaluate("() => document.getElementById('sluitKnop').click()")
+            f = []
+            for _ in range(100):   # op een drukke computer is het venster er iets later dan zijn adres
+                f = [x for x in q.frames if 'spel.html' in x.url]
+                if f: break
+                q.wait_for_timeout(100)
+            wacht(f[-1], "() => typeof (document.getElementById('sluitKnop') || {}).onclick === 'function'", 15000); f[-1].evaluate("() => document.getElementById('sluitKnop').click()")
             check(wacht(q, "() => !document.querySelector('iframe.fibro-spelvenster')", 8000) and 'store.html' in q.url and abs(q.evaluate('() => scrollY') - y) < 60, 'F %s dicht: terug op dezelfde plek in de Store' % spel)
         # ── E ──
         check(q.evaluate("() => document.documentElement.scrollWidth <= 360 && [...document.querySelectorAll('#lijst .item, #lijst .item *')].every(e => e.getBoundingClientRect().right <= 361)"), 'E alles past op 360 breed')

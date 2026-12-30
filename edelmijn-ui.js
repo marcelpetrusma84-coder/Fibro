@@ -14,6 +14,7 @@ import { LEVELS, STUKKEN } from './edelmijn-levels.js?v=1'
 import * as Teken from './edelmijn-teken.js?v=1'
 import { kaartGeluid, tril } from './kaartspel-hulp.js?v=42'
 import { toon, ruis, ontgrendel } from './geluidmaker.js?v=1'
+import { maakLusMuziek } from './lusmuziek.js?v=1'
 import { maakSpelLaag } from './spellaag.js?v=1'
 import { maakPotje } from './potje.js?v=1'
 import { volgMaat } from './canvasmaat.js?v=1'
@@ -43,6 +44,8 @@ Object.assign(window.FIBRO_EN ||= {}, {
   'de vleermuis brengt de boor naar je doel': 'the bat takes the drill to your goal', 'de vleermuis laat TNT vallen op je doel': 'the bat drops TNT on your goal',
   'drie vleermuizen tegelijk': 'three bats at once', 'alle stenen van die kleur worden een boor': 'all stones of that colour become a drill',
   'alle stenen van die kleur worden TNT': 'all stones of that colour become TNT', 'alle stenen van die kleur worden een vleermuis': 'all stones of that colour become a bat', 'het hele bord': 'the whole board',
+  'Muziek uitzetten': 'Turn music off', 'Muziek aanzetten': 'Turn music on',
+  'De muziek verandert als je dieper komt. Je zet hem aan of uit met 🎵 in het ☰-menu.': 'The music changes as you go deeper. Turn it on or off with 🎵 in the ☰ menu.',
   'Goudkoorts!': 'Gold rush!', 'Goudkoorts': 'Gold rush', 'nog {n}×': '{n} left', 'punten': 'points', 'Lekker!': 'Sweet!', 'Geweldig!': 'Amazing!', 'Explosief!': 'Explosive!', 'Onstuitbaar!': 'Unstoppable!',
   'Zetten over = vuurwerk!': 'Moves left = fireworks!', 'Tik om over te slaan': 'Tap to skip',
   'elke steen die weggaat vult de balk. Vol: je volgende 3 zetten tellen de punten dubbel.': 'every stone you clear fills the bar. Full: your next 3 moves score double points.',
@@ -97,6 +100,11 @@ const GELUID = {
   kar: () => { toon(880, 0.1, { luid: 0.05 }); toon(1320, 0.16, { luid: 0.05, wacht: 0.08 }) },
   bonus: (i) => toon(700 + i * 60, 0.07, { type: 'triangle', luid: 0.04 }),
 }
+
+// de muziek (30 dec 2026, Marcel; tests/gen/edelmijn_muziek.py): hoe dieper je bent, hoe stoerder. goud = de trommels van de goudkoorts
+export const MUZIEK = { boven: 57.6, diep: 57.6, hart: 57.6, goud: 9.6 }
+export const muziekVan = n => n <= 30 ? 'boven' : n <= 60 ? 'diep' : 'hart'
+const MUZIEKKEUS = 'fibro_edelmijn_muziek'
 
 // de dubbele klappen (M.COMBO): [melding, de twee stenen, wat het doet, geluid, trillen]
 const KLAP = {
@@ -450,6 +458,7 @@ export function start({ solo } = {}) {
   }
   function toonKoorts() {
     const aan = spel.koortsZetten > 0
+    muziek.laag(aan && !spel.klaar ? 'goud' : null)   // goudkoorts: trommels en rinkelende munten erbij
     doos.classList.toggle('koorts', aan)
     $('.mijn-koorts i').style.width = (aan ? spel.koortsZetten / M.KOORTS.zetten : spel.koorts / M.KOORTS.vol) * 100 + '%'
     $('.mijn-koorts span').textContent = aan ? '🔥 ×2 ' + T('punten') + ' · ' + T('nog {n}×', { n: spel.koortsZetten }) : '⛏️ ' + T('Goudkoorts')
@@ -534,6 +543,17 @@ export function start({ solo } = {}) {
   const toonLaag = (kop, tekst, knoppen, extra) => spellaag.toon(kop, tekst, knoppen, { extra })
   const sluitLaag = () => spellaag.sluit()
   const laagOpen = () => spellaag.open()
+
+  // ---- muziek: begint na je eerste tik; aan en uit met 🎵 in het ☰-menu (window.fibroSpelItem) ----
+  const muziek = maakLusMuziek({ map: './assets/edelmijn/', stukken: MUZIEK, luid: 0.22, laagLuid: 0.2 })
+  let muziekAan = true
+  try { muziekAan = (localStorage.getItem(MUZIEKKEUS) || (localStorage.getItem('fibro_titelmuziek') === 'uit' ? 'uit' : 'aan')) !== 'uit' } catch (e) { }
+  muziek.zet(muziekAan)
+  const muziekKnop = { icoon: '🎵', tekst: () => T(muziekAan ? 'Muziek uitzetten' : 'Muziek aanzetten'), doe() {
+    muziekAan = !muziekAan; ontgrendel(); muziek.zet(muziekAan)
+    try { localStorage.setItem(MUZIEKKEUS, muziekAan ? 'aan' : 'uit') } catch (e) { }
+  } }
+  window.fibroSpelItem = muziekKnop
   const sterrenTekst = n => '★'.repeat(n) + '☆'.repeat(3 - n)
 
   function toonKaart() {
@@ -556,11 +576,13 @@ export function start({ solo } = {}) {
       }
       blok.appendChild(r); k.appendChild(blok)
     }
+    muziek.laag(null); muziek.speel(muziekVan(Math.min(LEVELS.length, voortgang.gehaald + 1)))
     toonLaag('⛏️ ' + T('Edelmijn'), T('Totaal {n} ⭐', { n: totaalSterren(voortgang) }), [], k)
     const nuKnop = k.querySelector('button.nu'); if (nuKnop) setTimeout(() => { laag.scrollTop = Math.max(0, nuKnop.offsetTop - laag.clientHeight / 2) }, 0)
   }
   function toonStart(n) {
     const lv = LEVELS[n - 1]
+    muziek.laag(null); muziek.speel(muziekVan(n))
     const proef = M.nieuwSpel(lv, Math.random)
     const lijst = document.createElement('div'); lijst.className = 'mijn-lijst'
     for (const d of M.doelenStand(proef)) { const r = document.createElement('div'); r.appendChild(doelIcoon(d, 36)); const s = document.createElement('span'); s.textContent = doelTekst(d); r.appendChild(s); lijst.appendChild(r) }
@@ -597,6 +619,7 @@ export function start({ solo } = {}) {
     toonLaag('❓ ' + T('Spelregels'), [
       T('In de mijn: rotsblokken en graniet (twee klappen) gaan kapot door een match ernaast. Een steen in rots zit vast en komt los als hij zelf in een match zit. Een houten stut gaat weg door een match ernaast. Aarde graaf je weg met een match erop. Mijnkarretjes laat je naar beneden zakken.'),
       T('Haal de doelen voordat je zetten op zijn. Zetten die over zijn worden bonuspunten. Meer punten = meer sterren.'),
+      T('De muziek verandert als je dieper komt. Je zet hem aan of uit met 🎵 in het ☰-menu.'),
       T('Gebaseerd op match3 van remarkablegames (MIT-licentie). De mijn, de stenen en de levels zijn van Stekky.'),
     ].join('\n\n'), [[spel && !spel.klaar ? T('Terug naar het spel') : '🗺️ ' + T('Kaart'), () => { if (spel && !spel.klaar) sluitLaag(); else toonKaart() }]], regelLijst())
   }
@@ -609,6 +632,7 @@ export function start({ solo } = {}) {
     stukken.clear(); effecten.leeg(); deeltjes.leeg(); vooraan.leeg()
     score = spel.punten; scoreToon = -1; tempo = 1; slaOver = false; schok = 0; bordEl.style.transform = ''
     sluitLaag(); maat(); vanSnapshot(M.momentopname(spel)); kop()
+    muziek.speel(muziekVan(n)); muziek.laag(null)
     // de stenen vallen binnen
     for (const st of stukken.values()) { const y = st.y; st.y = y - spel.h - 1; st.valt = true; tween(st, { y }, 380 + y * 40, 'uit') }
     zetHint()
@@ -665,7 +689,7 @@ export function start({ solo } = {}) {
     }
     // 0. een dubbele klap: melding, geluid; bij een "regen" veranderen eerst alle stenen van die kleur
     const klap = KLAP[ronde.combo]
-    if (klap) { toonMelding(T(klap[0]), 1300); klap[3](); tril(klap[4]) }
+    if (klap) { toonMelding(T(klap[0]), 1300); klap[3](); muziek.demp(900); tril(klap[4]) }
     if (ronde.verandert.length) {
       for (const v of ronde.verandert) { const st = stukken.get(v.id); if (st) { st.sp = v.sp; st.schaal = 0.4; tween(st, { schaal: 1 }, 260, 'terug') } }
       await even(480)
@@ -697,8 +721,8 @@ export function start({ solo } = {}) {
       if (blok.length || korst.length || stut.length) GELUID.blok()
       // de dubbele klap heeft zijn eigen melding en geluid al gehad
       const zelf = klap && golf === 0
-      if (groot === 3) { if (!zelf) { GELUID.nuke(); toonMelding(T('Nucleair!'), 1100); tril([60, 40, 120]) } }
-      else if (groot === 2) { if (!zelf) { GELUID.tnt(); if (!klap && !vuurwerk) toonMelding(T('TNT!')); tril([40, 30, 60]) } }
+      if (groot === 3) { if (!zelf) { GELUID.nuke(); muziek.demp(1100); toonMelding(T('Nucleair!'), 1100); tril([60, 40, 120]) } }
+      else if (groot === 2) { if (!zelf) { GELUID.tnt(); muziek.demp(450); if (!klap && !vuurwerk) toonMelding(T('TNT!')); tril([40, 30, 60]) } }
       else if (eff.length) { if (!zelf) { GELUID.boor(); if (!klap && !vuurwerk) toonMelding(T('Boor!')); tril(30) } }
       else if (vluchten.length && !klap) toonMelding(T('Vleermuis!'))
       for (const v of vluchten) effecten.voeg({ ...v, soort: 'vlieg', duur: VLIEGTIJD * tempo })
@@ -778,7 +802,7 @@ export function start({ solo } = {}) {
     if (solo && typeof solo.nieuweScore === 'function') solo.nieuweScore(totaalPunten(voortgang))   // je totaal: de beste punten van elk level
     await vuurwerk(over)
     if (!doos.isConnected) return
-    kaartGeluid.win(); tril([40, 40, 80, 40, 120]); confetti(110)
+    muziek.laag(null); muziek.demp(1800); kaartGeluid.win(); tril([40, 40, 80, 40, 120]); confetti(110)
     for (let i = 0; i < ster; i++) setTimeout(() => { if (doos.isConnected && laagOpen()) GELUID.ster(i) }, 200 + i * 250)
     const sterren = document.createElement('div'); sterren.className = 'mijn-sterren'
     for (let i = 0; i < 3; i++) { const s = document.createElement('span'); s.textContent = i < ster ? '★' : '☆'; s.style.color = i < ster ? '#fde68a' : '#57534e'; s.style.animationDelay = (0.2 + i * 0.25) + 's'; sterren.appendChild(s) }
@@ -787,7 +811,7 @@ export function start({ solo } = {}) {
     toonLaag(T('Level gehaald!'), tekst, [['▶ ' + T('Volgend level'), () => toonStart(n + 1)], ['↻ ' + T('Opnieuw'), () => toonStart(n), true], ['🗺️ ' + T('Kaart'), toonKaart, true]], sterren)
   }
   function verloren() {
-    kaartGeluid.verlies(); tril([40, 60, 40])
+    muziek.laag(null); muziek.demp(1500); kaartGeluid.verlies(); tril([40, 60, 40])
     const rest = M.doelenStand(spel).filter(d => d.over > 0).map(d => d.soort === 'kleur' ? d.over + ' ' + T(KLEURNAMEN[d.k]) : d.soort === 'kar' ? d.over + ' 🛒' : doelTekst(d)).join(', ')
     toonLaag(T('Geen zetten meer'), T('Nog te doen: {wat}', { wat: rest }), [['↻ ' + T('Opnieuw'), () => toonStart(spel.nummer)], ['🗺️ ' + T('Kaart'), toonKaart, true]])
   }
@@ -844,11 +868,14 @@ export function start({ solo } = {}) {
   const weg = setInterval(() => {
     if (doos.isConnected) return
     clearInterval(weg); cancelAnimationFrame(raf); volger.stop(); window.removeEventListener('keydown', toets)
+    if (window.fibroSpelItem === muziekKnop) delete window.fibroSpelItem
   }, 1000)
+  const kijker = new MutationObserver(() => { if (!doos.isConnected) { kijker.disconnect(); muziek.stop() } })   // het spel dicht: meteen stil
+  kijker.observe(document.body, { childList: true, subtree: true })
 
   raf = requestAnimationFrame(lus)
   // beginnen: na level 1 meteen de kaart, anders de uitleg van level 1
   if (voortgang.gehaald === 0) toonStart(1); else toonKaart()
   // voor de browsertest
-  window.__mijn = { spel: () => spel, bezig: () => bezig, voortgang: () => voortgang, zet: speelZet, begin, M, LEVELS, stukken: () => stukken.size, plaatjes: Teken.plaatjesKlaar, inFinale: () => inFinale }
+  window.__mijn = { spel: () => spel, bezig: () => bezig, voortgang: () => voortgang, zet: speelZet, begin, M, LEVELS, stukken: () => stukken.size, plaatjes: Teken.plaatjesKlaar, inFinale: () => inFinale, muziek: muziek.staat }
 }

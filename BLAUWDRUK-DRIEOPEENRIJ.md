@@ -69,6 +69,8 @@ De gewone test eist alleen dat elk level minstens één keer te halen is. Het me
 - Iets laten gebeuren bij elke klap: punten die opspringen, stenen die naar je doel vliegen, een schuddend bord, COMBO ×3.
 - **Maar rustig als het moet:** bij "minder beweging" en op trage telefoons (`lichtestand.js`) niet schudden en geen flitsen.
 - Vuurwerk moet je kunnen **overslaan**.
+- **Muziek** (`lusmuziek.js`): een stuk per deel van de mijn, extra trommels bij de goudkoorts, en zachter bij een harde klap. Gebruik dezelfde
+  vijf tonen als de popgeluiden (`ladder`), dan klinkt een match nooit vals. Aan en uit met 🎵 in het ☰-menu.
 
 ## Eigen plaatjes
 

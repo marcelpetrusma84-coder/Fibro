@@ -11,7 +11,8 @@ import * as S from './sudoku.js?v=1'
 import { kaartGeluid, tril } from './kaartspel-hulp.js?v=42'
 import { maakSpelLaag } from './spellaag.js?v=1'
 import { maakPotje } from './potje.js?v=1'
-import { maakVriendScore, dagNr, pakDag, leesDag, zaad } from './vriendscore.js?v=1'
+import { maakVriendScore, dagNr, pakDag, leesDag } from './vriendscore.js?v=1'
+import { rng, seedUit } from './zaadje.js?v=1'
 import { maakFeest } from './feestje.js?v=1'
 import { volgMaat } from './canvasmaat.js?v=1'
 
@@ -50,14 +51,14 @@ const OPSLAG = 'fibro_sudoku_potje'
 const tijdTekst = s => Math.floor(s / 60) + ':' + String(s % 60).padStart(2, '0')
 
 // Een puzzel maken, liefst in de worker (dan blijft het scherm soepel); lukt dat niet, dan hier.
-let werker = null, volgnr = 0
+let werker = null, volgnr = 0, gemaakt = ''   // gemaakt: 'worker' of 'hier' (voor de browsertest)
 function maak(niveau, dag = '') {   // dag: de tekst waar de dobbelsteen mee begint (Puzzel van de dag)
   return new Promise(ok => {
-    const hier = () => setTimeout(() => ok(dag ? S.maakPuzzel(niveau, zaad(dag)) : S.maakPuzzel(niveau)), 30)
+    const hier = () => setTimeout(() => (gemaakt = 'hier', ok(dag ? S.maakPuzzel(niveau, rng(seedUit(dag))) : S.maakPuzzel(niveau))), 30)
     try {
       werker ||= new Worker(new URL('./sudoku-worker.js?v=1', import.meta.url), { type: 'module' })
       const id = ++volgnr
-      const klaar = ({ data }) => { if (data && data.id === id) { werker.removeEventListener('message', klaar); data.uit ? ok(data.uit) : hier() } }
+      const klaar = ({ data }) => { if (data && data.id === id) { werker.removeEventListener('message', klaar); data.uit ? (gemaakt = 'worker', ok(data.uit)) : hier() } }
       werker.addEventListener('message', klaar)
       werker.onerror = () => { werker = null; hier() }
       werker.postMessage({ id, niveau, dag })
@@ -386,5 +387,5 @@ export function start({ solo } = {}) {
   if (bewaard) { spel = bewaard.spel; seconden = bewaard.seconden; teken() }
   else kiesNiveau()
   // voor de browsertest
-  window.__sudoku = { dag: () => dag, spel: () => spel, seconden: () => seconden, zet: (s, sec = 0, d = 0) => { dag = d; spel = s; seconden = sec; gekozen = -1; foutVakjes = new Set(); klaarGemeld = false; sluitLaag(); teken() }, S }
+  window.__sudoku = { werkt: () => gemaakt, dag: () => dag, spel: () => spel, seconden: () => seconden, zet: (s, sec = 0, d = 0) => { dag = d; spel = s; seconden = sec; gekozen = -1; foutVakjes = new Set(); klaarGemeld = false; sluitLaag(); teken() }, S }
 }

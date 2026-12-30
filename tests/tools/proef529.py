@@ -3,6 +3,7 @@
 #  B. daaronder de kopjes, met de casinospellen onderaan; elk spel staat er precies één keer
 #  C. bij elk spel staat of je het alleen of samen speelt; 👥 Met een vriend laat alleen de spellen voor samen zien
 #  D. een korte uitleg met "Lees meer"; downloaden werkt gewoon, en de lijst springt dan niet terug
+#  F. gedownload? Dan ▶ Spelen: het spel opent in een venster, en als je stopt ben je terug op dezelfde plek in de Store
 #  E. Widgets zijn niet veranderd; alles past op 360 breed; Engels
 # python3 -I proef529.py <map>
 import sys, os; sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
@@ -41,6 +42,14 @@ try:
         U = '.item[data-id=toepen] .item-uitleg'; h = q.locator(U).bounding_box()['height']; q.click('.item[data-id=toepen] .item-meer'); check(q.locator(U).bounding_box()['height'] > h + 10 and q.inner_text('.item[data-id=toepen] .item-meer') == 'Lees minder', 'D Lees meer: de hele uitleg')
         q.locator('.item[data-id=toepen] .knop').scroll_into_view_if_needed(); y = q.evaluate('() => scrollY'); q.click('.item[data-id=toepen] .knop')
         check(wacht(q, "() => document.querySelector('.item[data-id=toepen] .knop').textContent.includes('Gedownload')") and {'item_id': 'toepen'} in HEB, 'D downloaden werkt'); check(abs(q.evaluate('() => scrollY') - y) < 150 and y > 500, 'D de lijst springt niet terug (%d -> %d)' % (y, q.evaluate('() => scrollY')))
+        # ── F ──
+        check(q.locator('.item[data-id=pesten] .speel-knop').count() == 0 and q.inner_text('.item[data-id=toepen] .speel-knop') == '▶ Spelen', 'F ▶ Spelen staat er pas na het downloaden')
+        for spel in ('sudoku', 'toepen'):   # een spel zonder en een spel met een titelscherm
+            k = q.locator('.item[data-id=%s] .speel-knop' % spel); k.scroll_into_view_if_needed(); y = q.evaluate('() => scrollY'); k.click()
+            if spel == 'toepen': wacht(q, "() => !!document.querySelector('.fibro-titelscherm')", 8000); q.wait_for_timeout(700); q.click('.fibro-titelscherm', position={'x': 180, 'y': 450})
+            check(wacht(q, "() => (document.querySelector('iframe.fibro-spelvenster') || {}).src?.includes('spel=%s')" % spel, 10000), 'F %s opent in een venster' % spel)
+            f = [x for x in q.frames if 'spel.html' in x.url]; wacht(f[-1], "() => typeof (document.getElementById('sluitKnop') || {}).onclick === 'function'", 15000); f[-1].evaluate("() => document.getElementById('sluitKnop').click()")
+            check(wacht(q, "() => !document.querySelector('iframe.fibro-spelvenster')", 8000) and 'store.html' in q.url and abs(q.evaluate('() => scrollY') - y) < 60, 'F %s dicht: terug op dezelfde plek in de Store' % spel)
         # ── E ──
         check(q.evaluate("() => document.documentElement.scrollWidth <= 360 && [...document.querySelectorAll('#lijst .item, #lijst .item *')].every(e => e.getBoundingClientRect().right <= 361)"), 'E alles past op 360 breed')
         q.click('#soorten .main-tab[data-soort=widget]'); check(q.locator('.item-plaat, .wie-keus, #lijst section').count() == 0 and q.locator('#lijst > .raster > .item').count() > 5, 'E Widgets: gewoon een lijst, zoals eerst'); ctx.close()

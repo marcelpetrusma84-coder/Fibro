@@ -8,15 +8,10 @@
 //   In de demo (spel.html?demo=1) doet hij niets.
 //
 // Een puzzel van de dag: iedereen krijgt dezelfde, omdat de dobbelsteen met de datum begint.
-//   zaad(tekst)              een dobbelsteen (0 tot 1) die bij dezelfde tekst altijd hetzelfde gooit
+//   rng(seedUit(tekst))      uit zaadje.js: een dobbelsteen die bij dezelfde tekst (de dag) altijd hetzelfde gooit
 //   dagNr(datum)             de hoeveelste dag het is (vanaf 1 januari 2026), op de klok van de telefoon
 //   pakDag(dag, seconden) / leesDag(score)   dag en tijd in één score: de nieuwste dag staat bovenaan, en daarin de snelste.
 //                            Zo staan in de top 10 van de server vandaag altijd eerst de uitslagen van vandaag.
-export function zaad(tekst) {
-  let h = 2166136261
-  for (const c of String(tekst)) { h ^= c.codePointAt(0); h = Math.imul(h, 16777619) }
-  return () => { h = (h + 0x6D2B79F5) | 0; let t = Math.imul(h ^ (h >>> 15), 1 | h); t = (t + Math.imul(t ^ (t >>> 7), 61 | t)) ^ t; return ((t ^ (t >>> 14)) >>> 0) / 4294967296 }
-}
 export const dagNr = (d = new Date()) => Math.round((Date.UTC(d.getFullYear(), d.getMonth(), d.getDate()) - Date.UTC(2026, 0, 1)) / 86400000) + 1
 const MAX_SEC = 99999
 export const pakDag = (dag, seconden) => dag * (MAX_SEC + 1) + (MAX_SEC - Math.max(0, Math.min(MAX_SEC, Math.floor(seconden) || 0)))

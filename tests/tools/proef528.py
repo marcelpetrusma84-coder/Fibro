@@ -46,6 +46,7 @@ try:
         q.click('.sdk-dag'); check('Wie is het snelst' in tekst(q, '.sdk-laag') and wacht(q, "() => document.querySelector('.sdk-dagen').innerText.includes('Tijn')", 8000), 'A 📅 de Puzzel van de dag met de tijden van vandaag: %s' % tekst(q, '.sdk-dagen').replace('\n', ' '))
         check(tekst(q, '.sdk-dagen').count('Tijn') == 1 and '5:00' in tekst(q, '.sdk-dagen'), 'A alleen de tijd van vandaag (niet die van gisteren)')
         q.locator('.sdk-laag button', has_text='Begin').click(); wacht(q, "() => __sudoku.dag() > 0 && getComputedStyle(document.querySelector('.sdk-laag')).display === 'none'", 20000)
+        check(q.evaluate("() => __sudoku.werkt()") == 'worker', 'A de puzzel is op de achtergrond gemaakt (het scherm staat niet stil)')
         puzzel = q.evaluate("() => __sudoku.spel().puzzel.join('')")
         ctx2 = context(b, 390, 844, has_touch=True); r = lege_spelpagina(ctx2, 'sudoku2'); start_spel(r, 'sudoku-ui.js', {'solo': 'record:0'}); wacht(r, "() => !!window.__sudoku", 8000)
         r.click('.sdk-laag button:has-text("Puzzel van de dag")'); r.locator('.sdk-laag button', has_text='Begin').click(); wacht(r, "() => __sudoku.dag() > 0", 20000)

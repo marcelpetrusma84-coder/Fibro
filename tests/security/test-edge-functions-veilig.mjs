@@ -30,6 +30,9 @@ for (const f of functies) {
   // de controle het geheim van de aanvraag plus de 4 cijfers, geteld in de database: koppel_code)
   if (f === 'apparaat-koppelen') {
     if (code.indexOf('rpc("koppel_code"') < 0 || code.indexOf('rpc("koppel_code"') > code.indexOf('generateLink')) fout.push(f + ': maakt een inlogpas zonder eerst de 4 cijfers te controleren')
+  } else if (f === 'reservekopie-opruimen') {
+    // 30 dec 2026: draait elke week vanzelf en luistert naar niets wat iemand meestuurt
+    if (/req\.(json|text|url|headers|body|formData)/.test(code)) fout.push(f + ': leest iets van wie belt, maar kijkt niet wie dat is')
   } else if (zonderInlog.has(f) && !/auth\.getUser\(/.test(code)) fout.push(f + ': verify_jwt = false, maar de functie kijkt niet zelf wie er belt')
   // 2
   const haaltZelf = /fetch\(\s*(?!BASIS\b|["'`]https:\/\/api\.)/.test(code)

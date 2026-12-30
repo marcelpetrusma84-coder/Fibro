@@ -274,3 +274,4 @@ proef529 | 14 | Stekky Store: drie grote spellen bovenaan, kopjes, alleen of sam
 proef530 | 35 | OpenDuelyst online loopt niet vast: opgeven tijdens de beurt van de ander, een klok die voorloopt, het spel opnieuw openen, een fout in een animatie (proef530)
 proef531 | 45 | Uitleg in stappen van OpenDuelyst en Tanks of Freedom: tikken waar de ring staat tot je wint, wegklikken en verdergaan, je echte potje blijft bewaard, Engels (proef531)
 proef533 | 45 | Apparaat koppelen: QR-code, 4 cijfers alleen op je telefoon, 3 keer fout, Home en foto's over WebRTC, stoppen wist alles, Engels (proef533)
+proef541 | 45 | Reservekopie: versleuteld, twee kopieën, nieuwe telefoon, terugzetten, niet over een goede kopie heen, gekoppeld apparaat wist Citera, Engels (proef541)

@@ -70,7 +70,7 @@ export function apparaatNaam(nav = globalThis.navigator) {
 // ── Wat gaat er mee ──
 // Niet: je inlogpas, het slot en de meldingen van dit toestel, de verbindingspasjes, en Geomon (dat speel je op één plek,
 // anders raak je iets kwijt of krijg je iets dubbel).
-const NIET = /^(sb-|fibro_(gekoppeld|geomon|appslot|turn_|toestel_geteld|bewust_uitloggen|opdekast_|sync_slot|sync_klaar|foutmelder|push_|online_melding|apk_|in_app|db_herladen|herlaad_|nieuweversie|opslagtip|tip_beginscherm|faceid_|herstelkaart|uitnodiging))/
+const NIET = /^(sb-|fibro_(gekoppeld|reservekopie|geomon|appslot|turn_|toestel_geteld|bewust_uitloggen|opdekast_|sync_slot|sync_klaar|foutmelder|push_|online_melding|apk_|in_app|db_herladen|herlaad_|nieuweversie|opslagtip|tip_beginscherm|faceid_|herstelkaart|uitnodiging))/
 export function magMeeLs(k, uid) {
   if (!k || NIET.test(k)) return false
   return k.includes(uid) || k.startsWith('vriend_') || (k.startsWith('fibro_') && !UUID.test(k))

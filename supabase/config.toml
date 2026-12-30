@@ -36,3 +36,9 @@ entrypoint = "./functions/weer-ophalen/index.ts"
 enabled = true
 verify_jwt = false
 entrypoint = "./functions/apparaat-koppelen/index.ts"
+
+# 30 dec 2026: oude reservekopieën weggooien (elke week, sql/reservekopie.sql). Leest niets van wie hem aanroept.
+[functions.reservekopie-opruimen]
+enabled = true
+verify_jwt = false
+entrypoint = "./functions/reservekopie-opruimen/index.ts"

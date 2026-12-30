@@ -26,6 +26,12 @@ export function dbSleutels(db) {
   return new Promise((ok, nee) => { const q = db.transaction('fotos').objectStore('fotos').getAllKeys(); q.onsuccess = () => ok(q.result); q.onerror = () => nee(q.error) })
 }
 
+// Sommige spellen bewaren iets in een eigen databank (je stad in Citera, je Studio-spellen). Die onthouden we bij het
+// koppelen (vlag.blijftDbs): wat er toen nog niet was, is hier door jou gemaakt en gaat bij het stoppen weg.
+const EIGEN_DBS = ['stekky-isocity', 'fibro_studio_kaal']
+export async function andereDbs() { try { return (await indexedDB.databases()).map(d => d.name).filter(n => EIGEN_DBS.includes(n)) } catch (e) { return EIGEN_DBS } }
+const wisDb = naam => new Promise(ok => { const r = indexedDB.deleteDatabase(naam); r.onsuccess = r.onerror = r.onblocked = () => ok(); setTimeout(ok, 3000) })
+
 export async function wisGeleend(vlag = leesVlag(), vlagWeg = true) {
   if (!vlag) return
   try { sessionStorage.clear(); sessionStorage.setItem('fibro_bewust_uitloggen', '1') } catch (e) {}
@@ -41,6 +47,7 @@ export async function wisGeleend(vlag = leesVlag(), vlagWeg = true) {
     })
     db.close(); gelukt = true
   } catch (e) { console.warn('[koppel] foto’s wissen lukte niet', e) }
+  for (const naam of EIGEN_DBS) if (Array.isArray(vlag.blijftDbs) && !vlag.blijftDbs.includes(naam)) await wisDb(naam)
   const blijft = new Set(vlag.blijft || [])
   for (const k of Object.keys(localStorage)) {
     if (k === 'fibro_gekoppeld' || blijft.has(k)) continue

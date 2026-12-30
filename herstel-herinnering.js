@@ -32,7 +32,7 @@ export function moetHerinneren({ nu, aangemaakt, heeftHerstel, heeftSleutel, weg
 
 const t = (zin, w) => (typeof window !== 'undefined' && typeof window.T === 'function' ? window.T(zin, w) : zin)
 
-async function heeftHerstelAan(supabase, uid) {
+export async function heeftHerstelAan(supabase, uid) {
   let dozen = []
   try { dozen = await lijstDozen(supabase, uid) } catch (e) { return true } // twijfel: niet zeuren
   if (dozen.length) return true

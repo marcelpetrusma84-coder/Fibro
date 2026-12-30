@@ -81,8 +81,8 @@ with sync_playwright() as p:
     # ── C ── de lijst met demo's
     check(naar_demos(pg), 'C: demo-kaartjes geladen')
     ids = pg.evaluate("() => [...document.querySelectorAll('.l-demo')].map(k => k.dataset.spel)")
-    solo = pg.evaluate("async () => Object.keys((await import('./solo.js?v=372')).SOLO_SPELLEN)")
-    check(sorted(ids) == sorted(solo), 'C: elk spel dat je alleen speelt (%d van %d)' % (len(ids), len(solo)))
+    solo = pg.evaluate("async () => Object.entries((await import('./solo.js?v=372')).SOLO_SPELLEN).filter(([, s]) => !s.wachtspel).map(([id]) => id)")   # 30 dec 2026: een wachtspelletje (Hoger of lager) staat er bewust niet bij
+    check(sorted(ids) == sorted(solo), 'C: elk spel dat je alleen speelt, behalve de wachtspelletjes (%d van %d)' % (len(ids), len(solo)))
     check(ids[0] == 'koningsjacht', 'C: Koningsjacht vooraan')
     check(pg.evaluate("() => document.querySelector('.l-demoknop').textContent") == '▶ Speel demo · 2:00', 'C: knop "Speel demo · 2:00"')
     pg.click('.l-filter button[data-soort=bord]')

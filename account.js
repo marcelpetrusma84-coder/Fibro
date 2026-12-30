@@ -28,7 +28,7 @@ function geenVerbinding(e) {
 }
 
 // --- Een vel dat van onderen opkomt (zoals Berichten bewaren) ---
-function knop(tekst, soort) {
+export function knop(tekst, soort) {
   const b = document.createElement('button')
   b.type = 'button'
   b.textContent = tekst
@@ -39,18 +39,18 @@ function knop(tekst, soort) {
   b.style.cssText = s
   return b
 }
-function zetAan(b, aan) {
+export function zetAan(b, aan) {
   b.disabled = !aan
   b.style.opacity = aan ? '1' : '0.5'
   b.style.cursor = aan ? 'pointer' : 'default'
 }
-function alinea(tekst) {
+export function alinea(tekst) {
   const p = document.createElement('p')
   p.textContent = tekst
   p.style.cssText = 'font-size:14px;line-height:1.5;margin:0 0 12px;color:var(--text)'
   return p
 }
-function maakVel(id, titelTekst) {
+export function maakVel(id, titelTekst) {
   const oud = document.getElementById(id)
   if (oud) oud.remove()
   const achter = document.createElement('div')

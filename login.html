@@ -203,6 +203,8 @@
             <input type="password" id="login-wachtwoord" placeholder="••••••••" autocomplete="current-password" />
           </div>
           <button class="btn btn-primary" onclick="inloggen()" id="login-btn" data-t>Inloggen</button>
+          <!-- 30 dec 2026 (Marcel): dit apparaat tijdelijk koppelen aan je telefoon, zonder wachtwoord (koppelen.js) -->
+          <button type="button" class="naam-knop koppel-knop" id="koppel-knop" data-t>🔗 Koppelen met je telefoon</button>
           <div style="text-align:center;margin-top:8px;">
             <span class="e2e-badge" data-t>🔒 End-to-end versleuteld</span>
           </div>
@@ -476,6 +478,12 @@
     'https://qmgatbphiplrfxrljtbe.supabase.co',
     'sb_publishable_pyFn83YMR7K2O8K1s7g4YQ_mSJZwGSf'
   )
+
+  // 30 dec 2026: een gekoppeld apparaat waarvan de koppeling voorbij is: wissen (koppelwacht.js). En de knop om te koppelen.
+  import('./koppelwacht.js?v=1').catch(() => {})
+  if (new URLSearchParams(location.search).has('gestopt')) toonBericht(document.getElementById('login-msg'), 'success', T('De koppeling is gestopt. Je gegevens zijn van dit apparaat gewist.'))
+  document.getElementById('koppel-knop').onclick = () => import('./koppelen.js?v=1').then(m => m.koppelDitApparaat())
+    .catch(e => { console.warn('[koppel]', e); toonBericht(document.getElementById('login-msg'), 'error', T('Dit lukte niet. Probeer het later opnieuw.')) })
 
   // v258: kwam je hier via een uitnodiging (invite.html > Inloggen), dan na het inloggen terug naar die uitnodiging,
   // zodat je alsnog vrienden wordt. Alleen een adres van de uitnodigingspagina zelf; anders gewoon het beginscherm.

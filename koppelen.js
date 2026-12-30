@@ -12,7 +12,7 @@ import { supabase } from './supabase.js?v=95'
 import * as R from './koppelregels.js?v=1'
 import { openDb, dbSleutels, wisGeleend, stopHier } from './koppelwacht.js?v=1'
 import { laadScript, startScan } from './qrscan.js?v=1'
-import { maakVel, knop, alinea, zetAan } from './account.js?v=7'
+import { maakVel, knop as gewoneKnop, alinea, zetAan } from './account.js?v=7'
 
 // Engels: hier en niet in taal-en.js, want dat laadt op elke pagina en dit scherm is maar af en toe nodig
 Object.assign(window.FIBRO_EN = window.FIBRO_EN || {}, {
@@ -63,6 +63,13 @@ Object.assign(window.FIBRO_EN = window.FIBRO_EN || {}, {
   "✓ Gekoppeld! Stekky gaat open…": "✓ Linked! Opening {app}…",
 })
 const T = (s, v) => (window.T ? window.T(s, v) : String(s).replace(/\{(\w+)\}/g, (m, k) => (v && k in v) ? v[k] : m))
+// 30 dec 2026 (Marcel): de hoofdknop was op login.html onzichtbaar. Daar bestaat de kleur --accent2 niet, dus viel de hele
+// achtergrond weg en bleven donkere letters op donker over. Hier daarom vaste kleuren (de huisstijl).
+function knop(tekst, soort) {
+  const k = gewoneKnop(tekst, soort)
+  if (soort === 'hoofd') { k.style.background = '#8b3fd1'; k.style.color = '#ffffff' }
+  return k
+}
 const slaap = ms => new Promise(r => setTimeout(r, ms))
 const FUNCTIE = 'https://qmgatbphiplrfxrljtbe.supabase.co/functions/v1/apparaat-koppelen'
 const SLEUTEL = 'sb_publishable_pyFn83YMR7K2O8K1s7g4YQ_mSJZwGSf'
@@ -103,7 +110,7 @@ async function maakVerbinding(id, ikBegin, moetDoor) {
     setTimeout(ok, 4000)
   })
   const wachtSein = async () => {
-    for (let i = 0; i < 150; i++) {
+    for (let i = 0; i < 300; i++) { // 5 minuten: op het andere apparaat kan nog een vraag openstaan
       if (moetDoor && !moetDoor()) throw new Error('gestopt')
       const s = await rpc('koppel_sein', { p_id: id })
       if (s) return JSON.parse(s)
@@ -324,7 +331,7 @@ export function openKoppelen(uid) {
   async function stuurAlles(a, paar) {
     const p = balk(), slot = await wakker()
     vak.replaceChildren(alinea(T('Je gegevens gaan nu naar {naam}. Houd Stekky open op allebei de apparaten.', { naam: a.naam })), p)
-    zeg(T('Verbinden…'))
+    zeg(T('Verbinden… Kijk ook op het andere apparaat: misschien moet je daar nog op een knop tikken.'))
     let lijn = null
     try {
       const sleutels = await R.maakSleutels(paar.prive, a.publiek, a.id)

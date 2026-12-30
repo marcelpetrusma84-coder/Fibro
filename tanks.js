@@ -63,9 +63,9 @@ const HANDICAP = 0.8, MOEILIJK_BONUS = 1.3
 const RICHTINGEN = [[0, -1], [1, 0], [0, 1], [-1, 0]]
 
 // ——— een nieuw spel ———
-// opties: { kaart (index of id), niveau, computer: [false, true] (welke speler de computer is), mist }
+// opties: { kaart (index, id of een eigen kaart zoals in tanks-les.js), niveau, computer: [false, true] (welke speler de computer is), mist }
 export function nieuwSpel(opties = {}) {
-  const kaart = typeof opties.kaart === 'string' ? KAARTEN.find(k => k.id === opties.kaart) : KAARTEN[opties.kaart || 0]
+  const kaart = typeof opties.kaart === 'string' ? KAARTEN.find(k => k.id === opties.kaart) : typeof opties.kaart === 'object' ? opties.kaart : KAARTEN[opties.kaart || 0]
   if (!kaart) throw new Error('onbekende kaart')
   const { w, h } = kaart
   const grond = kaart.veld.map(r => [...r].map(c => (c === '.' ? -1 : AL.indexOf(c))))

@@ -20,6 +20,8 @@ import { volgMaat } from './canvasmaat.js?v=1'
 import { maakEffecten } from './effecten.js?v=1'
 import { maakBeurtNet } from './beurtnet.js?v=1'
 import { maakP2pKanaal } from './p2pkanaal.js?v=1'
+import { maakStapUitleg } from './stapuitleg.js?v=1'
+import * as les from './tanks-les.js?v=1'
 
 const T = (s, v) => (window.T || ((x, w) => String(x).replace(/\{(\w+)\}/g, (m, k) => (w && k in w) ? w[k] : m)))(s, v)
 Object.assign(window.FIBRO_EN ||= {}, {
@@ -61,6 +63,20 @@ Object.assign(window.FIBRO_EN ||= {}, {
   'Rechtstreeks verbonden met {naam}': 'Connected directly to {naam}', 'Verbonden met {naam} via de tussenserver': 'Connected to {naam} through the relay server', 'Verbonden met {naam} via de server': 'Connected to {naam} through the server',
   'Online heb je 2 minuten per beurt.': 'Online you have 2 minutes per turn.',
   'Gebaseerd op Tanks of Freedom van P1X (MIT-licentie).': 'Based on Tanks of Freedom by P1X (MIT licence).',
+})
+// de uitleg in stappen (tanks-les.js)
+Object.assign(window.FIBRO_EN, {
+  'Jij bent blauw. Je wint als een soldaat van jou het rode hoofdkwartier inneemt. Dat staat hier. De gele ring wijst steeds aan waar je tikt.': 'You are blue. You win when one of your soldiers captures the red headquarters. It is right here. The yellow ring always shows where to tap.',
+  'Tik op je soldaat en dan op het vakje dat oplicht. Elk vakje kost 1 actiepunt (⚡ AP).': 'Tap your soldier, then the square that lights up. Every square costs 1 action point (⚡ AP).',
+  'Neem de kazerne in: tik op je soldaat en dan op het gebouw. Alleen soldaten kunnen dit. Hij gaat naar binnen.': 'Capture the barracks: tap your soldier, then the building. Only soldiers can do this. He goes inside.',
+  'De kazerne is van jou. Tik erop en dan onderaan op Maak soldaat. Dat kost 25 AP.': 'The barracks are yours. Tap them, then Build soldier at the bottom. That costs 25 AP.',
+  'Rijd met je tank naar de vijand: tik op de tank en dan op het vakje naast de rode soldaat.': 'Drive your tank to the enemy: tap the tank, then the square next to the red soldier.',
+  'Vuur! Tik op je tank en dan op de rode soldaat.': 'Fire! Tap your tank, then the red soldier.',
+  'Hier zie je je AP. Tussen haakjes staat hoeveel je er elke beurt bij krijgt van je gebouwen. Wat je overhoudt, blijf je houden.': 'Here you see your AP. The number in brackets is what your buildings give you every turn. What you don\'t use, you keep.',
+  'Klaar voor nu. Tik op Einde beurt.': 'Done for now. Tap End turn.',
+  'Hij viel je tank aan, maar je tank schoot terug! Dat gebeurt als een eenheid nog AP over heeft. Laat dus soms wat AP over.': 'He attacked your tank, but your tank shot back! That happens when a unit still has AP left. So sometimes save some AP.',
+  'Nu winnen. Tik op je nieuwe soldaat en loop naar het vakje naast het rode hoofdkwartier.': 'Time to win. Tap your new soldier and walk to the square next to the red headquarters.',
+  'Neem het hoofdkwartier in: tik op je soldaat en dan op het gebouw. Zo win je!': 'Capture the headquarters: tap your soldier, then the building. That wins the game!',
 })
 const SLEUTEL = 'fibro_tanks_potje'
 const SPELERNAAM = ['Blauw', 'Rood'], KLEUR = ['#3aa0ff', '#ff4d5e']
@@ -257,7 +273,7 @@ export function start({ solo, spelKanaal, benIkSpeler1 = true, vriendNaam } = {}
     doos.querySelector('.tk-ap').textContent = '⚡ ' + spel.ap[pot] + ' AP  (+' + bonus + ')'
     const aanZet = mens(p) && !bezig && !voorbij
     knopEinde.disabled = !aanZet; knopVolgende.disabled = !aanZet
-    knopEinde.classList.toggle('pols', aanZet && (spel.ap[p] < 1 || !spel.eenheden.some(u => u.speler === p && u.ap >= 1)))
+    knopEinde.classList.toggle('pols', aanZet && !spel.les && (spel.ap[p] < 1 || !spel.eenheden.some(u => u.speler === p && u.ap >= 1)))
     vulKaartje()
     vuil = true
   }
@@ -333,7 +349,9 @@ export function start({ solo, spelKanaal, benIkSpeler1 = true, vriendNaam } = {}
   // Een zet van jou: uitvoeren, en online ook naar de ander sturen
   async function mijnZet(z) {
     const bericht = online ? S.zetBericht(z) : null, dit = spel
+    if (spel.les && !uitleg.mag(z)) return
     await voerUit(z)
+    if (dit.les && spel === dit && !spel.afgelopen) uitleg.gedaan()
     if (online && spel === dit) net.stuurZet(spel, [bericht])
   }
 
@@ -413,10 +431,13 @@ export function start({ solo, spelKanaal, benIkSpeler1 = true, vriendNaam } = {}
   // ——— beurten ———
   async function eindeBeurt() {
     if (!spel || bezig || voorbij || !mens(spel.speler)) return
+    if (spel.les && !uitleg.mag({ soort: 'einde' })) return
+    const dit = spel
     GELUID.beurt()
     S.eindeBeurt(spel); kies(null); verversZicht(); bewaar()
     if (online) { net.stuurZet(spel, []); beurtBegint(); return }
     await volgendeBeurt()
+    if (dit.les && spel === dit) uitleg.gedaan()
   }
   // Online: de beurt is gewisseld (door jou of door de ander)
   function beurtBegint() {
@@ -449,7 +470,7 @@ export function start({ solo, spelKanaal, benIkSpeler1 = true, vriendNaam } = {}
     await wacht(400)
     for (let n = 0; n < 250 && doos.isConnected && !voorbij; n++) {
       while (gepauzeerd && doos.isConnected) await wacht(200)
-      const z = S.computerZet(spel)
+      const z = spel.les ? uitleg.vijandZet() : S.computerZet(spel)
       if (!z) break
       const ziet = await toonZet(z)
       bezig = true
@@ -484,6 +505,7 @@ export function start({ solo, spelKanaal, benIkSpeler1 = true, vriendNaam } = {}
   function einde() {
     if (voorbij) return
     voorbij = true; bewaar(); kies(null)
+    if (spel.les) { kaartGeluid.win(); tril([30, 40, 30]); setTimeout(() => { if (doos.isConnected && spel && spel.les && voorbij) uitleg.gedaan() }, 900); return }
     const w = spel.winnaar, ik = online ? ikKleur() : tegenComputer() ? (spel.computer[0] ? 1 : 0) : null
     const won = ik === null ? true : w === ik
     // Het scorebord (25 dec 2026): winnen tegen de computer telt per niveau (spel.html; in de chat bestaat dit niet)
@@ -595,8 +617,10 @@ export function start({ solo, spelKanaal, benIkSpeler1 = true, vriendNaam } = {}
       const k = S.KAARTEN.find(k => k.id === oud.kaart)
       knoppen.push(['▶ ' + T('Verder spelen'), () => laad(oud), T(k.naam[0]) + ' · ' + T('Beurt {n}', { n: oud.beurt }), 'verder'])
     }
+    const leer = online ? null : uitleg.knop(), leerKnop = leer && [leer.tekst, () => uitleg.start(), leer.klein, 'uitleg']
+    if (leer && leer.eerst) knoppen.unshift(leerKnop)
     S.KAARTEN.forEach((k, i) => knoppen.push([T(k.naam[0]), () => (online ? nieuwOnline(i) : kiesTegen(i)), grootte(k) + ' · ' + k.w + '×' + k.h, 'kaart-' + k.id]))
-    toonLaag('🪖 Tanks of Freedom', T('Twee legers vechten om de kaart. Win door met een soldaat het hoofdkwartier van de ander in te nemen.') + '\n\n' + (online ? T('Je speelt met {naam}. Kies een kaart.', { naam: vriend }) : T('Kies een kaart')), knoppen, false)
+    toonLaag('🪖 Tanks of Freedom', T('Twee legers vechten om de kaart. Win door met een soldaat het hoofdkwartier van de ander in te nemen.') + '\n\n' + (online ? T('Je speelt met {naam}. Kies een kaart.', { naam: vriend }) : T('Kies een kaart')), leer && !leer.eerst ? [...knoppen, leerKnop] : knoppen, false)
   }
   function kiesTegen(i) {
     const k = S.KAARTEN[i]
@@ -608,6 +632,7 @@ export function start({ solo, spelKanaal, benIkSpeler1 = true, vriendNaam } = {}
   }
   async function laad(s, vers = false) {
     if (!img) img = await plaatjesKlaar
+    if (!s.les) uitleg.sluit()
     kiezend = false; vriendKiest = 0; opgegeven = null; eindscherm = null; klokStart = Date.now()
     spel = s; spel.gebeurd = []; voorbij = false; keuze = null; bereik = null; schade = []; effecten.leeg(); spoken = []; animPos = new Map()
     kaartPlaat = D.grondTegels(spel); onder = img ? D.tekenOndergrond(spel, img, kaartPlaat) : null
@@ -616,13 +641,36 @@ export function start({ solo, spelKanaal, benIkSpeler1 = true, vriendNaam } = {}
     naarEigenHq(); if (camDoel) { cam.x = camDoel.x; cam.y = camDoel.y; camDoel = null }
     werkBij(); bewaar()
     if (online) { GELUID.beurt(); toonMelding(T(mens(spel.speler) ? 'Jij bent {kleur} en begint!' : 'Jij bent {kleur}. {naam} begint.', { kleur: T(SPELERNAAM[ikKleur()]).toLowerCase(), naam: vriend }), 3200) }
-    else if (vers) toonMelding(T('Neem het hoofdkwartier van de ander in!'), 2600)
+    else if (vers && !s.les) toonMelding(T('Neem het hoofdkwartier van de ander in!'), 2600)
     if (spel.computer[spel.speler]) computerBeurt()
   }
-  function bewaar() { if (online) return; if (spel && !spel.afgelopen) potje.bewaar(spel); else potje.wis() }
+  function bewaar() { if (online || (spel && spel.les)) return; if (spel && !spel.afgelopen) potje.bewaar(spel); else potje.wis() }
   // muziek (30 dec 2026, Marcel): een mars, met spannende trommels erbij als de ander aan zet is
   const muziek = maakSpelMuziek({ spel: 'tanks', doos, stukken: MUZIEK, kies: () => (
     { stuk: 'mars', laag: spel && !voorbij && !laagOpen() && !mens(spel.speler) ? 'vijand' : null, hard: laagOpen() ? 0.65 : 1 }) })
+  // De uitleg in stappen (30 dec 2026, Marcel): stapuitleg.js, met het oefenpotje van tanks-les.js
+  const uitleg = maakStapUitleg({
+    sleutel: 'fibro_tanks_uitleg', doos, voor: veld, les, spel: () => spel, zelfde: les.zelfde,
+    laad: s => laad(s), stop: () => { spel = null; keuze = null; vuil = true; kiesKaart() },
+    // schuif de kaart zo dat je de eenheid én het doel ziet
+    kijk(stap, z) {
+      kies(null)
+      const plekken = !z ? [typeof stap.wijs === 'function' && stap.wijs(spel)] : [z.eenheid || z.gebouw, z.doel || (z.soort === 'beweeg' ? z : z.gebouw)]
+      const p = plekken.filter(Boolean)
+      if (p.length) kijkNaar(p.reduce((t, q) => t + q.x, 0) / p.length, p.reduce((t, q) => t + q.y, 0) / p.length, false)
+    },
+    klaar: () => toonLaag('🎓 ' + T('Uitleg klaar!'), T('Je kent nu de basis. Tip: begin met een potje op Makkelijk.'), [[T('Een echt potje'), () => kiesKaart(), undefined, 'echt'], [T('Uitleg opnieuw'), () => uitleg.start(true), true, 'opnieuw']]),
+    wijs(stap, z) {
+      if (laagOpen() || bezig || !onder) return null
+      const op = (x, y) => { const [sx, sy] = naarScherm(...midden(x, y)), r = canvas.getBoundingClientRect(); return { x: r.left + sx, y: r.top + sy, r: 22 * cam.z } }
+      if (!z) { if (stap.wijs === 'ap') return doos.querySelector('.tk-ap'); const b = stap.wijs && stap.wijs(spel); return b ? op(b.x, b.y) : null }
+      if (z.soort === 'einde') return knopEinde
+      if (z.soort === 'maak') return keuze && keuze.gebouw === z.gebouw.id ? kaartje.querySelector('.tk-maak') : op(z.gebouw.x, z.gebouw.y)
+      if (!keuze || keuze.eenheid !== z.eenheid.id) return op(z.eenheid.x, z.eenheid.y)
+      const d = z.doel || z.gebouw || z
+      return op(d.x, d.y)
+    },
+  })
   function toonRegels() {
     toonLaag('❓ ' + T('Spelregels'), [
       T('Twee legers vechten om de kaart. Win door met een soldaat het hoofdkwartier van de ander in te nemen.'),
@@ -637,7 +685,12 @@ export function start({ solo, spelKanaal, benIkSpeler1 = true, vriendNaam } = {}
   }
   function menu() {
     if (!online && bezig && spel && !mens(spel.speler)) return
-    const knoppen = [[T('Terug naar het spel'), () => sluitLaag()], ['❓ ' + T('Spelregels'), () => toonRegels()], ...(online ? [] : [['↻ ' + T('Nieuw spel'), () => kiesKaart()]])]
+    if (spel && spel.les && !voorbij) {
+      toonLaag('🎓 ' + T('Leer het spel'), '', [[T('Terug naar het spel'), () => sluitLaag()], ['❓ ' + T('Spelregels'), () => toonRegels()],
+        ...(uitleg.klaarVoorZet() ? [['↻ ' + T('Uitleg opnieuw'), () => uitleg.start(true), undefined, 'opnieuw']] : []), [T('Stoppen met de uitleg'), () => { sluitLaag(); uitleg.weg() }, undefined, 'stop']])
+      return
+    }
+    const knoppen = [[T('Terug naar het spel'), () => sluitLaag()], ['❓ ' + T('Spelregels'), () => toonRegels()], ...(online ? [] : [['↻ ' + T('Nieuw spel'), () => kiesKaart()], ['🎓 ' + T('Leer het spel'), () => uitleg.start(), undefined, 'uitleg']])]
     if (spel && !voorbij) knoppen.push(['🏳️ ' + T('Opgeven'), () => toonLaag(T('Opgeven'), T('Weet je het zeker? Dan wint de ander.'), [[T('Ja, opgeven'), () => { sluitLaag(); if (online) { geefOpOnline(); return } S.geefOp(spel); einde() }], [T('Nee'), () => sluitLaag()]])])
     toonLaag('⚙️', online ? T(LIJN[kanaal.modus()] || LIJN.server, { naam: vriend }) : '', knoppen)
   }
@@ -728,6 +781,7 @@ export function start({ solo, spelKanaal, benIkSpeler1 = true, vriendNaam } = {}
 
   // voor de browsertest
   window.__tanks = {
+    uitleg,
     muziek: muziek.staat, spel: () => spel, S, D, bezig: () => bezig, voorbij: () => voorbij, keuze: () => keuze, cam: () => cam, klaar: () => !!img && !!onder,
     tik: (x, y) => tik(x, y), eindeBeurt: () => eindeBeurt(), nieuw: (i, niveau, computer = true) => nieuw(i, niveau, computer),
     laad: s => laad(s), scherm: (x, y) => { const [px, py] = midden(x, y); const r = canvas.getBoundingClientRect(); const [sx, sy] = naarScherm(px, py); return { x: r.left + sx, y: r.top + sy } },

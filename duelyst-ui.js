@@ -19,6 +19,8 @@ import { maakSpelMuziek, MUZIEKREGEL } from './lusmuziek.js?v=1'
 import { volgMaat } from './canvasmaat.js?v=1'
 import { tekenFrame as spriteFrame, frameNu as spriteNu, animDuur as spriteDuur, wachtOpPlaatjes } from './spriteanimatie.js?v=1'
 import { maakBeurtNet } from './beurtnet.js?v=1'
+import { maakStapUitleg } from './stapuitleg.js?v=1'
+import * as les from './duelyst-les.js?v=1'
 import { maakEffecten, zwevendGetal } from './effecten.js?v=1'
 
 const T = (s, v) => (window.T || ((x, w) => String(x).replace(/\{(\w+)\}/g, (m, k) => (w && k in w) ? w[k] : m)))(s, v)
@@ -57,6 +59,18 @@ Object.assign(window.FIBRO_EN ||= {}, {
     'Your General\'s Bloodbound Spell (🩸) costs 1 mana. It is ready on your 3rd and 5th turn, and every turn from your 7th.',
   'Gebaseerd op OpenDuelyst van Counterplay Games (CC0: vrij te gebruiken). Kaarten, plaatjes en animaties komen van het origineel.':
     'Based on OpenDuelyst by Counterplay Games (CC0: free to use). Cards, art and animations come from the original.',
+})
+// de uitleg in stappen (duelyst-les.js)
+Object.assign(window.FIBRO_EN, {
+  'Jij bent de generaal links. Versla de generaal rechts: haal zijn leven (het rode bolletje) naar 0. De gele ring wijst steeds aan waar je tikt.': 'You are the General on the left. Defeat the General on the right: bring its health (the red dot) to 0. The yellow ring always shows where to tap.',
+  'Tik op je generaal en dan op het blauwe vakje. Lopen mag 2 vakjes ver. Dit is een manabron: je krijgt 1 mana (💧) erbij.': 'Tap your General, then the blue square. You can move up to 2 squares. This is a mana spring: it gives you 1 extra mana (💧).',
+  'Je staat nu naast hem. Tik weer op je generaal en dan op de vijand. Let op: hij slaat terug!': 'You are next to him now. Tap your General again, then the enemy. Watch out: he strikes back!',
+  'Speel een kaart. Tik onderaan op {kaart} en dan op het vakje naast je generaal. Linksboven op de kaart staat hoeveel mana hij kost.': 'Play a card. Tap {kaart} at the bottom, then the square next to your General. The top left of the card shows how much mana it costs.',
+  'Een nieuwe minion moet een beurt wachten. Je mana is op, dus tik op Einde beurt.': 'A new minion must wait a turn. You are out of mana, so tap End turn.',
+  'De ander heeft een minion neergezet. Gebruik een spreuk: tik op {kaart} en dan op die minion.': 'The other side has summoned a minion. Use a spell: tap {kaart}, then that minion.',
+  'Een kaart die je niet nodig hebt, mag je ruilen: één keer per beurt. Tik op {kaart} en dan op Vervang.': 'You may swap a card you don\'t need, once per turn. Tap {kaart}, then Replace.',
+  'Dit is de bloedspreuk van je generaal. Hij kost 1 mana en is voor het eerst klaar in je 3e beurt.': 'This is your General\'s Bloodbound Spell. It costs 1 mana and is first ready on your 3rd turn.',
+  '{kaart} mag nu ook iets doen. Tik op hem en dan op de generaal van de ander. Zo win je!': '{kaart} can act now too. Tap it, then the other General. That wins the game!',
 })
 for (const k of Object.values(KAARTEN)) if (k.tekst[0]) window.FIBRO_EN[k.tekst[0]] = k.tekst[1]
 for (const l of LEGERS) { window.FIBRO_EN[l.naam] = l.en; if (l.uitleg) window.FIBRO_EN[l.uitleg[0]] = l.uitleg[1] }
@@ -367,10 +381,11 @@ export function start({ solo, spelKanaal, benIkSpeler1 = true, vriendNaam } = {}
     knopBloed.title = bl.naam
     const mijnBeurt = spel.aan === p && isMij(p) && spel.fase === 'spel' && !bezig && !voorbij && !wachtOpWissel
     knopEinde.disabled = !mijnBeurt
-    knopEinde.classList.toggle('pols', mijnBeurt && !S.alleZetten(spel, p).some(z => z.soort !== 'loop'))
+    knopEinde.classList.toggle('pols', mijnBeurt && !spel.les && !S.alleZetten(spel, p).some(z => z.soort !== 'loop'))
   }
   const zichtbareSpeler = () => (online ? ikOnline : spel.computer[1] ? 0 : spel.computer[0] ? 1 : spel.aan)
   function toonInfo(id, eenheid) {
+    if (!id && !spel) { info.innerHTML = ''; return }
     if (!id) {
       const p = zichtbareSpeler()
       info.innerHTML = spel && !voorbij ? `<div class="du-i-tekst">${spel.aan === p && isMij(spel.aan) ? T('Jouw beurt') : T('{wie} is aan zet…', { wie: naamVan(spel.aan) })} · ${T('Deck: {n}', { n: spel.spelers[p].deck.length })}</div>` : ''
@@ -414,7 +429,7 @@ export function start({ solo, spelKanaal, benIkSpeler1 = true, vriendNaam } = {}
     GELUID.kies()
     const inf = S.kaartInfo(spel, p, id)
     toonInfo(id)
-    if (!inf.mag) meld(inf.reden === 'mana' ? T('Te weinig mana') : inf.reden === 'plek' ? T('Geen plek naast je eenheden') : T('Hier kan niets'))
+    if (!inf.mag) spel.les || meld(inf.reden === 'mana' ? T('Te weinig mana') : inf.reden === 'plek' ? T('Geen plek naast je eenheden') : T('Hier kan niets'))
     else if (KAARTEN[id].soort === 'artefact' || inf.doelen === null) meld(T('Tik op een vakje'))
     tekenHand(); vuil = true
   }
@@ -486,18 +501,20 @@ export function start({ solo, spelKanaal, benIkSpeler1 = true, vriendNaam } = {}
 
   async function vervang() {
     if (!keuze || keuze.soort !== 'kaart') return
+    if (spel.les && !uitleg.mag({ soort: 'vervang', index: keuze.index })) return
     if (!S.magVervangen(spel, spel.aan, keuze.index)) { meld(spel.spelers[spel.aan].vast.includes(spel.spelers[spel.aan].hand[keuze.index]) ? T('Deze kaart kun je niet vervangen') : T('Je hebt al vervangen deze beurt')); return }
     const i = keuze.index
     S.vervang(spel, spel.aan, i)
     keuze = null; S.gebeurtenissen(spel); GELUID.kies(); tril(10)
     if (online) stuurZet([])
     await laadAlles(spel); bewaar(); ververs()
+    if (spel.les) uitleg.gedaan()
   }
 
   // ——— uitvoeren met animaties ———
   const wacht = ms => new Promise(r => setTimeout(r, document.hidden || window.__duelystSnel ? Math.min(ms, 5) : ms))
   async function voerUit(z) {
-    if (bezig) return false
+    if (bezig || (spel.les && !uitleg.mag(z))) return false
     bezig = true; keuze = null
     const p = spel.aan
     const ok = S.doeZet(spel, p, z)
@@ -509,6 +526,7 @@ export function start({ solo, spelKanaal, benIkSpeler1 = true, vriendNaam } = {}
     bezig = false
     bewaar(); ververs(); toonInfo(null)
     if (spel.winnaar !== null) await einde()
+    else if (spel.les) uitleg.gedaan()
     return true
   }
 
@@ -612,6 +630,8 @@ export function start({ solo, spelKanaal, benIkSpeler1 = true, vriendNaam } = {}
   // ——— beurten ———
   async function eindeBeurt() {
     if (!spel || bezig || voorbij || wachtOpWissel || !isMij(spel.aan) || spel.fase !== 'spel') return
+    if (spel.les && !uitleg.mag({ soort: 'einde' })) return
+    const dit = spel
     keuze = null
     bezig = true
     S.eindeBeurt(spel)
@@ -622,6 +642,7 @@ export function start({ solo, spelKanaal, benIkSpeler1 = true, vriendNaam } = {}
     bezig = false
     bewaar(); ververs()
     await naBeurtWissel()
+    if (dit.les && spel === dit) uitleg.gedaan()
   }
   async function naBeurtWissel() {
     if (spel.winnaar !== null) { await einde(); return }
@@ -637,13 +658,14 @@ export function start({ solo, spelKanaal, benIkSpeler1 = true, vriendNaam } = {}
     wachtOpWissel = false; ververs()
   }
   async function computerBeurt() {
-    const p = spel.aan
+    const p = spel.aan, dit = spel   // begin je intussen een ander potje, dan stopt deze beurt
     toonInfo(null)
     let n = 0
-    while (!voorbij && spel.winnaar === null && spel.aan === p && n < 40) {
+    while (spel === dit && !voorbij && spel.winnaar === null && spel.aan === p && n < 40) {
       while (gepauzeerd) await wacht(200)
       await wacht(n === 0 ? 500 : 280)
-      const z = S.computerZet(spel, p)
+      if (spel !== dit) return
+      const z = spel.les ? uitleg.vijandZet() : S.computerZet(spel, p)
       if (!z) break
       bezig = true
       if (!S.doeZet(spel, p, z)) { bezig = false; break }
@@ -658,6 +680,7 @@ export function start({ solo, spelKanaal, benIkSpeler1 = true, vriendNaam } = {}
 
   async function einde() {
     if (voorbij) return
+    if (spel.les) { voorbij = true; keuze = null; ververs(); if (uitleg.aan()) { tril([30, 40, 30]); await wacht(900); uitleg.gedaan() } return }
     voorbij = true; keuze = null; muziek.demp(1500); ververs()
     const w = spel.winnaar
     const mens = online ? ikOnline : spel.computer[0] ? 1 : spel.computer[1] ? 0 : null
@@ -677,7 +700,7 @@ export function start({ solo, spelKanaal, benIkSpeler1 = true, vriendNaam } = {}
   // ——— bewaren ———
   // potje.js: alleen offline bewaren
   const potje = maakPotje(SLEUTEL, { inpakken: s => ({ ...s, gebeurd: [] }), geldig: s => !!s.spelers && s.winnaar === null })
-  function bewaar() { if (!online && spel && spel.winnaar === null) potje.bewaar(spel) }
+  function bewaar() { if (!online && spel && !spel.les && spel.winnaar === null) potje.bewaar(spel) }
   const bewaard = () => potje.lees()
 
   // ——— online met een vriend ———
@@ -828,6 +851,9 @@ export function start({ solo, spelKanaal, benIkSpeler1 = true, vriendNaam } = {}
       b.onclick = () => { ontgrendel(); f() }
       rij.appendChild(b); return b
     }
+    const leer = !tweede && !online && uitleg.knop()
+    const leerKnop = () => { knopje('uitleg', leer.tekst + `<small>${leer.klein}</small>`, () => uitleg.start(), '#ffd65a') }
+    if (leer && leer.eerst) leerKnop()
     if (!tweede && oud && !online) knopje('verder', '▶ ' + T('Verder spelen') + `<small>${T(LEGERS[oud.spelers[0].leger].naam)} – ${T(LEGERS[oud.spelers[1].leger].naam)}</small>`, () => { sluitLaag(); laad(oud) })
     const gekozenDeck = deck => { if (online) { kiesDeckOnline(deck); return } if (tweede) start2(gekozen.computer, gekozen.niveau, gekozen.deck, deck); else { gekozen = { deck }; kiesTegenstander() } }
     leesDecks().forEach((d, i) => {
@@ -837,6 +863,7 @@ export function start({ solo, spelKanaal, benIkSpeler1 = true, vriendNaam } = {}
     })
     for (const l of LEGERS.slice(1)) knopje('leger-' + l.id, `${T(l.naam)}<small>${KAARTEN[GENERAAL[l.id]].naam} · ${T('kant-en-klaar')}<br>${T(l.uitleg[0])}</small>`, () => gekozenDeck(klaarDeck(l.id)), l.kleur, GENERAAL[l.id])
     if (!tweede) knopje('decks', '🃏 ' + T('Mijn decks') + `<small>${T('Bouw je eigen decks met alle kaarten')}</small>`, () => { sluitLaag(); openDecks({ doos, teken: { kaartCanvas, generaal: generaalCanvas }, terug: () => kiesLeger(), geluid: GELUID.kies }) }, '#c084fc')
+    if (leer && !leer.eerst) leerKnop()
   }
   // spellaag.js: "Tegen wie?" (de computer op drie niveaus, of samen op één telefoon)
   const kiesTegenstander = () => kiesTegenwie(spellaag, { niveaus: S.NIVEAUS, kies: n => (n === 'samen' ? kiesLeger(true) : start2(true, n, gekozen.deck)), terug: () => kiesLeger() })
@@ -854,7 +881,7 @@ export function start({ solo, spelKanaal, benIkSpeler1 = true, vriendNaam } = {}
     return laad(sp)
   }
   async function laad(sp) {
-    sluitLaag()
+    sluitLaag(); if (!sp.les) uitleg.sluit()
     spel = sp; voorbij = false; keuze = null; bezig = false; wachtOpWissel = false; effecten.leeg()
     laadArena(spel.arena ?? 0)
     maat()
@@ -910,6 +937,22 @@ export function start({ solo, spelKanaal, benIkSpeler1 = true, vriendNaam } = {}
     const spannend = spel && spel.fase === 'spel' && !voorbij && [0, 1].some(p => { const g = S.generaalVan(spel, p); return g && S.leven(spel, g) <= SPANNEND })
     return { stuk: 'arena', laag: spannend ? 'spanning' : null, hard: open || !spel ? 0.65 : 1 }
   } })
+  // De uitleg in stappen (30 dec 2026, Marcel): stapuitleg.js, met het oefenpotje van duelyst-les.js
+  const uitleg = maakStapUitleg({
+    sleutel: 'fibro_duelyst_uitleg', doos, voor: veld, les, spel: () => spel, zelfde: les.zelfde,
+    laad: sp => laad(sp), stop: () => { spel = null; ververs(); kiesLeger() },
+    kijk: () => { keuze = null; ververs() },
+    klaar: () => toonLaag('🎓 ' + T('Uitleg klaar!'), T('Je kent nu de basis. Tip: begin met een potje op Makkelijk.'), [[T('Een echt potje'), () => kiesLeger(), { keus: 'echt' }], [T('Uitleg opnieuw'), () => uitleg.start(true), { keus: 'opnieuw', licht: true }]], true),
+    wijs(stap, z) {
+      if (laag.style.display === 'flex' || bezig) return null
+      const opVeld = (x, y) => { const [cx, cy] = vakMidden(x, y), r = canvas.getBoundingClientRect(); return { x: r.left + cx, y: r.top + cy, r: TS * 0.56 } }
+      if (!z) { if (stap.wijs === 'bloed') return knopBloed; const e = stap.wijs && stap.wijs(spel); return e ? opVeld(e.x, e.y) : null }
+      if (z.soort === 'einde') return knopEinde
+      if (z.soort === 'loop' || z.soort === 'aanval') { if (keuze && keuze.soort === 'eenheid' && keuze.id === z.id) return opVeld(z.x, z.y); const e = S.eenheidMet(spel, z.id); return e && opVeld(e.x, e.y) }
+      if (!keuze || keuze.soort !== 'kaart' || keuze.index !== z.index) return hand.children[z.index]
+      return z.soort === 'vervang' ? info.querySelector('.du-vervang') : opVeld(z.x, z.y)
+    },
+  })
   function toonRegels(terug) {
     toonLaag('❓ ' + T('Spelregels'), [
       T('Twee generaals vechten op een veld van 9 bij 5. Wie de generaal van de ander op 0 leven krijgt, wint.'),
@@ -925,10 +968,15 @@ export function start({ solo, spelKanaal, benIkSpeler1 = true, vriendNaam } = {}
   }
   function toonMenu() {
     if (!spel || voorbij) return
+    if (spel.les) {
+      toonLaag('🎓 ' + T('Leer het spel'), '', [[T('Terug naar het spel'), () => sluitLaag()], ['❓ ' + T('Spelregels'), () => toonRegels(toonMenu)],
+        ...(bezig || !uitleg.klaarVoorZet() ? [] : [['↻ ' + T('Uitleg opnieuw'), () => uitleg.start(true), { keus: 'opnieuw' }]]), [T('Stoppen met de uitleg'), () => { sluitLaag(); uitleg.weg() }, { keus: 'stop' }]])
+      return
+    }
     toonLaag('⚔️ OpenDuelyst', '', [
       [T('Terug naar het spel'), () => sluitLaag()],
       ['❓ ' + T('Spelregels'), () => toonRegels(toonMenu)],
-      ...(online ? [] : [['↻ ' + T('Nieuw spel'), () => kiesLeger()]]),
+      ...(online ? [] : [['↻ ' + T('Nieuw spel'), () => kiesLeger()], ['🎓 ' + T('Leer het spel'), () => uitleg.start(), { keus: 'uitleg' }]]),
       ['🏳️ ' + T('Opgeven'), () => toonLaag(T('Opgeven'), T('Weet je het zeker? Dan wint de ander.'), [[T('Ja, opgeven'), () => { sluitLaag(); if (online) { geefOpOnline(); return } S.geefOp(spel, spel.computer[0] ? 1 : spel.computer[1] ? 0 : spel.aan); einde() }], [T('Nee'), () => toonMenu()]], true)],
     ])
   }
@@ -962,11 +1010,12 @@ export function start({ solo, spelKanaal, benIkSpeler1 = true, vriendNaam } = {}
 
   // test-haakje
   window.__duelyst = {
+    uitleg,
     muziek: muziek.staat, S, spel: () => spel, bezig: () => bezig, voorbij: () => voorbij, keuze: () => keuze, klaar: () => !!spel && !bezig,
     tik, kiesKaart, kiesBloed, eindeBeurt: () => eindeBeurt(), nieuw, laad, vervang, online: { ik: ikOnline, nr: () => net && net.nr, spelId: () => net && net.spelId, ronde: () => ronde, mis: n => net && net.mis(n), gemist: () => net && net.gemist },
     scherm: (x, y) => { const [cx, cy] = vakMidden(x, y), r = canvas.getBoundingClientRect(); return { x: r.left + cx, y: r.top + cy } },
   }
 
   kiesLeger(); if (online) net.vraagStand()
-  return () => { lopend = false; if (klokTimer) clearInterval(klokTimer); window.removeEventListener('keydown', toets); window.removeEventListener('fibro-spel-pauze', pauze); volger.stop(); if (net) net.stop() }
+  return () => { lopend = false; uitleg.sluit(); if (klokTimer) clearInterval(klokTimer); window.removeEventListener('keydown', toets); window.removeEventListener('fibro-spel-pauze', pauze); volger.stop(); if (net) net.stop() }
 }

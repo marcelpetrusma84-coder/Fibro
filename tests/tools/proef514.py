@@ -59,7 +59,8 @@ try:
         # ── C ──
         wacht(f, "() => __stad.stand().speed === 1", 5000)   # na het uitlegscherm loopt de stad pas weer als het bericht binnen is
         f.get_by_label('3 keer zo snel').first.click()
-        check(wacht(f, "() => !__weer.nu().echt", 5000), 'C doorspoelen: het weer van het spel')
+        if not wacht(f, "() => __stad.stand().speed === 3", 4000): f.get_by_label('3 keer zo snel').first.click()   # de stad begon net opnieuw te lopen (trage computer)
+        check(wacht(f, "() => !__weer.nu().echt", 15000), 'C doorspoelen: het weer van het spel')
         f.evaluate("() => __stad.game.current.setSpeed(0)"); q.wait_for_timeout(600); check(not f.evaluate(NU)[2], 'C pauze na doorspoelen verandert niets')
         f.evaluate("() => __stad.game.current.setSpeed(1)")
         check(wacht(f, "() => __weer.nu().echt && __weer.nu().soort === 'regen'", 5000), 'C gewone snelheid: weer het echte weer')
@@ -73,9 +74,9 @@ try:
         zet({'soort': 'zon', 't': 15}); check(abs(f.evaluate(LICHT) - groen) < 12, 'D daarna is het gras weer groen')
         for soort, js in (('hitte', 'i.geld > 1 && i.brand > 1'), ('mist', '!i.vlieg'), ('storm', 'i.bouw < .8'), ('onweer', 'i.bliksem')):
             zet({'soort': soort, 't': 10}); check(f.evaluate('() => { const i = __weer.invloed(); return ' + js + ' }'), 'D %s werkt op de stad' % soort); foto(q, soort)
-        f.evaluate("() => { __stad.game.current.setTool('power_plant'); }"); q.wait_for_timeout(200); f.evaluate("() => { __stad.game.current.placeAtTile(20, 20); __stad.game.current.setTool('select') }"); q.wait_for_timeout(800)
+        f.evaluate("() => { __stad.game.current.setTool('power_plant'); }"); q.wait_for_timeout(200); f.evaluate("() => { __stad.game.current.placeAtTile(20, 20); __stad.game.current.setTool('select') }"); wacht(f, "() => __stad.stand().grid[20][20].building.type === 'power_plant'", 10000); q.wait_for_timeout(800)
         f.evaluate("() => __weer.zetInslag({ x: 20, y: 20 })")
-        check(wacht(f, "() => __stad.game.current.latestStateRef.current.grid[20][20].building.onFire", 8000), 'D de bliksem geeft brand op de plek van de inslag')
+        check(wacht(f, "() => __stad.game.current.latestStateRef.current.grid[20][20].building.onFire", 20000), 'D de bliksem geeft brand op de plek van de inslag')
 
         # ── E ──
         k.click(); q.locator('[data-keus=weeruit]').click()

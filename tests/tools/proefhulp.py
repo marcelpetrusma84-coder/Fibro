@@ -17,6 +17,7 @@
 #   nep_supabase(ctx, f)  alle verkeer naar buiten dicht; Supabase gaat naar jouw functie f(route, url, body)
 #   sessie(uid, naam)   een nagemaakte inlog (zet hem met inloggen(ctx, s))
 #   inloggen(ctx, s)    zet taal en sessie in localStorage voordat de app opent
+#   PROEF_TRAAG=4 python3 -I tests/tools/proefNNN.py _site   dezelfde proef op een nagemaakte trage computer
 #   nieuwe_pagina(ctx, wie)       een pagina die paginafouten in `fouten` zet en pop-ups wegklikt
 #   lege_spelpagina(ctx, wie)     een lege pagina met alleen #spelOverlay / #spelInhoud, voor één spel-UI
 #   KANAAL              JavaScript: een nagemaakt spelkanaal (BroadcastChannel) voor 2 tot 6 spelers in één browser
@@ -32,6 +33,9 @@ MAP = os.path.abspath(sys.argv[1] if len(sys.argv) > 1 else '.')
 # 14 dec 2026: op de gebouwde site (_site/) zet afdrukken.py 'x.js?v=5' in de JavaScript van een proef om naar de
 # echte vingerafdruk (zie daar)
 from afdrukken import met_afdrukken
+# 30 dec 2026: PROEF_TRAAG=4 maakt de browser 4 keer zo traag, ongeveer zoals een drukke computer van GitHub. Zo zie je hier
+# al of een test op tijd let in plaats van op het resultaat.
+TRAAG = float(os.environ.get('PROEF_TRAAG') or 1)
 fout = []      # mislukte controles
 fouten = []    # paginafouten
 
@@ -66,7 +70,8 @@ def wacht(pg, js, ms=12000):
 def hexgp_door(pg, baan=None):
     pg.locator('[data-keus=hangar-kies]').click()
     if pg.evaluate("() => !!document.querySelector('.hx-laag [data-keus=baan-stad]') && getComputedStyle(document.querySelector('.hx-laag')).display !== 'none'"):
-        pg.locator('.hx-laag [data-keus=baan-%s]' % (baan or pg.evaluate("() => window.__hexgl.baan()"))).click()
+        # 30 dec 2026: in één keer tikken in de pagina zelf; op een trage computer stond de knop voor Playwright nooit "stil"
+        pg.evaluate("b => document.querySelector(`.hx-laag [data-keus=baan-${b || window.__hexgl.baan()}]`).click()", baan)
 
 
 def hexgp_meer(pg, keus='sprint'):
@@ -121,6 +126,7 @@ def nieuwe_pagina(ctx, wie=''):
     q = ctx.new_page()
     q.on('pageerror', lambda e: fouten.append((wie + ': ' if wie else '') + str(e)[:300]))
     q.on('dialog', lambda d: d.dismiss())
+    if TRAAG > 1: ctx.new_cdp_session(q).send('Emulation.setCPUThrottlingRate', {'rate': TRAAG})
     return q
 
 

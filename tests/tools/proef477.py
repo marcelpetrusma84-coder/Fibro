@@ -42,7 +42,7 @@ try:
         check(q.evaluate("() => " + W + ".platforms[0].x") != x0, 'A het platform beweegt')
         # ladder: onderaan de ladder, pijltje omhoog vasthouden
         q.evaluate("() => Object.assign(" + W + ".speler, { x: 6.5, y: 8, vx: 0, vy: 0 })")
-        q.keyboard.down('ArrowUp'); q.wait_for_timeout(1400); q.keyboard.up('ArrowUp'); q.wait_for_timeout(200)
+        q.keyboard.down('ArrowUp'); wacht(q, "() => " + W + ".speler.y <= 4.05", 10000); q.keyboard.up('ArrowUp'); q.wait_for_timeout(200)   # 30 dec 2026: wachten tot hij boven is, geen vaste tijd
         check(q.evaluate("() => " + W + ".speler.y") <= 4.05, 'A pijltje omhoog bij de ladder = klimmen (y=%.2f)' % q.evaluate("() => " + W + ".speler.y"))
         # trampoline
         q.evaluate("() => Object.assign(" + W + ".speler, { x: 12.5, y: 6, vx: 0, vy: 0, opGrond: false, klimt: false })")
@@ -77,10 +77,11 @@ try:
         # ladder
         q2.evaluate("() => { const s = " + SC + "; s.speler.setPosition(6 * 16 + 8, 8 * 16 + 2); s.speler.setVelocity(0, 0) }"); q2.wait_for_timeout(300)
         y0 = q2.evaluate("() => " + SC + ".speler.y")
-        q2.keyboard.down('ArrowUp'); q2.wait_for_timeout(900)
-        klimt = q2.evaluate("() => " + SC + ".klimt"); y1 = q2.evaluate("() => " + SC + ".speler.y")
+        # 30 dec 2026: niet kijken na een vaste tijd (op een trage computer is hij dan nog niet ver genoeg), maar wachten tot hij klimt
+        q2.keyboard.down('ArrowUp')
+        klimt = wacht(q2, "() => " + SC + ".klimt && " + SC + ".speler.y < %f" % (y0 - 30), 10000); y1 = q2.evaluate("() => " + SC + ".speler.y")
         q2.keyboard.up('ArrowUp')
-        check(klimt and y1 < y0 - 30, 'B pijltje omhoog bij de ladder = klimmen (%d -> %d)' % (y0, y1))
+        check(klimt, 'B pijltje omhoog bij de ladder = klimmen (%d -> %d)' % (y0, y1))
         q2.wait_for_timeout(1200)
         # trampoline
         q2.evaluate("() => { const s = " + SC + "; if (s.klimt) { s.klimt = false; s.speler.body.setAllowGravity(true) } s.speler.setPosition(12 * 16 + 8, 6 * 16); s.speler.setVelocity(0, 0) }")

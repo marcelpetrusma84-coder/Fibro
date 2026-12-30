@@ -21,6 +21,7 @@
 <script src="balk-vast.js?v=1"></script>
 <script src="taal.js?v=231"></script>
 <script src="appslot.js?v=3"></script>
+<script>Object.assign(window.FIBRO_EN ||= {}, { "Je profiel wordt nog geladen, dus er is nog niets opgeslagen. Wacht even en tik dan nog een keer op Opslaan.": "Your profile is still loading, so nothing has been saved yet. Wait a moment, then tap Save again.", "Je profiel kon niet laden. Opslaan kan nu niet, zo raak je niets kwijt. Controleer je internet.": "Your profile could not load. You can't save right now, so you don't lose anything. Check your internet connection.", "Opnieuw laden": "Reload" }) // 30 dec 2026: pas opslaan als je profiel geladen is</script>
 <script>Object.assign(window.FIBRO_EN ||= {}, { 'Vuurwerk': 'Fireworks', 'Onweer': 'Thunderstorm', 'Glitter': 'Glitter' }) // v234: nieuwe animaties</script>
 <script>Object.assign(window.FIBRO_EN ||= {}, { 'Gastenboek zonder lijntjes': 'Guestbook without lines', 'Gewoon in je eigen kleuren, zonder lijntjespapier': 'Plain, in your own colours, without lined paper' }) // v235</script>
 <script src="verbinding.js?v=3"></script>
@@ -654,6 +655,20 @@ import { maakWidgetWijzigingsBewaking } from './profile-unsaved.js?v=2'
 
 var huidigeUser=null,profiel=null,huidigeAnimatie='geen',huidigLettertype=null,animFrame=null,actieveWidgets=[...STANDAARD_SCHAKELAARS]
 const widgetBewaking = maakWidgetWijzigingsBewaking({ getWidgets: () => actieveWidgets })
+// 30 dec 2026 (gevonden door dusty van Tweakers): Opslaan mag pas als je profiel echt geladen is. Anders gingen de lege
+// velden en standaardkleuren over je echte profiel heen, en verdween je foto. 'laden' | 'klaar' | 'mislukt'
+let profielStand='laden'
+function meldNietKlaar(){
+  const msg=document.getElementById('statusMsg')
+  msg.className='status-msg error'
+  if(profielStand==='laden'){msg.textContent=T('Je profiel wordt nog geladen, dus er is nog niets opgeslagen. Wacht even en tik dan nog een keer op Opslaan.')}
+  else{
+    msg.textContent=T('Je profiel kon niet laden. Opslaan kan nu niet, zo raak je niets kwijt. Controleer je internet.')
+    const k=document.createElement('button');k.type='button';k.id='profielOpnieuw';k.className='save-top-btn';k.style.cssText='display:block;margin-top:8px;min-height:40px'
+    k.textContent=T('Opnieuw laden');k.onclick=()=>location.reload();msg.append(k)
+  }
+  window.scrollTo(0,0)
+}
 const avatarEmojis=['🌿','🌸','🎸','📷','🚀','🌙','🦋','🎨','🌊','🍂','⭐','🎵','🌺','🦊','🐱','🌈','🎮','📚','🌻','🍀','🐉','🌴','🔮','🎭','🦄','🍓','🎪','🌃','🏔']
 // v173: de oude emoji-stickers (Natuur & Planten, Sfeer & Magie, Muziek & Kunst, Dieren, 'Actieve stickers') en de
 // widget 'Sticker board' zijn weg: ze werden alleen op dit toestel bewaard en nergens getoond.
@@ -1111,13 +1126,15 @@ async function init(){
   // v129: het profiel meteen opvragen, tegelijk met het thema; niet meer wachten op de hartslag
   // v132: alle kolommen behalve wallpaper_data (gemiddeld 1,5 MB; Profiel haalt de eigen achtergrond van het toestel)
   const KOLOMMEN='id,username,display_name,bio,mood,theme,avatar_url,created_at,updated_at,achtergrond_kleur,achtergrond_type,achtergrond_url,animatie,lettertype,accent_kleur,accent_kleur2,widgets,stickers,niveau,public_key,geblokkeerd,online_status,offline_emoji,offline_bericht,laatst_gezien,avatar_data,muziek_titel,muziek_artiest,profiel_quote,widget_layout,is_plus,is_moderator,toon_online'
-  const versProfiel=supabase.from('profiles').select(KOLOMMEN).eq('id',huidigeUser.id).single()
+  const haalProfiel=()=>supabase.from('profiles').select(KOLOMMEN).eq('id',huidigeUser.id).single()
     .then(r=>(r.error&&r.error.code==='42703')?supabase.from('profiles').select('*').eq('id',huidigeUser.id).single():r) // kolom bestaat niet (meer)
     .then(r=>r,()=>({data:null}))
+  const versProfiel=haalProfiel()
   await laadThema()
   startHeartbeat().catch(e=>console.warn('[heartbeat]',e))
   volgOnline(huidigeUser.id)
-  const{data}=await versProfiel
+  let{data}=await versProfiel
+  for(const ms of [800,2500]){if(data||navigator.onLine===false)break;await new Promise(r=>setTimeout(r,ms));data=(await haalProfiel()).data} // even geen verbinding: nog twee keer
   profiel=data
   if(profiel)bewaarProfielCache(huidigeUser.id,profiel)
   // v129: wat al vroeg getoond is en wat je intussen zelf veranderd hebt, niet overschrijven
@@ -1179,7 +1196,9 @@ async function init(){
     // v138: een grote PNG-achtergrond (van een iPhone) op de achtergrond kleiner maken
     maakAchtergrondKleiner(userId,bestaandeWallpaper).then(k=>{if(!k)return;const im=document.querySelector('#uploadedWallpaper img');if(im)im.src=k;console.log('[foto] achtergrond kleiner gemaakt:',Math.round(bestaandeWallpaper.length/1024),'->',Math.round(k.length/1024),'kB')}).catch(()=>{})
     if(bestaandeWallpaper){document.getElementById('uploadedWallpaper').innerHTML=`<img src="${bestaandeWallpaper}" style="width:100%;height:100%;object-fit:cover;">`;document.getElementById('uploadPreview').style.display='block';zetWallpaperLaag(bestaandeWallpaper);heeftEigenFoto=true;setAchtergrondType('upload')}
-  }
+    profielStand='klaar'
+    const sm=document.getElementById('statusMsg');if(sm.classList.contains('error'))sm.className='status-msg'
+  }else{profielStand='mislukt';meldNietKlaar()}
   // P2P foto-sync initialiseren
   if (huidigeUser?.id) initP2pFoto(huidigeUser.id, {
     onFotoOntvangen: (vriendId, blob, meta) => console.log('📷 Foto ontvangen van', vriendId),
@@ -1382,9 +1401,9 @@ async function haalAvatarDataOp() {
     return new Promise(resolve => {
       const req = db.transaction('fotos').objectStore('fotos').get('avatar_thumbnail_' + userId)
       req.onsuccess = e => resolve(e.target.result?.data || null)
-      req.onerror = () => resolve(null)
+      req.onerror = () => resolve(undefined)
     })
-  } catch(e) { return null }
+  } catch(e) { return undefined } // undefined = kon niet lezen (niet: geen foto)
 }
 
 // v137: vingerafdruk (SHA-256) van een foto, om te weten of hij anders is dan wat dit toestel de vorige
@@ -1415,13 +1434,14 @@ async function haalWallpaperDataOp() {
     return new Promise(resolve => {
       const req = db.transaction('fotos').objectStore('fotos').get('bg_wallpaper_' + userId)
       req.onsuccess = e => resolve(e.target.result?.data || null)
-      req.onerror = () => resolve(null)
+      req.onerror = () => resolve(undefined)
     })
-  } catch(e) { return null }
+  } catch(e) { return undefined } // undefined = kon niet lezen (niet: geen achtergrond)
 }
 
 window.slaAllesOp=async function(){
   const opgeslagenWidgets = [...actieveWidgets]
+  if(profielStand!=='klaar'){meldNietKlaar();return}
   const naam=document.getElementById('editNaam').value.trim()
   const bio=document.getElementById('editBio').value.trim()
   const mood = (gekozenMoodEmoji + ' ' + document.getElementById('editMood').value.trim()).trim()
@@ -1534,8 +1554,10 @@ window.slaAllesOp=async function(){
     mood:(gekozenMoodEmoji + ' ' + document.getElementById('editMood').value.trim()).trim()
   }
   if(emojiAvatar)rij.avatar_url=Array.from(avatar.trim()).slice(0,8).join('') // v185
-  if(!vorigeVingers||!vingers.a||vingers.a!==vorigeVingers.a)rij.avatar_data=avatarData
-  if(!vorigeVingers||!vingers.w||vingers.w!==vorigeVingers.w)rij.wallpaper_data=wallpaperData
+  // 30 dec 2026: staat er een foto in het rondje maar kon dit toestel hem niet lezen, dan de foto op de server laten staan
+  const fotoOnleesbaar=!emojiAvatar&&!avatarData
+  if(!fotoOnleesbaar&&(!vorigeVingers||!vingers.a||vingers.a!==vorigeVingers.a))rij.avatar_data=emojiAvatar?null:avatarData
+  if(wallpaperData!==undefined&&(!vorigeVingers||!vingers.w||vingers.w!==vorigeVingers.w))rij.wallpaper_data=wallpaperData
   if('avatar_data' in rij||'wallpaper_data' in rij)rij.updated_at=new Date().toISOString()
   const{error}=await supabase.from('profiles').upsert(rij)
   if(!error&&vingers.a&&vingers.w)bewaarFotoVingers(huidigeUser.id,vingers)
@@ -1633,7 +1655,7 @@ window.toggleOnlineStatus = async function() {
     toon_online: isOnline
   }).eq('id', huidigeUser.id)
 }
-init()
+init().catch(e=>{console.error('[profiel]',e);if(profielStand==='laden'){profielStand='mislukt';meldNietKlaar()}throw e})
 
   // ─── Mood: een sticker (v171; was een emoji-lijst) ───
   // Het knopje toont je keuze (data-waarde = 'fxsticker:f2-04', of een oude emoji); de keuze is de stickerkeuze

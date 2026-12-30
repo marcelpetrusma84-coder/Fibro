@@ -15,6 +15,7 @@
 <script>Object.assign(window.FIBRO_EN ||= {}, { 'Alleen het jaar. Stekky is vanaf 16 jaar.': 'Only the year. Stekky is for ages 16 and up.', 'Stekky is vanaf 16 jaar. Ben je jonger, dan kun je nog geen account maken.': "Stekky is for ages 16 and up. If you're younger, you can't create an account yet." }) // v225</script>
 <script>Object.assign(window.FIBRO_EN ||= {}, { 'Ik ga akkoord met de <a href="spelregels.html" target="_blank" rel="noopener" style="color:var(--accent)">spelregels van Stekky</a>': 'I agree to the <a href="spelregels.html" target="_blank" rel="noopener" style="color:var(--accent)">{app} house rules</a>' }) // v229: met een link naar de spelregels</script>
 <script>Object.assign(window.FIBRO_EN ||= {}, { 'Lees hier hoe Stekky met je gegevens omgaat: de <a href="privacy.html" target="_blank" rel="noopener" style="color:var(--accent)">privacyverklaring</a>.': 'Read how {app} handles your data: the <a href="privacy.html" target="_blank" rel="noopener" style="color:var(--accent)">privacy statement</a>.' }) // 17 dec 2026: link naar de privacyverklaring bij het aanmelden</script>
+<script>Object.assign(window.FIBRO_EN ||= {}, { "Je account is gemaakt, maar je herstelcode is nog niet bewaard.": "Your account has been created, but your recovery code has not been saved yet.", "Zonder herstelcode ben je je berichten kwijt op een nieuwe telefoon. Controleer je internet en probeer het nog een keer.": "Without a recovery code you lose your messages on a new phone. Check your internet connection and try again.", "Later, in het menu ☰ > Accountinstellingen": "Later, in the menu ☰ > Account settings" }) // 30 dec 2026: herstelcode niet bewaard (sleutelbewaren.js)</script>
 <script>Object.assign(window.FIBRO_EN ||= {}, { // v226: bèta en de registratie-schakelaar (registratie.js)
   '🧪 Stekky is nog in de bètafase: er kan nog iets misgaan. Zet na het aanmelden herstel aan (Face ID, vingerafdruk of je herstelsleutel). Zonder herstel kun je je berichten op een nieuw toestel niet meer lezen.': "🧪 Stekky is still in beta: things can go wrong. After signing up, turn on recovery (Face ID, fingerprint or your recovery key). Without recovery you can't read your messages on a new device.",
   'Nieuwe accounts maak je nu alleen met een uitnodiging. Vraag iemand die al op Stekky zit om een uitnodigingslink.': 'New accounts can only be created with an invitation right now. Ask someone who is already on Stekky for an invitation link.',
@@ -236,7 +237,8 @@ hr { border:none; border-top:0.5px solid var(--border); margin:16px 0; }
 
 <script type="module">
 import { createClient } from './supabase-lib.js?v=1'
-import { genereerKeypair, slaPrivateKeyOp, versleutelPrivateKey, maakHerstelSleutel } from './crypto.js?v=183'
+import { genereerKeypair, slaPrivateKeyOp } from './crypto.js?v=183'
+import { zorgVoorSleutel, maakEnBewaarHerstelcode } from './sleutelbewaren.js?v=1' // 30 dec 2026
 import { passkeyStatus, maakDoos } from './passkey-kluis.js?v=3'
 import { maakNaamBouwer } from './naambouwer.js?v=4'
 import { openSpelMetTitel } from './titelscherm.js?v=109' // v252: titelscherm met muziek meteen bij je tik
@@ -254,9 +256,6 @@ var uitnodigerData = null
 // v271: de woordenlijsten staan nu in naambouwer.js (veel meer woorden), met "Zelf samenstellen"
 const naamBouwer = maakNaamBouwer({ invoer: document.getElementById('gebruikersnaam'), knopZelf: document.getElementById('naam-zelf') })
 window.nieuweNaam = function() { naamBouwer.nieuw() }
-
-// v182: maakHerstelSleutel komt uit crypto.js (crypto.getRandomValues); hier stond een versie met Math.random,
-// en die is niet geschikt voor een geheime code.
 
 // v182: de vingerafdruk van de sleutel van de uitnodiger staat achter het hekje van de link (#s=, zie vrienden.html).
 // Na het vriend worden onthoudt dit toestel hem als de sleutel van die vriend (chat.html vergelijkt hem).
@@ -470,7 +469,6 @@ window.registreren = async function() {
   btn.textContent = T('Account aanmaken...')
   const nep_email = naam.toLowerCase() + '@fibro.internal'
   const metFaceId = await kanFaceIdGebruiken()
-  const herstelsleutel = maakHerstelSleutel()
   const niveau = bepaalNiveau(jaar)
 
   const { data, error } = await supabase.auth.signUp({
@@ -502,18 +500,14 @@ window.registreren = async function() {
     slaPrivateKeyOp(data.user.id, keypair.privateKeyB64)
     FibroRegistratie.bewaarEigenNaam(data.user.id, eigenNaam) // v270: je eigen naam = je weergavenaam (alleen op dit toestel)
 
-    await supabase.from('profiles').upsert({
+    const { error: profielFout } = await supabase.from('profiles').upsert({
       id: data.user.id,
       username: naam,
       niveau,
       public_key: keypair.publicKeyB64,
       updated_at: new Date().toISOString()
     })
-    if (!metFaceId) {
-    // Sleutelkluis vullen: private key versleuteld met de herstelsleutel
-    const kluisBlob = await versleutelPrivateKey(keypair.privateKeyB64, herstelsleutel)
-    await supabase.from('sleutel_kluis').upsert({ user_id: data.user.id, blob: kluisBlob })
-    }
+    if (profielFout) await zorgVoorSleutel(supabase, data.user.id) // nog een keer, met de sleutel die al op dit toestel staat
 
     if (uitnodigerData?.created_by && uitnodigerData.created_by !== data.user.id) {
       const { data: gelukt } = await supabase.rpc('maak_vriendschap_via_invite', { token_in: token })
@@ -528,11 +522,12 @@ window.registreren = async function() {
 
   document.getElementById('uitnodigingScherm').style.display = 'none'
   if (metFaceId && data.user) { toonFaceIdNaInvite(data.user.id, naam, keypair.privateKeyB64); return }
-  document.getElementById('herstelCode').textContent = herstelsleutel
-  document.getElementById('bevestigNaam').textContent = naam
-  toonAppKaart(document.getElementById('herstelScherm').querySelector('.btn'))
-  document.getElementById('herstelScherm').style.display = 'block'
-  if (data.user) toonMeldWelkom(data.user.id) // v258
+  if (!data.user) return
+  const paneel = document.createElement('div')
+  paneel.style.cssText = 'max-width:400px;margin:24px auto;padding:22px;text-align:center;border:1px solid var(--accent,#c084fc);border-radius:16px;color:var(--text,#f3e8ff);'
+  const plek = document.getElementById('herstelScherm')
+  plek.parentNode.insertBefore(paneel, plek)
+  await toonHerstelcodeReserve(data.user.id, naam, keypair.privateKeyB64, paneel)
 }
 
 // v258: meldingen meteen na het inschrijven aanzetten, met een tik (meldingen-aan.js). Alleen als het hier kan
@@ -582,14 +577,11 @@ function faceIdFoutTekst(e) {
   return T('Mislukt: {fout}', { fout: (e && e.message) || e })
 }
 
-// Reserve: de oude herstelcode, getoond in het bestaande herstelscherm
+// De herstelcode, getoond in het bestaande herstelscherm. Hij komt pas in beeld als hij bewaard is.
 async function toonHerstelcodeReserve(userId, naam, privateKeyB64, paneel) {
   paneel.textContent = T('Herstelcode maken...')
   try {
-    const code = maakHerstelSleutel()
-    // v181: geen vingerafdruk (hash) van de code meer naar de server; die deed daar niets (zie sql/rechten-ronde2.sql)
-    const kluisBlob = await versleutelPrivateKey(privateKeyB64, code)
-    await supabase.from('sleutel_kluis').upsert({ user_id: userId, blob: kluisBlob })
+    const code = await maakEnBewaarHerstelcode(supabase, userId, privateKeyB64)
     paneel.remove()
     document.getElementById('herstelCode').textContent = code
     document.getElementById('bevestigNaam').textContent = naam
@@ -597,7 +589,16 @@ async function toonHerstelcodeReserve(userId, naam, privateKeyB64, paneel) {
     document.getElementById('herstelScherm').style.display = 'block'
     toonMeldWelkom(userId) // v258
   } catch (e) {
-    paneel.textContent = T('Herstelcode maken mislukt. Je kunt Face ID-herstel later aanzetten na het inloggen.')
+    console.warn('[herstelcode]', e)
+    paneel.textContent = ''; paneel.id = 'herstelcodeMislukt'
+    const p1 = document.createElement('div'); p1.style.cssText = 'font-size:16px;font-weight:700;margin-bottom:8px;'; p1.textContent = T('Je account is gemaakt, maar je herstelcode is nog niet bewaard.')
+    const p2 = document.createElement('div'); p2.style.cssText = 'font-size:14px;line-height:1.5;opacity:0.85;margin-bottom:14px;'; p2.textContent = T('Zonder herstelcode ben je je berichten kwijt op een nieuwe telefoon. Controleer je internet en probeer het nog een keer.')
+    const weer = document.createElement('button'); weer.className = 'btn'; weer.textContent = T('Opnieuw proberen')
+    weer.onclick = () => toonHerstelcodeReserve(userId, naam, privateKeyB64, paneel)
+    const later = document.createElement('button'); later.textContent = T('Later, in het menu ☰ > Accountinstellingen')
+    later.style.cssText = 'width:100%;margin-top:10px;background:none;border:none;color:inherit;opacity:0.7;font-size:13px;cursor:pointer;padding:8px;'
+    later.onclick = () => { window.location.href = 'login.html' }
+    paneel.append(p1, p2, weer, later)
   }
 }
 

@@ -25,9 +25,11 @@ assert.match(mod, /const WEG_DAGEN = 3/)
 assert.match(beltoon, /if \(welkom\) \{ try \{ if \(typeof window\.FibroMeldingenBijTik === 'function'\) window\.FibroMeldingenBijTik\(\) \} catch \(er\) \{\} \}/)
 assert.match(mod, /if \(stand === 'uit'\) \{\n\s+window\.FibroMeldingenBijTik = \(\) => \{\n\s+window\.FibroMeldingenBijTik = null/)
 
-// 4. Het welkomstscherm na het inschrijven: alle drie de wegen (herstelcode, reserve-herstelcode, Face ID gelukt)
-assert.equal((invite.match(/toonMeldWelkom\(/g) || []).length, 4, 'een functie en drie aanroepen')
-assert.match(invite, /if \(data\.user\) toonMeldWelkom\(data\.user\.id\) \/\/ v258/)
+// 4. Het welkomstscherm na het inschrijven: beide wegen (herstelcode, Face ID gelukt). 30 dec 2026: de herstelcode komt
+// nu altijd via toonHerstelcodeReserve (sleutelbewaren.js).
+assert.equal((invite.match(/toonMeldWelkom\(/g) || []).length, 3, 'een functie en twee aanroepen')
+assert.match(invite, /toonMeldWelkom\(userId\) \/\/ v258/)
+assert.match(invite, /await toonHerstelcodeReserve\(data\.user\.id, naam, keypair\.privateKeyB64, paneel\)/)
 assert.match(invite, /toonMeldWelkom\(userId, ja\) \/\/ v258/)
 assert.ok(!/id="meldWelkomKnop"[^>]*class="btn"/.test(invite), 'geen .btn: toonAppKaart zoekt de eerste .btn (Naar inloggen)')
 assert.match(invite, /<div id="meldWelkom" hidden/, 'pas zichtbaar als het kan')

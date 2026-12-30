@@ -18,6 +18,7 @@
 <script>Object.assign(window.FIBRO_EN ||= {}, { 'Verder met setup': 'Continue setup', 'Stekky is vanaf 16 jaar.': 'Stekky is for ages 16 and up.', 'Stekky is vanaf 16 jaar. Ben je jonger, dan kun je nog geen account maken.': "Stekky is for ages 16 and up. If you're younger, you can't create an account yet." })</script>
 <script>Object.assign(window.FIBRO_EN ||= {}, { 'Ik ga akkoord met de <a href="spelregels.html" target="_blank" rel="noopener" style="color:var(--accent)">spelregels van Stekky</a>': 'I agree to the <a href="spelregels.html" target="_blank" rel="noopener" style="color:var(--accent)">{app} house rules</a>' }) // v229: met een link naar de spelregels</script>
 <script>Object.assign(window.FIBRO_EN ||= {}, { 'Lees hier hoe Stekky met je gegevens omgaat: de <a href="privacy.html" target="_blank" rel="noopener" style="color:var(--accent)">privacyverklaring</a>.': 'Read how {app} handles your data: the <a href="privacy.html" target="_blank" rel="noopener" style="color:var(--accent)">privacy statement</a>.' }) // 17 dec 2026: link naar de privacyverklaring bij het aanmelden</script>
+<script>Object.assign(window.FIBRO_EN ||= {}, { "Je account is gemaakt, maar je herstelcode is nog niet bewaard.": "Your account has been created, but your recovery code has not been saved yet.", "Zonder herstelcode ben je je berichten kwijt op een nieuwe telefoon. Controleer je internet en probeer het nog een keer.": "Without a recovery code you lose your messages on a new phone. Check your internet connection and try again.", "Later, in het menu ☰ > Accountinstellingen": "Later, in the menu ☰ > Account settings" }) // 30 dec 2026: herstelcode niet bewaard (sleutelbewaren.js)</script>
 <script>Object.assign(window.FIBRO_EN ||= {}, { // v226: bèta en de registratie-schakelaar (registratie.js)
   '🧪 Stekky is nog in de bètafase: er kan nog iets misgaan. Zet na het aanmelden herstel aan (Face ID, vingerafdruk of je herstelsleutel). Zonder herstel kun je je berichten op een nieuw toestel niet meer lezen.': "🧪 Stekky is still in beta: things can go wrong. After signing up, turn on recovery (Face ID, fingerprint or your recovery key). Without recovery you can't read your messages on a new device.",
   'Nieuwe accounts maak je nu alleen met een uitnodiging. Vraag iemand die al op Stekky zit om een uitnodigingslink.': 'New accounts can only be created with an invitation right now. Ask someone who is already on Stekky for an invitation link.',
@@ -470,7 +471,8 @@
 </script>
 <script type="module">
   import { createClient } from './supabase-lib.js?v=1'
-  import { genereerKeypair, slaPrivateKeyOp, haalPrivateKeyOp, ontsleutelPrivateKey, normaliseerHerstelSleutel, versleutelPrivateKey, maakHerstelSleutel } from './crypto.js?v=183'
+  import { genereerKeypair, slaPrivateKeyOp, haalPrivateKeyOp, ontsleutelPrivateKey, normaliseerHerstelSleutel } from './crypto.js?v=183'
+  import { zorgVoorSleutel, maakEnBewaarHerstelcode } from './sleutelbewaren.js?v=1' // 30 dec 2026
   import { passkeyStatus, lijstDozen, maakDoos, openDoos, sleutelPastBij } from './passkey-kluis.js?v=3'
   import { maakNaamBouwer } from './naambouwer.js?v=4'
 
@@ -540,32 +542,9 @@
     })
   } catch (e) {}
 
-  // ── E2E: Controleer en maak keypair aan als die ontbreekt ──
+  // ── E2E: is er een sleutel? (sleutelbewaren.js) Nooit een sleutel vervangen als het internet hapert ──
   async function controleerKeypair(userId) {
-    try {
-      const bestaand = haalPrivateKeyOp(userId)
-      const { data: prof } = await supabase.from('profiles').select('public_key').eq('id', userId).single()
-      if (bestaand && prof?.public_key) return // Sleutelpaar compleet
-
-      // VEILIGHEID: nooit een nieuwe keypair maken als er al een public_key
-      // bestaat. Dat zou alle oude berichten permanent onleesbaar maken.
-      if (!bestaand && prof?.public_key) {
-        console.warn('Private key ontbreekt op dit apparaat, maar er bestaat al een public_key. Geen nieuwe keypair aangemaakt.')
-        sessionStorage.setItem('fibro_sleutel_mist', '1')
-        return
-      }
-
-      // Genereer nieuw keypair
-      const keypair = await genereerKeypair()
-      slaPrivateKeyOp(userId, keypair.privateKeyB64)
-      await supabase.from('profiles').update({
-        public_key: keypair.publicKeyB64
-      }).eq('id', userId)
-
-      console.log('🔒 Nieuw E2E keypair aangemaakt voor bestaand account')
-    } catch(e) {
-      console.error('Keypair aanmaken mislukt:', e)
-    }
+    if (await zorgVoorSleutel(supabase, userId) === 'mist') sessionStorage.setItem('fibro_sleutel_mist', '1')
   }
 
   // ── Naam generator ──
@@ -674,15 +653,6 @@
     } catch (e) { console.warn('[faceid]', e) }
   }
 
-  // Reserve voor wie geen Face ID-herstel kan of wil: de oude herstelcode
-  async function maakHerstelcodeReserve(userId, privateKeyB64) {
-    const code = maakHerstelSleutel()
-    // v181: geen vingerafdruk (hash) van de code meer naar de server; die deed daar niets (zie sql/rechten-ronde2.sql)
-    const kluisBlob = await versleutelPrivateKey(privateKeyB64, code)
-    await supabase.from('sleutel_kluis').upsert({ user_id: userId, blob: kluisBlob })
-    return code
-  }
-
   // v270: de herstelcode kopiëren (dan kun je hem in je wachtwoordkluis of notities zetten)
   function kopieerKnop(code) {
     const k = document.createElement('button'); k.type = 'button'
@@ -703,12 +673,23 @@
     return k
   }
 
+  // Reserve voor wie geen Face ID-herstel kan of wil: de herstelcode. Hij komt pas in beeld als hij bewaard is.
   async function toonHerstelcodeNaRegistratie(userId, privateKeyB64) {
     const vak = document.getElementById('reg-form')
     vak.textContent = T('Herstelcode maken...')
     let code
-    try { code = await maakHerstelcodeReserve(userId, privateKeyB64) }
-    catch (e) { vak.textContent = T('Herstelcode maken mislukt. Je kunt Face ID-herstel later aanzetten na het inloggen.'); return }
+    try { code = await maakEnBewaarHerstelcode(supabase, userId, privateKeyB64) }
+    catch (e) {
+      console.warn('[herstelcode]', e)
+      vak.textContent = ''
+      const mis = document.createElement('div'); mis.id = 'herstelcodeMislukt'; mis.style.cssText = 'text-align:center;padding:8px 0;'
+      const p1 = document.createElement('div'); p1.style.cssText = 'font-size:16px;font-weight:700;margin-bottom:8px;'; p1.textContent = T('Je account is gemaakt, maar je herstelcode is nog niet bewaard.')
+      const p2 = document.createElement('div'); p2.style.cssText = 'font-size:14px;line-height:1.5;opacity:0.85;margin-bottom:14px;'; p2.textContent = T('Zonder herstelcode ben je je berichten kwijt op een nieuwe telefoon. Controleer je internet en probeer het nog een keer.')
+      const weer = regKnop(T('Opnieuw proberen'), true); weer.onclick = () => toonHerstelcodeNaRegistratie(userId, privateKeyB64)
+      const later = regKnop(T('Later, in het menu ☰ > Accountinstellingen'), false); later.onclick = () => { window.location.href = 'setup.html' }
+      mis.append(p1, p2, weer, later); vak.append(mis)
+      return
+    }
     vak.textContent = ''
     const blok = document.createElement('div'); blok.style.cssText = 'text-align:center;padding:8px 0;'
     // v270: korter: een zin, de code, kopiëren en verder
@@ -847,7 +828,6 @@
     setTimeout(() => { window.location.href = naInloggenAdres() }, 800)
   }
 
-  // v182: maakHerstelSleutel komt uit crypto.js (crypto.getRandomValues); hier stond een versie met Math.random.
 
   function bepaalNiveau(jaar) {
     const leeftijd = new Date().getFullYear() - parseInt(jaar)
@@ -891,7 +871,6 @@
 
     const nep_email = username.toLowerCase() + '@fibro.internal'
     const metFaceId = await kanFaceIdGebruiken()
-    const herstelsleutel = maakHerstelSleutel()
     const niveau = bepaalNiveau(jaar)
 
     const { data, error } = await supabase.auth.signUp({
@@ -915,35 +894,17 @@
       // Sla private key op, public key naar Supabase
       slaPrivateKeyOp(data.user.id, keypair.privateKeyB64)
       FibroRegistratie.bewaarEigenNaam(data.user.id, eigenNaam) // v270: je eigen naam = je weergavenaam (alleen op dit toestel)
-      await supabase.from('profiles').upsert({
+      const { error: profielFout } = await supabase.from('profiles').upsert({
         id: data.user.id,
         username,
         niveau,
         public_key: keypair.publicKeyB64
       })
-      if (!metFaceId) {
-      // Sleutelkluis vullen: private key versleuteld met de herstelsleutel
-      const kluisBlob = await versleutelPrivateKey(keypair.privateKeyB64, herstelsleutel)
-      await supabase.from('sleutel_kluis').upsert({ user_id: data.user.id, blob: kluisBlob })
-      }
+      if (profielFout) await zorgVoorSleutel(supabase, data.user.id) // nog een keer, met de sleutel die al op dit toestel staat
     }
 
     if (metFaceId && data.user) { toonRegistratieFaceId(data.user.id, username, keypair.privateKeyB64); return }
-    // v270: korter: een zin, de code, kopiëren en verder
-    document.getElementById('reg-form').innerHTML = `
-      <div style="text-align:center;padding:8px 0;">
-        <div style="font-size:32px;margin-bottom:10px;">🎉</div>
-        <div style="font-size:18px;font-weight:700;margin-bottom:6px;">${T('Je herstelcode')}</div>
-        <div style="font-size:14px;line-height:1.5;opacity:0.85;margin-bottom:12px;">${T('Schrijf hem op: zonder deze code ben je je berichten kwijt op een nieuwe telefoon.')}</div>
-        <div style="background:var(--bg);border:1.5px solid var(--accent);border-radius:12px;padding:16px;font-size:18px;letter-spacing:2px;color:var(--accent);font-family:'DM Mono',monospace;overflow-wrap:anywhere;">
-          ${herstelsleutel}
-        </div>
-        <div id="reg-kopie"></div>
-        <div style="font-size:12px;color:var(--danger);margin:10px 0 18px;">${T('Je ziet hem maar één keer.')}</div>
-        <button class="btn btn-primary" onclick="window.location.href='setup.html'">${T('Verder met setup')}</button>
-      </div>
-    `
-    document.getElementById('reg-kopie').append(kopieerKnop(herstelsleutel))
+    if (data.user) await toonHerstelcodeNaRegistratie(data.user.id, keypair.privateKeyB64)
   }
 
 // v270: een oogje bij elk wachtwoordveld (tonen/verbergen), en een rode rand verdwijnt zodra je weer typt

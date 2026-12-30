@@ -35,6 +35,9 @@ body { background:var(--bg); font-family:'DM Sans',sans-serif; color:var(--text)
 .item-aantal { font-size:12px; color:var(--muted); white-space:nowrap; }
 .item-game { display:flex; gap:10px; align-items:center; } .item-game img { width:56px; height:56px; flex:none; } .item-emoji { width:56px; height:56px; flex:none; display:flex; align-items:center; justify-content:center; font-size:40px; line-height:1; border-radius:14px; background:rgba(255,255,255,0.08); } /* 18 nov 2026: widgets */ .item-uitleg { font-size:12px; line-height:1.4; color:var(--muted); opacity:.85; } .item-vermelding { font-size:11px; line-height:1.4; color:var(--muted); opacity:.75; margin-top:4px; } .item-bron a { color:#c084fc; text-decoration:underline; } /* 24 dec 2026: de maker van een spel */
 /* 30 dec 2026 (Marcel): Games: drie grote spellen bovenaan, daaronder kopjes (storegroepen.js) */
+.speel-knop { margin-top:auto; min-height:48px; padding:8px 12px; border:0; border-radius:12px; background:#c084fc; color:#1a0a2e; font:inherit; font-size:16px; font-weight:700; cursor:pointer; }
+.speel-knop:focus-visible { outline:3px solid #fff; outline-offset:2px; }
+.item.spel .knop.heb { order:3; margin-top:0; min-height:24px; padding:0; border:0; font-size:13px; opacity:1; } .item.spel .deel-knop { order:2; background:transparent; border:1px solid var(--border); } .item.spel .weghalen { order:4; min-height:40px; margin-bottom:-8px; }
 .wie-keus { display:flex; gap:8px; margin-bottom:14px; }
 .wie-keus button { flex:1; min-height:44px; padding:8px 10px; border-radius:999px; border:1px solid var(--border); background:var(--card); color:var(--text); font:inherit; font-size:14px; font-weight:600; cursor:pointer; }
 .wie-keus button[aria-pressed="true"] { background:var(--knop); border-color:var(--accent); color:#fff; }
@@ -122,6 +125,7 @@ import { supabase } from './supabase.js?v=95'
 import { laadFont } from './lettertypes.js?v=134'
 import { layoutVan, VAK_SOORTEN } from './layouts.js?v=6' // 25 nov 2026: widget-layouts uit Stekky Studio
 import { STORE_SOORTEN, STORE_ITEMS, bewaardeDownloads, mijnDownloads, downloadItem, verwijderDownload, tabelOntbreekt, zetGameWidgetAan } from './store.js?v=138'
+import { openSpelMetTitel } from './titelscherm.js?v=109'   // 30 dec 2026: ▶ Spelen, net als op Home
 import { indeling, spelersVan } from './storegroepen.js?v=1'   // 30 dec 2026: uitgelicht en de kopjes bij Games
 import { zoekSticker, STORE_VELLEN } from './stickervellen.js?v=244'
 import { speel } from './stickerfx.js?v=242'
@@ -133,6 +137,7 @@ let samen = false             // Games: alleen wat je met een vriend kunt spelen
 const open = new Set()        // van welke spellen de hele uitleg openstaat
 Object.assign(window.FIBRO_EN ||= {}, {
   'Alle spellen': 'All games', '👥 Met een vriend': '👥 With a friend', '👤 Alleen': '👤 Solo', '👥 Samen': '👥 Together', 'Welke spellen wil je zien?': 'Which games do you want to see?',
+  '▶ Spelen': '▶ Play', '▶ Speel het op Home': '▶ Play it on Home', '{naam} spelen': 'Play {naam}',
   'Lees meer': 'Read more', 'Lees minder': 'Read less', 'Puzzels': 'Puzzles', 'Actie': 'Action', 'Strategie': 'Strategy', 'Kaarten': 'Cards',
   'Vang, verzorg en vecht': 'Catch, care and battle', 'Rustig nadenken': 'Take your time', 'Snelle vingers': 'Quick fingers', 'Slim plannen': 'Plan ahead', 'Aan de kaarttafel': 'At the card table', 'Met speelgeld, nooit met echt geld': 'With play money, never real money',
 })
@@ -217,6 +222,16 @@ function bouwLijst() {
       + `<span class="item-aantal">${esc(T('{n} lettertypes', { n: it.lettertypes.length }))}</span></div>`
       + it.lettertypes.map(f => `<div class="item-regel" style="font-family:${esc(`'${f.naam}',${f.val}`)} !important">${esc(T('lettertype|' + f.label))}</div>`).join('')
     if (soort === 'game') maakSpelkaart(kaart, it, plaat && plaat[it.id])
+    // 30 dec 2026 (Marcel): gedownload? Dan meteen ▶ Spelen, in hetzelfde venster als op Home; daarna ben je terug in de Store.
+    // Geomon en Lucky Spin zijn widgets die op Home wonen: die speel je daar.
+    if (heb && soort === 'game') {
+      const speel = document.createElement('button'); speel.type = 'button'; speel.className = 'speel-knop'
+      const home = it.soort !== 'game'
+      speel.textContent = T(home ? '▶ Speel het op Home' : '▶ Spelen'); speel.setAttribute('aria-label', home ? T('▶ Speel het op Home') : T('{naam} spelen', { naam: it.titel }))
+      const id = String(it.widget || '').replace(/^spel_/, '')
+      speel.onclick = () => { home ? location.href = 'index.html' : openSpelMetTitel(id, 'spel.html?spel=' + encodeURIComponent(id), { altijdVenster: true }) }
+      kaart.appendChild(speel)
+    }
     const knop = document.createElement('button')
     knop.type = 'button'
     knop.className = 'knop' + (heb ? ' heb' : '')

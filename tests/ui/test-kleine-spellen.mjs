@@ -5,8 +5,10 @@ import * as T from '../../tegels2048.js'
 import * as P from '../../parity.js'
 import * as H from '../../hogerlager.js'
 import * as TB from '../../torenbouw.js'
-import { zaad, dagNr, pakDag, leesDag, maakVriendScore } from '../../vriendscore.js'
+import { rng, seedUit } from '../../zaadje.js'
+import { dagNr, pakDag, leesDag, maakVriendScore } from '../../vriendscore.js'
 
+const zaad = tekst => rng(seedUit(tekst))
 // ── de Puzzel van de dag: dezelfde tekst = dezelfde puzzel, een andere dag = een andere ──
 const p1 = S.maakPuzzel('normaal', zaad('stekky-sudoku-364')), p2 = S.maakPuzzel('normaal', zaad('stekky-sudoku-364')), p3 = S.maakPuzzel('normaal', zaad('stekky-sudoku-365'))
 assert.deepEqual(p1.puzzel, p2.puzzel); assert.notDeepEqual(p1.puzzel, p3.puzzel)

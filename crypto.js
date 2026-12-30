@@ -43,6 +43,11 @@ export function slaPrivateKeyOp(userId, privateKeyB64) {
   localStorage.setItem(SLEUTEL_PREFIX + userId, privateKeyB64)
 }
 
+// ─── Weg van dit toestel (alleen voor een net gemaakte sleutel die niet gebruikt wordt, sleutelbewaren.js) ───
+export function wisPrivateKey(userId) {
+  localStorage.removeItem(SLEUTEL_PREFIX + userId)
+}
+
 // ─── Haal private key op uit localStorage ───
 export function haalPrivateKeyOp(userId) {
   return localStorage.getItem(SLEUTEL_PREFIX + userId)

@@ -49,5 +49,6 @@ assert.doesNotMatch(home, /(?:home|setup)-shortcuts|fibro-shortcuts-check/u, 'sh
 assert.match(setup, /id="setup-shortcuts-slot"/u)
 assert.match(setup, /src="setup-shortcuts\.js\?v=\d+"/u)
 assert.equal((html.match(/const verder = regKnop\(T\('Verder met setup'\)/g) || []).length, 2)
-assert.match(html, /onclick="window\.location\.href='setup\.html'">\$\{T\('Verder met setup'\)/u)
+// 30 dec 2026: de herstelcode heeft nog maar één scherm (toonHerstelcodeNaRegistratie); alle knoppen gaan naar setup.html
+assert.equal((html.match(/verder\.onclick = \(\) => \{ window\.location\.href = 'setup\.html' \}/gu) || []).length, 2)
 console.log('PASS: shortcut checkbox mounts only in Setup; all three registration completions offer Setup.')

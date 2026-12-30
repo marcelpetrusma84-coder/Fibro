@@ -384,7 +384,6 @@ window.FIBRO_EN = {
   "Dit zie je maar een keer! Schrijf het op.": "You will only see this once! Write it down.",
   "Ga naar inloggen": "Go to login",
   "Herstelcode maken...": "Creating recovery code...",
-  "Herstelcode maken mislukt. Je kunt Face ID-herstel later aanzetten na het inloggen.": "Creating a recovery code failed. You can turn on Face ID recovery later, after logging in.",
   "Zet nu Face ID-herstel aan. Dan krijg je je berichten op een nieuw toestel terug met alleen Face ID of je vingerafdruk, zonder code.": "Turn on Face ID recovery now. Then you can get your messages back on a new device with just Face ID or your fingerprint, without a code.",
   "Face ID-herstel aanzetten": "Turn on Face ID recovery",
   "Face ID-herstel aanzetten?": "Turn on Face ID recovery?",

@@ -14,7 +14,8 @@
 // verhuizing naar stekky.online: Face ID-herstel hoort bij het oude adres, een herstelcode werkt overal.
 
 import { passkeyStatus, lijstDozen, maakDoos, sleutelPastBij } from './passkey-kluis.js?v=3'
-import { haalPrivateKeyOp, versleutelPrivateKey, maakHerstelSleutel } from './crypto.js?v=183'
+import { haalPrivateKeyOp } from './crypto.js?v=183'
+import { maakEnBewaarHerstelcode } from './sleutelbewaren.js?v=1'
 
 export const NA_DAGEN = 3        // pas een paar dagen na het aanmaken van je account
 export const RUST_DAGEN = 7      // weggetikt: een week niet
@@ -71,11 +72,7 @@ export async function maakNieuweHerstelcode(supabase, uid) {
   } catch (e) { throw fout('geen-controle') }
   if (!publiek) throw fout('geen-controle')
   if (!(await sleutelPastBij(lokaal, publiek))) throw fout('past-niet')
-  const code = maakHerstelSleutel()
-  const blob = await versleutelPrivateKey(lokaal, code)
-  const { error } = await supabase.from('sleutel_kluis').upsert({ user_id: uid, blob })
-  if (error) throw error
-  return code
+  return maakEnBewaarHerstelcode(supabase, uid, lokaal) // sleutelbewaren.js: pas terug als hij bewaard is
 }
 
 // De code laten zien met Kopiëren en "Ik heb hem opgeschreven" (klaar() na die tik)

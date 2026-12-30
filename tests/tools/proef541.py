@@ -4,17 +4,19 @@
 #     Citera, potje) en je geomon krijgt geen honger van de tijd ertussen
 #  C. vanzelf: elke dag, alleen bij verandering, en NIET als er opeens iets mist of een ander toestel een nieuwere maakte
 #  D. geen of een andere sleutel; te groot; weggooien; Engels; knoppen te lezen; 360 px breed
+#  F. het kaartje op Home: eerst uitleg, dan pas iets versturen; Uitzetten; Prima; nieuwe telefoon; bij je download
 #  E. een gekoppeld apparaat maakt geen kopie, en een stad die daar gemaakt is, gaat bij het stoppen weg
 # python3 -I proef541.py <map> [map voor schermfoto's]
 import sys, os; sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 from proefhulp import *
 from playwright.sync_api import sync_playwright
 FOTO = sys.argv[2] if len(sys.argv) > 2 else None
-UID = 'aaaaaaaa-0000-4000-8000-000000000541'; S_ = sessie(UID); BAK = {}; teller = [0]
+UID = 'aaaaaaaa-0000-4000-8000-000000000541'; S_ = sessie(UID); BAK = {}; teller = [0]; KLUIS = [True]
 H = {'access-control-allow-origin': '*', 'access-control-allow-headers': '*', 'access-control-allow-methods': '*'}
 
 def server(route, u, body):
     r = route.request
+    kluis = KLUIS[0]
     def geef(x, st=200): route.fulfill(status=st, headers=H, json=x); return True
     if r.method == 'OPTIONS': route.fulfill(status=200, headers=H); return True
     if '/storage/v1/object/list/reservekopie' in u: return geef([{'name': k, 'id': k, 'updated_at': v[1], 'created_at': v[1], 'metadata': {'size': len(v[0])}} for k, v in BAK.items()])
@@ -26,10 +28,11 @@ def server(route, u, body):
     if m: route.fulfill(status=200, headers={**H, 'content-type': 'application/octet-stream'}, body=BAK[m[1]][0]); return True
     if '/storage/v1/object/reservekopie' in u and r.method == 'DELETE': BAK.clear(); return geef([])
     if '/auth/v1/user' in u: return geef(S_['user'])
-    if '/sleutel_kluis' in u: return geef([{'user_id': UID}])
+    if '/sleutel_kluis' in u: return geef([{'user_id': UID}] if kluis else [])
     if '/profiles' in u:
         x = {'id': UID, 'username': 'Marcel', 'public_key': 'x' * 40}
         return geef(x if 'pgrst.object' in (r.headers.get('accept') or '') else [x])
+    if '/rpc/mijn_gegevens' in u: return geef({'profiel': {'username': 'Marcel'}, 'berichten': []})
     if '/functions/' in u: return geef({})
 
 NU = int(time.time() * 1000)
@@ -63,7 +66,8 @@ with sync_playwright() as p:
     tel.evaluate("() => document.getElementById('menuBtn').click()"); wacht(tel, "() => !!document.getElementById('menuReservekopie')")
     tel.evaluate("() => document.getElementById('menuReservekopie').click()"); check(wacht(tel, "() => !!document.getElementById('kopieScherm')"), 'A knop in ☰ > Accountinstellingen')
     open_kopie(tel); foto(tel, 'begin')
-    check('Uit' in tel.inner_text('#kopieWissel') and 'Nog geen kopie' in tel.evaluate(TEKST) and not BAK, 'A staat standaard uit, er is nog geen kopie')
+    check('Aan' in tel.inner_text('#kopieWissel') and 'Nog geen kopie' in tel.evaluate(TEKST) and not BAK, 'A staat standaard aan, maar er is nog niets verstuurd')
+    tel.click('#kopieWissel'); check('Uit' in tel.inner_text('#kopieWissel') and auto(tel) is None and not BAK, 'A uitzetten: er gaat niets naar de server')
     tel.click('#kopieWissel'); check(wacht(tel, "() => /✓ Kopie gemaakt/.test(document.getElementById('kopieScherm').innerText) && /Aan/.test(document.getElementById('kopieWissel').textContent)"), 'A aanzetten maakt meteen een kopie'); foto(tel, 'aan')
     rauw = b''.join(v[0] for v in BAK.values())
     check(len(BAK) == 1 and b'Pietje' not in rauw and b'geomon' not in rauw and b'GEHEIM' not in rauw, 'A op de server staat niets leesbaars (%d kB)' % (len(rauw) // 1024))
@@ -83,7 +87,7 @@ with sync_playwright() as p:
     check(auto(tel, {'server': 'iets anders'})['uitslag'] == 'ander-toestel' and BAK == bewaard, 'C een ander toestel maakte een nieuwere: niets overschreven')
     # ── B ──
     cb, nieuw = telefoon(b, 'nieuwe telefoon', {'fibro_privkey_' + UID: 'GEHEIMESLEUTEL', 'fibro_sprongbot_eigen': '[]'}); open_kopie(nieuw)
-    nieuw.evaluate("() => { window.confirm = t => { window.__vraag = t; return false } }"); nieuw.click('#kopieWissel'); nieuw.wait_for_timeout(500)
+    nieuw.evaluate("() => { window.confirm = t => { window.__vraag = t; return false } }"); nieuw.click('#kopieWissel'); nieuw.click('#kopieWissel'); nieuw.wait_for_timeout(500)
     check('al een kopie' in (nieuw.evaluate("() => window.__vraag") or '') and BAK == bewaard and 'Uit' in nieuw.inner_text('#kopieWissel'), 'B nieuwe telefoon: vraagt eerst, schrijft niets over')
     nieuw.locator('.kopie-rij button').first.click(); nieuw.wait_for_selector('#kopieTerugzetten'); inhoud = nieuw.inner_text('#kopieInhoud'); foto(nieuw, 'bekijk')
     check('3 geomon' in inhoud and 'eigen levels: 1' in inhoud and 'Citera' in inhoud and 'potjes' in inhoud, 'B je ziet wat erin zit')
@@ -93,6 +97,24 @@ with sync_playwright() as p:
     check(nieuw.evaluate(DB, ['stekky-isocity', None]) == STAD, 'B je stad is precies hetzelfde'); check(ls.get('fibro_lettertype') != 'Lora', 'B alleen deze onderdelen, geen instellingen')
     r = nieuw.evaluate("async t => { const K = await import('./reservekopie.js?v=1'), G = await import('./geomon.js?v=27'); const nu = Date.now(), oud = nu - 30 * 864e5, st = JSON.parse(t); for (const g of st.geomon) g.bijgewerkt = oud; const z = G.laad({ getItem: () => K.schuifGeomon(JSON.stringify(st), oud, nu) }, 'x', nu); return z.geomon.map(g => g.buik) }", GEO)
     check(len(r) == 3 and all(x > 75 for x in r), 'B een kopie van een maand oud: je geomon leven nog en hebben geen honger (%s)' % r)
+    # ── F: het kaartje op Home ──
+    KAART = "(u, h) => Promise.all([import('./reservekopie-ui.js?v=1'), import('./supabase.js?v=95')]).then(([m, s]) => { document.querySelectorAll('#meldkaart,#herstelkaart,#kopiekaart').forEach(k => k.remove()); return m.toonKopieKaart(document.getElementById('beginschermTip'), s.supabase, u) }).then(k => !!k)"
+    KAART = KAART.replace('(u, h)', 'u'); oud_bak = dict(BAK); BAK.clear(); KLUIS[0] = False
+    cf, home = telefoon(b, 'kaartje', mijn); check(home.evaluate(KAART, UID) and 'Versleuteld' in home.inner_text('#kopiekaart') and not BAK, 'F kaartje met uitleg, er is nog niets verstuurd'); foto(home, 'kaart')
+    check(all(home.evaluate(ZICHTBAAR, '#' + k) for k in ('kaartPrima',)) and home.evaluate("() => document.documentElement.scrollWidth <= 360"), 'F goed te lezen')
+    gezien = "async ([u, s]) => { const K = await import('./reservekopie.js?v=1'), S = await import('./supabase.js?v=95'); K.zetStand(u, s); return K.vanzelf(S.supabase, u) }"
+    check(home.evaluate(gezien, [UID, {}]) is None and not BAK, 'F niets getikt: vandaag nog niets')
+    r = home.evaluate(gezien, [UID, {'gezien': NU - 25 * 3600000}]); check(r and r['uitslag'] == 'klaar' and len(BAK) == 1, 'F de volgende dag wel'); BAK.clear()
+    home.evaluate("u => localStorage.removeItem('fibro_reservekopie_' + u)", UID); home.evaluate(KAART, UID); home.click('#kaartUit'); home.wait_for_timeout(300)
+    check(home.evaluate(gezien, [UID, {'gezien': 1}]) is None and not BAK and not home.evaluate(KAART, UID), 'F Uitzetten: er gaat nooit iets weg, en het kaartje komt niet terug')
+    home.evaluate("u => localStorage.removeItem('fibro_reservekopie_' + u)", UID); home.evaluate(KAART, UID); home.click('#kaartPrima')
+    check(wacht(home, "() => !!document.getElementById('kaartHerstel')") and len(BAK) == 1, 'F Prima: kopie gemaakt, en zonder herstelcode krijg je de tip'); foto(home, 'kaart_herstel')
+    cg, leeg = telefoon(b, 'leeg toestel', {'fibro_privkey_' + UID: 'GEHEIMESLEUTEL'}); check(leeg.evaluate(KAART, UID) and 'klaar' in leeg.inner_text('#kopiekaart'), 'F nieuwe telefoon: er staat een kopie voor je klaar')
+    r = home.evaluate("async u => { window.fetch0 = window.fetch; const a = await import('./account.js?v=7'); a.openGegevens(u); return 1 }", UID)
+    home.evaluate("() => { URL.createObjectURL = (o => b => { b.text().then(t => window.__bestand = t); return o(b) })(URL.createObjectURL.bind(URL)) }")
+    home.evaluate("() => document.querySelector('#gegevensScherm button').click()"); wacht(home, "() => /✓ Klaar/.test(document.getElementById('gegevensScherm').innerText)"); home.evaluate("() => [...document.querySelectorAll('#gegevensScherm button')].find(k => /Bestand bewaren/.test(k.textContent)).click()")
+    check(wacht(home, "() => (window.__bestand || '').includes('Pietje0')"), 'F Mijn gegevens downloaden: ook je reservekopie, leesbaar')
+    BAK.clear(); BAK.update(oud_bak); KLUIS[0] = True
     # ── D ──
     cd, dief = telefoon(b, 'andere sleutel', {'fibro_privkey_' + UID: 'ANDERESLEUTEL'}); open_kopie(dief); dief.locator('.kopie-rij button').first.click()
     check(wacht(dief, "() => /andere sleutel/.test(document.getElementById('kopieScherm').innerText)"), 'D andere sleutel: kan niet open, met uitleg')

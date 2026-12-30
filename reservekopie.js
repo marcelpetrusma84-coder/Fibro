@@ -7,7 +7,9 @@
 //   - Het wordt ingepakt (gzip) en op je toestel versleuteld met een sleutel die uit je eigen geheime sleutel komt. Op een
 //     nieuwe telefoon heb je dus eerst je herstelcode of Face ID-herstel nodig; daarna kun je de kopie openen.
 //   - Op de server staan hoogstens twee kopieën: de nieuwste en die van daarvoor (samen hoogstens 1 MB).
-//   - Vanzelf: hoogstens één keer per dag, alleen als er iets veranderd is, en alleen als jij het aanzette. Mist er opeens
+//   - Standaard aan (Marcel, 30 dec 2026), maar eerlijk: op Home komt eerst een kaartje met Prima en Uitzetten. Pas als je
+//     dat gezien hebt en het niet uitzet, gaat er iets naar de server; tik je op niets, dan vanaf de volgende dag.
+//   - Hoogstens één keer per dag en alleen als er iets veranderd is. Mist er opeens
 //     iets (bijv. al je geomon), of maakte een ander toestel een nieuwere kopie, dan doet hij niets en vraagt hij het jou:
 //     zo schrijft een leeg toestel nooit over je goede kopie heen.
 import { isGeleend, naarB64 } from './koppelregels.js?v=1'
@@ -103,9 +105,12 @@ export async function pakUit(uid, bytes) {
   return x
 }
 
-// ── Wat dit toestel onthoudt: { aan, tijd, som, telling, server, let } ──
+// ── Wat dit toestel onthoudt: { aan (true, false, of nog niet gekozen), gezien (het kaartje), tijd, som, telling, server, let } ──
 export function leesStand(uid) { try { return JSON.parse(localStorage.getItem(STAND(uid)) || '{}') || {} } catch (e) { return {} } }
 export function zetStand(uid, w) { const s = { ...leesStand(uid), ...w }; try { localStorage.setItem(STAND(uid), JSON.stringify(s)) } catch (e) {} return s }
+
+// Mag er vanzelf iets naar de server?
+export const magVanzelf = (s, nu = Date.now()) => s.aan === true || (s.aan === undefined && !!s.gezien && nu - s.gezien > DAG)
 
 // De kopieën op de server, nieuwste eerst: [{ plek: '1' | '2', tijd, maat }]
 export async function haalLijst(supabase, uid) {
@@ -153,12 +158,25 @@ export async function maakKopie(supabase, uid, { vanzelf = false } = {}) {
 // Op Home, een poosje na het openen (index.html)
 export async function vanzelf(supabase, uid) {
   const s = leesStand(uid)
-  if (!s.aan || isGeleend() || navigator.onLine === false || Date.now() - (s.tijd || 0) < DAG || Date.now() - (s.poging || 0) < 3600000) return null
+  if (!magVanzelf(s) || isGeleend() || navigator.onLine === false || Date.now() - (s.tijd || 0) < DAG || Date.now() - (s.poging || 0) < (s.let ? DAG : 3600000)) return null
   zetStand(uid, { poging: Date.now() })
   const r = await maakKopie(supabase, uid, { vanzelf: true })
   if (r.uitslag === 'mist' || r.uitslag === 'ander-toestel' || r.uitslag === 'te-groot') zetStand(uid, { let: r.uitslag })
   if (r.uitslag === 'zelfde') zetStand(uid, { tijd: Date.now() })
   return r
+}
+
+// Wat hoort er op Home te gebeuren? 'uitleg' (het kaartje), 'terugzetten' (leeg toestel, en er staat een kopie), of null
+export async function watOpHome(supabase, uid) {
+  const s = leesStand(uid)
+  if (isGeleend() || s.aan === false || !haalPrivateKeyOp(uid)) return null
+  const { telling } = await verzamel(uid)
+  const leeg = !telling.geomon && !telling.levels && !telling.citera
+  if (leeg && !s.server && Date.now() - (s.gekeken || 0) > DAG && navigator.onLine !== false) {
+    zetStand(uid, { gekeken: Date.now() })
+    try { if ((await haalLijst(supabase, uid)).length) return 'terugzetten' } catch (e) { return null }
+  }
+  return s.aan === undefined && !s.gezien && Object.keys(telling).length ? 'uitleg' : null
 }
 
 export async function haalKopie(supabase, uid, plek) {

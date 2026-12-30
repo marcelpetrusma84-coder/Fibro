@@ -189,6 +189,15 @@ export function openGegevens(uid) {
       if (!data || typeof data !== 'object') throw new Error('leeg antwoord')
       v.status.textContent = T('Berichten leesbaar maken…')
       const telling = await maakLeesbaar(data, uid)
+      // 30 dec 2026: ook je reservekopieën (reservekopie.js), hier op je toestel leesbaar gemaakt
+      try {
+        const K = await import('./reservekopie.js?v=1')
+        data.reservekopieen = []
+        for (const b of await K.haalLijst(supabase, uid)) {
+          try { data.reservekopieen.push({ gemaakt: b.tijd, bytes: b.maat, inhoud: (await K.haalKopie(supabase, uid, b.plek)).delen }) }
+          catch (e) { data.reservekopieen.push({ gemaakt: b.tijd, bytes: b.maat, inhoud: 'niet te openen op dit toestel (andere of geen sleutel)' }) }
+        }
+      } catch (e) { data.reservekopieen = 'ophalen lukte niet' }
       const tekst = JSON.stringify(data, null, 2)
       bestand = { naam: bestandsnaam(data.profiel && data.profiel.username), tekst }
       haal.style.display = 'none'

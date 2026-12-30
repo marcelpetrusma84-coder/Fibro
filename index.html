@@ -3075,8 +3075,12 @@ async function init() {
   import('./nieuwbij.js?v=1').then(m => m.toonNieuwBij(document.getElementById('nieuwBij'), session.user.id))
     .catch(e => console.warn('[nieuwbij]', e))
   // v270: nog geen eigen naam (weergavenaam)? Dan een keer vragen, zodat vrienden weten wie je bent (eigennaam.js)
-  // 30 dec 2026: elke dag vanzelf een reservekopie, als je dat aanzette (reservekopie.js)
-  setTimeout(() => { try { if (JSON.parse(localStorage.getItem('fibro_reservekopie_' + window._uid) || '{}').aan) import('./reservekopie.js?v=1').then(m => m.vanzelf(supabase, window._uid)).catch(e => console.warn('[reservekopie]', e)) } catch (e) {} }, window.__kopieSnel ? 500 : 25000)
+  // 30 dec 2026: elke dag vanzelf een reservekopie, tenzij je hem uitzette (reservekopie.js). Eerst het kaartje met uitleg.
+  if (!isGeleend()) {
+    let kopie = {}; try { kopie = JSON.parse(localStorage.getItem('fibro_reservekopie_' + session.user.id) || '{}') || {} } catch (e) {}
+    if (kopie.aan === undefined && !kopie.gezien) setTimeout(() => import('./reservekopie-ui.js?v=1').then(m => m.toonKopieKaart(document.getElementById('beginschermTip'), supabase, session.user.id)).catch(e => console.warn('[reservekopie]', e)), 5000)
+    if (kopie.aan !== false && (kopie.aan || kopie.gezien)) setTimeout(() => import('./reservekopie.js?v=1').then(m => m.vanzelf(supabase, session.user.id)).catch(e => console.warn('[reservekopie]', e)), 25000)
+  }
   setTimeout(() => import('./eigennaam.js?v=1').then(m => m.vraagEigenNaam(session.user.id, {
     naOpslaan: naam => { const el = document.getElementById('heroNaam'); if (el) el.textContent = naam }
   })).catch(e => console.warn('[eigennaam]', e)), 1500)

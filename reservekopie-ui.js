@@ -9,6 +9,13 @@ Object.assign(window.FIBRO_EN = window.FIBRO_EN || {}, {
   "💾 Reservekopie": "💾 Backup",
   "Raak je je telefoon kwijt, dan krijg je hiermee je geomon, eigen levels, Citera-stad en potjes terug. Foto's en muziek gaan niet mee.": "If you lose your phone, this gets back your geomon, your own levels, your Citera city and your saved games. Photos and music are not included.",
   "🔒 De kopie wordt op je telefoon versleuteld. Stekky kan hem niet lezen. Hij is hoogstens 1 MB.": "🔒 The copy is encrypted on your phone. {app} can't read it. It is 1 MB at most.",
+  "<b>Je spellen zijn voortaan veilig.</b> Stekky bewaart elke dag een kopie van je geomon, levels, Citera-stad en potjes op de server. Versleuteld: niemand anders kan hem lezen.": "<b>Your games are safe from now on.</b> {app} saves a daily copy of your geomon, levels, Citera city and saved games on the server. Encrypted: nobody else can read it.",
+  "Prima": "Fine", "Uitzetten": "Turn off", "Meer uitleg": "Learn more",
+  "✅ <b>Gelukt!</b> Je vindt het terug bij ☰ > Accountinstellingen > 💾 Reservekopie.": "✅ <b>Done!</b> You can find it at ☰ > Account settings > 💾 Backup.",
+  "Uitgezet. Er gaat niets naar de server. Aanzetten kan bij ☰ > Accountinstellingen > 💾 Reservekopie.": "Turned off. Nothing goes to the server. You can turn it on at ☰ > Account settings > 💾 Backup.",
+  "🔐 <b>Nog één ding.</b> Zonder herstelcode kun je de kopie op een nieuwe telefoon niet openen.": "🔐 <b>One more thing.</b> Without a recovery code you can't open the copy on a new phone.",
+  "Later": "Later",
+  "💾 <b>Er staat een reservekopie voor je klaar.</b> Wil je je spellen terugzetten op dit toestel?": "💾 <b>There's a backup waiting for you.</b> Do you want to restore your games on this device?", "Nu niet": "Not now",
   "Elke dag vanzelf een kopie": "Make a copy every day", "Aan": "On", "Uit": "Off", "Nu een kopie maken": "Make a copy now", "Even kijken…": "Checking…", "Bezig…": "Working…",
   "Op de server": "On the server", "Nog geen kopie.": "No copy yet.", "Bekijken": "View", "Alle kopieën weggooien": "Delete all copies",
   "Alle kopieën op de server weggooien? Wat op je telefoon staat, blijft.": "Delete all copies on the server? What is on your phone stays.",
@@ -43,6 +50,41 @@ function foutTekst(e) {
   return T('Dit lukte niet. Probeer het later opnieuw.')
 }
 
+// Het kaartje op Home. Eerst uitleg, met Prima en Uitzetten; pas daarna gaat er iets naar de server (reservekopie.js)
+export async function toonKopieKaart(plek, supabase, uid) {
+  if (!plek || !uid || document.getElementById('meldkaart') || document.getElementById('herstelkaart') || document.getElementById('kopiekaart')) return null
+  const wat = await K.watOpHome(supabase, uid)
+  if (!wat || document.visibilityState !== 'visible') return null
+  const kaart = document.createElement('div'); kaart.id = 'kopiekaart'; kaart.setAttribute('role', 'note')
+  kaart.style.cssText = 'margin:8px 0 4px;padding:14px;border-radius:14px;border:1px solid rgba(192,132,252,0.55);background:#2a1740;color:#f3e8ff;font-size:14px;line-height:1.5'
+  const toon = (html, ...knoppen) => {
+    const t = document.createElement('div'); t.innerHTML = html // vaste zinnen uit dit bestand, nooit iets van een gebruiker
+    const rij = document.createElement('div'); rij.style.cssText = 'display:flex;flex-wrap:wrap;gap:8px'
+    for (const k of knoppen) { k.style.width = 'auto'; k.style.flex = '1 1 120px'; rij.append(k) }
+    kaart.replaceChildren(t, rij)
+  }
+  const doe = (tekst, soort, id, fn) => { const k = knop(tekst, soort); k.id = id; if (!soort) k.style.color = '#f3e8ff'; k.onclick = fn; return k }
+  const weg = () => kaart.remove()
+  if (wat === 'terugzetten') {
+    toon(T('💾 <b>Er staat een reservekopie voor je klaar.</b> Wil je je spellen terugzetten op dit toestel?'),
+      doe(T('Bekijken'), 'hoofd', 'kaartBekijk', () => { weg(); openReservekopie(supabase, uid) }), doe(T('Nu niet'), '', 'kaartNiet', weg))
+  } else {
+    toon(T('<b>Je spellen zijn voortaan veilig.</b> Stekky bewaart elke dag een kopie van je geomon, levels, Citera-stad en potjes op de server. Versleuteld: niemand anders kan hem lezen.'),
+      doe(T('Prima'), 'hoofd', 'kaartPrima', async () => {
+        K.zetStand(uid, { aan: true })
+        K.vanzelf(supabase, uid).catch(e => console.warn('[reservekopie]', e))
+        if (await heeftHerstelAan(supabase, uid)) { toon(T('✅ <b>Gelukt!</b> Je vindt het terug bij ☰ > Accountinstellingen > 💾 Reservekopie.')); setTimeout(weg, 5000) }
+        else toon(T('🔐 <b>Nog één ding.</b> Zonder herstelcode kun je de kopie op een nieuwe telefoon niet openen.'),
+          doe(T('🔐 Herstelcode maken'), 'hoofd', 'kaartHerstel', () => { weg(); openNieuweHerstelcode(supabase, uid) }), doe(T('Later'), '', 'kaartLater', weg))
+      }),
+      doe(T('Uitzetten'), '', 'kaartUit', () => { K.zetStand(uid, { aan: false }); toon(T('Uitgezet. Er gaat niets naar de server. Aanzetten kan bij ☰ > Accountinstellingen > 💾 Reservekopie.')); setTimeout(weg, 6000) }),
+      doe(T('Meer uitleg'), '', 'kaartMeer', () => { location.href = 'privacy.html#reservekopie' }))
+    K.zetStand(uid, { gezien: Date.now() })
+  }
+  plek.appendChild(kaart)
+  return kaart
+}
+
 export function openReservekopie(supabase, uid) {
   if (!uid) return
   const v = maakVel('kopieScherm', T('💾 Reservekopie'))
@@ -56,7 +98,8 @@ export function openReservekopie(supabase, uid) {
     if (!haalPrivateKeyOp(uid)) { vak.replaceChildren(alinea(T('⚠️ Op dit toestel staat je sleutel niet. Zet die eerst terug met je herstelcode of Face ID (inloggen > Herstel). Daarna kun je je kopie openen.'))); zeg(''); return }
     const stand = K.leesStand(uid)
     const wissel = knop(''); wissel.id = 'kopieWissel'; wissel.setAttribute('role', 'switch')
-    const toonWissel = () => { const aan = !!K.leesStand(uid).aan; wissel.textContent = T('Elke dag vanzelf een kopie') + ': ' + (aan ? T('Aan') : T('Uit')); wissel.setAttribute('aria-checked', String(aan)); wissel.style.background = aan ? '#8b3fd1' : 'rgba(255,255,255,0.08)' }
+    const toonWissel = () => { const aan = K.leesStand(uid).aan !== false; wissel.textContent = T('Elke dag vanzelf een kopie') + ': ' + (aan ? T('Aan') : T('Uit')); wissel.setAttribute('aria-checked', String(aan)); wissel.style.background = aan ? '#8b3fd1' : 'rgba(255,255,255,0.08)' }
+    if (!stand.gezien) K.zetStand(uid, { gezien: Date.now() }) // hier staat de uitleg ook
     toonWissel()
     const nu = knop(T('Nu een kopie maken'), 'hoofd'); nu.id = 'kopieNu'
     const lijst = document.createElement('div'); lijst.id = 'kopieLijst'
@@ -72,7 +115,7 @@ export function openReservekopie(supabase, uid) {
       waarschuwing.append(alinea(T('⚠️ Je hebt nog geen herstelcode of Face ID-herstel. Zonder kun je de kopie op een nieuwe telefoon niet openen.')), k)
     }).catch(() => {})
     wissel.onclick = async () => {
-      if (K.leesStand(uid).aan) { K.zetStand(uid, { aan: false }); toonWissel(); return }
+      if (K.leesStand(uid).aan !== false) { K.zetStand(uid, { aan: false }); toonWissel(); return }
       await maak(nu, true)
     }
     nu.onclick = () => maak(nu)

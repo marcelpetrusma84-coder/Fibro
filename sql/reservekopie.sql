@@ -25,4 +25,29 @@ create policy "reservekopie eigen vervangen" on storage.objects for update to au
 create policy "reservekopie eigen weggooien" on storage.objects for delete to authenticated
   using (bucket_id = 'reservekopie' and name in ((select auth.uid())::text || '/1', (select auth.uid())::text || '/2'));
 
+-- Welke kopieën mogen weg? Een jaar niet vernieuwd en in die tijd Stekky ook niet geopend, of het account bestaat niet meer.
+-- Alleen de edge function reservekopie-opruimen mag dit vragen; die gooit ze echt weg.
+create or replace function public.reservekopie_oud() returns table (naam text)
+language sql stable security definer set search_path = pg_catalog, pg_temp as $$
+  select o.name from storage.objects o
+    left join auth.users u on u.id::text = split_part(o.name, '/', 1)
+    where o.bucket_id = 'reservekopie' and (u.id is null or (
+      coalesce(o.updated_at, o.created_at) < now() - interval '1 year'
+      and coalesce(u.last_sign_in_at, u.created_at) < now() - interval '1 year'
+      and not exists (select 1 from auth.sessions s where s.user_id = u.id
+        and greatest(s.updated_at, s.refreshed_at at time zone 'utc') > now() - interval '1 year')))
+    limit 500
+$$;
+revoke all on function public.reservekopie_oud() from public, anon, authenticated;
+grant execute on function public.reservekopie_oud() to service_role;
+
+do $$
+begin
+  if exists (select 1 from pg_extension where extname = 'pg_cron') and exists (select 1 from pg_extension where extname = 'pg_net') then
+    perform cron.schedule('stekky-reservekopie-opruimen', '17 4 * * 1', $c$select net.http_post(
+      url := 'https://qmgatbphiplrfxrljtbe.supabase.co/functions/v1/reservekopie-opruimen', body := '{}'::jsonb,
+      headers := '{"Content-Type":"application/json"}'::jsonb)$c$);
+  end if;
+end $$;
+
 commit;

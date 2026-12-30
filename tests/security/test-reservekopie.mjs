@@ -20,6 +20,10 @@ assert.deepEqual(K.verdwenen({ geomon: 3, voortgang: 2, citera: 1 }, { citera: 1
 const sql = readFileSync(path.join(REPO, 'sql/reservekopie.sql'), 'utf8')
 assert.equal((sql.match(/create policy/g) || []).length, 4); assert.ok(!/to (anon|public)\b/.test(sql)); assert.match(sql, /'reservekopie', false, 524288/)
 assert.equal(K.MAX_BYTES, 524288)
+const uur = 3600000, nu = 1e12
+assert.ok(!K.magVanzelf({}, nu), 'zonder uitleg gaat er niets weg'); assert.ok(!K.magVanzelf({ gezien: nu - uur }, nu)); assert.ok(K.magVanzelf({ gezien: nu - 25 * uur }, nu))
+assert.ok(!K.magVanzelf({ aan: false, gezien: 1 }, nu)); assert.ok(K.magVanzelf({ aan: true }, nu))
+assert.match(sql, /grant execute on function public\.reservekopie_oud\(\) to service_role;/)
 const acc = readFileSync(path.join(REPO, 'account.js'), 'utf8')
 assert.ok(acc.indexOf("from('reservekopie').remove") > 0 && acc.indexOf("from('reservekopie').remove") < acc.indexOf("rpc('verwijder_mijn_account'"), 'account verwijderen: eerst de kopieën')
 console.log('test-reservekopie: inhoud, versleuteling en opslagregels kloppen')

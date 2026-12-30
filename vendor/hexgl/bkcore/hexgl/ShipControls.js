@@ -370,6 +370,7 @@ bkcore.hexgl.ShipControls.prototype.reset = function(position, rotation)
 	this.shield = this.maxShield;
 	this.destroyed = false;
 	this.falling = false;
+	this.wegHoogte = null; this.vy = 0; this.lucht = 0; this.bergaf = 0;	// Stekky (veren)
 	this.repulsionForce.set(0,0,0);
 	this.collision.front = false;
 	this.collision.left = false;
@@ -547,6 +548,7 @@ bkcore.hexgl.ShipControls.prototype.update = function(dt)
 	this.speed = Math.max(0.0, Math.min(this.speed, this.maxSpeed));
 	this.speedRatio = this.speed / this.maxSpeed;
 	this.movement.z += this.speed * dt;
+	if(this.bergaf) this.movement.z += this.bergaf * this.speedRatio * dt;	// Stekky: bergaf en bergop (veren)
 
 	if(this.repulsionForce.isZero())
 	{
@@ -598,7 +600,7 @@ bkcore.hexgl.ShipControls.prototype.update = function(dt)
 		this.mesh.matrix.identity();
 
 		// Gradient (Mesh only, no dummy physics impact)
-		var gradientDelta = (this.gradientTarget - (yawLeap + this.gradient)) * this.gradientLerp;
+		var gradientDelta = (this.gradientTarget - (yawLeap + this.gradient)) * (this.heightMap && this.heightMap.veer ? Math.min(1, 0.13 * dt) : this.gradientLerp);
 		if(Math.abs(gradientDelta) > this.epsilon) this.gradient += gradientDelta;
 		if(Math.abs(this.gradient) > this.epsilon)
 		{
@@ -808,7 +810,8 @@ bkcore.hexgl.ShipControls.prototype.heightCheck = function(dt)
 	{
 		var delta = (height - this.dummy.position.y);
 
-		if(delta > 0)
+		if(this.heightMap.veer) this.veren(height, dt);	// Stekky (30 dec 2026): vering en zwaartekracht
+		else if(delta > 0)
 		{
 			this.movement.y += delta;
 		}
@@ -830,6 +833,12 @@ bkcore.hexgl.ShipControls.prototype.heightCheck = function(dt)
 
 	if(nheight < 16777)
 		this.gradientTarget = this.heightMap.zacht ? -this.heightMap.zacht(Math.atan2(nheight-height, 5.0)) : -Math.atan2(nheight-height, 5.0)*this.gradientScale;	// Stekky: zacht = hexgl-banen.js
+
+	if(this.heightMap.veer)
+	{
+		this.wegHelling = nheight < 16777 ? Math.atan2(nheight-height, 5.0) : 0;
+		if(this.lucht > 0) this.gradientTarget = -0.85 * Math.atan2(this.vy, Math.max(3, this.speed + this.boost));	// in de lucht wijst de neus waar je heen vliegt
+	}
 
 	// tilt
 	this.tiltVector.set(5,0,0);
@@ -855,10 +864,41 @@ bkcore.hexgl.ShipControls.prototype.heightCheck = function(dt)
 		this.tiltTarget = this.heightMap.zacht ? this.heightMap.zacht(Math.atan2(nheight-height, 5.0)) : Math.atan2(nheight-height, 5.0)*this.tiltScale;
 };
 
+// Stekky (30 dec 2026, hexgl-veer.js): het schip hangt aan een veer boven de weg. Valt de weg sneller weg dan de zwaartekracht je
+// omlaag trekt, dan vlieg je; kom je neer, dan veer je door. vy = hoe snel je stijgt, lucht = hoeveel beelden je al los bent.
+bkcore.hexgl.ShipControls.prototype.veren = function(h, dt)
+{
+	var V = this.heightMap.veer, y = this.dummy.position.y, vorige = this.wegHoogte;
+	this.wegHoogte = h;
+	if(this.mesh) this.mesh.veer = this;	// (voor de camera)
+	if(vorige == null || !this.active || this.vormYaw != null || Math.abs(h - vorige) > 25 * Math.max(1, dt))
+	{
+		// aan de start, en in een looping, buis of halve pijp: de magneet houdt je vast
+		var d = h - y;
+		this.movement.y += d > 0 && this.vormYaw == null ? d : d * Math.min(1, this.heightLerp * dt);
+		this.vy = vorige == null || Math.abs(h - vorige) > 25 * Math.max(1, dt) ? 0 : (h - vorige) / dt;
+		this.lucht = 0; this.bergaf = 0;
+		return;
+	}
+	var vh = (h - vorige) / dt, n = Math.ceil(dt / 0.5), s = dt / n, zwaar = V.zwaar * Math.pow(this.maxSpeed / 7, 1.4), rust = zwaar / V.veer, begin = y;
+	for(var i = 1; i <= n; i++)
+	{
+		var weg = vorige + (h - vorige) * i / n, rel = y - weg, a = -zwaar;
+		if(rel < rust) a += V.veer * (rust - rel) - V.demp * (this.vy - vh);
+		if(rel < rust && this.lucht > 6 && vh - this.vy > V.klap) { this.klap = vh - this.vy; this.landingen = (this.landingen || 0) + 1; }
+		if(rel < rust) this.lucht = 0; else this.lucht += s;
+		this.vy += a * s; y += this.vy * s;
+		if(y < weg - V.diep) { y = weg - V.diep; if(this.vy < vh) this.vy = vh; }
+	}
+	this.movement.y += y - begin;
+	// bergaf ga je harder, bergop zachter; in de lucht houd je je vaart
+	if(this.lucht === 0) this.bergaf += (-(vh < 0 ? V.omlaag : V.omhoog) * 2 * vh / Math.sqrt(vh*vh + this.maxSpeed*this.maxSpeed) * this.speedRatio - this.bergaf) * Math.min(1, 0.04 * dt);
+};
+
 bkcore.hexgl.ShipControls.prototype.getRealSpeed = function(scale)
 {
 	return Math.round(
-		(this.speed+this.boost)
+		(this.speed+this.boost+(this.bergaf || 0))
 		* (scale == undefined ? 1 : scale)
 	);
 };

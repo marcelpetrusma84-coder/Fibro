@@ -32,7 +32,7 @@ for (const b of B.BANEN.slice(1)) {
   const lijn = B.LIJN, N = lijn.length
   ok(B.BAAN === b && lijn !== B.lijnVan('stad').lijn && N > 400 && B.LENGTE > 18000, b.id + ': zetBaan verandert LIJN en LENGTE')
   ok(b.half >= 80 && lijn.every(p => p.length === 5 && p[3] === b.half), b.id + ': meer dan twee keer zo breed als Neonstad')
-  ok(lijn.every((p, i) => { const q = lijn[(i + 1) % N], d = Math.hypot(q[0] - p[0], q[2] - p[2]); return d > 30 && d < 50 && Math.abs(q[1] - p[1]) < 10 }), b.id + ': een gesloten lus zonder sprongen, nergens te steil')
+  ok(lijn.every((p, i) => { const q = lijn[(i + 1) % N], d = Math.hypot(q[0] - p[0], q[2] - p[2]); return d > 30 && d < 50 && Math.abs(q[1] - p[1]) < (b.golven ? 28.5 : 10) }), b.id + ': een gesloten lus zonder sprongen, nergens te steil')
   const R = Math.min(...H.bochtStralen(lijn))
   ok(R > 400, b.id + ': ruime bochten (straal ' + Math.round(R) + ', Neonstad ' + Math.round(Math.min(...H.bochtStralen(STAD))) + ')')
   ok(lijn.every(p => Math.abs(p[0]) + b.half + B.RAND + 20 < 3000 && Math.abs(p[2]) + b.half + B.RAND + 20 < 3000), b.id + ': past op de kaart')
@@ -130,6 +130,19 @@ B.zetBaan('stad'); ok(B.LIJN === B.lijnVan('stad').lijn, 'terug naar Neonstad')
   const s6 = schip(rl[ri + 8]); rk.kracht(s6, 1); ok(s6.boost === 0, 'Ruimtedok: buiten de ring niet')
   ok(rl.every((p, i) => rl.every((q, j) => { const v = Math.abs(i - j); return Math.min(v, rl.length - v) < 25 || Math.hypot(p[0] - q[0], p[2] - q[2]) > 700 })), 'Ruimtedok: de romp (330 aan elke kant) past nergens door zichzelf heen')
   const [d, dl] = kaart('strand'); ok(dl[Math.round(d.duik.op * dl.length)][1] < 270 && Math.min(...dl.slice(0, 250).map(p => p[1])) > 390, 'Koraalbaai: de weg gaat onder water')
+}
+
+// ——— hoge duinen met vering (30 dec 2026, hexgl-veer.js) ———
+{
+  const V = await import('../../hexgl-veer.js'), b = B.baanVan('woestijn'), { lijn } = B.lijnVan('woestijn'), n = lijn.length, f = V.maakHoogte(b.golven, n)
+  const steil = lijn.map((p, i) => Math.atan(Math.abs(lijn[(i + 1) % n][1] - p[1]) / 40) * 57.3)
+  ok(Math.max(...steil) > 30 && Math.max(...steil) < 36, 'duinen: tot ruim 30 graden steil (' + Math.round(Math.max(...steil)) + ')')
+  ok(Math.max(...lijn.map(p => p[1])) - Math.min(...lijn.map(p => p[1])) > 400, 'duinen: echte hoogteverschillen')
+  ok(b.golven.every(([s, h], i) => f(s) === h && s < n && (!i || s > b.golven[i - 1][0])) && Math.abs(f(n - 0.001) - f(0)) < 0.01, 'duinen: elke hoogte klopt, en de ronde sluit')
+  ok(b.vormen.every(v => [...Array(v.tot - v.van + 5)].every((_, i) => f(v.van - 2 + i) === f(v.van))) && [...Array(9)].every((_, i) => f(i) === 0), 'duinen: vlak bij de start, de looping en de halve pijp')
+  const k = B.maakKaart(b, lijn), m = i => { const p = lijn[i], q = lijn[i + 1]; return k.hoogte.getPixelFBilinear(1024 + (p[0] + q[0]) / 2 * B.RATIO, 1024 + (p[2] + q[2]) / 2 * B.RATIO) / 10 + 4 }
+  ok([90, 105, 150, 330, 410].every(i => Math.abs(m(i) - 400 - f(i + 0.5)) < 0.1) && k.hoogte.veer.zwaar === V.VEER.zwaar, 'duinen: de hoogtekaart loopt vloeiend mee')
+  ok(!B.maakKaart(B.baanVan('strand'), B.lijnVan('strand').lijn).hoogte.veer, 'op een baan zonder golven verandert er niets')
 }
 
 // ——— de vormen (29 dec 2026): looping, buis, halve pijp, kombocht; ringen en laadstroken ———

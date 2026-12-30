@@ -379,6 +379,11 @@ const WIJD = 4600   // zo ver loopt de grond (van het midden)
 export function bijBaan(lijn, x, z) {   // hoe ver is de baan, en hoe hoog is hij daar
   let d = 1e18, w = lijn[0]
   for (let i = 0; i < lijn.length; i += 2) { const p = lijn[i], e = (p[0] - x) ** 2 + (p[2] - z) ** 2; if (e < d) { d = e; w = p } }
+  if (lijn.golft) {   // hoge duinen: precies tussen de punten in, anders steekt de grond op een helling door de weg
+    const n = lijn.length, i = lijn.indexOf(w); let m = 1e18, y = w[1]
+    for (let k = i - 3; k < i + 3; k++) { const a = lijn[(k + n) % n], b = lijn[(k + 1 + n) % n], dx = b[0] - a[0], dz = b[2] - a[2], t = Math.max(0, Math.min(1, ((x - a[0]) * dx + (z - a[2]) * dz) / (dx * dx + dz * dz))), e = (a[0] + dx * t - x) ** 2 + (a[2] + dz * t - z) ** 2; if (e < m) { m = e; y = a[1] + (b[1] - a[1]) * t } }
+    return [Math.sqrt(m), y - Math.abs(w[4] || 0) * w[3]]
+  }
   return [Math.sqrt(d), w[1] - Math.abs(w[4] || 0) * w[3]]   // (bij een schuine bocht: de laagste kant)
 }
 // x, z, straal, hoogte: de grote in het midden, en twee aan het eind van de lange stukken
@@ -402,7 +407,8 @@ function wild(id, x, z) {   // hoe hoog het landschap is, ver van de baan
 export const ZEE = 366
 export function grondHoogte(baan, lijn, x, z, cel = 90) {
   const [d, y] = bijBaan(lijn, x, z), dicht = baan.half + cel * 1.5
-  let laag = baan.id === 'strand' ? Math.min(y - 60, ZEE - 14) : y - WEG_ONDER - 24   // bij de baan altijd onder het wegdek
+  const golft = lijn.golft ? 14 : 0
+  let laag = baan.id === 'strand' ? Math.min(y - 60, ZEE - 14) : y - WEG_ONDER - 24 - golft   // bij de baan altijd onder het wegdek
   const diep = baan.id === 'strand' && y < ZEE + 30, f = glad((d - dicht) / (diep ? 520 : baan.id === 'strand' ? 160 : 420))
   for (const s of baan.schansen || []) {   // onder een schans ligt de grond gewoon laag
     const p = baan.punt[s.op], q = baan.punt[s.op + 1], l = Math.hypot(q[0] - p[0], q[2] - p[2]), vx = (q[0] - p[0]) / l, vz = (q[2] - p[2]) / l, langs = Math.abs((x - p[0]) * vx + (z - p[2]) * vz), dwars = Math.abs((x - p[0]) * vz - (z - p[2]) * vx)

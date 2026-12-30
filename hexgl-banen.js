@@ -25,10 +25,12 @@
 //   poorten  [ … ]: grote ringen die je altijd een duw geven
 // En deze (29 dec 2026), met punten van de lijn (40 uit elkaar) in plaats van een deel van de ronde; zie ook hexgl-vormen.js:
 //   vormen   [{ soort: 'buis' | 'pijp' | 'kom' | 'looping', van, tot }]: een stuk weg in een andere vorm
+//   golven   [[punt, hoogte], …]: hoge heuvels in plaats van 'hoog', met vering en zwaartekracht (hexgl-veer.js)
 //   schansen [{ op, lang, hoog, gat }]: kleinere sprongen, zonder kloof
 //   hoepels  [{ bij, opzij, zweef }]: een ring om doorheen te mikken voor een duw (opzij -1 tot 1; zweef = boven een sprong)
 //   laad     [{ van, tot, opzij }]: een groene strook die je schild oplaadt
 // tests/hexgl/test-hexgl-banen.mjs kijkt of de bochten ruim genoeg zijn en de baan nergens te dicht langs zichzelf komt.
+import { VEER, maakHoogte } from './hexgl-veer.js?v=1'
 import { maakVormen, RING_RAAK, LAAD_BREED, LAAD_TEMPO } from './hexgl-vormen.js?v=1'
 import { LIJN as STAD_LIJN, LENGTE as STAD_LENGTE } from './hexgl-baan.js?v=1'
 
@@ -43,9 +45,12 @@ export const BANEN = [
     vormen: [{ soort: 'looping', van: 331, tot: 363 }], hoepels: [{ bij: 140, opzij: -0.45 }, { bij: 208, opzij: 0.45 }, { bij: 416, opzij: -0.45 }, { bij: 625, opzij: 0.45 }], laad: [{ van: 112, tot: 128, opzij: -0.74 }, { van: 556, tot: 574, opzij: 0.74 }] },
   { id: 'woestijn', naam: 'Duinenrit', icoon: '🏜️', tekst: 'Woestijn: onder een rotsboog door en langs turbines met zijwind.', half: 88, par: [55800, 41100],
     punten: [[-2450, -1200], [-2450, 0], [-2400, 1300], [-1700, 2350], [-700, 2250], [-350, 1300], [-700, 350], [-450, -450], [350, -500], [750, 300], [700, 1400], [1200, 2350], [2200, 2250], [2550, 1200], [2300, 200], [1900, -650], [2400, -1500], [2000, -2400], [900, -2350], [0, -1750], [-900, -1900], [-1700, -2500], [-2400, -2150]],
-    hoog: [[110, 2, 0.3], [40, 7, 1.1]], boost: [0.09, 0.33, 0.56, 0.83],
+    hoog: [], boost: [0.09, 0.33, 0.56, 0.83],
     kantel: 0.17, wind: { van: 0.565, tot: 0.65, kracht: 0.3, ringen: [0.58, 0.603, 0.626, 0.647] },
-    vormen: [{ soort: 'looping', van: 14, tot: 46 }, { soort: 'pijp', van: 432, tot: 472 }], hoepels: [{ bij: 115, opzij: 0.45 }, { bij: 290, opzij: -0.45 }, { bij: 455, opzij: -0.74 }, { bij: 520, opzij: 0.45 }], laad: [{ van: 262, tot: 278, opzij: -0.74 }, { van: 440, tot: 460, opzij: 0.8 }] },
+    vormen: [{ soort: 'looping', van: 14, tot: 46 }, { soort: 'pijp', van: 432, tot: 472 }], hoepels: [{ bij: 115, opzij: 0.45 }, { bij: 290, opzij: -0.45 }, { bij: 455, opzij: -0.74 }, { bij: 520, opzij: 0.45 }], laad: [{ van: 262, tot: 278, opzij: -0.74 }, { van: 440, tot: 460, opzij: 0.8 }],
+    // hoge duinen (hexgl-veer.js): vlak bij de looping, de halve pijp en de start; verder klimmen, vallen en golven
+    golven: [[0, 0], [54, 0], [80, 340], [96, 60], [105, 180], [113, 80], [121, 190], [129, 85], [138, 200], [146, 90], [172, 420], [180, 420], [208, 60], [218, 60], [227, 165], [236, 60],
+      [292, 60], [306, 235], [314, 130], [323, 215], [335, 60], [345, 60], [354, 150], [363, 60], [374, 60], [400, 400], [414, 215], [428, 0], [478, 0], [487, 110], [496, 0], [505, 115], [514, 0], [522, 0], [538, 230], [546, 150], [560, 0]] },
   { id: 'ijs', naam: 'Poolnacht', icoon: '❄️', tekst: 'Een sprong over een ijskloof, twee routes en een ingevroren ruimteschip.', half: 92, par: [55700, 41000],
     punten: [[-2500, -800], [-2500, 700], [-2350, 1900], [-1400, 2450], [0, 2350], [1400, 2450], [2400, 2050], [2400, 1050], [1500, 650], [300, 750], [-650, 550], [-750, -350], [200, -650], [1400, -500], [2350, -750], [2450, -1850], [1500, -2400], [200, -2200], [-1100, -2400], [-2200, -2000]],
     hoog: [[90, 3, 2.0], [26, 8, 0.4]], boost: [0.05, 0.3, 0.55, 0.72],
@@ -152,15 +157,18 @@ export function maakLijn(baan, afstand = 40) {
   const hoek = Math.atan2(q[1][0] - q[n - 1][0], q[1][1] - q[n - 1][1]), c = Math.cos(hoek), s = Math.sin(hoek)
   const om = (i, j) => { const d = Math.abs(i - j) % n; return Math.min(d, n - d) }, zw = baan.zijweg, sp = baan.sprong, du = baan.duik
   const kant = schuin(baan, q, totaal)
+  const golf = baan.golven && maakHoogte(baan.golven, n)
   const lijn = q.map(([x, z], i) => {
     const f = i / n, rand = glad((Math.min(i, n - i) - 14) / 40)   // vlak bij de start
     let y = 400
     for (const [h, keer, bij] of baan.hoog) y += rand * h * (1 - Math.cos(2 * Math.PI * keer * f + bij)) / 2
     if (sp) { const u = om(i, Math.round(sp.op * n)) / (sp.lang / 2); if (u < 1) y += sp.hoog * (1 + Math.cos(Math.PI * u)) / 2 }
     for (const s of baan.schansen || []) { const u = om(i, s.op) / (s.lang / 2); if (u < 1) y += s.hoog * (1 + Math.cos(Math.PI * u)) / 2 }
+    if (golf) y += golf(i)
     if (du) y -= du.diep * glad((du.lang / 2 - om(i, Math.round(du.op * n))) / 29)
     return [...[x * c - z * s, y, x * s + z * c, baan.half].map(v => Math.round(v * 10) / 10), Math.round((kant[i] || 0) * 1000) / 1000]
   })
+  if (golf) lijn.golft = true   // (hexgl-biomen.js: de grond moet dan precies meelopen)
   return { lijn, lengte: Math.round(totaal * 10) / 10, zij: zw ? maakZijweg(zw, lijn) : null }
 }
 
@@ -218,6 +226,7 @@ export function maakKaart(baan, lijn, zij = null) {
   const W = KAART, n = lijn.length
   const ver = new Float32Array(W * W).fill(1e9), hoog = new Float32Array(W * W).fill(16777215), soort = new Uint8Array(W * W)
   const px = v => W / 2 + v * RATIO, vormen = baan.vormen && lijn === lijnVan(baan.id).lijn ? vormenVan(baan.id) : maakVormen(baan, lijn)
+  const golf = baan.golven && maakHoogte(baan.golven, n)   // vloeiend tussen de punten: anders hobbelt de vering op elk punt
   // ver: hoe ver buiten de rand (onder 0 = op de baan). Bij een splitsing telt de weg waar je het meest op zit.
   for (const [weg, stukken, half] of [[lijn, n, baan.half], ...(zij ? [[zij, zij.length - 1, zij[0][3]]] : [])]) for (let i = 0; i < stukken; i++) {
     const r = half + RAND + 20, a = weg[i], b = weg[(i + 1) % weg.length], ka = a[4] || 0, kb = b[4] || 0, ll = Math.hypot(b[0] - a[0], b[2] - a[2]), dx = b[0] - a[0], dz = b[2] - a[2], L2 = dx * dx + dz * dz
@@ -229,7 +238,7 @@ export function maakKaart(baan, lijn, zij = null) {
       let t = (x * dx + zz) / L2; if (t < 0) t = 0; else if (t > 1) t = 1
       const ex = x - dx * t, ez = z - dz * t, d2 = ex * ex + ez * ez; if (lim <= 0 || d2 >= lim * lim) continue   // een ander stuk weg is hier dichterbij (sneller: geen wortel nodig)
       const d = Math.sqrt(d2), extra = buis && (t > 0 || voor) && (t < 1 || na) ? 30 : 0
-      if (d - half - extra < ver[k]) { ver[k] = d - half - extra; if (d < r) hoog[k] = (a[1] + (b[1] - a[1]) * t + (ex * dz - ez * dx) / ll * (ka + (kb - ka) * t) - 4) * 10 }   // (-4 en ×10: heightBias en heightScale van HexGL)
+      if (d - half - extra < ver[k]) { ver[k] = d - half - extra; if (d < r) hoog[k] = ((golf && weg === lijn ? 400 + golf(i + t) : a[1] + (b[1] - a[1]) * t) + (ex * dz - ez * dx) / ll * (ka + (kb - ka) * t) - 4) * 10 }   // (-4 en ×10: heightBias en heightScale van HexGL)
     }
   }
   // stroken dwars over de baan (checkpoints) en op de baan (versnelling): soort 1, 2, 3 = checkpoint 0, 1, 2; 4 = versnelling
@@ -294,8 +303,8 @@ export function maakKaart(baan, lijn, zij = null) {
   }
   const waarde = (x, z) => binnen(x, z) ? hoog[z * W + x] : 16777215
   const hoogte = {
-    loaded: true, pixels,
-    zacht: a => Math.abs(a) < 0.3 ? 4 * a / (1 + 10 * Math.abs(a)) : a,   // hoe ver het schip meehelt met een helling: niet te ver op een steil stuk
+    loaded: true, pixels, veer: golf ? VEER : null,
+    zacht: a => golf ? a : Math.abs(a) < 0.3 ? 4 * a / (1 + 10 * Math.abs(a)) : a,   // hoe ver het schip meehelt met een helling: niet te ver op een steil stuk
     getPixel() { return { r: 0, g: 0, b: 0, a: 255 } },   // (HexGL vraagt hem op, maar gebruikt hem niet)
     getPixelFBilinear(fx, fz) {
       const x = Math.floor(fx), z = Math.floor(fz), a = fx - x, b = fz - z

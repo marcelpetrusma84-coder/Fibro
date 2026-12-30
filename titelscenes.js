@@ -977,6 +977,44 @@ function kaartTafel(ctx, b, h, t, st, waaier, lijst, hout = false) {
     kaart(x, y, (1 - p) * -0.6 + ((n * 37) % 21 - 10) / 60 * p, te, wa, ro, p < 0.5)
 }
 
+// ── Video Poker (30 dec 2026): een ouderwetse automaat met lampjes; de vijf kaarten draaien om tot een royal flush ──
+function videopoker(ctx, b, h, t) {
+    lucht(ctx, b, h, ['#1a0a2e', '#3b1262', '#12051f'])
+    // lichtstralen achter de automaat
+    ctx.save(); ctx.translate(b / 2, h * 0.58); ctx.rotate(t * 0.12)
+    for (let i = 0; i < 12; i++) { ctx.rotate(TAU / 12); ctx.fillStyle = 'rgba(192,132,252,' + (i % 2 ? 0.05 : 0.1) + ')'; ctx.beginPath(); ctx.moveTo(0, 0); ctx.lineTo(-h * 0.14, -h); ctx.lineTo(h * 0.14, -h); ctx.fill() }
+    ctx.restore()
+    const w = Math.min(b * 0.92, h * 0.62), k = w * 0.56, x = (b - w) / 2, y = h * 0.4
+    // de kast met een gouden rand en lampjes die rondlopen
+    rond(ctx, x, y, w, k, w * 0.06); ctx.fillStyle = verloop(ctx, h, ['#7a1028', '#b8262f', '#4a0818']); ctx.fill()
+    ctx.lineWidth = w * 0.02; ctx.strokeStyle = '#f5c542'; ctx.stroke()
+    const n = 34, omtrek = 2 * (w + k)
+    for (let i = 0; i < n; i++) {
+        let d = i / n * omtrek, px, py
+        if (d < w) { px = x + d; py = y } else if ((d -= w) < k) { px = x + w; py = y + d } else if ((d -= k) < w) { px = x + w - d; py = y + k } else { px = x; py = y + k - (d - w) }
+        const aan = (i + Math.floor(t * 7)) % 3 === 0
+        ctx.beginPath(); ctx.arc(px, py, w * 0.013, 0, TAU); ctx.fillStyle = aan ? '#fff6c8' : '#a8741a'; ctx.fill()
+    }
+    // het scherm
+    const sx = x + w * 0.05, sy = y + k * 0.12, sw = w * 0.9, sh = k * 0.62
+    rond(ctx, sx, sy, sw, sh, w * 0.03); ctx.fillStyle = '#0b1a3a'; ctx.fill(); ctx.lineWidth = 2; ctx.strokeStyle = '#5ee7e0'; ctx.stroke()
+    const ronde = t % 7, kw = sw * 0.17, kh = kw * 1.42, ky = sy + (sh - kh) / 2, klaar = ronde > 3.2
+    ;['10', 'B', 'V', 'H', 'A'].forEach((wa, i) => {
+        const p = klem((ronde - 0.6 - i * 0.42) / 0.45), dicht = p < 0.5, s = Math.max(0.02, Math.abs(Math.cos(p * Math.PI)))
+        const kx = sx + sw * (0.035 + i * 0.19) + kw / 2, op = klaar ? Math.sin(t * 5 + i * 0.7) * kh * 0.04 : 0
+        ctx.save(); ctx.translate(kx, ky + kh / 2 + op); ctx.scale(s, 1)
+        rond(ctx, -kw / 2, -kh / 2, kw, kh, kw * 0.12); ctx.fillStyle = dicht ? '#8b3fd1' : '#ffffff'; ctx.fill()
+        if (klaar) { ctx.lineWidth = kw * 0.05; ctx.strokeStyle = '#facc15'; ctx.stroke() }
+        ctx.textAlign = 'center'; ctx.textBaseline = 'middle'
+        if (dicht) { ctx.fillStyle = '#ffffff55'; ctx.font = '700 ' + kw * 0.6 + 'px system-ui'; ctx.fillText('♦', 0, 0) }
+        else { ctx.fillStyle = '#d11a3a'; ctx.font = '800 ' + kw * 0.42 + 'px system-ui'; ctx.fillText(wa, 0, -kh * 0.22); ctx.font = kw * 0.62 + 'px system-ui'; ctx.fillText('♥', 0, kh * 0.18) }
+        ctx.restore()
+    })
+    // de knoppen onder het scherm
+    for (let i = 0; i < 5; i++) { rond(ctx, sx + sw * (0.035 + i * 0.19), y + k * 0.81, kw, k * 0.09, k * 0.03); ctx.fillStyle = klaar && Math.floor(t * 6) % 2 ? '#fff6c8' : '#f5c542'; ctx.fill() }
+    if (klaar) sterren(ctx, b, h, t, 40, 21, 0.6, '#fde68a')
+}
+
 // Lettertype (bestand in lettertypen/), kleuren van de titel, en de tekening
 export const SCENES = {
     botkaaseiren: { font: 'Chewy', css: 'chewy', titel: '#fff1d6', rand: '#4a2509', gloed: '#ffb35a', teken: botkaaseiren },
@@ -996,6 +1034,7 @@ export const SCENES = {
     endlessrunner: { font: 'Press Start 2P', css: 'press-start-2p', titel: '#5ee7e0', rand: '#0b1020', gloed: '#ff3d9a', teken: endlessrunner, eigenTitel: runnerTitel },
     flappybird: { font: 'Fascinate', css: 'fascinate', titel: '#e9d8ff', rand: '#120830', gloed: '#a07aff', teken: flappybird },
     shmup: { font: 'Press Start 2P', css: 'press-start-2p', titel: '#ffffff', rand: '#07051a', gloed: '#5ee7e0', teken: shmup, eigenTitel: neonTitel },
+    videopoker: { font: 'Bungee', css: 'bungee', titel: '#fde047', rand: '#5e1220', gloed: '#ff4d6d', teken: videopoker },   // 30 dec 2026: eigen titelscherm (leende dat van Pesten)
     pokertexasholdem: { font: 'Cinzel', css: 'cinzel', titel: '#f3dc96', rand: '#2b1d05', gloed: '#d9a83a', teken: poker, geenTitel: true }   // 1 dec 2026: de titel staat op Marcels plaatje
 }
 SCENES.schakendrie = SCENES.schaken

@@ -71,8 +71,8 @@ export async function tekenCasinoWidget(c, { supabase, uid, openSpel, open = ope
   // 27 nov 2026: ook Video Poker
   const vp = document.createElement('button'); vp.type = 'button'; vp.className = 'csw-speel'; vp.dataset.spel = 'videopoker'; vp.textContent = tt('🎰 Video Poker')
   vp.onclick = e => { e.stopPropagation(); open('videopoker') }
-  // 28 nov 2026: ook Hoger of lager en de Fruitautomaat
-  const extra = [['hogerlager', '🃏 ' + tt('Hoger of lager')], ['fruitautomaat', '🍒 ' + tt('Fruitautomaat')]].map(([id, tekst]) => {
+  // 28 nov 2026: ook de Fruitautomaat (30 dec 2026: Hoger of lager is alleen nog een wachtspelletje)
+  const extra = [['fruitautomaat', '🍒 ' + tt('Fruitautomaat')]].map(([id, tekst]) => {
     const b = document.createElement('button'); b.type = 'button'; b.className = 'csw-speel'; b.dataset.spel = id; b.textContent = tekst
     b.onclick = e => { e.stopPropagation(); open(id) }
     return b

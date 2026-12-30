@@ -267,3 +267,4 @@ proef524 | 45 | Citera op de computer: hetzelfde menu als op de telefoon (strook
 proef525 | 60 | Citera: geen lege balk boven de stad, het ☰-menu over geen knop, en de uitleg in stappen: knoppen lichten op, wegklikken, verder waar je was of opnieuw, overslaan, Engels (proef525)
 proef526 | 45 | Edelmijn muziek: begint na een tik, drie stukken (boven, diep, hart), trommels bij de goudkoorts, aan en uit in ☰, pauze, geluid uit, het spel dicht is stil, Engels (proef526)
 proef527 | 90 | Muziek in Sprongbot, Elematter, Tanks of Freedom en OpenDuelyst: begint na een tik, extra trommels op spannende momenten, aan en uit in ☰ en onthouden, het spel dicht is stil, Engels (proef527)
+proef528 | 90 | Kleine spellen beter: Sudoku met hint en Puzzel van de dag tegen je vrienden, 2048 zet terug, Parity hint en sterren, Torenbouw met de streep van je vriend, muziek en titelscherm Video Poker, Hoger of lager alleen in de wachtkamer (proef528)

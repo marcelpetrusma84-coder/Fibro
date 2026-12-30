@@ -53,6 +53,9 @@ export const endAnimate = (engine) => {
     textAlign: 'right'
   })
   const { ctx } = engine
+  // Stekky (30 dec 2026): de hoogtes van je vrienden als strepen (torenbouw-ui.js tekent ze)
+  const { tekenErbij } = engine.getVariable(constant.gameUserOption)
+  if (tekenErbij) tekenErbij(ctx, { breed: engine.width, hoog: engine.height, top: engine.getInstance('line').y, blok: engine.getVariable(constant.blockHeight), verdiepingen: successCount })
   const heart = engine.getImg('heart')
   const heartWidth = heart.width
   const heartHeight = heart.height

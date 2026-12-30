@@ -10,6 +10,7 @@ import * as S from './tegels2048.js?v=1'
 import { kaartGeluid, tril } from './kaartspel-hulp.js?v=42'
 import { maakSpelLaag } from './spellaag.js?v=1'
 import { maakPotje } from './potje.js?v=1'
+import { maakFeest } from './feestje.js?v=1'
 import { volgMaat } from './canvasmaat.js?v=1'
 
 const T = (s, v) => (window.T || ((x, w) => String(x).replace(/\{(\w+)\}/g, (m, k) => (w && k in w) ? w[k] : m)))(s, v)
@@ -18,6 +19,8 @@ Object.assign(window.FIBRO_EN ||= {}, {
   'Je hebt 2048 gehaald! 🎉': 'You made 2048! 🎉', 'Je mag doorspelen voor meer punten.': 'You can keep going for more points.',
   'Geen zetten meer': 'No moves left', 'Score {n}': 'Score {n}', 'Record {n}': 'Best {n}', '🏆 Nieuw record: {n}!': '🏆 New record: {n}!',
   'Hoogste tegel {n}': 'Highest tile {n}', 'Terug naar het spel': 'Back to the game', 'Begin je opnieuw? Dit potje is dan weg.': 'Start over? This game will be lost.',
+  '↶ Zet terug ({n})': '↶ Undo ({n})', 'Nieuwe tegel!': 'New tile!',
+  'Verkeerd geveegd? Met ↶ neem je je laatste zet terug, 3 keer per potje.': 'Swiped the wrong way? ↶ takes back your last move, 3 times per game.',
   'Ja, opnieuw': 'Yes, start over', 'Nee': 'No',
   'Veeg om de tegels te schuiven. Twee dezelfde worden er één.': 'Swipe to move the tiles. Two equal ones become one.',
   'Veeg met je vinger naar links, rechts, omhoog of omlaag. Op de computer: de pijltjes of W, A, S en D. Alle tegels schuiven dan die kant op.':
@@ -66,6 +69,8 @@ export function start({ solo } = {}) {
     @media (prefers-reduced-motion:reduce){.t48-tegel{transition:none}.t48-tegel.nieuw,.t48-tegel.samen{animation:none}}
     .t48-erbij{position:absolute;right:8px;top:2px;font-weight:900;color:#fde68a;animation:t48-op .6s ease forwards;pointer-events:none}
     @keyframes t48-op{to{transform:translateY(-22px);opacity:0}}
+    .t48-terug{border:0;border-radius:12px;background:#3b1d63;color:#fff;font:inherit;font-weight:800;font-size:16px;min-height:44px;padding:0 20px}
+    .t48-terug:disabled{opacity:.35}
     .t48-tip{opacity:.75;font-size:14px;text-align:center;max-width:460px}
     .t48-laag{position:absolute;inset:0;background:rgba(26,10,46,.86);display:none;flex-direction:column;align-items:center;justify-content:center;gap:12px;padding:24px;text-align:center;z-index:5}
     .t48-laag h2{margin:0;font-size:26px}
@@ -81,6 +86,7 @@ export function start({ solo } = {}) {
       <button type="button" class="t48-knop t48-opnieuw" aria-label="">↻</button>
     </div>
     <div class="t48-bord"></div>
+    <button type="button" class="t48-terug"></button>
     <div class="t48-tip"></div>
     <div class="t48-laag"><h2></h2><p></p><div class="rij"></div></div>
   </div>`
@@ -93,11 +99,13 @@ export function start({ solo } = {}) {
 
   let spel = leesPotje() || S.nieuwSpel()
   let gepauzeerd = false, maatPx = 0, gemeld = false
+  let eerder = []   // de spellen van voor je laatste zetten (om een zet terug te nemen)
+  const feest = maakFeest(doos), terugKnop = doos.querySelector('.t48-terug')
   const els = new Map()   // tegel-id -> <div>
 
   // ---- tekenen ----
   function maat(r) {
-    const vrij = Math.min(r.breed - 24, r.hoog - 58 - 16 - 64 - 12 - 40, 460)
+    const vrij = Math.min(r.breed - 24, r.hoog - 58 - 16 - 64 - 12 - 40 - 56, 460)
     maatPx = Math.max(200, Math.floor(vrij))
     bord.style.width = bord.style.height = maatPx + 'px'
     bord.querySelectorAll('.t48-cel').forEach(c => c.remove())
@@ -145,6 +153,7 @@ export function start({ solo } = {}) {
     }
     for (const [id, el] of els) if (!nu.has(id)) { el.remove(); els.delete(id) }
     doos.querySelector('.t48-score').textContent = spel.punten
+    terugKnop.textContent = T('↶ Zet terug ({n})', { n: spel.terug }); terugKnop.disabled = !eerder.length || spel.terug < 1
     doos.querySelector('.t48-record').textContent = Math.max(record(), spel.punten)
   }
 
@@ -170,7 +179,7 @@ export function start({ solo } = {}) {
   }
   function nieuwPotje() {
     meldScore()
-    spel = S.nieuwSpel(); gemeld = false
+    spel = S.nieuwSpel(); gemeld = false; eerder = []
     bewaarPotje(spel); sluitLaag()
     for (const el of els.values()) el.remove()
     els.clear(); teken(); kaartGeluid.schud()
@@ -184,20 +193,29 @@ export function start({ solo } = {}) {
       T('Veeg met je vinger naar links, rechts, omhoog of omlaag. Op de computer: de pijltjes of W, A, S en D. Alle tegels schuiven dan die kant op.'),
       T('Botsen twee tegels met hetzelfde getal, dan worden ze één tegel met het dubbele: 2 en 2 worden 4, 4 en 4 worden 8. Dat getal krijg je erbij als punten.'),
       T('Na elke zet komt er een nieuwe tegel bij. Haal de tegel 2048 om te winnen, en speel daarna gerust door. Kan er niets meer schuiven, dan is het spel voorbij.'),
+      T('Verkeerd geveegd? Met ↶ neem je je laatste zet terug, 3 keer per potje.'),
       T('Gebaseerd op 2048 van Gabriele Cirulli (MIT-licentie).'),
     ].join('\n\n'), [[T('Terug naar het spel'), sluitLaag]])
   }
 
   // ---- een zet ----
+  function neemTerug() {
+    if (gepauzeerd || !eerder.length || spel.terug < 1) return
+    spel = S.zetTerug(spel, eerder.pop()); gemeld = false
+    sluitLaag(); teken(); bewaarPotje(spel); kaartGeluid.veeg(); tril(12)
+  }
   function schuif(richting) {
     if (gepauzeerd || laagOpen()) return
     const na = S.zet(spel, richting)
     if (na === spel) { tril(8); return }
+    const hoogst = Math.max(64, S.hoogsteTegel(spel))   // vanaf 128 is elke nieuwe hoogste tegel een feestje
+    eerder.push(spel); if (eerder.length > S.TERUG) eerder.shift()
     spel = na
     const potjeNu = na   // tik je meteen op ↻, dan hoort de uitslag niet over het nieuwe spel te komen
     teken()
     const l = spel.laatste
     if (l.erbij) { puntjesErbij(l.erbij); (l.grootste >= 128 ? kaartGeluid.speciaal : kaartGeluid.pop)(); tril(12) } else kaartGeluid.veeg()
+    if (l.grootste > hoogst) feest({ n: Math.min(120, 14 * Math.log2(l.grootste) - 60), tekst: l.gewonnenNu ? '' : l.grootste + '!' })
     bewaarPotje(spel)
     if (l.gewonnenNu) {
       kaartGeluid.win(); tril([60, 40, 60, 40, 120])
@@ -208,7 +226,7 @@ export function start({ solo } = {}) {
       kaartGeluid.verlies(); tril([40, 60, 40])
       setTimeout(() => spel === potjeNu && toonLaag(nieuw ? T('🏆 Nieuw record: {n}!', { n: spel.punten }) : T('Geen zetten meer'),
         T('Score {n}', { n: spel.punten }) + ' · ' + T('Hoogste tegel {n}', { n: S.hoogsteTegel(spel) }) + ' · ' + T('Record {n}', { n: record() }),
-        [['↻ ' + T('Nieuw spel'), nieuwPotje]]), 450)
+        [['↻ ' + T('Nieuw spel'), nieuwPotje], ...(spel.terug > 0 && eerder.length ? [[T('↶ Zet terug ({n})', { n: spel.terug }), neemTerug]] : [])]), 450)
     }
   }
 
@@ -217,6 +235,7 @@ export function start({ solo } = {}) {
   const toets = e => {
     if (e.ctrlKey || e.metaKey || e.altKey) return
     if (laagOpen() && (e.key === 'Enter' || e.key === ' ' || e.key === 'Escape')) { laag.querySelector('.rij button')?.click(); e.preventDefault(); return }
+    if ((e.key === 'u' || e.key === 'U') && !laagOpen()) { neemTerug(); return }
     const r = TOETS[e.key]
     if (r) { e.preventDefault(); if (!e.repeat) schuif(r) }
   }
@@ -233,6 +252,7 @@ export function start({ solo } = {}) {
   doos.addEventListener('pointerup', veegKlaar)
   doos.addEventListener('pointercancel', () => { veeg = null })
   doos.querySelector('.t48-hulp').onclick = e => { e.stopPropagation(); toonRegels() }
+  terugKnop.onclick = e => { e.stopPropagation(); if (!laagOpen()) neemTerug() }
   doos.querySelector('.t48-opnieuw').onclick = e => { e.stopPropagation(); vraagOpnieuw() }
   const pauze = e => { gepauzeerd = !!(e.detail && e.detail.aan) }
   window.addEventListener('fibro-spel-pauze', pauze)
@@ -250,5 +270,5 @@ export function start({ solo } = {}) {
   if (spel.gewonnen && !spel.doorspelen) toonLaag(T('Je hebt 2048 gehaald! 🎉'), T('Je mag doorspelen voor meer punten.'),
     [[T('Doorspelen'), () => { spel = S.doorspelen(spel); bewaarPotje(spel); sluitLaag() }], ['↻ ' + T('Nieuw spel'), nieuwPotje]])
   // voor de browsertest: kijk mee en zet een bord neer
-  window.__tegels2048 = { spel: () => spel, schuif, zet: (o) => { const n = S.laad(o); if (n) { spel = n; gemeld = false; for (const el of els.values()) el.remove(); els.clear(); teken(true) } } }
+  window.__tegels2048 = { spel: () => spel, schuif, zet: (o) => { const n = S.laad(o); if (n) { spel = n; gemeld = false; eerder = []; for (const el of els.values()) el.remove(); els.clear(); teken(true) } } }
 }

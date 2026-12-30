@@ -11,6 +11,8 @@ import { kaartGeluid, tril } from './kaartspel-hulp.js?v=42'
 import { toon, ontgrendel } from './geluidmaker.js?v=1'
 import { maakSpelLaag } from './spellaag.js?v=1'
 import { maakPotje } from './potje.js?v=1'
+import { maakSpelMuziek, MUZIEKREGEL } from './lusmuziek.js?v=1'
+import { maakFeest } from './feestje.js?v=1'
 import { volgMaat } from './canvasmaat.js?v=1'
 
 const T = (s, v) => (window.T || ((x, w) => String(x).replace(/\{(\w+)\}/g, (m, k) => (w && k in w) ? w[k] : m)))(s, v)
@@ -37,6 +39,10 @@ Object.assign(window.FIBRO_EN ||= {}, {
   'Vast? Met ↻ begin je het level opnieuw. Met Levels kies je een level dat je al gehaald hebt.':
     'Stuck? ↻ restarts the level. Levels lets you pick a level you have already completed.',
   'Gebaseerd op Parity van Abe Fehr (MIT-licentie).': 'Based on Parity by Abe Fehr (MIT licence).',
+  'Hint': 'Hint', 'Ga naar het vakje dat knippert.': 'Go to the flashing square.',
+  'Zo kwam je er niet meer uit. Ik heb je {n} stappen teruggezet.': 'That way was a dead end. I took you back {n} moves.', 'Zo kwam je er niet meer uit. Ik heb je 1 stap teruggezet.': 'That way was a dead end. I took you back 1 move.',
+  '3 sterren: in één keer, zonder hint. 2 sterren: met één of twee keer opnieuw of een hint. Anders 1 ster.': '3 stars: first try, no hint. 2 stars: with one or two restarts or hints. Otherwise 1 star.',
+  'Zit je vast? 💡 Hint laat het volgende vakje zien. Kan het niet meer, dan zet hij je terug naar waar het nog wel kon.': 'Stuck? 💡 Hint shows the next square. If it can no longer be solved, it takes you back to where it still could.',
   'Je kunt hier nog niet heen.': "You can't go there yet.",
 })
 
@@ -62,6 +68,9 @@ const lees = () => voortgang.lees() || 0
 const bewaar = gehaald => voortgang.bewaar({ gehaald })
 const uitlegGezien = () => gezien.lees() || []
 function zetUitlegGezien(n) { const a = uitlegGezien(); if (!a.includes(n)) a.push(n); gezien.bewaar(a) }
+
+const sterrenPotje = maakPotje(OPSLAG + '_sterren', { geldig: o => !!o && typeof o === 'object' && !Array.isArray(o) })   // { levelnummer: 1 tot 3 }
+const MUZIEK = { denken: 64 * 60 / 72 }   // tests/gen/rustige_muziek.py
 
 export function start({ solo } = {}) {
   const inhoud = document.getElementById('spelInhoud')
@@ -89,6 +98,13 @@ export function start({ solo } = {}) {
     .par-bord.nee{animation:par-nee .25s ease}
     @keyframes par-nee{25%{translate:-6px 0}75%{translate:6px 0}}
     @media (prefers-reduced-motion:reduce){.par-ring{transition:none}.par-cel.tel,.par-bord.nee{animation:none}}
+    .par-hint{border:0;border-radius:12px;background:#3b1d63;color:#fff;font:inherit;font-weight:800;font-size:16px;min-height:44px;padding:0 22px}
+    .par-cel.wijs{animation:par-wijs .7s ease 4}
+    @keyframes par-wijs{50%{background:#4ade80;color:#14532d;scale:1.06}}
+    .par-sterren{font-size:44px;line-height:1;letter-spacing:4px;color:#fde047}
+    .par-sterren i{font-style:normal;color:#5b3a86}
+    .par-levels small{display:block;font-size:10px;line-height:1;color:#fde047;letter-spacing:1px}
+    .par-levels .nu small{color:#a16207}
     .par-tip{opacity:.75;font-size:14px;text-align:center;max-width:460px}
     .par-laag{position:absolute;inset:0;background:#1a0a2e;display:none;flex-direction:column;align-items:center;justify-content:flex-start;gap:12px;padding:24px;text-align:center;z-index:5;overflow:auto;box-sizing:border-box}
     .par-laag>:first-child{margin-top:auto}.par-laag>:last-child{margin-bottom:auto}
@@ -111,6 +127,7 @@ export function start({ solo } = {}) {
       <button type="button" class="par-knop par-opnieuw">↻</button>
     </div>
     <div class="par-bord"></div>
+    <button type="button" class="par-hint"></button>
     <div class="par-tip"></div>
     <div class="par-laag"><h2></h2><p></p><div class="par-extra"></div><div class="rij"></div></div>
   </div>`
@@ -123,6 +140,11 @@ export function start({ solo } = {}) {
   let gehaaldTot = lees()
   let spel = P.level(P.volgendLevel(gehaaldTot))
   let gepauzeerd = false, maatPx = 0
+  let hulp = 0, spoor = []   // hulp: hoe vaak opnieuw of een hint (voor de sterren); spoor: de stappen tot nu toe
+  const UITLEG_TIP = T('Elke keer dat je de keuze verplaatst, krijgt het vakje waar je naartoe gaat er 1 bij.')
+  const feest = maakFeest(doos), tip = doos.querySelector('.par-tip')
+  doos.querySelector('.par-hint').textContent = '💡 ' + T('Hint')
+  maakSpelMuziek({ spel: 'parity', doos, stukken: MUZIEK, luid: 0.16, kies: () => ({ stuk: 'denken' }) })   // heel rustig, op de achtergrond
   const cellen = []
   for (let y = 0; y < P.MAAT; y++) for (let x = 0; x < P.MAAT; x++) {
     const c = document.createElement('button'); c.type = 'button'; c.className = 'par-cel'; c.dataset.x = x; c.dataset.y = y
@@ -133,7 +155,7 @@ export function start({ solo } = {}) {
 
   // ---- tekenen ----
   function maat(r) {
-    maatPx = Math.max(210, Math.floor(Math.min(r.breed - 24, r.hoog - 58 - 16 - 64 - 12 - 40, 440)))
+    maatPx = Math.max(210, Math.floor(Math.min(r.breed - 24, r.hoog - 58 - 16 - 64 - 12 - 40 - 56, 440)))
     const gat = Math.round(maatPx * 0.035)
     Object.assign(bord.style, { width: maatPx + 'px', height: maatPx + 'px', padding: gat + 'px', gap: gat + 'px' })
     const vak = (maatPx - gat * 4) / 3
@@ -175,14 +197,18 @@ export function start({ solo } = {}) {
     volgende()
   }
   function begin(n) {
-    spel = P.level(n)
+    // hetzelfde level opnieuw terwijl je bezig was: dat telt mee voor de sterren
+    hulp = n === spel.nummer && !P.gehaald(spel) ? hulp + (spel.stappen ? 1 : 0) : 0
+    spel = P.level(n); spoor = []; tip.textContent = UITLEG_TIP
     sluitLaag(); teken()
     toonUitleg(n, () => {})
   }
   function toonLevels() {
     const raster = document.createElement('div'); raster.className = 'par-levels'
+    const alSterren = sterrenPotje.lees() || {}
     for (let n = 1; n <= P.AANTAL; n++) {
       const b = document.createElement('button'); b.type = 'button'; b.textContent = n
+      if (alSterren[n]) { const s = document.createElement('small'); s.textContent = '★'.repeat(alSterren[n]); b.append(s) }
       if (n <= gehaaldTot) b.className = 'gehaald'
       if (n === spel.nummer) b.className = 'nu'
       b.disabled = n > P.volgendLevel(gehaaldTot)
@@ -197,7 +223,10 @@ export function start({ solo } = {}) {
       T('Veeg naar links, rechts, omhoog of omlaag, of tik op een vakje ernaast, om de keuze (het vakje met de rand) te verplaatsen. Op de computer: de pijltjes of W, A, S en D.'),
       T('Het vakje waar je naartoe gaat, krijgt er 1 bij. Maak alle negen getallen gelijk om het level te halen.'),
       T('Vanaf level 51 zijn er ook zwarte vakjes: stap je daarop, dan gaat er juist 1 af.'),
+      T('Zit je vast? 💡 Hint laat het volgende vakje zien. Kan het niet meer, dan zet hij je terug naar waar het nog wel kon.'),
+      T('3 sterren: in één keer, zonder hint. 2 sterren: met één of twee keer opnieuw of een hint. Anders 1 ster.'),
       T('Vast? Met ↻ begin je het level opnieuw. Met Levels kies je een level dat je al gehaald hebt.'),
+      T(MUZIEKREGEL),
       T('Gebaseerd op Parity van Abe Fehr (MIT-licentie).'),
     ].join('\n\n'), [[T('Terug naar het spel'), sluitLaag]])
   }
@@ -206,13 +235,26 @@ export function start({ solo } = {}) {
   function nee() { bord.classList.remove('nee'); void bord.offsetWidth; bord.classList.add('nee'); tril(8) }
   function doe(na) {
     if (na === spel) return nee()
-    spel = na
+    spoor.push(spel); spel = na
+    for (const c of cellen) c.classList.remove('wijs')
     const l = spel.laatste, c = cellen[l.y * P.MAAT + l.x]
     c.classList.remove('tel'); void c.offsetWidth; c.classList.add('tel')
     // een toon: hoe hoger het getal, hoe hoger de toon (zoals in het origineel)
     toon(330 * Math.pow(2, Math.max(-12, Math.min(24, l.waarde)) / 12), 0.12, { luid: 0.05, type: 'triangle' })
     teken()
     if (P.gehaald(spel)) gehaald()
+  }
+  // 💡 (30 dec 2026): het volgende vakje op de kortste weg. Kan het niet meer (een getal is al te hoog), dan terug naar waar het nog kon.
+  function geefHint() {
+    if (gepauzeerd || laagOpen() || P.gehaald(spel)) return
+    ontgrendel()
+    let weg = P.oplossing(spel), terug = 0
+    while (!weg && spoor.length) { spel = spoor.pop(); terug++; weg = P.oplossing(spel) }
+    if (!weg) return
+    hulp++; teken()
+    tip.textContent = terug > 1 ? T('Zo kwam je er niet meer uit. Ik heb je {n} stappen teruggezet.', { n: terug }) : terug ? T('Zo kwam je er niet meer uit. Ik heb je 1 stap teruggezet.') : T('Ga naar het vakje dat knippert.')
+    const v = P.RICHTINGEN[weg[0]], c = cellen[(spel.y + v.y) * P.MAAT + spel.x + v.x]
+    c.classList.remove('wijs'); void c.offsetWidth; c.classList.add('wijs'); kaartGeluid.pop(); tril(10)
   }
   function stap(r) { if (!gepauzeerd && !laagOpen() && !P.gehaald(spel)) { ontgrendel(); doe(P.stap(spel, r)) } }
   function tik(x, y) {
@@ -222,7 +264,10 @@ export function start({ solo } = {}) {
     doe(P.naar(spel, x, y))
   }
   function gehaald() {
-    const n = spel.nummer
+    const n = spel.nummer, ster = P.sterren(hulp), al = sterrenPotje.lees() || {}
+    if (ster > (al[n] || 0)) sterrenPotje.bewaar({ ...al, [n]: ster })
+    const sterEl = document.createElement('div'); sterEl.className = 'par-sterren'; sterEl.setAttribute('aria-label', ster + ' / 3'); sterEl.innerHTML = '★'.repeat(ster) + '<i>' + '★'.repeat(3 - ster) + '</i>'
+    feest({ n: ster * 25 })
     if (n > gehaaldTot) {
       gehaaldTot = n; bewaar(n)
       if (solo && typeof solo.nieuweScore === 'function') solo.nieuweScore(n)   // het hoogste level naar het scorebord
@@ -230,7 +275,7 @@ export function start({ solo } = {}) {
     kaartGeluid.win(); tril([40, 40, 80])
     setTimeout(() => {
       if (n >= P.AANTAL) return toonLaag(T('Je hebt alle 100 levels gehaald! 🏆'), T('Je bent een echte puzzelaar. Speel gerust een level nog een keer.'), [[T('Levels'), toonLevels]])
-      toonLaag(T('Level {n} gehaald! 🎉', { n }), T('In {n} stappen.', { n: spel.stappen }), [[T('Volgend level'), () => begin(n + 1)], ['↻ ' + T('Level opnieuw'), () => begin(n)]])
+      toonLaag(T('Level {n} gehaald! 🎉', { n }), T('In {n} stappen.', { n: spel.stappen }), [[T('Volgend level'), () => begin(n + 1)], ['↻ ' + T('Level opnieuw'), () => begin(n)]], sterEl)
     }, 600)
   }
 
@@ -239,13 +284,14 @@ export function start({ solo } = {}) {
   const toets = e => {
     if (e.ctrlKey || e.metaKey || e.altKey) return
     if (laagOpen() && (e.key === 'Enter' || e.key === ' ' || e.key === 'Escape')) { laag.querySelector('.rij button')?.click(); e.preventDefault(); return }
+    if ((e.key === 'h' || e.key === 'H') && !laagOpen()) { geefHint(); return }
     if ((e.key === 'r' || e.key === 'R') && !laagOpen()) { begin(spel.nummer); return }
     const r = TOETS[e.key]
     if (r) { e.preventDefault(); if (!e.repeat) stap(r) }
   }
   window.addEventListener('keydown', toets)
   let veeg = null
-  doos.addEventListener('pointerdown', e => { if (e.target.closest('.par-kop, .par-laag')) return; veeg = { x: e.clientX, y: e.clientY, id: e.pointerId } })
+  doos.addEventListener('pointerdown', e => { if (e.target.closest('.par-kop, .par-laag, .par-hint')) return; veeg = { x: e.clientX, y: e.clientY, id: e.pointerId } })
   doos.addEventListener('pointerup', e => {
     if (!veeg || e.pointerId !== veeg.id) return
     const dx = e.clientX - veeg.x, dy = e.clientY - veeg.y
@@ -259,6 +305,7 @@ export function start({ solo } = {}) {
   bord.addEventListener('click', e => { if (veegde) { e.stopPropagation(); e.preventDefault() } }, true)
   doos.addEventListener('pointercancel', () => { veeg = null })
   doos.querySelector('.par-kies').onclick = e => { e.stopPropagation(); toonLevels() }
+  doos.querySelector('.par-hint').onclick = e => { e.stopPropagation(); geefHint() }
   doos.querySelector('.par-hulp').onclick = e => { e.stopPropagation(); toonRegels() }
   doos.querySelector('.par-opnieuw').onclick = e => { e.stopPropagation(); kaartGeluid.schud(); begin(spel.nummer) }
   const pauze = e => { gepauzeerd = !!(e.detail && e.detail.aan) }
@@ -273,5 +320,5 @@ export function start({ solo } = {}) {
 
   toonUitleg(spel.nummer, () => {})
   // voor de browsertest
-  window.__parity = { spel: () => spel, gehaald: () => gehaaldTot, begin }
+  window.__parity = { hulp: () => hulp, hint: geefHint, P, spel: () => spel, gehaald: () => gehaaldTot, begin }
 }

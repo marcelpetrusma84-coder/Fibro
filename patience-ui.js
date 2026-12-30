@@ -12,6 +12,7 @@ import { kaartSvg, achterkantSvg, kaartNaam, zetStijl, kaartGeluid, tril } from 
 import { ontgrendel } from './geluidmaker.js?v=1'
 import { maakSpelLaag } from './spellaag.js?v=1'
 import { maakPotje } from './potje.js?v=1'
+import { maakSpelMuziek, MUZIEKREGEL } from './lusmuziek.js?v=1'
 import { volgMaat } from './canvasmaat.js?v=1'
 
 const T = (s, v) => (window.T || ((x, w) => String(x).replace(/\{(\w+)\}/g, (m, k) => (w && k in w) ? w[k] : m)))(s, v)
@@ -364,6 +365,7 @@ export function start({ solo } = {}) {
       T('Sleep een kaart naar de plek waar je hem wilt hebben. Mag hij daar niet liggen, dan gaat hij terug. Tik op de stapel linksboven om kaarten te trekken.'),
       T('Makkelijk: 1 kaart trekken. Normaal: 3 kaarten. Moeilijk: 3 kaarten, en maar 3 keer de stapel rond.'),
       T('Punten: +10 voor een kaart op een eindstapel, +5 van de stapel naar een rij en voor een kaart die omgaat, -15 terug van een eindstapel, en een tijdbonus als je wint. Op het scorebord komen je punten als je wint.'),
+      T(MUZIEKREGEL),
       T('Gebaseerd op js-solitaire van Radovan Janjic (MIT-licentie).'),
     ].join('\n\n'), [[voorbij ? '↻ ' + T('Nieuw spel') : T('Terug naar het spel'), () => { if (voorbij) kiesNiveau(); else sluitLaag() }]])
   }
@@ -390,6 +392,9 @@ export function start({ solo } = {}) {
   }, 1000)
   function opruimen() { clearInterval(klok); if (volger) volger.stop(); window.removeEventListener('keydown', toets, true); window.removeEventListener('fibro-spel-pauze', pauze) }
 
+  // rustige pianomuziek op de achtergrond (30 dec 2026; tests/gen/rustige_muziek.py)
+  const muziek = maakSpelMuziek({ spel: 'patience', doos, stukken: { kaarten: 64 * 60 / 84 }, luid: 0.16, kies: () => ({ stuk: 'kaarten', hard: laagOpen() ? 0.7 : 1 }) })
+
   // ——— begin: een bewaard potje, of een nieuw spel ———
   const oud = potje.lees()
   if (oud) { spel = oud; spel.geschiedenis ||= [] }
@@ -400,7 +405,7 @@ export function start({ solo } = {}) {
 
   // voor de browsertest
   window.__patience = {
-    spel: () => spel, P, maten: () => maten, voorbij: () => voorbij, kaart: id => kaartEl.get(id), teken: () => teken(), bewaar,
+    muziek: muziek.staat, spel: () => spel, P, maten: () => maten, voorbij: () => voorbij, kaart: id => kaartEl.get(id), teken: () => teken(), bewaar,
     zet: (van, naar) => doeZet(van, naar), trek: () => doeTrek(),
     // een eigen spel klaarzetten (de test)
     zetSpel: s => { for (const el of kaartEl.values()) el.remove(); kaartEl.clear(); spel = s; voorbij = false; bezigAfmaken = false; sluitLaag(); teken(); bewaar() },

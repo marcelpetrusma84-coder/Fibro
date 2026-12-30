@@ -44,7 +44,7 @@ try:
         q.goto(BASIS + 'spel.html?spel=sudoku&demo=1')
         wacht(q, "() => !!document.getElementById('startKnop')", 10000); q.click('#startKnop')
         check(wacht(q, "() => !!window.__sudoku", 10000) and 'Kies een niveau' in laag(q), 'A eerst een niveau kiezen: %s' % laag(q))
-        check(q.locator('.sdk-laag .rij button').count() == 4, 'A vier niveaus')
+        check(q.locator('.sdk-laag .rij button').count() == 5, 'A vier niveaus, en de Puzzel van de dag (30 dec 2026)')
         knop(q, 'Makkelijk')
         check(wacht(q, "() => !!window.__sudoku.spel()", 15000), 'A de puzzel is gemaakt')
         check(laag(q) == '' and q.evaluate("() => document.querySelectorAll('.sdk-cel').length") == 81, 'A 81 vakjes, de laag is weg')

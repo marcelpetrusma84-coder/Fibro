@@ -23,10 +23,12 @@
 //   zet(spel, richting, rng)  schuif alles naar 'boven', 'rechts', 'onder' of 'links'; geeft een nieuw spel terug
 //                             (of hetzelfde spel als er niets kon schuiven), met spel.laatste = wat er gebeurde
 //   kanNogSchuiven(spel)      is er nog een zet mogelijk?
+//   zetTerug(spel, vorige)    de laatste zet terug (3 keer per potje)
 //   tegels(spel)              alle tegels op een rij: { id, x, y, waarde, nieuw, samen }
 //   bewaar(spel) / laad(obj)  om een potje later verder te spelen
 export const MAAT = 4
 export const DOEL = 2048
+export const TERUG = 3     // zo vaak mag je per potje een zet terugnemen (30 dec 2026)
 export const RICHTINGEN = { boven: { x: 0, y: -1 }, rechts: { x: 1, y: 0 }, onder: { x: 0, y: 1 }, links: { x: -1, y: 0 } }
 
 const leegBord = () => Array.from({ length: MAAT }, () => Array(MAAT).fill(null))
@@ -49,7 +51,7 @@ function nieuweTegel(spel, rng) {
 }
 
 export function nieuwSpel(rng = Math.random) {
-  const spel = { bord: leegBord(), punten: 0, over: false, gewonnen: false, doorspelen: false, zetten: 0, teller: 0, laatste: null }
+  const spel = { bord: leegBord(), punten: 0, over: false, gewonnen: false, doorspelen: false, zetten: 0, teller: 0, laatste: null, terug: TERUG }
   nieuweTegel(spel, rng); nieuweTegel(spel, rng)
   return spel
 }
@@ -112,6 +114,9 @@ export function kanNogSchuiven(spel) {
   return false
 }
 
+// Een zet terug: vorige = het spel van voor die zet. Geeft dat spel, met één keer terug minder (of hetzelfde spel als het niet mag).
+export const zetTerug = (spel, vorige) => (vorige && spel.terug > 0 ? { ...kopie(vorige), terug: spel.terug - 1 } : spel)
+
 export const doorspelen = (spel) => ({ ...kopie(spel), doorspelen: true })
 
 export function tegels(spel) {
@@ -123,11 +128,11 @@ export const hoogsteTegel = (spel) => tegels(spel).reduce((m, t) => Math.max(m, 
 
 // Bewaren en verder spelen (zoals de LocalStorageManager van het origineel).
 export function bewaar(spel) {
-  return { bord: spel.bord.map(r => r.map(t => (t ? t.waarde : 0))), punten: spel.punten, gewonnen: spel.gewonnen, doorspelen: spel.doorspelen, zetten: spel.zetten }
+  return { bord: spel.bord.map(r => r.map(t => (t ? t.waarde : 0))), punten: spel.punten, gewonnen: spel.gewonnen, doorspelen: spel.doorspelen, zetten: spel.zetten, terug: spel.terug }
 }
 export function laad(o) {
   if (!o || !Array.isArray(o.bord) || o.bord.length !== MAAT) return null
-  const spel = { bord: leegBord(), punten: Math.max(0, Math.floor(Number(o.punten) || 0)), over: false, gewonnen: !!o.gewonnen, doorspelen: !!o.doorspelen, zetten: Math.max(0, Math.floor(Number(o.zetten) || 0)), teller: 0, laatste: null }
+  const spel = { bord: leegBord(), punten: Math.max(0, Math.floor(Number(o.punten) || 0)), over: false, gewonnen: !!o.gewonnen, doorspelen: !!o.doorspelen, zetten: Math.max(0, Math.floor(Number(o.zetten) || 0)), teller: 0, laatste: null, terug: Number.isInteger(o.terug) ? Math.max(0, Math.min(TERUG, o.terug)) : TERUG }
   for (let x = 0; x < MAAT; x++) {
     if (!Array.isArray(o.bord[x]) || o.bord[x].length !== MAAT) return null
     for (let y = 0; y < MAAT; y++) {

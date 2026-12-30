@@ -36,7 +36,7 @@ try:
 
         # ── A ──
         ctx = context(b, 360, 640, has_touch=True); q, f = open_(ctx, REGEN)
-        f.get_by_text('Geen tips meer').click(timeout=15000)
+        f.locator('.su-dicht').click(timeout=15000)
         check(wacht(f, "() => __weer.nu() && !__weer.nu().echt", 8000), 'A zonder plaats: het weer van het spel')
         q.wait_for_timeout(1000)   # de tip vaagt weg
         k = f.locator('.stad-weerknop'); m = k.bounding_box()

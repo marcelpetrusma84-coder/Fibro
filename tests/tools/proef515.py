@@ -46,7 +46,7 @@ try:
         # ── A, B ──
         ctx = context(b, 360, 640, has_touch=True); q, f = begin(ctx, 'm')
         check(wacht(f, "() => __tijd.nu().nu === 'm' && __stad.stand().cityName === 'Oudstad'", 8000), 'A de stad begint in de middeleeuwen')
-        f.get_by_text('Geen tips meer').click(timeout=15000)
+        f.locator('.su-dicht').click(timeout=15000)
         m = f.evaluate(STAD, 600); wacht(f, "() => performance.getEntriesByType('resource').some(r => /tijd_m/.test(r.name))", 8000); q.wait_for_timeout(2500); foto(q, 'middeleeuwen')
         check(wacht(f, "() => performance.getEntriesByType('resource').some(r => /stijl_karren/.test(r.name))", 20000), 'G de karren van Marcel rijden rond')
         check(f.evaluate("() => !performance.getEntriesByType('resource').some(r => /tijd_s|stijl_handel/.test(r.name))"), 'B alleen het blad van deze tijd is geladen')
@@ -90,7 +90,7 @@ try:
         check(wacht(f, "() => __tijd.nu().nu === 'n' && !document.querySelector('.stad-tijdknop')", 4000), 'E een stad van vroeger, zonder tijd, is gewoon modern'); ctx.close()
 
         # ── F ──
-        ctx = context(b, 740, 360, has_touch=True); q, f = begin(ctx, 's'); f.get_by_text('Geen tips meer').click(timeout=15000)
+        ctx = context(b, 740, 360, has_touch=True); q, f = begin(ctx, 's'); f.locator('.su-dicht').click(timeout=15000)
         f.locator('[data-menu=bouw]').tap(); soorten = []
         for tab in f.locator('.sm-tabs button').all(): tab.tap(); q.wait_for_timeout(200); soorten += f.locator('.sm-kaart').evaluate_all("l => l.map(k => k.dataset.gereed)")
         check({'rail', 'rail_station'} <= set(soorten) and 'airport' not in soorten, 'F stoom: wel spoor en een station, geen vliegveld')
@@ -98,7 +98,7 @@ try:
         f.evaluate("() => { const G = __stad.game.current.latestStateRef.current.grid; for (let i = 3; i <= 16; i++) for (const [x, y] of [[i, 3], [i, 16], [3, i], [16, i]]) G[y][x].building = { ...G[y][x].building, type: 'rail' }; window.dispatchEvent(new CustomEvent('stekky-stand', { detail: q => ({ ...q, grid: G.slice() }) })) }")
         check(wacht(f, "() => performance.getEntriesByType('resource').some(r => /stijl_handel/.test(r.name))", 30000), 'G op het spoor rijdt de stoomtrein van Marcel'); q.wait_for_timeout(1500); foto(q, 'trein'); ctx.close()
         # ── H ──
-        ctx = context(b, 360, 640, has_touch=True); q, f = begin(ctx, 'o', 'Oerdorp'); f.get_by_text('Geen tips meer').click(timeout=15000)
+        ctx = context(b, 360, 640, has_touch=True); q, f = begin(ctx, 'o', 'Oerdorp'); f.locator('.su-dicht').click(timeout=15000)
         m = f.evaluate(STAD, 200); check(wacht(f, "() => ['tijd_o', 'stijl_oer'].every(n => performance.getEntriesByType('resource').some(r => r.name.includes(n)))", 25000), 'H de tekeningen van de steentijd, en dragers op de paadjes')
         check(f.evaluate("() => !performance.getEntriesByType('resource').some(r => /tijd_m|tijd_s|stijl_karren/.test(r.name))"), 'H niets van de andere tijden geladen')
         f.locator('[data-menu=bouw]').tap(); namen = []; soorten = []

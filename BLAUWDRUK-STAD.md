@@ -83,6 +83,9 @@ Bij elkaar op bezoek of samen bouwen, rechtstreeks van telefoon naar telefoon (`
   beweging" en op trage telefoons (`lichtestand.js`).
 - **Geluid speelt in de pagina, niet in het venster**, want daar zit de geluidskaart die na een tik open mag.
 - **Knoppen van een ander spel zijn te klein.** Citera heeft daarom een eigen menu: onderin vijf grote knoppen met een naam.
+  Sinds 30 dec 2026 ook op de computer: dan staat de strook met kaartjes meteen open en zijn er sneltoetsen.
+- **Een lijst regels leest niemand.** Een nieuwe speler krijgt een uitleg in stappen (`stadsuitleg.js`): zelf doen, de goede knop licht op, en
+  hij gaat vanzelf verder. Wegklikken mag altijd; hij staat in het ☰-menu (`window.fibroSpelItem`) en weet waar je was.
 
 ## Een heel ander bouwspel maken
 

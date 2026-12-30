@@ -3,7 +3,7 @@
 //   van Stekky: { stekky: 'start' | 'pauze' | 'verder' | 'nieuw' (naam, tijd) | 'bewaar' }
 //   (samen: 'deel', 'vol', 'zet', 'brug', 'pak', 'mag', 'cadeau', 'kies', 'plak', 'briefjes'; zie bezoek.tsx)
 //   naar Stekky: { stad: 'klaar' (heeft, naam, bevolking) | 'stand' (naam, bevolking, geld, jaar, tevreden) | 'bouw' (soort) }
-//   (het weer: zie weer.tsx; muziek en geluid: zie klank.tsx; de tijdperken: zie tijd.tsx; handelen: zie handel.tsx)
+//   (het weer: zie weer.tsx; muziek en geluid: zie klank.tsx; de tijdperken: zie tijd.tsx; handelen: zie handel.tsx; de uitleg: zie uitleg.tsx)
 import React, { useEffect, useRef } from 'react'
 import { createRoot } from 'react-dom/client'
 import { GameProvider, useGame } from '@/context/GameContext'
@@ -33,7 +33,8 @@ function Brug() {
       const b = e.data
       if (b.stekky === 'pauze') pauze()
       else if (b.stekky === 'verder' || b.stekky === 'start') verder()
-      else if (b.stekky === 'nieuw') { begonnen.aan = true; oud.current = null; newGame(String(b.naam || 'Citera').slice(0, 24), undefined, b.tijd) }
+      else if (b.stekky === 'nieuw') { begonnen.aan = true; oud.current = null; newGame(String(b.naam || 'Citera').slice(0, 24), undefined, b.tijd); window.dispatchEvent(new Event('stekky-nieuw')) }
+      else if (b.stekky === 'balk') document.body.classList.toggle('samen', !!b.aan)   // samen staat er een eigen balk boven, met het ☰-menu
       else if (b.stekky === 'bewaar') window.dispatchEvent(new Event('stekky-bewaar'))
     }
     window.addEventListener('message', luister)

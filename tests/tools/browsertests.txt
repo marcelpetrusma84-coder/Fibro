@@ -263,3 +263,5 @@ proef520 | 40 | HexGP de blikvangers en trucs: over de zijweg rijden, de sprong 
 proef521 | 45 | HexGP besturing: meer knoppen tegelijk (sturen, gas, power-up, camera en menu), sturen door te kantelen met de rem links, gevoelig, geen sensor of geen toestemming, Engels (proef521)
 proef522 | 40 | HexGP vormen: looping (jij, de camera, een vriend en een spookschip op hun kop), rond over het plafond van een buis, een kombocht op volle snelheid, ringen, laadstroken en de uitleg (proef522)
 proef523 | 25 | HexGP sneller laden: de scripts komen tegelijk binnen, geen kaartplaatjes, alles met een vingerafdruk, en de tweede keer komen de plaatjes uit de kast van de portier (proef523)
+proef524 | 45 | Citera op de computer: hetzelfde menu als op de telefoon (strook met kaartjes onder de stad, geen zijbalk), met de muis precies bouwen, sneltoetsen, Zoeken, Begroting, kaartlagen, lage laptop, Engels (proef524)
+proef525 | 60 | Citera: geen lege balk boven de stad, het ☰-menu over geen knop, en de uitleg in stappen: knoppen lichten op, wegklikken, verder waar je was of opnieuw, overslaan, Engels (proef525)

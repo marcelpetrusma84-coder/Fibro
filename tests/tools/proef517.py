@@ -25,7 +25,7 @@ try:
             q = lege_spelpagina(ctx, 'lucht'); q.evaluate("() => { window.__stekstadTest = 1 }")
             start_spel(q, 'isocity-ui.js', {'solo': 'record:0'}); wacht(q, "() => window.__stekstad && __stekstad.klaar()", 60000)
             q.locator('[data-keus=begin]').click(); q.locator('[data-keus=tijd-n]').click(); q.locator('[data-keus=beginnen]').click()
-            f = venster(q); tip = f.get_by_text('Geen tips meer')
+            f = venster(q); tip = f.locator('.su-dicht')
             try: tip.click(timeout=8000)
             except Exception: pass
             check(wacht(f, "() => window.__lucht && document.querySelector('.stad-lucht')", 10000), 'de lucht is er')

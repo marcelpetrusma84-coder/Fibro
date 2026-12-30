@@ -162,15 +162,25 @@ const PLEKKEN = [
   ['src/components/game/trainSystem.ts', 'for (let i = train.carriages.length - 1; i >= 0; i--) {\n      const carriage', 'for (const i of treinRij(train)) {\n      const carriage'],
   ['src/components/game/trainSystem.ts', "if (train.type !== 'freight') {", "if (train.type !== 'freight' && !isStoom()) {"],
   ['src/components/game/trainSystem.ts', "train.type === 'freight' && train.smoke", "(train.type === 'freight' || isStoom()) && train.smoke"],
-  ['src/components/game/Sidebar.tsx', /^('use client';\n)?/, "$1import { magNu } from './tijd';\n"],
-  ['src/components/game/Sidebar.tsx', /\{tools\.map\(tool => \{/g, '{tools.filter(magNu).map(tool => {'],
   ['src/components/Game.tsx', "  const [navigationTarget,", "  useEffect(() => { window.dispatchEvent(new CustomEvent('stekky-kies', { detail: selectedTile })); }, [selectedTile]);\n  const [navigationTarget,"],
   // de versie voor de computer
-  ['src/components/game/Sidebar.tsx', "import { msg, useMessages } from 'gt-next';", 'import { msg, useMessages' + GT],
-  ['src/components/game/Sidebar.tsx', '>ISOCITY<', '>Citera<'],
-  ['src/components/game/Sidebar.tsx', '          BUILDINGS\n', "          {vertaal('BUILDINGS')}\n"],
-  ['src/components/game/Sidebar.tsx', 'title="Search (⌘K)"', "title={vertaal('Search')}"],
-  ['src/components/game/Sidebar.tsx', / - Cost: \$/g, ' - $'],
+  // de uitleg in stappen (uitleg.tsx, stadsuitleg.js) in plaats van de eerste twee tips; losse tips pas als de uitleg klaar is
+  ['src/hooks/useTipSystem.ts', "import { msg } from 'gt-next';", "import { msg } from 'gt-next';\nimport { schoon, tipsMogen } from '../../../stadsuitleg.js';"],
+  ['src/hooks/useTipSystem.ts', '    if (isVisible) return;\n', "    if (isVisible || !tipsMogen(schoon(JSON.parse(localStorage.getItem('stekky-uitleg') || 'null')))) return;\n"],
+  ['src/hooks/useTipSystem.ts', '      return !hasAnyZone && !hasAnyBuilding;', '      return false;'],
+  ['src/hooks/useTipSystem.ts', 'return hasZonedTiles && (!hasPowerPlant || !hasWaterTower || !hasRoad);', 'return false;'],
+  // geen lege balk meer boven het spel: ruimte voor het ☰-menu van Stekky, dat nu over de balk van de stad ligt
+  ['src/components/game/TopBar.tsx', 'h-14 bg-card border-b border-border flex items-center justify-between px-4', 'h-14 bg-card border-b border-border flex items-center justify-between pl-4 pr-[60px]'],
+  ['src/components/mobile/MobileTopBar.tsx', 'flex items-center justify-between px-3 py-1.5', 'sm-boven flex items-center justify-between pl-3 pr-3 py-1.5'],
+  // 30 dec 2026 (Marcel): geen zijbalk meer, maar hetzelfde menu onderin als op de telefoon (menu.tsx, met pc)
+  ['src/components/Game.tsx', "import { Sidebar } from '@/components/game/Sidebar';\n", ''],
+  ['src/components/Game.tsx', 'w-full h-full min-h-[720px] overflow-hidden bg-background flex">\n        <Sidebar onExit={onExit} />\n', 'w-full h-full overflow-hidden bg-background flex flex-col">\n'],
+  ['src/components/Game.tsx', 'flex-1 flex flex-col ml-56', 'flex-1 min-h-0 flex flex-col'],
+  ['src/components/Game.tsx', "            )}\n          </div>\n        </div>\n        \n        {state.activePanel === 'budget'", "            )}\n          </div>\n        </div>\n        <MobileToolbar pc onOpenPanel={(panel) => setActivePanel(panel)} overlayMode={overlayMode} setOverlayMode={setOverlayMode} />\n        {state.activePanel === 'budget'"],
+  ['src/components/Game.tsx', "import { OverlayModeToggle } from '@/components/game/OverlayModeToggle';\n", ''],   // de kaartlagen staan met hun naam bij Mijn stad
+  ['src/components/Game.tsx', '            <OverlayModeToggle overlayMode={overlayMode} setOverlayMode={setOverlayMode} />\n', ''],
+  ['src/components/game/CanvasIsometricGrid.tsx', 'x: isMobile ? 200 : 620, y: isMobile ? 100 : 160', 'x: isMobile ? 200 : window.innerWidth / 2 - 32, y: isMobile ? 100 : -80'],   // de stad in het midden, niet vooral lucht
+  ['src/components/game/MiniMap.tsx', 'fixed bottom-6 right-8 p-3 shadow-lg bg-card/90 border-border/70 z-50', 'absolute bottom-4 right-4 p-3 shadow-lg bg-card/90 border-border/70 z-30'],
   ['src/components/game/TopBar.tsx', "import { msg, useMessages } from 'gt-next';", 'import { msg, useMessages' + GT],
   ['src/components/game/TopBar.tsx', '{monthNames[month - 1]}', '{vertaal(monthNames[month - 1])}'],
   ['src/components/game/TopBar.tsx', "title={s === 0 ? 'Pause' : s === 1 ? 'Normal' : s === 2 ? 'Fast' : 'Very Fast'}", "title={vertaal(s === 0 ? 'Pause' : s === 1 ? 'Normal' : s === 2 ? 'Fast' : 'Very Fast')}"],
@@ -179,8 +189,6 @@ const PLEKKEN = [
   ['src/components/game/TopBar.tsx', 'label="I"', "label={isNL ? 'F' : 'I'}"],
   ['src/components/game/MiniMap.tsx', "import { msg } from 'gt-next';", 'import { msg' + GT],
   ['src/components/game/MiniMap.tsx', />([RCIS])<\/span>/g, ">{vertaal('kaart-$1').replace('kaart-', '')}</span>"],
-  ['src/components/game/OverlayModeToggle.tsx', "import { msg } from 'gt-next';", 'import { msg' + GT],
-  ['src/components/game/OverlayModeToggle.tsx', 'title={config.title}', 'title={vertaal(config.label)}'],
   ['src/components/game/panels/TileInfoPanel.tsx', "import { CloseIcon }", "import { vertaal, isNL } from 'gt-next';\nimport { CloseIcon }"],
   ['src/components/game/panels/TileInfoPanel.tsx', />([A-Z][A-Za-z !]+)<\/(span|div)>/g, ">{vertaal('$1')}</$2>"],
   ['src/components/game/panels/TileInfoPanel.tsx', "tile.building.type.replace(/_/g, ' ')", "(isNL ? vertaal('@' + tile.building.type).replace('@', '') : tile.building.type).replace(/_/g, ' ')"],
@@ -295,7 +303,7 @@ const plugin = {
   setup(b) {
     b.onResolve({ filter: /.*/ }, a => {
       if (a.path === './opslag' || a.path === './stijl' || a.path === './eiland' || a.path === './weer' || a.path === './tijd' || a.path === './handel') return { path: path.join(HIER, a.path + '.ts') }
-      if (a.path === '../../../stadstijd.js' || a.path === '../../../stadshandel.js') return { path: path.join(HIER, a.path) }
+      if (a.path === '../../../stadstijd.js' || a.path === '../../../stadshandel.js' || a.path === '../../../stadsuitleg.js') return { path: path.join(HIER, a.path) }
       if (HIERHEEN[a.path]) return { path: path.join(HIER, HIERHEEN[a.path]) }
       if (a.path.startsWith('@/')) { const p = zoekBestand(path.join(BRON, 'src', a.path.slice(2))); if (p) return { path: p } }
       if (a.importer.startsWith(HIER) && !a.path.startsWith('.')) return { path: eis.resolve(a.path) }

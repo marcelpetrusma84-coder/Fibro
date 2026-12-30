@@ -12,6 +12,7 @@ import * as Teken from './elematter-teken.js?v=1'
 import { kaartGeluid, tril } from './kaartspel-hulp.js?v=42'
 import { toon, ruis, ontgrendel } from './geluidmaker.js?v=1'
 import { maakSpelLaag } from './spellaag.js?v=1'
+import { maakSpelMuziek, MUZIEKREGEL } from './lusmuziek.js?v=1'
 import { volgMaat } from './canvasmaat.js?v=1'
 
 const T = (s, v) => (window.T || ((x, w) => String(x).replace(/\{(\w+)\}/g, (m, k) => (w && k in w) ? w[k] : m)))(s, v)
@@ -57,6 +58,8 @@ const GELUID = {
   golf: () => { toon(392, 0.12, { luid: 0.05 }); toon(523, 0.18, { luid: 0.05, wacht: 0.1 }) },
   nee: () => toon(150, 0.14, { type: 'square', luid: 0.025 }),
 }
+
+const MUZIEK = { kristal: 60, golf: 10, baas: 10 }   // tests/gen/spellen_muziek.py: hoe lang één rondje duurt
 
 export function start({ solo } = {}) {
   const inhoud = document.getElementById('spelInhoud')
@@ -329,7 +332,7 @@ export function start({ solo } = {}) {
       else if (g.soort === 'verkoop') GELUID.verkoop()
       else if (g.soort === 'schiet') { if (performance.now() - schietGeluid > 70) { schietGeluid = performance.now(); GELUID.schiet[g.element]() } }
       else if (g.soort === 'raak') knal(g.x, g.y, KLEUR[g.element], 3)
-      else if (g.soort === 'dood') { knal(g.x, g.y, KLEUR[g.element], g.baas ? 50 : 12, g.baas); GELUID.dood(g.baas); if (g.baas) tril([40, 30, 60]); const [x, y] = naarScherm(g.x, g.y); teksten.push({ x, y, tekst: '+' + g.waarde, kleur: '#c084fc', t: 45 }) }
+      else if (g.soort === 'dood') { knal(g.x, g.y, KLEUR[g.element], g.baas ? 50 : 12, g.baas); GELUID.dood(g.baas); if (g.baas) { muziek.demp(900); tril([40, 30, 60]) } const [x, y] = naarScherm(g.x, g.y); teksten.push({ x, y, tekst: '+' + g.waarde, kleur: '#c084fc', t: 45 }) }
       else if (g.soort === 'leven') { GELUID.leven(); tril(60); kristalGeraakt = 24 }
       else if (g.soort === 'golf') { if (g.golf > 1) GELUID.golf() }
       else if (g.soort === 'gewonnen' || g.soort === 'verloren') einde()
@@ -341,6 +344,7 @@ export function start({ solo } = {}) {
     gemeld = true; voorbij = true; sluitPaneel()
     const p = E.punten(spel), oud = record()
     if (p > 0 && solo && typeof solo.nieuweScore === 'function') solo.nieuweScore(p)
+    muziek.demp(1800)
     if (spel.gewonnen) { kaartGeluid.win(); tril([30, 40, 30, 40, 80]) } else { kaartGeluid.verlies(); tril([80, 60, 80]) }
     const regels = [T('{n} punten', { n: p }), T('{g} van de {t} golven gehaald', { g: E.golvenKlaar(spel), t: E.GOLVEN.length })]
     if (spel.gewonnen) regels.push(T('Nog {l} levens en {s} scherven over.', { l: spel.levens, s: Math.floor(spel.scherven) }))
@@ -357,6 +361,11 @@ export function start({ solo } = {}) {
   const toonLaag = (kop, tekst, knoppen) => spellaag.toon(kop, tekst, knoppen)
   const sluitLaag = () => spellaag.sluit()
   const laagOpen = () => spellaag.open()
+  // muziek (30 dec 2026, Marcel): klokjes en harp; trommels als er wezens lopen, zwaardere trommels als er een baas bij is
+  const muziek = maakSpelMuziek({ spel: 'elematter', doos, stukken: MUZIEK, kies: () => {
+    const vecht = spel && spel.bezig && !voorbij && spel.vijanden.length > 0
+    return { stuk: 'kristal', laag: !vecht ? null : spel.vijanden.some(v => v.baas) ? 'baas' : 'golf', hard: laagOpen() ? 0.65 : 1 }
+  } })
   let wasBezig = false
   function toonRegels() {
     wasBezig = !!(spel && spel.bezig)
@@ -367,6 +376,7 @@ export function start({ solo } = {}) {
       T('Elk wezen dat je verslaat, geeft scherven. Daarmee bouw je meer torens, of tik je op een toren om hem te upgraden (2 keer) of te verkopen (je krijgt 75% terug).'),
       T('Met "volgende golf nu" komt de volgende golf meteen, en krijg je een bonus: hoe sneller, hoe meer. Elke 5 golven komt er een baas. Met ×2 en ×3 gaat alles sneller.'),
       T('Punten: 100 per golf die je haalt. Win je, dan krijg je er 100 per leven en al je scherven bij.'),
+      T(MUZIEKREGEL),
       T('Gebaseerd op Elematter van Jack Rugile (MIT-licentie).'),
     ].join('\n\n'), [[voorbij ? '↻ ' + T('Opnieuw') : T('Terug naar het spel'), () => { if (voorbij) nieuw(); else { sluitLaag(); if (wasBezig && spel && !spel.bezig) E.startStop(spel); werkKopBij() } }]])
   }
@@ -434,7 +444,7 @@ export function start({ solo } = {}) {
 
   // voor de browsertest
   window.__elematter = {
-    spel: () => spel, E, staand: () => staand, vak: () => vak, voorbij: () => voorbij, open: openVak, keuze: () => keuze,
+    muziek: muziek.staat, spel: () => spel, E, staand: () => staand, vak: () => vak, voorbij: () => voorbij, open: openVak, keuze: () => keuze,
     // naar een vakje op het scherm (midden), in px t.o.v. het canvas
     plek: (k, r) => { const [x, y] = naarScherm(k * E.VAK + E.VAK / 2, r * E.VAK + E.VAK / 2); return { x, y } },
     vooruit: (n) => { for (let i = 0; i < n && spel.bezig; i++) E.stap(spel) },

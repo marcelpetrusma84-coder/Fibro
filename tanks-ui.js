@@ -15,6 +15,7 @@ import { kaartGeluid, tril } from './kaartspel-hulp.js?v=42'
 import { toon, ruis, ontgrendel } from './geluidmaker.js?v=1'
 import { maakSpelLaag, kiesTegenstander, beurtDoorgeven } from './spellaag.js?v=1'
 import { maakPotje } from './potje.js?v=1'
+import { maakSpelMuziek, MUZIEKREGEL } from './lusmuziek.js?v=1'
 import { volgMaat } from './canvasmaat.js?v=1'
 import { maakEffecten } from './effecten.js?v=1'
 import { maakBeurtNet } from './beurtnet.js?v=1'
@@ -78,6 +79,8 @@ const GELUID = {
 }
 
 const BEURTTIJD = 120 // online: seconden per beurt (veel eenheden, dus langer dan de 30 s van een gewoon beurtspel)
+
+const MUZIEK = { mars: 48, vijand: 8 }   // tests/gen/spellen_muziek.py: hoe lang één rondje duurt
 
 export function start({ solo, spelKanaal, benIkSpeler1 = true, vriendNaam } = {}) {
   const online = !!spelKanaal && !solo, ikOnline = benIkSpeler1 ? 0 : 1
@@ -485,6 +488,7 @@ export function start({ solo, spelKanaal, benIkSpeler1 = true, vriendNaam } = {}
     const won = ik === null ? true : w === ik
     // Het scorebord (25 dec 2026): winnen tegen de computer telt per niveau (spel.html; in de chat bestaat dit niet)
     if (!online && ik !== null && typeof window.fibroSoloUitslag === 'function') window.fibroSoloUitslag(won ? 'winst' : 'verlies', { niveau: spel.niveau })
+    muziek.demp(1800)
     if (won) { kaartGeluid.win(); tril([30, 40, 30, 40, 80]) } else { kaartGeluid.verlies(); tril([80, 60, 80]) }
     const s = spel.stats[ik === null ? w : ik]
     const kop = ik === null ? T('{wie} wint!', { wie: T(SPELERNAAM[w]) }) : !won ? T('Verloren') : '🏆 ' + T('Gewonnen!')
@@ -616,6 +620,9 @@ export function start({ solo, spelKanaal, benIkSpeler1 = true, vriendNaam } = {}
     if (spel.computer[spel.speler]) computerBeurt()
   }
   function bewaar() { if (online) return; if (spel && !spel.afgelopen) potje.bewaar(spel); else potje.wis() }
+  // muziek (30 dec 2026, Marcel): een mars, met spannende trommels erbij als de ander aan zet is
+  const muziek = maakSpelMuziek({ spel: 'tanks', doos, stukken: MUZIEK, kies: () => (
+    { stuk: 'mars', laag: spel && !voorbij && !laagOpen() && !mens(spel.speler) ? 'vijand' : null, hard: laagOpen() ? 0.65 : 1 }) })
   function toonRegels() {
     toonLaag('❓ ' + T('Spelregels'), [
       T('Twee legers vechten om de kaart. Win door met een soldaat het hoofdkwartier van de ander in te nemen.'),
@@ -624,6 +631,7 @@ export function start({ solo, spelKanaal, benIkSpeler1 = true, vriendNaam } = {}
       T('Aanvallen: soldaat 5 schade, tank 10, helikopter 8. Leeft de ander nog en heeft hij AP, dan slaat hij terug. Een tank kan geen helikopter raken.'),
       T('Alleen een soldaat kan een gebouw innemen: hij gaat naar binnen. Bij een zendmast blijft hij staan. In een kazerne of het hoofdkwartier maak je soldaten (25 en 40 AP), in een fabriek tanks (50), op een vliegveld helikopters (70).'),
       ...(online ? [T('Online heb je 2 minuten per beurt.')] : []),
+      T(MUZIEKREGEL),
       T('Gebaseerd op Tanks of Freedom van P1X (MIT-licentie).'),
     ].join('\n\n'), [[T('Terug naar het spel'), () => { if (voorbij && eindscherm) eindscherm(); else if (spel) sluitLaag(); else kiesKaart() }]])
   }
@@ -720,7 +728,7 @@ export function start({ solo, spelKanaal, benIkSpeler1 = true, vriendNaam } = {}
 
   // voor de browsertest
   window.__tanks = {
-    spel: () => spel, S, D, bezig: () => bezig, voorbij: () => voorbij, keuze: () => keuze, cam: () => cam, klaar: () => !!img && !!onder,
+    muziek: muziek.staat, spel: () => spel, S, D, bezig: () => bezig, voorbij: () => voorbij, keuze: () => keuze, cam: () => cam, klaar: () => !!img && !!onder,
     tik: (x, y) => tik(x, y), eindeBeurt: () => eindeBeurt(), nieuw: (i, niveau, computer = true) => nieuw(i, niveau, computer),
     laad: s => laad(s), scherm: (x, y) => { const [px, py] = midden(x, y); const r = canvas.getBoundingClientRect(); const [sx, sy] = naarScherm(px, py); return { x: r.left + sx, y: r.top + sy } },
     kijk: (x, y) => kijkNaar(x, y, true), verversZicht: () => { verversZicht(); werkBij() },

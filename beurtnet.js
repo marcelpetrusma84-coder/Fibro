@@ -19,10 +19,10 @@
 //   net.opnieuw()                 jij wilt nog een keer: nieuw spelId, 'opnieuw' sturen; geeft het spelId
 //   net.vraagStand()              zelf de stand opvragen;  net.stuur(event, payload), net.on(event, fn) voor eigen berichten
 //   net.nr, net.spelId, net.zet(spelId, nr)   de tellers;  net.stop()
-//   net.mis(n)                    voor een browsertest: de volgende n zetten "raken zoek"
+//   net.mis(n)                    voor een browsertest: de volgende n zetten "raken zoek"; net.gemist = hoeveel er zoek raakten
 export function maakBeurtNet(spelKanaal, { ontvang, huidig = () => null, pakIn = s => s, sleutel = 'staat', wachtIk = null,
   levend = () => true, opnieuw = null, elke = 3000 } = {}) {
-  let nr = 0, spelId = 0, rij = Promise.resolve(), zoek = 0, gestopt = false
+  let nr = 0, spelId = 0, rij = Promise.resolve(), zoek = 0, gemist = 0, gestopt = false
   const stuur = (event, payload) => { try { spelKanaal.send({ type: 'broadcast', event, payload }) } catch (e) { } }
   const on = (event, fn) => { try { spelKanaal.on('broadcast', { event }, m => { if (!gestopt) fn((m && m.payload) || {}, m) }) } catch (e) { } }
   const nieuwer = (id, n) => id > spelId || (id === spelId && n > nr)
@@ -35,7 +35,7 @@ export function maakBeurtNet(spelKanaal, { ontvang, huidig = () => null, pakIn =
     }).catch(() => { })
     return rij
   }
-  on('zet', p => { if (zoek > 0) { zoek--; return } verwerk(p, p.gebeurd) })
+  on('zet', p => { if (zoek > 0) { zoek--; gemist++; return } verwerk(p, p.gebeurd) })
   on('stand', p => verwerk(p, [], true))
   on('vraag-stand', p => {
     const s = huidig()
@@ -55,7 +55,7 @@ export function maakBeurtNet(spelKanaal, { ontvang, huidig = () => null, pakIn =
     get nr() { return nr }, get spelId() { return spelId },
     zet(id, n) { spelId = id; nr = n },
     wachtrij: () => rij,
-    mis(n) { zoek = n },
+    mis(n) { zoek = n }, get gemist() { return gemist },
     stop() { gestopt = true; if (timer) clearInterval(timer) },
   }
   return net

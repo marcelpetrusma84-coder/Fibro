@@ -334,12 +334,15 @@ function bouwWeg(scene, b, baan, lijn, zij) {
   const pijl = new THREE.MeshBasicMaterial({ map: textuur(pijlDoek()), transparent: true, depthWrite: false })
   for (const [weg, tel] of alle) { const wz = zijkanten(weg); for (const p of boostPlekken(baan, n, tel)) {
     const g = new THREE.Geometry(), q = weg[p.index], [zx, zz] = wz[p.index], vx = -zz, vz = zx, volg = weg[(p.index + 1) % weg.length], op = (volg[1] - q[1]) / 40, sch = q[4] || 0
-    for (const [l, o] of [[-1, 1], [-1, -1], [1, -1], [1, 1]]) g.vertices.push(new THREE.Vector3(q[0] + vx * l * p.lang / 2 + zx * (p.baan + o * p.breed), q[1] - WEG_ONDER + 1.2 + op * l * p.lang / 2 + sch * (p.baan + o * p.breed), q[2] + vz * l * p.lang / 2 + zz * (p.baan + o * p.breed)))
-    g.faces.push(new THREE.Face4(0, 1, 2, 3)); g.faceVertexUvs[0].push([[0, 0], [1, 0], [1, 1], [0, 1]].map(v => new THREE.UV(...v))); g.computeFaceNormals()
+    // in vier stukjes, zodat de strook op een heuvel met de weg meebuigt
+    const S = baan.golven ? 4 : 1, hoogte = d => { if (!baan.golven) return q[1] + op * d; const f = p.index + d / 40, k = Math.floor(f), m = weg.length, a = weg[(k + m) % m][1], c = weg[(k + 1 + m) % m][1]; return a + (c - a) * (f - k) }
+    for (let r = 0; r <= S; r++) { const l = (r / S * 2 - 1) * p.lang / 2; for (const o of [1, -1]) g.vertices.push(new THREE.Vector3(q[0] + vx * l + zx * (p.baan + o * p.breed), hoogte(l) - WEG_ONDER + 1.2 + sch * (p.baan + o * p.breed), q[2] + vz * l + zz * (p.baan + o * p.breed))) }
+    const strook = (g, keer) => { for (let r = 0; r < S; r++) { g.faces.push(new THREE.Face4(r * 2, r * 2 + 1, r * 2 + 3, r * 2 + 2)); g.faceVertexUvs[0].push([[0, r / S], [1, r / S], [1, (r + 1) / S], [0, (r + 1) / S]].map(([u, v]) => new THREE.UV(u, v * keer))) } g.computeFaceNormals() }
+    strook(g, 1)
     const m = new THREE.Mesh(g, pijl); m.doubleSided = true; scene.add(m)
     if (b.plaatje) {   // Neonstad: het eigen plaatje van de versnelling eronder, twee keer achter elkaar
       const h = new THREE.Geometry(); for (const v of g.vertices) h.vertices.push(new THREE.Vector3(v.x, v.y - 0.5, v.z))
-      h.faces.push(new THREE.Face4(0, 1, 2, 3)); h.faceVertexUvs[0].push([[0, 0], [1, 0], [1, 2], [0, 2]].map(v => new THREE.UV(...v))); h.computeFaceNormals()
+      strook(h, 2)
       const o = new THREE.Mesh(h, b.plaatje); o.doubleSided = true; scene.add(o)
     }
   } }
@@ -381,7 +384,7 @@ export function bijBaan(lijn, x, z) {   // hoe ver is de baan, en hoe hoog is hi
   for (let i = 0; i < lijn.length; i += 2) { const p = lijn[i], e = (p[0] - x) ** 2 + (p[2] - z) ** 2; if (e < d) { d = e; w = p } }
   if (lijn.golft) {   // hoge duinen: precies tussen de punten in, anders steekt de grond op een helling door de weg
     const n = lijn.length, i = lijn.indexOf(w); let m = 1e18, y = w[1]
-    for (let k = i - 3; k < i + 3; k++) { const a = lijn[(k + n) % n], b = lijn[(k + 1 + n) % n], dx = b[0] - a[0], dz = b[2] - a[2], t = Math.max(0, Math.min(1, ((x - a[0]) * dx + (z - a[2]) * dz) / (dx * dx + dz * dz))), e = (a[0] + dx * t - x) ** 2 + (a[2] + dz * t - z) ** 2; if (e < m) { m = e; y = a[1] + (b[1] - a[1]) * t } }
+    for (let k = i - 3; k < i + 3; k++) { const a = lijn[(k + n) % n], b = lijn[(k + 1 + n) % n], dx = b[0] - a[0], dz = b[2] - a[2], t = Math.max(0, Math.min(1, ((x - a[0]) * dx + (z - a[2]) * dz) / (dx * dx + dz * dz))), e = (a[0] + dx * t - x) ** 2 + (a[2] + dz * t - z) ** 2; if (dx * dx + dz * dz < 6400 && e < m) { m = e; y = a[1] + (b[1] - a[1]) * t } }
     return [Math.sqrt(m), y - Math.abs(w[4] || 0) * w[3]]
   }
   return [Math.sqrt(d), w[1] - Math.abs(w[4] || 0) * w[3]]   // (bij een schuine bocht: de laagste kant)
@@ -571,7 +574,7 @@ const PLEK = {
 // hier staat straks een blikvanger (hexgl-blikvangers.js): [x, z, straal]
 const BLIJF_VRIJ = { ijs: [[700, 1500, 600]], strand: [[950, -1480, 230]], mars: [[850, 2680, 400]] }
 function bouwDingen(scene, b, baan, lijn, zij, fijn, borden = []) {
-  const kies = toeval(baan.naam.length * 97 + 13), z = zijkanten(lijn), n = lijn.length, half = baan.half, staat = (BLIJF_VRIJ[baan.id] || []).concat(borden.map(p => [p.x, p.z, 95]), borden.map(p => [p.x + p.nx * 130, p.z + p.nz * 130, 60])), overal = zij ? lijn.concat(zij) : lijn
+  const kies = toeval(baan.naam.length * 97 + 13), z = zijkanten(lijn), n = lijn.length, half = baan.half, staat = (BLIJF_VRIJ[baan.id] || []).concat(borden.map(p => [p.x, p.z, 95]), borden.map(p => [p.x + p.nx * 130, p.z + p.nz * 130, 60])), overal = zij ? lijn.concat(zij) : lijn; overal.golft = !!baan.golven
   let g = new Bouw(b.zon)
   const af = () => { if (!g.leeg()) { scene.add(g.mesh()); g = new Bouw(b.zon) } }
   for (const [ding, x, zz, s] of PLEK[baan.id]) {
@@ -725,7 +728,7 @@ export function maakStad(bezet) {
 }
 
 export function maakBiomBaan(baan) {
-  const b = BIOMEN[baan.id], { lijn, zij } = lijnVan(baan.id), kaart = eenKeer(() => maakKaart(baan, lijn, zij)), bewegen = [], overal = zij ? lijn.concat(zij) : lijn
+  const b = BIOMEN[baan.id], { lijn, zij } = lijnVan(baan.id), kaart = eenKeer(() => maakKaart(baan, lijn, zij)), bewegen = [], overal = zij ? lijn.concat(zij) : lijn; overal.golft = !!baan.golven
   baan = { ...baan, punt: lijn }
   const track = Object.create(bkcore.hexgl.tracks.Cityscape)
   return Object.assign(track, {

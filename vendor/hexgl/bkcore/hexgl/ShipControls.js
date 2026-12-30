@@ -885,6 +885,7 @@ bkcore.hexgl.ShipControls.prototype.veren = function(h, dt)
 	{
 		var weg = vorige + (h - vorige) * i / n, rel = y - weg, a = -zwaar;
 		if(rel < rust) a += V.veer * (rust - rel) - V.demp * (this.vy - vh);
+		else a -= zwaar * (rel - rust) / V.trek;
 		if(rel < rust && this.lucht > 6 && vh - this.vy > V.klap) { this.klap = vh - this.vy; this.landingen = (this.landingen || 0) + 1; }
 		if(rel < rust) this.lucht = 0; else this.lucht += s;
 		this.vy += a * s; y += this.vy * s;

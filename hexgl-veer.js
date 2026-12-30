@@ -1,4 +1,4 @@
-// hexgl-veer.js (30 dec 2026, Marcel) - vering, zwaartekracht en hoge heuvels in HexGP 🏁, voor banen met `golven` (nu: Duinenrit).
+// hexgl-veer.js (30 dec 2026, Marcel) - vering, zwaartekracht en hoge heuvels in HexGP 🏁, voor banen met `golven` (alle negen).
 // Het schip plakt daar niet meer aan de weg: over een heuveltop kom je los, je valt, en je veert door bij de landing.
 //
 //   golven: [[punt, hoogte], …]   in BANEN (hexgl-banen.js): de hoogte van de weg op dat punt van de lijn; ertussen loopt hij
@@ -9,6 +9,7 @@
 // De camera die iets achterloopt en meedeint zit in vendor/hexgl/bkcore/hexgl/CameraChase.js.
 export const VEER = {
   zwaar: 0.16,       // zwaartekracht: zoveel sneller val je per beeld (1/60 tel), bij topsnelheid 7 (Rustig); een sneller schip krijgt er meer van
+  trek: 60,          // hoe hoger je vliegt, hoe harder de weg trekt: op deze hoogte het dubbele. Zo vlieg je na een versnelling niet te ver
   veer: 0.075,       // hoe stug de vering is
   demp: 0.26,        // hoe snel het veren ophoudt
   diep: 5.5,         // zo ver zakt het schip hoogstens door (het wegdek ligt 9 lager)

@@ -76,11 +76,12 @@ Allemaal los te kiezen, als een regel bij de baan in `BANEN` (`hexgl-banen.js`):
 - **Reclameborden (29 december 2026):** `hexgl-reclame.js`. Per baan een plaatje van 2 bij 4 borden met verzonnen merken
   (Marcel, Gemini; `tests/gen/hexgp_reclame.py` knipt ze). Het spel zoekt zelf plekken naast de weg waar je het bord goed ziet
   aankomen. Bestaat een naam echt, zet hem dan bij `sla`: dan hangt dat bord er niet.
-- **Vering en hoge heuvels (30 december 2026):** zet `golven: [[punt, hoogte], …]` in een baan (nu alleen Duinenrit) en de baan krijgt hoge
+- **Vering en hoge heuvels (30 december 2026):** zet `golven: [[punt, hoogte], …]` in een baan (alle negen hebben het) en de baan krijgt hoge
   heuvels, zwaartekracht, vering en een losse camera (`hexgl-veer.js`, `ShipControls.veren`, `CameraChase.losser`). Vuistregels:
   steilste hoek = 1,57 × hoogteverschil ÷ (punten × 40), dus 30 graden is ongeveer 14,7 hoogte per punt; korte bulten van 8 punten en 100 hoog laten je
-  vliegen. Houd het vlak bij de start, een looping, een buis en een halve pijp. Bergaf ga je harder en bergop zachter; stel `omlaag` en `omhoog`
-  zo af dat de rondetijd bij `par` blijft.
+  vliegen. Houd het vlak bij de start, een looping, een buis en een halve pijp. Vlak ook bij een splitsing, schans, sprong
+  en duik. Bergaf ga je harder en bergop zachter; stel per baan `veer: { omlaag }` zo af dat de rondetijd bij `par` blijft
+  (`proef532` controleert dat). `zwaar` is de zwaartekracht: op de maan de helft, dus daar zweef je lang.
 - **Hologrammen (29 december 2026):** `hexgl-hologram.js`, op Neonstad (alleen Neon nacht), Ruimtedok, Maanbasis en Marskloof. Vier
   plaatjes per baan op een zwarte achtergrond (Marcel, Gemini; `tests/gen/hexgp_holo.py`). Zwart is doorzichtig, want het licht telt op.
   Tegen een lichte lucht (Marskloof) wordt dat wit: zet daar `gewoon: true` en maak het plaatje met een doorzichtige achtergrond.

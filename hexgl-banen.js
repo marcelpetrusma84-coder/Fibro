@@ -25,7 +25,9 @@
 //   poorten  [ … ]: grote ringen die je altijd een duw geven
 // En deze (29 dec 2026), met punten van de lijn (40 uit elkaar) in plaats van een deel van de ronde; zie ook hexgl-vormen.js:
 //   vormen   [{ soort: 'buis' | 'pijp' | 'kom' | 'looping', van, tot }]: een stuk weg in een andere vorm
-//   golven   [[punt, hoogte], …]: hoge heuvels in plaats van 'hoog', met vering en zwaartekracht (hexgl-veer.js)
+//   golven   [[punt, hoogte], …]: hoge heuvels, met vering en zwaartekracht (hexgl-veer.js); in Neonstad boven op de oude weg
+//   veer     { omlaag, zwaar }: hoeveel harder je bergaf gaat (zo afgesteld dat een ronde ongeveer even lang duurt als par), en een
+//            andere zwaartekracht (op de maan en op Mars zweef je langer)
 //   schansen [{ op, lang, hoog, gat }]: kleinere sprongen, zonder kloof
 //   hoepels  [{ bij, opzij, zweef }]: een ring om doorheen te mikken voor een duw (opzij -1 tot 1; zweef = boven een sprong)
 //   laad     [{ van, tot, opzij }]: een groene strook die je schild oplaadt
@@ -41,6 +43,7 @@ export const WEG_ONDER = 9     // zoveel ligt het wegdek onder de lijn (de lijn 
 // par: een ronde met de automaat (die netjes rijdt en remt), in ms: [Rustig, Snel]. Gemeten zoals tests/tools/proef519.py.
 export const BANEN = [
   { id: 'stad', naam: 'Neonstad', icoon: '🌃', tekst: 'De langste baan: hoog tussen de torens, met een magneettunnel.', half: 88, par: [74000, 59000],
+    golven: [[0, 0], [16, 0], [24, 105], [32, 0], [64, 0], [72, 75], [80, 0], [106, 0], [114, 75], [122, 0], [157, 0], [165, 75], [173, 0], [181, 90], [189, 0], [215, 0], [223, 75], [231, 0], [257, 0], [265, 90], [273, 0], [299, 0], [307, 75], [315, 0], [368, 0], [376, 105], [384, 0], [415, 0], [423, 75], [431, 0], [457, 0], [465, 105], [473, 0], [499, 0], [507, 90], [515, 0], [518, 0], [526, 75], [534, 0], [560, 0], [568, 75], [576, 0], [602, 0], [610, 105], [618, 0], [644, 0], [652, 105], [660, 0], [668, 90], [676, 0], [752, 0], [760, 105], [768, 0], [801, 0]], veer: { omlaag: 0.56 },
     boost: [[30, 0.15], [104, -0.15], [178, -0.25], [257, -0.25], [326, 0], [370, 0.15], [483, 0], [518, 0.15], [603, 0.15], [697, 0.15], [741, -0.15], [788, 0.15]], kantel: 0.17,
     vormen: [{ soort: 'looping', van: 331, tot: 363 }], hoepels: [{ bij: 140, opzij: -0.45 }, { bij: 208, opzij: 0.45 }, { bij: 416, opzij: -0.45 }, { bij: 625, opzij: 0.45 }], laad: [{ van: 112, tot: 128, opzij: -0.74 }, { van: 556, tot: 574, opzij: 0.74 }] },
   { id: 'woestijn', naam: 'Duinenrit', icoon: '🏜️', tekst: 'Woestijn: onder een rotsboog door en langs turbines met zijwind.', half: 88, par: [55800, 41100],
@@ -50,40 +53,47 @@ export const BANEN = [
     vormen: [{ soort: 'looping', van: 14, tot: 46 }, { soort: 'pijp', van: 432, tot: 472 }], hoepels: [{ bij: 115, opzij: 0.45 }, { bij: 290, opzij: -0.45 }, { bij: 455, opzij: -0.74 }, { bij: 520, opzij: 0.45 }], laad: [{ van: 262, tot: 278, opzij: -0.74 }, { van: 440, tot: 460, opzij: 0.8 }],
     // hoge duinen (hexgl-veer.js): vlak bij de looping, de halve pijp en de start; verder klimmen, vallen en golven
     golven: [[0, 0], [54, 0], [80, 340], [96, 60], [105, 180], [113, 80], [121, 190], [129, 85], [138, 200], [146, 90], [172, 420], [180, 420], [208, 60], [218, 60], [227, 165], [236, 60],
-      [292, 60], [306, 235], [314, 130], [323, 215], [335, 60], [345, 60], [354, 150], [363, 60], [374, 60], [400, 400], [414, 215], [428, 0], [478, 0], [487, 110], [496, 0], [505, 115], [514, 0], [522, 0], [538, 230], [546, 150], [560, 0]] },
+      [292, 60], [306, 235], [314, 130], [323, 215], [335, 60], [345, 60], [354, 150], [363, 60], [374, 60], [400, 400], [414, 215], [428, 0], [478, 0], [487, 110], [496, 0], [505, 115], [514, 0], [522, 0], [538, 230], [546, 150], [560, 0]], veer: { omlaag: 1.95 } },
   { id: 'ijs', naam: 'Poolnacht', icoon: '❄️', tekst: 'Een sprong over een ijskloof, twee routes en een ingevroren ruimteschip.', half: 92, par: [55700, 41000],
+    golven: [[0, 0], [12, 0], [38, 360], [47, 235], [55, 350], [77, 30], [88, 190], [136, 190], [145, 300], [153, 210], [161, 305], [170, 200], [186, 380], [199, 205], [211, 370], [236, 5], [254, 250], [269, 60], [311, 60], [323, 235], [331, 130], [342, 290], [368, 290], [377, 165], [393, 390], [417, 40], [425, 145], [438, 70], [455, 70], [464, 180], [473, 55], [498, 400], [521, 70], [538, 70], [547, 200], [562, 0], [574, 0]], veer: { omlaag: 1.53 },
     punten: [[-2500, -800], [-2500, 700], [-2350, 1900], [-1400, 2450], [0, 2350], [1400, 2450], [2400, 2050], [2400, 1050], [1500, 650], [300, 750], [-650, 550], [-750, -350], [200, -650], [1400, -500], [2350, -750], [2450, -1850], [1500, -2400], [200, -2200], [-1100, -2400], [-2200, -2000]],
-    hoog: [[90, 3, 2.0], [26, 8, 0.4]], boost: [0.05, 0.3, 0.55, 0.72],
-    kantel: 0.16, sprong: { op: 0.618, lang: 30, hoog: 72, gat: 11 }, zijweg: { van: 0.777, tot: 0.9233, half: 50, rek: 1.5, boost: [0.35, 0.68] },
+    hoog: [], boost: [0.05, 0.3, 0.55, 0.72],
+    kantel: 0.16, sprong: { op: 0.618, lang: 20, hoog: 115, gat: 11 }, zijweg: { van: 0.777, tot: 0.9233, half: 50, rek: 1.5, boost: [0.35, 0.68] },
     vormen: [{ soort: 'pijp', van: 92, tot: 132 }, { soort: 'kom', van: 272, tot: 308 }], hoepels: [{ bij: 113, opzij: -0.74 }, { bij: 215, opzij: 0.45 }, { bij: 290, opzij: 0.55 }, { bij: 355, opzij: 0.4, zweef: true }], laad: [{ van: 100, tot: 120, opzij: 0.8 }, { van: 540, tot: 556, opzij: -0.74 }] },
   { id: 'jungle', naam: 'Junglepad', icoon: '🌴', tekst: 'Oerwoud met twee routes: buitenom, of smal dwars door de tempel.', half: 82, par: [52600, 38700],
+    golven: [[0, 0], [10, 0], [36, 350], [62, 10], [70, 120], [78, 35], [87, 160], [131, 160], [145, 340], [153, 235], [162, 355], [182, 75], [195, 260], [214, 260], [222, 370], [248, 10], [261, 155], [270, 40], [278, 125], [288, 80], [346, 80], [366, 290], [390, 25], [398, 135], [407, 20], [415, 115], [424, 10], [450, 365], [476, 15], [489, 150], [515, 150], [530, 0], [539, 0]], veer: { omlaag: 1.22 },
     punten: [[-2500, -300], [-2500, 700], [-2250, 1700], [-1400, 1850], [-950, 950], [-300, 600], [350, 1200], [300, 2150], [1200, 2550], [2200, 2100], [2300, 1050], [1500, 550], [550, 150], [450, -650], [1300, -900], [2200, -1050], [2450, -1950], [1500, -2500], [550, -2050], [-300, -1350], [-1050, -1850], [-1900, -2150], [-2450, -1350]],
-    hoog: [[120, 3, 1.0], [44, 8, 0.2]], boost: [0.06, 0.27, 0.648, 0.8],
+    hoog: [], boost: [0.06, 0.27, 0.648, 0.8],
     kantel: 0.16, zijweg: { van: 0.3785, tot: 0.5529, half: 48, rek: 1.5, boost: [0.3, 0.72] },
-    vormen: [{ soort: 'kom', van: 90, tot: 128 }, { soort: 'buis', van: 306, tot: 343 }], schansen: [{ op: 502, lang: 24, hoog: 42, gat: 6 }], hoepels: [{ bij: 110, opzij: 0.55 }, { bij: 325, opzij: 0.8 }, { bij: 412, opzij: -0.45 }, { bij: 502, opzij: -0.4, zweef: true }], laad: [{ van: 62, tot: 76, opzij: 0.74 }, { van: 460, tot: 476, opzij: -0.74 }] },
+    vormen: [{ soort: 'kom', van: 90, tot: 128 }, { soort: 'buis', van: 306, tot: 343 }], schansen: [{ op: 502, lang: 18, hoog: 90, gat: 6 }], hoepels: [{ bij: 110, opzij: 0.55 }, { bij: 325, opzij: 0.8 }, { bij: 412, opzij: -0.45 }, { bij: 502, opzij: -0.4, zweef: true }], laad: [{ van: 62, tot: 76, opzij: 0.74 }, { van: 460, tot: 476, opzij: -0.74 }] },
   { id: 'vulkaan', naam: 'Vuurkrater', icoon: '🌋', tekst: 'Rond een vulkaan, met steile bochten en lavafonteinen die je een duw geven.', half: 86, par: [54400, 40000],
+    golven: [[0, 0], [10, 0], [19, 105], [27, 20], [51, 340], [75, 5], [100, 340], [108, 215], [116, 340], [124, 215], [132, 155], [141, 285], [155, 80], [175, 310], [187, 165], [199, 330], [293, 330], [301, 440], [320, 185], [334, 390], [345, 220], [353, 345], [365, 160], [381, 435], [400, 155], [417, 370], [442, 15], [450, 138], [458, 15], [476, 285], [485, 165], [493, 265], [511, 30], [523, 110], [549, 110], [559, 0], [560, 0]], veer: { omlaag: 1.48 },
     punten: [[-2500, -600], [-2500, 700], [-1900, 1900], [-700, 2500], [700, 2450], [1900, 1850], [2500, 700], [2450, -700], [1950, -1650], [1150, -1500], [1000, -500], [1150, 400], [600, 1150], [-400, 1200], [-1150, 550], [-1150, -400], [-500, -1150], [-250, -1950], [-1000, -2550], [-2100, -1950]],
-    hoog: [[330, 1, 0.2], [60, 5, 0.9]], boost: [0.08, 0.35, 0.6, 0.85],
+    hoog: [], boost: [0.08, 0.35, 0.6, 0.85],
     kantel: 0.24, geisers: [0.17, 0.215, 0.26, 0.79],
-    vormen: [{ soort: 'buis', van: 202, tot: 241 }, { soort: 'kom', van: 248, tot: 290 }], schansen: [{ op: 536, lang: 24, hoog: 44, gat: 7 }], hoepels: [{ bij: 222, opzij: 0.8 }, { bij: 268, opzij: -0.55 }, { bij: 360, opzij: 0.45 }, { bij: 536, opzij: 0.4, zweef: true }], laad: [{ van: 62, tot: 78, opzij: 0.74 }, { van: 398, tot: 414, opzij: -0.74 }] },
+    vormen: [{ soort: 'buis', van: 202, tot: 241 }, { soort: 'kom', van: 248, tot: 290 }], schansen: [{ op: 536, lang: 18, hoog: 95, gat: 7 }], hoepels: [{ bij: 222, opzij: 0.8 }, { bij: 268, opzij: -0.55 }, { bij: 360, opzij: 0.45 }, { bij: 536, opzij: 0.4, zweef: true }], laad: [{ van: 62, tot: 78, opzij: 0.74 }, { van: 398, tot: 414, opzij: -0.74 }] },
   { id: 'strand', naam: 'Koraalbaai', icoon: '🏝️', tekst: 'Over zee en door een glazen tunnel onder water. De breedste baan, fijn om te beginnen.', half: 96, par: [57500, 42300],
+    golven: [[0, 0], [36, 0], [50, 170], [58, 80], [67, 190], [82, 5], [99, 170], [108, 65], [131, 290], [156, 45], [165, 160], [174, 60], [183, 155], [191, 55], [215, 295], [241, 10], [260, 205], [275, 10], [283, 16], [416, 16], [424, 120], [432, 30], [451, 285], [471, 25], [481, 110], [527, 110], [535, 20], [557, 300], [580, 0], [592, 0]], veer: { omlaag: 1.25 },
     punten: [[-2350, -900], [-2350, 300], [-1850, 1250], [-1950, 2250], [-850, 2550], [150, 2050], [1150, 2300], [2200, 2250], [2550, 1250], [1950, 450], [900, 400], [0, 700], [-850, 300], [-750, -600], [200, -800], [1200, -600], [2200, -700], [2600, -1600], [1900, -2450], [700, -2250], [-500, -2000], [-1500, -2450], [-2250, -1950]],
-    hoog: [[30, 3, 0.5], [16, 8, 1.4]], boost: [0.07, 0.31, 0.7, 0.81],
+    hoog: [], boost: [0.07, 0.31, 0.7, 0.81],
     kantel: 0.12, duik: { op: 0.623, lang: 92, diep: 152 },
-    vormen: [{ soort: 'kom', van: 286, tot: 318 }, { soort: 'pijp', van: 484, tot: 524 }], schansen: [{ op: 23, lang: 24, hoog: 38, gat: 6 }], hoepels: [{ bij: 23, opzij: 0.4, zweef: true }, { bij: 140, opzij: -0.45 }, { bij: 302, opzij: 0.55 }, { bij: 505, opzij: 0.74 }], laad: [{ van: 238, tot: 254, opzij: 0.74 }, { van: 492, tot: 512, opzij: -0.8 }] },
+    vormen: [{ soort: 'kom', van: 286, tot: 318 }, { soort: 'pijp', van: 484, tot: 524 }], schansen: [{ op: 23, lang: 18, hoog: 90, gat: 6 }], hoepels: [{ bij: 23, opzij: 0.4, zweef: true }, { bij: 140, opzij: -0.45 }, { bij: 302, opzij: 0.55 }, { bij: 505, opzij: 0.74 }], laad: [{ van: 238, tot: 254, opzij: 0.74 }, { van: 492, tot: 512, opzij: -0.8 }] },
   { id: 'maan', naam: 'Maanbasis', icoon: '🌙', tekst: 'Op de maan, met de aarde aan de hemel en een lange sprong over een krater.', half: 90, par: [61100, 45000],
+    golven: [[0, 0], [10, 0], [36, 295], [58, 55], [71, 185], [84, 20], [105, 295], [114, 200], [130, 415], [139, 295], [154, 450], [179, 130], [195, 300], [217, 0], [231, 180], [279, 180], [288, 295], [304, 85], [325, 335], [349, 85], [370, 355], [396, 10], [414, 205], [422, 110], [436, 260], [470, 260], [490, 460], [509, 240], [517, 325], [529, 185], [554, 430], [586, 0], [629, 0]], veer: { omlaag: 2.59, zwaar: 0.075 },
     punten: [[-2450, -900], [-2450, 500], [-2250, 1700], [-1350, 2400], [-350, 2000], [200, 1200], [870, 890], [1330, 1450], [1750, 2250], [2450, 2150], [2550, 1200], [2350, 200], [1700, -300], [800, -200], [-250, 150], [-1100, -200], [-1050, -1100], [-100, -1350], [1000, -1050], [2050, -1250], [2500, -2050], [1600, -2550], [400, -2250], [-800, -2450], [-1950, -2150]],
-    hoog: [[130, 2, 0.8], [40, 6, 0.3]], boost: [0.07, 0.3, 0.5, 0.92],
-    kantel: 0.18, sprong: { op: 0.72, lang: 44, hoog: 98, gat: 17 },
+    hoog: [], boost: [0.07, 0.3, 0.5, 0.92],
+    kantel: 0.18, sprong: { op: 0.72, lang: 30, hoog: 150, gat: 17 },
     vormen: [{ soort: 'buis', van: 234, tot: 276 }, { soort: 'looping', van: 589, tot: 621 }], hoepels: [{ bij: 120, opzij: 0.45 }, { bij: 256, opzij: -0.8 }, { bij: 400, opzij: 0.45 }, { bij: 453, opzij: -0.4, zweef: true }], laad: [{ van: 64, tot: 80, opzij: -0.74 }, { van: 508, tot: 524, opzij: 0.74 }] },
   { id: 'mars', naam: 'Marskloof', icoon: '🔴', tekst: 'Over de kloven van Mars, met een smalle weg dwars door een stad onder glas.', half: 88, par: [60200, 44300],
+    golven: [[0, 0], [38, 0], [60, 320], [81, 20], [90, 150], [108, 150], [116, 40], [135, 315], [157, 20], [166, 150], [185, 150], [194, 280], [210, 45], [224, 250], [248, 250], [257, 380], [281, 90], [331, 90], [347, 310], [364, 60], [373, 190], [417, 190], [429, 30], [437, 140], [445, 25], [465, 310], [473, 220], [481, 325], [493, 175], [502, 285], [522, 65], [545, 380], [559, 190], [576, 400], [608, 0], [620, 0]], veer: { omlaag: 1.59, zwaar: 0.12 },
     punten: [[-2500, -500], [-2500, 900], [-2000, 2100], [-800, 2500], [400, 2100], [1500, 2500], [2450, 1950], [2450, 900], [1600, 400], [500, 750], [-500, 1150], [-1250, 450], [-950, -500], [150, -650], [1300, -500], [2350, -650], [2550, -1650], [1700, -2350], [600, -1950], [-500, -1700], [-1350, -2400], [-2300, -1850]],
-    hoog: [[120, 3, 0.4], [36, 7, 1.6]], boost: [0.06, 0.4, 0.6, 0.85],
+    hoog: [], boost: [0.06, 0.4, 0.6, 0.85],
     kantel: 0.2, zijweg: { van: 0.158, tot: 0.2839, half: 50, rek: 1.5, boost: [0.25, 0.76] },
-    vormen: [{ soort: 'looping', van: 8, tot: 35 }, { soort: 'kom', van: 284, tot: 328 }, { soort: 'pijp', van: 376, tot: 414 }], schansen: [{ op: 236, lang: 20, hoog: 36, gat: 5 }], hoepels: [{ bij: 236, opzij: 0.4, zweef: true }, { bij: 306, opzij: 0.55 }, { bij: 396, opzij: -0.74 }, { bij: 455, opzij: 0.45 }], laad: [{ van: 384, tot: 404, opzij: 0.8 }, { van: 584, tot: 600, opzij: 0.74 }] },
+    vormen: [{ soort: 'looping', van: 8, tot: 35 }, { soort: 'kom', van: 284, tot: 328 }, { soort: 'pijp', van: 376, tot: 414 }], schansen: [{ op: 236, lang: 18, hoog: 85, gat: 5 }], hoepels: [{ bij: 236, opzij: 0.4, zweef: true }, { bij: 306, opzij: 0.55 }, { bij: 396, opzij: -0.74 }, { bij: 455, opzij: 0.45 }], laad: [{ van: 384, tot: 404, opzij: 0.8 }, { van: 584, tot: 600, opzij: 0.74 }] },
   { id: 'station', naam: 'Ruimtedok', icoon: '🚀', tekst: 'Binnen in een ruimteschip, met publiek, grote ramen en ringen die je een duw geven.', half: 90, par: [46100, 35000],
+    golven: [[0, 0], [12, 0], [26, 110], [34, 60], [47, 160], [60, 50], [77, 190], [102, 5], [110, 60], [118, 0], [133, 100], [142, 25], [150, 80], [158, 30], [174, 140], [192, 20], [214, 170], [223, 105], [241, 110], [281, 110], [295, 50], [339, 50], [359, 175], [367, 120], [375, 180], [394, 20], [403, 95], [412, 25], [428, 160], [447, 15], [467, 175], [490, 10], [509, 165], [536, 0], [549, 0]], veer: { omlaag: 1.35 },
     punten: [[-2450, -1000], [-2450, 300], [-2350, 1600], [-1500, 2450], [-650, 1900], [-700, 800], [-350, -200], [600, -350], [950, 600], [900, 1700], [1700, 2450], [2500, 1800], [2500, 500], [2350, -700], [2450, -1800], [1500, -2450], [500, -1800], [-400, -1500], [-1100, -2250], [-2050, -2200]],
-    hoog: [[90, 2, 0.6], [34, 6, 0.2]], boost: [0.07, 0.41, 0.62, 0.9],
+    hoog: [], boost: [0.07, 0.41, 0.62, 0.9],
     kantel: 0.2, poorten: [0.2, 0.33, 0.52, 0.8],
     vormen: [{ soort: 'kom', van: 244, tot: 278 }, { soort: 'buis', van: 298, tot: 336 }], hoepels: [{ bij: 205, opzij: -0.45 }, { bij: 262, opzij: -0.55 }, { bij: 317, opzij: 0.8 }], laad: [{ van: 128, tot: 144, opzij: 0.74 }, { van: 398, tot: 414, opzij: -0.74 }] },
 ]
@@ -178,6 +188,7 @@ function maakStadLijn(baan) {
   const n = STAD_LIJN.length, kant = schuin(baan, STAD_LIJN.map(p => [p[0], p[2]]), STAD_LENGTE)
   let y = STAD_LIJN.map(p => p[1])
   for (let r = 0; r < 6; r++) y = y.map((v, i) => (y[(i - 1 + n) % n] + 2 * v + y[(i + 1) % n]) / 4)
+  if (baan.golven) { const golf = maakHoogte(baan.golven, n); y = y.map((v, i) => v + golf(i)) }   // bulten boven op de weg van HexGL
   return { lijn: STAD_LIJN.map((p, i) => [p[0], Math.round(y[i] * 10) / 10, p[2], baan.half, Math.round(kant[i] * 1000) / 1000]), lengte: STAD_LENGTE, zij: null }
 }
 
@@ -226,7 +237,11 @@ export function maakKaart(baan, lijn, zij = null) {
   const W = KAART, n = lijn.length
   const ver = new Float32Array(W * W).fill(1e9), hoog = new Float32Array(W * W).fill(16777215), soort = new Uint8Array(W * W)
   const px = v => W / 2 + v * RATIO, vormen = baan.vormen && lijn === lijnVan(baan.id).lijn ? vormenVan(baan.id) : maakVormen(baan, lijn)
-  const golf = baan.golven && maakHoogte(baan.golven, n)   // vloeiend tussen de punten: anders hobbelt de vering op elk punt
+  // de hoogte vloeiend tussen de punten, op beide wegen: anders hobbelt de vering op elk punt
+  const tussen = (weg, i, t) => {
+    const m = weg.length, y = k => weg === lijn ? weg[(k + m) % m][1] : weg[Math.max(0, Math.min(m - 1, k))][1], a = y(i - 1), b = y(i), c = y(i + 1), d = y(i + 2)
+    return b + t * ((c - a) / 2 + t * (a - 2.5 * b + 2 * c - d / 2 + t * (1.5 * (b - c) + (d - a) / 2)))
+  }
   // ver: hoe ver buiten de rand (onder 0 = op de baan). Bij een splitsing telt de weg waar je het meest op zit.
   for (const [weg, stukken, half] of [[lijn, n, baan.half], ...(zij ? [[zij, zij.length - 1, zij[0][3]]] : [])]) for (let i = 0; i < stukken; i++) {
     const r = half + RAND + 20, a = weg[i], b = weg[(i + 1) % weg.length], ka = a[4] || 0, kb = b[4] || 0, ll = Math.hypot(b[0] - a[0], b[2] - a[2]), dx = b[0] - a[0], dz = b[2] - a[2], L2 = dx * dx + dz * dz
@@ -238,7 +253,7 @@ export function maakKaart(baan, lijn, zij = null) {
       let t = (x * dx + zz) / L2; if (t < 0) t = 0; else if (t > 1) t = 1
       const ex = x - dx * t, ez = z - dz * t, d2 = ex * ex + ez * ez; if (lim <= 0 || d2 >= lim * lim) continue   // een ander stuk weg is hier dichterbij (sneller: geen wortel nodig)
       const d = Math.sqrt(d2), extra = buis && (t > 0 || voor) && (t < 1 || na) ? 30 : 0
-      if (d - half - extra < ver[k]) { ver[k] = d - half - extra; if (d < r) hoog[k] = ((golf && weg === lijn ? 400 + golf(i + t) : a[1] + (b[1] - a[1]) * t) + (ex * dz - ez * dx) / ll * (ka + (kb - ka) * t) - 4) * 10 }   // (-4 en ×10: heightBias en heightScale van HexGL)
+      if (d - half - extra < ver[k]) { ver[k] = d - half - extra; if (d < r) hoog[k] = ((baan.golven ? tussen(weg, i, t) : a[1] + (b[1] - a[1]) * t) + (ex * dz - ez * dx) / ll * (ka + (kb - ka) * t) - 4) * 10 }   // (-4 en ×10: heightBias en heightScale van HexGL)
     }
   }
   // stroken dwars over de baan (checkpoints) en op de baan (versnelling): soort 1, 2, 3 = checkpoint 0, 1, 2; 4 = versnelling
@@ -303,8 +318,8 @@ export function maakKaart(baan, lijn, zij = null) {
   }
   const waarde = (x, z) => binnen(x, z) ? hoog[z * W + x] : 16777215
   const hoogte = {
-    loaded: true, pixels, veer: golf ? VEER : null,
-    zacht: a => golf ? a : Math.abs(a) < 0.3 ? 4 * a / (1 + 10 * Math.abs(a)) : a,   // hoe ver het schip meehelt met een helling: niet te ver op een steil stuk
+    loaded: true, pixels, veer: baan.golven ? { ...VEER, ...baan.veer } : null,
+    zacht: a => baan.golven ? a : Math.abs(a) < 0.3 ? 4 * a / (1 + 10 * Math.abs(a)) : a,   // hoe ver het schip meehelt met een helling: niet te ver op een steil stuk
     getPixel() { return { r: 0, g: 0, b: 0, a: 255 } },   // (HexGL vraagt hem op, maar gebruikt hem niet)
     getPixelFBilinear(fx, fz) {
       const x = Math.floor(fx), z = Math.floor(fz), a = fx - x, b = fz - z

@@ -1,10 +1,11 @@
-# proef532 (30 dec 2026, Marcel): HexGP 🏁 Duinenrit met vering, zwaartekracht, een losse camera en hoge duinen (hexgl-veer.js).
+# proef532 (30 dec 2026, Marcel): HexGP 🏁 vering, zwaartekracht, een losse camera en hoge heuvels (hexgl-veer.js). A tot en met E op Duinenrit.
 #  A. over een duintop kom je los, je valt en je veert door; op een langzame telefoon (minder beelden) vlieg je even ver
 #  B. in de lucht kun je bijsturen
 #  C. de camera loopt achter, deint mee, schudt kort bij een landing en komt nooit onder de weg
 #  D. de schaduw is er alleen als je vliegt, en bij een landing trilt het
-#  E. bergaf ga je harder dan bergop; op een andere baan (Koraalbaai) plakt het schip nog gewoon aan de weg
-# Op de oude versie mislukt A tot en met E.
+#  E. bergaf ga je harder dan bergop
+#  F. op alle negen banen rijdt de automaat een ronde: overal kom je los, nergens tegen de rand, nooit te hoog, en ongeveer in par
+# Op de oude versie mislukt A tot en met F.
 # python3 -I proef532.py <map>
 import sys, os; sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 from proefhulp import *
@@ -47,9 +48,13 @@ try:
         check(r['vlieg'] > 20 and r['grond'] == 0 and r['tik'] >= 2 and r['weg'], 'D de schaduw en de landing (%s)' % r)
         r = q.evaluate("() => { const { c, rijd } = window.__p, w = { op: 0, af: 0 }; rijd(54, 98, 1, i => { if (i === 70) w.op = c.getRealSpeed(100); if (i === 90) w.af = c.getRealSpeed(100) }); return w }")
         check(r['af'] > r['op'] + 100, 'E bergaf harder dan bergop (%s)' % r)
-        baan('strand')
-        r = q.evaluate("() => { const { c, h, rijd, V } = window.__p; const x = rijd(20, 60, 1); return [c.heightMap.veer, c.landingen || 0, V.maakVeerEffect({ hexGL: h })] }")
-        check(r == [None, 0, None], 'E op een andere baan verandert er niets (%s)' % r)
+        for id in ['stad', 'woestijn', 'ijs', 'jungle', 'vulkaan', 'strand', 'maan', 'mars', 'station']:   # F
+            baan(id)
+            r = q.evaluate("""async () => { const { h, c } = window.__p, R = await import('./hexgl-race.js?v=1'), B = await import('./hexgl-banen.js?v=1'), oud = h.gameplay, race = R.maakRace(h, { computers: 0, powerups: false, toeval: () => 0.5 })
+              race.automaat(true); c.reset(h.track.spawn, h.track.spawnRotation); race.reset(); h.gameplay = { step: 4, timer: { time: { elapsed: 0 } }, update() {} }; const ik = race.schepen[0]; let k = 0, hoog = 0, vlucht = 0, bots = 0
+              for (; k < 6000 && ik.ronde < 1; k++) { h.gameplay.timer.time.elapsed = k * 16.667; c.active = true; c.update(1); race.update(1); const op = c.dummy.position.y - c.wegHoogte; hoog = Math.max(hoog, op); if (op > 4) vlucht++; if (c.collision.left || c.collision.right || c.collision.front) bots++ }
+              race.stop(); h.gameplay = oud; c.auto = null; return { ms: Math.round(k * 16.667), par: B.BAAN.par[0], hoog: Math.round(hoog), vlucht, bots } }""")
+            check(abs(r['ms'] - r['par']) < 900 and 5 < r['hoog'] < 125 and r['vlucht'] > 20 and r['bots'] == 0, 'F %s: een ronde over de heuvels (%s)' % (id, r))
         ctx.close(); b.close()
 except Exception as e:
     check(False, 'fout: %s' % e)

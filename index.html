@@ -357,6 +357,7 @@ import * as GB from './gastenboekstijl.js?v=2'
 import { spelIcoonHtml } from './spelicoon.js?v=98' // 30 okt 2026: plaatjes uit de spellen
 import { initSync, lokaleVriendNaam } from './sync.js?v=270'
 import { isGeleend } from './koppelregels.js?v=1'
+import { isTweedeToestel } from './tweedetoestel.js?v=1' // 31 dec 2026
 import { maakProfielLikes, itemVan } from './profielreacties.js?v=2' // v258: likes op je eigen profiel
 import { supabase } from './supabase.js?v=95'
 import { eisSessie, startBewaking } from './sessie.js?v=95'
@@ -2979,9 +2980,9 @@ async function openAccount(wat) {
 // ════════════════════════════════
 // UITLOGGEN
 // ════════════════════════════════
-window.uitloggen = async function() {
+window.uitloggen = async function(opties) { // opties.koppelen: meteen de QR-code op de inlogpagina (leeghome.js)
   if (isGeleend()) return import('./koppelwacht.js?v=1').then(m => m.vraagStoppen()) // 30 dec 2026: gekoppeld apparaat: ook alles wissen
-  if (!confirm(T('Weet je zeker dat je wilt uitloggen?'))) return
+  if (!opties?.koppelen && !confirm(T('Weet je zeker dat je wilt uitloggen?'))) return
   const btn = document.getElementById('uitlogBtn')
   if (btn) { btn.textContent = '⏳'; btn.disabled = true }
   try {
@@ -2998,7 +2999,7 @@ window.uitloggen = async function() {
   // login.html een sessie ('Je sessie wordt hersteld') en stuurde je meteen terug naar Home.
   try { Object.keys(localStorage).forEach(k => { if (k.startsWith('sb-') && k.endsWith('-auth-token')) localStorage.removeItem(k) }) } catch(e) {}
   await import('./chat-melding.js?v=1').then(m => m.wisChatMelding(window._uid)).catch(() => {})
-  window.location.href = 'login.html?logout=1'
+  window.location.href = 'login.html?logout=1' + (opties?.koppelen ? '&koppelen=1' : '')
 }
 
 // v119: profiel van de vorige keer (zonder wallpaper; zonder avatar als het te groot is)
@@ -3081,7 +3082,8 @@ async function init() {
     if (kopie.aan === undefined && !kopie.gezien) setTimeout(() => import('./reservekopie-ui.js?v=1').then(m => m.toonKopieKaart(document.getElementById('beginschermTip'), supabase, session.user.id)).catch(e => console.warn('[reservekopie]', e)), 5000)
     if (kopie.aan !== false && (kopie.aan || kopie.gezien)) setTimeout(() => import('./reservekopie.js?v=1').then(m => m.vanzelf(supabase, session.user.id)).catch(e => console.warn('[reservekopie]', e)), 25000)
   }
-  setTimeout(() => import('./eigennaam.js?v=1').then(m => m.vraagEigenNaam(session.user.id, {
+  // (31 dec 2026: niet op een leeg tweede toestel; je naam staat al op je andere toestel)
+  if (!isTweedeToestel(localStorage, session.user.id)) setTimeout(() => import('./eigennaam.js?v=1').then(m => m.vraagEigenNaam(session.user.id, {
     naOpslaan: naam => { const el = document.getElementById('heroNaam'); if (el) el.textContent = naam }
   })).catch(e => console.warn('[eigennaam]', e)), 1500)
   werkOpslagBalkBij()
@@ -3156,6 +3158,9 @@ init().then(() => {
   } else if (laadLayout('profiel').some(w => w.aan)) {
     // Wel profielwidgets op de pagina: dan geen melding 'Geen widgets actief'
     homeGrid.innerHTML = ''
+  } else if (isTweedeToestel(localStorage, window._uid)) {
+    // 31 dec 2026 (Marcel: 'mijn home op mijn pc is leeg'): uitleggen dat je Home op je andere toestel staat (leeghome.js)
+    import('./leeghome.js?v=1').then(m => m.toonLeegHome(homeGrid, { uitloggen: window.uitloggen })).catch(e => console.warn('[leeghome]', e))
   } else {
     homeGrid.innerHTML = `
       <div class="leeg-staat">

@@ -28,6 +28,7 @@ import * as Postbus from './postbus.js?v=1' // v251: kleine profielupdates ook a
 import { versleutel, ontsleutelBericht, haalPrivateKeyOp, sleutelVingerafdruk, isZelfdeSleutel } from './crypto.js?v=183'
 import { eigenHandtekening, bewaarVriendHandtekening } from './profielbundel.js?v=2' // 17 nov 2026: profiel via vrienden, stap 3
 import { isGeleend } from './koppelregels.js?v=1'
+import { deeltHome, zetMerkje } from './tweedetoestel.js?v=1' // 31 dec 2026: een leeg tweede toestel stuurt niets van Home
 import * as Doorgeven from './doorgeven.js?v=11' // 17 nov 2026: stap 4, een profiel via een gezamenlijke vriend
 
 let huidigeUserId = null
@@ -216,6 +217,8 @@ export function initSync(userId, callbacks = {}) {
   // 30 dec 2026: op een gekoppeld apparaat (koppelen.js) staat maar een geleende kopie van je profiel: die gaat niet naar
   // je vrienden. Dat blijft je telefoon doen.
   if (isGeleend()) { console.log('[sync] Gekoppeld apparaat - geen sync'); return }
+  // 31 dec 2026: geen sleutel en geen Home hier? Dan is dit niet je eerste toestel (tweedetoestel.js)
+  if (!haalPrivateKeyOp(userId)) zetMerkje(localStorage, userId)
   window.addEventListener('pagehide', slotVrijgeven)
   luisterNaarWekkers()
   slotTimer = setInterval(() => {
@@ -644,7 +647,7 @@ function koppelDataChannel(kanaal) {
     relayCheck = detecteerRelayConnection()
     await relayCheck
     // v107: verbinding kan tussendoor wegvallen; dan geen rode fout in de console
-    stuurManifest().catch(e => console.log('[sync] Manifest afgebroken (verbinding weg):', e && e.message))
+    stuurOverzicht().catch(e => console.log('[sync] Manifest afgebroken (verbinding weg):', e && e.message))
   }
   dataChannel.onmessage = (event) => {
     // VALIDATIE (bug #5): nooit blind parsen/vertrouwen wat de peer stuurt
@@ -656,7 +659,7 @@ function koppelDataChannel(kanaal) {
     try { bericht = JSON.parse(event.data) }
     catch(e) { console.warn('[sync] P2P bericht geweigerd: ongeldige JSON'); return }
     if (!bericht || typeof bericht !== 'object' || typeof bericht.type !== 'string') return
-    if (!['manifest', 'geef', 'chunk', 'item', 'klaar', 'dg-lijst', 'dg-geef', 'dg-chunk'].includes(bericht.type)) { // dg-: stap 4 (doorgeven.js)
+    if (!['manifest', 'leeg', 'geef', 'chunk', 'item', 'klaar', 'dg-lijst', 'dg-geef', 'dg-chunk'].includes(bericht.type)) { // dg-: stap 4 (doorgeven.js)
       console.warn('[sync] P2P bericht geweigerd: onbekend type', bericht.type)
       return
     }
@@ -873,6 +876,23 @@ async function eigenVideoHash(metaHash) {
 
 // v246: het overzicht van je eigen profiel (wat er via sync meegaat), los van het versturen, zodat er ook een
 // vingerafdruk van gemaakt kan worden (publiceerProfielVersie).
+// 31 dec 2026: staat je Home niet op dit toestel, dan alleen 'leeg' (en je naam, als je die hier invulde). Je vriend houdt
+// dan alles wat hij van je heeft; een leeg overzicht wiste daar je widgets, stickers en video.
+async function stuurLeeg() {
+  let naam = ''
+  try { naam = String(JSON.parse(localStorage.getItem('fibro_profiel_' + huidigeUserId) || '{}').naam || '').slice(0, 40) } catch (e) {}
+  // profielen van gezamenlijke vrienden doorgeven kan nog wel (stap 4, net als in stuurManifest)
+  const partner = syncPartnerId
+  let aanbod = []
+  try { aanbod = await Doorgeven.aanbodVoor(doorgeefDepsTussen(), partner) } catch (e) { console.warn('[sync] aanbod maken mislukt', e) }
+  if (!dataChannel || dataChannel.readyState !== 'open' || syncPartnerId !== partner) return
+  mijnAanbod = new Map(aanbod.map(a => [a.eigenaar, a.lijst]))
+  dataChannel.send(JSON.stringify({ type: 'leeg', naam, doorgeven: aanbod.map(a => a.eigenaar) }))
+  for (const a of aanbod) dataChannel.send(JSON.stringify({ type: 'dg-lijst', eigenaar: a.eigenaar, lijst: a.lijst }))
+  if (!aanbod.length) { anderKlaar = true; naKlaar() } // de vriend hoeft niets van mij op te halen
+  zetP2pStatus('leeg toestel: niets van Home gestuurd')
+}
+const stuurOverzicht = () => deeltHome(localStorage, huidigeUserId) ? stuurManifest() : stuurLeeg()
 async function stuurManifest() {
   const manifest = await maakManifest()
   // 17 nov 2026 (profiel via vrienden, stap 3): een ondertekend lijstje van de onderdelen gaat mee (profielbundel.js).
@@ -1199,6 +1219,7 @@ export function nieuweSyncStand(vorig, manifest) {
 let profielVersieKolom = true
 let profielVersieBezig = false
 async function publiceerProfielVersie() {
+  if (!deeltHome(localStorage, huidigeUserId)) return // 31 dec 2026: niet de versie van een lege Home
   if (!huidigeUserId || !profielVersieKolom || !heeftSlot || profielVersieBezig) return
   if (typeof navigator !== 'undefined' && navigator.onLine === false) return
   const uid = huidigeUserId
@@ -1268,6 +1289,7 @@ async function postbusRonde() {
     }
     const binnen = await Postbus.haalOp(deps, sindsRechtstreeks)
     if (binnen.length) console.log('[postbus] binnen van', binnen.length, 'vriend(en)')
+    if (!deeltHome(localStorage, huidigeUserId)) return // 31 dec 2026: wel ophalen, niets van een lege Home klaarzetten
     const ids = [...vrienden].filter(id => typeof id === 'string')
     if (!ids.length) return
     const { data } = await supabase.from('profiles').select('id, public_key').in('id', ids)
@@ -1280,12 +1302,32 @@ async function postbusRonde() {
   }
 }
 
+// wat deze vriend mij van gezamenlijke vrienden aanbiedt (stap 4): alleen echte vrienden, niet hijzelf of ik
+const geldigAanbod = lijst => new Set(Array.isArray(lijst) ? lijst.filter(id => typeof id === 'string'
+  && vrienden.has(id) && id !== syncPartnerId && id !== huidigeUserId).slice(0, Doorgeven.MAX_AANBOD) : [])
+
 async function verwerkP2pBericht(bericht) {
   if (relayCheck) await relayCheck // eerst weten of het via relay gaat (v106)
   if (bericht.type.startsWith('dg-')) { await verwerkDoorgeven(bericht); return } // stap 4 (17 nov 2026)
+  if (bericht.type === 'leeg') { // 31 dec 2026: hij zit op een toestel waar zijn Home niet staat: houden wat ik al heb
+    try {
+      const binnen = typeof bericht.naam === 'string' ? bericht.naam.slice(0, 40).trim() : ''
+      if (binnen) localStorage.setItem('vriend_naam_' + syncPartnerId + '_' + huidigeUserId, binnen)
+    } catch (e) {}
+    zetP2pStatus('leeg toestel van vriend: niets veranderd')
+    dgVerwacht = geldigAanbod(bericht.doorgeven)
+    if (dgVerwacht.size) { verwachtItems([...dgVerwacht].map(id => 'dg:' + id)); return }
+    if (eigenKlaar) return
+    eigenKlaar = true
+    try { dataChannel.send(JSON.stringify({ type: 'klaar' })) } catch (e) {}
+    controleerRust()
+    naKlaar()
+    return
+  }
   if (bericht.type === 'klaar') {
     anderKlaar = true
-    if (syncPartnerId) Postbus.rechtstreeksKlaar(postbusDeps(), syncPartnerId).catch(() => {}) // v251
+    // (31 dec 2026: stuurde ik niets van Home, dan het klaargezette pakketje van mijn andere toestel laten liggen)
+    if (syncPartnerId && deeltHome(localStorage, huidigeUserId)) Postbus.rechtstreeksKlaar(postbusDeps(), syncPartnerId).catch(() => {}) // v251
     controleerRust()
     naKlaar() // v247
     return
@@ -1293,8 +1335,7 @@ async function verwerkP2pBericht(bericht) {
   if (bericht.type === 'manifest') {
     let videoNodig = false
     // 17 nov 2026 (stap 3): het ondertekende lijstje van de vriend controleren en bewaren, op de achtergrond
-    dgVerwacht = new Set(Array.isArray(bericht.doorgeven) ? bericht.doorgeven.filter(id => typeof id === 'string'
-      && vrienden.has(id) && id !== syncPartnerId && id !== huidigeUserId).slice(0, Doorgeven.MAX_AANBOD) : [])
+    dgVerwacht = geldigAanbod(bericht.doorgeven)
     if (bericht.handtekening && syncPartnerId) {
       const vriend = syncPartnerId
       bewaarVriendHandtekening({ eigenId: huidigeUserId, ls: localStorage, haalSleutel: haalVriendSleutel,
@@ -2074,7 +2115,7 @@ export function syncMetVriend(vriendId) {
   if (!chatVriend || !heeftSlot) return
   if (syncPartnerId === chatVriend) {
     if (dataChannel && dataChannel.readyState === 'open' && manifestVan === chatVriend) {
-      stuurManifest().catch((e) => console.log('[sync] Manifest afgebroken:', e && e.message))
+      stuurOverzicht().catch((e) => console.log('[sync] Manifest afgebroken:', e && e.message))
     }
     return
   }

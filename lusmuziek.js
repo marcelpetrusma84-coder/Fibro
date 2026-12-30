@@ -12,7 +12,20 @@
 // stukken = hoe lang één rondje duurt in seconden. De bestanden (mp3) hebben 0,25 s extra aan het begin en het eind, zodat je
 // de naad niet hoort: maak ze met bewaar(…, rond=0.25) uit tests/gen/stekstad_klank.py. Ze laden pas als ze nodig zijn.
 // Muziek stopt vanzelf bij pauze (☰) en als de pagina niet in beeld is. Geluid uit in het ☰-menu zet hem ook stil.
-import { audio } from './geluidmaker.js?v=1'
+//
+// Voor een heel spel in één keer, met de knop 🎵 in het ☰-menu erbij (onthouden per spel) en opruimen als het spel dichtgaat:
+//   const muziek = maakSpelMuziek({ spel: 'tanks', doos, stukken: { mars: 48, vijand: 8 },
+//     kies: () => ({ stuk: 'mars', laag: vijandAanZet ? 'vijand' : null, hard: laagOpen() ? 0.6 : 1 }) })
+//   kies wordt een paar keer per seconde gevraagd; zonder kies stuur je zelf met speel() en laag(). De mp3's staan in assets/<spel>/.
+//   MUZIEKREGEL is de zin voor bij de spelregels.
+import { audio, ontgrendel } from './geluidmaker.js?v=1'
+
+export const MUZIEKREGEL = 'Je zet de muziek aan of uit met 🎵 in het ☰-menu.'
+if (typeof window !== 'undefined') Object.assign(window.FIBRO_EN ||= {}, {
+  'Muziek uitzetten': 'Turn music off', 'Muziek aanzetten': 'Turn music on',
+  [MUZIEKREGEL]: 'Turn the music on or off with 🎵 in the ☰ menu.',
+})
+const T = s => (window.T ? window.T(s) : s)
 
 const ROND = 0.25
 
@@ -77,4 +90,25 @@ export function maakLusMuziek({ map, stukken, luid = 0.2, laagLuid = 0.2 }) {
       const g = meester; meester = null; if (g) setTimeout(() => { try { g.disconnect() } catch (e) { } }, 1500)
     },
   }
+}
+
+export function maakSpelMuziek({ spel, doos, stukken, kies = null, luid = 0.22, laagLuid = 0.2 }) {
+  const muziek = maakLusMuziek({ map: './assets/' + spel + '/', stukken, luid, laagLuid }), sleutel = 'fibro_' + spel + '_muziek'
+  let aan = true
+  try { aan = (localStorage.getItem(sleutel) || (localStorage.getItem('fibro_titelmuziek') === 'uit' ? 'uit' : 'aan')) !== 'uit' } catch (e) { }
+  muziek.zet(aan)
+  const vraag = () => { if (!kies) return; try { const k = kies() || {}; muziek.hard(k.hard ?? 1); muziek.speel(k.stuk || null); muziek.laag(k.laag || null) } catch (e) { } }
+  const knop = { icoon: '🎵', tekst: () => T(aan ? 'Muziek uitzetten' : 'Muziek aanzetten'), doe() {
+    aan = !aan; ontgrendel(); muziek.zet(aan)
+    try { localStorage.setItem(sleutel, aan ? 'aan' : 'uit') } catch (e) { }
+  } }
+  window.fibroSpelItem = knop
+  const klok = kies ? setInterval(vraag, 250) : 0
+  // het spel dicht: meteen stil, en de knop weg uit het menu
+  const kijker = new MutationObserver(() => {
+    if (doos.isConnected) return
+    kijker.disconnect(); clearInterval(klok); muziek.stop(); if (window.fibroSpelItem === knop) delete window.fibroSpelItem
+  })
+  kijker.observe(document.body, { childList: true, subtree: true })
+  return muziek
 }

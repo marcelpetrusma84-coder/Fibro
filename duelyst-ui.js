@@ -15,6 +15,7 @@ import { tril } from './kaartspel-hulp.js?v=42'
 import { toon, ruis, ontgrendel } from './geluidmaker.js?v=1'
 import { maakSpelLaag, kiesTegenstander as kiesTegenwie, beurtDoorgeven } from './spellaag.js?v=1'
 import { maakPotje } from './potje.js?v=1'
+import { maakSpelMuziek, MUZIEKREGEL } from './lusmuziek.js?v=1'
 import { volgMaat } from './canvasmaat.js?v=1'
 import { tekenFrame as spriteFrame, frameNu as spriteNu, animDuur as spriteDuur, wachtOpPlaatjes } from './spriteanimatie.js?v=1'
 import { maakBeurtNet } from './beurtnet.js?v=1'
@@ -78,6 +79,9 @@ const GELUID = {
   fout: () => toon(150, 0.12, { type: 'square', luid: 0.02 }),
   genees: () => [660, 880].forEach((f, i) => toon(f, 0.12, { type: 'sine', luid: 0.04, wacht: i * 0.07 })),
 }
+
+const MUZIEK = { arena: 57.6, spanning: 9.6 }   // tests/gen/spellen_muziek.py: hoe lang één rondje duurt
+const SPANNEND = 10                            // vanaf zoveel leven van een generaal komen de trommels erbij
 
 export function start({ solo, spelKanaal, benIkSpeler1 = true, vriendNaam } = {}) {
   // Online met een vriend (25 dec 2026, stap 3): elke zet gaat met de hele stand over het spelkanaal (zoals in
@@ -652,7 +656,7 @@ export function start({ solo, spelKanaal, benIkSpeler1 = true, vriendNaam } = {}
 
   async function einde() {
     if (voorbij) return
-    voorbij = true; keuze = null; ververs()
+    voorbij = true; keuze = null; muziek.demp(1500); ververs()
     const w = spel.winnaar
     const mens = online ? ikOnline : spel.computer[0] ? 1 : spel.computer[1] ? 0 : null
     let kop, regels = []
@@ -876,6 +880,12 @@ export function start({ solo, spelKanaal, benIkSpeler1 = true, vriendNaam } = {}
     else meld(T('Versla de generaal van de ander!'), 2400)
   }
 
+  // muziek (30 dec 2026, Marcel): koor en hoorns; is een van de generaals bijna verslagen, dan komen er trommels bij
+  const muziek = maakSpelMuziek({ spel: 'duelyst', doos, stukken: MUZIEK, kies: () => {
+    const open = laag.style.display === 'flex'
+    const spannend = spel && spel.fase === 'spel' && !voorbij && [0, 1].some(p => { const g = S.generaalVan(spel, p); return g && S.leven(spel, g) <= SPANNEND })
+    return { stuk: 'arena', laag: spannend ? 'spanning' : null, hard: open || !spel ? 0.65 : 1 }
+  } })
   function toonRegels(terug) {
     toonLaag('❓ ' + T('Spelregels'), [
       T('Twee generaals vechten op een veld van 9 bij 5. Wie de generaal van de ander op 0 leven krijgt, wint.'),
@@ -885,6 +895,7 @@ export function start({ solo, spelKanaal, benIkSpeler1 = true, vriendNaam } = {}
       T('De bloedspreuk van je generaal (🩸) kost 1 mana. Hij is klaar in je 3e en 5e beurt, en vanaf je 7e beurt elke beurt.'),
       T('Decks: kies een kant-en-klaar deck of bouw er zelf een bij Mijn decks: je generaal en 39 kaarten van je leger of neutraal, max 3 dezelfde. Alle 299 kaarten van de basisset doen mee.'),
       T('Sleutelwoorden: Provoceer (vijanden ernaast kunnen niet weg), Vliegen (overal heen), Snel (meteen aanvallen), Afstand (alles raken), Dubbel (twee keer), Knal (een hele rij), Rugsteek (van achteren), IJver (naast je generaal), Infiltreer (bij de ander), Groei, Dodenwacht, Laatste wens, Openingszet, Luchtlanding (overal neerzetten).'),
+      T(MUZIEKREGEL),
       T('Gebaseerd op OpenDuelyst van Counterplay Games (CC0: vrij te gebruiken). Kaarten, plaatjes en animaties komen van het origineel.'),
     ].join('\n\n'), [[T('Terug'), () => (terug ? terug() : sluitLaag())]])
   }
@@ -927,7 +938,7 @@ export function start({ solo, spelKanaal, benIkSpeler1 = true, vriendNaam } = {}
 
   // test-haakje
   window.__duelyst = {
-    S, spel: () => spel, bezig: () => bezig, voorbij: () => voorbij, keuze: () => keuze, klaar: () => !!spel && !bezig,
+    muziek: muziek.staat, S, spel: () => spel, bezig: () => bezig, voorbij: () => voorbij, keuze: () => keuze, klaar: () => !!spel && !bezig,
     tik, kiesKaart, kiesBloed, eindeBeurt: () => eindeBeurt(), nieuw, laad, vervang, online: { ik: ikOnline, nr: () => net && net.nr, spelId: () => net && net.spelId, ronde: () => ronde, mis: n => net && net.mis(n) },
     scherm: (x, y) => { const [cx, cy] = vakMidden(x, y), r = canvas.getBoundingClientRect(); return { x: r.left + cx, y: r.top + cy } },
   }

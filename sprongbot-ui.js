@@ -31,6 +31,7 @@ import { maakAtlas, maakAchtergrond } from './platformatlas.js?v=1'
 import { maakGeest } from './platformsamen.js?v=1'
 import { maakCameraMelder } from './spelcamera.js?v=1'
 import { tril } from './kaartspel-hulp.js?v=42'
+import { maakSpelMuziek, MUZIEKREGEL } from './lusmuziek.js?v=1'
 
 const T = (s, v) => (window.T || ((x, w) => String(x).replace(/\{(\w+)\}/g, (m, k) => (w && k in w) ? w[k] : m)))(s, v)
 const ENGELS = () => (document.documentElement.lang || '').startsWith('en')
@@ -157,6 +158,9 @@ export function editorTegel(c2, c, x, y, p, { tx, ty, raster }) {
 export function speelLevelProef(houder, level, { opDicht = null } = {}) {
   return openProefVenster(houder, { opDicht, start: vak => start({ inhoud: vak, proefLevel: level }) })
 }
+
+// tests/gen/spellen_muziek.py: hoe lang één rondje duurt
+const MUZIEK = { fabriek: 46.08, drums: 7.68 }
 
 // inhoud/proefLevel: in een eigen vak en meteen één level spelen (speelLevelProef)
 export function start({ solo, spelKanaal, benIkSpeler1 = true, vriendNaam, inhoud: eigenVak = null, proefLevel = null } = {}) {
@@ -497,7 +501,7 @@ export function start({ solo, spelKanaal, benIkSpeler1 = true, vriendNaam, inhou
     else if (g === 'checkpoint') { GELUID.checkpoint(); tril(20); meld(T('Checkpoint!'), '', 1000) }
     else if (g === 'stomp' || g === 'stompAnder') { GELUID.stomp(); if (g === 'stomp') tril(20) }
     else if (g === 'blokAnder') GELUID.blok()
-    else if (g === 'dood') { GELUID.dood(); tril([60, 40, 60]); if (samen || spel.levens > 0) meld(T('Au!'), samen ? T('Terug naar het begin') : levens()) }
+    else if (g === 'dood') { GELUID.dood(); muziek?.demp(500); tril([60, 40, 60]); if (samen || spel.levens > 0) meld(T('Au!'), samen ? T('Terug naar het begin') : levens()) }
     else if (g === 'doodAnder') meld(T('{naam}: au!', { naam: vriend }), levens())
     else if (g === 'deur' && samen) { GELUID.deur(); meld(T('Bij de deur!'), T('Wachten op {naam}…', { naam: vriend }), 2500) }
     else if (g === 'deur' || g === 'gehaald') { GELUID.deur(); tril(30); meld(T('Level gehaald!'), T('Tijdbonus +{n}', { n: spel.bonus || 0 })) }
@@ -506,7 +510,7 @@ export function start({ solo, spelKanaal, benIkSpeler1 = true, vriendNaam, inhou
       if (samen && !speelt) { speelt = true; bord.hidden = true; bord.querySelector('.spb-regels').hidden = false; ontgrendel() }
       meld(S.levelNaam(spel, ENGELS() ? 1 : 0), spel.ronde ? T('Ronde {n}: alles gaat sneller!', { n: spel.ronde + 1 }) : '', 1600)
     }
-    else if (g === 'over' && samen) { speelt = false; GELUID.over(); tril([40, 60, 40]); melding.style.opacity = '0'; samenBord(true) }
+    else if (g === 'over' && samen) { speelt = false; muziek?.demp(1400); GELUID.over(); tril([40, 60, 40]); melding.style.opacity = '0'; samenBord(true) }
     else if (g === 'weg') meld(T('{naam} is weg…', { naam: vriend }), '', 3000)
     else if (g === 'terug') meld(T('{naam} is er weer', { naam: vriend }), '', 1500)
   }
@@ -532,6 +536,12 @@ export function start({ solo, spelKanaal, benIkSpeler1 = true, vriendNaam, inhou
     }
     knop.hidden = !sm.host
   }
+  // muziek (30 dec 2026, Marcel): vrolijke robotmuziek, met drums erbij zolang je loopt en springt. Niet bij het uitproberen
+  // van een level van een ander (dan staat dit spel in een venster van een ander spel of de chat).
+  const muziek = proefLevel ? null : maakSpelMuziek({ spel: 'sprongbot', doos, stukken: MUZIEK, kies: () => {
+    const druk = speelt && spel.fase !== 'over' && !spel.bouwen
+    return { stuk: 'fabriek', laag: druk ? 'drums' : null, hard: druk ? 1 : 0.65 }
+  } })
   const terugBouwen = maakVerderBouwen(doos, () => openMaker())   // tijdens je eigen level (alleen): 🛠️ naast ☰ en in het menu (22 dec 2026)
   function begin() {
     if (speelt) return
@@ -554,7 +564,7 @@ export function start({ solo, spelKanaal, benIkSpeler1 = true, vriendNaam, inhou
       return
     }
     const nieuw = solo && typeof solo.nieuweScore === 'function' ? solo.nieuweScore(score) : false   // ook naar het scorebord
-    GELUID.over(); tril([40, 60, 40])
+    GELUID.over(); muziek?.demp(1400); tril([40, 60, 40])
     melding.style.opacity = '0'
     toonBord(nieuw ? T('🏆 Nieuw record: {n}!', { n: score }) : T('Game over'),
       T('Score {n}', { n: score }) + ' · ' + T('Record {n}', { n: record() }), '', '↻ ' + T('Opnieuw spelen'))
@@ -594,6 +604,7 @@ export function start({ solo, spelKanaal, benIkSpeler1 = true, vriendNaam, inhou
       T('🧱 Bouwen: het spel staat stil. Tik op een leeg vakje voor een blok, tik op je blok om het weg te halen. Hoogstens {n} blokken per level. De tijd loopt wel door.', { n: MAX_BLOKKEN }),
       T('Toetsenbord: pijltjes of A en D lopen, pijltje omhoog, W of spatie springen, B bouwen.'),
       T('🛠️ Bouw je eigen level: kies stenen en objecten, teken ze op het rooster en speel je level alleen of samen. Samen in de chat kiest wie uitnodigde het level. Een eigen level telt niet voor het scorebord.'),
+      T(MUZIEKREGEL),
     ]) { const p = document.createElement('p'); p.textContent = r; blok.append(p) }
     u.append(blok)
     bord.querySelector('.spb-start').textContent = wasBezig ? '▶ ' + T('Verder spelen') : samen ? '✓ ' + T('Terug') : '▶ ' + T('Start')
@@ -703,4 +714,5 @@ export function start({ solo, spelKanaal, benIkSpeler1 = true, vriendNaam, inhou
   } else if (proefLevel) { eigenLevel = { naam: String(proefLevel.naam || 'Level').slice(0, 30), kaart: proefLevel.kaart }; begin() }
   else beginBord()
   function beginBord() { toonBord('🤖 ' + T('Sprongbot'), T('Record {n}', { n: record() }), uitlegTekst(), '▶ ' + T('Start')) }
+  if (muziek) window.__sprongbot = { muziek: muziek.staat, spel: () => spel, einde: () => { spel.levens = 0; spel.fase = 'over' } }   // voor de browsertest (proef527)
 }

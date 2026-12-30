@@ -14,7 +14,7 @@ import { LEVELS, STUKKEN } from './edelmijn-levels.js?v=1'
 import * as Teken from './edelmijn-teken.js?v=1'
 import { kaartGeluid, tril } from './kaartspel-hulp.js?v=42'
 import { toon, ruis, ontgrendel } from './geluidmaker.js?v=1'
-import { maakLusMuziek } from './lusmuziek.js?v=1'
+import { maakSpelMuziek } from './lusmuziek.js?v=1'
 import { maakSpelLaag } from './spellaag.js?v=1'
 import { maakPotje } from './potje.js?v=1'
 import { volgMaat } from './canvasmaat.js?v=1'
@@ -44,7 +44,6 @@ Object.assign(window.FIBRO_EN ||= {}, {
   'de vleermuis brengt de boor naar je doel': 'the bat takes the drill to your goal', 'de vleermuis laat TNT vallen op je doel': 'the bat drops TNT on your goal',
   'drie vleermuizen tegelijk': 'three bats at once', 'alle stenen van die kleur worden een boor': 'all stones of that colour become a drill',
   'alle stenen van die kleur worden TNT': 'all stones of that colour become TNT', 'alle stenen van die kleur worden een vleermuis': 'all stones of that colour become a bat', 'het hele bord': 'the whole board',
-  'Muziek uitzetten': 'Turn music off', 'Muziek aanzetten': 'Turn music on',
   'De muziek verandert als je dieper komt. Je zet hem aan of uit met 🎵 in het ☰-menu.': 'The music changes as you go deeper. Turn it on or off with 🎵 in the ☰ menu.',
   'Goudkoorts!': 'Gold rush!', 'Goudkoorts': 'Gold rush', 'nog {n}×': '{n} left', 'punten': 'points', 'Lekker!': 'Sweet!', 'Geweldig!': 'Amazing!', 'Explosief!': 'Explosive!', 'Onstuitbaar!': 'Unstoppable!',
   'Zetten over = vuurwerk!': 'Moves left = fireworks!', 'Tik om over te slaan': 'Tap to skip',
@@ -104,7 +103,6 @@ const GELUID = {
 // de muziek (30 dec 2026, Marcel; tests/gen/edelmijn_muziek.py): hoe dieper je bent, hoe stoerder. goud = de trommels van de goudkoorts
 export const MUZIEK = { boven: 57.6, diep: 57.6, hart: 57.6, goud: 9.6 }
 export const muziekVan = n => n <= 30 ? 'boven' : n <= 60 ? 'diep' : 'hart'
-const MUZIEKKEUS = 'fibro_edelmijn_muziek'
 
 // de dubbele klappen (M.COMBO): [melding, de twee stenen, wat het doet, geluid, trillen]
 const KLAP = {
@@ -544,16 +542,8 @@ export function start({ solo } = {}) {
   const sluitLaag = () => spellaag.sluit()
   const laagOpen = () => spellaag.open()
 
-  // ---- muziek: begint na je eerste tik; aan en uit met 🎵 in het ☰-menu (window.fibroSpelItem) ----
-  const muziek = maakLusMuziek({ map: './assets/edelmijn/', stukken: MUZIEK, luid: 0.22, laagLuid: 0.2 })
-  let muziekAan = true
-  try { muziekAan = (localStorage.getItem(MUZIEKKEUS) || (localStorage.getItem('fibro_titelmuziek') === 'uit' ? 'uit' : 'aan')) !== 'uit' } catch (e) { }
-  muziek.zet(muziekAan)
-  const muziekKnop = { icoon: '🎵', tekst: () => T(muziekAan ? 'Muziek uitzetten' : 'Muziek aanzetten'), doe() {
-    muziekAan = !muziekAan; ontgrendel(); muziek.zet(muziekAan)
-    try { localStorage.setItem(MUZIEKKEUS, muziekAan ? 'aan' : 'uit') } catch (e) { }
-  } }
-  window.fibroSpelItem = muziekKnop
+  // ---- muziek: begint na je eerste tik; aan en uit met 🎵 in het ☰-menu (maakSpelMuziek in lusmuziek.js) ----
+  const muziek = maakSpelMuziek({ spel: 'edelmijn', doos, stukken: MUZIEK })
   const sterrenTekst = n => '★'.repeat(n) + '☆'.repeat(3 - n)
 
   function toonKaart() {
@@ -868,10 +858,7 @@ export function start({ solo } = {}) {
   const weg = setInterval(() => {
     if (doos.isConnected) return
     clearInterval(weg); cancelAnimationFrame(raf); volger.stop(); window.removeEventListener('keydown', toets)
-    if (window.fibroSpelItem === muziekKnop) delete window.fibroSpelItem
   }, 1000)
-  const kijker = new MutationObserver(() => { if (!doos.isConnected) { kijker.disconnect(); muziek.stop() } })   // het spel dicht: meteen stil
-  kijker.observe(document.body, { childList: true, subtree: true })
 
   raf = requestAnimationFrame(lus)
   // beginnen: na level 1 meteen de kaart, anders de uitleg van level 1

@@ -231,8 +231,8 @@ export function start({ solo } = {}) {
       knoppen.push([T('Terug naar het spel'), sluitLaag, true])
     }
     toonLaag(T('Kies een niveau'), '', knoppen)
-    // een niveau-knop start een nieuwe puzzel: die mag Esc niet indrukken (24 dec 2026)
-    laag.querySelectorAll('.rij button').forEach((b, i) => { if (i <= Object.keys(S.NIVEAUS).length) b.dataset.niveau = '1'   // de niveaus en de Puzzel van de dag })
+    // een niveau-knop start een nieuwe puzzel: die mag Esc niet indrukken (24 dec 2026); de Puzzel van de dag ook niet
+    laag.querySelectorAll('.rij button').forEach((b, i) => { if (i <= Object.keys(S.NIVEAUS).length) b.dataset.niveau = '1' })
   }
   // ---- 📅 de Puzzel van de dag (30 dec 2026, Marcel): voor iedereen dezelfde, met de tijden van je vrienden ----
   function toonDag() {

@@ -32,7 +32,7 @@ try:
                 q.locator('[data-keus=begin]').click(); q.locator('[data-keus=tijd-%s]' % tijd).click(); q.locator('[data-keus=beginnen]').click()
             else: q.locator('[data-keus=verder]').click()
             f = venster(q)
-            try: f.get_by_text('Skip all tips' if eng else 'Geen tips meer').or_(f.get_by_label('Dismiss tip')).first.click(timeout=6000)
+            try: f.locator('.su-dicht').click(timeout=6000)
             except Exception: pass
             return q, f
 

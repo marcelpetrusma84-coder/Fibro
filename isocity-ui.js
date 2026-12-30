@@ -43,6 +43,8 @@ Object.assign(window.FIBRO_EN ||= {}, {
     'You earn money from taxes. Losing money? Stop building for a while or raise the tax a little. Tap the name of your city at the top for all the numbers.',
   'Schuif en zoom met twee vingers. Bij Kijken schuif je ook met één vinger.': 'Move and zoom with two fingers. With Look selected you can also move with one finger.',
   'Op de computer: sleep om te bouwen, schuif met W, A, S en D of de pijltjes en zoom met het muiswiel. Toetsen: 1 tot 7 voor de groepen, Q kijken, E bouwen, R weg, X slopen, P pauze.': 'On a computer: drag to build, move with W, A, S and D or the arrow keys and zoom with the mouse wheel. Keys: 1 to 7 for the groups, Q look, E build, R road, X demolish, P pause.',
+  'Uitleg': 'Guide', 'Uitleg verbergen': 'Hide the guide', 'Verder met de uitleg': 'Continue the guide', 'Uitleg opnieuw doen': 'Do the guide again', 'Je was bij stap {n} van {m}.': 'You were at step {n} of {m}.', 'Verder waar ik was': 'Continue where I was', 'Opnieuw beginnen': 'Start over',
+  'Nieuw in Citera? De uitleg in stappen helpt je op weg. Je kunt hem wegklikken, en hij staat altijd in het ☰-menu.': 'New to Citera? The step-by-step guide helps you get started. You can close it, and it is always in the ☰ menu.',
   'Je record is het grootste aantal inwoners dat je ooit had.': 'Your best score is the most residents you ever had.',
   'Samen met {naam}': 'Together with {naam}', 'Wachten op {naam}…': 'Waiting for {naam}…', 'Samen bouwen in mijn stad': 'Build together in my city', 'Op bezoek bij {naam}': 'Visit {naam}',
   'Alleen verder bouwen': 'Keep building alone', '{naam} is er!': '{naam} is here!', '{naam} heeft nog geen stad. Nodig {naam} uit in die van jou.': '{naam} has no city yet. Invite {naam} to yours.',
@@ -112,10 +114,10 @@ export function start({ solo, spelKanaal, benIkSpeler1, vriendNaam } = {}) {
   const getal = n => Number(n || 0).toLocaleString(taal === 'en' ? 'en-GB' : 'nl-NL')
 
   inhoud.innerHTML = `<style>
-    .stk{position:absolute;inset:0;background:#1a0a2e;color:#fff;overflow:hidden;display:flex;flex-direction:column;padding-top:56px;box-sizing:border-box}
+    .stk{position:absolute;inset:0;background:#1a0a2e;color:#fff;overflow:hidden;display:flex;flex-direction:column;box-sizing:border-box}
     .stk iframe{flex:1;width:100%;border:0;display:block;background:#1a0a2e}
-    @media (orientation:landscape) and (max-height:480px){.stk{padding-top:0}.stk-feest{top:70px!important}}
-    .stk-feest{position:absolute;left:50%;top:170px;transform:translateX(-50%);background:#8b3fd1;border-radius:16px;padding:12px 18px;font-weight:800;font-size:18px;white-space:nowrap;z-index:4;opacity:0;transition:opacity .3s;pointer-events:none}
+    @media (orientation:landscape) and (max-height:480px){.stk-feest{top:70px!important}}
+    .stk-feest{position:absolute;left:50%;top:114px;transform:translateX(-50%);background:#8b3fd1;border-radius:16px;padding:12px 18px;font-weight:800;font-size:18px;white-space:nowrap;z-index:4;opacity:0;transition:opacity .3s;pointer-events:none}
     .stk-feest.aan{opacity:1}
     .stk-balk{position:absolute;left:8px;top:6px;right:62px;height:46px;display:none;align-items:center;gap:6px;z-index:3}
     .stk-balk.aan{display:flex}
@@ -209,6 +211,7 @@ export function start({ solo, spelKanaal, benIkSpeler1, vriendNaam } = {}) {
   function toonRegels() {
     const tijdens = !spellaag.open()
     spellaag.toon('❓ ' + T('Spelregels'), [
+      T('Nieuw in Citera? De uitleg in stappen helpt je op weg. Je kunt hem wegklikken, en hij staat altijd in het ☰-menu.'),
       T('Leg eerst een weg aan. Teken daarnaast wijken: W (wonen), K (winkels) en F (fabrieken). Sleep met je vinger om een heel stuk in één keer te doen.'),
       T('Gebouwen komen vanzelf, als er een weg, stroom en water is. Zet er dus een energiecentrale en een watertoren bij (Bouwen, bij Basis).'),
       T('De balkjes W, K en F bovenin laten zien wat je stad nodig heeft. Met politie, brandweer, scholen en parken worden je inwoners blijer.'),
@@ -226,6 +229,22 @@ export function start({ solo, spelKanaal, benIkSpeler1, vriendNaam } = {}) {
     zetStil()
   }
 
+  // ——— de uitleg in stappen (stadsuitleg.js, uitleg.tsx): een knop in het ☰-menu ———
+  let uitleg = { staat: 'nieuw', open: false, stap: 0, van: 0 }
+  const zegUitleg = doe => { zeg({ stekky: 'uitleg', doe }); begin() }
+  const uitlegKnop = {
+    icoon: '🎓',
+    tekst: () => !begonnen || rol === 'gast' || spellaag.open() ? '' : T(uitleg.open ? 'Uitleg verbergen' : uitleg.staat === 'bezig' ? 'Verder met de uitleg' : uitleg.staat === 'klaar' ? 'Uitleg opnieuw doen' : 'Uitleg'),
+    doe() {
+      if (uitleg.open) return zegUitleg('dicht')
+      if (uitleg.staat !== 'bezig' || uitleg.stap < 2) return zegUitleg('opnieuw')
+      spellaag.toon('🎓 ' + T('Uitleg'), T('Je was bij stap {n} van {m}.', { n: uitleg.stap, m: uitleg.van }), [
+        ['▶ ' + T('Verder waar ik was'), () => zegUitleg('verder'), undefined, 'uitleg-verder'], ['↻ ' + T('Opnieuw beginnen'), () => zegUitleg('opnieuw'), { licht: true }, 'uitleg-opnieuw'], [T('Terug naar de stad'), begin, { licht: true }, 'terug']], { lijst: true, midden: true })
+      zetStil()
+    },
+  }
+  window.fibroSpelItem = uitlegKnop
+
   function meld(tekst, ms = 2600) {
     feest.textContent = tekst; feest.classList.add('aan')
     clearTimeout(feestTimer); feestTimer = setTimeout(() => feest.classList.remove('aan'), ms)
@@ -238,6 +257,7 @@ export function start({ solo, spelKanaal, benIkSpeler1, vriendNaam } = {}) {
   function bericht(b) {
     if (b.stad === 'klank') { if (klankLaag) return   // in het geluidsmenu staat de stad stil; je blijft horen wat je hoorde
       klank.meting(b.m); if (b.m) klank.tijdperk(b.m.tijd); return }
+    if (b.stad === 'uitleg') { uitleg = b; return }
     if (b.stad === 'klank-tik') { toonKlank(); return }
     if (b.stad === 'klaar') stuurKlank()
     if (weerBericht(b)) return
@@ -382,7 +402,7 @@ export function start({ solo, spelKanaal, benIkSpeler1, vriendNaam } = {}) {
   function neemAan(soort) { stuur({ t: 'ja', soort }); if (soort === 'nodig') wordGast(true); else wordEigenaar(false) }
 
   function toonBalk() {
-    balk.classList.toggle('aan', !!rol); doos.classList.toggle('samen', !!rol)
+    balk.classList.toggle('aan', !!rol); doos.classList.toggle('samen', !!rol); zeg({ stekky: 'balk', aan: !!rol })
     for (const k of [...balk.querySelectorAll('button')]) k.remove()
     if (!rol) return
     balk.querySelector('b').textContent = rol === 'gast' && !mag ? T('👀 Bij {naam}', { naam: vriend }) : T('🏗️ Samen met {naam}', { naam: vriend })
@@ -511,6 +531,7 @@ export function start({ solo, spelKanaal, benIkSpeler1, vriendNaam } = {}) {
   const kijker = new MutationObserver(() => { if (!doos.isConnected) stop() })
   function stop() {
     if (uit) return
+    if (window.fibroSpelItem === uitlegKnop) delete window.fibroSpelItem
     uit = true; kijker.disconnect(); clearTimeout(feestTimer); clearTimeout(laadTimer); clearTimeout(rijKlok); clearInterval(halloKlok); clearInterval(weerKlok); clearInterval(geluidKlok); zetWeerGeluid(null); klank.stop()
     if (net) { if (rol) try { net.stuurNu({ t: 'weg' }) } catch (e) { } net.sluit() }
     geefDoor()

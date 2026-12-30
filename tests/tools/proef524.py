@@ -3,7 +3,7 @@
 #  A. geen zijbalk; de strook met kaartjes staat meteen open, onder de stad; alles past op 1440 x 810 en op een lage laptop
 #  B. kaartje kiezen en met de muis bouwen, precies op het vakje, ook na het dichtdoen van de strook (de stad wordt hoger)
 #  C. toetsen: 4 = Parken, R weg, X slopen, Q kijken, E strook dicht en open; niet als er een venster openstaat
-#  D. Zoeken, Begroting en Mijn stad (kaartlagen, groter); de tip ligt niet over het menu
+#  D. Zoeken, Begroting en Mijn stad (kaartlagen, groter); de uitleg ligt niet over het menu
 #  E. Engels; op de telefoon staat de strook eerst dicht
 # python3 -I proef524.py <map>
 import sys, os; sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
@@ -40,9 +40,9 @@ try:
         check(tab(f) == 'basis' and f.locator('.sm-kaart').count() == 6, 'A de strook met kaartjes staat meteen open')
         s, k = f.evaluate(VAK, '.sm-pc'), f.evaluate(VAK, '.touch-none.overflow-hidden')
         check(s[3] <= s[5] + 1 and abs(k[3] - s[1]) < 3 and s[0] == 0 and abs(s[2] - s[4]) < 1, 'A het menu staat helemaal in beeld, onder de stad (%s / %s)' % (s, k))
-        wacht(f, "() => [...document.querySelectorAll('div')].some(d => String(d.className).includes('9999'))", 15000); q.wait_for_timeout(600)
-        t = f.evaluate(VAK, 'div[class*="9999"]'); check(t[3] <= s[1] + 2, 'D de tip ligt niet over het menu (%s)' % t)
-        f.get_by_text('Geen tips meer').click(); q.wait_for_timeout(500)
+        wacht(f, "() => !!document.querySelector('.su')", 15000); q.wait_for_timeout(300)
+        t = f.evaluate(VAK, '.su'); check(t[3] <= s[1] + 2, 'D de uitleg ligt niet over het menu (%s)' % t)
+        f.locator('.su-dicht').click(); q.wait_for_timeout(500)
         # ── B ──
         f.evaluate(ZICHT); f.locator('.touch-none.overflow-hidden').first.dispatch_event('wheel', {'deltaY': -100, 'clientX': 600, 'clientY': 200, 'bubbles': True, 'cancelable': True}); q.wait_for_timeout(500)
         f.locator('[data-tab=parken]').click(); f.locator('[data-gereed=park]').click(); check(gereed(f) == 'park' and 'Klein park' in f.locator('.sm-regel').inner_text(), 'B een kaartje kiezen')
@@ -51,7 +51,7 @@ try:
         nu = f.evaluate(VAK, '.touch-none.overflow-hidden'); c = f.evaluate(VAK, '.touch-none.overflow-hidden canvas')
         check(tab(f) is None and nu[3] > hoog[3] + 120 and abs(c[3] - nu[3]) < 2, 'B strook dicht: meer stad, en de tekening groeit mee (%s -> %s)' % (hoog[3], c[3]))
         f.evaluate("() => { for (const r of __stad.stand().grid) for (const t of r) if (t.building.type === 'park') t.building = { ...t.building, type: 'grass' } }")
-        r = bouw(q, f, 'park', .5, .85); check(r['uit'] == [r['hier']], 'B ook dan precies op het vakje (%s)' % r)
+        r = bouw(q, f, 'park', .5, .7); check(r['uit'] == [r['hier']], 'B ook dan precies op het vakje (%s)' % r)
         # ── C ──
         for toets, wat in (('4', None), ('r', 'road'), ('x', 'bulldoze'), ('q', 'select')):
             q.keyboard.press(toets); q.wait_for_timeout(250)

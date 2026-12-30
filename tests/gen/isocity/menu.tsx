@@ -15,6 +15,7 @@ import { getCachedImage, onImageLoaded } from '@/components/game/imageLoader'
 import { isNL, vertaal } from 'gt-next'
 import { tijdNu, tijdNaam, magNu } from './tijd'
 import { genoegSpullen } from './handel'
+import { useUitleg, UitlegKaart } from './uitleg.tsx'
 import { KOST, GOED } from '../../../stadshandel.js'
 
 const L = (nl: string, en: string) => isNL ? nl : en
@@ -103,7 +104,7 @@ export function MobileToolbar({ onOpenPanel, overlayMode = 'none', setOverlayMod
   const { state, setTool, expandCity, shrinkCity } = useGame() as any
   const gekozen = state.selectedTool as Tool, kas = state.stats.money as number
   const [open, setOpen] = useState<'bouw' | 'stad' | null>(pc ? 'bouw' : null), [tab, setTab] = useState('basis'), [tekort, setTekort] = useState(''), [zeker, setZeker] = useState(false)
-  const rij = useRef<HTMLDivElement>(null)
+  const rij = useRef<HTMLDivElement>(null), gids = useUitleg(state), wijs = gids.gereed
   useEffect(() => { if (!tekort) return; const t = setTimeout(() => setTekort(''), 2600); return () => clearTimeout(t) }, [tekort])
   useEffect(() => { if (open !== 'stad') setZeker(false) }, [open])
   useEffect(() => { if (rij.current) rij.current.scrollLeft = 0 }, [tab])
@@ -135,10 +136,13 @@ export function MobileToolbar({ onOpenPanel, overlayMode = 'none', setOverlayMod
   }, [pc])
   const letter = (l: string) => pc ? { 'data-toets': l, title: L('Toets ', 'Key ') + l } : {}
   const knop = (id: keyof typeof TEKEN, naam: string, aan: boolean, doe: () => void, meer: object = {}) =>
-    <button type="button" className={'sm-knop' + (aan ? ' aan' : '')} aria-pressed={aan} data-menu={id} onClick={doe} {...meer}><T d={TEKEN[id]} /><span>{naam}</span></button>
+    <button type="button" className={'sm-knop' + (aan ? ' aan' : '') + bij('menu-' + id)} aria-pressed={aan} data-menu={id} onClick={doe} {...meer}><T d={TEKEN[id]} /><span>{naam}</span></button>
   const sluit = () => setOpen(pc ? 'bouw' : null)
   const info = TOOL_INFO[gekozen], bezig = gekozen !== 'select', laag = LAGEN.find(l => l[0] === overlayMode), dezeTab = TABS.find(t => t.id === tab)!
   const scherm = !!state.activePanel && state.activePanel !== 'none'   // Cijfers, Begroting … open: dan geen strook eroverheen
+  // de uitleg (uitleg.tsx) laat zien waar je moet tikken: de kaart, of eerst het tabblad of de knop Bouwen
+  const tabVan = wijs && TABS.find(t => t.bouw.includes(wijs as Tool)), licht = !wijs || gekozen === wijs ? '' : !tabVan ? 'menu-' + wijs : open !== 'bouw' ? 'menu-bouw' : tab !== tabVan.id ? 'tab-' + tabVan.id : 'gereed-' + wijs
+  const bij = (id: string) => licht === id ? ' wijs' : ''
   const buiten = open !== 'stad' && bezig && gekozen !== 'road' && gekozen !== 'bulldoze'
 
   return <>
@@ -155,16 +159,18 @@ export function MobileToolbar({ onOpenPanel, overlayMode = 'none', setOverlayMod
       </div></div>}
 
     <div className={pc ? 'sm-onder sm-pc' : 'fixed bottom-0 left-0 right-0 z-50 safe-area-bottom sm-onder'}>
-      {!scherm && open !== 'stad' && (tekort || bezig || (laag && laag[0] !== 'none')) && <div className="sm-regels">
+      {pc && open !== 'stad' && <UitlegKaart g={gids} pc />}
+      {!scherm && open !== 'stad' && ((!pc && gids.bezig) || tekort || bezig || (laag && laag[0] !== 'none')) && <div className="sm-regels">
+        {!pc && <UitlegKaart g={gids} pc={false} bouwt={bezig && gekozen === wijs} />}
         {!bezig && laag && laag[0] !== 'none' && <div className="sm-regel"><span>{laag[1]} {L('Je ziet', 'Showing')}: <b>{laag[2]}</b></span><button type="button" data-uit="laag" onClick={() => setOverlayMode?.('none')}>{L('Uit', 'Off')}</button></div>}
         {tekort ? <div className="sm-regel tekort" role="status"><span>{tekort}</span></div>
-          : bezig && <div className="sm-regel"><span><b>{tijdNaam(gekozen, !isNL) || vertaal(info.name as string)}</b>{info.cost > 0 && <em>{geld(info.cost)}</em>}<small>{vertaal(info.description as string)}</small></span><button type="button" data-uit="bouw" onClick={() => setTool('select')}>{L('Klaar', 'Done')}</button></div>}
+          : bezig && (pc || gekozen !== wijs) && <div className="sm-regel"><span><b>{tijdNaam(gekozen, !isNL) || vertaal(info.name as string)}</b>{info.cost > 0 && <em>{geld(info.cost)}</em>}<small>{vertaal(info.description as string)}</small></span><button type="button" data-uit="bouw" onClick={() => setTool('select')}>{L('Klaar', 'Done')}</button></div>}
       </div>}
       {strook && <div className="sm-bouw">
-        <div className="sm-tabs" role="tablist">{TABS.filter(t => t.bouw.some(magNu)).map((t, nr) => <button type="button" key={t.id} role="tab" aria-selected={tab === t.id} data-tab={t.id} {...(t.beheer ? { 'data-beheer': '' } : {})} {...letter(String(nr + 1))} onClick={() => setTab(t.id)}><i>{t.teken}</i>{t.naam}</button>)}</div>
+        <div className="sm-tabs" role="tablist">{TABS.filter(t => t.bouw.some(magNu)).map((t, nr) => <button type="button" key={t.id} role="tab" aria-selected={tab === t.id} data-tab={t.id} className={bij('tab-' + t.id).trim() || undefined} {...(t.beheer ? { 'data-beheer': '' } : {})} {...letter(String(nr + 1))} onClick={() => setTab(t.id)}><i>{t.teken}</i>{t.naam}</button>)}</div>
         <div className="sm-rij" ref={rij} onWheel={e => { if (rij.current && !e.deltaX) rij.current.scrollLeft += e.deltaY }}>{dezeTab.bouw.filter(magNu).map(t => {
           const i = TOOL_INFO[t], duur = i.cost > kas || !genoegSpullen(state, t)
-          return <button type="button" key={t} data-gereed={t} className={'sm-kaart' + (gekozen === t ? ' aan' : '') + (duur ? ' duur' : '')} aria-pressed={gekozen === t} title={pc ? vertaal(i.description as string) : undefined} onClick={() => kies(t)}>
+          return <button type="button" key={t} data-gereed={t} className={'sm-kaart' + (gekozen === t ? ' aan' : '') + (duur ? ' duur' : '') + bij('gereed-' + t)} aria-pressed={gekozen === t} title={pc ? vertaal(i.description as string) : undefined} onClick={() => kies(t)}>
             <Plaatje tool={t} /><span className="sm-naam"><span>{naamVan(t)}</span></span><span className="sm-prijs">{i.cost ? geld(i.cost) : L('gratis', 'free')}</span>{spullen(t) && <span className="sm-spullen">{spullen(t)}</span>}</button>
         })}</div>
       </div>}

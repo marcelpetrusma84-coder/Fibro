@@ -164,6 +164,14 @@ const PLEKKEN = [
   ['src/components/game/trainSystem.ts', "train.type === 'freight' && train.smoke", "(train.type === 'freight' || isStoom()) && train.smoke"],
   ['src/components/Game.tsx', "  const [navigationTarget,", "  useEffect(() => { window.dispatchEvent(new CustomEvent('stekky-kies', { detail: selectedTile })); }, [selectedTile]);\n  const [navigationTarget,"],
   // de versie voor de computer
+  // de uitleg in stappen (uitleg.tsx, stadsuitleg.js) in plaats van de eerste twee tips; losse tips pas als de uitleg klaar is
+  ['src/hooks/useTipSystem.ts', "import { msg } from 'gt-next';", "import { msg } from 'gt-next';\nimport { schoon, tipsMogen } from '../../../stadsuitleg.js';"],
+  ['src/hooks/useTipSystem.ts', '    if (isVisible) return;\n', "    if (isVisible || !tipsMogen(schoon(JSON.parse(localStorage.getItem('stekky-uitleg') || 'null')))) return;\n"],
+  ['src/hooks/useTipSystem.ts', '      return !hasAnyZone && !hasAnyBuilding;', '      return false;'],
+  ['src/hooks/useTipSystem.ts', 'return hasZonedTiles && (!hasPowerPlant || !hasWaterTower || !hasRoad);', 'return false;'],
+  // geen lege balk meer boven het spel: ruimte voor het ☰-menu van Stekky, dat nu over de balk van de stad ligt
+  ['src/components/game/TopBar.tsx', 'h-14 bg-card border-b border-border flex items-center justify-between px-4', 'h-14 bg-card border-b border-border flex items-center justify-between pl-4 pr-[60px]'],
+  ['src/components/mobile/MobileTopBar.tsx', 'flex items-center justify-between px-3 py-1.5', 'sm-boven flex items-center justify-between pl-3 pr-3 py-1.5'],
   // 30 dec 2026 (Marcel): geen zijbalk meer, maar hetzelfde menu onderin als op de telefoon (menu.tsx, met pc)
   ['src/components/Game.tsx', "import { Sidebar } from '@/components/game/Sidebar';\n", ''],
   ['src/components/Game.tsx', 'w-full h-full min-h-[720px] overflow-hidden bg-background flex">\n        <Sidebar onExit={onExit} />\n', 'w-full h-full overflow-hidden bg-background flex flex-col">\n'],
@@ -295,7 +303,7 @@ const plugin = {
   setup(b) {
     b.onResolve({ filter: /.*/ }, a => {
       if (a.path === './opslag' || a.path === './stijl' || a.path === './eiland' || a.path === './weer' || a.path === './tijd' || a.path === './handel') return { path: path.join(HIER, a.path + '.ts') }
-      if (a.path === '../../../stadstijd.js' || a.path === '../../../stadshandel.js') return { path: path.join(HIER, a.path) }
+      if (a.path === '../../../stadstijd.js' || a.path === '../../../stadshandel.js' || a.path === '../../../stadsuitleg.js') return { path: path.join(HIER, a.path) }
       if (HIERHEEN[a.path]) return { path: path.join(HIER, HIERHEEN[a.path]) }
       if (a.path.startsWith('@/')) { const p = zoekBestand(path.join(BRON, 'src', a.path.slice(2))); if (p) return { path: p } }
       if (a.importer.startsWith(HIER) && !a.path.startsWith('.')) return { path: eis.resolve(a.path) }

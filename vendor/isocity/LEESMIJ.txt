@@ -47,3 +47,6 @@ De muziek en de stadsgeluiden zijn van ons: klank.tsx (meet wat er in beeld is, 
 Het menu is van ons: menu.tsx (met de stijl in stad.css) staat in de plaats van MobileToolbar en, sinds 30 dec 2026, ook van
   de zijbalk op de computer. Een nieuw gebouw komt in de lijst TABS; de tekening en de prijs komen vanzelf uit het spel. Op
   de computer (pc) staat de strook meteen open en zijn er sneltoetsen (zie de kop van menu.tsx).
+
+De uitleg in stappen is van ons: uitleg.tsx (het kaartje, bij het menu) met stadsuitleg.js uit de hoofdmap. De eerste twee tips
+  van IsoCity zijn daarom weg; de andere tips komen pas als de uitleg klaar is.

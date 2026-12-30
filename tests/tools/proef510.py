@@ -68,7 +68,7 @@ try:
         keus(q[1], 'begin'); keus(q[1], 'tijd-n'); q[1].locator('.stk-naam').fill('Marcelstad'); keus(q[1], 'beginnen')
         f1 = lambda: venster(q[1]); f2 = lambda: venster(q[2])
         tot(q[1], f1, "() => __stad.stand().cityName", None, 'Marcelstad')
-        f1().get_by_text('Geen tips meer').click(timeout=15000)
+        f1().locator('.su-dicht').click(timeout=15000)
         f1().evaluate("""async () => { const w = ms => new Promise(r => setTimeout(r, ms)), g = () => __stad.game.current, s = __stad.stand()
             for (let y = 0; y < 30; y++) for (let x = 0; x < 30; x++) { const t = s.grid[y][x]; t.building = { ...t.building, type: 'grass' }; t.zone = 'none' }
             g().setTool('road'); await w(300); for (let x = 3; x < 15; x++) g().placeAtTile(x, 8); await w(200); g().setTool('select') }""")

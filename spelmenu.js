@@ -6,6 +6,7 @@
 //   🔊 Geluid aan / 🔇 Geluid uit  alle geluiden en muziek van het spel (niet de stem van je vriend)
 //   🎤 Microfoon aan/uit           alleen met een vriend
 //   📹 Camera aan/uit              alleen met een vriend, in spellen met webcam
+//   (een eigen knop van het spel: window.fibroSpelItem = { icoon, tekst(), doe() }, zoals 🎓 Uitleg in Citera; 30 dec 2026)
 //   🏠 Menu                        tegen de computer: terug naar het kiezen van het niveau; met een vriend: het spel
 //                                  dicht en het spelmenu van de chat open (een ander spel kiezen)
 //   🚪 Spel verlaten
@@ -154,6 +155,8 @@ export function maakSpelMenu(opties = {}) {
   const camItem = item('cam', () => { o.onCam?.(); setTimeout(werkBij, 600) })
   // 26 nov 2026 (Marcel): 🏆 Scores, het scorebord van dit spel (spel.html). Het spel pauzeert eerst.
   const scoreItem = item('scores', () => { sluit(); if (!gepauzeerd && o.kanPauze?.()) pauze(true, true); o.onScores?.() })
+  // 30 dec 2026 (Marcel): één eigen knop van het spel zelf (window.fibroSpelItem); het spel haalt hem weer weg als het stopt
+  const eigenItem = item('eigen', () => { pauze(false, true); window.fibroSpelItem?.doe?.() })
   streep()
   const menuItem = item('menu', () => { sluit(); pauze(false, true); o.onMenu?.() })
   const exitItem = item('exit', () => { sluit(); pauze(false, true); o.onExit?.() })
@@ -179,6 +182,7 @@ export function maakSpelMenu(opties = {}) {
     const cam = o.camAan(); zet(camItem, '📹', cam ? T('Camera uitzetten') : T('Camera aanzetten')); camItem.dataset.aan = String(cam)
     scoreItem.hidden = !(o.onScores && o.heeftScores?.())
     zet(scoreItem, '🏆', T('Scores'))
+    const eigen = window.fibroSpelItem; eigenItem.hidden = !(eigen && eigen.tekst?.()); if (!eigenItem.hidden) zet(eigenItem, eigen.icoon, eigen.tekst())
     zet(menuItem, '🏠', T('Menu'))
     zet(exitItem, '🚪', T('Spel verlaten'))
   }

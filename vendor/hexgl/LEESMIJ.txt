@@ -94,3 +94,6 @@ diffuse.webp is de Japanse tekst "Wipeout" op de vleugels weggehaald (de naam va
 Vering, zwaartekracht en een losse camera (30 dec 2026, hexgl-veer.js; alleen op een baan met golven):
 - bkcore/hexgl/ShipControls.js: veren() laat het schip aan een veer boven de weg hangen. Over een top kom je los; bergaf ga je harder.
 - bkcore/hexgl/CameraChase.js: losser() laat de camera iets achterlopen, meedeinen en kort schudden bij een landing.
+
+Vanzelf een lager beeld (30 dec 2026, hexgl-soepel.js):
+- bkcore/hexgl/HexGL.js: zetScherpte(0.75) tekent met minder puntjes, ook midden in een race; het beeld blijft even groot.

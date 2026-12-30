@@ -32,8 +32,9 @@ export function tijdTekst(ms) {
   return m + ':' + String(s).padStart(2, '0') + ',' + String(c).padStart(2, '0')
 }
 
-export function beginInstellingen({ aanraak = false } = {}) {
-  return { kwaliteit: aanraak ? 1 : 3, klasse: 0, meters: true, look: 'neon', camera: 'achter', sturen: 'duim', gevoelig: 1 }   // look: 'neon' (Neon nacht, 25 dec 2026) of 'klassiek'; camera: 'achter' of 'cockpit' (FPV, 26 dec 2026)
+export function beginInstellingen({ aanraak = false, zwak = false } = {}) {   // zwak: Stekky merkte al dat dit een trage telefoon is (lichtestand.js)
+  return { kwaliteit: aanraak ? (zwak ? 0 : 1) : 3, klasse: 0, meters: true, look: 'neon', camera: 'achter', sturen: 'duim', gevoelig: 1, automatisch: true, scherp: 0 }   // automatisch: het beeld vanzelf lager als het hapert (hexgl-soepel.js, 30 dec 2026); scherp: de trede van nu
+  // look: 'neon' (Neon nacht, 25 dec 2026) of 'klassiek'; camera: 'achter' of 'cockpit' (FPV, 26 dec 2026)
 }
 
 export function leesInstellingen(o, standaard = beginInstellingen()) {
@@ -41,6 +42,8 @@ export function leesInstellingen(o, standaard = beginInstellingen()) {
   if (o && typeof o === 'object') {
     if (Number.isInteger(o.kwaliteit) && o.kwaliteit >= 0 && o.kwaliteit < KWALITEIT.length) s.kwaliteit = o.kwaliteit
     if (o.klasse === 0 || o.klasse === 1) s.klasse = o.klasse
+    if (typeof o.automatisch === 'boolean') s.automatisch = o.automatisch
+    if (o.scherp === 1 || o.scherp === 2) s.scherp = o.scherp
     if (typeof o.meters === 'boolean') s.meters = o.meters
     if (o.look === 'neon' || o.look === 'klassiek') s.look = o.look
     if (CAMERAS.includes(o.camera)) s.camera = o.camera

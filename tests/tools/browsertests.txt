@@ -268,3 +268,4 @@ proef525 | 18 | Citera: geen lege balk boven de stad, het ☰-menu over geen kno
 proef526 | 22 | Edelmijn muziek: begint na een tik, drie stukken (boven, diep, hart), trommels bij de goudkoorts, aan en uit in ☰, pauze, geluid uit, het spel dicht is stil, Engels (proef526)
 proef527 | 75 | Muziek in Sprongbot, Elematter, Tanks of Freedom en OpenDuelyst: begint na een tik, extra trommels op spannende momenten, aan en uit in ☰ en onthouden, het spel dicht is stil, Engels (proef527)
 proef528 | 19 | Kleine spellen beter: Sudoku met hint en Puzzel van de dag tegen je vrienden, 2048 zet terug, Parity hint en sterren, Torenbouw met de streep van je vriend, muziek en titelscherm Video Poker, Hoger of lager niet in de Store maar wel bij de casinospellen (proef528)
+proef529 | 8 | Stekky Store: drie grote spellen bovenaan, kopjes, alleen of samen, lees meer, downloaden, Engels (proef529)

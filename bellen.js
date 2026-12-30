@@ -33,6 +33,7 @@ let huidigeUserId = null
 let vriendId = null
 let isInitiator = false
 let onOproepCallback = null
+let magSpelOproepCallback = null // 30 dec 2026: speel ik nu met deze vriend? Alleen dan neemt een spelgesprek vanzelf op
 let onEindCallback = null
 let onVerbondenCallback = null
 let onVideoStatusCallback = null
@@ -461,6 +462,7 @@ export function initBellen(userId, callbacks = {}) {
   huidigeUserId = userId
   werkNieuwsNamen()
   onOproepCallback = callbacks.onOproep || null
+  magSpelOproepCallback = callbacks.magSpelOproep || null
   onEindCallback = callbacks.onEind || null
   onVerbondenCallback = callbacks.onVerbonden || null
   onVideoStatusCallback = callbacks.onVideoStatus || null
@@ -474,14 +476,28 @@ export function initBellen(userId, callbacks = {}) {
   luisterNaarUitnodigingen()
 }
 
+// Speel ik nu met deze vriend? De pagina zegt het (chat.html: magSpelOproep); zonder antwoord is het nee.
+function speeltMet(van) {
+  try { return magSpelOproepCallback ? magSpelOproepCallback(van) === true : false } catch (e) { return false }
+}
+function inGesprekMetAnder(van) {
+  return Boolean(vriendId && vriendId !== van && (peerConnection || belTimeout))
+}
+
 function luisterNaarUitnodigingen() {
   if (uitnodigingKanaal) { uitnodigingKanaal.stop(); uitnodigingKanaal = null }
   // v131: via houOpen (lijntjes.js): gaat weer open als de server het sluit
   uitnodigingKanaal = houOpen('bel-uitnodiging-' + huidigeUserId, () => supabase
     .channel('bel-uitnodiging-' + huidigeUserId, { config: { broadcast: { self: false }, private: true } })
     .on('broadcast', { event: 'uitnodiging' }, (msg) => {
-      const { van, video, spel } = msg.payload
+      const { van, video, spel } = msg.payload || {}
+      if (typeof van !== 'string' || !van) return
       console.log('Uitnodiging ontvangen van:', van)
+      // 30 dec 2026 (gevonden door dusty van Tweakers): 'spel' komt van de beller zelf. Zonder deze controle ging je
+      // microfoon aan bij elke vriend die spel: true meestuurde, ook zonder spel en zonder dat je opnam.
+      if (spel && !speeltMet(van)) { console.warn('[bellen] spelgesprek genegeerd: geen open spel met deze vriend'); return }
+      // Al in gesprek met iemand anders: dat gesprek blijft heel. De beller krijgt geen gehoor (gemiste oproep).
+      if (inGesprekMetAnder(van)) { console.log('[bellen] al in gesprek, oproep genegeerd'); return }
       vriendId = van
       werkNieuwsNamen()
       isInitiator = false
@@ -831,8 +847,9 @@ async function maakEnStuurOffer() {
 async function verwerkOffer(offer) {
   // v160 (foutmelding 3 nov 2026): een offer dat binnenkomt terwijl er geen gesprek is (al opgehangen, of nog niet
   // opgenomen) negeren. Eerder liep dit vast op 'lokaleStream is null'.
-  if (!peerConnection && !lokaleStream) { console.warn('[bellen] offer zonder gesprek genegeerd'); return }
-  if (!peerConnection) maakPeerConnection()
+  // 30 dec 2026: ook met alleen een cameravoorbeeld open (in een spel) geen antwoord: pas als je zelf opnam of belde is er
+  // een verbinding (accepteerOproep maakt hem voordat de beller iets stuurt).
+  if (!peerConnection) { console.warn('[bellen] offer zonder gesprek genegeerd'); return }
   const pc = peerConnection
   await pc.setRemoteDescription(new RTCSessionDescription(offer))
   if (pc !== peerConnection) return

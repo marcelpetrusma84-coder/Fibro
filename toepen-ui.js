@@ -71,7 +71,7 @@ export function start({ spelKanaal, benIkSpeler1, vriendNaam }) {
     tafel.knoppen(knoppen)
     const pil = (t, k) => '<span style="padding:3px 10px;border-radius:999px;background:#000a;border:1px solid #c084fc;font-weight:800;font-size:13px' + (k ? ';color:' + k : '') + '">' + t + '</span>'
     let info = pil(T('Inzet {n}', { n: staat.inzet }), staat.inzet > 1 ? '#fcd34d' : '')
-    info += pil(T('Slag {n}/4', { n: staat.slagNr }))
+    info += pil(T('Slag {n}/4', { n: esc(staat.slagNr) }))
     if (P.gevraagd(staat)) info += pil(kleurTeken(P.gevraagd(staat)))
     info += pil(T('Strafpunten: jij {a} · {naam} {b}', { a: staat.straf[ik], b: staat.straf[hij], naam: naamHtml }))
     tafel.info(info)

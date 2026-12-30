@@ -1,4 +1,6 @@
 // A game owns its listeners and move history; a temporary socket does not.
+import { veiligBericht } from './veiligbericht.js?v=1' // 30 dec 2026: geen HTML van de ander in het spel
+
 const RELIABLE = new Set(['zet', 'opnieuw'])
 const ACK = '__spel_ack'
 const RESUME = '__spel_resume'
@@ -82,6 +84,7 @@ export function maakSpelVerbinding({
   }
 
   function receive(message) {
+    veiligBericht(message.payload)
     const payload = message.payload ?? {}
     const delivery = payload._fibroDelivery
     if (payload.from === instanceId || delivery?.from === instanceId) return

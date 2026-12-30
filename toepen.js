@@ -150,6 +150,7 @@ export function geldigeStand(s) {
     if (!Array.isArray(s.slag) || s.slag.length > 1 || !Array.isArray(s.weg)) return false
     const alle = [...s.stapel, ...s.handen[1], ...s.handen[2], ...s.slag.map(x => x.kaart), ...s.weg]
     if (alle.length !== 32 || new Set(alle).size !== 32 || !alle.every(isKaart)) return false
+    if (![s.slagNr, s.ronde, s.beurt].every(Number.isInteger) || ![1, 2].includes(s.begint)) return false   // 30 dec 2026: komt op het scherm
     if (!Number.isInteger(s.inzet) || s.inzet < 1 || ![0, 1, 2].includes(s.toep)) return false
     if (![1, 2].every(sp => Number.isInteger(s.straf[sp]) && s.straf[sp] >= 0)) return false
     return true

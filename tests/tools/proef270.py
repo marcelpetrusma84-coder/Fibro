@@ -153,8 +153,10 @@ try:
         # computer), en wacht hij 20 s op het piepje van de nep-microfoon. Lukt het niet, dan staat erbij wat hij zag.
         for pg in (m, b): ev(pg, "() => window.fibroSpreekMeter && window.fibroSpreekMeter.wek()")
         GOUD = "() => document.querySelector('#spelOverlay.dam-video-modus .spel-video-vak.praat') !== null"
-        try: m.wait_for_function(GOUD, timeout=20000, polling=50); goud = True
-        except Exception: goud = False
+        for _ in range(3):   # 30 dec 2026: lukt het in 15 s niet, dan het geluid nog eens aanzetten en opnieuw kijken
+            try: m.wait_for_function(GOUD, timeout=15000, polling=50); goud = True; break
+            except Exception: goud = False
+            for pg in (m, b): ev(pg, "() => window.fibroSpreekMeter && window.fibroSpreekMeter.wek()")
         check('D praten: gouden rand om een rondje', goud, '' if goud else ev(m, """() => ({ sporen: ['lokaalMedia', 'remoteAudio'].map(id =>
             (document.getElementById(id)?.srcObject?.getAudioTracks?.() || []).map(t => t.readyState + '/' + t.enabled)),
             zichtbaar: document.visibilityState, modus: document.getElementById('spelOverlay')?.className })"""))

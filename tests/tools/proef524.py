@@ -24,11 +24,18 @@ gereed = lambda f: f.evaluate("() => __stad.stand().selectedTool")
 tab = lambda f: f.evaluate("() => { const t = document.querySelector('.sm-tabs [aria-selected=true]'); return t && t.dataset.tab }")
 def bouw(q, f, soort, dx, dy):
     """klik op een punt van de kaart en zeg op welk vakje het gebouw kwam, en welk vakje daar echt ligt"""
+    r_x, r_y, r_b, r_h = f.evaluate("() => { const r = document.querySelector('.touch-none.overflow-hidden').getBoundingClientRect(); return [r.left, r.top, r.width, r.height] }"); x_, y_ = r_b * dx, r_h * dy
+    # 30 dec 2026: pas klikken als daar de kaart ligt (op een trage computer ligt het menu dat dichtgaat er nog even overheen)
+    vrij = wacht(f, "() => { const e = document.elementFromPoint(%f, %f); return !!e && e.tagName === 'CANVAS' && !!e.closest('.touch-none.overflow-hidden') }" % (r_x + x_, r_y + y_), 8000)
+    if not vrij: print('     (er ligt iets over de kaart)')
+    LIJST = "s => __stad.stand().grid.flatMap((r, j) => r.map((t, i) => t.building.type === s ? i + ',' + j : '').filter(Boolean))"
+    eerst = f.evaluate(LIJST, soort)   # 30 dec 2026: alleen wat er bij deze klik bij komt telt
     r = f.evaluate("() => { const r = document.querySelector('.touch-none.overflow-hidden').getBoundingClientRect(); return [r.left, r.top, r.width, r.height] }")
     fr = q.locator('iframe').bounding_box(); x, y = r[2] * dx, r[3] * dy
-    q.mouse.move(fr['x'] + r[0] + x, fr['y'] + r[1] + y); q.mouse.click(fr['x'] + r[0] + x, fr['y'] + r[1] + y); q.wait_for_timeout(400)
-    return f.evaluate("""([s, x, y]) => { const z = window.__zicht, g = __stad.stand().grid, uit = []; g.forEach((r, j) => r.forEach((t, i) => { if (t.building.type === s) uit.push([i, j]) }))
-        const B = 64, H = B * 0.6, a = (x - z.offset.x) / z.zoom - B / 2, b = (y - z.offset.y) / z.zoom - H / 2; return { uit, hier: [Math.round((a / (B / 2) + b / (H / 2)) / 2), Math.round((b / (H / 2) - a / (B / 2)) / 2)] } }""", [soort, x, y])
+    q.mouse.move(fr['x'] + r[0] + x, fr['y'] + r[1] + y); q.mouse.click(fr['x'] + r[0] + x, fr['y'] + r[1] + y)
+    wacht(f, "() => __stad.stand().grid.some((r, j) => r.some((t, i) => t.building.type === '%s' && !%s.includes(i + ',' + j)))" % (soort, json.dumps(eerst)), 8000); q.wait_for_timeout(200)   # 30 dec 2026: tot het er staat, geen vaste tijd
+    return f.evaluate("""([s, x, y, eerst]) => { const z = window.__zicht, g = __stad.stand().grid, uit = []; g.forEach((r, j) => r.forEach((t, i) => { if (t.building.type === s && !eerst.includes(i + ',' + j)) uit.push([i, j]) }))
+        const B = 64, H = B * 0.6, a = (x - z.offset.x) / z.zoom - B / 2, b = (y - z.offset.y) / z.zoom - H / 2; return { uit, hier: [Math.round((a / (B / 2) + b / (H / 2)) / 2), Math.round((b / (H / 2) - a / (B / 2)) / 2)] } }""", [soort, x, y, eerst])
 ZICHT = "() => { window.addEventListener('stekky-zicht', e => { window.__zicht = e.detail }); const s = __stad.stand(); for (let y = 0; y < 40; y++) for (let x = 0; x < 40; x++) { const t = s.grid[y][x]; t.building = { ...t.building, type: 'grass' }; t.zone = 'none' } }"
 
 try:
@@ -50,7 +57,6 @@ try:
         hoog = f.evaluate(VAK, '.touch-none.overflow-hidden'); f.locator('[data-menu=bouw]').click(); q.wait_for_timeout(500)
         nu = f.evaluate(VAK, '.touch-none.overflow-hidden'); c = f.evaluate(VAK, '.touch-none.overflow-hidden canvas')
         check(tab(f) is None and nu[3] > hoog[3] + 120 and abs(c[3] - nu[3]) < 2, 'B strook dicht: meer stad, en de tekening groeit mee (%s -> %s)' % (hoog[3], c[3]))
-        f.evaluate("() => { for (const r of __stad.stand().grid) for (const t of r) if (t.building.type === 'park') t.building = { ...t.building, type: 'grass' } }")
         r = bouw(q, f, 'park', .5, .7); check(r['uit'] == [r['hier']], 'B ook dan precies op het vakje (%s)' % r)
         # ── C ──
         for toets, wat in (('4', None), ('r', 'road'), ('x', 'bulldoze'), ('q', 'select')):

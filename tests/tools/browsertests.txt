@@ -1,131 +1,131 @@
 # browsertests.txt (27 nov 2026): de browsertests die op GitHub draaien (tests/tools/browsertests.py).
-# Per regel: proef | ongeveer hoeveel seconden (11 dec 2026 gemeten op GitHub) | wat er getest wordt.
+# Per regel: proef | ongeveer hoeveel seconden (30 dec 2026 opnieuw gemeten op GitHub: het midden van 45 keer) | wat er getest wordt.
 # Een nieuwe browsertest: een regel erbij (de seconden schat je; de verdeling over de groepjes gaat vanzelf).
-proef228 | 77 | Bellen en webcam met twee spelers (5 spellen)
+proef228 | 78 | Bellen en webcam met twee spelers (5 spellen)
 proef231 | 11 | Postbus (nooit tegelijk online)
 proef306 | 10 | Profiel via vrienden, stap 3: ondertekend lijstje bij het rechtstreeks synchroniseren
-proef307 | 48 | Profiel via vrienden, stap 4: profiel via een gezamenlijke vriend (en vervalsing geweigerd)
+proef307 | 49 | Profiel via vrienden, stap 4: profiel via een gezamenlijke vriend (en vervalsing geweigerd)
 proef309 | 2 | Inloggen: scherpe tekst in het witte vak en een strak oogje bij het wachtwoord
 proef323 | 7 | Spelertje op het vergrendelscherm (spraakbericht en radio)
 proef234 | 50 | Pushmeldingen voor spellen (twee spelers)
 proef232 | 12 | Buzzgeluid met de regel van de iPhone
 proef236 | 26 | Makkelijker contact (delen, zeg hoi, na een uitnodiging naar de chat)
-proef237 | 48 | Meldingen meteen aanzetten (Home, welkomstscherm, iPhone)
+proef237 | 49 | Meldingen meteen aanzetten (Home, welkomstscherm, iPhone)
 proef238 | 10 | Likes en reacties onder foto's, muziek en video's
 proef239 | 10 | Meerdere foto's tegelijk in de chat en groot bekijken
 proef240 | 24 | Aan het typen en gelezen-vinkjes
 proef241 | 8 | Nieuw bij je vrienden op Home
-proef242 | 17 | Spraakberichtjes
+proef242 | 16 | Spraakberichtjes
 proef243 | 6 | Quiz-widget (proef243)
 proef270 | 22 | Schaken met webcamrondjes naast elkaar, zoals dammen (gouden en rode rand)
-proef271 | 11 | Profielmuziek uit tijdens een spel tegen de computer (en daarna weer verder)
+proef271 | 10 | Profielmuziek uit tijdens een spel tegen de computer (en daarna weer verder)
 proef272 | 7 | Nummers uit je playlist verwijderen (blijft weg na opnieuw openen)
 proef273 | 4 | Inloggen tijdens laden, navigatiebalk iPhone, geluid bij bellen
 proef274 | 13 | Spreekwolkje in het spel als je een berichtje krijgt
 proef275 | 25 | iPhone met Vergrendelingsmodus: foto kiezen op Home, profiel en vriendprofiel laden
-proef276 | 25 | Menu onderaan met lijn-iconen
+proef276 | 23 | Menu onderaan met lijn-iconen
 proef303 | 20 | Chat: neon-golf als de gekozen vriend online komt
-proef277 | 4 | Groepschat: groep maken en versleuteld kletsen
+proef277 | 6 | Groepschat: groep maken en versleuteld kletsen
 proef278 | 7 | Groepschat: namen en groepen met onbekenden
-proef279 | 14 | Groepschat: foto, spraak en eigen stickers
-proef281 | 4 | Groepschat: antwoorden, reacties, weghalen, typen, ongelezen
+proef279 | 15 | Groepschat: foto, spraak en eigen stickers
+proef281 | 5 | Groepschat: antwoorden, reacties, weghalen, typen, ongelezen
 proef282 | 5 | Groepschat: voice chat tot 8 personen
 proef283 | 9 | Groepschat: webcam chat tot 4 personen
-proef310 | 7 | Groepschat: berichten na veel reacties, nieuw lid kan meteen lezen
+proef310 | 6 | Groepschat: berichten na veel reacties, nieuw lid kan meteen lezen
 proef311 | 6 | Groepschat: iemand die je persoonlijk blokkeerde (ingeklapt, niet horen of zien)
 proef313 | 5 | Groepschat: vriend worden met iemand uit de groep
-proef284 | 12 | Groepschat: poll en afspraak (+ knop)
-proef285 | 7 | Groepschat: groepsmuziek
-proef286 | 10 | Groepschat: whiteboard
+proef284 | 11 | Groepschat: poll en afspraak (+ knop)
+proef285 | 8 | Groepschat: groepsmuziek
+proef286 | 11 | Groepschat: whiteboard
 proef287 | 8 | Groepschat: piano en deuntjes
 proef288 | 24 | Stekky Store (alleen moderators) en lettertypes uit de store
-proef289 | 2 | Inloggen: geen fout bij Registreren na de herstelcode
-proef290 | 70 | Pesten: kaartspel-blauwdruk (waaier, vegen, stapel, uitspelen, met z'n tweeën)
+proef289 | 3 | Inloggen: geen fout bij Registreren na de herstelcode
+proef290 | 77 | Pesten: kaartspel-blauwdruk (waaier, vegen, stapel, uitspelen, met z'n tweeën)
 proef292 | 5 | Pesten alleen via de Store: spelmenu in de chat alleen met de widget
-proef293 | 169 | Toepen en Eenentwintigen: echt spelen tegen de computer en met z'n tweeën
+proef293 | 117 | Toepen en Eenentwintigen: echt spelen tegen de computer en met z'n tweeën
 proef294 | 4 | Kaartspellen: kaartstijl kiezen (Stekky of Perkament) met 🎴
-proef346 | 7 | Kaartspellen: Kies je kaarten past op een smalle telefoon en de rij kun je opzij vegen (proef346)
+proef346 | 9 | Kaartspellen: Kies je kaarten past op een smalle telefoon en de rij kun je opzij vegen (proef346)
 proef347 | 10 | Uitnodigen: ➕ op Home en 📤 Delen in een spel, via het deelmenu (proef347)
-proef348 | 19 | Uitnodiging met een spel: samen naar de wachtkamer, en een uitweg als niemand komt (proef348)
-proef349 | 38 | Scorebord bij elk spel: 🏆 Scores, potjes naar Supabase, vrienden top 10 (proef349)
-proef350 | 16 | Scorebord-widget op Home en Scoreborden in Stekky Studio (proef350)
-proef351 | 65 | Scorebord ook bij Ghost Tag, Twin Snakes en Runner & Gunner, en 🏆 in het spelmenu (proef351)
-proef352 | 37 | Casino-tokens: widget op Home en inzetten bij Black Jack (proef352)
+proef348 | 20 | Uitnodiging met een spel: samen naar de wachtkamer, en een uitweg als niemand komt (proef348)
+proef349 | 34 | Scorebord bij elk spel: 🏆 Scores, potjes naar Supabase, vrienden top 10 (proef349)
+proef350 | 14 | Scorebord-widget op Home en Scoreborden in Stekky Studio (proef350)
+proef351 | 68 | Scorebord ook bij Ghost Tag, Twin Snakes en Runner & Gunner, en 🏆 in het spelmenu (proef351)
+proef352 | 38 | Casino-tokens: widget op Home en inzetten bij Black Jack (proef352)
 proef353 | 51 | Poker Texas Hold'em: tegen de computer met en zonder tokens, met z'n tweeën en in de groep (proef353)
 proef354 | 11 | Video Poker: de server deelt en betaalt uit, zonder tokens op het toestel (proef354)
-proef312 | 4 | Kaartspellen: de Vrolijke kaarten (standaard, plaatjes laden, Engels)
-proef308 | 3 | Kaartspellen: groen casino of houten tafel, en moderne kaarten (proef308)
-proef295 | 8 | Stickervel Sinterklaas uit de Store (downloaden, stickerkeuze, verwijderen)
+proef312 | 3 | Kaartspellen: de Vrolijke kaarten (standaard, plaatjes laden, Engels)
+proef308 | 4 | Kaartspellen: groen casino of houten tafel, en moderne kaarten (proef308)
+proef295 | 9 | Stickervel Sinterklaas uit de Store (downloaden, stickerkeuze, verwijderen)
 proef296 | 4 | Home: de bovenste balk blijft staan tijdens scrollen
 proef297 | 4 | Chat: datum boven de berichten van elke dag, enter = nieuwe regel
 proef298 | 5 | Groepschat: datum boven de berichten van elke dag, enter = nieuwe regel
 proef299 | 42 | Koningsjacht: alleen tegen het kasteel, perkamentkaarten op een houten tafel
-proef300 | 17 | Uitloggen lukt altijd, ook als de server niet (goed) antwoordt
-proef301 | 36 | Koningsjacht met z'n tweeen: samen, wedstrijd en duel
-proef302 | 10 | Kaarttafel v7 - over de waaier kijken, tik op aflegstapel, dubbeltik, instellingen (proef302)
+proef300 | 16 | Uitloggen lukt altijd, ook als de server niet (goed) antwoordt
+proef301 | 34 | Koningsjacht met z'n tweeen: samen, wedstrijd en duel
+proef302 | 8 | Kaarttafel v7 - over de waaier kijken, tik op aflegstapel, dubbeltik, instellingen (proef302)
 proef304 | 12 | Koningsjacht: leesbare kaartwaaier en middeleeuwse materialen
 proef305 | 1 | Moderatie: dezelfde fout op één kaart (foutgroepen.js)
-proef291 | 22 | Spelmenu ☰ in elk spel (pauze, geluid, microfoon, camera, menu, verlaten) en berichten linksboven
+proef291 | 23 | Spelmenu ☰ in elk spel (pauze, geluid, microfoon, camera, menu, verlaten) en berichten linksboven
 proef314 | 1 | PeerTube-widget: laadt pas na een tik, alleen goedgekeurde servers (proef314)
-proef315 | 5 | PeerTube-widget in de Store: downloaden, op Home, verwijderen (proef315)
-proef316 | 5 | Muziek-widget (Funkwhale, zonder Bandcamp): Store, Home, laadt pas na een tik (proef316)
+proef315 | 4 | PeerTube-widget in de Store: downloaden, op Home, verwijderen (proef315)
+proef316 | 4 | Muziek-widget (Funkwhale, zonder Bandcamp): Store, Home, laadt pas na een tik (proef316)
 proef317 | 3 | Titel en plaatje vanzelf bij PeerTube en Funkwhale (proef317)
 proef318 | 5 | Radio-widget: zoeken, vastzetten, pas spelen na een tik (proef318)
 proef319 | 5 | RSS-widget: feed kiezen, koppen via rss-ophalen, artikel zonder referrer (proef319)
-proef320 | 6 | RSS-widget v2: plaatjes (hoogstens 6, alleen nieuwe), samenvatting, schakelaar (proef320)
+proef320 | 5 | RSS-widget v2: plaatjes (hoogstens 6, alleen nieuwe), samenvatting, schakelaar (proef320)
 proef321 | 4 | Mastodon-widget: alleen meelezen, CW eerst, geen gevoelige plaatjes (proef321)
-proef322 | 13 | Radio-skins van Marcel: plaatje, echte zender op het schermpje, werkende knoppen, skin kiezen (proef322)
-proef325 | 4 | Stekky Studio: plaat knippen, 12 stickers kiezen, pakketbestand maken, alleen moderators (proef325)
-proef326 | 13 | Stekky Studio: eigen geluid per sticker in de echte app (proef326)
+proef322 | 12 | Radio-skins van Marcel: plaatje, echte zender op het schermpje, werkende knoppen, skin kiezen (proef322)
+proef325 | 3 | Stekky Studio: plaat knippen, 12 stickers kiezen, pakketbestand maken, alleen moderators (proef325)
+proef326 | 10 | Stekky Studio: eigen geluid per sticker in de echte app (proef326)
 proef327 | 16 | Chatlijst: online bovenaan, daaronder het laatste bericht (proef327)
 proef328 | 3 | Registreren: veel meer gebruikersnamen en zelf samenstellen (proef328)
 proef329 | 3 | Stekky Studio in het menu voor moderators, stickerkaartjes netjes op de pc (proef329)
 proef330 | 2 | Stickerpakket Santa (eerste uit Stekky Studio) staat in de Store (proef330)
-proef331 | 2 | PeerTube-widget: categorieen aanvinken, bijvoorbeeld alleen Gaming (proef331)
+proef331 | 1 | PeerTube-widget: categorieen aanvinken, bijvoorbeeld alleen Gaming (proef331)
 proef332 | 2 | PeerTube: liken en reageren met je eigen fediverse-account (proef332)
-proef333 | 5 | Stekky Studio: widget-layouts maken, in de Store en op Home (proef333)
-proef334 | 2 | Stekky Studio: kant-en-klare widgets (vaste PeerTube, RSS kiezen uit de lijst) (proef334)
-proef335 | 5 | Stekky Studio: weergaven, video-carrousel met miniaturen en nieuws eronder (proef335)
+proef333 | 2 | Stekky Studio: widget-layouts maken, in de Store en op Home (proef333)
+proef334 | 3 | Stekky Studio: kant-en-klare widgets (vaste PeerTube, RSS kiezen uit de lijst) (proef334)
+proef335 | 3 | Stekky Studio: weergaven, video-carrousel met miniaturen en nieuws eronder (proef335)
 proef336 | 8 | Niet-commercieel weg: geen weer-widget, geen Bandcamp, geen Regicide in de Store-tekst (proef336)
-proef337 | 9 | Stekky Studio: spel maken, installeren, in de Store, op Home en tegen de computer spelen (proef337)
+proef337 | 8 | Stekky Studio: spel maken, installeren, in de Store, op Home en tegen de computer spelen (proef337)
 proef338 | 2 | Stekky Studio: speelkaarten maken uit platen, installeren, in de kaarttafel (proef338)
 proef339 | 39 | Eenendertigen: met 2 of 3 spelers (gastheer en gasten), levens, volgende ronde, en tegen 1 of 3 computers (proef339)
 proef340 | 10 | Kaartspellen met de groep: uitnodigen, wachtkamer, computer erbij, spelen, verlaten (proef340)
-proef341 | 3 | Samen spelen vanaf Home: tegen een vriend of met een groep (proef341)
-proef342 | 4 | Mollen meppen in de wachtkamer: 4x4, punten, record, stopt vanzelf (proef342)
+proef341 | 2 | Samen spelen vanaf Home: tegen een vriend of met een groep (proef341)
+proef342 | 5 | Mollen meppen in de wachtkamer: 4x4, punten, record, stopt vanzelf (proef342)
 proef343 | 5 | Vanaf Home met een vriend: meteen het spel, geen tweede titelscherm (proef343)
 proef344 | 21 | Home: de kaart Speel met een vriend (proef344)
-proef345 | 5 | Radio: altijd vier knoppen (proef345)
+proef345 | 4 | Radio: altijd vier knoppen (proef345)
 proef355 | 3 | Widgets uit één lijst (widgets.js): Home, Store en het sjabloon
-proef356 | 14 | De sjablonen voor nieuwe spellen: kaartspel met de groep, automaat en arcade
+proef356 | 12 | De sjablonen voor nieuwe spellen: kaartspel met de groep, automaat en arcade
 proef357 | 1 | Speelkaarten Salon
 proef358 | 5 | Poker: grotere kaarten op tafel
 proef359 | 3 | Profiel > Widgets: Casino (uit widgets.js) staat in de lijst en blijft bij Opslaan
-proef360 | 14 | Hoger of lager en de Fruitautomaat (ook als wachtspelletje); het casino alleen voor 18+
-proef361 | 2 | Chat: de 📞-knop op de vriendenlijst (geen fout meer als er nog geen gesprek open is)
+proef360 | 13 | Hoger of lager en de Fruitautomaat (ook als wachtspelletje); het casino alleen voor 18+
+proef361 | 3 | Chat: de 📞-knop op de vriendenlijst (geen fout meer als er nog geen gesprek open is)
 proef362 | 6 | Poker: intro Gilded Age Poker met ragtime
 proef363 | 2 | Chatprivacy: vier standen, laatste bericht aantikken en weer vervagen, vaste glaslaag, Modern/Nostalgia
 proef364 | 1 | Chat: screenshotprivacyverzoek met schakelaar, ontvangst, gesprekswissels en eerlijke uitleg
 proef365 | 16 | Poker: de Gilded Age-tafel en de Salonspelers (portret en naam)
 proef366 | 1 | Poker heet Gilded Age Poker, met een nieuw icoon
-proef367 | 12 | Gilded Age Black Jack: intro, muziek, naam, icoon, Gilded Age-tafel en de dealer
+proef367 | 11 | Gilded Age Black Jack: intro, muziek, naam, icoon, Gilded Age-tafel en de dealer
 proef368 | 11 | Gilded Age-tafel te kiezen bij alle kaartspellen
-proef369 | 16 | Geomon: eieren, verblijf, vrij (verzorgen), radar en honger na 20 uur
-proef370 | 18 | Geomon buiten: radar met nagemaakte GPS, wilde geomon per gebied, vangen, wegrennen, geen toestemming, testmodus
+proef369 | 14 | Geomon: eieren, verblijf, vrij (verzorgen), radar en honger na 20 uur
+proef370 | 26 | Geomon buiten: radar met nagemaakte GPS, wilde geomon per gebied, vangen, wegrennen, geen toestemming, testmodus
 proef371 | 39 | Geomon gevechten: winnen en level omhoog, verliezen, te moe, vangen in een gevecht, vluchten, Engels
-proef372 | 27 | Geomon automaten: munten, voeren uit je tas, eten- en zorg-automaat, naar de supermarkt lopen, munten na winnen, Engels
-proef373 | 31 | Geomon Arena: twee spelers ruilen en vechten, niets dubbel, tegen de computer, geen geomon
-proef374 | 17 | Geomon: waarschuwing bij honger, overlijden na een week, leeg hok, een andere kiezen of vangen, geest bij het kerkhof
-proef375 | 5 | Gemiste spel-uitnodiging: kaart met Invite en Tijd instellen, tijd voorstellen, bevestigen, andere tijd, Engels
+proef372 | 28 | Geomon automaten: munten, voeren uit je tas, eten- en zorg-automaat, naar de supermarkt lopen, munten na winnen, Engels
+proef373 | 29 | Geomon Arena: twee spelers ruilen en vechten, niets dubbel, tegen de computer, geen geomon
+proef374 | 18 | Geomon: waarschuwing bij honger, overlijden na een week, leeg hok, een andere kiezen of vangen, geest bij het kerkhof
+proef375 | 4 | Gemiste spel-uitnodiging: kaart met Invite en Tijd instellen, tijd voorstellen, bevestigen, andere tijd, Engels
 proef376 | 19 | Speltijd-widget op Home: aftellen, Nu spelen, Meedoen, weg na een kwartier, speelNu in de chat, Engels
 proef377 | 20 | Geomon: knipperen en gevechtsmuziek bij een wilde geomon, korte flits naar het gevecht, muziek stopt, muziek uit
 proef378 | 5 | Fruitautomaat in Marcels skins: Liberty Bell-kast als spel en wachtspel, Lucky Spin-widget op Home, Engels, onder de 18
-proef379 | 19 | Gilded Age Black Jack: onthoud zonder inzet, mobiele replay, uitslag en de 18+-lounge
-proef380 | 24 | Gilded Age Black Jack: handgebaren en afbeeldingen op mobiel en pc, kaartsets, beurt bij 20 en eindscores 21 en 22
+proef379 | 18 | Gilded Age Black Jack: onthoud zonder inzet, mobiele replay, uitslag en de 18+-lounge
+proef380 | 34 | Gilded Age Black Jack: handgebaren en afbeeldingen op mobiel en pc, kaartsets, beurt bij 20 en eindscores 21 en 22
 proef381 | 35 | Geomon: vegen tussen je geomon, wisselen in een gevecht, de volgende erin als je geomon uitgeput is, Engels
 proef382 | 20 | Geomon: verdedigen en opladen (⚡), de levensbalk van Koningsjacht, Engels
 proef383 | 27 | Geomon: types en immuniteit, schildbalk, rustige zetten, teller en scorebord, Engels
-proef384 | 21 | Geomon: zes automaten in Marcels plaatjes, roestige zit soms vast, tankstation, begroeid in het bos en roestig in de stad, Engels
+proef384 | 18 | Geomon: zes automaten in Marcels plaatjes, roestige zit soms vast, tankstation, begroeid in het bos en roestig in de stad, Engels
 proef385 | 12 | Geomon: de kaart in tegels: radar uit = niets, alleen de tegel waar je bent, daarna uit de kast
 proef386 | 1 | Geluidmaker: kaartspellen, Dammen, Flappy en Mollen meppen delen één geluidskaart (proef386)
 proef387 | 3 | Muziekspeler met skins: Cassette en Platenspeler, ▶ laadt Funkwhale eronder, spoeltjes draaien (proef387)
@@ -134,137 +134,137 @@ proef389 | 1 | Nieuwe herstelcode in ☰ > Accountinstellingen: code met de sleu
 proef390 | 60 | Geomon: kisten (lootboxen): testknop, openbreken met buit en open plaatje, wegzakken na 6 beurten, kist onderweg, ei uitbroeden, Engels (proef390)
 proef391 | 74 | Geomon: kist naast een wilde geomon, tikken om te kiezen wie je aanvalt, gevecht op het hele scherm (proef391)
 proef392 | 47 | Geomon: vlees als je een wilde geomon verslaat (biefstuk, plaatje, tas, tas vol, Engels) (proef392)
-proef393 | 20 | Geomon: radarscherm met signalen: getekende wereld met wegen, markers, kiezen, volgen (warmer), ontmoeting, nest, Engels (proef393)
-proef394 | 15 | Geomon: de radar draait mee (kompas, looprichting, noord boven bewaard) (proef394)
+proef393 | 17 | Geomon: radarscherm met signalen: getekende wereld met wegen, markers, kiezen, volgen (warmer), ontmoeting, nest, Engels (proef393)
+proef394 | 12 | Geomon: de radar draait mee (kompas, looprichting, noord boven bewaard) (proef394)
 proef395 | 42 | Geomon: Marcels kip in het gevecht (achterkant, voorkant, zweven, verdedigen, gewond, poef en een kippenpoot) (proef395)
 proef396 | 17 | Geomon: geluid op de iPhone (alvast laden, 'interrupted', afspelen op stil) (proef396)
-proef397 | 0 | Geomon: de wegen op de radar zijn goed te zien, ook als een gebouw er net overheen valt (proef397)
-proef398 | 0 | Geomon: Marcels beer en kikker in vier houdingen (voor, achter, verdedigen, gewond) (proef398)
+proef397 | 1 | Geomon: de wegen op de radar zijn goed te zien, ook als een gebouw er net overheen valt (proef397)
+proef398 | 1 | Geomon: Marcels beer en kikker in vier houdingen (voor, achter, verdedigen, gewond) (proef398)
 proef399 | 6 | SharedNotes: genummerde regels, volledige tekst, verplaatsen, afvinken, doorstrepen, verwijderen, drie thema's en expliciet delen met vrienden (proef399)
 proef400 | 5 | Geomon: geneeskrachtige kruiden (in je tas, levensbalk +40) en een automaat kiezen op de radar (proef400)
 proef401 | 1 | Geomon: de radar als spelwereld: tegels, daken met pannen, asfalt (proef401)
 proef402 | 13 | Geomon: de radar met karakter: dag en nacht, leven en het echte weer (proef402)
-proef403 | 16 | De startpagina van stekky.online: taalkeuze bovenin, Profiel Showcase, game-demo's met klokje en Account aanmaken (proef403)
+proef403 | 46 | De startpagina van stekky.online: taalkeuze bovenin, Profiel Showcase, game-demo's met klokje en Account aanmaken (proef403)
 proef404 | 9 | Wereldklok, Datum en Batterij weer beschikbaar: Store, Home, steden beheren, oude indeling, Engels (proef404)
-proef405 | 20 | De startpagina: Geomon met de echte radar (vaste plek of jouw plek), de chat die scrolt en de video van samen spelen (proef405)
+proef405 | 16 | De startpagina: Geomon met de echte radar (vaste plek of jouw plek), de chat die scrolt en de video van samen spelen (proef405)
 proef406 | 3 | Geomon: Yogi, de psychische geomon: zweeft, mediteert, landt en spiekt (proef406)
 proef407 | 1 | Weer-widget (KNMI): dichtstbijzijnde station op het toestel, Bft, tip, Bron: KNMI, zonder sleutel, Engels (proef407)
 proef408 | 2 | Bouwstenen uit Geomon: overgang.js (knipperen, klaar op tijd) en plaatjevlakken.js (knop precies op de tekening) (proef408)
 proef409 | 10 | Geomon: avontuurlijke muziek op de radar: aan/uit bewaard, verder na een gevecht, stil in de demo, kop past op 360 px (proef409)
-proef410 | 6 | Geomon: meer automaten bij elkaar kiezen, kopen vanaf de radar, de zorgkoffer bij gebouwen in de stad, rode melding niet over de kaartknop (proef410)
-proef411 | 14 | Geomon Arena: Marcels arena als achtergrond en gevechtsmuziek tijdens het vechten (proef411)
+proef410 | 5 | Geomon: meer automaten bij elkaar kiezen, kopen vanaf de radar, de zorgkoffer bij gebouwen in de stad, rode melding niet over de kaartknop (proef410)
+proef411 | 16 | Geomon Arena: Marcels arena als achtergrond en gevechtsmuziek tijdens het vechten (proef411)
 proef412 | 26 | Geomon: evolueren - Marcels schildpad wordt op level 16 een Schildvuist (en op 32 een Schildridder) (proef412)
 proef413 | 5 | Geomon: gevechtsveld met diepte, achtergrond per omgeving en weer, rechtop en liggend (proef413)
-proef414 | 56 | Geomon: 2 tegen 2 - twee wilde of een wilde met een kist, kiezen tegen wie (proef414)
-proef415 | 48 | Geomon Arena: 1 tegen 1 of 2 tegen 2, tegen de computer (proef415)
-proef416 | 13 | Geomon: team van 6, de opslag en wisselen door te vegen (proef416)
-proef417 | 55 | Geomon: samen lopen met een vriend - dezelfde signalen en samen vechten (proef417)
-proef418 | 12 | Geomon: tik op je geomon - dierengeluid en het verzorg-wolkje; wilde geomon met geluid (proef418)
+proef414 | 57 | Geomon: 2 tegen 2 - twee wilde of een wilde met een kist, kiezen tegen wie (proef414)
+proef415 | 33 | Geomon Arena: 1 tegen 1 of 2 tegen 2, tegen de computer (proef415)
+proef416 | 12 | Geomon: team van 6, de opslag en wisselen door te vegen (proef416)
+proef417 | 64 | Geomon: samen lopen met een vriend - dezelfde signalen en samen vechten (proef417)
+proef418 | 8 | Geomon: tik op je geomon - dierengeluid en het verzorg-wolkje; wilde geomon met geluid (proef418)
 proef419 | 8 | Geomon: één radarknop, vliegjes, wassen en een knorrende maag (proef419)
 proef420 | 5 | Geomon: een wilde geomon pas bij de pootafdruk (15 m), niet al op 40 m (proef420)
 proef421 | 14 | Geomon: bewegend weer in het gevecht - regen, mist, sneeuw, nacht, geluid (proef421)
-proef422 | 4 | Geomon-radar: regen en sneeuw vallen altijd van boven naar beneden over het scherm (proef422)
+proef422 | 3 | Geomon-radar: regen en sneeuw vallen altijd van boven naar beneden over het scherm (proef422)
 proef423 | 8 | Snelheid: Home, startpagina en Koningsjacht openen snel en niet te zwaar; geen PNG's in Koningsjacht (proef423)
 proef424 | 1 | Geomon Arena: kies een veld (proef424)
-proef425 | 83 | Geomon 2 tegen 2: aanvallen bewegen, verslagen geomon komt niet terug in beeld (proef425)
+proef425 | 70 | Geomon 2 tegen 2: aanvallen bewegen, verslagen geomon komt niet terug in beeld (proef425)
 proef426 | 1 | Geomon-plaatjes en -geluiden in de mediakast van de portier (proef426)
-proef427 | 5 | De startpagina: knoppen bovenaan op de telefoon, Nederlandse spelnamen, speelgeld, Privacy en Contact (proef427)
-proef428 | 6 | De startpagina laadt de Homes pas bij de Profiel Showcase (proef428)
-proef429 | 20 | Geomon: oefenen met je eigen geomon via de radar, in een park of de stad (proef429)
-proef430 | 10 | Geomon: vechten in het park (Marcels stadspark, alle weertypes) (proef430)
-proef431 | 8 | Weer-widget: de verwachting van het KNMI: vandaag groot, morgen en overmorgen ernaast, tips, tik op een dag (proef431)
-proef432 | 8 | Weer-widget: waarschuwingen, zonkracht en regenradar van het KNMI, op veegbare dagkaarten (proef432)
-proef433 | 8 | Geomon: de vangdoos (plof, stofwolk, weggooien), de opslag als doos en Dr. Geo met Geopedia, tips en samen spelen (proef433)
+proef427 | 37 | De startpagina: knoppen bovenaan op de telefoon, Nederlandse spelnamen, speelgeld, Privacy en Contact (proef427)
+proef428 | 23 | De startpagina laadt de Homes pas bij de Profiel Showcase (proef428)
+proef429 | 35 | Geomon: oefenen met je eigen geomon via de radar, in een park of de stad (proef429)
+proef430 | 5 | Geomon: vechten in het park (Marcels stadspark, alle weertypes) (proef430)
+proef431 | 2 | Weer-widget: de verwachting van het KNMI: vandaag groot, morgen en overmorgen ernaast, tips, tik op een dag (proef431)
+proef432 | 3 | Weer-widget: waarschuwingen, zonkracht en regenradar van het KNMI, op veegbare dagkaarten (proef432)
+proef433 | 19 | Geomon: de vangdoos (plof, stofwolk, weggooien), de opslag als doos en Dr. Geo met Geopedia, tips en samen spelen (proef433)
 proef434 | 6 | Geomon: de radarknop is Marcels ronde radar, gloeit als de radar aan staat (proef434)
-proef435 | 25 | Geomon: Spelen = penalty's schieten in de woonkamer of de achtertuin (proef435)
-proef436 | 15 | Geomon: Oefengevecht ook onder Spelen, in het park (proef436)
-proef437 | 12 | Geomon: Dr. Geo leest zijn tips voor met een passende stem (proef437)
-proef438 | 15 | Geomon: het balkje Moe en de tekeningetjes bij zijn hoofd (proef438)
-proef439 | 25 | Geomon: moe = hij slaapt (rug, stil, Z's, gesnurk) (proef439)
-proef441 | 20 | Geomon: slaapt hij in zijn hok, dan ook zijn rug en stil (proef441)
-proef440 | 35 | Geomon: inklappen en alleen geluid op Home (proef440)
-proef442 | 30 | Geomon: drie nieuwe geomon (draak, stekelwasbeer, kusvis) (proef442)
-proef443 | 40 | Geomon: begin met Dr. Geo en een geomon-ei (proef443)
-proef444 | 30 | Sprongbot: lopen door te schuiven, tikken = springen, blokken bouwen (proef444)
-proef445 | 45 | Sprongbot samen met een vriend: elkaar zien, munten, blokken, samen naar het volgende level, dubbel springen (proef445)
-proef446 | 30 | Rust in een spel: geen tekst selecteren, niet naar een andere pagina vegen (proef446)
-proef221 | 60 | Runner & Gunner: samen op dezelfde baan (zaadje.js) en het scherm draaien (schermstand.js) (proef221)
-proef447 | 40 | Het sjabloon voor een platformspel (sjabloon-platform-ui.js): lopen, springen, regels, game over en de pc (proef447)
-proef448 | 60 | Sprongbot: bouw je eigen level (levelmaker.js, leveleditor.js): tekenen, gum, ongedaan, twee vingers, bewaren, uitproberen (proef448)
-proef449 | 70 | Stekky Studio: 🧱 Leveleditor voor platformspellen (studio-level-ui.js): levels, tekenen, bewaren, uitproberen, levelbestand (proef449)
-proef450 | 60 | Sprongbot: een eigen level samen spelen via de chat, en alleen via spel.html (proef450)
-proef451 | 30 | Nieuwe versie online: de app (iPhone-beginscherm) herlaadt één keer of toont een balkje (nieuweversie.js, bouw-site.mjs-stempel) (proef451)
-proef452 | 15 | Geomon: de radar is lichter: de wereld alleen opnieuw als je echt verder bent, kompas per beeld, lichte stand voor zwakke telefoons (proef452)
-proef453 | 20 | Sneller opstarten: Home laadt het titelscherm als het rustig is (muziek meteen), de chat de wachtspelletjes pas bij het wachtscherm (proef453)
-proef454 | 15 | Stijl > Widgets in drie groepen: Sociaal, Widgets en Games, keuze bewaard, past op 360 px (proef454)
-proef455 | 5 | Gemiste (video)oproep: kaart met Terugbellen en Tijd instellen, beltijd voorstellen en bevestigen, Nu bellen, Engels (proef455)
-proef456 | 15 | 3Dteach basis en plus: tellingen, lijsten, instellingen en filter alleen fouten (proef456)
-proef457 | 90 | Runner & Gunner: levels kiezen, bouwen en spelen (lopen zoals Sprongbot, tik op je speler = schieten), alleen en samen (proef457)
+proef435 | 7 | Geomon: Spelen = penalty's schieten in de woonkamer of de achtertuin (proef435)
+proef436 | 7 | Geomon: Oefengevecht ook onder Spelen, in het park (proef436)
+proef437 | 10 | Geomon: Dr. Geo leest zijn tips voor met een passende stem (proef437)
+proef438 | 26 | Geomon: het balkje Moe en de tekeningetjes bij zijn hoofd (proef438)
+proef439 | 23 | Geomon: moe = hij slaapt (rug, stil, Z's, gesnurk) (proef439)
+proef441 | 8 | Geomon: slaapt hij in zijn hok, dan ook zijn rug en stil (proef441)
+proef440 | 44 | Geomon: inklappen en alleen geluid op Home (proef440)
+proef442 | 16 | Geomon: drie nieuwe geomon (draak, stekelwasbeer, kusvis) (proef442)
+proef443 | 19 | Geomon: begin met Dr. Geo en een geomon-ei (proef443)
+proef444 | 7 | Sprongbot: lopen door te schuiven, tikken = springen, blokken bouwen (proef444)
+proef445 | 5 | Sprongbot samen met een vriend: elkaar zien, munten, blokken, samen naar het volgende level, dubbel springen (proef445)
+proef446 | 3 | Rust in een spel: geen tekst selecteren, niet naar een andere pagina vegen (proef446)
+proef221 | 29 | Runner & Gunner: samen op dezelfde baan (zaadje.js) en het scherm draaien (schermstand.js) (proef221)
+proef447 | 5 | Het sjabloon voor een platformspel (sjabloon-platform-ui.js): lopen, springen, regels, game over en de pc (proef447)
+proef448 | 3 | Sprongbot: bouw je eigen level (levelmaker.js, leveleditor.js): tekenen, gum, ongedaan, twee vingers, bewaren, uitproberen (proef448)
+proef449 | 8 | Stekky Studio: 🧱 Leveleditor voor platformspellen (studio-level-ui.js): levels, tekenen, bewaren, uitproberen, levelbestand (proef449)
+proef450 | 3 | Sprongbot: een eigen level samen spelen via de chat, en alleen via spel.html (proef450)
+proef451 | 11 | Nieuwe versie online: de app (iPhone-beginscherm) herlaadt één keer of toont een balkje (nieuweversie.js, bouw-site.mjs-stempel) (proef451)
+proef452 | 10 | Geomon: de radar is lichter: de wereld alleen opnieuw als je echt verder bent, kompas per beeld, lichte stand voor zwakke telefoons (proef452)
+proef453 | 12 | Sneller opstarten: Home laadt het titelscherm als het rustig is (muziek meteen), de chat de wachtspelletjes pas bij het wachtscherm (proef453)
+proef454 | 4 | Stijl > Widgets in drie groepen: Sociaal, Widgets en Games, keuze bewaard, past op 360 px (proef454)
+proef455 | 3 | Gemiste (video)oproep: kaart met Terugbellen en Tijd instellen, beltijd voorstellen en bevestigen, Nu bellen, Engels (proef455)
+proef456 | 9 | 3Dteach basis en plus: tellingen, lijsten, instellingen en filter alleen fouten (proef456)
+proef457 | 20 | Runner & Gunner: levels kiezen, bouwen en spelen (lopen zoals Sprongbot, tik op je speler = schieten), alleen en samen (proef457)
 proef458 | 5 | Geomon: soorten verblijf (mand, doos): erin zitten, ervoor zitten, kiezen en bewaren (proef458)
-proef459 | 5 | Geomon: de widget blijft even groot bij je geomon, een ei, de doos (opslag) en Dr. Geo (proef459)
-proef460 | 5 | Geomon: de radar zit in Marcels apparaat (knoppen, meter, lampjes, schermpje) en past op elk scherm (proef460)
-proef461 | 5 | Tikken voordat de pagina klaar is: geen fout, de laatste tik gebeurt alsnog (proef461)
-proef462 | 5 | Lichte stand: een trage telefoon doet vanzelf alsof 'minder beweging' aan staat (proef462)
-proef463 | 5 | 📹 Camera per level in de builders (Sprongbot, Runner & Gunner, Studio): vinkje, bewaard, in het levelbestand (proef463)
+proef459 | 6 | Geomon: de widget blijft even groot bij je geomon, een ei, de doos (opslag) en Dr. Geo (proef459)
+proef460 | 1 | Geomon: de radar zit in Marcels apparaat (knoppen, meter, lampjes, schermpje) en past op elk scherm (proef460)
+proef461 | 1 | Tikken voordat de pagina klaar is: geen fout, de laatste tik gebeurt alsnog (proef461)
+proef462 | 3 | Lichte stand: een trage telefoon doet vanzelf alsof 'minder beweging' aan staat (proef462)
+proef463 | 2 | 📹 Camera per level in de builders (Sprongbot, Runner & Gunner, Studio): vinkje, bewaard, in het levelbestand (proef463)
 proef464 | 5 | Camera bij samen platformspellen alleen in een rustig level, en de webcamrondjes inklappen (proef464)
 proef465 | 5 | Geomon: zeven nieuwe verblijven (reistent, vogelkooi, krat, aquarium, hondenhok, nest, nest van boven) (proef465)
 proef466 | 5 | Kaal platformspel in Stekky Studio: plekhouders, stickerplaat, decor, achtergrond, muziek, uitproberen, pakket (proef466)
-proef467 | 5 | Kaal platformspel in Stekky Studio: Marcels blauwdruk-plekhouders en de lopende robot (proef467)
-proef468 | 5 | Kaal platformspel in Stekky Studio: een vel met de bewegende speler inladen (lopen, rennen, springen, ladder) (proef468)
-proef469 | 5 | Leveleditor in Stekky Studio: altijd ➕ Nieuw spel (naam geven, meteen bouwen met de blauwdrukken) en meer eigen spellen (proef469)
-proef471 | 5 | Leveleditor op een trage telefoon: controle in stukjes, tekenen per beeldje, gewone scherpte in de lichte stand (proef471)
-proef474 | 5 | Balk onderin met vijf knoppen: Home, Vrienden, Chat, Store, Profiel (Stijl heet nu Profiel) (proef474)
-proef475 | 5 | Inloggen blijft niet hangen op Encryptie controleren: geen meldingenvraag bij het inloggen, hooguit 5 s wachten (proef475)
-proef476 | 5 | 3Dteach Plus: tekstweergave, bewaren en Home-widgets inklappen (proef476)
-proef477 | 5 | De nieuwe stenen gespeeld in Sprongbot en Runner & Gunner (ladder, trampoline, checkpoint, ster, hartje, platforms), en de groep Platforms (proef477)
+proef467 | 3 | Kaal platformspel in Stekky Studio: Marcels blauwdruk-plekhouders en de lopende robot (proef467)
+proef468 | 3 | Kaal platformspel in Stekky Studio: een vel met de bewegende speler inladen (lopen, rennen, springen, ladder) (proef468)
+proef469 | 2 | Leveleditor in Stekky Studio: altijd ➕ Nieuw spel (naam geven, meteen bouwen met de blauwdrukken) en meer eigen spellen (proef469)
+proef471 | 1 | Leveleditor op een trage telefoon: controle in stukjes, tekenen per beeldje, gewone scherpte in de lichte stand (proef471)
+proef474 | 2 | Balk onderin met vijf knoppen: Home, Vrienden, Chat, Store, Profiel (Stijl heet nu Profiel) (proef474)
+proef475 | 4 | Inloggen blijft niet hangen op Encryptie controleren: geen meldingenvraag bij het inloggen, hooguit 5 s wachten (proef475)
+proef476 | 1 | 3Dteach Plus: tekstweergave, bewaren en Home-widgets inklappen (proef476)
+proef477 | 14 | De nieuwe stenen gespeeld in Sprongbot en Runner & Gunner (ladder, trampoline, checkpoint, ster, hartje, platforms), en de groep Platforms (proef477)
 proef478 | 5 | Stekky installeren: één tik op de startpagina en Over Stekky, anders stappen per browser (Android en computer) (proef478)
-proef479 | 5 | Stekky Studio: de besturing van een platformspel kiezen (kruis, balk, joystick, springen, dash, slaan) en ermee spelen (proef479)
-proef480 | 6 | Stekky Studio: soorten platformspellen (klassiek, zwaardheld, schietspel, klimspel, één knop, ...) kiezen en spelen (proef480)
+proef479 | 8 | Stekky Studio: de besturing van een platformspel kiezen (kruis, balk, joystick, springen, dash, slaan) en ermee spelen (proef479)
+proef480 | 9 | Stekky Studio: soorten platformspellen (klassiek, zwaardheld, schietspel, klimspel, één knop, ...) kiezen en spelen (proef480)
 proef481 | 4 | De blauwdruk-achtergrond van een kaal platformspel: elke tegel precies in een vakje, in de bouwer en in het spel (proef481)
-proef482 | 4 | De gedeelde basis van de platformspellen: twee spellen installeren en spelen, een verbetering zit in allebei (proef482)
-proef483 | 6 | Vijanden in een platformspel: vallen, stilstaan op een losse tegel en op een bewegend platform stappen (proef483)
-proef484 | 9 | De bouwer: gum, hand, ongedaan en opnieuw altijd onderaan, en tijdens het testen met één tik terug naar je level (proef484)
-proef485 | 6 | 🖼️ Op de kast: vanuit de chat een foto op de tablet van een vriend zetten, het grote scherm en het hartje terug (proef485)
-proef486 | 8 | 2048: vegen en toetsen, samenvoegen, winnen en doorspelen, game over naar het scorebord, verder spelen en de spelregels (proef486)
-proef487 | 10 | Parity: uitleg, vegen/tikken/toetsen, level halen en het scorebord, voortgang, zwarte vakjes, regels, Engels en de maker in de Store (proef487)
-proef488 | 12 | Sudoku: niveau kiezen, invullen, grijze cijfers, proberen, fouten tonen, oplossen en het scorebord, bewaren, Engels en de maker in de Store (proef488)
-proef489 | 14 | Torenbouw: laden, past onder het ☰-menu, verdiepingen laten vallen (tik, spatie, pijltje), perfect geeft meer punten, game over naar het scorebord, opnieuw, Engels en de makers in de Store (proef489)
-proef490 | 20 | Edelmijn: startkaart, vegen/tikken/toetsen, zet zonder match terug, boor maken, level halen met sterren en het scorebord, de kaart, geen zetten meer, regels, de kaart met 90 levels, Engels en de maker in de Store (proef490)
-proef491 | 3 | Elematter: startscherm, past op 360 x 640 (gedraaid), bouwen, upgraden, verkopen, toetsen, spelen/pauze/×2, volgende golf nu, winnen met het scorebord, verliezen, regels, Engels en de maker in de Store (proef491)
-proef492 | 5 | Patience: niveau kiezen, delen, past op 360 x 640, trekken, tikken naar de beste plek, slepen, ongedaan, hint, bewaard potje, afmaken en winnen met het scorebord, geen zetten meer, regels, Engels en de maker in de Store (proef492)
-proef493 | 6 | Store: wat je downloadt staat meteen op Home, ook als Home al vol staat (spel en widget) (proef493)
-proef494 | 7 | Tanks of Freedom: kaart en tegenstander kiezen, lopen, aanvallen, innemen, maken, computerbeurt, winnen, bewaren, Engels, maker in de Store (proef494)
-proef495 | 8 | OpenDuelyst: leger en tegenstander kiezen, omruilen, kaart spelen, lopen, aanvallen, vervangen, spreuk, bloedspreuk, computerbeurt, winnen, samen, bewaren, Engels, maker in de Store (proef495)
-proef496 | 9 | OpenDuelyst online met een vriend: decks uitwisselen, omruilen om de beurt, zetten met animatie bij de ander, gemist bericht, beurtklok 90 s, opgeven, opnieuw (proef496)
-proef497 | 10 | De bouwstenen uit de nieuwe spellen: spellaag (laag, Tegen wie?, Beurt voor), canvasmaat (iPhone), potje, beurtnet in het beurtspel-sjabloon met twee telefoons (proef497)
-proef498 | 11 | HexGL: startscherm, de baan laadt erachter, racen met gas, duimen, pauze via ☰ en Esc, finish met punten naar het scorebord, kapot, Grand Prix, instellingen bewaard, spelregels met de makers, dicht, Engels, makers in de Store (proef498)
+proef482 | 2 | De gedeelde basis van de platformspellen: twee spellen installeren en spelen, een verbetering zit in allebei (proef482)
+proef483 | 5 | Vijanden in een platformspel: vallen, stilstaan op een losse tegel en op een bewegend platform stappen (proef483)
+proef484 | 7 | De bouwer: gum, hand, ongedaan en opnieuw altijd onderaan, en tijdens het testen met één tik terug naar je level (proef484)
+proef485 | 38 | 🖼️ Op de kast: vanuit de chat een foto op de tablet van een vriend zetten, het grote scherm en het hartje terug (proef485)
+proef486 | 3 | 2048: vegen en toetsen, samenvoegen, winnen en doorspelen, game over naar het scorebord, verder spelen en de spelregels (proef486)
+proef487 | 3 | Parity: uitleg, vegen/tikken/toetsen, level halen en het scorebord, voortgang, zwarte vakjes, regels, Engels en de maker in de Store (proef487)
+proef488 | 3 | Sudoku: niveau kiezen, invullen, grijze cijfers, proberen, fouten tonen, oplossen en het scorebord, bewaren, Engels en de maker in de Store (proef488)
+proef489 | 11 | Torenbouw: laden, past onder het ☰-menu, verdiepingen laten vallen (tik, spatie, pijltje), perfect geeft meer punten, game over naar het scorebord, opnieuw, Engels en de makers in de Store (proef489)
+proef490 | 11 | Edelmijn: startkaart, vegen/tikken/toetsen, zet zonder match terug, boor maken, level halen met sterren en het scorebord, de kaart, geen zetten meer, regels, de kaart met 90 levels, Engels en de maker in de Store (proef490)
+proef491 | 5 | Elematter: startscherm, past op 360 x 640 (gedraaid), bouwen, upgraden, verkopen, toetsen, spelen/pauze/×2, volgende golf nu, winnen met het scorebord, verliezen, regels, Engels en de maker in de Store (proef491)
+proef492 | 10 | Patience: niveau kiezen, delen, past op 360 x 640, trekken, tikken naar de beste plek, slepen, ongedaan, hint, bewaard potje, afmaken en winnen met het scorebord, geen zetten meer, regels, Engels en de maker in de Store (proef492)
+proef493 | 1 | Store: wat je downloadt staat meteen op Home, ook als Home al vol staat (spel en widget) (proef493)
+proef494 | 5 | Tanks of Freedom: kaart en tegenstander kiezen, lopen, aanvallen, innemen, maken, computerbeurt, winnen, bewaren, Engels, maker in de Store (proef494)
+proef495 | 6 | OpenDuelyst: leger en tegenstander kiezen, omruilen, kaart spelen, lopen, aanvallen, vervangen, spreuk, bloedspreuk, computerbeurt, winnen, samen, bewaren, Engels, maker in de Store (proef495)
+proef496 | 5 | OpenDuelyst online met een vriend: decks uitwisselen, omruilen om de beurt, zetten met animatie bij de ander, gemist bericht, beurtklok 90 s, opgeven, opnieuw (proef496)
+proef497 | 5 | De bouwstenen uit de nieuwe spellen: spellaag (laag, Tegen wie?, Beurt voor), canvasmaat (iPhone), potje, beurtnet in het beurtspel-sjabloon met twee telefoons (proef497)
+proef498 | 48 | HexGL: startscherm, de baan laadt erachter, racen met gas, duimen, pauze via ☰ en Esc, finish met punten naar het scorebord, kapot, Grand Prix, instellingen bewaard, spelregels met de makers, dicht, Engels, makers in de Store (proef498)
 proef499 | 12 | HexGL samen met een vriend: twee telefoons, race kiezen, tegelijk beginnen, het andere schip rijdt mee, power-ups tussen de telefoons, geen pauze samen, uitslag, nog een keer (proef499)
-proef500 | 13 | HexGL met de groep: twee telefoons en een computer, race kiezen, eigen stroken, het computerschip van de gastheer rijdt overal mee, power-ups op dat schip, uitslag met iedereen, naar het menu = kapot (proef500)
-proef501 | 14 | HexGL tegen een spookschip: je rit opnemen, je beste rit bewaren, tegen je spook racen (sneller/langzamer), ritten ruilen met een vriend (ook in stukjes), zijn klasse, Engels (proef501)
-proef502 | 15 | HexGL medailles en de dagelijkse uitdaging: de opdracht op het startscherm, ▶ doe de uitdaging (in de goede klasse), brons/zilver/goud, één keer per dag, de reeks, tegen de computer, power-ups tellen, Engels (proef502)
-proef503 | 60 | HexGP de hangar: eerst de spelsoort, dan je voertuig (draaiend in 3D, alle 12 meteen vrij), dan de baan; lak en sticker, eigen eigenschappen in de race, de computer houdt de klasse, een lak vrijgespeeld na een medaille, toetsen, 360 breed en liggend, Engels (proef503)
-proef504 | 70 | HexGL omploffen en terug op de baan (ook van de baan vallen, ook de computer), en de spelsoorten: Overleven, Uitschakelrace, Tegen de klok, Kampioenschap, Engels (proef504)
-proef505 | 60 | HexGL de look Neon nacht: plaatjes opnieuw gekleurd, neonranden, eigen meters, woorden in het midden, lichtspoor en boost, Klassiek in Instellingen, meters uit (proef505)
-proef506 | 10 | Losse spellen van andere makers (proefcode in _losse-spellen/, BLAUWDRUK-MAKERS.md): afgesloten venster, geen opslag of internet, score, berichten, bewaren en samen spelen (proef506)
-proef507 | 40 | HexGL in de cockpit (FPV): toets C en de knop 🎥, de camera vóór de neus die meehelt, terug achter het schip, Camera in Instellingen bewaard, Engels, de binnenkant van je schip (liggend en staand) met de meters op het dashboard (proef507)
-proef508 | 45 | Edelmijn nieuwe combinaties: vierkant van 2 bij 2 geeft een vleermuis, tien dubbele klappen met elk een eigen melding, de spelregels met plaatjes op 360 breed, Engels, goudkoorts, vuurwerk en overslaan, minder beweging (proef508)
-proef509 | 70 | Citera (IsoCity): naam geven, met je vinger een weg slepen en wijken tekenen, twee vingers zoomen, de stad groeit tot 100 inwoners met record en feestje, pauze, bewaard buiten localStorage, nieuwe stad, Engels, liggend, op de computer, de maker in de Store (proef509)
-proef510 | 80 | Citera samen: op bezoek bij een vriend (eerst toestemming), alleen kijken, meebouwen met 👷, valsspelen lukt niet, briefjes, één cadeautje per dag, niets van de ander bewaard, uitnodigen, weg en nee zeggen (proef510)
-proef511 | 75 | Spellen nagekeken (27 dec 2026): Patience met twee vingers en nieuw tijdens het winstfeest, de knoppen van een toren in Elematter, 2048 opnieuw, spelregels helemaal te lezen op kleine schermen, Sudoku liggend, Tanks met Escape, Citera Cijfers, HexGP Engels (proef511)
-proef512 | 45 | Tanks of Freedom online met een vriend: kaart kiezen, om de beurt blauw, zetten met animatie bij de ander, de mist, gemist bericht, beurtklok 2 minuten, opnieuw openen, opgeven (ook als het bericht zoekraakt), nieuw spel, Engels (proef512)
-proef513 | 60 | Tanks of Freedom eerst p2p, met de server als reserve: zetten gaan rechtstreeks, een dode lijn, de ander opent opnieuw, een toestel zonder WebRTC (proef513)
-proef514 | 60 | Citera het weer: plaats kiezen, het echte KNMI-weer, doorspoelen geeft weer van het spel, sneeuw op het gras, hitte, mist, storm, bliksem, uitzetten, liggend, op bezoek het weer van je vriend zonder zijn plaats (proef514)
-proef515 | 100 | Citera tijdperken: beginnen in de steentijd, middeleeuwen, stoom of modern, eigen gebouwen en namen, naar de volgende tijd (gebouwen wisselen één voor één), monumenten, bewaren, een oude stad blijft modern, liggend (proef515)
-proef516 | 75 | Citera handelen met buursteden: spullen maken, een voertuig kopen, verkopen en ruilen, onderweg en terug, een stadion kost ook spullen, haven en zeilschip, bewaren, nieuw tijdperk, Engels, liggend (proef516)
-proef517 | 75 | Citera de lucht: blauw overdag, oranje avond, nacht met sterren, grijs bij regen, wolken die drijven, de rand van het eiland, niets tekenen als er geen lucht te zien is, minder beweging, liggend, computer (proef517)
-proef518 | 90 | Citera muziek en geluiden: eigen muziek per tijdperk, je hoort wat er in beeld is, 🎵 muziek en stadsgeluiden los aan en uit, onthouden, pauze en dicht is stil, liggend, computer, Engels (proef518)
-proef519 | 130 | HexGP de banen: kiezen en onthouden, acht brede banen in andere landschappen (ook maan, Mars en ruimteschip), een ronde zonder botsing, nooit van de baan vallen, punten eerlijk omgerekend, spookschip per baan, de uitdaging op Neonstad, samen dezelfde baan, Engels (proef519)
-proef520 | 40 | HexGP de blikvangers en trucs: over de zijweg rijden, de sprong over de kloof, zijwind, lavafonteinen, de tunnel onder water, draaien in de magneettunnel (proef520)
-proef521 | 45 | HexGP besturing: meer knoppen tegelijk (sturen, gas, power-up, camera en menu), sturen door te kantelen met de rem links, gevoelig, geen sensor of geen toestemming, Engels (proef521)
-proef522 | 40 | HexGP vormen: looping (jij, de camera, een vriend en een spookschip op hun kop), rond over het plafond van een buis, een kombocht op volle snelheid, ringen, laadstroken en de uitleg (proef522)
-proef523 | 25 | HexGP sneller laden: de scripts komen tegelijk binnen, geen kaartplaatjes, alles met een vingerafdruk, en de tweede keer komen de plaatjes uit de kast van de portier (proef523)
-proef524 | 45 | Citera op de computer: hetzelfde menu als op de telefoon (strook met kaartjes onder de stad, geen zijbalk), met de muis precies bouwen, sneltoetsen, Zoeken, Begroting, kaartlagen, lage laptop, Engels (proef524)
-proef525 | 60 | Citera: geen lege balk boven de stad, het ☰-menu over geen knop, en de uitleg in stappen: knoppen lichten op, wegklikken, verder waar je was of opnieuw, overslaan, Engels (proef525)
-proef526 | 45 | Edelmijn muziek: begint na een tik, drie stukken (boven, diep, hart), trommels bij de goudkoorts, aan en uit in ☰, pauze, geluid uit, het spel dicht is stil, Engels (proef526)
-proef527 | 90 | Muziek in Sprongbot, Elematter, Tanks of Freedom en OpenDuelyst: begint na een tik, extra trommels op spannende momenten, aan en uit in ☰ en onthouden, het spel dicht is stil, Engels (proef527)
-proef528 | 90 | Kleine spellen beter: Sudoku met hint en Puzzel van de dag tegen je vrienden, 2048 zet terug, Parity hint en sterren, Torenbouw met de streep van je vriend, muziek en titelscherm Video Poker, Hoger of lager niet in de Store maar wel bij de casinospellen (proef528)
+proef500 | 11 | HexGL met de groep: twee telefoons en een computer, race kiezen, eigen stroken, het computerschip van de gastheer rijdt overal mee, power-ups op dat schip, uitslag met iedereen, naar het menu = kapot (proef500)
+proef501 | 19 | HexGL tegen een spookschip: je rit opnemen, je beste rit bewaren, tegen je spook racen (sneller/langzamer), ritten ruilen met een vriend (ook in stukjes), zijn klasse, Engels (proef501)
+proef502 | 4 | HexGL medailles en de dagelijkse uitdaging: de opdracht op het startscherm, ▶ doe de uitdaging (in de goede klasse), brons/zilver/goud, één keer per dag, de reeks, tegen de computer, power-ups tellen, Engels (proef502)
+proef503 | 16 | HexGP de hangar: eerst de spelsoort, dan je voertuig (draaiend in 3D, alle 12 meteen vrij), dan de baan; lak en sticker, eigen eigenschappen in de race, de computer houdt de klasse, een lak vrijgespeeld na een medaille, toetsen, 360 breed en liggend, Engels (proef503)
+proef504 | 46 | HexGL omploffen en terug op de baan (ook van de baan vallen, ook de computer), en de spelsoorten: Overleven, Uitschakelrace, Tegen de klok, Kampioenschap, Engels (proef504)
+proef505 | 12 | HexGL de look Neon nacht: plaatjes opnieuw gekleurd, neonranden, eigen meters, woorden in het midden, lichtspoor en boost, Klassiek in Instellingen, meters uit (proef505)
+proef506 | 5 | Losse spellen van andere makers (proefcode in _losse-spellen/, BLAUWDRUK-MAKERS.md): afgesloten venster, geen opslag of internet, score, berichten, bewaren en samen spelen (proef506)
+proef507 | 12 | HexGL in de cockpit (FPV): toets C en de knop 🎥, de camera vóór de neus die meehelt, terug achter het schip, Camera in Instellingen bewaard, Engels, de binnenkant van je schip (liggend en staand) met de meters op het dashboard (proef507)
+proef508 | 26 | Edelmijn nieuwe combinaties: vierkant van 2 bij 2 geeft een vleermuis, tien dubbele klappen met elk een eigen melding, de spelregels met plaatjes op 360 breed, Engels, goudkoorts, vuurwerk en overslaan, minder beweging (proef508)
+proef509 | 37 | Citera (IsoCity): naam geven, met je vinger een weg slepen en wijken tekenen, twee vingers zoomen, de stad groeit tot 100 inwoners met record en feestje, pauze, bewaard buiten localStorage, nieuwe stad, Engels, liggend, op de computer, de maker in de Store (proef509)
+proef510 | 42 | Citera samen: op bezoek bij een vriend (eerst toestemming), alleen kijken, meebouwen met 👷, valsspelen lukt niet, briefjes, één cadeautje per dag, niets van de ander bewaard, uitnodigen, weg en nee zeggen (proef510)
+proef511 | 48 | Spellen nagekeken (27 dec 2026): Patience met twee vingers en nieuw tijdens het winstfeest, de knoppen van een toren in Elematter, 2048 opnieuw, spelregels helemaal te lezen op kleine schermen, Sudoku liggend, Tanks met Escape, Citera Cijfers, HexGP Engels (proef511)
+proef512 | 21 | Tanks of Freedom online met een vriend: kaart kiezen, om de beurt blauw, zetten met animatie bij de ander, de mist, gemist bericht, beurtklok 2 minuten, opnieuw openen, opgeven (ook als het bericht zoekraakt), nieuw spel, Engels (proef512)
+proef513 | 14 | Tanks of Freedom eerst p2p, met de server als reserve: zetten gaan rechtstreeks, een dode lijn, de ander opent opnieuw, een toestel zonder WebRTC (proef513)
+proef514 | 26 | Citera het weer: plaats kiezen, het echte KNMI-weer, doorspoelen geeft weer van het spel, sneeuw op het gras, hitte, mist, storm, bliksem, uitzetten, liggend, op bezoek het weer van je vriend zonder zijn plaats (proef514)
+proef515 | 81 | Citera tijdperken: beginnen in de steentijd, middeleeuwen, stoom of modern, eigen gebouwen en namen, naar de volgende tijd (gebouwen wisselen één voor één), monumenten, bewaren, een oude stad blijft modern, liggend (proef515)
+proef516 | 34 | Citera handelen met buursteden: spullen maken, een voertuig kopen, verkopen en ruilen, onderweg en terug, een stadion kost ook spullen, haven en zeilschip, bewaren, nieuw tijdperk, Engels, liggend (proef516)
+proef517 | 51 | Citera de lucht: blauw overdag, oranje avond, nacht met sterren, grijs bij regen, wolken die drijven, de rand van het eiland, niets tekenen als er geen lucht te zien is, minder beweging, liggend, computer (proef517)
+proef518 | 39 | Citera muziek en geluiden: eigen muziek per tijdperk, je hoort wat er in beeld is, 🎵 muziek en stadsgeluiden los aan en uit, onthouden, pauze en dicht is stil, liggend, computer, Engels (proef518)
+proef519 | 25 | HexGP de banen: kiezen en onthouden, acht brede banen in andere landschappen (ook maan, Mars en ruimteschip), een ronde zonder botsing, nooit van de baan vallen, punten eerlijk omgerekend, spookschip per baan, de uitdaging op Neonstad, samen dezelfde baan, Engels (proef519)
+proef520 | 16 | HexGP de blikvangers en trucs: over de zijweg rijden, de sprong over de kloof, zijwind, lavafonteinen, de tunnel onder water, draaien in de magneettunnel (proef520)
+proef521 | 14 | HexGP besturing: meer knoppen tegelijk (sturen, gas, power-up, camera en menu), sturen door te kantelen met de rem links, gevoelig, geen sensor of geen toestemming, Engels (proef521)
+proef522 | 3 | HexGP vormen: looping (jij, de camera, een vriend en een spookschip op hun kop), rond over het plafond van een buis, een kombocht op volle snelheid, ringen, laadstroken en de uitleg (proef522)
+proef523 | 6 | HexGP sneller laden: de scripts komen tegelijk binnen, geen kaartplaatjes, alles met een vingerafdruk, en de tweede keer komen de plaatjes uit de kast van de portier (proef523)
+proef524 | 9 | Citera op de computer: hetzelfde menu als op de telefoon (strook met kaartjes onder de stad, geen zijbalk), met de muis precies bouwen, sneltoetsen, Zoeken, Begroting, kaartlagen, lage laptop, Engels (proef524)
+proef525 | 18 | Citera: geen lege balk boven de stad, het ☰-menu over geen knop, en de uitleg in stappen: knoppen lichten op, wegklikken, verder waar je was of opnieuw, overslaan, Engels (proef525)
+proef526 | 22 | Edelmijn muziek: begint na een tik, drie stukken (boven, diep, hart), trommels bij de goudkoorts, aan en uit in ☰, pauze, geluid uit, het spel dicht is stil, Engels (proef526)
+proef527 | 75 | Muziek in Sprongbot, Elematter, Tanks of Freedom en OpenDuelyst: begint na een tik, extra trommels op spannende momenten, aan en uit in ☰ en onthouden, het spel dicht is stil, Engels (proef527)
+proef528 | 19 | Kleine spellen beter: Sudoku met hint en Puzzel van de dag tegen je vrienden, 2048 zet terug, Parity hint en sterren, Torenbouw met de streep van je vriend, muziek en titelscherm Video Poker, Hoger of lager niet in de Store maar wel bij de casinospellen (proef528)

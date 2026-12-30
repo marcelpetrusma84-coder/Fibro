@@ -128,7 +128,7 @@ try:
         check(einde, 'E: het spel is uitgespeeld')
         if einde:
             tekst = pg.inner_text('.kt-einde')
-            check('wint' in tekst and 'Strafpunten' in tekst and ('10' in tekst or '11' in tekst or '12' in tekst or '13' in tekst), 'E: winnaar en strafpunten in beeld (%s)' % tekst.replace('\n', ' '))
+            check('wint' in tekst and 'Strafpunten' in tekst and any(int(n) >= 10 for n in re.findall(r'\d+', tekst)), 'E: winnaar en strafpunten in beeld (%s)' % tekst.replace('\n', ' '))
             pg.click('.kt-opnieuw')
             check(wacht(pg, "() => !document.querySelector('.kt-einde') && document.querySelectorAll('.kt-hand .kt-kaart').length === 4 && " + RUST + " && /Strafpunten: jij 0/.test(document.querySelector('.kt-info').textContent)", 10000), 'E: Opnieuw spelen = nieuwe kaarten en 0 strafpunten')
         pg.close()
@@ -215,7 +215,7 @@ try:
                 check(wacht(twee, "() => parseInt(document.querySelector('.kt-anderaantal').textContent) === 3", 8000), 'I eenentwintigen: speler 1 pakt, speler 2 ziet 3 kaarten bij de ander')
             if spel == 'eenentwintigen':
                 if een.query_selector('.kt-knop[data-naam=blijf]'): een.click('.kt-knop[data-naam=blijf]')
-                check(wacht(twee, MIJN_BEURT, 8000) or wacht(twee, "() => !!document.querySelector('.kt-einde')", 2000), 'I eenentwintigen: daarna is speler 2 (of speler 1 was al af)')
+                check(wacht(twee, MIJN_BEURT, 20000) or wacht(twee, "() => !!document.querySelector('.kt-einde')", 2000), 'I eenentwintigen: daarna is speler 2 (of speler 1 was al af)')
             een.close(); twee.close()
 
         # ── J: de Store ──

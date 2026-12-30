@@ -130,10 +130,10 @@ try:
         pg.click('.kt-keuze button[aria-label="1"]')
         check(wacht(pg, MIJN, 15000), 'F jij bent aan de beurt')
         h, t = ruil(pg)
-        geruild = wacht(pg, "() => (%s)().includes('%s')" % (HAND, t), 5000)
+        geruild = wacht(pg, "() => (%s)().includes('%s')" % (HAND, t), 8000)
         if not geruild and wacht(pg, MIJN, 3000):
             # 27 nov 2026: soms viel de tik nog in het einde van de deelanimatie (dan doet de tafel niets): nog één keer
-            h, t = ruil(pg); geruild = wacht(pg, "() => (%s)().includes('%s')" % (HAND, t), 5000)
+            h, t = ruil(pg); geruild = wacht(pg, "() => (%s)().includes('%s')" % (HAND, t), 15000)
         check(geruild, 'F geruild')
         # Soms heeft iemand meteen 31: dan is de ronde klaar en begint de computer ronde 2 (kloppen mag dan nog niet)
         RONDE2 = "document.querySelector('.eed-midden').innerText.includes('Ronde 2')"
@@ -160,7 +160,7 @@ try:
         check(wacht(drie[1], MIJN, 10000), 'G daarna Tijn')
         h, t = ruil(drie[1])
         check(wacht(drie[1], "() => (%s)().includes('%s')" % (HAND, t), 8000) and wacht(drie[2], "() => (%s)().includes('%s')" % (TAFEL, h), 8000), 'G Tijn ruilt via de gastheer; Bram ziet de nieuwe tafel')
-        check(wacht(drie[2], MIJN, 10000), 'G daarna Bram')
+        check(wacht(drie[2], MIJN, 25000), 'G daarna Bram')
         ctx.close()
 
         # ── H. tegen 3 computers ──

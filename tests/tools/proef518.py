@@ -65,14 +65,17 @@ try:
         q.evaluate("() => window.dispatchEvent(new CustomEvent('fibro-spel-pauze', { detail: { aan: true } }))"); q.wait_for_timeout(900)
         check(q.evaluate(KLANK)['muziek'] is None, 'D pauze: stil'); q.evaluate("() => window.dispatchEvent(new CustomEvent('fibro-spel-pauze', { detail: { aan: false } }))")
         check(wacht(q, "() => __stekstad.klank().muziek === 'm'", 8000), 'D en weer verder')
-        q.evaluate("() => __stekstad.stop()"); q.wait_for_timeout(2200); check(q.evaluate(HARD) < 0.0005, 'D het spel dicht: stil'); ctx.close()
+        q.evaluate("() => __stekstad.stop()"); check(wacht(q, "() => (%s)() < 0.0005" % HARD, 12000), 'D het spel dicht: stil'); ctx.close()
 
         # ── E ──
         VRIJ = "() => { const r = document.querySelector('.stad-klankknop').getBoundingClientRect(), e = document.elementFromPoint(r.left + r.width / 2, r.top + r.height / 2); return !!e.closest('.stad-klankknop') && [...document.querySelectorAll('.stad-weerknop,.stad-tijdknop,.stad-handelknop')].every(k => { const o = k.getBoundingClientRect(); return o.right <= r.left || o.left >= r.right || o.bottom <= r.top || o.top >= r.bottom }) }"
         for naam, br, ho, extra, tijd, muz in (('liggend', 740, 360, {'has_touch': True}, 's', 's'), ('computer', 1280, 800, {}, 'n', 'n')):
             ctx = context(b, br, ho, **extra); q, f = open_(ctx, tijd)
             check(wacht(q, "() => __stekstad.klank().muziek === '%s'" % muz, 15000), 'E %s: de muziek van dit tijdperk' % naam)
-            wacht(f, "() => document.querySelector('.stad-klankknop')", 5000); check(f.evaluate(VRIJ), 'E %s: de knop is vrij' % naam); foto(q, naam); ctx.close()
+            wacht(f, "() => document.querySelector('.stad-klankknop')", 5000)
+            # de uitleg van de stad komt op een trage computer later; die moet eerst dicht (30 dec 2026)
+            if not wacht(f, VRIJ, 4000) and f.locator('.su-dicht').count(): f.locator('.su-dicht').click()
+            check(wacht(f, VRIJ, 10000), 'E %s: de knop is vrij' % naam); foto(q, naam); ctx.close()
         ctx = context(b, 360, 640, has_touch=True); q, f = open_(ctx, 'n', eng=True); q.wait_for_timeout(900); f.locator('.stad-klankknop').click(); q.wait_for_timeout(500); check('Music: on' in laag(q) and 'City sounds: on' in laag(q), 'E Engels (%r)' % laag(q)[:60]); ctx.close()
         b.close()
 except Exception as e:

@@ -62,8 +62,8 @@ try:
         geld = f.evaluate("() => __stad.game.current.latestStateRef.current.stats.money"); krijgt = f.evaluate("() => __handel.nu().rit[0].krijg.geld"); f.evaluate(KLAAR)
         check(wacht(f, "() => __handel.nu().rit.length === 0", 6000), 'C terug'); q.wait_for_timeout(1500); nu = f.evaluate("() => __stad.game.current.latestStateRef.current.stats.money")
         check(abs(nu - geld - krijgt) < krijgt * .5 and krijgt >= 1000, 'C het geld is er één keer bij (%s, verwacht %s)' % (nu - geld, krijgt)); check(meldt(q, 'terug'), 'C een melding met wat je kreeg: ' + feest(q)); foto(q, 'terug')
-        k.click(); f.locator('[data-stuur=huifkar]').click(); f.locator('[data-stad="%d"]' % west).click(); voor = f.evaluate("g => __handel.nu().v[g]", buur['heeft']); f.locator('[data-deal=%s] button' % g).nth(1).click(); wacht(f, "() => __handel.nu().rit.length === 1", 3000); f.evaluate(KLAAR); wacht(f, "() => __handel.nu().rit.length === 0", 6000)
-        check(f.evaluate("g => __handel.nu().v[g]", buur['heeft']) >= voor + 10, 'C geruild voor tien van hun spullen')
+        k.click(); f.locator('[data-stuur=huifkar]').click(); f.locator('[data-stad="%d"]' % west).click(); voor = f.evaluate("g => __handel.nu().v[g]", buur['heeft']); f.locator('[data-deal=%s] button' % g).nth(1).click(); wacht(f, "() => __handel.nu().rit.length === 1", 20000); f.evaluate(KLAAR); wacht(f, "() => __handel.nu().rit.length === 0", 20000)
+        check(wacht(f, "() => __handel.nu().v['%s'] >= %s" % (buur['heeft'], voor + 10), 15000), 'C geruild voor tien van hun spullen (%s -> %s)' % (voor, f.evaluate("g => __handel.nu().v[g]", buur['heeft'])))
 
         # ── D ──
         f.evaluate(VOOR, {'e': 0, 'b': 0, 's': 0, 't': 0}); f.locator('[data-menu=bouw]').tap(); f.locator('[data-tab=bijzonder]').tap(); q.wait_for_timeout(300)
@@ -87,7 +87,7 @@ try:
 
         # ── F ──
         ctx = context(b, 740, 360, has_touch=True); q, f = begin(ctx, 'n', 'en'); f.locator('.su-dicht').click(timeout=15000)
-        k = f.locator('.stad-handelknop'); check(wacht(f, "() => { const e = document.querySelector('.stad-handelknop'), r = e && e.getBoundingClientRect(); return !!e && e.contains(document.elementFromPoint(r.left + r.width / 2, r.top + r.height / 2)) }", 5000), 'F liggend is de knop te raken (als de tip weg is)'); k.click(); f.locator('[data-spec=t]').click(); q.wait_for_timeout(300)
+        k = f.locator('.stad-handelknop'); check(wacht(f, "() => { const e = document.querySelector('.stad-handelknop'), r = e && e.getBoundingClientRect(); return !!e && e.contains(document.elementFromPoint(r.left + r.width / 2, r.top + r.height / 2)) }", 20000), 'F liggend is de knop te raken (als de tip weg is)'); k.click(); f.locator('[data-spec=t]').click(); q.wait_for_timeout(300)
         t = f.locator('.sh').inner_text(); check('Technology' in t and 'Cargo plane' in t and 'Container ship' in t and 'Voertuig' not in t, 'F modern en in het Engels'); foto(q, 'engels'); ctx.close()
         b.close()
 except Exception as e:

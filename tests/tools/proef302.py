@@ -97,7 +97,9 @@ try:
 
         # De instellingen tussen twee snelle tikken verbreken een dubbeltik.
         # In één browsertaak, dus ook op CI werkelijk binnen het dubbeltikvenster.
-        onderbroken = pg.evaluate("""() => {
+        # 30 dec 2026: op een trage computer duurt een tik soms langer dan 0,6 seconde; dan is het geen tik meer en telt hij niet.
+        # Dan nog een keer. Vliegt er een kaart weg (de fout waar dit om gaat), dan is het meteen mis.
+        TIKKEN = """() => {
           const k=document.querySelector('.kt-hand .kt-kaart.kt-mag');
           if (!k) return false;
           const tik = e => { for (const type of ['pointerdown','pointerup'])
@@ -106,9 +108,17 @@ try:
           const knop=document.querySelector('.kt-instelknop'); tik(knop); knop.click();
           document.querySelector('.kt-instelkeus .kt-keuzekaart > .kt-knop').click();
           tik(k);
-          return k.isConnected && !k.classList.contains('kt-gekozen') && !document.querySelector('.kt-vlieg');
-        }""")
-        check(onderbroken, 'A: instellingen tussen twee snelle kaarttikken speelt geen kaart uit')
+          if (!k.isConnected || document.querySelector('.kt-vlieg')) return 'gespeeld';
+          if (!k.classList.contains('kt-gekozen')) return 'goed';
+          return 'traag';
+        }"""
+        for _ in range(4):
+            onderbroken = pg.evaluate(TIKKEN)
+            if onderbroken != 'traag': break
+            pg.wait_for_timeout(700)   # lang genoeg: de volgende tik is geen dubbeltik meer
+            pg.evaluate("() => { const k = document.querySelector('.kt-hand .kt-kaart.kt-gekozen'); if (k) for (const type of ['pointerdown', 'pointerup']) k.dispatchEvent(new PointerEvent(type, { bubbles: true, pointerId: 42, button: 0, clientX: 100, clientY: 100 })) }")
+            pg.wait_for_timeout(700)
+        check(onderbroken == 'goed', 'A: instellingen tussen twee snelle kaarttikken speelt geen kaart uit (%s)' % onderbroken)
 
         # D. met je vinger over de waaier: van de linkerkaart naar rechts
         wis(pg)

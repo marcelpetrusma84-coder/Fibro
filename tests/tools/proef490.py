@@ -89,6 +89,9 @@ try:
             check(r['x'] >= 0 and r['x'] + r['width'] <= 360 and r['y'] >= 56 and r['y'] + r['height'] <= 640, 'B %s past op 360 x 640 (%s)' % (s, r))
         check(q.locator('.mijn-bord').bounding_box()['width'] >= 300, 'B het bord is groot genoeg')
         # C: een goede zet en een zet zonder match
+        # 30 dec 2026: met een doel dat je niet kunt halen. In het echte level 1 heb je na drie zetten soms al gewonnen (6 op de
+        # 100 keer); dan stond er bij F een tweede score.
+        q.evaluate("() => { const { M, LEVELS } = window.__mijn; window.__mijn.begin(1, M.nieuwSpel({ ...LEVELS[0], doelen: [{ soort: 'kleur', k: 0, n: 999 }] }, Math.random)) }"); rust(q)
         z = q.evaluate("() => window.__mijn.M.eenZet(window.__mijn.spel())")
         veeg(q, z[0], z[1]); rust(q)
         check(q.evaluate(ZETTEN) == 14, 'C vegen over een goede zet: 14 zetten over')

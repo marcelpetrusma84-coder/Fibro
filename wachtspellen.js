@@ -9,8 +9,6 @@
 //  - Gaat de wachtkamer dicht (het spel begint), dan gaat het spelletje mee weg. Een lopende inzet wordt gewoon
 //    afgerond (Hoger of lager: casino.js onthoudt de uitslag; de Fruitautomaat: de server draait in één keer).
 //
-//   hogerLagerKnop(houder)                  30 dec 2026: bij de andere spellen (naast Mollen meppen) de knop 🃏 Hoger of lager, altijd
-//                                           zonder tokens (hoe lang is je reeks?). Geeft { el }: na opnieuw tekenen weer terugzetten
 //   isCasinoSpel(id)                        true voor de spellen die wachtspelletjes krijgen (Black Jack, Poker)
 //   wachtspelKnoppen(houder, { vriend, groep, supabase })   zet de knoppen in houder; geeft { el }
 //       el = het hele blok: zet het na het opnieuw tekenen gewoon weer terug (een lopend spelletje gaat mee)
@@ -26,7 +24,7 @@ export const WACHTSPELLEN = [
 const T = (s, v) => (typeof window !== 'undefined' && window.T ? window.T(s, v) : String(s).replace(/\{(\w+)\}/g, (m, k) => (v && k in v) ? v[k] : m))
 if (typeof window !== 'undefined') Object.assign(window.FIBRO_EN ||= {}, {
   '🎰 Snel een gokje terwijl je wacht': '🎰 A quick bet while you wait', 'Hoger of lager': 'Higher or lower', 'Fruitautomaat': 'Fruit machine',
-  'Terug naar de keuze': 'Back to the choice', '🃏 Hoger of lager terwijl je wacht': '🃏 Higher or lower while you wait', '🎰 Snel een gokje': '🎰 A quick bet', 'Sluiten': 'Close',
+  'Terug naar de keuze': 'Back to the choice', '🎰 Snel een gokje': '🎰 A quick bet', 'Sluiten': 'Close',
 })
 
 function zetStijl() {
@@ -38,7 +36,7 @@ function zetStijl() {
 .ws-knop{min-height:48px;padding:10px 8px;border:0;border-radius:14px;background:#8b3fd1;color:#fff;font:inherit;font-weight:800;font-size:15px;cursor:pointer}
 .ws-knop:active{transform:scale(.97)}
 .ws-spel{position:relative;padding:10px 6px 8px;border:1px solid #c084fc55;border-radius:16px;background:#1a0a2ecc}
-.ws-knop[hidden],.ws-spel[hidden],.ws-knoppen[hidden],.ws-titel[hidden]{display:none}
+.ws-spel[hidden],.ws-knoppen[hidden],.ws-titel[hidden]{display:none}
 .ws-dicht{position:absolute;top:6px;right:6px;z-index:6;width:34px;height:34px;border:0;border-radius:50%;background:#ffffff1f;color:#fff;font-size:16px;cursor:pointer}
 .ws-paneel{position:absolute;left:50%;bottom:calc(150px + env(safe-area-inset-bottom));transform:translateX(-50%);z-index:60;width:min(94vw,380px);max-height:72%;overflow:auto;padding:12px;border:1px solid #c084fc88;border-radius:20px;background:#160a26f2;box-shadow:0 18px 50px #000a}
 .ws-paneel[hidden]{display:none}
@@ -83,21 +81,6 @@ export function wachtspelKnoppen(houder, { vriend = null, groep = null, supabase
     el.querySelector('.ws-knoppen').append(b)
   }
   dicht.onclick = () => { el.querySelector('.ws-vak').replaceChildren(); knoppen(true) }
-  houder?.appendChild(el)
-  return { el }
-}
-
-export function hogerLagerKnop(houder) {
-  zetStijl()
-  const el = document.createElement('div'); el.className = 'ws ws-hl'
-  el.innerHTML = '<button type="button" class="ws-knop" style="width:100%" data-spel="hogerlager"></button><div class="ws-spel" hidden><button type="button" class="ws-dicht">✕</button><div class="ws-vak"></div></div>'
-  const knop = el.querySelector('.ws-knop'), spel = el.querySelector('.ws-spel'), vak = el.querySelector('.ws-vak'), dicht = el.querySelector('.ws-dicht')
-  knop.textContent = T('🃏 Hoger of lager terwijl je wacht'); dicht.setAttribute('aria-label', T('Sluiten'))
-  knop.onclick = async () => {
-    knop.hidden = true; spel.hidden = false
-    try { const m = await import(WACHTSPELLEN[0].bestand); if (!spel.hidden) m.maakHogerLager(vak, { casino: null }) } catch (e) { dicht.onclick() }
-  }
-  dicht.onclick = () => { vak.replaceChildren(); spel.hidden = true; knop.hidden = false }
   houder?.appendChild(el)
   return { el }
 }

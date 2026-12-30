@@ -108,7 +108,7 @@ Tanks of Freedom, OpenDuelyst), die dit elk zelf bouwden. Ook het arcade-sjabloo
 | `spelcamera.js` | **Camera alleen in een rustig level** (18 dec 2026, Marcel): `maakCameraMelder()` → `zet(mag)` / `uit()` meldt `fibro-spel-camera` aan chat.html. Bij platformspellen samen (Sprongbot, Runner & Gunner, `RUSTIGE_CAMERA` in chat.html) zijn de webcamrondjes en 📹 in ☰ er alleen in een level met `camera: true` (📹 in de builder); weer druk = rondjes weg en je camera uit. Een spel zegt dat het kan met `export const EDITOR_CAMERA = true`. |
 | `controller.js` | Een spelcomputer-controller (Steam Deck, Xbox, PlayStation) wordt gewoon toetsenbord: elk spel met toetsen werkt meteen. |
 | `mollenmeppen.js` | Mini-game voor in een wachtkamer, terwijl je op vrienden wacht. |
-| `wachtspellen.js` | **Snel een gokje terwijl je wacht** (casinospellen): Hoger of lager en de Fruitautomaat in een wachtkamer (`wachtspelKnoppen`) of als knop op een tafel die doorloopt (`wachtspelKnop`, Poker als je eruit ligt). Tokens alleen als iedereen in de chat 18+ is. Bij de andere spellen: `hogerLagerKnop(houder)` naast Mollen meppen, altijd zonder tokens (hoe lang is je reeks?). |
+| `wachtspellen.js` | **Snel een gokje terwijl je wacht** (casinospellen): Hoger of lager en de Fruitautomaat in een wachtkamer (`wachtspelKnoppen`) of als knop op een tafel die doorloopt (`wachtspelKnop`, Poker als je eruit ligt). Tokens alleen als iedereen in de chat 18+ is. Zonder tokens is Hoger of lager een reeks: hoeveel goed achter elkaar? (30 dec 2026) |
 
 ### Kaartspellen
 | Bouwsteen | Wat het doet |

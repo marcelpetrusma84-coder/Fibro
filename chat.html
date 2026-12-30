@@ -3769,10 +3769,10 @@ console.timeLog('[chat] berichten', 'opgehaald')
     scherm.append(draai, tekst, extra, knop)
     // 26 nov 2026: Mollen meppen terwijl je wacht (stopt vanzelf als het wachtscherm weggaat); Annuleren onderaan.
     // 28 nov 2026 (Marcel): bij een casinospel Hoger of lager en de Fruitautomaat; met tokens alleen als jullie allebei 18+ zijn.
-    laadWachtspel().then(([{ molKnop }, { isCasinoSpel, wachtspelKnoppen, hogerLagerKnop }]) => {
+    laadWachtspel().then(([{ molKnop }, { isCasinoSpel, wachtspelKnoppen }]) => {
       if (!scherm.isConnected) return
       if (isCasinoSpel(spelActief)) { scherm.style.maxHeight = '88vh'; scherm.style.overflow = 'auto'; wachtspelKnoppen(scherm, { vriend: spelTegenstander?.id || null, supabase }) }
-      else { scherm.style.maxHeight = '88vh'; scherm.style.overflow = 'auto'; molKnop(scherm); hogerLagerKnop(scherm) }   // 30 dec 2026: ook Hoger of lager (zonder tokens)
+      else molKnop(scherm)
       scherm.append(knop)                      // Annuleren blijft onderaan
     }).catch(e => console.warn('[wachtspel]', e))
     scherm.append(knop)

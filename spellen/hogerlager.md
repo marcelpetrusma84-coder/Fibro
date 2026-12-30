@@ -2,7 +2,7 @@
 
 *Gemaakt in Stekky Studio. Bouw dit spel volgens BLAUWDRUK-KAARTSPEL.md en kijk eerst in BOUWSTENEN.md wat er al is. Het spel staat al overal aangemeld (studio-spellen.js) en heeft een werkend beginspel uit `sjabloon-automaat-ui.js` in `hogerlager-ui.js` (en `hogerlager.js`). Vervang dat beginspel door de echte regels hieronder.*
 
-> **30 dec 2026 (Marcel):** alleen nog een wachtspelletje. Het staat niet meer in de Store en niet meer op de casino-widget. In elke wachtkamer (naast Mollen meppen) speel je zonder tokens: hoe lang wordt je reeks? Bij Poker en Black Jack kan het ook met tokens (18+), zoals hieronder. Wie het al op Home had staan, houdt het.
+> **30 dec 2026 (Marcel):** niet meer in de Store. Je speelt het via de casino-widget, en als wachtspelletje alleen bij de casinospellen (Poker en Black Jack). Zonder tokens: hoe lang wordt je reeks? Met tokens (18+): zoals hieronder. Wie het al op Home had staan, houdt het.
 
 ## Wat
 

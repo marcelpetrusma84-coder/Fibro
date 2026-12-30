@@ -22,7 +22,7 @@
 import { STUDIO_SPELLEN, studioSpel, spelBestand, spelIcoon } from './studio-spellen.js?v=92'
 import { maakSpelMenu } from './spelmenu.js?v=2'
 import { molKnop } from './mollenmeppen.js?v=4' // 26 nov 2026: Mollen meppen terwijl je in de wachtkamer wacht
-import { isCasinoSpel, wachtspelKnoppen, hogerLagerKnop } from './wachtspellen.js?v=16' // 28 nov 2026: bij Poker een gokje terwijl je wacht
+import { isCasinoSpel, wachtspelKnoppen } from './wachtspellen.js?v=16' // 28 nov 2026: bij Poker een gokje terwijl je wacht
 
 const T = (s, v) => (window.T || ((x, w) => String(x).replace(/\{(\w+)\}/g, (m, k) => (w && k in w) ? w[k] : m)))(s, v)
 Object.assign(window.FIBRO_EN ||= {}, {
@@ -70,7 +70,6 @@ export function maakGroepKaartspel({ ik, groepId, kanaal, leden, naamVan, toast 
 
   let lobby = null          // { sessie, spel, host, spelers: [id...], computers }
   let mol = null            // 26 nov 2026: Mollen meppen in de wachtkamer (mollenmeppen.js)
-  let hogerLager = null     // 30 dec 2026: { sessie, el } Hoger of lager (zonder tokens) naast Mollen meppen
   let gokje = null          // 28 nov 2026: { sessie, el } Hoger of lager / Fruitautomaat in de wachtkamer van een casinospel (wachtspellen.js)
   let lopend = null         // { sessie, overlay, luisteraars, menu }
   const uitnodigingen = new Map()   // sessie -> { spel, host }
@@ -148,10 +147,6 @@ export function maakGroepKaartspel({ ik, groepId, kanaal, leden, naamVan, toast 
     }
     else if (mol && !mol.gestopt) kaart.appendChild(mol.el)
     else { mol = null; const houder = document.createElement('div'); houder.className = 'gk-mollen'; kaart.appendChild(houder); houder.addEventListener('mollen', e => { mol = e.detail }); molKnop(houder) }
-    if (!isCasinoSpel(lobby.spel)) {
-      if (!hogerLager || hogerLager.sessie !== lobby.sessie) hogerLager = { sessie: lobby.sessie, el: hogerLagerKnop(null).el }
-      kaart.appendChild(hogerLager.el)
-    }
     l.querySelector('.gk-annuleer').onclick = () => { stuur(ikHost ? 'dicht' : 'weg', { sessie: lobby.sessie }); lobby = null; sluitLaag() }
     if (ikHost) {
       l.querySelector('.gk-computer-erbij').onclick = () => { if (lobby.spelers.length + lobby.computers < max) { lobby.computers++; stuurLobby(); toonLobby() } }

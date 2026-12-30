@@ -9,7 +9,7 @@
 //     spraak: 'knop'|'vanzelf'|'uit', titel: '' | id van een spel waarvan het titelscherm en de muziek gebruikt worden,
 //     max: hoeveel spelers hoogstens (25 nov 2026; meer dan 2 = ook met de groep, groepkaartspel.js),
 //     zonderKanaal: true = je speelt alleen, zonder niveau en zonder computerspeler (27 nov 2026, Video Poker),
-//     wachtspel: true = alleen een spelletje voor in de wachtkamer, niet in de Store (30 dec 2026, Hoger of lager),
+//     wachtspel: true = niet in de Store: alleen in de casino-widget en als wachtspelletje bij de casinospellen (30 dec 2026, Hoger of lager),
 //     platform: true = een platformspel met zijn levels in <id>-levels.js (16 dec 2026: de 🧱 Leveleditor in Studio) }
 
 export const STUDIO_SPELLEN = [

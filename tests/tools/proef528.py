@@ -5,7 +5,7 @@
 #  C. Parity: 💡 wijst het goede vakje aan, zet je terug als het niet meer kan, en je krijgt sterren
 #  D. Torenbouw: de streep van je vriend, "Nog 2 tot Tijn", en een feestje als je erover gaat; je hoogte gaat naar de server
 #  E. Video Poker: een eigen titelscherm en muziek, en een feestje bij een goede hand; Torenbouw, Parity en Patience hebben ook muziek
-#  F. Hoger of lager: niet meer in de Store; wel een wachtspelletje: zonder tokens een reeks, met je langste reeks onthouden
+#  F. Hoger of lager: niet meer in de Store; wel in de casino-widget (proef352) en als wachtspelletje, alleen bij de casinospellen: zonder tokens een reeks, met je langste reeks onthouden
 #  G. alles past op 360 breed; Engels; geen paginafouten
 # python3 -I proef528.py <map>
 import sys, os; sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
@@ -106,10 +106,12 @@ try:
             else: q.click('.vp-knop[data-naam=uitleg]'); q.click('.vp-regels button')
             check(wacht(q, "() => __%s.muziek().speelt === '%s'" % (spel, stuk), 15000), 'E %s: de muziek speelt' % spel); q.close()
         # ── F ── Hoger of lager
+        for f in ('chat.html', 'groepkaartspel.js'):
+            t = open(os.path.join(MAP, f), encoding='utf-8').read(); check('hogerLagerKnop' not in t and 'isCasinoSpel(' in t, 'F %s: bij een gewoon spel geen Hoger of lager in de wachtkamer' % f)
         q = nieuwe_pagina(ctx, 'store'); q.goto(BASIS + 'manifest.json')
         check(q.evaluate("async () => { const s = await import('./studio-spellen.js?v=92'); return s.studioSpel('hogerlager').wachtspel === true }") and q.evaluate("async () => { const r = await (await fetch('store.js')).text(); return r.includes('filter(s => !s.wachtspel)') }"), 'F Hoger of lager staat niet meer in de Store'); q.close()
-        q = lege_spelpagina(ctx, 'wacht'); q.evaluate("async () => { await import('./taal.js').catch(() => {}); const m = await import('./wachtspellen.js?v=16'); m.hogerLagerKnop(document.getElementById('spelInhoud')) }")
-        q.click('.ws-hl > .ws-knop'); check(wacht(q, "() => document.querySelector('.hl-saldo')?.textContent.startsWith('Reeks 0')", 10000), 'F in de wachtkamer: een reeks (%s)' % tekst(q, '.hl-saldo')); check('×' not in tekst(q, '.hl') and 'token' not in tekst(q, '.hl').lower(), 'F niets over tokens of uitbetalen')
+        q = lege_spelpagina(ctx, 'wacht'); q.evaluate("async () => { await import('./taal.js').catch(() => {}); const m = await import('./wachtspellen.js?v=16'); m.wachtspelKnoppen(document.getElementById('spelInhoud')) }")
+        q.click('.ws-knop[data-spel=hogerlager]'); check(wacht(q, "() => document.querySelector('.hl-saldo')?.textContent.startsWith('Reeks 0')", 10000), 'F in de wachtkamer: een reeks (%s)' % tekst(q, '.hl-saldo')); check('×' not in tekst(q, '.hl') and 'token' not in tekst(q, '.hl').lower(), 'F niets over tokens of uitbetalen')
         # de beste keuze (naar het midden), tot het mis gaat; dan staat je langste reeks erbij
         beste = 0
         for _ in range(60):
@@ -117,7 +119,7 @@ try:
             q.click('.hl-knop[data-naam=%s]' % ('lager' if hoog else 'hoger')); q.wait_for_timeout(950); s = tekst(q, '.hl-saldo'); beste = int(s.split('beste ')[1])
             if 'Mis' in tekst(q, '.hl-melding') or 'record' in tekst(q, '.hl-melding'): break
         opgeslagen = q.evaluate("() => Number(localStorage.getItem('fibro_hogerlager_reeks') || 0)"); check(beste == opgeslagen and tekst(q, '.hl-knop[data-naam=hoger]') == 'Nog een keer', 'F mis: je langste reeks is onthouden (%d), en je kunt nog een keer' % beste)
-        q.click('.hl-knop[data-naam=hoger]'); check(tekst(q, '.hl-saldo').startswith('Reeks 0'), 'F nog een keer: een nieuwe reeks'); q.click('.ws-dicht'); check(q.locator('.ws-hl > .ws-knop').is_visible() and q.locator('.hl').count() == 0, 'F ✕: weer de knop'); q.close(); ctx.close()
+        q.click('.hl-knop[data-naam=hoger]'); check(tekst(q, '.hl-saldo').startswith('Reeks 0'), 'F nog een keer: een nieuwe reeks'); q.click('.ws-dicht'); check(q.locator('.ws-knop[data-spel=hogerlager]').is_visible() and q.locator('.hl').count() == 0, 'F ✕: weer de knop'); q.close(); ctx.close()
         # ── G ── Engels
         ctx = context(b, 360, 640, has_touch=True); ctx.add_init_script("try { localStorage.setItem('fibro_taal', 'en') } catch (e) {}"); q = nieuwe_pagina(ctx, 'en'); q.goto(BASIS + 'spel.html?spel=sudoku&demo=1'); q.wait_for_timeout(800)
         if q.locator('.fibro-titelscherm').count(): q.click('.fibro-titelscherm', position={'x': 180, 'y': 400})

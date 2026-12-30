@@ -76,6 +76,9 @@ def qr(q):
 def tel_vel(q): q.evaluate("u => { document.getElementById('koppelScherm')?.remove(); return import('./koppelen.js?v=1').then(m => m.openKoppelen(u)) }", UID); q.wait_for_selector('#koppelScan')
 def tel_typ(q, code):
     q.evaluate("() => { document.querySelector('#koppelScherm details').open = true }"); q.fill('#koppelTyp', code); q.click('#koppelTypVerder')
+# de knop is echt te zien: een eigen achtergrond en genoeg verschil met de letters (op login.html bestaat --accent2 niet)
+ZICHTBAAR = """s => { const k = document.querySelector(s), c = getComputedStyle(k), l = x => { const [r, g, b, a] = x.match(/[\\d.]+/g).map(Number); return a === 0 ? null : [r, g, b].map(v => (v /= 255) <= .03928 ? v / 12.92 : ((v + .055) / 1.055) ** 2.4).reduce((t, v, i) => t + v * [.2126, .7152, .0722][i], 0) }
+  const a = l(c.backgroundColor), b = l(c.color); return a !== null && (Math.max(a, b) + .05) / (Math.min(a, b) + .05) >= 4.5 }"""
 def tot_cijfers(tel, pc):
     qr(pc); tel_vel(tel); tel_typ(tel, pc.inner_text('#koppelLang')); tel.wait_for_selector('#koppelJa'); tel.click('#koppelJa'); tel.wait_for_selector('#koppelCode'); pc.wait_for_selector('#koppelCijfers', timeout=8000)
 
@@ -131,12 +134,19 @@ with sync_playwright() as p:
     for c in ('1111', '2222', '3333'):
         pc.wait_for_selector('#koppelCijfers:enabled'); pc.fill('#koppelCijfers', c); pc.wait_for_timeout(500)
     check(wacht(pc, "() => /3 keer fout/.test(document.getElementById('koppelDit').innerText) && !!document.getElementById('koppelNieuw')"), 'pc: 3 keer fout = nieuwe QR-code')
+    check(pc.evaluate(ZICHTBAAR, '#koppelNieuw'), 'de knop Nieuwe QR-code is te zien')
     check(wacht(tel, "() => /3 keer fout/.test(document.getElementById('koppelScherm').innerText)"), 'telefoon hoort het ook')
     pc.reload(); tot_cijfers(tel, pc); pc.fill('#koppelCijfers', '0427'); check(wacht(pc, "() => location.pathname.endsWith('index.html') && !!document.getElementById('koppelBalk')", 40000), 'daarna lukt het gewoon weer')
     S['geldig'] = False; pc.reload()
     check(wacht(pc, "() => location.pathname.endsWith('login.html') && !localStorage.getItem('fibro_gekoppeld') && !Object.keys(localStorage).some(k => k.includes('%s'))" % UID, 20000), 'op je telefoon gestopt: de pc wist zichzelf'); wacht(pc, "() => /gestopt/.test(document.getElementById('login-msg')?.textContent || '')"); pc.wait_for_timeout(1500)
     pc.evaluate("u => { localStorage.setItem('fibro_privkey_' + u, 'half'); localStorage.setItem('fibro_gekoppeld', JSON.stringify({ id: 'x', uid: u, tot: Date.now() + 1e7, bezig: true, blijft: [], blijftDb: [] })) }", UID); pc.goto(BASIS + 'login.html')
     check(wacht(pc, "() => !localStorage.getItem('fibro_gekoppeld') && !Object.keys(localStorage).some(k => k.includes('%s'))" % UID), 'halverwege afgebroken: gewist')
+    # E. op de pc stond al iets van jouw account: eerst vragen, met een zichtbare knop
+    pc.wait_for_timeout(1500); pc.evaluate("u => localStorage.setItem('fibro_profiel_' + u, 'OUD')", UID); pc.reload(); tot_cijfers(tel, pc); pc.fill('#koppelCijfers', '0427')
+    pc.wait_for_selector('#koppelVervang', timeout=15000); foto(pc, 'pc_vervang')
+    check(pc.evaluate(ZICHTBAAR, '#koppelVervang'), 'de knop Vervangen en doorgaan is te zien')
+    check(wacht(tel, "() => /andere apparaat: misschien/.test(document.getElementById('koppelScherm').innerText)"), 'de telefoon zegt dat je ook op de pc moet kijken')
+    pc.click('#koppelVervang'); check(wacht(pc, "() => location.pathname.endsWith('index.html') && localStorage.getItem('fibro_privkey_%s') === 'GEHEIM'" % UID, 40000), 'daarna komt alles over')
     ce, en = pc_open(b, 'en'); check(en.inner_text('#koppel-knop').strip() == '🔗 Link with your phone', 'Engels: de knop'); qr(en)
     check('Account settings' in en.inner_text('#koppelDit') and 'scan this code' in en.inner_text('#koppelDit'), 'Engels: de uitleg')
     b.close()

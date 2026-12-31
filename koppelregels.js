@@ -129,6 +129,9 @@ export function luister(dc, fn) {
 export function maakStuur(dc) {
   dc.bufferedAmountLowThreshold = 256 * 1024
   return async b => {
+    // 31 dec 2026: is het erg druk, dan zegt Chrome bij een lijn die net open is soms heel even weer 'connecting'. Dat is
+    // niet dicht: even wachten. Eerder stopte het koppelen daar meteen mee (ongeveer 1 op de 150 keer).
+    for (let i = 0; dc.readyState === 'connecting' && i < 500; i++) await slaap(20)
     while (dc.readyState === 'open' && dc.bufferedAmount > 1024 * 1024) {
       await Promise.race([new Promise(r => dc.addEventListener('bufferedamountlow', r, { once: true })), slaap(500)])
     }
@@ -141,11 +144,13 @@ export function maakStuur(dc) {
 const STUK = 15 * 1024
 const iv = n => { const b = new Uint8Array(12); new DataView(b.buffer).setUint32(8, n); return b }
 export function maakZender(stuur, sleutel) { // stuur(Uint8Array) mag een belofte teruggeven (wachten tot er ruimte is)
-  let n = 0
-  const pakket = async (soort, bytes) => {
+  let n = 0, rij = Promise.resolve()
+  const pakket = (soort, bytes) => {
     const b = new Uint8Array(1 + bytes.length); b[0] = soort; b.set(bytes, 1)
-    const nr = n++
-    await stuur(new Uint8Array(await crypto.subtle.encrypt({ name: 'AES-GCM', iv: iv(nr) }, sleutel, b)))
+    // één voor één: ook als er twee tegelijk iets sturen (hartslag), komt alles op volgorde aan
+    const klaar = rij.then(async () => stuur(new Uint8Array(await crypto.subtle.encrypt({ name: 'AES-GCM', iv: iv(n++) }, sleutel, b))))
+    rij = klaar.catch(() => {})
+    return klaar
   }
   return {
     bericht: o => pakket(0, enc.encode(JSON.stringify(o))),
@@ -156,8 +161,15 @@ export function maakZender(stuur, sleutel) { // stuur(Uint8Array) mag een beloft
     }
   }
 }
-// opBericht(o) en opItem(soort, naam, waarde); geeft een functie voor elk binnengekomen pakketje
-export function maakOntvanger(sleutel, opBericht, opItem, opFout) {
+// Een teken van leven: zolang er iets opschiet (stap), hoort het andere apparaat elke 10 seconden dat je nog bezig bent
+export function hartslag(zender, ms = 10000) {
+  let stap = 0, was = 0
+  const t = setInterval(() => { if (stap !== was) { was = stap; zender.bericht({ s: 'bezig' }).catch(() => {}) } }, ms)
+  return { stap: () => { stap++ }, stop: () => clearInterval(t) }
+}
+// opBericht(o) en opItem(soort, naam, waarde); geeft een functie voor elk binnengekomen pakketje.
+// opStap: bij elk pakketje dat aan de beurt is. .af(): wacht tot alles wat al binnen was, ook verwerkt is.
+export function maakOntvanger(sleutel, opBericht, opItem, opFout, opStap) {
   let n = 0, rij = Promise.resolve(), bezig = null, stuk = false
   const klaarItem = async () => {
     const { kop, bytes } = bezig; bezig = null
@@ -166,10 +178,11 @@ export function maakOntvanger(sleutel, opBericht, opItem, opFout) {
     let w; try { w = pakUit(delen) } catch (e) { return }
     await opItem(kop.soort, kop.naam, w)
   }
-  return data => {
+  const neem = data => {
     const nr = n++
     rij = rij.then(async () => {
       if (stuk) return
+      opStap?.()
       const b = new Uint8Array(await crypto.subtle.decrypt({ name: 'AES-GCM', iv: iv(nr) }, sleutel, data))
       if (b[0] === 1) {
         if (!bezig || bezig.op + b.length - 1 > bezig.bytes.length) throw new Error('volgorde')
@@ -184,4 +197,6 @@ export function maakOntvanger(sleutel, opBericht, opItem, opFout) {
       bezig = { kop: o, bytes: new Uint8Array(totaal), op: 0 }
     }).catch(e => { if (!stuk) { stuk = true; opFout(e) } })
   }
+  neem.af = () => rij
+  return neem
 }

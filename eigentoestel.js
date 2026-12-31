@@ -119,11 +119,12 @@ function maakPil(tekst) {
 const haal = (db, k) => doeDb(db, 'readonly', s => s.get(k))
 const maat = r => Object.values(r).reduce((a, w) => a + (typeof w === 'string' ? w.length : w?.size || w?.byteLength || 0), 0)
 // De kenmerken van alles wat mee mag. Kan de databank met foto's niet open, dan stopt het (dan lijkt niets 'weg').
-export async function maakLijst(uid, db) {
+export async function maakLijst(uid, db, opStap) {
   const uit = {}
   for (const k of Object.keys(localStorage)) if (R.magMeeLs(k, uid)) uit['l:' + k] = await E.vinger(localStorage.getItem(k))
   for (const k of await dbSleutels(db)) {
     if (!R.magMeeDb(k, uid)) continue
+    opStap?.()
     const r = await haal(db, k)
     if (r && maat(r) <= MAX_ITEM) uit['d:' + k] = await E.vinger(r)
   }
@@ -131,6 +132,7 @@ export async function maakLijst(uid, db) {
 }
 async function bedien(dc, sleutels, uid, pil) {
   const db = await openDb(), z = R.maakZender(R.maakStuur(dc), sleutels.heen)
+  const hart = R.hartslag(z) // veel foto's op een trage telefoon: de lijst maken duurt soms langer dan je pc wil wachten
   try {
     await new Promise((ok, nee) => {
       dc.onclose = () => nee(new Error('dicht'))
@@ -145,11 +147,11 @@ async function bedien(dc, sleutels, uid, pil) {
         await z.bericht({ s: 'einde' })
       }
       R.luister(dc, R.maakOntvanger(sleutels.terug, async m => {
-        if (m.s === 'vraag') await z.item('lijst', '', await maakLijst(uid, db))
+        if (m.s === 'vraag') await z.item('lijst', '', await maakLijst(uid, db, hart.stap))
         if (m.s === 'klaar') ok()
       }, (soort, naam, w) => { if (soort === 'geef' && Array.isArray(w)) verstuur(w).catch(nee) }, nee))
     })
-  } finally { dc.onclose = null; db.close() }
+  } finally { hart.stop(); dc.onclose = null; db.close() }
 }
 
 // ════════════════ Op je pc ════════════════
@@ -232,7 +234,7 @@ async function neem(dc, sleutels, vlag, staat, opStand, uit) {
         } catch (e) { console.warn('[eigen] past niet:', naam); return } // geen plek: volgende keer opnieuw
         staat.vingers[k] = lijst[k]; if (isHome(k, uid)) uit.nieuw = true
       }
-      const neemIn = R.maakOntvanger(sleutels.heen, async m => { if (m.s === 'einde') await klaar() }, opItem, nee)
+      const neemIn = R.maakOntvanger(sleutels.heen, async m => { if (m.s === 'einde') await klaar() }, opItem, nee, leeft)
       R.luister(dc, b => { leeft(); neemIn(b) })
       z.bericht({ s: 'vraag' }).catch(nee)
     })

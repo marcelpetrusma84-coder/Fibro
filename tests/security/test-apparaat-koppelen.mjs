@@ -37,6 +37,23 @@ assert.equal((await lees(sD.heen, draden)).uit.length, 0, 'een ander kan niets l
 assert.equal((await lees(sP.terug, draden)).uit.length, 0, 'elke richting een eigen sleutel')
 assert.equal((await lees(sP.heen, [draden[0], draden[2], draden[1]])).f.length, 1, 'verwisseld = stoppen')
 
+// 31 dec 2026: trage apparaten. Twee dingen tegelijk versturen blijft op volgorde, ook als het versleutelen ongelijk duurt;
+// na .af() is alles gelezen wat al binnen was; de hartslag klopt alleen als er iets opschiet
+const echt = SubtleCrypto.prototype.encrypt; let beurt = 0
+SubtleCrypto.prototype.encrypt = async function (...a) { const r = await echt.apply(this, a); await new Promise(k => setTimeout(k, beurt++ % 2 ? 0 : 15)); return r }
+const post = [], z2 = R.maakZender(b => { post.push(b) }, sT.heen)
+await Promise.all([z2.item('ls', 'a', 'x'.repeat(40000)), z2.bericht({ s: 'bezig' })]); await z2.bericht({ s: 'klaar' })
+SubtleCrypto.prototype.encrypt = echt
+const gelezen = [], stappen = [], neem = R.maakOntvanger(sP.heen, async m => { await new Promise(k => setTimeout(k, 30)); gelezen.push(m.s) }, (s, n, w) => { gelezen.push(n + w.length) }, e => gelezen.push(e), () => stappen.push(1))
+post.forEach(neem); await neem.af()
+assert.deepEqual([...gelezen].sort(), ['a40000', 'bezig', 'klaar'], String(gelezen)); assert.equal(gelezen.at(-1), 'klaar'); assert.equal(stappen.length, post.length)
+// Een lijn die net open is en heel even weer 'connecting' zegt, is niet dicht; een lijn die echt dicht is wel
+const lijn = { readyState: 'connecting', bufferedAmount: 0, weg: [], send(b) { assert.equal(this.readyState, 'open'); this.weg.push(b) }, addEventListener() {} }
+setTimeout(() => { lijn.readyState = 'open' }, 60); await R.maakStuur(lijn)('a'); assert.deepEqual(lijn.weg, ['a'])
+lijn.readyState = 'closed'; await assert.rejects(R.maakStuur(lijn)('b'), /verbinding/)
+const tikken = [], h = R.hartslag({ bericht: async m => { tikken.push(m.s) } }, 10), even = ms => new Promise(k => setTimeout(k, ms))
+await even(40); assert.equal(tikken.length, 0, 'niets te doen: stil'); h.stap(); await even(40); assert.deepEqual(tikken, ['bezig']); h.stop(); h.stap(); await even(30); assert.equal(tikken.length, 1)
+
 // De server: het andere apparaat krijgt de cijfers nooit, en alleen de edge function mag ze controleren
 const sql = readFileSync(path.join(REPO, 'sql/apparaat-koppelen.sql'), 'utf8')
 const stand = sql.slice(sql.indexOf('function public.koppel_stand('), sql.indexOf('-- 2. De telefoon'))

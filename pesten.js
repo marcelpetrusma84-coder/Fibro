@@ -19,6 +19,12 @@
 // De stand is één gewoon object (zie nieuwSpel). Wie een zet doet, rekent de nieuwe stand uit en stuurt hem helemaal
 // naar de ander (zoals in BLAUWDRUK-BEURTSPEL.md). Alle functies geven een NIEUWE stand terug of null als het niet mag.
 
+import { geheimeHanden, kaartenKloppen, DICHT } from './kaarten-motor.js?v=1'
+
+// 31 dec 2026: met een vriend gaan zijn kaarten, de stapel en wat hij pakt niet over de lijn (delerkanaal.js)
+export const geheim = geheimeHanden({ getrokken: ['pak', 'straf', 'betrapt'] })
+// Kan speler 2 deze zet zelf uitrekenen? Alles waarbij niets van de stapel komt.
+export const zonderStapel = (s, stap) => ['speel', 'pas', 'roep'].includes(stap.soort)
 export const KLEUREN = ['h', 'r', 'k', 's']          // harten, ruiten, klaveren, schoppen
 export const WAARDEN = ['2', '3', '4', '5', '6', '7', '8', '9', '10', 'B', 'V', 'H', 'A']
 export const HANDGROOTTE = 7
@@ -217,8 +223,8 @@ export function betrap(oud, sp, rng = Math.random) {
   return s
 }
 
-// Klopt een stand die van de ander komt? (54 kaarten, elk precies één keer, geldige spelers)
-export function geldigeStand(s) {
+// Klopt een stand die van de ander komt? (54 kaarten, elk precies één keer, geldige spelers; '?' is een kaart die ik niet mag zien)
+export function geldigeStand(s, ik = 0) {
   try {
     if (!s || typeof s !== 'object') return false
     const n = aantalSpelers(s)
@@ -230,7 +236,7 @@ export function geldigeStand(s) {
     const handen = Array.from({ length: n }, (_, i) => s.handen[i + 1])
     if (handen.some(h => !Array.isArray(h))) return false
     const alle = [...s.stapel, ...s.aflegstapel, ...handen.flat()]
-    if (alle.length !== 54 || new Set(alle).size !== 54 || !alle.every(isKaart)) return false
+    if (!kaartenKloppen(alle, 54, isKaart) || s.aflegstapel.includes(DICHT) || (ik && s.handen[ik].includes(DICHT))) return false
     if (!s.aflegstapel.length || !Number.isInteger(s.straf) || s.straf < 0) return false
     if (s.kleur !== null && !KLEUREN.includes(s.kleur)) return false
     return true

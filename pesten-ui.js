@@ -5,11 +5,14 @@
 // spelkanaal, precies zoals BLAUWDRUK-BEURTSPEL.md het beschrijft:
 //   'zet'          na elke zet de HELE stand (staat, nr, spelId)
 //   'vraag-stand'  wie wacht, vraagt elke 3 seconden de stand op; 'stand' is het antwoord
-//   'opnieuw'      een nieuw spel, met de nieuwe stand erbij (wie op Opnieuw tikt, schudt en deelt)
+//   'opnieuw'      een nieuw spel, met de nieuwe stand erbij
+// 31 dec 2026: met een vriend zit delerkanaal.js ertussen. Speler 1 deelt; de ander krijgt alleen zijn eigen kaarten, en
+// stuurt wat hij wil doen ('actie') in plaats van de hele stand. Tegen de computer is alles zoals het was.
 //   'kaartreactie' een emoji die over tafel vliegt
 // Speler 1 schudt en deelt het eerste spel. De chatbalk, stickers, webcam en het spraakgesprek komen van chat.html.
 import * as P from './pesten.js?v=2'
 import { maakKaartTafel, KLEUR_TEKEN, REACTIES } from './kaartspel-hulp.js?v=42'
+import { maakDelerKanaal } from './delerkanaal.js?v=1'
 import { meldGeslagen } from './beurtspel-hulp.js?v=1'
 
 const T = (s, v) => (window.T || ((x, w) => String(x).replace(/\{(\w+)\}/g, (m, k) => (w && k in w) ? w[k] : m)))(s, v)
@@ -30,7 +33,13 @@ export function start({ spelKanaal, benIkSpeler1, vriendNaam }) {
   const geteld = new Set()
   let klokVoor = ''
 
-  const stuur = (event, payload) => { try { spelKanaal.send({ type: 'broadcast', event, payload }) } catch (e) {} }
+  // 31 dec 2026: met een vriend deelt speler 1, en krijgt niemand de kaarten van de ander (delerkanaal.js)
+  const lijn = solo ? spelKanaal : maakDelerKanaal(spelKanaal, { ik,
+    regels: { geheim: P.geheim, doeStap: P.doeStap, geldigeStand: P.geldigeStand, aanZet: s => (s.winnaar ? 0 : s.aanZet), klaar: s => Boolean(s.winnaar) },
+    onNieuw: () => nieuwSpelStarten(),
+    onOudeVersie: () => tafel.melding(T('{naam} heeft nog een oude versie van Stekky. Vraag om even te verversen.', { naam })) })
+  const gast = Boolean(lijn.gast)
+  const stuur = (event, payload) => { try { lijn.send({ type: 'broadcast', event, payload }) } catch (e) {} }
   const nieuwer = (id, n) => id > spelId || (id === spelId && n > nr)
   const inRij = fn => { rij = rij.then(async () => { bezig++; try { await fn() } finally { bezig-- } }).catch(e => console.error('[pesten]', e)); return rij }
 
@@ -103,11 +112,25 @@ export function start({ spelKanaal, benIkSpeler1, vriendNaam }) {
   }
 
   // Een eigen zet: stand bijwerken, meteen naar de ander, dan de animatie
-  function zet(nieuw, animatie) {
+  function zet(nieuw, animatie, stap) {
     const oud = staat
     staat = nieuw; nr++
-    stuur('zet', { staat, nr, spelId })
+    stuur('zet', { staat, nr, spelId, stap })
     inRij(async () => { if (animatie) await animatie(); naZet(oud) })
+  }
+
+  // Komt er iets van de stapel en ben ik niet de deler, dan beslist zijn telefoon wat het wordt
+  function vraagDeler(stap, animatie) {
+    bezig++
+    tafel.knoppen([])
+    const traag = setTimeout(() => tafel.status(T('Wachten op {naam}...', { naam })), 1200)
+    lijn.vraag(stap).then(p => {
+      bezig--; clearTimeout(traag)
+      if (!p) { teken(); return }
+      const oud = staat, nieuw = p.staat
+      staat = nieuw; nr = p.nr
+      inRij(async () => { await animatie(nieuw); naZet(oud) })
+    })
   }
 
   // ── Jij speelt ──
@@ -128,7 +151,7 @@ export function start({ spelKanaal, benIkSpeler1, vriendNaam }) {
       tafel.toon(beeld(nieuw, { mijnBeurt: false }))
       await tafel.speelAnimatie(ids, { snelheid, richting, vanRects })
       kaartEffect(nieuw)
-    })
+    }, { soort: 'speel', kaarten: ids, kleur })
   }
 
   // ── Jij tikt of veegt op de stapel ──
@@ -136,32 +159,36 @@ export function start({ spelKanaal, benIkSpeler1, vriendNaam }) {
     if (bezig || !staat) return
     const nieuw = P.pak(staat, ik)
     if (!nieuw) return
-    const l = nieuw.laatste
-    if (l.soort === 'pas') { zet(nieuw); return }
-    zet(nieuw, async () => {
+    if (nieuw.laatste.soort === 'pas') { zet(nieuw, null, { soort: 'pas' }); return }
+    const animatie = async nieuw => {
+      const l = nieuw.laatste
       tafel.toon(beeld(nieuw, { mijnBeurt: false }))
       if (l.soort === 'straf') { tafel.geluid.straf(); meldGeslagen('ik', l.n > 4 ? 2 : 1, { geluid: false }) }
       await tafel.pakAnimatie(l.kaarten, { manier })
-    })
+    }
+    if (gast) vraagDeler({ soort: 'pak' }, animatie)
+    else zet(nieuw, () => animatie(nieuw))
   }
-  function pas() { if (!bezig) { const n = P.pas(staat, ik); if (n) zet(n) } }
+  function pas() { if (!bezig) { const n = P.pas(staat, ik); if (n) zet(n, null, { soort: 'pas' }) } }
   function roep() {
     if (bezig) return
     const n = P.roep(staat, ik)
     if (!n) return
     tafel.geluid.roep()
-    zet(n, async () => { tafel.effect(T('Laatste kaart!'), { geluid: false }) })
+    zet(n, async () => { tafel.effect(T('Laatste kaart!'), { geluid: false }) }, { soort: 'roep' })
   }
   function betrap() {
     if (bezig) return
     const n = P.betrap(staat, ik)
     if (!n) return
-    zet(n, async () => {
+    const animatie = async n => {
       tafel.toon(beeld(n, { mijnBeurt: false }))
       tafel.effect(T('Betrapt! +{n}', { n: n.laatste.n }))
       meldGeslagen('ander', 1, { geluid: false })
       await tafel.anderPaktAnimatie(n.laatste.n)
-    })
+    }
+    if (gast) vraagDeler({ soort: 'betrap' }, animatie)
+    else zet(n, () => animatie(n))
   }
 
   // ── Een stand van de ander verwerken (met de passende animatie) ──
@@ -187,28 +214,29 @@ export function start({ spelKanaal, benIkSpeler1, vriendNaam }) {
     }
   }
   function ontvang(p, alsNieuwSpel) {
-    if (!p || !P.geldigeStand(p.staat)) return
+    if (!p || !P.geldigeStand(p.staat, gast ? ik : 0)) return
     const id = p.spelId ?? spelId, n = p.nr ?? 0
-    if (!(alsNieuwSpel ? id > spelId : nieuwer(id, n))) return
+    if (!p.dwing && !(alsNieuwSpel ? id > spelId : nieuwer(id, n))) return
     const oud = id === spelId ? staat : null
     spelId = id; nr = n; staat = p.staat
     inRij(async () => { await verwerk(oud, p.staat); naZet(oud) })
   }
 
-  spelKanaal.on('broadcast', { event: 'zet' }, msg => ontvang(msg.payload, false))
-  spelKanaal.on('broadcast', { event: 'stand' }, msg => ontvang(msg.payload, false))
-  spelKanaal.on('broadcast', { event: 'opnieuw' }, msg => ontvang(msg.payload, true))
-  spelKanaal.on('broadcast', { event: 'vraag-stand' }, msg => {
+  lijn.on('broadcast', { event: 'zet' }, msg => ontvang(msg.payload, false))
+  lijn.on('broadcast', { event: 'stand' }, msg => ontvang(msg.payload, false))
+  lijn.on('broadcast', { event: 'opnieuw' }, msg => ontvang(msg.payload, true))
+  lijn.on('broadcast', { event: 'vraag-stand' }, msg => {
     const p = msg.payload || {}
     if (staat && (spelId > (p.spelId ?? -1) || (spelId === (p.spelId ?? -1) && nr > (p.nr ?? 0)))) stuur('stand', { staat, nr, spelId })
   })
-  spelKanaal.on('broadcast', { event: 'kaartreactie' }, msg => {
+  lijn.on('broadcast', { event: 'kaartreactie' }, msg => {
     const e = msg.payload && msg.payload.emoji
     if (REACTIES.includes(e)) tafel.reactie(e, 'ander')
   })
 
   // ── Een nieuw spel: wie begint wisselt ──
   function nieuwSpelStarten() {
+    if (gast) { tafel.sluitEinde(); tafel.status(T('Wachten op {naam}...', { naam })); lijn.vraagNieuw(); return }   // de deler schudt en deelt
     const begint = staat ? (staat.begint === 1 ? 2 : 1) : 1
     const id = Math.max(Date.now(), spelId + 1)
     const nieuw = P.nieuwSpel({ begint, aas: solo ? 'eenmaal' : 'nog-een-keer' })   // tegen de computer: een aas is maar één keer
@@ -220,7 +248,7 @@ export function start({ spelKanaal, benIkSpeler1, vriendNaam }) {
 
   // Elke 3 s de stand opvragen als je wacht; stoppen zodra het spel gesloten is
   const timer = setInterval(() => {
-    if (!tafel.element.isConnected) { clearInterval(timer); return }
+    if (!tafel.element.isConnected) { clearInterval(timer); lijn.stop?.(); return }
     if (!staat || (!staat.winnaar && staat.aanZet !== ik)) stuur('vraag-stand', { spelId, nr })
   }, 3000)
 

@@ -939,7 +939,7 @@ export function start({ solo, spelKanaal, benIkSpeler1 = true, vriendNaam, spele
     if (groep) {
       const stuur = m => { try { spelKanaal.send({ type: 'broadcast', event: 'hxg', payload: { z: mijnZetel, m } }) } catch (e) { } }
       net = { stuurZeker: stuur, stuurSnel: stuur, modus: () => 'groep', sluit() {} }
-      spelKanaal.on('broadcast', { event: 'hxg' }, b => ontvangGroep(b && b.payload))
+      spelKanaal.on('broadcast', { event: 'hxg' }, b => { const z = Number(b?.payload?.z); if (b?.van === undefined || spelers[z - 1]?.id === b.van) ontvangGroep(b.payload) }) // 31 dec 2026: alleen op je eigen stoel
     } else {
     const { maakSpelNet } = await import('./spelnet.js?v=1')
     net = maakSpelNet({ spelKanaal, host: !!benIkSpeler1, naam: 'hxg', isActief: () => doos.isConnected, opBericht: ontvangNet })

@@ -213,7 +213,9 @@ export function tekenMuziekWidget(c, { cfg = null, eigen = false, bewaar = null 
       if (r.fout) { melding.textContent = r.fout; return }
       // v2: zelf getypte titel gaat voor; anders die van Funkwhale
       ok.disabled = true; ok.textContent = T('Ophalen…')
-      try { await bewaar({ ...r, titel: tekst(titel.value, MAX_TITEL) || r.titel || '', ...(v?.skin ? { skin: v.skin } : {}) }) }   // v4: de skin blijft
+      // 31 dec 2026: een ander nummer met nog de titel van het vorige: dan de titel opnieuw ophalen
+      const oudeTitel = v && !(r.server === v.server && r.soort === v.soort && String(r.id) === String(v.id)) && tekst(titel.value, MAX_TITEL) === v.titel
+      try { await bewaar({ ...r, titel: (oudeTitel ? '' : tekst(titel.value, MAX_TITEL)) || r.titel || '', ...(v?.skin ? { skin: v.skin } : {}) }) }   // v4: de skin blijft
       finally { if (ok.isConnected) { ok.disabled = false; ok.textContent = T('Opslaan ✓') } }
     })
     rij.appendChild(ok)

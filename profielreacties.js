@@ -56,10 +56,13 @@ async function haalMijnLikes(supabase, eigenaar, ik) {
   } catch (e) {}
   return uit
 }
-export async function haalWieLikete(supabase, ik) {
+// wat: { soort, item, items } (31 dec 2026): dan telt de grens van 300 alleen voor deze foto's, niet voor alles samen
+export async function haalWieLikete(supabase, ik, wat = {}) {
   try {
-    const { data, error } = await supabase.from('profiel_likes').select('liker, soort, item, emoji, created_at')
-      .eq('eigenaar', ik).order('created_at', { ascending: false }).limit(300)
+    let vraag = supabase.from('profiel_likes').select('liker, soort, item, emoji, created_at').eq('eigenaar', ik)
+    if (wat.soort) vraag = vraag.eq('soort', wat.soort)
+    if (wat.items && wat.items.length <= 60) vraag = vraag.in('item', wat.items); else if (!wat.items && wat.item) vraag = vraag.eq('item', wat.item)
+    const { data, error } = await vraag.order('created_at', { ascending: false }).limit(300)
     return !error && Array.isArray(data) ? data : []
   } catch (e) { return [] }
 }
@@ -324,7 +327,7 @@ async function openWieScherm(p, { soort, item, items }) {
   lijst.className = 'pr-wielijst'
   lijst.textContent = T('Even laden…')
   kaart.appendChild(lijst)
-  const rijen = (await haalWieLikete(supabase, ik)).filter(r => r.soort === soort && (items ? items.includes(r.item) : !item || r.item === item))
+  const rijen = (await haalWieLikete(supabase, ik, { soort, item, items })).filter(r => r.soort === soort && (items ? items.includes(r.item) : !item || r.item === item))
   let naamMap = new Map()
   try { if (namen && rijen.length) naamMap = await namen([...new Set(rijen.map(r => r.liker))]) } catch (e) {}
   lijst.replaceChildren()

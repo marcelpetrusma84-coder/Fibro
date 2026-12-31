@@ -96,7 +96,7 @@ function bouw() {
   }
 
   // Wat erin zit
-  const met = stand.met || Object.fromEntries(ONDERDELEN.map(o => [o.id, o.vast || o.standaard]))
+  const met = Object.fromEntries(ONDERDELEN.map(o => [o.id, stand.met && o.id in stand.met ? stand.met[o.id] : o.vast || o.standaard]))
   w.append(el('div', { stijl: 'margin-top:14px;font-size:13px;font-weight:600', tekst: 'Wat zit erin?' }),
     el('div', { id: 'spMet' }, ONDERDELEN.filter(o => stand.soort !== 'arcade' || !(o.id === 'vriend' || o.alleenVriend)).map(o => vinkje(o.id, o.naam, met[o.id], o.vast))))   // arcade: alleen spelen
   w.append(el('div', { klas: 'rij', stijl: 'margin-top:8px' }, [
@@ -119,7 +119,8 @@ function lees() {
   Object.assign(stand, { naam: v('spNaam'), naamEn: v('spNaamEn'), icoon: v('spIcoon'), uitleg: v('spUitleg'), uitlegEn: v('spUitlegEn'),
     doel: v('spDoel'), regels: v('spRegels'), bord: v('spBord') ?? stand.bord, deck: v('spDeck') ?? stand.deck, perSpeler: v('spPerSpeler') ?? stand.perSpeler, spelers: v('spSpelers') ?? stand.spelers,
     spraak: v('spSpraak'), titel: v('spTitel'), platform: $('spPlatform') ? $('spPlatform').checked : stand.platform })
-  stand.met = Object.fromEntries([...document.querySelectorAll('#spMet input')].map(i => [i.dataset.id, i.checked]))
+  // 31 dec 2026: wat er nu niet staat (vriend, chatbalk en webcam bij een arcadespel) blijft onthouden voor als je terugwisselt
+  stand.met = { ...(stand.met || {}), ...Object.fromEntries([...document.querySelectorAll('#spMet input')].map(i => [i.dataset.id, i.checked])) }
   stand.extras = Object.fromEntries([...document.querySelectorAll('#spExtras input')].map(i => [i.dataset.id, i.checked]))
   const rijen = [...document.querySelectorAll('#spSpeciaal .sp-speciaal')]
   if (rijen.length) stand.speciaal = rijen.map(r => ({ kaart: r.querySelector('.sp-kaart').value, wat: r.querySelector('.sp-wat').value }))
@@ -151,7 +152,8 @@ function laadPlaatje(f) {
 
 function maak() {
   lees()
-  const spel = maakSpel({ ...stand, id: maakId(stand.naam) })
+  const inBeeld = new Set([...document.querySelectorAll('#spMet input')].map(i => i.dataset.id))
+  const spel = maakSpel({ ...stand, met: Object.fromEntries(Object.entries(stand.met).filter(([k]) => inBeeld.has(k))), id: maakId(stand.naam) })
   const m = $('spMelding')
   const f = valideerSpel(spel, { bestaand: STUDIO_SPELLEN.map(s => s.id) })
   if (!spel.plaatje) f.push('Het spelicoon ontbreekt.')

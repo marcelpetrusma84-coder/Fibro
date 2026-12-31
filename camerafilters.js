@@ -391,7 +391,7 @@ export function maakCameraFilter() {
 
   function stap(nu) {
     if (!draait) return
-    rafId = requestAnimationFrame(stap)
+    volgende()
     tijd = (nu || performance.now()) / 1000
     if (!video.videoWidth) return
     pasMaatAan()
@@ -401,16 +401,31 @@ export function maakCameraFilter() {
     catch (e) { ctx.filter = 'none'; ctx.globalCompositeOperation = 'source-over'; ctx.drawImage(video, 0, 0, w, h) }
   }
 
+  // 31 dec 2026: staat Stekky op de achtergrond, dan tekent de browser niet meer vanzelf en bevroor je beeld bij de ander.
+  // Dan gaat het verder op een klokje.
+  let klokId = 0
+  const verborgen = () => typeof document !== 'undefined' && document.hidden
+  function volgende() {
+    if (rafId) cancelAnimationFrame(rafId)
+    clearTimeout(klokId); rafId = 0; klokId = 0
+    if (verborgen()) klokId = setTimeout(() => stap(performance.now()), 66)
+    else rafId = requestAnimationFrame(stap)
+  }
+  const opZicht = () => { if (draait) volgende() }
+
   function startLus() {
     if (draait) return
     draait = true
     if (!uit) uit = canvas.captureStream(30)
-    rafId = requestAnimationFrame(stap)
+    document.addEventListener('visibilitychange', opZicht)
+    volgende()
   }
   function stopLus() {
     draait = false
+    document.removeEventListener('visibilitychange', opZicht)
     if (rafId) cancelAnimationFrame(rafId)
-    rafId = 0
+    clearTimeout(klokId)
+    rafId = 0; klokId = 0
   }
 
   function zetBron(track) {

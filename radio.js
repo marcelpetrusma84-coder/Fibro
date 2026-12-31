@@ -487,10 +487,12 @@ export function tekenRadioWidget(c, { cfg = null, eigen = false, bewaar = null, 
       snel.appendChild(b)
     }
     const uitkomst = el('div', 'rd-lijst rd-uitkomst')
+    let zoekNr = 0
     async function zoeken(vraag) {
+      const nr = ++zoekNr   // 31 dec 2026: alleen de laatste zoekopdracht telt
       melding.textContent = T('Zoeken…'); uitkomst.textContent = ''
       const r = await zoek(vraag)
-      if (!radio.isConnected) return
+      if (!radio.isConnected || nr !== zoekNr) return
       if (r === null) { melding.textContent = T('Zoeken lukt nu niet. Probeer het later nog eens.'); return }
       melding.textContent = r.length ? '' : T('Niets gevonden.')
       for (const x of r) {

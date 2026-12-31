@@ -102,11 +102,12 @@ try:
                 document.body.innerHTML = ''
                 await import('./taal.js').catch(() => {})
                 const { maakGroepKaartspel } = await import('./groepkaartspel.js?v=26')
+                const kp = await (await import('./crypto.js?v=95')).genereerKeypair(); localStorage.setItem('proef_pub_' + ids[ik], kp.publicKeyB64)   // 31 dec 2026: elk bericht krijgt een stempel (groepstempel.js)
                 const bc = new BroadcastChannel('groep-proef341')
                 const leden = Object.entries(ids).map(([username, id]) => ({ id, username }))
                 const kanaal = { send(b) { bc.postMessage(b); return Promise.resolve('ok') } }
                 window.__push = []
-                const gk = maakGroepKaartspel({ ik: ids[ik], groepId: 'g1', kanaal: () => kanaal, leden: () => leden, naamVan: l => l.username, meldPush: (s, n) => window.__push.push(s) })
+                const gk = maakGroepKaartspel({ ik: ids[ik], groepId: 'g1', sleutel: () => ({ mijnPriv: kp.privateKeyB64, pubVan: id => localStorage.getItem('proef_pub_' + id) }), kanaal: () => kanaal, leden: () => leden, naamVan: l => l.username, meldPush: (s, n) => window.__push.push(s) })
                 bc.onmessage = e => { if (e.data && e.data.event === 'gs') gk.ontvang(e.data.payload) }
                 window.__gk = gk
             }""", [naam, IDS])

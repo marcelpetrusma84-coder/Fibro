@@ -352,7 +352,9 @@ export function tekenPeertubeWidget(c, { cfg = null, eigen = false, bewaar = nul
       if (r.fout) { melding.textContent = r.fout; return }
       // v3: bewaar mag even duren (titel en miniatuur ophalen): zolang staat er "Ophalen…"
       ok.disabled = true; ok.textContent = T('Ophalen…')
-      try { await bewaar({ server: r.server, id: r.id, titel: tekst(titel.value, MAX_TITEL) }) }
+      // 31 dec 2026: een andere video met nog de titel van de vorige: dan de titel opnieuw ophalen
+      const oudeTitel = v && !isCategorie(v) && !(r.server === v.server && r.id === v.id) && tekst(titel.value, MAX_TITEL) === v.titel
+      try { await bewaar({ server: r.server, id: r.id, titel: oudeTitel ? '' : tekst(titel.value, MAX_TITEL) }) }
       finally { if (ok.isConnected) { ok.disabled = false; ok.textContent = T('Opslaan ✓') } }
     })
     rij.appendChild(ok)

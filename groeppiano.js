@@ -51,12 +51,18 @@ function speelToon(toon, wanneer, duur, sterkte = 0.22) {
   const g2 = c.createGain(); g2.gain.value = 0.25
   o1.connect(g); o2.connect(g2); g2.connect(g)
   o1.start(t0); o2.start(t0)
-  let gestopt = false
+  // 31 dec 2026: hoe hard hij op moment t klinkt (uitgerekend). Eerst keken we naar het volume van nu, ook voor een noot die
+  // nog moest komen: dan eindigde elke noot van een deuntje met een klap.
+  const sterkteOp = t => t <= t0 ? 0.0001 : t < t0 + 0.008 ? 0.0001 * Math.pow(sterkte / 0.0001, (t - t0) / 0.008)
+    : t < t0 + 0.25 ? sterkte * Math.pow(0.35, (t - t0 - 0.008) / 0.242) : sterkte * 0.35
+  let einde = Infinity
   const stop = (op) => {
-    if (gestopt) return; gestopt = true
     const t = Math.max(c.currentTime, op || c.currentTime)
+    if (t >= einde) return
+    einde = t
+    if (t <= t0) { g.disconnect(); o1.stop(t); o2.stop(t); return }   // nog niet begonnen: dan ook niet meer
     g.gain.cancelScheduledValues(t)
-    g.gain.setValueAtTime(Math.max(0.0001, g.gain.value), t)
+    g.gain.exponentialRampToValueAtTime(sterkteOp(t), t)
     g.gain.exponentialRampToValueAtTime(0.0001, t + 0.35)
     o1.stop(t + 0.4); o2.stop(t + 0.4)
   }

@@ -348,7 +348,12 @@ function naKeuze() { bewaar(); tekenSoort(); tekenBesturing(); if (!c.regels) $(
 function kiesSoort(id) {
   c.stijl = G.stijlVan(id); c.besturing = G.besturingVan(id)
   // een nog leeg level wordt het voorbeeldlevel; wat je al bouwde blijft staan
-  if (isLeegLevel(stand())) { c.levels[nr] = G.levelVan(id); toonLevels() }
+  // 31 dec 2026: een naam, achtergrond, muziek of decor dat je al koos, blijft ook in een nog leeg level
+  if (isLeegLevel(stand())) {
+    const oud = stand(), nieuw = G.levelVan(id), eigen = Array.isArray(oud.naam) && oud.naam[0] && !/^(Level \d+|Voorbeeld .*)$/.test(oud.naam[0])
+    c.levels[nr] = { ...oud, ...nieuw, ...(eigen ? { naam: oud.naam } : {}), decor: oud.decor && oud.decor.length ? oud.decor : nieuw.decor }
+    toonLevels()
+  }
   naKeuze()
 }
 function tekenSoort() {

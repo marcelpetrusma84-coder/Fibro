@@ -21,6 +21,7 @@
 <script src="balk-vast.js?v=1"></script>
 <script src="taal.js?v=231"></script>
 <script src="appslot.js?v=3"></script>
+<script>Object.assign(window.FIBRO_EN ||= {}, { 'Opslaan lukte niet. Misschien is je toestel vol.': 'Saving failed. Your device may be full.', 'je toestel is misschien vol': 'your device may be full', 'De server bewaarde het niet. Probeer het straks opnieuw.': 'The server did not save it. Try again later.', 'Dit lukte niet. Je vrienden zien nog wat er eerst stond. Probeer het opnieuw als je internet hebt.': 'That did not work. Your friends still see the previous status. Try again when you are online.' }) // 31 dec 2026</script>
 <script>Object.assign(window.FIBRO_EN ||= {}, { "Je profiel wordt nog geladen, dus er is nog niets opgeslagen. Wacht even en tik dan nog een keer op Opslaan.": "Your profile is still loading, so nothing has been saved yet. Wait a moment, then tap Save again.", "Je profiel kon niet laden. Opslaan kan nu niet, zo raak je niets kwijt. Controleer je internet.": "Your profile could not load. You can't save right now, so you don't lose anything. Check your internet connection.", "Opnieuw laden": "Reload" }) // 30 dec 2026: pas opslaan als je profiel geladen is</script>
 <script>Object.assign(window.FIBRO_EN ||= {}, { 'Je echte Home staat op je andere toestel. Sla je hier op, dan zien je vrienden voortaan de Home van dit toestel, zonder de foto\'s en muziek die daar staan. Toch opslaan?': 'Your real Home is on your other device. If you save here, your friends will see the Home of this device from now on, without the photos and music that are there. Save anyway?' }) // 31 dec 2026 (tweedetoestel.js)</script>
 <script>Object.assign(window.FIBRO_EN ||= {}, { 'Vuurwerk': 'Fireworks', 'Onweer': 'Thunderstorm', 'Glitter': 'Glitter' }) // v234: nieuwe animaties</script>
@@ -859,7 +860,8 @@ function zetStoreFonts(ids){zetStoreGames(ids);bouwStoreFonts(ids);bouwStoreStic
 function openDB(){return new Promise((resolve,reject)=>{if(typeof indexedDB==='undefined'){reject('geen IndexedDB');return}const req=indexedDB.open('FibroDB',2);req.onupgradeneeded=e=>{const db=e.target.result;if(!db.objectStoreNames.contains('fotos'))db.createObjectStore('fotos',{keyPath:'id'})};req.onsuccess=e=>resolve(e.target.result);req.onerror=()=>reject('DB fout')})}
 async function dbAlleSleutels(){const db=await openDB();return new Promise((resolve)=>{const req=db.transaction('fotos').objectStore('fotos').getAllKeys();req.onsuccess=()=>resolve(req.result||[]);req.onerror=()=>resolve([])})}
 async function metenOpslag(uid){try{const alle=await dbAlleSleutels();const mijn=alle.filter(k=>typeof k==='string'&&k.includes(uid));let totaal=0;for(const k of mijn){if(k==='video_data_'+uid){try{const m=JSON.parse(await laadFotoUitDB('video_meta_'+uid)||'null');if(m&&m.grootte>0){totaal+=m.grootte;continue}}catch(e){}}const d=await laadFotoUitDB(k);if(typeof d==='string')totaal+=d.length;else if(d&&d.size)totaal+=d.size}return totaal}catch(e){return 0}}
-async function slaFotoOp(id,data){const uid=huidigeUser&&huidigeUser.id;if(uid&&typeof id==='string'&&id.includes(uid)){const g=typeof data==='string'?data.length:(data&&data.size)||0;const nu=await metenOpslag(uid);if(nu+g>157286400){alert(T('Je profiel is vol (150 MB).\n\nVerwijder eerst een foto of nummer om ruimte te maken.'));return null}}let db;try{db=await openDB()}catch(e){return undefined}return new Promise((resolve)=>{const tx=db.transaction('fotos','readwrite');tx.objectStore('fotos').put({id,data});tx.oncomplete=resolve;tx.onerror=resolve;tx.onabort=resolve})}
+// 31 dec 2026: null = niet bewaard (vol); de gebruiker leest dat meteen
+async function slaFotoOp(id,data){const uid=huidigeUser&&huidigeUser.id;if(uid&&typeof id==='string'&&id.includes(uid)){const g=typeof data==='string'?data.length:(data&&data.size)||0;const nu=await metenOpslag(uid);if(nu+g>157286400){alert(T('Je profiel is vol (150 MB).\n\nVerwijder eerst een foto of nummer om ruimte te maken.'));return null}}const mis=()=>{alert(T('Opslaan lukte niet. Misschien is je toestel vol.'));return null};let db;try{db=await openDB()}catch(e){return mis()}return new Promise((resolve)=>{const tx=db.transaction('fotos','readwrite');tx.objectStore('fotos').put({id,data});tx.oncomplete=()=>resolve();tx.onabort=()=>resolve(mis())})}
 async function laadFotoUitDB(id){try{const db=await openDB();return new Promise((resolve)=>{const req=db.transaction('fotos').objectStore('fotos').get(id);req.onsuccess=e=>resolve(e.target.result?.data||null);req.onerror=()=>resolve(null)})}catch{return null}}
 // v138: foto's maken in een formaat dat dit toestel echt kan. Safari (iPhone) kan geen WebP maken en
 // Chromium geen AVIF: dan komt er stilletjes een PNG uit, 5-10x groter. Dus WebP als het kan, anders JPEG
@@ -985,54 +987,8 @@ const muzBalk = (() => {
     weg() { if (el) { el.remove(); el = null } }
   }
 })()
-// v129: de mp3-maker (lame.min.js, 156 KB) pas laden als er echt muziek wordt omgezet
-function laadLame() {
-  if (window.lamejs) return Promise.resolve()
-  if (!window._lameLaden) window._lameLaden = new Promise((klaar, fout) => {
-    const s = document.createElement('script')
-    s.src = 'lame.min.js?v=95'
-    s.onload = () => klaar()
-    s.onerror = () => { window._lameLaden = null; s.remove(); fout(new Error('lame.min.js laden mislukt')) }
-    document.head.appendChild(s)
-  })
-  return window._lameLaden
-}
-async function comprimeerMuziek(file, voortgang) {
-  await laadLame()
-  const arrayBuf = await file.arrayBuffer()
-  const ctx = new (window.AudioContext || window.webkitAudioContext)()
-  const buffer = await ctx.decodeAudioData(arrayBuf)
-  ctx.close()
-  // Mono samples ophalen als Int16
-  const ch = buffer.getChannelData(0)
-  const samples = new Int16Array(ch.length)
-  for (let i = 0; i < ch.length; i++) {
-    const s = Math.max(-1, Math.min(1, ch[i]))
-    samples[i] = s < 0 ? s * 0x8000 : s * 0x7FFF
-  }
-  const encoder = new lamejs.Mp3Encoder(1, buffer.sampleRate, 128)
-  const delen = []
-  const blok = 1152
-  let tel = 0
-  for (let i = 0; i < samples.length; i += blok) {
-    const stuk = samples.subarray(i, i + blok)
-    const mp3 = encoder.encodeBuffer(stuk)
-    if (mp3.length > 0) delen.push(mp3)
-    if (++tel % 50 === 0) {
-      if (voortgang) voortgang(i / samples.length)
-      await new Promise(r => setTimeout(r, 0))
-    }
-  }
-  if (voortgang) voortgang(1)
-  const rest = encoder.flush()
-  if (rest.length > 0) delen.push(rest)
-  const blob = new Blob(delen, { type: 'audio/mp3' })
-  return new Promise((resolve) => {
-    const r = new FileReader()
-    r.onload = e => resolve(e.target.result)
-    r.readAsDataURL(blob)
-  })
-}
+// De mp3-maker: muziekklein.js (pas laden als er echt muziek wordt omgezet)
+const comprimeerMuziek = (file, voortgang) => import('./muziekklein.js?v=1').then(m => m.comprimeerMuziek(file, voortgang))
 
 window.verwerkMuziek = async function(event) {
   const file = event.target.files[0]
@@ -1052,7 +1008,7 @@ window.verwerkMuziek = async function(event) {
     muzBalk.toon(T('\ud83c\udfb5 Muziek inlezen\u2026'))
     const data = await comprimeerMuziek(file, f => muzBalk.zet(f))
     muzBalk.tekst(T('\ud83c\udfb5 Opslaan\u2026'))
-    await slaFotoOp('muziek_track', data)
+    if (await slaFotoOp('muziek_track', data) === null) throw new Error(T('je toestel is misschien vol'))
     await slaFotoOp('muziek_titel', file.name.replace(/\.[^.]+$/, ''))
     document.getElementById('muziekUploadTekst').textContent = file.name
     toonMuziekNu(file.name.replace(/\.[^.]+$/, '')) // v179
@@ -1346,7 +1302,7 @@ window.selectWallpaper=function(naam,el){const w=WALLPAPERS[naam];if(w)kiesAchte
 window.zetWallpaperLaag=function(url){let laag=document.getElementById('fibro-wallpaper');if(!laag){laag=document.createElement('div');laag.id='fibro-wallpaper';laag.style.cssText='position:fixed;inset:0;z-index:-1;background-size:cover;background-position:center;background-repeat:no-repeat;pointer-events:none;';document.body.prepend(laag)}laag.style.backgroundImage='url('+url+')';document.body.style.backgroundImage='';document.body.style.background='transparent';document.documentElement.style.setProperty('--bg','transparent')};
 window.weghaalWallpaperLaag=function(){const laag=document.getElementById('fibro-wallpaper');if(laag)laag.remove()};
 // v204: alleen een foto (een video werd nergens bewaard en vrienden zagen hem nooit); de foto gaat meteen naar je vrienden
-window.uploadAchtergrond=async function(input){const bestand=input.files[0];if(!bestand)return;if(!/^image\//.test(String(bestand.type||''))){alert(T('Alleen een foto kan als achtergrond (geen video).'));input.value='';return};if(bestand.size>10*1024*1024){alert(T('Bestand te groot! Max 10MB.'));return};const userId=huidigeUser.id;const gecomprimeerd=await comprimeerFoto(bestand,1080,0.85);if(!gecomprimeerd){input.value='';return};await slaFotoOp('bg_wallpaper_'+userId,gecomprimeerd);document.getElementById('uploadedWallpaper').innerHTML=`<img src="${gecomprimeerd}" style="width:100%;height:100%;object-fit:cover;">`;document.getElementById('uploadPreview').style.display='block';zetWallpaperLaag(gecomprimeerd);heeftEigenFoto=true;input.value='';deelAchtergrond({wallpaper_data:gecomprimeerd},0)}
+window.uploadAchtergrond=async function(input){const bestand=input.files[0];if(!bestand)return;if(!/^image\//.test(String(bestand.type||''))){alert(T('Alleen een foto kan als achtergrond (geen video).'));input.value='';return};if(bestand.size>10*1024*1024){alert(T('Bestand te groot! Max 10MB.'));return};const userId=huidigeUser.id;const gecomprimeerd=await comprimeerFoto(bestand,1080,0.85);if(!gecomprimeerd){input.value='';return};if(await slaFotoOp('bg_wallpaper_'+userId,gecomprimeerd)===null){input.value='';return};document.getElementById('uploadedWallpaper').innerHTML=`<img src="${gecomprimeerd}" style="width:100%;height:100%;object-fit:cover;">`;document.getElementById('uploadPreview').style.display='block';zetWallpaperLaag(gecomprimeerd);heeftEigenFoto=true;input.value='';deelAchtergrond({wallpaper_data:gecomprimeerd},0)}
 window.verwijderWallpaper=async function(){await wisEigenAchtergrondFoto();toonAchtergrondKeuze(achtergrondWaarde,true);deelAchtergrond({wallpaper_data:null},0)}
 var deeltjes=[]
 window.selectAnimatie=function(naam){huidigeAnimatie=naam;updateAnimatieUI();startAnimatiePreview()}
@@ -1582,7 +1538,7 @@ window.slaAllesOp=async function(){
   else{widgetBewaking.markSaved(opgeslagenWidgets);msg.className='status-msg success';msg.textContent=T('✓ Profiel opgeslagen!');setTimeout(()=>msg.className='status-msg',2000)}
   window.scrollTo(0,0)
 }
-window.uitloggen=async function(){if(isGeleend())return import('./koppelwacht.js?v=1').then(m=>m.vraagStoppen());sessionStorage.setItem('fibro_bewust_uitloggen','1');localStorage.removeItem('fibro_lettertype');localStorage.removeItem('fibro_lettertype');try{localStorage.removeItem('fibro_thema_'+huidigeUser.id);localStorage.removeItem('fibro_profielcache_'+huidigeUser.id)}catch(e){};try{const u=huidigeUser.id;Object.keys(localStorage).forEach(k=>{if(k.startsWith('fibro_chatlog_'+u+'_')||k==='fibro_chatvrienden_'+u||k==='fibro_gastenboek_'+u||k==='fibro_vriendenpagina_'+u||k==='fibro_chatlogs_bewaard_'+u||k.startsWith('fibro_vriendgb_'+u+'_')||k==='fibro_nietverstuurd_'+u||(k.startsWith('vriend_cache_')&&k.endsWith('_'+u)))localStorage.removeItem(k)})}catch(e){};await supabase.auth.signOut({scope:'local'});await import('./chat-melding.js?v=1').then(m=>m.wisChatMelding(huidigeUser.id)).catch(()=>{});window.location.href='login.html'}
+window.uitloggen=async function(){if(isGeleend())return import('./koppelwacht.js?v=1').then(m=>m.vraagStoppen());sessionStorage.setItem('fibro_bewust_uitloggen','1');localStorage.removeItem('fibro_lettertype');localStorage.removeItem('fibro_lettertype');try{localStorage.removeItem('fibro_thema_'+huidigeUser.id);localStorage.removeItem('fibro_profielcache_'+huidigeUser.id)}catch(e){};try{const u=huidigeUser.id;Object.keys(localStorage).forEach(k=>{if(k.startsWith('fibro_chatlog_'+u+'_')||k==='fibro_chatvrienden_'+u||k==='fibro_gastenboek_'+u||k==='fibro_vriendenpagina_'+u||k==='fibro_fediverse_'+u||k==='fibro_fediverse_wacht'||k==='fibro_chatlogs_bewaard_'+u||k.startsWith('fibro_vriendgb_'+u+'_')||k==='fibro_nietverstuurd_'+u||(k.startsWith('vriend_cache_')&&k.endsWith('_'+u)))localStorage.removeItem(k)})}catch(e){};await supabase.auth.signOut({scope:'local'});await import('./chat-melding.js?v=1').then(m=>m.wisChatMelding(huidigeUser.id)).catch(()=>{});window.location.href='login.html'}
 
 // v248: de stand van de meldingen op dit toestel, en de knop
 let beginschermModule = null
@@ -1643,10 +1599,11 @@ window.activeerPushNotificaties = async function() {
       userVisibleOnly: true,
       applicationServerKey: 'BBTo5083-joPZ8FjJW0_lIMuyUWP3T6b6cul22b971RK033GrXdRzFyPUbSE8aoTADuQmdRtVOq1CI2n3v-RLyA'
     })
-    await supabase.from('push_subscriptions').upsert({
+    const { error } = await supabase.from('push_subscriptions').upsert({
       user_id: session.user.id,
       subscription: sub.toJSON()
     }, { onConflict: 'user_id,endpoint' })
+    if (error) throw new Error(T('De server bewaarde het niet. Probeer het straks opnieuw.')) // 31 dec 2026
     alert(T('✅ Notificaties ingeschakeld!'))
   } catch(e) {
     alert(T('Fout: {fout}', { fout: e.message }))
@@ -1658,10 +1615,15 @@ window.toggleOnlineStatus = async function() {
   isOnline = !isOnline
   try { localStorage.setItem('fibro_ik_offline', isOnline ? '0' : '1') } catch (e) {}
   toonOnlineLamp(isOnline)
-  await supabase.from('profiles').update({
-    online_status: isOnline,
-    toon_online: isOnline
-  }).eq('id', huidigeUser.id)
+  const wil = isOnline
+  let error = null
+  try { ;({ error } = await supabase.from('profiles').update({ online_status: wil, toon_online: wil }).eq('id', huidigeUser.id)) } catch (e) { error = e }
+  if (error && isOnline === wil) { // 31 dec 2026: niet gelukt, dan ook niet doen alsof
+    isOnline = !wil
+    try { localStorage.setItem('fibro_ik_offline', isOnline ? '0' : '1') } catch (e) {}
+    toonOnlineLamp(isOnline)
+    alert(T('Dit lukte niet. Je vrienden zien nog wat er eerst stond. Probeer het opnieuw als je internet hebt.'))
+  }
 }
 init().catch(e=>{console.error('[profiel]',e);if(profielStand==='laden'){profielStand='mislukt';meldNietKlaar()}throw e})
 

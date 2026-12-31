@@ -62,7 +62,7 @@ def nieuwe_ctx(b, basis, extra=None):
     ctx.route('**/*supabase.co/**', supabase)
     s0 = ctx.new_page(); s0.goto(basis + 'manifest.json')
     s0.evaluate("""([s, uid, tijn, w, extra]) => { localStorage.setItem('fibro_taal', 'nl'); localStorage.setItem('sb-qmgatbphiplrfxrljtbe-auth-token', JSON.stringify(s))
-      localStorage.setItem('fibro_widgets_profiel_' + uid, JSON.stringify(w)); localStorage.setItem('vriend_naam_' + uid + '_' + tijn, 'Tijntje')
+      localStorage.setItem('fibro_widgets_profiel_' + uid, JSON.stringify(w)); localStorage.setItem('vriend_naam_' + tijn + '_' + uid, 'Tijntje')
       for (const [k, v] of Object.entries(extra || {})) localStorage.setItem(k, v) }""", [sessie, UID, TIJN, WIDGETS, extra or {}]); s0.close()
     return ctx
 def open_pg(ctx, adres, basis=None):

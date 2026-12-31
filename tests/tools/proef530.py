@@ -51,8 +51,9 @@ try:
         ctx, q1, q2 = paar(b, 'e530', 'omruilen'); wacht(q2, "() => document.querySelectorAll('.du-om .du-kaart').length === 5"); q2.close(); q2 = speler(ctx, 'e530', 2)
         ruil(q2); check(wacht(q1, AANZET(0)) and wacht(q2, AANZET(0)), 'D ook als je het tijdens het omruilen opnieuw opent')
         # ── E ── een zet met onzin in de animatie, maar met een goede stand
-        q1.evaluate("""() => { const t = window.__duelyst, s = JSON.parse(JSON.stringify(t.spel())), e = s.eenheden.find(e => e.speler === 0); e.y = e.y ? e.y - 1 : 1
-            const bc = new BroadcastChannel('e530'); bc.postMessage({ van: 1, event: 'zet', payload: { spel: s, nr: t.online.nr() + 1, spelId: t.online.spelId(), gebeurd: [{ soort: 'loop', eenheid: e.id }, { soort: 'loop', eenheid: e.id, pad: 7 }] } }); window.__y = e.y }""")
+        q1.evaluate("""async () => { const L = await import('./duelyst-lijn.js'), t = window.__duelyst, s = JSON.parse(JSON.stringify(t.spel())), e = s.eenheden.find(e => e.speler === 0); e.y = e.y ? e.y - 1 : 1
+            s.gebeurd = [{ soort: 'loop', eenheid: e.id }, { soort: 'loop', eenheid: e.id, pad: 7 }]   // 31 dec 2026: zoals delerkanaal.js het stuurt
+            const bc = new BroadcastChannel('e530'); bc.postMessage({ van: 1, event: 'zet', payload: { staat: L.geheim.verberg(s), eigen: L.geheim.eigen(s, 2), nr: t.online.nr() + 1, spelId: t.online.spelId() } }); window.__y = e.y }""")
         y = q1.evaluate("() => window.__y"); check(wacht(q2, "() => { const t = window.__duelyst; return !t.bezig() && t.spel().eenheden.find(e => e.speler === 0).y === %d }" % y, 8000), 'E een fout in een animatie: het spel hangt niet, en de stand klopt'); ctx.close(); b.close()
 except Exception as e:
     check(False, 'fout: %s' % e)

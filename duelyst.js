@@ -172,7 +172,7 @@ export function A(spel) {
     spelerMod: (p, m) => spel.spelers[p].mods.push({ ...m, van: m.van ?? spel.aan }), heeftSpelerMod: (p, s) => spel.spelers[p].mods.some(m => m.soort === s),
     kruip: (x, y, p) => kruip(spel, x, y, p), kruipVan: p => spel.kruip.filter(k => k.speler === p), mana: (p, n) => { spel.spelers[p].mana += n },
     maxMana: (p, n) => { const s = spel.spelers[p]; s.maxMana = Math.min(MAX_MANA, s.maxMana + n) },
-    meld: g => meld(spel, g), uitDeck: (p, f) => spel.spelers[p].deck.filter(id => !f || f(KAARTEN[id])), ei: (id, p, x, y) => ei(spel, id, p, x, y),
+    meld: g => meld(spel, g), uitDeck: (p, f) => spel.spelers[p].deck.filter(id => id === '?' || !f || f(KAARTEN[id])), ei: (id, p, x, y) => ei(spel, id, p, x, y),
     legerKaarten: (l, f) => Object.values(KAARTEN).filter(k => k.leger === l && !k.token && !k.generaal && !k.bloedspreuk && (!f || f(k))).map(k => k.id),
     vernietigd: (p, vanaf) => spel.doden.filter(d => d.speler === p && d.beurt >= vanaf && !KAARTEN[d.kaart].token).map(d => d.kaart),
     beurt: () => spel.beurt, mech: e => mechaz0r(spel, e), bezigSpreuk: () => spel.bezigSpreuk,

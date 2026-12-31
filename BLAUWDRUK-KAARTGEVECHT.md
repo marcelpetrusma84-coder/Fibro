@@ -18,6 +18,7 @@ Daarom staan de kaarten **los van de regels**.
 | `duelyst-decks.js` | De deckbouwer: filteren, erbij, eraf, vul aan, bewaren | Goed te gebruiken |
 | `duelyst-plaatjes.js` | Waar de animaties van elke kaart staan. Gemaakt door een script | Eigen lijst |
 | `duelyst-ui.js` | Het bord, je hand, animaties, online spelen | Als voorbeeld |
+| `duelyst-lijn.js` | Online: wie mag welke kaarten zien, en mag deze zet van de ander? | Als voorbeeld |
 
 Uit het pakhuis: `computerzoek.js` (de computer), `beurtnet.js` (online), `zaadje.js` (toeval), `spriteanimatie.js` (bewegende
 figuren), `effecten.js` (zwevende getallen), `spellaag.js` en `potje.js`.
@@ -71,12 +72,17 @@ functies als jij**, dus hij kan niet valsspelen en kent een nieuwe kaart meteen.
 
 ## Online met een vriend
 
-`beurtnet.js` stuurt bij elke zet de **hele stand** mee, plus wat er gebeurde voor de animatie. Raakt er een bericht zoek, dan klopt het
-daarna toch weer. De decks wissel je vooraf uit. Wil je eerst rechtstreeks verbinden en de server als reserve, zet er dan
-`p2pkanaal.js` tussen, zoals Tanks of Freedom doet (`tanks-ui.js`).
+Speler 1 houdt de echte stand bij (sinds 31 dec 2026). Speler 2 stuurt zijn deck, en daarna alleen wat hij wil doen. De telefoon van
+speler 1 kijkt of het mag, doet het, en stuurt terug wat speler 2 mag zien: het veld, zijn eigen kaarten en wat er gebeurde (voor de
+animatie). De hand en het deck van speler 1 gaan nooit over de lijn. Daar zorgen drie bouwstenen voor:
 
-**Let op:** met de hele stand gaat ook je hand mee. Je vriend ziet hem niet op zijn scherm, maar iemand die handig is met computers kan
-hem uitlezen. Voor een spelletje met vrienden is dat goed; voor een wedstrijd om iets echts niet.
+- `delerkanaal.js`: speler 1 voert uit, speler 2 vraagt. Raakt er een bericht zoek, dan komt het vanzelf goed.
+- `duelyst-lijn.js`: welke kaarten zijn geheim, en mag deze zet?
+- `beurtnet.js`: de volgorde van de berichten, en de stand opvragen als je wacht.
+
+Twee dingen om te weten: de telefoon van speler 1 kent alle kaarten (iemand moet delen), en speler 2 kan alleen iets doen als speler 1
+het spel open heeft. Sluit speler 1 het spel, dan gaat het potje verder zodra hij het weer opent. Wil je eerst rechtstreeks verbinden
+en de server als reserve, zet er dan `p2pkanaal.js` tussen, zoals Tanks of Freedom doet (`tanks-ui.js`).
 
 ## Animaties
 
@@ -97,4 +103,5 @@ Voor een eigen spel: begin met twee legers en ongeveer 15 kaarten per leger. Spe
 
 - Node: `tests/duelyst/test-duelyst.mjs`. De drie belangrijkste controles: **elke kaart op een vol veld spelen met alle mogelijke doelen**,
   de computer tegen zichzelf tot er een winnaar is, en een kopie via JSON die gewoon verder speelt.
-- Browser: `proef495` (tegen de computer en samen) en `proef496` (online, ook met een gemist bericht).
+- Node: `tests/duelyst/test-duelyst-lijn.mjs`: hele potjes online, en nakijken dat er geen kaart te veel over de lijn gaat.
+- Browser: `proef495` (tegen de computer en samen), `proef496` (online, ook met een gemist bericht) en `proef549` (geheime kaarten).

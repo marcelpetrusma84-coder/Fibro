@@ -1,6 +1,8 @@
 // invaders-ui.js - spel voor Fibro, losgetrokken uit chat.html.
 // Tekent zichzelf in #spelInhoud en praat via het spelkanaal dat chat.html aanlevert.
 // v147: teksten ook in het Engels (taal.js)
+import { maakVasteStap } from './vastestap.js?v=1'
+Object.assign(window.FIBRO_EN ||= {}, { 'Je bent af. {naam} speelt nog.': 'You are out. {naam} is still playing.' })
 const T = window.T || ((s, v) => String(s).replace(/\{(\w+)\}/g, (m, k) => (v && k in v) ? v[k] : m)) // taal.js (v147)
 
 // Tekst veilig in HTML zetten (namen komen van andere gebruikers)
@@ -17,9 +19,9 @@ export function start({ spelKanaal, benIkSpeler1, vriendNaam, isActief }) {
   inhoud.innerHTML = `
     <div style="display:flex;flex-direction:column;align-items:center;gap:6px;width:100%;">
       <div style="display:flex;justify-content:space-between;width:${B}px;color:white;font-size:12px;padding:0 4px;">
-        <span>🚀 ${T('Jij')}: <b id="si-score-mij">0</b></span>
-        <span id="si-level" style="color:var(--accent);">Level 1</span>
-        <span>👾 ${htmlVeilig(vriendNaam)}: <b id="si-score-vriend">0</b></span>
+        <span style="white-space:nowrap">🚀 ${T('Jij')}: <b id="si-score-mij">0</b> <span id="si-harten-mij" style="font-size:10px"></span></span>
+        <span id="si-level" style="color:var(--accent);white-space:nowrap;">Level 1</span>
+        <span style="display:flex;gap:3px;white-space:nowrap"><span id="si-harten-vriend" style="font-size:10px"></span> 👾 <span style="max-width:66px;overflow:hidden;text-overflow:ellipsis">${htmlVeilig(vriendNaam)}</span>: <b id="si-score-vriend">0</b></span>
       </div>
       <canvas id="si-canvas" width="${B}" height="${H}" style="border-radius:10px;border:2px solid rgba(255,255,255,0.15);display:block;touch-action:none;"></canvas>
       <div id="si-status" style="color:white;font-size:13px;font-weight:600;min-height:18px;text-align:center;"></div>
@@ -38,8 +40,10 @@ export function start({ spelKanaal, benIkSpeler1, vriendNaam, isActief }) {
   const ALIEN_START_X = 12, ALIEN_START_Y = 50
 
   // ── Staat ──
-  let mijnSchip = { x: B / 2 - SCHIP_B / 2 }
-  let vriendSchip = { x: B / 2 - SCHIP_B / 2 }
+  // 31 dec 2026: naast elkaar beginnen (eerst stonden de schepen precies op elkaar)
+  const beginX = host => B * (host ? 1 : 2) / 3 - SCHIP_B / 2
+  let mijnSchip = { x: beginX(benIkHost) }
+  let vriendSchip = { x: beginX(!benIkHost) }
   let mijnKogels = []
   let vriendKogels = []
   let alienKogels = []
@@ -92,6 +96,15 @@ export function start({ spelKanaal, benIkSpeler1, vriendNaam, isActief }) {
   let gameOver = false, gewonnen = false
   let animFrame = null
   let schietCooldown = 0
+  // 31 dec 2026 (lijst van dusty van Tweakers): de kogels van de aliens deden niets. Nu heb je drie levens; na een treffer ben
+  // je 2 seconden veilig (je schip knippert). Ieder telt zijn eigen treffers. Zijn jullie allebei af, dan is het klaar.
+  const LEVENS = 3, VEILIG = 120
+  let mijnLevens = LEVENS, vriendLevens = LEVENS, veiligTot = 0, tik = 0, verstuurdeX = null
+  const klok = maakVasteStap()   // op elk scherm even snel (op 120 Hz ging het twee keer zo snel)
+  function toonLevens() {
+    const h = n => '❤️'.repeat(Math.max(0, n)) + '🖤'.repeat(Math.max(0, LEVENS - n))
+    document.getElementById('si-harten-mij').textContent = h(mijnLevens); document.getElementById('si-harten-vriend').textContent = h(vriendLevens)
+  }
   let toetsLinks = false, toetsRechts = false
 
   function maakAliens() {
@@ -131,6 +144,7 @@ export function start({ spelKanaal, benIkSpeler1, vriendNaam, isActief }) {
     // Aliens
     ctx.font = `${ALIEN_H}px serif`
     ctx.textAlign = 'center'
+    ctx.fillStyle = '#fff'   // 31 dec 2026: met de doorzichtige kleur van de grondlijn waren de aliens bijna niet te zien
     aliens.forEach(a => {
       if (a.dood) return
       ctx.globalAlpha = 1
@@ -138,7 +152,8 @@ export function start({ spelKanaal, benIkSpeler1, vriendNaam, isActief }) {
     })
     ctx.globalAlpha = 1
 
-    // Mijn schip (groen)
+    // Mijn schip (groen); knippert na een treffer, weg als je af bent
+    if (mijnLevens > 0 && !(tik < veiligTot && Math.floor(tik / 8) % 2)) {
     ctx.fillStyle = '#22c55e'
     ctx.beginPath()
     ctx.moveTo(mijnSchip.x + SCHIP_B / 2, SCHIP_Y - SCHIP_H)
@@ -148,8 +163,10 @@ export function start({ spelKanaal, benIkSpeler1, vriendNaam, isActief }) {
     ctx.fill()
     ctx.fillStyle = '#86efac'
     ctx.fillRect(mijnSchip.x + SCHIP_B / 2 - 3, SCHIP_Y - SCHIP_H - 6, 6, 8)
+    }
 
     // Vriend schip (blauw)
+    if (vriendLevens > 0) {
     ctx.fillStyle = '#60a5fa'
     ctx.beginPath()
     ctx.moveTo(vriendSchip.x + SCHIP_B / 2, SCHIP_Y - SCHIP_H)
@@ -159,6 +176,7 @@ export function start({ spelKanaal, benIkSpeler1, vriendNaam, isActief }) {
     ctx.fill()
     ctx.fillStyle = '#bfdbfe'
     ctx.fillRect(vriendSchip.x + SCHIP_B / 2 - 3, SCHIP_Y - SCHIP_H - 6, 6, 8)
+    }
 
     // Mijn kogels (groen)
     ctx.fillStyle = '#4ade80'
@@ -177,16 +195,29 @@ export function start({ spelKanaal, benIkSpeler1, vriendNaam, isActief }) {
     })
   }
 
-  function update() {
+  function update(nu) {
     if (gameOver) return
+    const n = klok.stappen(nu)
+    for (let i = 0; i < n && !gameOver; i++) stap()
+    if (gameOver) return
+    if (n) teken()
+    animFrame = requestAnimationFrame(update)
+    window._spelAnimFrame = animFrame
+  }
+
+  function stap() {
+    tik++
 
     // Schip bewegen
     const SCHIP_SNELHEID = 3.5
-    if (toetsLinks) mijnSchip.x = Math.max(0, mijnSchip.x - SCHIP_SNELHEID)
-    if (toetsRechts) mijnSchip.x = Math.min(B - SCHIP_B, mijnSchip.x + SCHIP_SNELHEID)
+    if (toetsLinks && mijnLevens > 0) mijnSchip.x = Math.max(0, mijnSchip.x - SCHIP_SNELHEID)
+    if (toetsRechts && mijnLevens > 0) mijnSchip.x = Math.min(B - SCHIP_B, mijnSchip.x + SCHIP_SNELHEID)
 
-    // Schip positie sturen
-    spelKanaal.send({ type: 'broadcast', event: 'si-schip', payload: { x: mijnSchip.x } })
+    // Schip positie sturen: alleen als hij bewoog, en hoogstens 15 keer per seconde (was bij elk beeldje, ook als je stilstond)
+    if (tik % 4 === 0 && mijnSchip.x !== verstuurdeX) {
+      verstuurdeX = mijnSchip.x
+      spelKanaal.send({ type: 'broadcast', event: 'si-schip', payload: { x: Math.round(mijnSchip.x * 10) / 10 } })
+    }
 
     // Kogels bewegen
     mijnKogels = mijnKogels.filter(k => { k.y -= KOGEL_SNELHEID; return k.y > 0 })
@@ -220,8 +251,8 @@ export function start({ spelKanaal, benIkSpeler1, vriendNaam, isActief }) {
         }
       }
 
-      // Sync alien posities elke 30 frames
-      if (animFrame && animFrame % 30 === 0) {
+      // Sync alien posities elke halve seconde
+      if (tik % 30 === 0) {
         spelKanaal.send({ type: 'broadcast', event: 'si-sync', payload: {
           aliens: aliens.map(a => ({ x: a.x, y: a.y, dood: a.dood })),
           dir: alienDir
@@ -265,13 +296,18 @@ export function start({ spelKanaal, benIkSpeler1, vriendNaam, isActief }) {
 
     // Alien kogel raakt schip
     alienKogels = alienKogels.filter(k => {
-      const raakMij = k.x > mijnSchip.x && k.x < mijnSchip.x + SCHIP_B && k.y > SCHIP_Y - SCHIP_H && k.y < SCHIP_Y
-      const raakVriend = k.x > vriendSchip.x && k.x < vriendSchip.x + SCHIP_B && k.y > SCHIP_Y - SCHIP_H && k.y < SCHIP_Y
-      if (raakMij || raakVriend) {
-        // Verlies een leven (vereenvoudigd: direct game over voor dit prototype)
+      const raakMij = mijnLevens > 0 && k.x > mijnSchip.x && k.x < mijnSchip.x + SCHIP_B && k.y > SCHIP_Y - SCHIP_H && k.y < SCHIP_Y
+      const raakVriend = vriendLevens > 0 && k.x > vriendSchip.x && k.x < vriendSchip.x + SCHIP_B && k.y > SCHIP_Y - SCHIP_H && k.y < SCHIP_Y
+      if (raakMij && tik >= veiligTot) {
+        mijnLevens--; veiligTot = tik + VEILIG
+        try { navigator.vibrate?.(mijnLevens > 0 ? 60 : [80, 60, 120]) } catch (e) {}
+        toonLevens()
+        spelKanaal.send({ type: 'broadcast', event: 'si-leven', payload: { levens: mijnLevens } })
+        statusEl.textContent = mijnLevens > 0 ? '' : T('Je bent af. {naam} speelt nog.', { naam: vriendNaam })
       }
       return !raakMij && !raakVriend
     })
+    if (mijnLevens <= 0 && vriendLevens <= 0) { eindSpel(false); return }
 
     // Aliens bereiken grond
     const gevaarlijk = aliens.filter(a => !a.dood)
@@ -288,14 +324,10 @@ export function start({ spelKanaal, benIkSpeler1, vriendNaam, isActief }) {
       maakAliens()
       spelKanaal.send({ type: 'broadcast', event: 'si-nieuw-level', payload: { level, aliens: aliens.map(a => ({ x: a.x, y: a.y, dood: a.dood })) } })
     }
-
-    teken()
-    animFrame = requestAnimationFrame(update)
-    window._spelAnimFrame = animFrame
   }
 
   function schiet() {
-    if (gameOver || schietCooldown > 0) return
+    if (gameOver || schietCooldown > 0 || mijnLevens <= 0) return
     schietCooldown = 18
     const kogel = { x: mijnSchip.x + SCHIP_B / 2 - KOGEL_B / 2, y: SCHIP_Y - SCHIP_H }
     mijnKogels.push(kogel)
@@ -321,12 +353,13 @@ export function start({ spelKanaal, benIkSpeler1, vriendNaam, isActief }) {
   }
 
   function herstart() {
-    mijnSchip = { x: B / 2 - SCHIP_B / 2 }
-    vriendSchip = { x: B / 2 - SCHIP_B / 2 }
+    mijnSchip = { x: beginX(benIkHost) }
+    vriendSchip = { x: beginX(!benIkHost) }
     mijnKogels = []; vriendKogels = []; alienKogels = []
     mijnScore = 0; vriendScore = 0; level = 1
     alienDir = 1; alienSnelheid = 0.4
     gameOver = false; gewonnen = false
+    mijnLevens = LEVENS; vriendLevens = LEVENS; veiligTot = 0; tik = 0; verstuurdeX = null; klok.opnieuw(); toonLevens()
     document.getElementById('si-score-mij').textContent = '0'
     document.getElementById('si-score-vriend').textContent = '0'
     document.getElementById('si-level').textContent = 'Level 1'
@@ -389,6 +422,9 @@ export function start({ spelKanaal, benIkSpeler1, vriendNaam, isActief }) {
   spelKanaal.on('broadcast', { event: 'si-schip' }, msg => {
     vriendSchip.x = msg.payload.x
   })
+  spelKanaal.on('broadcast', { event: 'si-leven' }, msg => {
+    vriendLevens = Math.max(0, Math.min(vriendLevens, Math.floor(Number(msg.payload?.levens)) || 0)); toonLevens()
+  })
   spelKanaal.on('broadcast', { event: 'si-kogel' }, msg => {
     vriendKogels.push({ x: msg.payload.x, y: msg.payload.y })
   })
@@ -421,7 +457,7 @@ export function start({ spelKanaal, benIkSpeler1, vriendNaam, isActief }) {
   spelKanaal.on('broadcast', { event: 'si-herstart' }, () => herstart())
 
   // ── Start ──
-  maakAliens()
+  maakAliens(); toonLevens()
   statusEl.textContent = T('Start in {n}...', { n: 3 })
   let tel = 3
   const startInterval = setInterval(() => {

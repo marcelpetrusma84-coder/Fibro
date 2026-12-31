@@ -11,6 +11,7 @@
 // Blokjes = blokjes en power-ups. De host kiest (tegen de computer: jij); de gast ziet 'wacht tot ... kiest'.
 // Protocol 3: de host stuurt 'pong-modus'. Een gast met protocol 2 wacht daar niet op (die krijgt het via de balstaat).
 import * as NPK from './neopaddle.js?v=1'
+import { maakVasteStap } from './vastestap.js?v=1'
 const T = window.T || ((s, v) => String(s).replace(/\{(\w+)\}/g, (m, k) => (v && k in v) ? v[k] : m)) // taal.js (v147)
 const PROTOCOL = 3
 const MODI = ['klassiek', 'blokjes']
@@ -634,6 +635,7 @@ export function start({ spelKanaal, benIkSpeler1, vriendNaam, isActief }) {
   }
 
   function controleerLevel() {
+    if (!benIkHost) return   // 31 dec 2026: alleen de gastheer telt (de gast deed het ook, en dan sloeg je een level over)
     if (mijnScore >= WIN_SCORE || vriendScore >= WIN_SCORE) {
       if (huidigLevel < MAX_LEVEL) {
         huidigLevel++
@@ -725,11 +727,14 @@ export function start({ spelKanaal, benIkSpeler1, vriendNaam, isActief }) {
   }
 
   // ── Game loop ──
+  const klok = maakVasteStap()   // 31 dec 2026: op een scherm van 120 Hz even snel als op 60 Hz
   function loop(tijdstip) {
     // Afgelopen: het eindscherm (vroeger zag alleen de gast dat; de host bleef op het laatste beeld staan)
     if (gameOver) { tekenEindScherm(); return }
+    const n = klok.stappen(tijdstip)
+    if (!n) { animatieFrame = requestAnimationFrame(loop); return }
     if (benIkHost) {
-      physicsStap()
+      for (let i = 0; i < n && !gameOver; i++) physicsStap()
       if (gameOver) {
         spelKanaal.send({ type: 'broadcast', event: 'balstaat', payload: balstaat() })
         updateScoreUI(); tekenEindScherm(); return
@@ -783,20 +788,22 @@ export function start({ spelKanaal, benIkSpeler1, vriendNaam, isActief }) {
   })
   let beginGast = false
 
-  function gastLoop() {
+  function gastLoop(tijdstip) {
     if (gameOver) { tekenEindScherm(); return }
-    tekenScherm()
+    if (klok.stappen(tijdstip)) tekenScherm()
     animatieFrame = requestAnimationFrame(gastLoop)
   }
 
   function herstartLoop() {
     if (animatieFrame) cancelAnimationFrame(animatieFrame)
+    klok.opnieuw()
     if (benIkHost) animatieFrame = requestAnimationFrame(loop)
     else animatieFrame = requestAnimationFrame(gastLoop)
   }
 
   spelKanaal.on('broadcast', { event: 'level-update' }, msg => {
-    huidigLevel = msg.payload.level
+    if (benIkHost) return
+    huidigLevel = Math.max(1, Math.min(MAX_LEVEL, Math.floor(Number(msg.payload?.level)) || 1))
   })
   spelKanaal.on('broadcast', { event: 'opnieuw' }, msg => {
     const m = msg && msg.payload && msg.payload.modus

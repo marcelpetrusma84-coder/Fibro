@@ -210,6 +210,7 @@ export function start({ spelKanaal, benIkSpeler1, vriendNaam, spelers: groep, mi
   // ── Een nieuwe stand (van jezelf, de gastheer of de computer) ──
   async function verwerk(oud, nieuw) {
     const l = nieuw.laatste || {}
+    if (!oud || nieuw.ronde < oud.ronde || (oud.fase === 'klaar' && nieuw.fase !== 'klaar')) getoond.clear()   // 31 dec 2026: een nieuw potje: elke uitslag weer laten zien
     if (l.soort === 'deel' || !oud || oud.ronde !== nieuw.ronde) {
       tafel.sluitEinde()
       toonAfleg(false)

@@ -10,9 +10,8 @@
 --     accountgegevens verandert het niet. Wie geen geboortejaar heeft, krijgt geen tokens.
 --     Alle casinofuncties (inzetten, uitslag, overzicht, Video Poker, de Fruitautomaat) weigeren iemand onder de 18
 --     ('Adults only'), en in de lijst met rijkste vrienden staan geen mensen onder de 18.
---  2. casino_mag_hier: mogen de wachtspelletjes (Hoger of lager, de Fruitautomaat) in deze chat met tokens? Alleen als
---     jij 18+ bent en iedereen in de chat ook (met een vriend: die vriend; in een groep: alle leden). Je krijgt alleen
---     ja of nee terug, nooit iemands leeftijd.
+--  2. casino_mag_hier: mag jij de wachtspelletjes (Hoger of lager, de Fruitautomaat) met tokens spelen? Alleen je eigen
+--     leeftijd telt (sinds 31 dec 2026), zodat je nooit iets over de leeftijd van een vriend te weten komt.
 --  3. Hoger of lager met tokens: de SERVER deelt (hogerlager_deel) en betaalt uit (hogerlager_raad). De uitbetaling
 --     hangt af van de kans: floor(4947 / winnende kaarten) honderdsten, dezelfde regel als hogerlager.js. Dezelfde
 --     waarde = verloren. (De eerste versie gaf altijd 2× via casino_inzet; dat was te veel en kan niet meer.)
@@ -139,25 +138,14 @@ $$;
 revoke all on function public.casino_overzicht() from public, anon, authenticated;
 grant execute on function public.casino_overzicht() to authenticated;
 
--- ── 2. Mogen de wachtspelletjes hier met tokens? (alleen ja of nee) ──
--- p_vriend: de chat met één vriend; p_groep: een groepschat. Geen van beide: alleen jijzelf.
+-- ── 2. Mogen de wachtspelletjes met tokens? Alleen je EIGEN leeftijd telt ──
+-- 31 dec 2026 (dusty van Tweakers): eerst telde ook de leeftijd van je vriend (of van iedereen in de groep). Uit 'nee' kon je
+-- dan opmaken dat iemand onder de 18 is. p_vriend en p_groep doen daarom niets meer (een oudere Stekky stuurt ze nog mee).
 create or replace function public.casino_mag_hier(p_vriend uuid default null, p_groep uuid default null)
-returns boolean language plpgsql stable security definer
+returns boolean language sql stable security definer
 set search_path = pg_catalog, pg_temp
 as $$
-declare
-  me uuid := auth.uid();
-begin
-  if me is null or public.ben_ik_geblokkeerd() or not public.casino_volwassen(me) then return false; end if;
-  if p_vriend is not null then
-    if not public.spel_vriend(me, p_vriend) or not public.casino_volwassen(p_vriend) then return false; end if;
-  end if;
-  if p_groep is not null then
-    if not exists (select 1 from public.groep_leden l where l.groep_id = p_groep and l.user_id = me) then return false; end if;
-    if exists (select 1 from public.groep_leden l where l.groep_id = p_groep and not public.casino_volwassen(l.user_id)) then return false; end if;
-  end if;
-  return true;
-end;
+  select auth.uid() is not null and not public.ben_ik_geblokkeerd() and public.casino_volwassen(auth.uid());
 $$;
 revoke all on function public.casino_mag_hier(uuid, uuid) from public, anon, authenticated;
 grant execute on function public.casino_mag_hier(uuid, uuid) to authenticated;

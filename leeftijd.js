@@ -8,10 +8,8 @@
 //   geboortejaar({ storage })        het jaar uit je inlog op dit toestel, of null
 //   isVolwassenJaar(jaar, nuJaar)    true / false
 //   benIkVolwassen({ storage, nu })  true, false, of null als het niet bekend is (niet ingelogd)
-//   casinoMagHier({ supabase, vriend, groep })  mogen de wachtspelletjes in deze chat met tokens? true / false
-//       (jij 18+ en iedereen in de chat ook; vraagt het aan de server: casino_mag_hier)
+// 31 dec 2026: alleen je eigen leeftijd telt. Van een ander kom je hier nooit iets te weten (dusty van Tweakers).
 export const VOLWASSEN = 18
-const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i
 
 export function geboortejaar({ storage } = {}) {
   if (storage === undefined) { try { storage = globalThis.localStorage } catch (e) { storage = null } }
@@ -33,13 +31,4 @@ export const isVolwassenJaar = (jaar, nuJaar = new Date().getFullYear()) =>
 export function benIkVolwassen({ storage, nu = () => Date.now() } = {}) {
   const j = geboortejaar({ storage })
   return j === null ? null : isVolwassenJaar(j, new Date(nu()).getFullYear())
-}
-
-export async function casinoMagHier({ supabase, vriend = null, groep = null, storage } = {}) {
-  if (benIkVolwassen({ storage }) !== true || !supabase) return false
-  if ((vriend && !UUID.test(vriend)) || (groep && !UUID.test(groep))) return false
-  try {
-    const { data, error } = await supabase.rpc('casino_mag_hier', { p_vriend: vriend || null, p_groep: groep || null })
-    return !error && data === true
-  } catch (e) { return false }
 }

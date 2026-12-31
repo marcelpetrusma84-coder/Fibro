@@ -7,7 +7,8 @@
 -- Alles gaat via de functies hieronder (security definer); de tabel zelf is voor de app dicht. Controles:
 --   - je moet ingelogd en niet geblokkeerd zijn; de ander ook niet geblokkeerd;
 --   - jullie zitten allebei in die groep (op het moment van vragen);
---   - geen persoonlijke blokkade tussen jullie (in welke richting dan ook);
+--   - geen persoonlijke blokkade tussen jullie (in welke richting dan ook). 31 dec 2026: blokkeerde de ander jou, dan lijkt
+--     het voor jou gewoon verstuurd (anders wist je het). De ander ziet het verzoek niet, tenzij hij je deblokkeert;
 --   - hoogstens 20 verzoeken per dag; een 'nee' van de laatste 30 dagen = geen nieuw verzoek (maar dat zie je niet);
 --   - vroeg de ander jou al? Dan zijn jullie meteen vrienden.
 -- Opnieuw uitvoeren kan geen kwaad.
@@ -51,7 +52,7 @@ $$;
 revoke execute on function public.maak_vrienden(uuid, uuid) from public, anon, authenticated;
 
 -- Vraag iemand uit een groep om vrienden te worden. Antwoord: 'verstuurd', 'vrienden' (hij vroeg jou al),
--- 'al vrienden' of 'niet' (blokkade of geblokkeerd account; zonder te zeggen welke).
+-- 'al vrienden' of 'niet' (jij blokkeerde hem zelf).
 create or replace function public.vraag_vriend(p_naar uuid, p_groep uuid)
 returns text
 language plpgsql volatile security definer
@@ -61,6 +62,7 @@ declare
   ik uuid := auth.uid();
   terug uuid;
   n int;
+  dicht boolean;   -- de ander blokkeerde mij, of zijn account is geblokkeerd: daar mag de vrager niets van merken
 begin
   if ik is null then raise exception 'niet ingelogd' using errcode = '42501'; end if;
   if public.is_geblokkeerd(ik) then raise exception 'geblokkeerd' using errcode = '42501'; end if;
@@ -70,10 +72,11 @@ begin
     raise exception 'niet in dezelfde groep' using errcode = '42501';
   end if;
   if public.zijn_vrienden(ik, p_naar) then return 'al vrienden'; end if;
-  if public.is_geblokkeerd(p_naar) or not public.geen_blokkade(ik, p_naar) then return 'niet'; end if;
+  if exists (select 1 from public.mijn_blokkades mb where mb.blokkeerder_id = ik and mb.geblokkeerde_id = p_naar) then return 'niet'; end if;
+  dicht := public.is_geblokkeerd(p_naar) or not public.geen_blokkade(ik, p_naar);
   -- vroeg hij mij al? dan meteen vrienden
   select v.id into terug from public.vriendverzoeken v where v.van = p_naar and v.naar = ik and v.status = 'open' limit 1;
-  if terug is not null then
+  if terug is not null and not dicht then
     update public.vriendverzoeken set status = 'ja', beantwoord = now() where id = terug;
     perform public.maak_vrienden(ik, p_naar);
     return 'vrienden';
@@ -110,8 +113,9 @@ as $$
     join public.profiles p on p.id = case when v.naar = auth.uid() then v.van else v.naar end
     left join public.groepen g on g.id = v.groep_id
    where v.status = 'open' and auth.uid() in (v.van, v.naar)
-     and not public.is_geblokkeerd(p.id)
-     and public.geen_blokkade(v.van, v.naar)
+     -- aan mij: niet van een geblokkeerd account en niet bij een blokkade; van mij: ik zie gewoon dat het verstuurd is
+     and case when v.naar = auth.uid() then not public.is_geblokkeerd(p.id) and public.geen_blokkade(v.van, v.naar)
+         else not exists (select 1 from public.mijn_blokkades mb where mb.blokkeerder_id = auth.uid() and mb.geblokkeerde_id = v.naar) end
    order by v.created_at desc
    limit 100;
 $$;

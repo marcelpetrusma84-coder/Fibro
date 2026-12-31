@@ -4,15 +4,16 @@
 // In gewone woorden: waar je wacht op je medespelers (de wachtkamer van de groepschat, het wachtscherm met een vriend)
 // en als je bij Poker uit het spel ligt terwijl de anderen doorspelen, staan twee knoppen: 🃏 Hoger of lager en
 // 🍒 Fruitautomaat. Een tik zet het spelletje op die plek; ✕ brengt je terug naar de knoppen.
-//  - Met tokens alleen als jij 18+ bent én iedereen in de chat ook (casinoMagHier in leeftijd.js vraagt het aan de server:
-//    met een vriend die vriend, in een groep alle leden). Anders speel je dezelfde spelletjes zonder tokens.
+//  - Met tokens alleen als jij 18+ bent (leeftijd.js; de server controleert het). Anders speel je dezelfde spelletjes zonder
+//    tokens. De leeftijd van je vriend telt niet mee: dan zou je kunnen merken hoe oud hij is (31 dec 2026). Je vriend ziet
+//    niets van je gokje.
 //  - Gaat de wachtkamer dicht (het spel begint), dan gaat het spelletje mee weg. Een lopende inzet wordt gewoon
 //    afgerond (Hoger of lager: casino.js onthoudt de uitslag; de Fruitautomaat: de server draait in één keer).
 //
 //   isCasinoSpel(id)                        true voor de spellen die wachtspelletjes krijgen (Black Jack, Poker)
-//   wachtspelKnoppen(houder, { vriend, groep, supabase })   zet de knoppen in houder; geeft { el }
+//   wachtspelKnoppen(houder, { supabase })   zet de knoppen in houder; geeft { el }
 //       el = het hele blok: zet het na het opnieuw tekenen gewoon weer terug (een lopend spelletje gaat mee)
-import { casinoMagHier } from './leeftijd.js?v=1'
+import { benIkVolwassen } from './leeftijd.js?v=1'
 import { maakCasino } from './casino.js?v=9'
 
 export const CASINO_WACHT = ['eenentwintigen', 'pokertexasholdem']
@@ -46,18 +47,16 @@ function zetStijl() {
   document.head.append(s)
 }
 
-export function wachtspelKnoppen(houder, { vriend = null, groep = null, supabase = null } = {}) {
+export function wachtspelKnoppen(houder, { supabase = null } = {}) {
   zetStijl()
   const el = document.createElement('div'); el.className = 'ws'
   el.innerHTML = '<div class="ws-titel"></div><div class="ws-knoppen"></div><div class="ws-spel" hidden><button type="button" class="ws-dicht">✕</button><div class="ws-vak"></div></div>'
   el.querySelector('.ws-titel').textContent = T('🎰 Snel een gokje terwijl je wacht')
   const dicht = el.querySelector('.ws-dicht'); dicht.setAttribute('aria-label', T('Terug naar de keuze')); dicht.title = dicht.getAttribute('aria-label')
-  let mag = null   // Promise<boolean>: met tokens? (één keer vragen)
   async function sb() {
     if (supabase) return supabase
     try { return (await import('./supabase.js?v=95')).supabase } catch (e) { return null }
   }
-  const tokensMogen = () => (mag ||= sb().then(c => casinoMagHier({ supabase: c, vriend, groep })).catch(() => false))
   function knoppen(aan) {
     el.querySelector('.ws-knoppen').hidden = !aan; el.querySelector('.ws-titel').hidden = !aan
     el.querySelector('.ws-spel').hidden = aan
@@ -67,7 +66,7 @@ export function wachtspelKnoppen(houder, { vriend = null, groep = null, supabase
     const vak = el.querySelector('.ws-vak'); vak.replaceChildren()
     let m
     try { m = await import(w.bestand) } catch (e) { knoppen(true); return }
-    const metTokens = await tokensMogen()
+    const metTokens = benIkVolwassen() === true
     const c = metTokens ? await sb() : null
     let casino = null
     try { casino = metTokens && c ? maakCasino({ supabase: c, spel: w.id }) : null } catch (e) { casino = null }

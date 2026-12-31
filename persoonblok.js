@@ -1,6 +1,6 @@
 // persoonblok.js - gebruikers blokkeren elkaar zelf (versie 3, 30-09-2026; v3 11-10-2026: ook in het Engels)
-// Blokkeren zet de vriendschap op 'geblokkeerd'; de geblokkeerde staat
-// onderaan in je vriendenlijst. Menu's: kiesVriendActie en kiesGeblokkeerdActie.
+// Blokkeren haalt de vriendschap weg, precies zoals verwijderen: de ander ziet geen verschil (31 dec 2026,
+// sql/persoonlijk-blokkeren-4.sql). De geblokkeerde staat bij jou onderaan in je vriendenlijst. Menu's: kiesVriendActie en kiesGeblokkeerdActie.
 // toonGeblokkeerden(id): lijstje met Deblokkeren-knoppen (profiel.html).
 import { supabase } from './supabase.js?v=95'
 const T = window.T || ((s, v) => String(s).replace(/\{(\w+)\}/g, (m, k) => (v && k in v) ? v[k] : m)) // taal.js (v142)

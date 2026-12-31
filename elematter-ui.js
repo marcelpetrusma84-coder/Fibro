@@ -7,6 +7,7 @@
 // Tik op een vrij vakje: bouwen. Tik op een toren: upgraden of verkopen. Onderin: ▶/⏸, de snelheid (×1, ×2, ×3) en
 // "volgende golf nu" (met een bonus die langzaam minder wordt). Toetsen: pijltjes + Enter, 1-4 bouwen, U upgraden,
 // V verkopen, P spelen/pauze, N volgende golf, S snelheid, Esc sluiten.
+import { schudElement } from './spelgevoel.js?v=1'
 import * as E from './elematter.js?v=1'
 import * as Teken from './elematter-teken.js?v=1'
 import { kaartGeluid, tril } from './kaartspel-hulp.js?v=42'
@@ -332,8 +333,8 @@ export function start({ solo } = {}) {
       else if (g.soort === 'verkoop') GELUID.verkoop()
       else if (g.soort === 'schiet') { if (performance.now() - schietGeluid > 70) { schietGeluid = performance.now(); GELUID.schiet[g.element]() } }
       else if (g.soort === 'raak') knal(g.x, g.y, KLEUR[g.element], 3)
-      else if (g.soort === 'dood') { knal(g.x, g.y, KLEUR[g.element], g.baas ? 50 : 12, g.baas); GELUID.dood(g.baas); if (g.baas) { muziek.demp(900); tril([40, 30, 60]) } const [x, y] = naarScherm(g.x, g.y); teksten.push({ x, y, tekst: '+' + g.waarde, kleur: '#c084fc', t: 45 }) }
-      else if (g.soort === 'leven') { GELUID.leven(); tril(60); kristalGeraakt = 24 }
+      else if (g.soort === 'dood') { knal(g.x, g.y, KLEUR[g.element], g.baas ? 50 : 12, g.baas); GELUID.dood(g.baas); if (g.baas) { schudElement(canvas, 5, 320); muziek.demp(900); tril([40, 30, 60]) } const [x, y] = naarScherm(g.x, g.y); teksten.push({ x, y, tekst: '+' + g.waarde, kleur: '#c084fc', t: 45 }) }
+      else if (g.soort === 'leven') { GELUID.leven(); tril(60); schudElement(canvas, 6); kristalGeraakt = 24 }
       else if (g.soort === 'golf') { if (g.golf > 1) GELUID.golf() }
       else if (g.soort === 'gewonnen' || g.soort === 'verloren') einde()
     }

@@ -3047,8 +3047,8 @@ async function init() {
     if ((kopie.aan === undefined && !kopie.gezien) || (kopie.aan !== false && kopie.home === undefined && !kopie.homeGezien)) setTimeout(() => import('./reservekopie-ui.js?v=1').then(m => m.toonKopieKaart(document.getElementById('beginschermTip'), supabase, session.user.id)).catch(e => console.warn('[reservekopie]', e)), 5000)
     if (kopie.aan !== false && (kopie.aan || kopie.gezien)) setTimeout(() => import('./reservekopie.js?v=1').then(m => m.vanzelf(supabase, session.user.id)).catch(e => console.warn('[reservekopie]', e)), 25000)
   }
-  // (31 dec 2026: niet op een leeg tweede toestel; je naam staat al op je andere toestel)
-  if (!isTweedeToestel(localStorage, session.user.id)) setTimeout(() => import('./eigennaam.js?v=1').then(m => m.vraagEigenNaam(session.user.id, {
+  // (31 dec 2026: niet op een leeg tweede toestel of een gekoppeld apparaat; je naam staat al op je andere toestel)
+  if (!isTweedeToestel(localStorage, session.user.id) && !isGeleend()) setTimeout(() => import('./eigennaam.js?v=1').then(m => m.vraagEigenNaam(session.user.id, {
     naOpslaan: naam => { const el = document.getElementById('heroNaam'); if (el) el.textContent = naam }
   })).catch(e => console.warn('[eigennaam]', e)), 1500)
   werkOpslagBalkBij()

@@ -80,7 +80,7 @@ def tel_typ(q, code):
 ZICHTBAAR = """s => { const k = document.querySelector(s), c = getComputedStyle(k), l = x => { const [r, g, b, a] = x.match(/[\\d.]+/g).map(Number); return a === 0 ? null : [r, g, b].map(v => (v /= 255) <= .03928 ? v / 12.92 : ((v + .055) / 1.055) ** 2.4).reduce((t, v, i) => t + v * [.2126, .7152, .0722][i], 0) }
   const a = l(c.backgroundColor), b = l(c.color); return a !== null && (Math.max(a, b) + .05) / (Math.min(a, b) + .05) >= 4.5 }"""
 def tot_cijfers(tel, pc):
-    qr(pc); tel_vel(tel); tel_typ(tel, pc.inner_text('#koppelLang')); tel.wait_for_selector('#koppelJa'); tel.click('#koppelJa'); tel.wait_for_selector('#koppelCode'); pc.wait_for_selector('#koppelCijfers', timeout=8000)
+    qr(pc); tel_vel(tel); tel_typ(tel, pc.inner_text('#koppelLang')); tel.wait_for_selector('#koppelJa'); tel.click('#koppelJa'); tel.wait_for_selector('#koppelCode'); pc.wait_for_selector('#koppelCijfers', timeout=20000)
 
 with sync_playwright() as p:
     b = p.chromium.launch(args=['--no-proxy-server', '--disable-features=WebRtcHideLocalIpsWithMdns'])
@@ -122,6 +122,7 @@ with sync_playwright() as p:
     foto(pc, 'pc_home')
     r = pc.evaluate("""async uid => { const w = await import('./geomonwidget.js?v=73'); const d = document.createElement('div'); w.tekenGeomonWidget(d, { uid }); return d.innerText || d.textContent }""", UID)
     check('op je telefoon' in r, 'Geomon-widget: op je telefoon')
+    pc.wait_for_timeout(2500); check(pc.locator('#eigenNaamVraag').count() == 0, 'geen vraag naar je naam over de knop Stoppen heen')
     pc.evaluate("() => { window.confirm = () => true }"); pc.click('#koppelStop')
     check(wacht(pc, "() => location.pathname.endsWith('login.html') && !localStorage.getItem('fibro_gekoppeld') && /gestopt/.test(document.getElementById('login-msg')?.textContent || '')", 20000), 'stoppen: terug naar inloggen')
     pc.wait_for_timeout(500); ls = pc.evaluate(LS); db = pc.evaluate(DB)

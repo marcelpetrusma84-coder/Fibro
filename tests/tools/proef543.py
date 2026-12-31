@@ -80,7 +80,7 @@ def koppel(tel, pc, knop, wis=False):
     tel.evaluate("u => { document.getElementById('koppelScherm')?.remove(); return import('./koppelen.js?v=1').then(m => m.openKoppelen(u)) }", UID); tel.wait_for_selector('#koppelScan')
     tel.evaluate("() => { document.querySelector('#koppelScherm details').open = true }"); tel.fill('#koppelTyp', pc.inner_text('#koppelLang')); tel.click('#koppelTypVerder'); tel.wait_for_selector('#koppelEigen')
     if knop == '#koppelEigen' and not wis: foto(tel, 'keuze'); check(tel.evaluate("() => document.documentElement.scrollWidth <= innerWidth") and 'alleen voor je eigen computer' in tel.inner_text('#koppelScherm'), 'A de keuze op je telefoon, met uitleg')
-    tel.click(knop); tel.wait_for_selector('#koppelCode'); pc.wait_for_selector('#koppelCijfers', timeout=9000); pc.fill('#koppelCijfers', '0427')
+    tel.click(knop); tel.wait_for_selector('#koppelCode'); pc.wait_for_selector('#koppelCijfers', timeout=20000); pc.fill('#koppelCijfers', '0427')
     if wis: pc.wait_for_selector('#koppelVervang', timeout=15000); pc.click('#koppelVervang')
     ok = wacht(pc, "() => location.pathname.endsWith('index.html') && !!window._uid", 40000); wacht(tel, "() => /✓ Gekoppeld/.test(document.getElementById('koppelScherm').innerText)"); return ok
 STAND = "() => document.getElementById('eigenStand')?.innerText || ''"

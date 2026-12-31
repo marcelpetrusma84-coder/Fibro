@@ -284,6 +284,7 @@ proef547 | 25 | Kaartspellen met anderen: elke telefoon krijgt alleen zijn eigen
 proef548 | 60 | Pesten, Toepen en Black Jack met een vriend: speler 1 deelt, en niemand krijgt de kaarten van de ander; ook met een trage lijn en een oude versie van Stekky (proef548)
 proef549 | 30 | OpenDuelyst met een vriend: speler 1 houdt de echte stand bij, en niemand krijgt de kaarten van de ander; ook als speler 1 het spel opnieuw opent, met een trage lijn en een oude versie van Stekky (proef549)
 proef550 | 25 | Tanks of Freedom met een vriend: niemand kan door de mist kijken; een tank die uit de mist komt, speler 1 die het spel opnieuw opent, een trage lijn, speler 2 kiest de kaart, en een oude versie van Stekky (proef550)
+proef551 | 75 | Apparaat koppelen met een trage telefoon, een trage pc of haperend internet: blijft gekoppeld en wordt niet gewist (proef551)
 proef535 | 60 | Niets kwijtraken door haperend internet: profiel pas opslaan als het geladen is, je chatsleutel blijft bij het inloggen, herstelcode pas in beeld als hij bewaard is, login en uitnodiging, Engels (proef535)
 proef536 | 90 | Inloggen op een leeg tweede toestel: bij je vriend blijft je Home heel, uitleg op Home met de knop naar de QR-code, Opslaan op Profiel vraagt eerst, Engels (proef536)
 proef545 | 90 | Kleine fouten die je zag: chatknop bij Vrienden, inloggen zonder internet, "Toegevoegd!", schuifbalk en fotoknop op Home, vol toestel, SharedNotes, radio, camerafilter, twee accounts op één toestel (proef545)

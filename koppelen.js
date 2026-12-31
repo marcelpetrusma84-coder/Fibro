@@ -109,12 +109,14 @@ async function maakVerbinding(id, ikBegin, moetDoor) {
   const ice = await import('./ice-config.js?v=149')
   await ice.iceReady
   const pc = new RTCPeerConnection(ice.ICE_SERVERS)
+  let lijn = null
   const open = new Promise((ok, nee) => {
     // wat binnenkomt voordat er geluisterd wordt, bewaren we even (luister)
-    const klaar = dc => { dc.binaryType = 'arraybuffer'; dc.wachtrij = []; dc.onmessage = e => dc.wachtrij.push(e.data); if (dc.readyState === 'open') ok(dc); else dc.onopen = () => ok(dc) }
+    const klaar = dc => { lijn = dc; dc.binaryType = 'arraybuffer'; dc.wachtrij = []; dc.onmessage = e => dc.wachtrij.push(e.data); if (dc.readyState === 'open') ok(dc); else dc.onopen = () => ok(dc) }
     if (ikBegin) klaar(pc.createDataChannel('koppelen', { ordered: true }))
     else pc.ondatachannel = e => klaar(e.channel)
-    pc.onconnectionstatechange = () => { if (pc.connectionState === 'failed') nee(new Error('verbinding')) }
+    // valt het andere apparaat later weg, dan is dat hetzelfde als ophangen (anders wacht je 2 minuten voor niets)
+    pc.onconnectionstatechange = () => { if (pc.connectionState === 'failed') { nee(new Error('verbinding')); lijn?.onclose?.() } }
   })
   open.catch(() => {})
   const verzameld = () => new Promise(ok => {
@@ -122,10 +124,14 @@ async function maakVerbinding(id, ikBegin, moetDoor) {
     pc.addEventListener('icegatheringstatechange', () => { if (pc.iceGatheringState === 'complete') ok() })
     setTimeout(ok, 4000)
   })
+  // Een hapering van het internet is geen reden om te stoppen: even wachten en nog eens
+  const sein = async inhoud => {
+    for (let keer = 1; ; keer++) try { return await rpc('koppel_sein', { p_id: id, ...inhoud }) } catch (e) { if (keer >= 5) throw e; await slaap(1000) }
+  }
   const wachtSein = async () => {
     for (let i = 0; i < 300; i++) { // 5 minuten: op het andere apparaat kan nog een vraag openstaan
       if (moetDoor && !moetDoor()) throw new Error('gestopt')
-      const s = await rpc('koppel_sein', { p_id: id })
+      const s = await sein()
       if (s) return JSON.parse(s)
       await slaap(1000)
     }
@@ -134,12 +140,12 @@ async function maakVerbinding(id, ikBegin, moetDoor) {
   try {
     if (ikBegin) {
       await pc.setLocalDescription(await pc.createOffer()); await verzameld()
-      await rpc('koppel_sein', { p_id: id, p_sein: JSON.stringify(pc.localDescription) })
+      await sein({ p_sein: JSON.stringify(pc.localDescription) })
       await pc.setRemoteDescription(await wachtSein())
     } else {
       await pc.setRemoteDescription(await wachtSein())
       await pc.setLocalDescription(await pc.createAnswer()); await verzameld()
-      await rpc('koppel_sein', { p_id: id, p_sein: JSON.stringify(pc.localDescription) })
+      await sein({ p_sein: JSON.stringify(pc.localDescription) })
     }
     const dc = await Promise.race([open, slaap(30000).then(() => { throw new Error('verbinding') })])
     return { pc, dc }
@@ -148,11 +154,16 @@ async function maakVerbinding(id, ikBegin, moetDoor) {
 // ── Je telefoon: alles versturen ──
 async function verstuur(dc, sleutels, uid, band, opVoortgang) {
   const z = R.maakZender(R.maakStuur(dc), sleutels.heen)
-  let klaar, mislukt
+  let klaar, mislukt, gehoord = 0
   const antwoord = new Promise((ok, nee) => { klaar = ok; mislukt = nee })
   antwoord.catch(() => {})
-  R.luister(dc, R.maakOntvanger(sleutels.terug, m => { if (m.s === 'klaar') klaar(m); if (m.s === 'fout') mislukt(new Error(m.waarom)) }, () => {}, mislukt))
-  dc.onclose = () => mislukt(new Error('verbinding'))
+  const neem = R.maakOntvanger(sleutels.terug, m => { gehoord = Date.now(); if (m.s === 'klaar') klaar(m); if (m.s === 'fout') mislukt(new Error(m.waarom)) }, () => {}, mislukt)
+  R.luister(dc, neem)
+  // 31 dec 2026: opgehangen? Lees eerst wat er al binnen was. Op een trage telefoon was 'klaar' er al, maar nog niet gelezen;
+  // dan zei hij 'mislukt', en wiste de pc alles weer.
+  dc.onclose = async () => { await neem.af(); mislukt(new Error('verbinding')) }
+  // het andere apparaat mag er lang over doen, als het maar van zich laat horen (hartslag)
+  const stil = async () => { gehoord = Date.now(); while (Date.now() - gehoord < 120000) await slaap(1000); throw new Error('verbinding') }
   // eerst je sleutel en je Home, de bewaarde chats het laatst
   const beurt = k => (k.startsWith('fibro_privkey_') ? 0 : /widgets|fibro_profiel_|blokstijl|thema/.test(k) ? 1 : /chatlog|cache/.test(k) ? 3 : 2)
   const ls = Object.keys(localStorage).filter(k => R.magMeeLs(k, uid)).sort((a, b) => beurt(a) - beurt(b))
@@ -170,14 +181,14 @@ async function verstuur(dc, sleutels, uid, band, opVoortgang) {
       opVoortgang(++n, ls.length + foto.length)
     }
     await z.bericht({ s: 'einde' })
-    const m = await Promise.race([antwoord, slaap(120000).then(() => { throw new Error('verbinding') })])
+    const m = await Promise.race([antwoord, stil()])
     return over + (Number(m.mis) || 0)
   } finally { db.close() }
 }
 
 // ── Het andere apparaat: alles ontvangen ──
 async function ontvang(dc, sleutels, uid, blijft, blijftDb, opVoortgang, opBand) {
-  const terug = R.maakZender(R.maakStuur(dc), sleutels.terug)
+  const terug = R.maakZender(R.maakStuur(dc), sleutels.terug), hart = R.hartslag(terug)
   const db = await openDb(), oudLs = new Set(blijft), oudDb = new Set(blijftDb)
   let n = 0, mis = 0, aantal = 1
   const vingers = {} // de kenmerken: zo weet je eigen pc de volgende keer wat er al is
@@ -200,15 +211,17 @@ async function ontvang(dc, sleutels, uid, blijft, blijftDb, opVoortgang, opBand)
           })
           if (gelukt) vingers['d:' + naam] = await E.vinger(w)
         }
-      }, nee)
+      }, nee, () => { leeft(); hart.stap() }) // ook verwerken telt: op een trage pc is alles soms allang binnen
       R.luister(dc, b => { leeft(); neem(b) })
     })
+    const opgehangen = new Promise(ok => { dc.onclose = ok })
     await terug.bericht({ s: 'klaar', mis })
-    await slaap(400)
+    // je telefoon hangt op zodra hij 'klaar' heeft gelezen; eerder ophangen kan 'klaar' laten verdwijnen
+    if (dc.readyState !== 'closed') await Promise.race([opgehangen, slaap(8000)])
   } catch (e) {
     await Promise.race([terug.bericht({ s: 'fout', waarom: e.message === 'plek' ? 'plek' : 'verbinding' }).catch(() => {}), slaap(1000)])
     throw e
-  } finally { dc.onclose = null; db.close() }
+  } finally { hart.stop(); dc.onclose = null; db.close() }
 }
 
 const wakker = async () => { try { return await navigator.wakeLock.request('screen') } catch (e) { return null } }

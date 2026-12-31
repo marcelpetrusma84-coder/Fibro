@@ -21,12 +21,25 @@
 //   lijn.gast              true = ik ben speler 2
 //   lijn.vraag(stap)       gast: Promise met { staat, nr, spelId } van de deler, of null (er is een nieuw potje begonnen)
 //   lijn.vraagNieuw()      gast: "nog een keer"; de deler krijgt onNieuw() en deelt
+//   lijn.stil(staat)       deler: er is iets veranderd waar de gast niets van mag merken (in de mist): onthouden, niet sturen
 //   lijn.stop()            opruimen als het spel dichtgaat
 //   lijn.mis(n)            voor een browsertest: de volgende n zetten "raken zoek"; lijn.gemist = hoeveel er zoek raakten
 //   Een binnengekomen stand met dwing: true moet het spel altijd overnemen (de deler vond een zet niet goed).
+//
+//   maakBewaarplek('fibro_<spel>_vriend')   { bewaar, haalOp } voor hierboven: de laatste 3 potjes op dit toestel
+import { maakPotje } from './potje.js?v=1'
+
 const VERSIE = 3, NOG_EENS_MS = 2000
 const gelijk = (a, b) => a === b || (Boolean(a) && Boolean(b) && typeof a === 'object' && typeof b === 'object' && Array.isArray(a) === Array.isArray(b)
   && Object.keys(a).length === Object.keys(b).length && Object.keys(a).every(k => Object.hasOwn(b, k) && gelijk(a[k], b[k])))
+
+export function maakBewaarplek(sleutel, hoeveel = 3) {
+  const kast = maakPotje(sleutel, { geldig: l => Array.isArray(l) && l.every(p => p && p.staat && Number.isFinite(p.nr) && Number.isFinite(p.spelId)) })
+  return {
+    bewaar: ({ staat, nr, spelId }) => kast.bewaar([{ staat, nr, spelId }, ...(kast.lees() || []).filter(p => p.spelId !== spelId)].slice(0, hoeveel)),
+    haalOp: spelId => (kast.lees() || []).find(p => p.spelId === spelId) || null,
+  }
+}
 
 export function maakDelerKanaal(kanaal, { ik, regels, onNieuw = () => {}, onOudeVersie = () => {}, bewaar = null, haalOp = null, onKwijt = () => {} }) {
   const gast = ik !== 1, hij = gast ? 1 : 2, luisteraars = {}
@@ -134,6 +147,7 @@ export function maakDelerKanaal(kanaal, { ik, regels, onNieuw = () => {}, onOude
       return new Promise(ok => { const o = { stap, nr: stand.nr, spelId: stand.spelId, ok }; rij.push(o); vraagActie(o) })
     },
     vraagNieuw() { if (gast && stand && nieuw === null) { nieuw = stand.spelId; stuur('nieuw', { spelId: nieuw }) } },
+    stil(staat) { if (!gast && stand) onthoud({ ...stand, staat }) },
     mis(n) { zoek = n }, get gemist() { return gemist },
     stop() { clearInterval(timer); nieuw = null; leeg() },
   }

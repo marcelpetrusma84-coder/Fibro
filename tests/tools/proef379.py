@@ -30,7 +30,9 @@ try:
         pg.locator('.kt-instelkeus .kt-knop').tap()
 
         pg.wait_for_function("() => document.querySelector('.kt-einde, button[data-naam=blijf]')")
-        if not pg.locator('.kt-einde').is_visible():
+        # 31 dec 2026: de eerste ronde heeft echt geschudde kaarten. Krijg je meteen 21, dan blijft het spel vanzelf (de knop staat
+        # dan uit) en hoef je niet te tikken. Ongeveer 1 op de 25 keer ging de test daarop mis.
+        if pg.evaluate("() => !document.querySelector('.kt-einde') && document.querySelector('button[data-naam=blijf]')?.disabled === false"):
             pg.locator('button[data-naam=blijf]').tap()
         pg.locator('.kt-einderegels').wait_for(timeout=15000)
         rijen = pg.locator('.kt-einderegels strong').all_text_contents()

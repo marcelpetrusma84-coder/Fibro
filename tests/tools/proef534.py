@@ -40,7 +40,7 @@ SPELLEN = [
  ('swarm-ui.js', False, """async g => { const v = g ? g('score') : 12, h = [50, 3, -1, 0, 0, 0, 0, v, 0, 0, 0]
    geef('sw-st', { lv: 0, st: 'over', stT: 0, mode: 'verhaal', gm: 'e', rd: [null, null], ew: g ? g('golf') : 2, dk: 0, sl: 0, h: [h, h], b: [], B: null, o: [], s: [], i: [], c: [], ev: [] }); await wacht(1500) }"""),
  ('duelyst-ui.js', False, """async g => { const S = await import('./duelyst.js'); const s = S.nieuwSpel({ computer: [false, false] }); s.arena = 0; s.omgeruild = [true, true]; s.fase = 'spel'
-   if (g) s.spelers[0].mana = g('mana'); geef('zet', { spel: s, gebeurd: [], nr: 1, spelId: Date.now() }); await wacht(4000) }"""),
+   const L = await import('./duelyst-lijn.js'); if (g) s.spelers[0].mana = g('mana'); geef('zet', { staat: L.geheim.verberg(s), eigen: L.geheim.eigen(s, 2), nr: 1, spelId: Date.now() }); await wacht(4000) }"""),
  ('tanks-ui.js', False, """async g => { const S = await import('./tanks.js'); const s = S.nieuwSpel({ computer: [false, false] }); s.blauw = 1; s.speler = 0
    if (g) for (const e of s.eenheden) e.leven = g('leven'); geef('zet', { spel: S.inpakken(s), gebeurd: [], nr: 1, spelId: Date.now() }); await wacht(3500)
    document.querySelector('.tk-volgende')?.click(); await wacht(600) }"""),
@@ -60,7 +60,7 @@ with sync_playwright() as p:
             tekst = q.evaluate("() => document.getElementById('spelOverlay').innerText.length + document.querySelectorAll('#spelOverlay svg, #spelOverlay canvas').length")
             if soort == 'A': check(raak == [], 'A %s: geen code van de ander uitgevoerd %s' % (naam, raak or ''))
             else:
-                hand = naam.split()[0].split('-')[0] not in ('toepen', 'pesten') or q.locator('.kt-hand .kt-kaart').count() >= 3   # 31 dec 2026: met de eigen kaarten (delerkanaal.js)
+                hand = naam.split()[0].split('-')[0] not in ('toepen', 'pesten', 'duelyst') or q.locator('.kt-hand .kt-kaart, .du-hand .du-kaart canvas').count() >= 3   # 31 dec 2026: met de eigen kaarten (delerkanaal.js)
                 check(raak == [] and tekst > 10 and hand, 'C %s: een gewone stand wordt getekend' % naam)
             q.close()
 

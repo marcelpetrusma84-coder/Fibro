@@ -74,6 +74,8 @@ try:
         # speler 2 kan niets in de beurt van speler 1
         check(q2.locator('.du-einde').is_disabled(), 'D speler 2 kan geen Einde beurt geven')
         # ── E ──
+        # 31 dec 2026: speler 1 heeft de echte stand (delerkanaal.js), dus de kaart voor F leggen we daar neer
+        q1.evaluate("() => { const s = window.__duelyst.spel(); s.spelers[1].hand[0] = 'spell_phoenixfire'; s.spelers[1].maxMana = 9 }")
         q1.locator('.du-einde').click()
         check(wacht(q2, "() => window.__duelyst.spel().aan === 1 && !window.__duelyst.bezig()", 8000), 'E speler 2 is aan zet')
         check(wacht(q2, "() => document.querySelector('.du-melding').textContent.includes('Jouw beurt')", 3000), 'E "Jouw beurt" bij speler 2')
@@ -81,7 +83,6 @@ try:
         q2.wait_for_timeout(1200)
         check('⏱' in q2.locator('.du-sp1').text_content() and '⏱' in q1.locator('.du-sp1').text_content(), 'E de beurtklok staat bij Tijn (%s)' % q2.locator('.du-sp1').text_content())
         # ── F ── een gemist bericht: speler 1 doet een zet die speler 2 niet krijgt
-        q2.evaluate("() => { const s = window.__duelyst.spel(); s.spelers[1].hand[0] = 'spell_phoenixfire'; s.spelers[1].mana = 9 }")
         q2.locator('.du-kaart').first.click(); tik(q2, 0, 2)
         check(wacht(q1, "() => { const s = window.__duelyst.spel(), t = window.__duelyst; return t.S.leven(s, s.eenheden.find(e => e.generaal && e.speler === 0)) === 22 }", 8000), 'F Phoenix Fire van speler 2 op speler 1: 3 schade, ook bij speler 1')
         q2.locator('.du-einde').click(); rustig(q2)

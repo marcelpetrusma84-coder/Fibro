@@ -2,6 +2,7 @@
 // ('zet', 'vraag-stand', 'stand', 'opnieuw') als bouwsteen, zoals OpenDuelyst het gebruikt: bij elke zet gaat de HELE
 // stand mee (raakt er een bericht zoek, dan klopt het daarna toch), plus wat er gebeurde (voor de animaties). Berichten
 // worden één voor één afgehandeld, ook als het tonen (een animatie) even duurt.
+// Zitten er geheimen in de stand (kaarten in je hand)? Zet er dan delerkanaal.js tussen, zoals OpenDuelyst (duelyst-ui.js).
 //
 //   const net = maakBeurtNet(spelKanaal, {
 //     ontvang(staat, { gebeurd, nieuw, volgend, stand, bericht })   een nieuwere stand van de ander (mag async zijn)

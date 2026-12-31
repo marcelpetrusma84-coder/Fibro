@@ -44,7 +44,7 @@ const sync = lees('sync.js')
 assert.match(sync, /const KLEIN_WIDGETS = \['quote', 'aftel', 'optel', 'poll', 'quiz'[,\]]/) // 18 nov 2026: daarna mag peertube komen
 assert.match(sync, /\['poll','poll_'\],\['quiz','quiz_'\]/)
 assert.match(sync, /const WBG_WIDGETS = \['poll', 'quote', 'aftel', 'optel', 'quiz'[,\]]/) // 18 nov 2026: daarna mogen er meer komen
-assert.match(sync, /widgetbg_\(poll\|quote\|aftel\|optel\|quiz[|)]/)
+assert.match(sync, /const WBG_WIDGETS = \[[^\]]*'quiz'/); assert.match(sync, /WBG_WIDGETS\.includes\(b\.itemId\.slice\(9\)\)/)   // 31 dec 2026: één lijstje voor versturen en ontvangen
 assert.doesNotMatch(sync, /\['quote','aftel','optel','poll'\]/, 'nergens nog de oude lijst zonder quiz')
 
 // de pagina's

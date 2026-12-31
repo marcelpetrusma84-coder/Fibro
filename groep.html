@@ -1025,6 +1025,7 @@ body.groep-besloten .chatbalk { padding-right:22px; }
     kol.insertBefore(b, kol.querySelector('.b-tijd'))
     rij.dataset.weg = '1'
     tekstPerId.delete(id)
+    for (const c of $('berichten').querySelectorAll('.citaat[data-op="' + id + '"]')) c.textContent = T('\u{1F6AB} Bericht verwijderd') // 31 dec 2026
   }
 
   // ── Poll en afspraak tekenen ──
@@ -1041,6 +1042,7 @@ body.groep-besloten .chatbalk { padding-right:22px; }
     if (antw) m.set(van, antw); else m.delete(van)
     tekenAfspraak(id)
   }
+  const laatsteStem = new Map() // poll of afspraak -> mijn laatste tik
   function tekenPoll(id) {
     const kaart = kaarten.get(id)
     if (!kaart || kaart.soort !== 'poll' || !kaart.bub.isConnected) return
@@ -1065,8 +1067,10 @@ body.groep-besloten .chatbalk { padding-right:22px; }
         let nieuw
         if (p.meer) { const s = new Set(mijn); if (s.has(i)) s.delete(i); else s.add(i); nieuw = [...s].sort() }
         else nieuw = mijn.has(i) ? [] : [i]
+        const oud = [...mijn], beurt = {}; laatsteStem.set(id, beurt)
         zetStem(id, ik, nieuw) // meteen laten zien; het bericht komt erachteraan
-        verstuur('stem:' + id + ':' + JSON.stringify(nieuw), { stil: true })
+        // 31 dec 2026: niet verstuurd? Dan je oude stem terug (eerst bleef hij alleen bij jou staan)
+        verstuur('stem:' + id + ':' + JSON.stringify(nieuw), { stil: true }).then(ok => { if (!ok && laatsteStem.get(id) === beurt) zetStem(id, ik, oud) })
       })
       bub.appendChild(b)
     })
@@ -1110,8 +1114,9 @@ body.groep-besloten .chatbalk { padding-right:22px; }
       b.addEventListener('click', () => {
         if (!mijnPriv) return
         const nieuw = mijn === w ? '' : w
+        const beurt = {}; laatsteStem.set(id, beurt)
         zetKomt(id, ik, nieuw)
-        verstuur('komt:' + id + ':' + nieuw, { stil: true })
+        verstuur('komt:' + id + ':' + nieuw, { stil: true }).then(ok => { if (!ok && laatsteStem.get(id) === beurt) zetKomt(id, ik, mijn) })
       })
       bub.querySelector('.k-antw').appendChild(b)
       if (wie.length) regels.push(label + ': ' + wie.map(naamKort).join(', '))
@@ -1166,7 +1171,7 @@ body.groep-besloten .chatbalk { padding-right:22px; }
     $('berichten').appendChild(rij)
     const bub = rij.querySelector('.bubbel')
     if (antwoordOp) {
-      const c = document.createElement('div'); c.className = 'citaat'
+      const c = document.createElement('div'); c.className = 'citaat'; c.dataset.op = antwoordOp
       const orig = tekstPerId.get(antwoordOp)
       if (orig) { const b = document.createElement('b'); b.textContent = orig.naam + ': '; c.append(b, document.createTextNode(orig.tekst)) }
       else { c.textContent = T('bericht niet meer beschikbaar'); c.dataset.wacht = antwoordOp } // komt het bericht nog, dan vult hij zich
@@ -1428,6 +1433,7 @@ body.groep-besloten .chatbalk { padding-right:22px; }
     // 25 nov 2026: kaartspellen met de groep (groepkaartspel.js): uitnodiging, wachtkamer en het spel over dit kanaal
     kaartspel = maakGroepKaartspel({
       ik, groepId: groep.id, kanaal: () => lijn?.kanaal?.(), leden: () => leden.filter(l => !isGeblokt(l.id)), naamVan, toast,
+      sleutel: () => mijnPriv ? { mijnPriv, pubVan: id => lidVan(id)?.public_key || null } : null, // 31 dec 2026: groepstempel.js
       bel: { kan: () => Boolean(gesprek && magBellen()), aan: () => { const s = gesprek?.staat(); return Boolean(s && s.mee && !s.stil) },
         wissel: () => { const s = gesprek?.staat(); if (!s) return; if (!s.mee) belMee(); else gesprek.zetStil(!s.stil) } },
       meldPush: (spel, sessie) => meldGroepSpel(groep.id, spel, sessie), // 25 nov 2026: pushmelding naar de groep

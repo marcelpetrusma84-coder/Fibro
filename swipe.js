@@ -27,7 +27,8 @@ let bezig = false
 
 // Elementen die zelf horizontaal schuiven: die mogen de veeg houden.
 // v220: ook het menu onderin (daar schuif je met menuschuif.js van knopje naar knopje)
-const NIET_SWIPEN = '.main-tabs, .sticker-galerij, #spelOverlay, [data-geen-swipe], .bottom-nav'
+// 31 dec 2026: en een schuifbalk (tekstgrootte van je quote, zoom van een achtergrond)
+const NIET_SWIPEN = '.main-tabs, .sticker-galerij, #spelOverlay, [data-geen-swipe], .bottom-nav, input[type=range], .wbg-bewerk'
 let negeer = false
 
 document.addEventListener('touchstart', (e) => {

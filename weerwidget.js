@@ -767,7 +767,7 @@ export function tekenWeerWidget(c, {
     const boven = div('weer-boven')
     const wat = div('weer-wat')
     wat.append(div('weer-plaats', st.naam), div('weer-soort', tt(beeld.tekst)))
-    boven.append(div('weer-emoji', beeld.emoji), div('weer-temp', Math.round(st.t) + '°'), wat)
+    boven.append(div('weer-emoji', beeld.emoji), div('weer-temp', st.t == null ? '–' : Math.round(st.t) + '°'), wat)
     const regels = div('weer-regels')
     const bft = beaufort(st.wind)
     if (bft != null) regels.append(div('', bft === 0 ? tt('Windstil') : tt('Wind {bft} Bft {richting}', { bft, richting: windRichting(st.richting, en) })))

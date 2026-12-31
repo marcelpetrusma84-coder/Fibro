@@ -13,9 +13,11 @@
 export function schatAchtergrond(data, w, h) {
   const strook = Math.max(1, Math.round(Math.min(w, h) * 0.02))
   const emmers = new Map()
+  let leeg = 0, vol = 0
   const tel = (x, y) => {
     const i = (y * w + x) * 4
-    if (data[i + 3] < 128) return
+    if (data[i + 3] < 128) { leeg++; return }
+    vol++
     const sleutel = ((data[i] >> 4) << 8) | ((data[i + 1] >> 4) << 4) | (data[i + 2] >> 4)
     const e = emmers.get(sleutel)
     if (e) { e.n++; e.r += data[i]; e.g += data[i + 1]; e.b += data[i + 2] } else emmers.set(sleutel, { n: 1, r: data[i], g: data[i + 1], b: data[i + 2] })
@@ -24,6 +26,9 @@ export function schatAchtergrond(data, w, h) {
     if (y < strook || y >= h - strook) { for (let x = 0; x < w; x++) tel(x, y) }          // boven- en onderrand
     else { for (let x = 0; x < strook; x++) tel(x, y); for (let x = w - strook; x < w; x++) tel(x, y) }   // links en rechts
   }
+  // 31 dec 2026: een plaat met een doorzichtige achtergrond: dan is er geen achtergrondkleur (eerst werd dat wit, en verdween
+  // de witte rand van je stickers)
+  if (leeg > vol) return Object.assign([255, 255, 255], { doorzichtig: true })
   let beste = null
   for (const e of emmers.values()) if (!beste || e.n > beste.n) beste = e
   return beste ? [beste.r / beste.n, beste.g / beste.n, beste.b / beste.n] : [255, 255, 255]
@@ -35,6 +40,7 @@ export function maakMasker(data, w, h, achtergrond, gevoeligheid = 40) {
   const [br, bg, bb] = achtergrond, grens = gevoeligheid * gevoeligheid
   for (let p = 0, i = 0; p < masker.length; p++, i += 4) {
     if (data[i + 3] < 128) continue                   // al doorzichtig: achtergrond
+    if (achtergrond.doorzichtig) { masker[p] = 1; continue }
     const dr = data[i] - br, dg = data[i + 1] - bg, db = data[i + 2] - bb
     if (dr * dr + dg * dg + db * db > grens) masker[p] = 1
   }
@@ -198,7 +204,7 @@ export function maakUitsnede(data, w, h, sticker, marge = 2) {
   for (let y = 0; y < sticker.h; y++) for (let x = 0; x < sticker.w; x++) {
     if (!sticker.alfa[y * sticker.w + x]) continue
     const van = ((sticker.y + y) * w + sticker.x + x) * 4, naar = ((y + marge) * bw + x + marge) * 4
-    rgba[naar] = data[van]; rgba[naar + 1] = data[van + 1]; rgba[naar + 2] = data[van + 2]; rgba[naar + 3] = 255
+    rgba[naar] = data[van]; rgba[naar + 1] = data[van + 1]; rgba[naar + 2] = data[van + 2]; rgba[naar + 3] = data[van + 3]   // 31 dec 2026: een gat blijft een gat (werd zwart)
   }
   // de rand zacht: een pixel met minder dan 4 volle buren krijgt minder dekking
   const kopie = rgba.slice()
@@ -207,7 +213,7 @@ export function maakUitsnede(data, w, h, sticker, marge = 2) {
     if (!kopie[p + 3]) continue
     let buren = 0
     if (kopie[p - 4 + 3]) buren++; if (kopie[p + 4 + 3]) buren++; if (kopie[p - bw * 4 + 3]) buren++; if (kopie[p + bw * 4 + 3]) buren++
-    if (buren < 4) rgba[p + 3] = 130 + buren * 30
+    if (buren < 4) rgba[p + 3] = Math.min(rgba[p + 3], 130 + buren * 30)
   }
   return { w: bw, h: bh, rgba }
 }

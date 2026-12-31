@@ -11,7 +11,8 @@
 //  5. In het spel: het spelmenu ☰ met geluid, microfoon (de voice chat van de groep), 🏠 = terug naar de chat (het spel
 //     blijft open, een knop brengt je terug) en 🚪 = het spel verlaten.
 //
-//   const gk = maakGroepKaartspel({ ik, groepId, kanaal, leden, naamVan, toast, bel })
+//   const gk = maakGroepKaartspel({ ik, groepId, kanaal, leden, sleutel, naamVan, toast, bel })
+//       (sleutel: 31 dec 2026, elk bericht krijgt een stempel, zodat niemand op naam van een ander kan spelen; groepstempel.js)
 //   gk.kies()                 het keuzescherm (knop 🎲)
 //   gk.ontvang(payload)       alles wat met event 'gs' over het groepskanaal binnenkomt
 //   bel = { kan(), aan(), wissel() }   de voice chat van de groep (voor de microfoon in het spelmenu)
@@ -21,6 +22,7 @@
 //                             de uitnodiging bovenin (ook als je er eerst niet was).
 import { STUDIO_SPELLEN, studioSpel, spelBestand, spelIcoon } from './studio-spellen.js?v=92'
 import { maakSpelMenu } from './spelmenu.js?v=2'
+import { maakStempel } from './groepstempel.js?v=1'
 import { veiligBericht } from './veiligbericht.js?v=1' // 30 dec 2026: geen HTML van een ander in het spel
 import { molKnop } from './mollenmeppen.js?v=4' // 26 nov 2026: Mollen meppen terwijl je in de wachtkamer wacht
 import { isCasinoSpel, wachtspelKnoppen } from './wachtspellen.js?v=16' // 28 nov 2026: bij Poker een gokje terwijl je wacht
@@ -63,11 +65,17 @@ const STIJL = `
 .gk-terug{position:fixed;right:14px;bottom:calc(84px + env(safe-area-inset-bottom));z-index:240}
 `
 
-export function maakGroepKaartspel({ ik, groepId, kanaal, leden, naamVan, toast = () => {}, bel = null, meldPush = null }) {
+export function maakGroepKaartspel({ ik, groepId, kanaal, leden, sleutel, naamVan, toast = () => {}, bel = null, meldPush = null }) {
   if (!document.getElementById('gk-stijl')) { const s = document.createElement('style'); s.id = 'gk-stijl'; s.textContent = STIJL; document.head.appendChild(s) }
   const lid = id => (leden() || []).find(l => l.id === id)
   const naam = id => id === ik ? T('Jij') : (lid(id) ? naamVan(lid(id)) : '?')
-  const stuur = (e, p) => { const k = kanaal(); if (!k) return false; try { k.send({ type: 'broadcast', event: 'gs', payload: { ...p, e, van: ik } }) } catch (x) { return false } return true }
+  // Sturen en ontvangen gaan om de beurt: het stempelen duurt even, en de volgorde moet blijven
+  const stempel = maakStempel({ ik, groepId, sleutel })
+  let uitRij = Promise.resolve(), inRij = Promise.resolve()
+  function stuur(e, p, voor) {
+    const wie = voor || (leden() || []).map(l => l.id)
+    uitRij = uitRij.then(async () => { const pak = await stempel.pakIn({ ...p, e }, wie), k = pak && kanaal(); if (k) k.send({ type: 'broadcast', event: 'gs', payload: pak }) }).catch(x => console.warn('[groepkaartspel] sturen', x))
+  }
 
   let lobby = null          // { sessie, spel, host, spelers: [id...], computers }
   let mol = null            // 26 nov 2026: Mollen meppen in de wachtkamer (mollenmeppen.js)
@@ -175,12 +183,12 @@ export function maakGroepKaartspel({ ik, groepId, kanaal, leden, naamVan, toast 
     overlay.innerHTML = '<div id="spelTitelBar"></div><div id="spelInhoud"></div>'
     document.body.appendChild(overlay)
     // Het kanaal voor dit spel: het groepskanaal, met het nummer van dit spel
-    const luisteraars = {}
+    const luisteraars = {}, mensen = spelers.map(s => s.id).filter(Boolean)
     const spelKanaal = {
       on(_, f, fn) { (luisteraars[f && f.event] ||= []).push(fn); return spelKanaal },
-      send(b) { stuur('g', { sessie, ev: b && b.event, p: b && b.payload }); return Promise.resolve('ok') },
+      send(b) { stuur('g', { sessie, ev: b && b.event, p: b && b.payload }, mensen); return Promise.resolve('ok') },
     }
-    lopend = { sessie, overlay, luisteraars, menu: null }
+    lopend = { sessie, overlay, luisteraars, mensen, menu: null }
     lopend.menu = maakSpelMenu({ ouder: overlay, solo: false, kanPauze: () => false,
       kanMic: () => Boolean(bel && bel.kan()), micAan: () => Boolean(bel && bel.aan()), onMic: () => bel && bel.wissel(),
       onMenu: () => verberg(), onExit: () => verlaat() })
@@ -207,7 +215,11 @@ export function maakGroepKaartspel({ ik, groepId, kanaal, leden, naamVan, toast 
   }
 
   // ── Wat er over het groepskanaal binnenkomt (event 'gs') ──
-  function ontvang(p) {
+  function ontvang(pak) {
+    inRij = inRij.then(async () => { const p = await stempel.pakUit(pak); if (p) verwerk(p) }).catch(x => console.warn('[groepkaartspel] ontvangen', x))
+    return inRij
+  }
+  function verwerk(p) {
     if (!p || typeof p !== 'object' || !GELDIG.test(String(p.van)) || p.van === ik || !lid(p.van)) return
     veiligBericht(p)
     // iemand opent net de groep (bijvoorbeeld via de pushmelding): mijn open wachtkamer nog eens laten zien
@@ -215,8 +227,8 @@ export function maakGroepKaartspel({ ik, groepId, kanaal, leden, naamVan, toast 
     const sessie = typeof p.sessie === 'string' && /^[0-9a-z]{6,24}$/.test(p.sessie) ? p.sessie : null
     if (!sessie) return
     if (p.e === 'g') {          // spelverkeer
-      if (!lopend || lopend.sessie !== sessie || typeof p.ev !== 'string') return
-      for (const fn of lopend.luisteraars[p.ev] || []) { try { fn({ type: 'broadcast', event: p.ev, payload: p.p }) } catch (e) { console.error('[groepkaartspel]', e) } }
+      if (!lopend || lopend.sessie !== sessie || typeof p.ev !== 'string' || !lopend.mensen.includes(p.van)) return // alleen wie meedoet
+      for (const fn of lopend.luisteraars[p.ev] || []) { try { fn({ type: 'broadcast', event: p.ev, payload: p.p, van: p.van }) } catch (e) { console.error('[groepkaartspel]', e) } }
       return
     }
     if (p.e === 'open' && studioSpel(p.spel)) { uitnodigingen.set(sessie, { spel: p.spel, host: p.van }); toonBalk(sessie); return }

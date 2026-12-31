@@ -4,7 +4,8 @@
 // internetadres (https://...), een tijd of een woord met een dubbele punt niet verandert.
 // Gebruikt in chat.html (gewone chat) en groep.html (groepschat).
 
-// Langste eerst niet nodig: de regel hieronder sorteert zelf. Bewust NIET: 8) en B) (lijstjes zoals "punt 8)") en D:.
+// Langste eerst niet nodig: de regel hieronder sorteert zelf. Bewust NIET: 8) en B) (lijstjes zoals "punt 8)"), D: en XP
+// (31 dec 2026: "ik heb 500 XP" is gewoon een woord).
 export const SMILEYS = {
   ':)': '🙂', ':-)': '🙂', '=)': '🙂', ':]': '🙂',
   ':(': '🙁', ':-(': '🙁', '=(': '🙁', ':[': '🙁',
@@ -12,7 +13,7 @@ export const SMILEYS = {
   'xD': '😆', 'XD': '😆',
   ';)': '😉', ';-)': '😉',
   ':P': '😛', ':-P': '😛', ':p': '😛', ':-p': '😛',
-  ';P': '😜', ';p': '😜', 'xP': '😝', 'XP': '😝',
+  ';P': '😜', ';p': '😜', 'xP': '😝',
   ':O': '😮', ':-O': '😮', ':o': '😮', ':-o': '😮',
   ":'(": '😢', ":'-(": '😢', 'T_T': '😭', ';_;': '😭',
   ":')": '🥲', ":'D": '😂',

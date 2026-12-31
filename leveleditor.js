@@ -334,10 +334,10 @@ export function maakLevelEditor(houder, { kaart, palet = PALET, T = T0, tekenTeg
     if (decor && decor.opVerander) decor.opVerander(decorLijst.map(d => ({ ...d })))
     const fouten = L.controleer(rijen, { tekens })
     clearTimeout(controleKlok)
+    const nr = ++controleNr   // 31 dec 2026: een controle die nog liep, telt niet meer (ook niet als het level nu niet klopt)
     if (fouten.length) { status(fouten.map(f => T(f)).join(' '), true); return }
     if (!kanGehaald) { status('✅', false); return }
     status(T('Even kijken…'), false)
-    const nr = ++controleNr
     const oud = () => nr !== controleNr || !el.isConnected
     const toon = ok => { if (!oud()) status(ok ? T('✅ Klopt: het einde is te halen') : T('⚠️ Het einde is (nog) niet te halen'), !ok) }
     controleKlok = setTimeout(() => {

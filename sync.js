@@ -20,6 +20,7 @@
 // Zelfde signaling-patroon als bellen.js: gedeeld kanaal met gesorteerde IDs
 // v247: om de beurt met alle online vrienden (syncbeurt.js): eerst vragen ('syncbeurt' via paren.js), dan verbinden;
 // klaar met een vriend (alles binnen, aan beide kanten), dan door naar de volgende.
+import { zorgEigenaar } from './toesteleigenaar.js?v=1'
 import { supabase } from './supabase.js?v=95'
 import { ICE_SERVERS, iceReady } from './ice-config.js?v=149'
 import { startParen, opOnline, opNieuwePagina, onlineVrienden, vrienden as parenVrienden, opBericht, stuurNaar, zetKenmerk, heeftKenmerk } from './paren.js?v=2'
@@ -231,6 +232,9 @@ export function initSync(userId, callbacks = {}) {
     } else if (!nu && heeftSlot) {
       heeftSlot = false
       console.log('[sync] Slot verloren - sync gestopt')
+      // 31 dec 2026: dan ook echt ophouden (eerst liepen de verbinding en de klokjes door, naast die van het andere tabblad)
+      wachtOp = null; clearTimeout(wachtTimer); clearTimeout(beurtTimer); beurtTimer = null
+      if (syncPartnerId) stopSync()
     }
   }, 3000)
   if (slotProberen()) {
@@ -248,7 +252,7 @@ export function initSync(userId, callbacks = {}) {
 // openbare kanaal fibro-online is weg: alleen vrienden zien nog dat je online bent.
 let presenceBezig = false
 function startPresence() {
-  if (presenceBezig) { console.log('[sync] Presence al bezig - dubbele start genegeerd'); return }
+  if (presenceBezig) { console.log('[sync] Presence al bezig - dubbele start genegeerd'); onlineVeranderd(); return }
   presenceBezig = true
   opOnline(onlineVeranderd)
   opNieuwePagina(vriendNieuwePagina)
@@ -268,6 +272,7 @@ function onlineVeranderd() {
     toonDebugBadge()
   }
   if (syncPartnerId && !onlineGebruikers.has(syncPartnerId)) stopSync()
+  if (!heeftSlot) return   // 31 dec 2026: het andere tabblad doet de sync
   if (wachtOp && !onlineGebruikers.has(wachtOp)) { wachtOp = null; clearTimeout(wachtTimer) }
   if (naarChatVriend(false)) return
   if (syncPartnerId) { probeerVolgende(); return } // v247
@@ -285,6 +290,7 @@ function vriendNieuwePagina(id) {
 }
 
 async function laadVrienden() {
+  await zorgEigenaar(huidigeUserId) // 31 dec 2026: nooit de muziek of stijl van een ander account op dit toestel delen
   vrienden = new Set(await startParen(huidigeUserId))
   console.log('[sync] Vrienden geladen:', vrienden.size)
 }
@@ -337,7 +343,7 @@ function planBeurt(g) {
 }
 
 function checkSyncStart() {
-  if (syncPartnerId || wachtOp) return
+  if (!heeftSlot || syncPartnerId || wachtOp) return
   const g = beurtGegevens(null)
   const ander = SB.kiesVolgende(g)
   if (!ander) { planPauze(); planBeurt(g); return }
@@ -1624,7 +1630,7 @@ function isGeldigeChunk(b) {
   // Zonder deze check kon een peer bijv. totaal=1e9 sturen → new Array(1e9) → crash
   if (typeof b.itemId !== 'string' || b.itemId.length > 200) return false
   const isSticker = /^sticker_e[12]-(0[1-9]|1[0-2])$/.test(b.itemId) // v155
-  if (!isSticker && !b.itemId.startsWith('pfoto_') && !b.itemId.startsWith('muziek_') && b.itemId !== 'video' && !/^widgetbg_(poll|quote|aftel|optel|quiz|peertube|muziekwidget)$/.test(b.itemId)) return false
+  if (!isSticker && !b.itemId.startsWith('pfoto_') && !b.itemId.startsWith('muziek_') && b.itemId !== 'video' && !(b.itemId.startsWith('widgetbg_') && WBG_WIDGETS.includes(b.itemId.slice(9)))) return false // 31 dec 2026: hetzelfde lijstje als bij het versturen (rss en mastodon ontbraken)
   if (isSticker && (!Number.isInteger(b.totaal) || b.totaal > MAX_STICKER_CHUNKS)) return false
   if (typeof b.hash !== 'string' || b.hash.length > 16) return false
   if (!Number.isInteger(b.totaal) || b.totaal < 1 || b.totaal > MAX_CHUNKS_PER_ITEM) return false

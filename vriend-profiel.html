@@ -434,6 +434,7 @@ body.heeft-wallpaper::before { display:block; }
     d.textContent = 'widgets: ' + tekst
   }
 
+  let vriendGeluid = null // de muziekspeler van nu (31 dec 2026)
   async function toonVriendWidgets() {
     const layoutJson = await laadFotoUitDB('vriend_' + vriendId + '_layout')
     if (!layoutJson) { widgetDebug('niets in cache voor ' + vriendId.slice(0,8)) ; return }
@@ -1020,6 +1021,7 @@ async function renderVriendMuziek(el) {
 
     let idx = 0
     let audio = null
+    if (vriendGeluid) { vriendGeluid.pause(); vriendGeluid = null } // 31 dec 2026: wordt het blok opnieuw getekend, dan stopt het oude nummer
     const escH = vEsc
     const fmt = s => { if(!s||isNaN(s))return '0:00'; const m=Math.floor(s/60),sec=Math.floor(s%60); return m+':'+(sec<10?'0':'')+sec }
 
@@ -1064,7 +1066,7 @@ async function renderVriendMuziek(el) {
         rij.append(balk.querySelector('.pr-hart'), midden, balk.querySelector('.pr-reageer'))
       } catch (e) { console.warn('[likes] muziek', e) }
       if (audio) { audio.pause(); audio.src = '' }
-      audio = new Audio(t.data)
+      audio = vriendGeluid = new Audio(t.data)
       // v180: voor geluidregelaar.js, en de knop volgt de speler
       audio.dataset.fibroGeluid = 'muziek'
       audio.dataset.fibroTitel = t.naam || ''
@@ -1154,7 +1156,7 @@ async function renderVriendMuziek(el) {
       widgetsBezig = null
       if (widgetsOpnieuw) { widgetsOpnieuw = false; verversWidgets() }
     }
-    const speeltIets = () => [...document.querySelectorAll('#vriendWidgetGrid audio, #vriendWidgetGrid video')].some(m => !m.paused)
+    const speeltIets = () => !!(vriendGeluid && !vriendGeluid.paused) || [...document.querySelectorAll('#vriendWidgetGrid audio, #vriendWidgetGrid video')].some(m => !m.paused)
     const later = () => {
       clearTimeout(widgetsTimer)
       widgetsTimer = setTimeout(() => { if (speeltIets()) later(); else verversWidgets() }, 800)
@@ -1544,7 +1546,8 @@ async function renderVriendMuziek(el) {
       const inp = c.querySelector('#gbwInvoer')
       if (!inp) return
       const t = inp.value.trim()
-      if (!t || t.length > 300) return
+      if (!t) return
+      if (t.length > 300) { Object.assign(window.FIBRO_EN ||= {}, { 'Je bericht is te lang: hoogstens 300 tekens.': 'Your message is too long: 300 characters at most.' }); alert(T('Je bericht is te lang: hoogstens 300 tekens.')); return } // 31 dec 2026
       if (!navigator.onLine) { inp.placeholder = T('\u{1F4F4} Geen internet, probeer het straks nog eens'); return } // v128: tekst blijft staan
       inp.value = ''
       const { error } = await supabase.from('guestbook_entries').insert({

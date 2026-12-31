@@ -1,4 +1,5 @@
 import { maakGeluid } from './flappy-geluid.js?v=88'
+import { maakVasteStap } from './vastestap.js?v=1'
 // flappy-ui.js - Flappy Friends voor Fibro.
 // Tekent zichzelf in #spelInhoud en praat via het spelkanaal dat chat.html aanlevert.
 // Grot-level: rotsen, plafond en grond zijn massief.
@@ -672,8 +673,18 @@ function uitBeeld(v) {
         }
         ctx.restore()
     }  // ── Spellus ──
-    function update() {
+    // 31 dec 2026: 60 stappen per seconde, op elk scherm (op 120 Hz ging het twee keer zo snel)
+    const klok = maakVasteStap()
+    function update(nu) {
         if (gameOver) return
+        const n = klok.stappen(nu)
+        for (let i = 0; i < n && !gameOver; i++) stap()
+        if (gameOver) return
+        if (n) teken()
+        animFrame = requestAnimationFrame(update)
+        window._spelAnimFrame = animFrame
+    }
+    function stap() {
             frame++
 
             // Host maakt nieuwe obstakels: rots elke 90 frames, extra gevaar ertussen
@@ -751,10 +762,6 @@ function uitBeeld(v) {
                 }
             }
 
-            if (gameOver) return
-                teken()
-                animFrame = requestAnimationFrame(update)
-                window._spelAnimFrame = animFrame
     }
 
     function controleerEinde() {
@@ -790,6 +797,7 @@ function uitBeeld(v) {
 
     function herstart() {
         cancelAnimationFrame(animFrame)
+        klok.opnieuw()
         resetStaat()
         
         

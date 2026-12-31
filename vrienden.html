@@ -683,9 +683,7 @@ body { background:var(--bg); font-family:"DM Sans",sans-serif; color:var(--text)
     container.querySelectorAll('.chat-knop').forEach(knop => {
       knop.addEventListener('click', e => {
         e.stopPropagation()
-        window.location.href = 'chat.html?id=' + encodeURIComponent(knop.dataset.cid) +
-          '&naam=' + encodeURIComponent(knop.dataset.cnaam) +
-          '&avatar=' + encodeURIComponent(knop.dataset.cav)
+        window.location.href = 'chat.html?vriend=' + encodeURIComponent(knop.dataset.cid) // 31 dec 2026: 'id' kende de chat niet
       })
     })
   }

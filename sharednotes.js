@@ -271,6 +271,8 @@ export function tekenSharedNotesWidget(c, { supabase, uid, T = globalThis.T, cli
       const veranderd = JSON.stringify(nieuw) !== JSON.stringify(lijsten)
       lijsten = nieuw; eerstGeladen = true
       if (!lijst()) gekozen = lijsten[0]?.id || ''
+      // 31 dec 2026: niet terwijl je typt (je tekst kwam in de andere lijst terecht). Daarna gebeurt het alsnog.
+      if (openDoorActiviteit && openDoorActiviteit !== gekozen && (concept.trim() || dialog || root.querySelector('input[data-sn-focus]:focus'))) openDoorActiviteit = ''
       if (openDoorActiviteit) gekozen = openDoorActiviteit
       // markeer huidige keuze als gezien wanneer gebruiker deze lijst bekijkt
       const huidig = lijst()

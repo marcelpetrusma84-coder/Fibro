@@ -22,6 +22,8 @@
 //   - bestanden die elkaar over en weer gebruiken (een kringetje) krijgen samen één afdruk
 //   - elke html-pagina krijgt direct na <head> een stempel <meta name="stekky-versie" content="<afdruk>"> (16 dec 2026,
 //     voor nieuweversie.js: zo ziet de app dat er online een nieuwere versie van de pagina staat)
+//   - het versienummer onderaan het menu (index.html, FIBRO_VERSIE en FIBRO_DATUM) wordt het nummer van de laatste pull
+//     request en de datum daarvan (31 dec 2026: het stond al sinds oktober stil op v219)
 //   - en schrijft _site/vingerafdrukken.json: { bestand: afdruk } (voor de browsertests, zie proefhulp.py)
 // Gebruik:
 //   node tests/tools/bouw-site.mjs                 bouwt _site/ (zo doen GitHub Pages, Netlify en de browsertests het)
@@ -31,6 +33,7 @@
 import fs from 'node:fs'
 import path from 'node:path'
 import crypto from 'node:crypto'
+import { execFileSync } from 'node:child_process'
 import { fileURLToPath } from 'node:url'
 
 const HIER = path.dirname(fileURLToPath(import.meta.url))
@@ -50,6 +53,20 @@ export const STEMPEL = 'stekky-versie'
 // <meta name="stekky-versie" content="<afdruk>"> direct na de eerste <head>; een pagina zonder <head> blijft zoals ze is
 export const metStempel = (html, afdruk) =>
   html.replace(/<head(?=[\s>])[^>]*>/i, kop => kop + '\n<meta name="' + STEMPEL + '" content="' + afdruk + '">')
+
+// De versie: { nr, datum } uit de laatste commit ("... (#558)", datum 2026-12-31), op Netlify het nummer van de pull request.
+export function versieUit({ onderwerp = '', datum = '', review = '' } = {}) {
+  const nr = Number((/\(#(\d+)\)\s*$/.exec(onderwerp) || [])[1] || (/^\d+$/.test(review) ? review : 0))
+  return { nr: nr > 0 ? nr : null, datum: /^\d{4}-\d{2}-\d{2}$/.test(datum) ? datum : null }
+}
+export const metVersie = (html, v) => !v || !v.nr || !v.datum ? html
+  : html.replace(/^const FIBRO_VERSIE = \d+$/m, 'const FIBRO_VERSIE = ' + v.nr).replace(/^const FIBRO_DATUM = '[\d-]+'$/m, "const FIBRO_DATUM = '" + v.datum + "'")
+function versieVanNu() {
+  try {
+    const [onderwerp, datum] = execFileSync('git', ['log', '-1', '--format=%s%n%cs'], { cwd: REPO, encoding: 'utf8', stdio: ['ignore', 'pipe', 'ignore'] }).split('\n')
+    return versieUit({ onderwerp, datum, review: process.env.REVIEW_ID || '' })
+  } catch (e) { return null }
+}
 
 const sha = (...delen) => { const h = crypto.createHash('sha256'); for (const d of delen) h.update(d); return h.digest('hex') }
 
@@ -82,7 +99,7 @@ const STUDIO = 'studio-spellen.js'
 const STUDIO_REGEL = /(\{"id":"([a-z0-9-]+)",[^\n]*?"v":)(\d+|"[0-9a-f]+")/g
 const studioBestanden = id => [id + '-ui.js', id + '.js', 'spelicoon/' + id + '.webp']
 
-export function bouw({ bron = REPO, uit = path.join(REPO, '_site'), schrijf = true } = {}) {
+export function bouw({ bron = REPO, uit = path.join(REPO, '_site'), schrijf = true, versie = null } = {}) {
   const lijst = alleBestanden(bron)
   const bestaat = new Set(lijst)
   const tekst = new Map()        // bestand -> inhoud (alleen tekstbestanden die we herschrijven)
@@ -169,6 +186,9 @@ export function bouw({ bron = REPO, uit = path.join(REPO, '_site'), schrijf = tr
   // vergelijkt die met de pagina online: anders, dan toont de app (iPhone-beginscherm) nog een oude kopie.
   for (const [f, t] of nieuw) if (/\.html$/i.test(f)) nieuw.set(f, metStempel(t, afdruk.get(f)))
 
+  // Pas na de vingerafdrukken: een nieuw versienummer alleen maakt de pagina niet "nieuw"
+  if (versie && nieuw.has('index.html')) nieuw.set('index.html', metVersie(nieuw.get('index.html'), versie))
+
   // controle: is er nog een verwijzing naar een bestand met een getal (dan klopt er iets niet)?
   const vergeten = []
   for (const [f, t] of nieuw) for (const m of t.matchAll(VERWIJZING)) {
@@ -201,7 +221,7 @@ if (process.argv[1] && path.resolve(process.argv[1]) === fileURLToPath(import.me
   const uit = i >= 0 ? path.resolve(a[i + 1]) : path.join(REPO, '_site')
   const controleer = a.includes('--controleer')
   const t0 = Date.now()
-  const r = bouw({ uit, schrijf: !controleer })
+  const r = bouw({ uit, schrijf: !controleer, versie: versieVanNu() })
   console.log(`${controleer ? 'Uitgerekend' : 'Gebouwd in ' + path.relative(REPO, uit) + '/'}: ${r.bestanden} bestanden, ` +
     `${r.verwijzingen} verwijzingen met een vingerafdruk, ${r.kringen} kringetjes (${((Date.now() - t0) / 1000).toFixed(1)} s)`)
   if (r.vergeten.length) {

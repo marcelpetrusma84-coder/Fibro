@@ -47,6 +47,8 @@ Marcel stuurt meestal alleen een idee. Dit geldt dan altijd, tenzij hij iets and
   meer dan 2× uit, dan deelt de server (zoals Video Poker). Tokens zijn speelgeld: nooit te koop en nooit in te wisselen.
 - **Widgets:** in de Store (`widgets.js`). Persoonlijk (jouw scores, jouw tokens) = alleen op je eigen Home.
 - **Uiterlijk:** de kleuren van Stekky (zie Techniek); werkt op een telefoon van 360 px breed; grote knoppen.
+- **Effecten:** kijk bij elk spel dat je maakt, overneemt of verbetert zelf welke effecten erbij horen en bouw ze meteen in,
+  zonder te vragen: volg [BLAUWDRUK-EFFECTEN.md](BLAUWDRUK-EFFECTEN.md) (`spelgevoel.js`). Schrijf in de PR welke je koos.
 - **Klaar:** tests (Node en een browsertest), nieuwe bouwstenen in BOUWSTENEN.md, een PR met in gewone woorden wat er
   veranderd is. SQL voor productie: eerst vragen.
 - **Begin met het sjabloon** van de goede soort (BOUWSTENEN.md, "Sjablonen") en met wat er in het pakhuis staat.

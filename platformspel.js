@@ -23,6 +23,7 @@
 // Zit erin: pijltjes of A/D en spatie/W (en een controller via controller.js), ❓ spelregels, ↻ opnieuw, geluid en trillen,
 // record en scorebord (solo.nieuweScore), 🛠️ Bouw je eigen level (levelmaker.js) en ▶ Uitproberen in Studio.
 // Het ☰-menu (spelmenu.js) en spelrust.js komen vanzelf van spel.html.
+import { maakSpelgevoel, platformGebeurtenis } from './spelgevoel.js?v=1'   // stof, schudden, pletten (31 dec 2026)
 import { camera, SPELER, VIJAND, tegel } from './platformmotor.js?v=1'
 import { maakVingers } from './platformvinger.js?v=1'
 import { maakKnoppen, metKnoppen, KNOPPEN } from './platformknoppen.js?v=1'
@@ -144,6 +145,7 @@ export function maakPlatformspel({ id, naam, icoon = '🕹️', basis, regels: S
       hulpKnop.style.top = liggend ? '56px' : '92px'; hulpKnop.style.left = liggend ? 'calc(50% - 20px)' : '12px'
     }
     const actieTik = new Set()
+    const fx = maakSpelgevoel(); doos.sjpGevoel = fx   // spelgevoel.js (ook voor de browsertest)
     let springTik = false   // een korte druk op spatie (tussen twee beelden in) telt ook
     let rooster = null   // waar tegel (0,0) ligt en hoe groot een tegel is
     doos.sjpRooster = () => rooster
@@ -165,12 +167,13 @@ export function maakPlatformspel({ id, naam, icoon = '🕹️', basis, regels: S
         const rand = 185 * (b / Math.max(1, canvas.clientWidth)) / P, ruim = b / P
         if (ruim < lv.b + rand * 2) cam.x = Math.max(-rand, Math.min(lv.b - ruim + rand, w.speler.x - ruim / 2))
       }
-      const sx = x => (x - cam.x) * P, sy = y => (y - cam.y) * P
+      const sx = x => (x - cam.x) * P, sy = y => (y - cam.y) * P, schok = fx.schok(), rek = fx.maat()
       rooster = { x: sx(0), y: sy(0), P }
       const info = levelInfo()
       const ag = info && info.achtergrond ? achtergronden.van(pad(info.achtergrond)) : null
       if (ag) ag.teken(ctx, b, h, cam.x * P * 0.35, { donker: null })   // de achtergrond schuift langzamer mee (diepte)
       else if (beeld) tekenBlauwdruk(ctx, Math.floor(sx(0)), Math.floor(sy(0)), P, [0, 0, b, h])   // kaal spel zonder achtergrond: de blauwdruk, één vakje = één tegel (22 dec 2026)
+      ctx.save(); ctx.translate(schok.x * P, schok.y * P)   // de wereld schudt, de achtergrond niet
       if (beeld && info && info.decor) beeld.tekenDecor(ctx, info.decor, { sx, sy, P, voor: false })   // decor achter de speler
       for (let ty = Math.floor(cam.y); ty < cam.y + h / P + 1; ty++) for (let tx = Math.floor(cam.x); tx < cam.x + b / P + 1; tx++) {
         const c = tegel(lv, tx, ty), x = Math.floor(sx(tx)), y = Math.floor(sy(ty)), p = Math.ceil(P)
@@ -198,11 +201,15 @@ export function maakPlatformspel({ id, naam, icoon = '🕹️', basis, regels: S
       if (s.slag > 0) { ctx.strokeStyle = '#f5d0fe'; ctx.lineWidth = P * 0.12; ctx.lineCap = 'round'; ctx.beginPath(); ctx.arc(sx(s.x + s.kijk * 0.35), y + P * 0.43, P * 0.75, s.kijk > 0 ? -1 : Math.PI - 1, s.kijk > 0 ? 1 : Math.PI + 1); ctx.stroke() }
       for (const k of w.kogels) { ctx.fillStyle = '#e879f9'; ctx.beginPath(); ctx.arc(sx(k.x), sy(k.y), P * 0.14, 0, 7); ctx.fill(); ctx.fillStyle = '#fff'; ctx.beginPath(); ctx.arc(sx(k.x), sy(k.y), P * 0.06, 0, 7); ctx.fill() }
       tekenSter(ctx, w, sx, sy, P, SPELER.h)   // superster
+      ctx.save(); ctx.translate(sx(s.x), sy(s.y)); ctx.scale(rek.x, rek.y); ctx.translate(-sx(s.x), -sy(s.y))   // pletten en uitrekken vanaf de voeten
       if (!(beeld && beeld.tekenSpeler(ctx, x, y, SPELER.b * P, ph * P, s, s.kijk < 0)) && !plaatje('speler', x, y, SPELER.b * P, ph * P, s.kijk < 0)) {
         ctx.fillStyle = '#5eead4'; ctx.beginPath(); ctx.roundRect(x, y, SPELER.b * P, ph * P, P * 0.18); ctx.fill()
         ctx.fillStyle = '#1a0a2e'; ctx.fillRect(sx(s.x + s.kijk * 0.12) - P * 0.06, y + P * 0.22, P * 0.12, P * 0.16)
       }
+      ctx.restore()
+      fx.teken(ctx, { sx, sy, P })
       if (beeld && info && info.decor) beeld.tekenDecor(ctx, info.decor, { sx, sy, P, voor: true })   // decor vóór de speler
+      ctx.restore()
       doos.querySelector('.sjp-score').textContent = T('Score {n}', { n: S.punten(spel) }) + (w.open ? '' : ' · ' + (w.doel === 'munten' ? '🪙 ' + w.munten.filter(m => !m.weg).length : '👾 ' + w.vijanden.filter(v => !v.dood).length))
       doos.querySelector('.sjp-levens').textContent = '❤️'.repeat(Math.max(0, spel.levens))
     }
@@ -211,6 +218,8 @@ export function maakPlatformspel({ id, naam, icoon = '🕹️', basis, regels: S
       if (!doos.isConnected) return
       const dt = vorige ? Math.min(0.05, (nu - vorige) / 1000) : 0
       vorige = nu
+      fx.stap(dt)
+      if (fx.stil()) { teken(); raf = requestAnimationFrame(lus); return }   // een rake klap: heel even stil (een tik blijft bewaard)
       const v = vingers.invoer()
       const invoer = { links: toetsen.links || v.links, rechts: toetsen.rechts || v.rechts, spring: toetsen.spring || springTik || v.spring, omhoog: toetsen.omhoog || v.omhoog, omlaag: toetsen.omlaag || v.omlaag }
       if (heeftKnoppen) {
@@ -221,10 +230,12 @@ export function maakPlatformspel({ id, naam, icoon = '🕹️', basis, regels: S
         actieTik.clear()
       }
       springTik = false
+      const s0 = spel.w.speler, voor = { x: s0.x, y: s0.y, vy: s0.vy }
       S.stap(spel, dt, invoer)
       if (spel.gebeurt.includes('begin')) speelMuziek()   // een nieuw level: misschien andere muziek
       for (const g of spel.gebeurt) {
         if (geluiden[g]) geluiden[g]()
+        platformGebeurtenis(fx, g, spel.w, voor)
         if (g === 'munt') tril(8); else if (g === 'stomp' || g === 'veer' || g === 'raak') tril(15); else if (g === 'ster' || g === 'hart' || g === 'checkpoint') tril(20); else if (g === 'dood' || g === 'over') tril([40, 60, 40])
       }
       teken()
@@ -236,7 +247,7 @@ export function maakPlatformspel({ id, naam, icoon = '🕹️', basis, regels: S
     function begin() {
       if (speelt) return
       ontgrendel()
-      spel = eigenLevel ? S.nieuwSpel({ eigen: eigenLevel, wereld }) : S.nieuwSpel({ wereld }); speelt = true; vorige = 0
+      spel = eigenLevel ? S.nieuwSpel({ eigen: eigenLevel, wereld }) : S.nieuwSpel({ wereld }); speelt = true; vorige = 0; fx.leeg()
       bord.style.display = 'none'; vingers.allesLos()
       terugBouwen.zet(!!eigenLevel && !proefLevel)
       if (knoppen) { knoppen.allesLos(); plaatsKnoppen() }
@@ -248,6 +259,7 @@ export function maakPlatformspel({ id, naam, icoon = '🕹️', basis, regels: S
     function gameOver() {
       speelt = false
       muziek.stop()
+      const dit = spel; fx.nagloei(dt => { if (speelt || maker || spel !== dit || !doos.isConnected) return false; fx.stap(dt); teken() })
       const score = S.punten(spel)
       if (spel.eigen) {   // een eigen level telt niet voor het scorebord
         toonBord(spel.gewonnen ? '🎉 ' + T('Gehaald!') : T('Game over'), '🛠️ ' + spel.eigen.naam + ' · ' + T('Score {n}', { n: score }), '↻ ' + T('Nog een keer'))

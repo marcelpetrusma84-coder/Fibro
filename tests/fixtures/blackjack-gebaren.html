@@ -47,6 +47,8 @@
     } else {
       const luisteraars = new Map(), zetten = []
       let actief
+      // 31 dec 2026: de vriend is de deler (delerkanaal.js): ik krijg een stand met dichte kaarten en mijn eigen kaarten apart
+      const geef = (event, p) => luisteraars.get(event)({ payload: { ...p, staat: regels.geheim.verberg(p.staat), eigen: regels.geheim.eigen(p.staat, 2) } })
       function speelVriend(pakket) {
         actief = pakket
         if (pakket.staat.klaar || pakket.staat.aanZet !== 1) return
@@ -55,18 +57,28 @@
           const actie = regels.computerStap(pakket.staat, 1)
           const staat = regels.doeStap(pakket.staat, 1, actie)
           const volgend = { ...pakket, staat, nr: pakket.nr + 1 }
-          luisteraars.get('zet')({ payload: volgend })
+          geef('zet', volgend)
           speelVriend(volgend)
         }, 900)
       }
       const spelKanaal = {
         on(_, { event }, fn) { luisteraars.set(event, fn); return this },
         send({ event, payload }) {
-          if (event === 'zet') zetten.push(payload.staat.laatste)
-          if (event === 'zet' || event === 'opnieuw') speelVriend(payload)
+          if (event === 'actie' && actief && payload.spelId === actief.spelId && payload.nr === actief.nr) {
+            const staat = regels.doeStap(actief.staat, 2, payload.stap)
+            zetten.push(staat.laatste)
+            const volgend = { ...actief, staat, nr: actief.nr + 1 }
+            setTimeout(() => { geef('zet', volgend); speelVriend(volgend) })
+            actief = volgend
+          }
+          if (event === 'nieuw' && actief?.staat.klaar && payload.spelId === actief.spelId) {
+            const volgend = { staat: regels.nieuwSpel({ begint: actief.staat.begint === 1 ? 2 : 1 }), nr: 0, spelId: actief.spelId + 1 }
+            setTimeout(() => { geef('opnieuw', volgend); speelVriend(volgend) })
+            actief = volgend
+          }
           if (event === 'vraag-stand' && actief &&
               (actief.spelId > payload.spelId || (actief.spelId === payload.spelId && actief.nr > payload.nr))) {
-            luisteraars.get('stand')({ payload: actief })
+            geef('stand', actief)
           }
         },
       }
@@ -80,7 +92,7 @@
       const staat = { ...regels.nieuwSpel({ begint }), handen, stapel, aanZet: begint,
         klaar: false, winnaar: 0, gestopt: { 1: false, 2: false } }
       const pakket = { staat, nr: 0, spelId: 1 }
-      luisteraars.get('opnieuw')({ payload: pakket })
+      geef('opnieuw', pakket)
       speelVriend(pakket)
       window.zetten = zetten
       window.simuleerGemisteRonde = () => {

@@ -90,8 +90,8 @@ with sync_playwright() as p:
         a.wait_for_timeout(300)
     check(tot(a, b, "() => (document.querySelector('.gmw-samenbij')?.textContent || '').includes('Tijn is bij je')", a), 'A: bij A: "Tijn is bij je"')
     check(tot(a, b, "() => (document.querySelector('.gmw-samenbij')?.textContent || '').includes('Marcel is bij je')", b), 'B: bij B: "Marcel is bij je"')
-    vak = [m for m in alle if m['soort'] == 'geomon-vak']
-    check(vak and all(list(m['data'].keys()) == ['c'] and '52.0' not in json.dumps(m['data']) for m in vak), 'A: over de lijn alleen een code, geen plek (%d berichten)' % len(vak))
+    vak = [m for m in alle if m['soort'] in ('geomon-vraag', 'geomon-antwoord')]   # 31 dec 2026: vraag en antwoord op slot (geomonsamen.js v2)
+    check(vak and all(set(m['data'].keys()) <= {'n', 'x', 'z', 'l'} and '52.0' not in json.dumps(m['data']) for m in vak) and not [m for m in alle if m['soort'] == 'geomon-vak'], 'A: over de lijn alleen dingen op slot, geen plek (%d berichten)' % len(vak))
 
     # ── B ──
     for i in range(4): gps(a, *P); gps(b, P[0] + 9 * M, P[1]); pomp(a, b)

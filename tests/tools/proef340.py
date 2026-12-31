@@ -63,12 +63,13 @@ def lid(ctx, naam):
         document.body.innerHTML = ''
         await import('./taal.js').catch(() => {})
         const { maakGroepKaartspel } = await import('./groepkaartspel.js?v=26')
+        const kp = await (await import('./crypto.js?v=95')).genereerKeypair(); localStorage.setItem('proef_pub_' + ids[ik], kp.publicKeyB64)   // 31 dec 2026: elk bericht krijgt een stempel (groepstempel.js)
         const bc = new BroadcastChannel('groep-proef340')
         const leden = Object.entries(ids).map(([username, id]) => ({ id, username }))
         // het groepskanaal: wat met event 'gs' gestuurd wordt, komt bij de anderen binnen
         const kanaal = { send(b) { bc.postMessage(b); return Promise.resolve('ok') } }
         window.__toasts = []; window.__push = []
-        const gk = maakGroepKaartspel({ ik: ids[ik], groepId: 'g1', kanaal: () => kanaal, leden: () => leden, naamVan: l => l.username, toast: t => window.__toasts.push(t),
+        const gk = maakGroepKaartspel({ ik: ids[ik], groepId: 'g1', sleutel: () => ({ mijnPriv: kp.privateKeyB64, pubVan: id => localStorage.getItem('proef_pub_' + id) }), kanaal: () => kanaal, leden: () => leden, naamVan: l => l.username, toast: t => window.__toasts.push(t),
           meldPush: (spel, sessie) => window.__push.push([spel, sessie]),
           bel: { kan: () => true, aan: () => false, wissel: () => { window.__bel = (window.__bel || 0) + 1 } } })
         bc.onmessage = e => { if (e.data && e.data.event === 'gs') gk.ontvang(e.data.payload) }

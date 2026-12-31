@@ -137,10 +137,11 @@ def lege_spelpagina(ctx, wie='', taal='nl'):
     return q
 
 
-KANAAL = """(ik, naam) => {
+# 31 dec 2026: met een groep (opties['spelers']) kan het kanaal ook iets geheims per stoel sturen, net als groepkaartspel.js
+KANAAL = """(ik, naam, groep) => {
     const bc = new BroadcastChannel(naam), lui = {}
-    bc.onmessage = e => { if (e.data.van !== ik) for (const f of (lui[e.data.event] || [])) f({ payload: e.data.payload }) }
-    return { on(_, f, fn) { (lui[f.event] = lui[f.event] || []).push(fn); return this }, send(m) { bc.postMessage({ van: ik, event: m.event, payload: m.payload }); return Promise.resolve('ok') } }
+    bc.onmessage = e => { if (e.data.van !== ik) for (const f of (lui[e.data.event] || [])) f({ payload: e.data.payload, ...(groep ? { prive: e.data.prive?.[ik] } : {}) }) }
+    return { ...(groep ? { prive: true } : {}), on(_, f, fn) { (lui[f.event] = lui[f.event] || []).push(fn); return this }, send(m) { bc.postMessage({ van: ik, event: m.event, payload: m.payload, prive: m.prive }); return Promise.resolve('ok') } }
 }"""
 
 
@@ -150,7 +151,7 @@ def start_spel(q, bestand, opties=None):
     window.fibroSoloUitslag meldt (winst per niveau) in window.__uitslag als [uitslag, niveau])."""
     q.evaluate("""async ([bestand, o, maak]) => { await import('./taal.js').catch(() => {})
         o = o || {}
-        if (o.kanaal) { o.spelKanaal = (0, eval)('(' + maak + ')')(o.kanaal[0], o.kanaal[1]); delete o.kanaal }
+        if (o.kanaal) { o.spelKanaal = (0, eval)('(' + maak + ')')(o.kanaal[0], o.kanaal[1], Boolean(o.spelers)); delete o.kanaal }
         if (typeof o.solo === 'string' && o.solo.startsWith('record:')) { const r = +o.solo.slice(7); window.__scores = []
             o.solo = { record: () => r, nieuweScore: n => { window.__scores.push(n); return n > r } }
             window.__uitslag = []; if (!window.fibroSoloUitslag) window.fibroSoloUitslag = (u, w) => window.__uitslag.push([u, (w && w.niveau) || '']) }

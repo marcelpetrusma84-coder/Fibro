@@ -15,6 +15,7 @@ import { maakGroepSpel } from './groepspel.js?v=2'
 
 const T = (s, v) => (window.T || ((x, w) => String(x).replace(/\{(\w+)\}/g, (m, k) => (w && k in w) ? w[k] : m)))(s, v)
 Object.assign(window.FIBRO_EN ||= {}, {
+  '{naam} heeft nog een oude versie van Stekky. Vraag om even te verversen.': '{naam} still has an old version of Stekky. Ask them to refresh.',
   'Kies een kaart uit je hand en tik op een kaart op tafel om te ruilen. Of: alle 3 ruilen.': 'Choose a card from your hand and tap a card on the table to swap. Or: swap all 3.',
   'Kies een kaart uit je hand en tik op een kaart op tafel. Of klop als je genoeg hebt.': 'Choose a card from your hand and tap a card on the table. Or knock if you have enough.',
   '{naam} klopte: je mag nog één keer ruilen.': '{naam} knocked: you may swap one more time.',
@@ -291,9 +292,10 @@ export function start({ spelKanaal, benIkSpeler1, vriendNaam, spelers: groep, mi
   }
   function begin() {
     spel = maakGroepSpel({ kanaal: spelKanaal, zetel: ik, spelers, niveau, beurtMs: BEURT_SECONDEN * 1000, rondePauze: VOLGENDE_MS,
-      regels: { aanZet: s => (s && s.fase === 'spel' ? s.aanZet : 0), doeStap: P.doeStap, computerStap: P.computerStap, geldigeStand: P.geldigeStand,
+      regels: { aanZet: s => (s && s.fase === 'spel' ? s.aanZet : 0), doeStap: P.doeStap, computerStap: P.computerStap, geldigeStand: P.geldigeStand, geheim: P.geheim,
         volgendeRonde: s => (s && s.fase === 'uitslag' ? P.volgendeRonde(s) : null) },
       onStand: (oud, nieuw) => { staat = nieuw; inRij(async () => { await verwerk(oud, nieuw); naStand(oud) }) },
+      onOudeVersie: z => tafel.melding(T('{naam} heeft nog een oude versie van Stekky. Vraag om even te verversen.', { naam: naamVan(z) })),
       // de gastheer ging weg: het spel stopt (er is niemand meer die de stand heeft)
       onGastheerWeg: () => { tafel.beurtKlok(null); tafel.knoppen([]); tafel.einde({ gewonnen: false, titel: T('Het spel is gestopt.'), sub: T('{naam} heeft het spel verlaten.', { naam: naamVan(1) }) }) } })
     // weg: het spel is dicht (de overlay sloot)

@@ -22,8 +22,11 @@
 // straat: 'preflop', 'flop', 'turn', 'river'.
 
 // 27 nov 2026: de kaarten komen uit de kaartenmotor (kaarten-motor.js, één bouwsteen voor alle kaartspellen)
-import { KLEUREN, WAARDEN, maakDeck, schud, kaartInfo, rang, isKaart as isKaart52 } from './kaarten-motor.js?v=1'
+import { KLEUREN, WAARDEN, maakDeck, schud, kaartInfo, rang, isKaart as isKaart52, geheimeHanden, kaartenKloppen, DICHT } from './kaarten-motor.js?v=1'
 export { KLEUREN, WAARDEN, maakDeck, schud, kaartInfo, rang }
+// 31 dec 2026: de kaarten van een ander, de stapel en de weggelegde kaarten gaan niet over de lijn (groepspel.js). Bij de uitslag
+// gaan alleen de handen open van wie nog meedeed; wie paste, laat niets zien, en wint iemand omdat de rest paste ook niet.
+export const geheim = geheimeHanden({ open: (s, z) => Boolean(s.uitslag && s.uitslag.getoond && s.uitslag.handen[z]), stapels: ['stapel', 'verbrand'] })
 export const MIN_SPELERS = 2, MAX_SPELERS = 6
 export const BEGIN_FICHES = 1000
 export const HANDEN_PER_NIVEAU = 10
@@ -301,8 +304,8 @@ export function doeStap(s, z, stap) {
   return null
 }
 
-// Klopt een stand die van de gastheer komt? (52 kaarten, elk precies één keer; fiches kloppen)
-export function geldigeStand(s) {
+// Klopt een stand die van de gastheer komt? (52 kaarten, elk precies één keer, '?' is een kaart die ik niet mag zien; fiches kloppen)
+export function geldigeStand(s, ik = 0) {
   try {
     if (!s || typeof s !== 'object') return false
     if (!Number.isInteger(s.n) || s.n < MIN_SPELERS || s.n > MAX_SPELERS) return false
@@ -315,7 +318,7 @@ export function geldigeStand(s) {
     if (!zet.every(z => Array.isArray(s.handen[z]) && (s.handen[z].length === 0 || s.handen[z].length === 2))) return false
     if (!Array.isArray(s.bord) || s.bord.length > 5 || !Array.isArray(s.verbrand) || s.verbrand.length > 3) return false
     const alle = [...s.stapel, ...s.bord, ...s.verbrand, ...zet.flatMap(z => s.handen[z])]
-    if (alle.length !== 52 || new Set(alle).size !== 52 || !alle.every(isKaart)) return false
+    if (!kaartenKloppen(alle, 52, isKaart) || s.bord.includes(DICHT) || (ik && s.handen[ik].includes(DICHT))) return false
     if (!Number.isInteger(s.hand) || s.hand < 1 || !getal(s.hoogste) || !getal(s.minRaise)) return false
     return true
   } catch (e) { return false }

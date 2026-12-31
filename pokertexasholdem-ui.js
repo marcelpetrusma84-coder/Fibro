@@ -20,6 +20,7 @@ import { wachtspelKnop } from './wachtspellen.js?v=16'   // 28 nov 2026: lig je 
 
 const T = (s, v) => (window.T || ((x, w) => String(x).replace(/\{(\w+)\}/g, (m, k) => (w && k in w) ? w[k] : m)))(s, v)
 Object.assign(window.FIBRO_EN ||= {}, {
+  '{naam} heeft nog een oude versie van Stekky. Vraag om even te verversen.': '{naam} still has an old version of Stekky. Ask them to refresh.',
   "Poker Texas Hold'em": "Poker Texas Hold'em", 'Gilded Age Poker': 'Gilded Age Poker', 'Hand {n}': 'Hand {n}', 'Blinds {a}/{b}': 'Blinds {a}/{b}', 'Pot {n}': 'Pot {n}',
   'Jij': 'You', 'Inzet {n}': 'Bet {n}', 'Je hebt: {hand}': 'You have: {hand}', '✖ Fold': '✖ Fold', '✔ Check': '✔ Check', 'Call {n}': 'Call {n}',
   '⬆ Raise': '⬆ Raise', '⬆ Bet': '⬆ Bet', 'All-in': 'All-in', 'Hoeveel?': 'How much?', 'Naar {n}': 'To {n}', 'Minimaal': 'Minimum', '½ pot': '½ pot', 'Pot': 'Pot',
@@ -360,10 +361,11 @@ export function start({ spelKanaal, benIkSpeler1, vriendNaam, spelers: groep, mi
   function begin() {
     spel = maakGroepSpel({ kanaal: spelKanaal, zetel: ik, spelers, niveau, beurtMs: BEURT_SECONDEN * 1000, rondePauze: VOLGENDE_MS,
       denkMs: () => 700 + Math.floor(Math.random() * 900),
-      regels: { aanZet: s => (s && s.fase === 'spel' ? s.aanZet : 0), doeStap: P.doeStap, computerStap: P.computerStap, geldigeStand: P.geldigeStand,
+      regels: { aanZet: s => (s && s.fase === 'spel' ? s.aanZet : 0), doeStap: P.doeStap, computerStap: P.computerStap, geldigeStand: P.geldigeStand, geheim: P.geheim,
         // tegen de computer: zijn je fiches op, dan geen nieuwe hand meer (het potje is voor jou voorbij)
         volgendeRonde: s => (s && s.fase === 'uitslag' && !voorbij(s) ? P.volgendeRonde(s) : null) },
       onStand: (oud, nieuw) => { if (!oud || nieuw.hand < oud.hand) potjeNr++; staat = nieuw; inRij(async () => { await verwerk(oud, nieuw); naStand(oud) }) },
+      onOudeVersie: z => tafel.melding(T('{naam} heeft nog een oude versie van Stekky. Vraag om even te verversen.', { naam: naamVan(z) })),
       onGastheerWeg: () => { tafel.beurtKlok(null); tafel.knoppen([]); tafel.einde({ gewonnen: false, titel: T('Het spel is gestopt.'), sub: T('{naam} heeft het spel verlaten.', { naam: naamVan(1) }) }) } })
     const weg = setInterval(() => { if (!tafel.element.isConnected) { clearInterval(weg); spel.stop() } }, 1000)
     teken()

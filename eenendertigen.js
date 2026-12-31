@@ -23,6 +23,11 @@
 // De stand is één gewoon object (zie nieuwSpel). Alle functies geven een NIEUWE stand terug of null als het niet mag.
 // fase: 'spel' (er wordt gespeeld), 'uitslag' (ronde klaar, de volgende moet nog gedeeld), 'klaar' (iemand is af).
 
+import { geheimeHanden, kaartenKloppen, DICHT } from './kaarten-motor.js?v=1'
+
+// 31 dec 2026: tijdens het spelen gaan de kaarten van een ander en de stapel niet over de lijn (groepspel.js); bij de uitslag
+// laat iedereen zijn kaarten zien
+export const geheim = geheimeHanden({ open: s => s.fase !== 'spel' })
 export const KLEUREN = ['h', 'r', 'k', 's']
 export const WAARDEN = ['7', '8', '9', '10', 'B', 'V', 'H', 'A']
 export const DOEL = 31, LEVENS = 3, MIN_SPELERS = 2, MAX_SPELERS = 6
@@ -163,8 +168,8 @@ export function pas(oud, sp) {
   return s
 }
 
-// Klopt een stand die van de ander komt? (32 kaarten, elk precies één keer)
-export function geldigeStand(s) {
+// Klopt een stand die van de ander komt? (32 kaarten, elk precies één keer; '?' is een kaart die ik niet mag zien)
+export function geldigeStand(s, ik = 0) {
   try {
     if (!s || typeof s !== 'object') return false
     const n = s.n === undefined ? 2 : s.n
@@ -175,7 +180,7 @@ export function geldigeStand(s) {
     if (!zet.every(sp => Number.isInteger(s.levens[sp]) && s.levens[sp] >= 0 && s.levens[sp] <= LEVENS)) return false
     if (!zet.every(sp => Array.isArray(s.handen[sp]) && (s.handen[sp].length === 3 || (s.handen[sp].length === 0 && (s.levens[sp] === 0 || s.fase !== 'spel'))))) return false
     const alle = [...s.stapel, ...s.tafel, ...zet.flatMap(sp => s.handen[sp])]
-    if (alle.length !== 32 || new Set(alle).size !== 32 || !alle.every(isKaart)) return false
+    if (!kaartenKloppen(alle, 32, isKaart) || s.tafel.includes(DICHT) || (ik && s.handen[ik].includes(DICHT))) return false
     if (s.passen !== undefined && (!Number.isInteger(s.passen) || s.passen < 0 || s.passen > n)) return false
     if (!Number.isInteger(s.beurten) || s.beurten < 0 || !Number.isInteger(s.ronde) || s.ronde < 1) return false
     return true

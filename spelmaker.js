@@ -196,6 +196,7 @@ export function bouwopdracht(s) {
       '- Bouw het zoals Eenendertigen (`eenendertigen.js` en `eenendertigen-ui.js`, zie BLAUWDRUK-KAARTSPEL.md, "Met meer spelers en met de groep").',
       '- De regels werken voor `n` spelers (zetels 1 tot n), om de beurt in de rondte; wie eruit ligt, wordt overgeslagen.',
       '- Het spel loopt via `groepspel.js`: `start({ spelKanaal, spelers, mijnZetel })`. Zetel 1 (wie start) heeft de stand; de computer speelt lege plekken en wie weggaat.',
+      '- Een ander mag jouw kaarten niet krijgen: `export const geheim = geheimeHanden(...)` in de regels en `geheim: P.geheim` bij `maakGroepSpel` (BLAUWDRUK-KAARTSPEL.md, "Geheime kaarten"). Zet het spel in `SPELLEN` van tests/kaart/test-geheime-kaarten.mjs.',
       '- De anderen als rondjes rond de tafel: `tafel.tegenstanders(...)`, met 🤖 voor de computer.',
       '- Tegen de computer: eerst kiezen tegen hoeveel computers (1 tot ' + (n - 1) + ').',
       '- `"max": ' + n + '` staat al bij dit spel in studio-spellen.js (het beginspel uit sjabloon-kaartspel kan al met de groep): het staat in de groepschat onder 🎲 (met pushmelding). Zorg dat de echte regels ook met ' + n + ' spelers werken.', '')

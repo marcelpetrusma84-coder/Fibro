@@ -10,6 +10,8 @@
 // De spelregels geef je mee (regels): { doeStap(s, zetel, stap), computerStap(s, zetel, niveau), geldigeStand(s),
 //   aanZet(s) -> zetel die nu iets moet doen (of 0), volgendeRonde?(s) -> nieuwe ronde (of null) }.
 //
+// 31 dec 2026 (dusty van Tweakers): in een groep staat bij elk bericht van wie het echt is (msg.van, groepstempel.js). De stand komt
+// alleen van zetel 1, en een zet alleen van wie op die stoel zit. Met z'n tweeën (geen msg.van) is er maar één ander.
 //   const g = maakGroepSpel({ kanaal, zetel, spelers, regels, niveau, beurtMs, rondePauze, denkMs, onStand })
 //   g.start(staat)      gastheer: begin met deze stand          g.doe(stap)   jouw zet (gastheer of niet)
 //   g.staat()           de stand nu                              g.stop()      opruimen
@@ -22,6 +24,7 @@ export function maakGroepSpel({ kanaal, zetel, spelers, regels, niveau = 'normaa
   let botTimer = null, wachtTimer = null, rondeTimer = null
   const weg = new Set()                       // zetels waarvan de speler weg is (de computer speelt)
   const computer = z => spelers.some(sp => sp.zetel === z && sp.computer) || weg.has(z)
+  const echt = (msg, z) => { if (msg.van === undefined) return true; const sp = spelers.find(x => x.zetel === z); return Boolean(sp && sp.id === msg.van) }
   const stuur = (event, payload) => { try { kanaal.send({ type: 'broadcast', event, payload }) } catch (e) {} }
 
   function zet(nieuw, info = {}) {
@@ -78,9 +81,9 @@ export function maakGroepSpel({ kanaal, zetel, spelers, regels, niveau = 'normaa
     try { onStand(oud, staat, { wie: (p.staat.laatste && p.staat.laatste.wie) || 0, nieuw: !oud }) } catch (e) { console.error('[groepspel]', e) }
   }
 
-  kanaal.on('broadcast', { event: 'actie' }, msg => actie(msg.payload))
-  kanaal.on('broadcast', { event: 'stand' }, msg => neem(msg.payload, false))
-  kanaal.on('broadcast', { event: 'opnieuw' }, msg => neem(msg.payload, true))
+  kanaal.on('broadcast', { event: 'actie' }, msg => { if (echt(msg, Number(msg.payload?.zetel))) actie(msg.payload) })
+  kanaal.on('broadcast', { event: 'stand' }, msg => { if (echt(msg, 1)) neem(msg.payload, false) })
+  kanaal.on('broadcast', { event: 'opnieuw' }, msg => { if (echt(msg, 1)) neem(msg.payload, true) })
   kanaal.on('broadcast', { event: 'vraag-stand' }, msg => {
     const p = msg.payload || {}
     if (gastheer && staat && (spelId > (p.spelId ?? -1) || (spelId === (p.spelId ?? -1) && nr > (p.nr ?? 0))))
@@ -89,6 +92,7 @@ export function maakGroepSpel({ kanaal, zetel, spelers, regels, niveau = 'normaa
   // iemand gaat weg (het spel sluit bij hem): de computer neemt zijn zetel over
   kanaal.on('broadcast', { event: 'weg' }, msg => {
     const z = Number(msg.payload && msg.payload.zetel)
+    if (!echt(msg, z)) return
     if (gastheer && z && z !== zetel) { weg.add(z); plan() }
     else if (!gastheer && z === 1 && !gestopt) { try { onGastheerWeg() } catch (e) {} }   // v2: de gastheer is weg: het spel stopt
   })

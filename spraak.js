@@ -70,7 +70,7 @@ export async function neemOp({ opTik, opVol } = {}) {
 
 // ── Afspelen ──
 let speeltNu = null
-export function maakSpeler(url, duur, { eenmalig = false, opKlaar = null, mijn = false, van = '', hoes = '' } = {}) {
+export function maakSpeler(url, duur, { eenmalig = false, opBegin = null, opKlaar = null, mijn = false, van = '', hoes = '' } = {}) {
   const vak = document.createElement('div')
   vak.className = 'spraak-speler'
   vak.style.cssText = 'display:flex;align-items:center;gap:10px;min-width:190px;max-width:240px;padding:2px 0'
@@ -116,6 +116,7 @@ export function maakSpeler(url, duur, { eenmalig = false, opKlaar = null, mijn =
   audio.addEventListener('play', () => { knop.textContent = '⏸︎'; knop.setAttribute('aria-label', T('Pauze')) })
   audio.addEventListener('pause', () => { knop.textContent = '▶︎'; knop.setAttribute('aria-label', T('Afspelen')) })
   let afgespeeld = false
+  if (eenmalig && opBegin) audio.addEventListener('play', () => opBegin(), { once: true })
   audio.addEventListener('ended', () => {
     teken()
     if (speeltNu === audio) speeltNu = null

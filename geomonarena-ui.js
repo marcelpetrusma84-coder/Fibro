@@ -31,6 +31,7 @@ import * as D from './geomondubbel.js?v=4'
 import { geomonStijl, dubbelSprong, dubbelAnim } from './geomonwidget.js?v=73'
 import { maakLevensbalk } from './levensbalk.js?v=3'
 import { mediteer } from './geomonmediteer.js?v=1'
+Object.assign(window.FIBRO_EN ||= {}, { 'Er is niet geruild: jij hebt geen akkoord gegeven.': 'Nothing was traded: you did not agree.' })
 
 const T = window.T || ((s, v) => String(s).replace(/\{(\w+)\}/g, (m, k) => (v && k in v) ? v[k] : m))
 const isEn = () => { try { return localStorage.getItem('fibro_taal') === 'en' } catch (e) { return false } }
@@ -176,7 +177,7 @@ export function start({ Bordgeluid, spelKanaal, benIkSpeler1, vriendNaam }) {
         s.gv = V.nieuwGevecht({ soort: s.mon[1].soort, level: s.mon[1].level }, { soort: s.mon[2].soort, level: s.mon[2].level })
         s.ronde = 1; s.gekozen = { 1: false, 2: false }; keuzes = {}
       }
-    } else if (a.soort === 'akkoord' && s.fase === 'kiezen' && s.modus === 'ruil' && s.mon[1] && s.mon[2]) {
+    } else if (a.soort === 'akkoord' && s.fase === 'kiezen' && s.modus === 'ruil' && s.mon[1] && s.mon[2] && (!a.paar || a.paar === ruilPaar(s))) {   // paar: akkoord met wat er NU ligt
       s.akkoord[wie] = !s.akkoord[wie]
       if (s.akkoord[1] && s.akkoord[2]) { s.fase = 'ruilen'; s.ruilId = 'g' + Date.now().toString(36) + Math.floor(Math.random() * 1e6).toString(36) }
     } else if (a.soort === 'ruil-ok' && s.fase === 'ruilen' && a.ruilId === s.ruilId && wie === 2) {
@@ -200,7 +201,12 @@ export function start({ Bordgeluid, spelKanaal, benIkSpeler1, vriendNaam }) {
     verstuurStand(); teken()
   }
   let keuzes = {}
+  // 31 dec 2026 (dusty van Tweakers): speler 2 ruilt alleen als hij hier zelf op Akkoord tikte, en alleen deze twee geomon.
+  // Eerst geloofde zijn telefoon de stand van de ander, ook als die zomaar zei dat er geruild was.
+  let mijnJa = null, geenJa = false
+  const ruilPaar = s => (s.mon?.[1] && s.mon?.[2] ? JSON.stringify([1, 2].map(z => { const m = s.mon[z]; return [m.id, m.soort, m.level, m.naam ?? null] })) : null)
   function doe(a) {
+    if (a.soort === 'akkoord') { mijnJa = staat.akkoord[ik] ? null : ruilPaar(staat); a = { ...a, paar: ruilPaar(staat) } }
     if (ik === 1) verwerk(1, a)
     else { stuur('actie', { ...a, spelId: staat.spelId }); pendingTeken() }
   }
@@ -216,9 +222,11 @@ export function start({ Bordgeluid, spelKanaal, benIkSpeler1, vriendNaam }) {
     if (ik === 1 || !p.staat) return
     if ((p.spelId ?? 0) < staat.spelId || ((p.spelId ?? 0) === staat.spelId && (p.nr ?? 0) <= nr)) return
     staat = p.staat; nr = p.nr ?? nr; staat.spelId = p.spelId ?? staat.spelId
+    if (mijnJa && ruilPaar(staat) !== mijnJa) mijnJa = null   // er ligt iets anders op tafel: opnieuw akkoord geven
     // speler 2 ruilt eerst, en zegt dan ok (ook nog een keer als het bericht dubbel komt)
+    if (staat.fase === 'ruilen' && staat.ruilId && !mijnJa && !(st.ruilen || []).includes(staat.ruilId)) { staat = { ...legeArena(staat.spelId), modus: 'ruil' }; geenJa = true; teken(); return }
     if (staat.fase === 'ruilen' && staat.ruilId) {
-      const r = G.ruil(st, staat.mon[2].id, staat.mon[1], staat.ruilId)
+      const r = G.ruil(st, staat.mon[2].id, staat.mon[1], staat.ruilId); mijnJa = null
       if (r.gelukt) { st = r.st; bewaar() }
       stuur('actie', { soort: 'ruil-ok', ruilId: staat.ruilId, spelId: staat.spelId })
     }
@@ -229,7 +237,7 @@ export function start({ Bordgeluid, spelKanaal, benIkSpeler1, vriendNaam }) {
     const id = (msg.payload && msg.payload.spelId) || staat.spelId + 1
     if (id > staat.spelId) nieuwSpel(id)
   })
-  function nieuwSpel(id) { staat = legeArena(id); nr = 0; keuzes = {}; keuzeTwee = []; keuzeRonde = []; getoondeRonde = 0; st = G.laad(opslag, uid); teken() }
+  function nieuwSpel(id) { staat = legeArena(id); nr = 0; mijnJa = null; geenJa = false; keuzes = {}; keuzeTwee = []; keuzeRonde = []; getoondeRonde = 0; st = G.laad(opslag, uid); teken() }
 
   // ── tekenen ──
   function kop() {
@@ -357,6 +365,7 @@ export function start({ Bordgeluid, spelKanaal, benIkSpeler1, vriendNaam }) {
     r.append(ruilKaart(s.mon[ik], 'ik', s.akkoord[ik]), el('div', 'gar-pijl', '⇄'), ruilKaart(s.mon[ander], 'ander', s.akkoord[ander]))
     w.append(r)
     if (s.fase === 'ruilen') { w.append(status(T('Ruilen...'))); return w }
+    if (geenJa) { w.append(status(T('Er is niet geruild: jij hebt geen akkoord gegeven.')), knop('gar-knop', '↻ ' + T('Opnieuw spelen'), opnieuw, 'opnieuw')); return w }
     const ak = knop('gar-knop', s.akkoord[ik] ? T('✖ Toch niet') : '✔ ' + T('Akkoord'), () => doe({ soort: 'akkoord' }), 'akkoord')
     ak.disabled = !(s.mon[1] && s.mon[2])
     w.append(status(s.akkoord[ander] && !s.akkoord[ik] ? T('{naam} is akkoord. Jij ook?', { naam: naamAnder }) : T('Kies welke geomon jij wilt ruilen.')), ak, monLijst())

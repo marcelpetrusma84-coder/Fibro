@@ -80,12 +80,14 @@ with sync_playwright() as p:
       window.__raak = []; await import('./taal.js').catch(() => {})
       const m = await import('./groepkaartspel.js'), P = await import('./pokertexasholdem.js')
       const ik = 'aaaaaaaa-0000-4000-8000-000000000001', host = 'bbbbbbbb-0000-4000-8000-000000000002', sessie = 'proef534abc'
-      const g = m.maakGroepKaartspel({ ik, groepId: 'g', kanaal: () => ({ send: () => Promise.resolve('ok') }), leden: () => [{ id: ik }, { id: host }], naamVan: id => id === ik ? 'Ik' : 'Bram', toast() {}, bel: null, meldPush() {} })
-      const geef = p => g.ontvang({ van: host, sessie, ...p }), wacht = ms => new Promise(r => setTimeout(r, ms))
-      geef({ e: 'open', spel: 'pokertexasholdem' }); document.querySelector('.gk-mee').click()
-      geef({ e: 'start', rooster: [{ id: host }, { id: ik }] }); await wacht(2500)
+      const { genereerKeypair } = await import('./crypto.js'), { maakStempel } = await import('./groepstempel.js'), a = await genereerKeypair(), b = await genereerKeypair() // 31 dec 2026: met de echte stempel van de gastheer
+      const vanHost = maakStempel({ ik: host, groepId: 'g', sleutel: () => ({ mijnPriv: b.privateKeyB64, pubVan: () => a.publicKeyB64 }) })
+      const g = m.maakGroepKaartspel({ ik, sleutel: () => ({ mijnPriv: a.privateKeyB64, pubVan: () => b.publicKeyB64 }), groepId: 'g', kanaal: () => ({ send: () => Promise.resolve('ok') }), leden: () => [{ id: ik }, { id: host }], naamVan: id => id === ik ? 'Ik' : 'Bram', toast() {}, bel: null, meldPush() {} })
+      const geef = async p => g.ontvang(await vanHost.pakIn({ sessie, ...p }, [ik])), wacht = ms => new Promise(r => setTimeout(r, ms))
+      await geef({ e: 'open', spel: 'pokertexasholdem' }); document.querySelector('.gk-mee').click()
+      await geef({ e: 'start', rooster: [{ id: host }, { id: ik }] }); await wacht(2500)
       const s = P.nieuwSpel({ spelers: 2, n: 2 }); s.blinds = ['<img src=x onerror="window.__raak.push(1)">', 20]
-      geef({ e: 'g', ev: 'opnieuw', p: { staat: s, nr: 0, spelId: Date.now() } }); await wacht(3000)
+      await geef({ e: 'g', ev: 'opnieuw', p: { staat: s, nr: 0, spelId: Date.now() } }); await wacht(3000)
       return document.querySelector('.pk-pillen')?.innerText || '' }""")
     check('‹img' in tekst and q.evaluate('() => window.__raak') == [], 'B ook in de groep is het bericht al schoon voor het spel het krijgt (%s)' % tekst[:60].replace(chr(10), ' '))
     b.close()

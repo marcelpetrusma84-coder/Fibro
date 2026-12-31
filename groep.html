@@ -1428,6 +1428,7 @@ body.groep-besloten .chatbalk { padding-right:22px; }
     // 25 nov 2026: kaartspellen met de groep (groepkaartspel.js): uitnodiging, wachtkamer en het spel over dit kanaal
     kaartspel = maakGroepKaartspel({
       ik, groepId: groep.id, kanaal: () => lijn?.kanaal?.(), leden: () => leden.filter(l => !isGeblokt(l.id)), naamVan, toast,
+      sleutel: () => mijnPriv ? { mijnPriv, pubVan: id => lidVan(id)?.public_key || null } : null, // 31 dec 2026: groepstempel.js
       bel: { kan: () => Boolean(gesprek && magBellen()), aan: () => { const s = gesprek?.staat(); return Boolean(s && s.mee && !s.stil) },
         wissel: () => { const s = gesprek?.staat(); if (!s) return; if (!s.mee) belMee(); else gesprek.zetStil(!s.stil) } },
       meldPush: (spel, sessie) => meldGroepSpel(groep.id, spel, sessie), // 25 nov 2026: pushmelding naar de groep

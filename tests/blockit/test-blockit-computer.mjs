@@ -93,7 +93,7 @@ assert.equal(PC_NIVEAUS.makkelijk.crush, false)
 // 9. blockit-ui.js: laadt de computer, kent zwarte aanval, en de versienummers kloppen
 const ui = readFileSync(new URL('../../blockit-ui.js', import.meta.url), 'utf8')
 assert.match(ui, /from '\.\/blockit-computer\.js\?v=1'/)
-assert.match(ui, /function krijgAanval\(n\) \{\n        if \(zwartAanval\) krijgZwart\(n \* ZWART_PER_RIJ\)\n        else krijgRijen\(n\)/)
+assert.match(ui, /function krijgAanval\(n\) \{\n        n = Math\.min\(RIJ, .*\n        if \(zwartAanval\) krijgZwart\(n \* ZWART_PER_RIJ\)\n        else krijgRijen\(n\)/)
 assert.match(ui, /event: 'bi-aanval' \}, \(msg\) => krijgAanval\(msg\.payload\.rijen\)/, 'samen: de aanval van je vriend volgt zwarte aanval')
 assert.match(ui, /zwartAanval: true, titel: vertaal\('Twee velden, zwarte aanval'\)/)
 assert.match(ui, /payload: \{ modus: v\.modus, zwart: zwartAan, zwartAanval \}/, 'de uitnodiger stuurt zwarte aanval mee')

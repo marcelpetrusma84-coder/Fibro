@@ -276,6 +276,7 @@ proef531 | 45 | Uitleg in stappen van OpenDuelyst en Tanks of Freedom: tikken wa
 proef533 | 45 | Apparaat koppelen: QR-code, 4 cijfers alleen op je telefoon, 3 keer fout, Home en foto's over WebRTC, stoppen wist alles, Engels (proef533)
 proef541 | 45 | Reservekopie: versleuteld, twee kopieën, nieuwe telefoon, terugzetten, niet over een goede kopie heen, gekoppeld apparaat wist Citera, Engels (proef541)
 proef542 | 60 | Je Home in de reservekopie: eerst een kaartje, op een lege pc ophalen (alleen Home, meekijken, bijwerken), nieuwe telefoon, een leeg toestel gooit hem er niet uit, uitzetten, Engels (proef542)
+proef543 | 90 | Je eigen pc: één keer koppelen, daarna werkt je telefoon hem bij (tekst, foto's, weggegooid), uitgelogd is niet gewist, hoofdtoestel, loskoppelen wist alles, Engels (proef543)
 proef534 | 60 | Een medespeler kan geen eigen code in jouw chatpagina zetten: Toepen, Pesten, Poker, Koningsjacht, Swarm, OpenDuelyst en Tanks of Freedom, en het filter in de chat (proef534)
 proef535 | 60 | Niets kwijtraken door haperend internet: profiel pas opslaan als het geladen is, je chatsleutel blijft bij het inloggen, herstelcode pas in beeld als hij bewaard is, login en uitnodiging, Engels (proef535)
 proef536 | 90 | Inloggen op een leeg tweede toestel: bij je vriend blijft je Home heel, uitleg op Home met de knop naar de QR-code, Opslaan op Profiel vraagt eerst, Engels (proef536)

@@ -22,7 +22,7 @@ begin
     raise exception 'STOP: functie ben_ik_geblokkeerd() ontbreekt';
   end if;
   if exists (select 1 from pg_policies where schemaname = 'realtime' and tablename = 'messages'
-             and policyname not in ('fibro_realtime_lezen', 'fibro_realtime_sturen')) then
+             and policyname not in ('fibro_realtime_lezen', 'fibro_realtime_sturen', 'stekky_eigen_toestellen_lezen', 'stekky_eigen_toestellen_sturen')) then
     raise exception 'STOP: er staan andere regels op realtime.messages';
   end if;
 end $$;

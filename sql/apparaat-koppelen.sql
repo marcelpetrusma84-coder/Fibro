@@ -1,4 +1,5 @@
--- apparaat-koppelen.sql (30 dec 2026, Marcel): 🔗 een ander apparaat tijdelijk koppelen met een QR-code en 4 cijfers.
+-- apparaat-koppelen.sql (30 dec 2026, Marcel): 🔗 een ander apparaat koppelen met een QR-code en 4 cijfers.
+-- 31 dec 2026: voor 12 uur, of 'altijd' voor je eigen pc (blijvend). Mag gewoon opnieuw: bestaande koppelingen blijven.
 -- Plakken in Supabase > SQL Editor > Run. Alles of niets: gaat er iets mis, dan verandert er niets.
 --
 -- In gewone woorden:
@@ -9,6 +10,9 @@
 --      (hoogstens 3 pogingen, 1 minuut geldig, één keer) en geeft het apparaat dan een EIGEN inlogpas.
 --   4. De twee apparaten zoeken elkaar met koppel_sein(); daarna gaat alles rechtstreeks en versleuteld (koppelen.js).
 -- Een koppeling stopt na 12 uur, of als je hem op je telefoon of op het apparaat zelf stopt: dan gaat de sessie weg.
+-- Koos je op je telefoon 'mijn eigen apparaat' (blijvend), dan stopt hij pas als je Stekky daar een jaar niet opent. Is die
+-- pc alleen uitgelogd (bijvoorbeeld door een nieuw wachtwoord), dan blijft de regel staan: de pc weet dan dat hij niets
+-- hoeft te wissen (koppel_toestand). Twee eigen toestellen praten met elkaar op het kanaal toestellen-<jouw account>.
 -- De server bewaart nooit wat er wordt overgezet, en van de inlogpas niets. Verzoeken zijn na een uur weg.
 begin;
 
@@ -30,6 +34,7 @@ create table if not exists public.koppel_verzoek (
   sein_apparaat    text check (sein_apparaat is null or length(sein_apparaat) <= 40000),
   sein_telefoon    text check (sein_telefoon is null or length(sein_telefoon) <= 40000)
 );
+alter table public.koppel_verzoek add column if not exists blijvend boolean not null default false;
 create index if not exists koppel_verzoek_ip on public.koppel_verzoek (ip_hash, gemaakt);
 create index if not exists koppel_verzoek_user on public.koppel_verzoek (user_id);
 
@@ -41,7 +46,12 @@ create table if not exists public.gekoppeld_apparaat (
   gemaakt    timestamptz not null default now(),
   tot        timestamptz not null default now() + interval '12 hours'
 );
+alter table public.gekoppeld_apparaat add column if not exists blijvend boolean not null default false;
 create index if not exists gekoppeld_apparaat_user on public.gekoppeld_apparaat (user_id);
+
+-- Deze twee kregen er iets bij; de oude vorm moet eerst weg
+drop function if exists public.koppel_akkoord(uuid, text);
+drop function if exists public.koppel_lijst();
 
 -- Niemand komt rechtstreeks bij de tabellen; alles gaat via de functies hieronder
 alter table public.koppel_verzoek enable row level security;
@@ -64,7 +74,7 @@ language plpgsql security definer set search_path = pg_catalog, pg_temp as $$
 begin
   delete from auth.sessions s using public.gekoppeld_apparaat g where s.id = g.session_id and g.tot < now();
   delete from public.gekoppeld_apparaat g where g.tot < now()
-    or not exists (select 1 from auth.sessions s where s.id = g.session_id);
+    or (not g.blijvend and not exists (select 1 from auth.sessions s where s.id = g.session_id));
   delete from public.koppel_verzoek where gemaakt < now() - interval '1 hour';
 end $$;
 
@@ -118,8 +128,8 @@ begin
   return jsonb_build_object('id', v.id, 'publiek', v.publiek, 'naam', v.naam);
 end $$;
 
--- ... en zegt ja: alleen de telefoon krijgt de 4 cijfers
-create or replace function public.koppel_akkoord(p_id uuid, p_publiek text) returns jsonb
+-- ... en zegt ja: alleen de telefoon krijgt de 4 cijfers. p_blijvend = 'dit is mijn eigen apparaat', hoogstens 5 per persoon.
+create or replace function public.koppel_akkoord(p_id uuid, p_publiek text, p_blijvend boolean default false) returns jsonb
 language plpgsql security definer set search_path = pg_catalog, pg_temp as $$
 declare v_code text; v_b bytea; v_n integer;
 begin
@@ -129,10 +139,13 @@ begin
   if (select count(*) from public.koppel_verzoek where user_id = auth.uid() and gemaakt > now() - interval '1 hour') >= 15 then
     raise exception 'te-vaak';
   end if;
+  if p_blijvend and (select count(*) from public.gekoppeld_apparaat where user_id = auth.uid() and blijvend and tot > now()) >= 5 then
+    raise exception 'te-veel';
+  end if;
   v_b := sha256(convert_to(gen_random_uuid()::text || gen_random_uuid()::text, 'UTF8'));
   v_code := lpad(((get_byte(v_b, 0)::bigint * 16777216 + get_byte(v_b, 1) * 65536 + get_byte(v_b, 2) * 256 + get_byte(v_b, 3)) % 10000)::text, 4, '0');
   update public.koppel_verzoek set status = 'code', user_id = auth.uid(), telefoon_publiek = p_publiek,
-      code = v_code, code_tot = now() + interval '1 minute', pogingen = 0
+      code = v_code, code_tot = now() + interval '1 minute', pogingen = 0, blijvend = coalesce(p_blijvend, false)
     where id = p_id and status = 'wacht' and tot > now();
   get diagnostics v_n = row_count;
   if v_n = 0 then return null; end if;
@@ -178,8 +191,9 @@ create or replace function public.koppel_vastleggen(p_id uuid, p_sessie uuid) re
 language plpgsql security definer set search_path = pg_catalog, pg_temp as $$
 declare v_tot timestamptz;
 begin
-  insert into public.gekoppeld_apparaat (id, user_id, session_id, naam)
-    select v.id, v.user_id, p_sessie, v.naam from public.koppel_verzoek v
+  insert into public.gekoppeld_apparaat (id, user_id, session_id, naam, blijvend, tot)
+    select v.id, v.user_id, p_sessie, v.naam, v.blijvend, now() + case when v.blijvend then interval '1 year' else interval '12 hours' end
+      from public.koppel_verzoek v
       join auth.sessions s on s.id = p_sessie and s.user_id = v.user_id
       where v.id = p_id and v.status = 'bezig'
     returning tot into v_tot;
@@ -206,11 +220,12 @@ begin
 end $$;
 
 -- 5. De lijst op je telefoon, stoppen, en: mag dit apparaat nog?
-create or replace function public.koppel_lijst() returns table (id uuid, naam text, gemaakt timestamptz, tot timestamptz)
+create or replace function public.koppel_lijst() returns table (id uuid, naam text, gemaakt timestamptz, tot timestamptz, blijvend boolean, ingelogd boolean)
 language sql stable security definer set search_path = pg_catalog, pg_temp as $$
-  select g.id, g.naam, g.gemaakt, g.tot from public.gekoppeld_apparaat g
+  select g.id, g.naam, g.gemaakt, g.tot, g.blijvend, s.id is not null from public.gekoppeld_apparaat g
+    left join auth.sessions s on s.id = g.session_id
     where g.user_id = auth.uid() and g.tot > now() and not public.koppel_ben_ik_geleend()
-      and exists (select 1 from auth.sessions s where s.id = g.session_id)
+      and (g.blijvend or s.id is not null)
     order by g.gemaakt desc
 $$;
 
@@ -228,22 +243,48 @@ begin
   return true;
 end $$;
 
+-- Een eigen apparaat dat je gebruikt, blijft: het jaar begint dan opnieuw (hoogstens één keer per 5 dagen iets schrijven)
 create or replace function public.koppel_geldig(p_id uuid) returns boolean
+language plpgsql volatile security definer set search_path = pg_catalog, pg_temp as $$
+begin
+  update public.gekoppeld_apparaat g set tot = now() + interval '1 year'
+    where g.id = p_id and g.user_id = auth.uid() and g.session_id = public.koppel_sessie() and g.blijvend
+      and g.tot > now() and g.tot < now() + interval '360 days';
+  return exists (select 1 from public.gekoppeld_apparaat g join auth.sessions s on s.id = g.session_id
+    where g.id = p_id and g.user_id = auth.uid() and g.session_id = public.koppel_sessie() and g.tot > now());
+end $$;
+
+-- Voor een eigen apparaat dat niet meer is ingelogd: 'weg' = gestopt (of het account bestaat niet meer), dan wist het alles.
+-- 'uitgelogd' = alleen de inlogpas is weg: niets wissen. Zonder inlog te vragen; het nummer is niet te raden en zegt verder niets.
+create or replace function public.koppel_toestand(p_id uuid) returns text
 language sql stable security definer set search_path = pg_catalog, pg_temp as $$
-  select exists (select 1 from public.gekoppeld_apparaat g join auth.sessions s on s.id = g.session_id
-    where g.id = p_id and g.user_id = auth.uid() and g.session_id = public.koppel_sessie() and g.tot > now())
+  select coalesce((select case when exists (select 1 from auth.sessions s where s.id = g.session_id) then 'goed' else 'uitgelogd' end
+    from public.gekoppeld_apparaat g where g.id = p_id and g.blijvend and g.tot > now()), 'weg')
 $$;
 
 revoke all on function public.koppel_sessie(), public.koppel_ben_ik_geleend(), public.koppel_opruimen(),
-  public.koppel_nieuw(text, text), public.koppel_stand(uuid, text), public.koppel_bekijk(text), public.koppel_akkoord(uuid, text),
-  public.koppel_voortgang(uuid), public.koppel_afbreken(uuid), public.koppel_code(uuid, text, text),
+  public.koppel_nieuw(text, text), public.koppel_stand(uuid, text), public.koppel_bekijk(text), public.koppel_akkoord(uuid, text, boolean),
+  public.koppel_voortgang(uuid), public.koppel_afbreken(uuid), public.koppel_toestand(uuid), public.koppel_code(uuid, text, text),
   public.koppel_vastleggen(uuid, uuid), public.koppel_sein(uuid, text), public.koppel_lijst(), public.koppel_stop(uuid),
   public.koppel_geldig(uuid) from public, anon, authenticated;
-grant execute on function public.koppel_nieuw(text, text), public.koppel_stand(uuid, text) to anon, authenticated;
-grant execute on function public.koppel_bekijk(text), public.koppel_akkoord(uuid, text), public.koppel_voortgang(uuid),
+grant execute on function public.koppel_nieuw(text, text), public.koppel_stand(uuid, text), public.koppel_toestand(uuid) to anon, authenticated;
+grant execute on function public.koppel_bekijk(text), public.koppel_akkoord(uuid, text, boolean), public.koppel_voortgang(uuid),
   public.koppel_afbreken(uuid), public.koppel_sein(uuid, text), public.koppel_lijst(), public.koppel_stop(uuid),
   public.koppel_geldig(uuid) to authenticated;
 grant execute on function public.koppel_code(uuid, text, text), public.koppel_vastleggen(uuid, uuid) to service_role;
+
+-- Je eigen toestellen zoeken elkaar op een eigen kanaal; alleen jij kunt erin, en wat er langskomt is versleuteld (eigentoestel.js)
+do $$
+begin
+  if to_regclass('realtime.messages') is not null then
+    drop policy if exists stekky_eigen_toestellen_lezen on realtime.messages;
+    drop policy if exists stekky_eigen_toestellen_sturen on realtime.messages;
+    create policy stekky_eigen_toestellen_lezen on realtime.messages for select to authenticated
+      using (extension = 'broadcast' and (select realtime.topic()) = 'toestellen-' || (select auth.uid())::text);
+    create policy stekky_eigen_toestellen_sturen on realtime.messages for insert to authenticated
+      with check (extension = 'broadcast' and (select realtime.topic()) = 'toestellen-' || (select auth.uid())::text);
+  end if;
+end $$;
 
 -- Elke 5 minuten: verlopen koppelingen uitloggen en oude verzoeken weg
 do $$

@@ -3,9 +3,10 @@
 import assert from 'node:assert/strict'
 import { readFileSync } from 'node:fs'
 import { stripTypeScriptTypes } from 'node:module'
+import { zonderGedeeld } from '../tools/gedeeld-server.mjs'
 
 const bron = readFileSync(new URL('../../supabase/functions/stuur-push/index.ts', import.meta.url), 'utf8')
-const js = stripTypeScriptTypes(bron.replace(/^import .*$/gm, ''))
+const js = stripTypeScriptTypes(zonderGedeeld(bron).replace(/^import .*$/gm, ''))
 
 function maak(tabellen, gebruiker) {
   const verstuurd = []

@@ -7,6 +7,7 @@
 // node proef50.mjs <supabase/functions/stuur-push/index.ts> <map met node_modules>
 import fs from 'node:fs'
 import path from 'node:path'
+import { zonderGedeeld } from './gedeeld-server.mjs'
 import { createRequire } from 'node:module'
 // 30 okt 2026: zonder argumenten (zoals in de testlijst: for f in $(find tests -name '*.mjs')) zoekt hij zelf
 // supabase/functions/stuur-push/index.ts in deze repo, en typescript 5 in de opgegeven map, de repo of een map hoger.
@@ -25,10 +26,13 @@ const bron = fs.readFileSync(process.argv[2] || path.join(REPO, 'supabase/functi
 let js = ts.transpileModule(bron, { compilerOptions: { target: ts.ScriptTarget.ES2022, module: ts.ModuleKind.ESNext } }).outputText
 js = js.replace(/^import \{ createClient \} from "npm:@supabase\/supabase-js@2";$/m, 'const { createClient } = globalThis.__nep;')
        .replace(/^import webpush from "npm:web-push(@[0-9.]+)?";.*$/m, 'const webpush = globalThis.__nep.webpush;')
+js = zonderGedeeld(js) // 31 dec 2026: _shared/blokkade.js en pushdienst.js
 if (/^import /m.test(js)) throw new Error('import niet vervangen')
 
 const A = 'aaaa', B = 'bbbb', C = 'cccc', G = 'gggg', D = 'dddd'
 const DB = {
+  blokkades: [], // 31 dec 2026: moderatie zet een blokkade hier (_shared/blokkade.js)
+  push_log: [],  // 31 dec 2026: elke oproep pakt hier een plekje (hoogstens 10 per 10 minuten per vriend)
   tokens: { 'pas-a': A, 'pas-b': B, 'pas-c': C, 'pas-g': G, 'pas-d': D },
   friendships: [{ user_id: A, friend_id: B, status: 'accepted' }, { user_id: B, friend_id: A, status: 'accepted' },
                 { user_id: A, friend_id: C, status: 'pending' }, { user_id: G, friend_id: B, status: 'accepted' }, { user_id: D, friend_id: A, status: 'accepted' }],
@@ -40,19 +44,26 @@ const DB = {
 }
 let verzonden = [], gewist = [], vragen = 0
 function tabel(naam) {
-  let rijen = DB[naam].slice(), wis = false, beperk = null, kolommen = ''
+  let rijen = (DB[naam] || []).slice(), wis = false, beperk = null, kolommen = '', enkel = false, erin = null
   const q = {
     select(k) { kolommen = k || ''; return q }, delete() { wis = true; return q },
     eq(k, v) { rijen = rijen.filter(r => r[k] === v); return q },
     in(k, l) { rijen = rijen.filter(r => l.includes(r[k])); return q },
-    limit(n) { beperk = n; return q },
+    limit(n) { beperk = n; return q }, maybeSingle() { enkel = true; return q }, insert(x) { erin = x; return q },
     then(ok, f) {
       vragen++
+      // Een tabel die hier niet staat, geeft een gewone databasefout (geen crash: dat gaf een heel lang foutverslag)
+      if (!DB[naam]) return Promise.resolve({ data: null, error: { code: '42P01', message: 'bestaat niet: ' + naam } }).then(ok, f)
+      if (erin) {
+        const dubbel = DB[naam].some(r => r.message_id === erin.message_id)
+        if (!dubbel) DB[naam].push(erin)
+        return Promise.resolve({ error: dubbel ? { code: '23505' } : null }).then(ok, f)
+      }
       if (naam === 'profiles' && globalThis.__zonderTaal && kolommen.includes('taal')) return Promise.resolve({ data: null, error: { code: '42703', message: 'column profiles.taal does not exist' } }).then(ok, f)
       if (wis) { gewist.push(...rijen.map(r => r.id)); DB[naam] = DB[naam].filter(r => !rijen.includes(r)) }
       let uit = beperk ? rijen.slice(0, beperk) : rijen
       if (kolommen) { const ks = kolommen.split(',').map(x => x.trim()); uit = uit.map(r => Object.fromEntries(ks.map(k => [k, r[k]]))) }
-      return Promise.resolve({ data: uit, error: null }).then(ok, f)
+      return Promise.resolve({ data: enkel ? uit[0] || null : uit, error: null }).then(ok, f)
     },
   }
   return q
@@ -66,7 +77,8 @@ globalThis.__nep = {
     setVapidDetails() {},
     async sendNotification(sub, payload, opties) {
       if (sub.endpoint === 'weg') { const e = new Error('gone'); e.statusCode = 410; throw e }
-      verzonden.push([sub.endpoint, JSON.parse(payload), opties])
+      const { timeout, ...rest } = opties || {}   // 31 dec 2026: elke melding heeft nu een tijdslimiet (pushdienst.js)
+      verzonden.push([sub.endpoint, JSON.parse(payload), Object.keys(rest).length ? rest : undefined])
     },
   },
 }

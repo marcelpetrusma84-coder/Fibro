@@ -14,6 +14,13 @@
 -- Beperking: bellen en P2P-sync lopen via realtime-kanalen, niet via deze regels.
 -- Opnieuw uitvoeren kan geen kwaad.
 
+-- 31 dec 2026: staat er al een nieuwere versie op de server? Dan stopt dit bestand, want het zou die beveiliging weghalen.
+do $stop$ begin
+  if exists (select 1 from pg_proc where pronamespace = 'public'::regnamespace and proname = 'bescherm_profielrechten' and prosrc like '%is_plus%') then
+    raise exception 'STOP: fibro-plus-afschermen.sql is nieuwer dan dit bestand; er is niets aangepast';
+  end if;
+end $stop$;
+
 begin;
 
 -- 1. Tabel blokkades
@@ -34,8 +41,10 @@ revoke all on public.blokkades from anon, authenticated;
 grant select, insert, update on public.blokkades to authenticated;
 
 drop policy if exists "blokkades moderator leest" on public.blokkades;
+-- 31 dec 2026: alleen moderators. Je eigen blokkade (tot wanneer en waarom) lees je met mijn_blokkade(); daar staat niet
+-- in welke moderator het was.
 create policy "blokkades moderator leest" on public.blokkades
-  for select using (public.ben_ik_moderator() or gebruiker_id = auth.uid());
+  for select using (public.ben_ik_moderator());
 drop policy if exists "blokkades moderator maakt" on public.blokkades;
 create policy "blokkades moderator maakt" on public.blokkades
   for insert with check (public.ben_ik_moderator() and gebruiker_id <> auth.uid());
@@ -152,7 +161,7 @@ create or replace function public.stem_op_poll(eigenaar_in uuid, poll_id_in text
 returns text
 language plpgsql
 security definer
-set search_path to 'public'
+set search_path to 'public', 'pg_temp'
 as $function$
 declare
   mij uuid := auth.uid();
@@ -170,6 +179,12 @@ begin
         or (f.friend_id = mij and f.user_id = eigenaar_in))
   ) then
     return 'geen vriend';
+  end if;
+
+  -- 31 dec 2026: de poll zelf staat niet op de server; daarom hoogstens 200 polls van dezelfde vriend
+  if (select count(*) from poll_stemmers s where s.eigenaar_id = eigenaar_in and s.stemmer_id = mij) >= 200
+     and not exists (select 1 from poll_stemmers s where s.eigenaar_id = eigenaar_in and s.poll_id = poll_id_in and s.stemmer_id = mij) then
+    return 'ongeldige poll';
   end if;
 
   -- Eerst vastleggen DAT je stemt; lukt dat niet, dan had je al gestemd

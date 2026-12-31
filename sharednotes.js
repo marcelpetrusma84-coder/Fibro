@@ -18,6 +18,7 @@ function stijl() {
 // Spraak zoals in Softable: de browser stem, bij voorkeur een natuurlijke Engelse stem.
 const SN_GEEN_BEHEERDER = 'Sorry, you are not the master of this note.'
 const SN_TOEGESTAAN = 'Permission granted'
+if (typeof window !== 'undefined') Object.assign(window.FIBRO_EN ||= {}, { 'De beheerder zei net nee. Je kunt het over een uur nog eens vragen.': 'The owner just said no. You can ask again in an hour.' })
 const SN_GEWEIGERD = 'Permission denied'
 let snSpraak = null
 
@@ -235,6 +236,7 @@ export function tekenSharedNotesWidget(c, { supabase, uid, T = globalThis.T, cli
   function foutTekst(e) {
     if (e.code === '40001') return t('De lijst is intussen gewijzigd. De nieuwste versie is opgehaald. Controleer je wijziging en probeer opnieuw.')
     if (e.code === '42501') return t('Je hebt geen toegang meer tot deze lijst.')
+    if (e.code === '54000' && e.message === 'Asked too soon') return t('De beheerder zei net nee. Je kunt het over een uur nog eens vragen.')   // 31 dec 2026
     if (e.code === '54000') return t('De limiet voor deze lijst is bereikt.')
     if (['PGRST202', '42883', '42P01'].includes(e.code)) return t('SharedNotes moet nog geactiveerd worden op de server.')
     if (api.heeftOnzekereWijziging()) return t('Opslaan is niet bevestigd. Probeer dezelfde wijziging opnieuw.')

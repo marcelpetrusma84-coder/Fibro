@@ -16,6 +16,7 @@
 // telefoon in sluipen, tellen niet mee (13 okt: drie keer overtypen ging mis).
 // Zonder (bruikbaar) TURN_GEHEIM: status 503; de app belt dan alleen rechtstreeks (STUN).
 import { createClient } from "npm:@supabase/supabase-js@2";
+import { isGeblokkeerd } from "../_shared/blokkade.js";
 
 // Waar de postbode staat. Komt er een domein bij (TLS op 443), dan hier een regel
 // "turns:turn.<domein>:443?transport=tcp" toevoegen (en in ice-config.js de STUN).
@@ -71,13 +72,7 @@ Deno.serve(async (req) => {
     if (!uid) return antwoord({ ok: false, reden: "niet ingelogd" }, 401);
 
     // 2. Geen pasje voor een geblokkeerd account.
-    const { data: profiel, error } = await supabase
-      .from("profiles")
-      .select("geblokkeerd")
-      .eq("id", uid)
-      .maybeSingle();
-    if (error) throw error;
-    if (profiel && profiel.geblokkeerd) return antwoord({ ok: false, reden: "geblokkeerd" }, 403);
+    if (await isGeblokkeerd(supabase, uid)) return antwoord({ ok: false, reden: "geblokkeerd" }, 403);
 
     // 3. Het pasje.
     const verloopt = Math.floor(Date.now() / 1000) + GELDIG_S;

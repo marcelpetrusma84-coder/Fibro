@@ -1,9 +1,10 @@
 import assert from 'node:assert/strict'
 import { readFileSync } from 'node:fs'
 import { stripTypeScriptTypes } from 'node:module'
+import { zonderGedeeld } from '../tools/gedeeld-server.mjs'
 
 const bron = readFileSync(new URL('../../supabase/functions/stuur-push/index.ts', import.meta.url), 'utf8')
-const js = stripTypeScriptTypes(bron.replace(/^import .*$/gm, ''))
+const js = stripTypeScriptTypes(zonderGedeeld(bron).replace(/^import .*$/gm, ''))
 const id = n => '00000000-0000-0000-0000-' + String(n).padStart(12, '0')
 const afzender = id(1), vriend = id(2), groepslid = id(3), groep = id(4)
 const nu = new Date().toISOString()
@@ -123,8 +124,9 @@ assert.deepEqual(await stuur({ receiver_id: vriend, type: 'bericht' }), { ok: tr
 assert.deepEqual(verzonden.splice(0)[0].payload.chatTeller, meting(7))
 tabellen.messages = []
 rpcGebruikers.length = 0
-assert.equal((await stuur({ receiver_id: vriend, type: 'bericht' })).verstuurd, 2)
-assert.equal(Object.hasOwn(verzonden[0].payload, 'chatTeller'), false)
+// 31 dec 2026 (dusty van Tweakers): zonder echt bericht geen melding meer (eerst kon een vriend zo onbeperkt meldingen sturen)
+assert.equal((await stuur({ receiver_id: vriend, type: 'bericht' })).reden, 'geen bericht')
+assert.equal(verzonden.length, 0)
 assert.equal(rpcGebruikers.length, 0, 'een oude app kan geen ontvangerstelling opvragen zonder echt bericht')
 
 console.log('Chatpush: gedeelde teller, ontvangers gescheiden en zonder telling in het HTTP-antwoord.')

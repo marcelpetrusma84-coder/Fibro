@@ -7,6 +7,7 @@
 // node tests/tools/proef300.mjs [supabase/functions/stuur-push/index.ts] [map met node_modules]
 import fs from 'node:fs'
 import path from 'node:path'
+import { zonderGedeeld } from './gedeeld-server.mjs'
 import { createRequire } from 'node:module'
 const REPO = path.resolve(path.dirname(new URL(import.meta.url).pathname), '../..')
 let ts = null
@@ -22,6 +23,7 @@ const bron = fs.readFileSync(process.argv[2] || path.join(REPO, 'supabase/functi
 let js = ts.transpileModule(bron, { compilerOptions: { target: ts.ScriptTarget.ES2022, module: ts.ModuleKind.ESNext } }).outputText
 js = js.replace(/^import \{ createClient \} from "npm:@supabase\/supabase-js@2";$/m, 'const { createClient } = globalThis.__nep;')
        .replace(/^import webpush from "npm:web-push(@[0-9.]+)?";.*$/m, 'const webpush = globalThis.__nep.webpush;')
+js = zonderGedeeld(js) // 31 dec 2026: _shared/blokkade.js en pushdienst.js
 if (/^import /m.test(js)) throw new Error('import niet vervangen')
 
 

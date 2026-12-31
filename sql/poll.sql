@@ -1,5 +1,12 @@
 -- Fibro: anoniem stemmen op polls van vrienden
 
+-- 31 dec 2026: staat er al een nieuwere versie op de server? Dan stopt dit bestand, want het zou die beveiliging weghalen.
+do $stop$ begin
+  if exists (select 1 from pg_proc where pronamespace = 'public'::regnamespace and proname = 'stem_op_poll' and prosrc like '%is_geblokkeerd%') then
+    raise exception 'STOP: blokkeren.sql is nieuwer dan dit bestand; er is niets aangepast';
+  end if;
+end $stop$;
+
 create table if not exists public.poll_tellers (
   eigenaar_id uuid not null references auth.users(id) on delete cascade,
   poll_id     text not null,

@@ -19,6 +19,13 @@
 --    op de server versleuteld; de app zet de leesbare tekst erbij op je eigen toestel.
 -- Meldingen over jou en blokkades door anderen staan er niet in (die zijn van de ander).
 
+-- 31 dec 2026: staat er al een nieuwere versie op de server? Dan stopt dit bestand, want het zou die beveiliging weghalen.
+do $stop$ begin
+  if exists (select 1 from pg_proc where pronamespace = 'public'::regnamespace and proname = 'mijn_gegevens' and prosrc like '%profiel_likes%') then
+    raise exception 'STOP: mijn-gegevens-likes.sql is nieuwer dan dit bestand; er is niets aangepast';
+  end if;
+end $stop$;
+
 begin;
 
 -- --- Controles vooraf ---

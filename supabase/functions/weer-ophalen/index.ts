@@ -31,6 +31,7 @@
 // Bewaard: waarschuwingen en radar 5 minuten, zonkracht een uur. Lukt iets niet, dan gaat de rest gewoon terug.
 // Het radarbestand (HDF5, ~0,5 MB) leest h5wasm.
 import { createClient } from "npm:@supabase/supabase-js@2";
+import { isGeblokkeerd } from "../_shared/blokkade.js";
 import { privéIp } from "../_shared/netwerk.js";
 import { COLLECTIE, NL_GEBIED, PARAMS, PARAMS_VAST, VERWACHTING_URL, leesLocaties, leesMetingen, leesRadar, leesVerwachting, leesWaarschuwingen, leesZonkracht, radarVoor, tijdvak, voegVerwachtingToe, waarschuwingenVoor } from "./knmi.js";
 
@@ -221,8 +222,7 @@ Deno.serve(async (req) => {
       uid = data && data.user ? data.user.id : null;
     }
     if (!uid) return antwoord({ ok: false, reden: "niet ingelogd" }, 401);
-    const { data: profiel } = await supabase.from("profiles").select("geblokkeerd").eq("id", uid).maybeSingle();
-    if (profiel && profiel.geblokkeerd) return antwoord({ ok: false, reden: "geblokkeerd" }, 403);
+    if (await isGeblokkeerd(supabase, uid)) return antwoord({ ok: false, reden: "geblokkeerd" }, 403);
     if (teVeel(uid)) return antwoord({ ok: false, reden: "even wachten" }, 429);
 
     if (bewaard && Date.now() - bewaard.tijd < VERS_MS) return antwoord({ ok: true, tijd: bewaard.tijd, stations: await metVerwachting(bewaard.stations), zonkracht: await haalZonkracht(), bron: "KNMI" });

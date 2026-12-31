@@ -19,6 +19,8 @@ create table if not exists public.blackjack_lounge_spel (
   tempominuut timestamptz not null default date_trunc('minute', now()),
   tempo integer not null default 0
 );
+alter table public.blackjack_lounge_spel add column if not exists bonusdag date;                          -- 31 dec 2026
+alter table public.blackjack_lounge_spel add column if not exists bonusvandaag integer not null default 0;
 alter table public.blackjack_lounge_spel enable row level security;
 revoke all on public.blackjack_lounge_spel from public, anon, authenticated;
 
@@ -117,6 +119,7 @@ begin
     s.versie := 0;
     s.winnaar := null;
     s.bonus := 0;
+    s.bonusvandaag := coalesce(s.bonusvandaag, 0);
     select array_agg(kleur || waarde order by random()) into s.stapel
       from unnest(array['h','r','k','s']) as kleuren(kleur)
       cross join unnest(array['2','3','4','5','6','7','8','9','10','B','V','H','A']) as waarden(waarde);
@@ -149,7 +152,11 @@ begin
       s.gewonnen := s.gewonnen + 1;
       if s.gewonnen = s.doel then
         perform public.casino_bij(me);
-        select least(500, 1000000000 - saldo) into s.bonus from public.casino_saldo where user_id = me;
+        -- 31 dec 2026: 50 tokens per kledingstuk (10 stuks = 500, zoals eerst) en hoogstens 1000 per dag. Eerst was het
+        -- altijd 500, ook bij 2 stuks, zonder grens.
+        if s.bonusdag is distinct from current_date then s.bonusdag := current_date; s.bonusvandaag := 0; end if;
+        select greatest(0, least(50 * s.doel, 1000 - s.bonusvandaag, 1000000000 - saldo)) into s.bonus from public.casino_saldo where user_id = me;
+        s.bonusvandaag := s.bonusvandaag + s.bonus;
         update public.casino_saldo set saldo = saldo + s.bonus, bijgewerkt = now() where user_id = me;
       end if;
     end if;
@@ -159,7 +166,8 @@ begin
     on conflict (user_id) do update set
       sessie = s.sessie, ronde = s.ronde, doel = s.doel, niveau = s.niveau, versie = s.versie,
       gewonnen = s.gewonnen, winnaar = s.winnaar, bonus = s.bonus, stapel = s.stapel,
-      hand = s.hand, dealer = s.dealer, laatste = s.laatste, tempominuut = s.tempominuut, tempo = s.tempo;
+      hand = s.hand, dealer = s.dealer, laatste = s.laatste, tempominuut = s.tempominuut, tempo = s.tempo,
+      bonusdag = s.bonusdag, bonusvandaag = s.bonusvandaag;
   return jsonb_build_object(
     'versie', s.versie, 'hand', s.hand, 'ander', case when s.winnaar is not null then s.dealer end,
     'anderAantal', cardinality(s.dealer), 'stapelAantal', cardinality(s.stapel),

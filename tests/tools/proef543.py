@@ -129,6 +129,8 @@ with sync_playwright() as p:
     check(wacht(pc, "() => location.pathname.endsWith('login.html') && /hoofdtoestel/.test(document.getElementById('login-msg')?.textContent || '') && document.getElementById('login-msg').offsetHeight > 20", 20000) and 'fibro_privkey_' + UID in pc.evaluate(LS), 'D telefoon kwijt: inloggen, en niets gewist')
     pc.evaluate("s => localStorage.setItem('sb-qmgatbphiplrfxrljtbe-auth-token', JSON.stringify(s))", pas('zelf')); pc.goto(BASIS + 'index.html')
     check(wacht(pc, "() => !localStorage.getItem('fibro_gekoppeld') && !!window._uid && location.pathname.endsWith('index.html')", 25000), 'D met je eigen wachtwoord ingelogd: een gewoon toestel')
+    # 31 dec 2026: koppelwacht.js haalt de vlag weg en ververst dan de pagina; wacht tot die verversing klaar is (ging soms mis op GitHub)
+    pc.wait_for_timeout(1500); pc.wait_for_load_state('load'); wacht(pc, "() => !!window._uid && location.pathname.endsWith('index.html')", 25000)
     o = pc.evaluate(LS); check('Vanzelf gekomen' in o['quote_' + UID] and 'nieuw_' + UID in pc.evaluate(DB) and S['toestand'] == 'weg', 'D met alles erop en eraan'); cp.close()
     # ── E ──
     cp, pc = toestel(b, 'pc', None, {}, 1000); koppel(tel, pc, '#koppelEigen'); tel.evaluate("() => { window.confirm = t => { window.__v = t; return true } }")

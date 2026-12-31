@@ -10,6 +10,7 @@
 // node tests/tools/proef266.mjs [supabase/functions/stuur-push/index.ts] [map met node_modules]
 import fs from 'node:fs'
 import path from 'node:path'
+import { zonderGedeeld } from './gedeeld-server.mjs'
 import { createRequire } from 'node:module'
 const REPO = path.resolve(path.dirname(new URL(import.meta.url).pathname), '../..')
 let ts = null
@@ -24,6 +25,7 @@ const bron = fs.readFileSync(process.argv[2] || path.join(REPO, 'supabase/functi
 let js = ts.transpileModule(bron, { compilerOptions: { target: ts.ScriptTarget.ES2022, module: ts.ModuleKind.ESNext } }).outputText
 js = js.replace(/^import \{ createClient \} from "npm:@supabase\/supabase-js@2";$/m, 'const { createClient } = globalThis.__nep;')
        .replace(/^import webpush from "npm:web-push(@[0-9.]+)?";.*$/m, 'const webpush = globalThis.__nep.webpush;')
+js = zonderGedeeld(js) // 31 dec 2026: _shared/blokkade.js en pushdienst.js
 if (/^import /m.test(js)) throw new Error('import niet vervangen')
 js += '\nglobalThis.__uurInNederland = uurInNederland;'
 
@@ -97,7 +99,7 @@ check('korte levensduur (10 min) en lage urgentie', nl[2] && nl[2].TTL === 600 &
 
 // 2. Bram gaat weg en komt na 40 minuten terug: geen tweede melding (zelfde vriend hoogstens eens per 3 uur)
 NU += 40 * minuut; bram().laatst_gezien = iso(NU); r = await online()
-check('zelfde vriend binnen 3 uur: geen melding', verzonden.length === 0 && r.data.reden === 'rustig houden', r)
+check('zelfde vriend binnen 3 uur: geen melding', verzonden.length === 0 && JSON.stringify(r.data) === '{"ok":true}', r)   // 31 dec 2026: altijd hetzelfde antwoord, zodat niemand eraan ziet of Bram online is
 // 3. na ruim 3 uur wel weer
 NU += 3 * 60 * minuut; bram().laatst_gezien = iso(NU); r = await online()
 check('na 3 uur: wel weer een melding', JSON.stringify(naar()) === JSON.stringify([M, E].sort()), naar())

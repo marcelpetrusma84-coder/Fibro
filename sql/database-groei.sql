@@ -9,6 +9,13 @@
 --    bestaan via friendships_user_id_friend_id_key).
 -- Opnieuw uitvoeren kan geen kwaad.
 
+-- 31 dec 2026: staat er al een nieuwere versie op de server? Dan stopt dit bestand, want het zou die beveiliging weghalen.
+do $stop$ begin
+  if exists (select 1 from pg_policies where schemaname = 'public' and tablename = 'groep_berichten' and with_check like '%lezer%') then
+    raise exception 'STOP: groep-rollen-besloten.sql is nieuwer dan dit bestand; er is niets aangepast';
+  end if;
+end $stop$;
+
 begin;
 
 -- 1. Beveiligingsregels
@@ -95,7 +102,7 @@ alter policy "eigen gelezen bijwerken" on public.laatst_gelezen
   using ((gebruiker_id = (select auth.uid())))
   with check ((gebruiker_id = (select auth.uid())));
 alter policy "blokkades moderator leest" on public.blokkades
-  using ((ben_ik_moderator() OR (gebruiker_id = (select auth.uid()))));
+  using (ben_ik_moderator());
 alter policy "blokkades moderator maakt" on public.blokkades
   with check ((ben_ik_moderator() AND (gebruiker_id <> (select auth.uid()))));
 alter policy "Berichten versturen" on public.messages

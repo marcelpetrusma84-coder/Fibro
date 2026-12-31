@@ -13,6 +13,7 @@
 <script>
 // v221: woorden van het tabblad Foutmeldingen (alleen gebruikt als Engels gekozen is)
 window.FIBRO_EN = Object.assign(window.FIBRO_EN || {}, {
+  '⚠️ Noteer waarschuwing': '⚠️ Note a warning', 'Een waarschuwing is een aantekening voor moderators: de gebruiker krijgt geen bericht.': 'A warning is a note for moderators: the user does not get a message.', // 31 dec 2026
   '🐞 Fouten': '🐞 Errors',
   'Wat er technisch misging in de app, van alle gebruikers. Geen namen en geen berichten: alleen pagina, toestel en de foutregel. Meldingen ouder dan 30 dagen gaan vanzelf weg.': 'What went wrong technically in the app, for all users. No names and no messages: only page, device and the error line. Reports older than 30 days are removed automatically.',
   'Foutmeldingen laden...': 'Loading error reports...',
@@ -438,9 +439,9 @@ function toonRapporten() {
         ${r.status === 'nieuw' || r.status === 'gewaarschuwd' ? `
         <div class="rapport-acties">
           <button class="actie-btn negeer" onclick="behandelRapport('${mId(r.id)}', 'behandeld')">${T('✓ Afgehandeld')}</button>
-          ${r.status === 'nieuw' ? `<button class="actie-btn waarschuw" onclick="behandelRapport('${mId(r.id)}', 'gewaarschuwd')">${T('⚠️ Waarschuw')}</button>` : ''}
+          ${r.status === 'nieuw' ? `<button class="actie-btn waarschuw" onclick="behandelRapport('${mId(r.id)}', 'gewaarschuwd')">${T('⚠️ Noteer waarschuwing')}</button>` : ''}
           <button class="actie-btn blokkeer" onclick="blokkeerVanuitRapport('${mId(r.id)}')">${T('🚫 Blokkeer')}</button>
-        </div>` : ''}
+        </div>${r.status === 'nieuw' ? `<div style="font-size:11px;color:var(--muted);margin-top:6px">${T('Een waarschuwing is een aantekening voor moderators: de gebruiker krijgt geen bericht.')}</div>` : ''}` : ''}
       </div>
     `
   }).join('')

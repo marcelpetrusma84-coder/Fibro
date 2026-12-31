@@ -213,7 +213,12 @@ begin
     if not found or r.verwijderd_op is not null then raise exception 'Item missing' using errcode = '40001'; end if;
     insert into public.sharednotes_verzoeken(id, lijst, regel, gebruiker)
       values ((p_actie->>'verzoek')::uuid, p_lijst, r.id, auth.uid())
-      on conflict (regel, gebruiker) do nothing;
+      -- 31 dec 2026: zei de beheerder nee, dan mag je het na een uur nog een keer vragen
+      on conflict (regel, gebruiker) do update
+        set id = excluded.id, status = 'open', behandeld_door = null, behandeld_op = null, tijd = clock_timestamp()
+        where sharednotes_verzoeken.status = 'nee' and sharednotes_verzoeken.behandeld_op < clock_timestamp() - interval '1 hour';
+    if not found and exists (select 1 from public.sharednotes_verzoeken where regel = r.id and gebruiker = auth.uid() and status = 'nee') then
+      raise exception 'Asked too soon' using errcode = '54000'; end if;
   elsif soort = 'beslissen' then
     if l.eigenaar <> auth.uid() then raise exception 'Owner only' using errcode = '42501'; end if;
     waarde := (p_actie->>'waarde')::boolean;

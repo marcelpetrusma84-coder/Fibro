@@ -3272,7 +3272,6 @@ window.FIBRO_EN = {
   "Verloren: {n}": "Losses: {n}",
   "Netto deze sessie: {n} tokens": "Session net: {n} tokens",
   "18+ · Middernachtlounge": "18+ · Midnight Lounge",
-  "Een knipoog naar Lounge Lizards. Win kledingstukken van de dealer. Een complete set levert 500 tokens op.": "A nod to Lounge Lizards. Win clothes from the dealer. A complete set earns 500 tokens.",
   "Hoeveel kledingstukken?": "How many clothing parts?",
   "Lounge: {n}/{doel}": "Lounge: {n}/{doel}",
   "Middernachtbonus: +{n} tokens": "Midnight bonus: +{n} tokens",

@@ -28,6 +28,7 @@
 //  - de sleutel mag alleen zoeken, liken en reageren (SCOPES); reacties hoogstens 500 tekens
 //  - hoogstens 300 KB en 8 seconden per vraag; er gaat nooit een heel antwoord van de server terug
 import { createClient } from "npm:@supabase/supabase-js@2";
+import { isGeblokkeerd } from "../_shared/blokkade.js";
 import {
   APP_NAAM, SCOPES, WEBSITE, goedTerugAdres, netteServer, privéIp, netteVideo, goedStatusId, goedeSleutel, goedeCode,
   goedeVerifier, netteTekst, metVermelding, klein,
@@ -194,8 +195,7 @@ Deno.serve(async (req) => {
       uid = data && data.user ? data.user.id : null;
     }
     if (!uid) return antwoord({ ok: false, reden: "niet ingelogd" }, 401);
-    const { data: profiel } = await supabase.from("profiles").select("geblokkeerd").eq("id", uid).maybeSingle();
-    if (profiel && profiel.geblokkeerd) return antwoord({ ok: false, reden: "geblokkeerd" }, 403);
+    if (await isGeblokkeerd(supabase, uid)) return antwoord({ ok: false, reden: "geblokkeerd" }, 403);
     if (teVeel(uid)) return antwoord({ ok: false, reden: "even wachten" }, 429);
     let body: Body = {};
     try { body = await req.json(); } catch (_e) { /* */ }

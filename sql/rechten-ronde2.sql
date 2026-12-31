@@ -12,6 +12,13 @@
 --    bestaat. De functie blijft bestaan, maar doet niets meer.
 -- Opnieuw uitvoeren kan geen kwaad.
 
+-- 31 dec 2026: staat er al een nieuwere versie op de server? Dan stopt dit bestand, want het zou die beveiliging weghalen.
+do $stop$ begin
+  if exists (select 1 from pg_proc where pronamespace = 'public'::regnamespace and proname = 'gebruik_invite' and prosrc like '%geblokkeerd%') then
+    raise exception 'STOP: blokkeren.sql is nieuwer dan dit bestand; er is niets aangepast';
+  end if;
+end $stop$;
+
 begin;
 
 -- 1. Gastenboek

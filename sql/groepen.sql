@@ -18,6 +18,13 @@
 -- Uitvoeren: in één keer in de SQL Editor van Supabase. Nog een keer uitvoeren kan geen kwaad, maar voer daarna
 -- ook sql/groep-onbekenden.sql opnieuw uit (die maakt maak_groep en groep_lid_toevoegen af).
 
+-- 31 dec 2026: staat er al een nieuwere versie op de server? Dan stopt dit bestand, want het zou die beveiliging weghalen.
+do $stop$ begin
+  if exists (select 1 from pg_policies where schemaname = 'public' and tablename = 'groep_berichten' and with_check like '%lezer%') then
+    raise exception 'STOP: groep-rollen-besloten.sql is nieuwer dan dit bestand; er is niets aangepast';
+  end if;
+end $stop$;
+
 begin;
 
 do $$
@@ -205,6 +212,30 @@ begin
   end if;
 end
 $$;
+
+-- ── 31 dec 2026: hetzelfde als iemand zijn account verwijdert (dan verdwijnt zijn rij vanzelf en loopt groep_lid_weg niet) ──
+-- Is er niemand meer, dan gaat de groep weg; is de beheerder weg, dan wordt het langste lid beheerder.
+create or replace function public.groep_na_weggaan()
+returns trigger
+language plpgsql
+security definer
+set search_path = pg_catalog, pg_temp
+as $$
+begin
+  if not exists (select 1 from public.groepen where id = old.groep_id) then return null; end if;   -- de groep zelf gaat weg
+  if not exists (select 1 from public.groep_leden where groep_id = old.groep_id) then
+    delete from public.groepen where id = old.groep_id;
+  elsif old.rol = 'beheerder' and not exists (select 1 from public.groep_leden where groep_id = old.groep_id and rol = 'beheerder') then
+    update public.groep_leden set rol = 'beheerder'
+     where groep_id = old.groep_id
+       and user_id = (select user_id from public.groep_leden where groep_id = old.groep_id order by (rol = 'lezer'), created_at, user_id limit 1);
+  end if;
+  return null;
+end
+$$;
+revoke execute on function public.groep_na_weggaan() from public, anon, authenticated;
+drop trigger if exists groep_na_weggaan on public.groep_leden;
+create trigger groep_na_weggaan after delete on public.groep_leden for each row execute function public.groep_na_weggaan();
 
 -- ── De leden van een groep (ook wie geen vriend van je is: naam, avatar en publieke sleutel) ──
 create or replace function public.groep_leden_info(p_groep uuid)

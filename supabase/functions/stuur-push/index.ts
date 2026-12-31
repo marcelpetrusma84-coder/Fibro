@@ -61,6 +61,8 @@
 // 16 dec 2026 (Marcel): ook een beltijd na een gemiste oproep. Dat is een afspraak met als spel 'bellen' of 'videobellen';
 //    dan heten de meldingen 'bel-tijd' ("🕒 Bram wil met je bellen: vandaag om 20:00"), 'bel-afgesproken' en 'bel-nu'.
 import { createClient } from "npm:@supabase/supabase-js@2";
+import { geblokkeerden, isGeblokkeerd } from "../_shared/blokkade.js";
+import { PUSH_MS, binnenTijd, goedPushAdres, samen } from "../_shared/pushdienst.js";
 import webpush from "npm:web-push@3.6.7"; // vaste versie: een nieuwere geeft geen 'default' (boot error 10 nov 2026)
 
 const corsHeaders = {
@@ -172,6 +174,7 @@ const GASTENBOEK_RUST_MS = 10 * 60 * 1000; // v258: zelfde vriend, zelfde gasten
 // v258: deze meldingen komen alleen van de server (met een id), nooit van een app met receiver_id + type
 const ALLEEN_SERVER = new Set(["spel", "vriend-nieuw", "gastenboek", "like", "online", "groep", "vriendverzoek"]);
 ALLEEN_SERVER.add("spel-tijd").add("spel-afgesproken").add("spel-nu"); // 2 dec 2026: spelafspraken
+ALLEEN_SERVER.add("groepspel").add("moderatie"); // 31 dec 2026: groepspel kan alleen via groep_spel (met zijn eigen grens)
 ALLEEN_SERVER.add("bel-tijd").add("bel-afgesproken").add("bel-nu"); // 16 dec 2026: beltijden
 // 16 dec 2026: een beltijd is een afspraak met dit als spel (spelafspraak.js, BEL_SPELLEN)
 const BEL_NAMEN: Record<string, { nl: string; en: string }> = {
@@ -302,7 +305,7 @@ async function meldOnline(supabase: any, vriend: string) {
     .select("id, username, online_status, laatst_gezien, toon_online, geblokkeerd").eq("id", vriend).maybeSingle();
   if (fp) throw fp;
   if (!p) return antwoord({ ok: false, reden: "onbekend account" }, 404);
-  if (!p.online_status || p.toon_online === false || p.geblokkeerd) return antwoord({ ok: true, verstuurd: 0, reden: "niet online" });
+  if (!p.online_status || p.toon_online === false || await isGeblokkeerd(supabase, vriend)) return antwoord({ ok: true, verstuurd: 0, reden: "niet online" });
   if (!p.laatst_gezien || nu - new Date(p.laatst_gezien).getTime() > ONLINE_REGELS.versMs) return antwoord({ ok: true, verstuurd: 0, reden: "te oud" });
   // Vrienden, van beide kanten bevestigd (blokkeren haalt de vriendschap weg)
   const { data: heen, error: f1 } = await supabase.from("friendships").select("friend_id").eq("user_id", vriend).eq("status", "accepted");
@@ -344,15 +347,7 @@ async function meldOnline(supabase: any, vriend: string) {
       tag: "online", // een nieuwe online-melding vervangt de vorige: nooit een rij op je scherm
     });
     const { data: subs } = await supabase.from("push_subscriptions").select("id, subscription").eq("user_id", o.id);
-    for (const rij of subs || []) {
-      try {
-        await webpush.sendNotification(rij.subscription, payload, { TTL: ONLINE_REGELS.levensduurS, urgency: "low" });
-        verstuurd++;
-      } catch (e) {
-        console.error("Push fout:", e && e.statusCode ? e.statusCode : e);
-        if (e && (e.statusCode === 404 || e.statusCode === 410)) await supabase.from("push_subscriptions").delete().eq("id", rij.id);
-      }
-    }
+    verstuurd += await stuurTelefoons(supabase, subs, payload, { TTL: ONLINE_REGELS.levensduurS, urgency: "low" });
   }
   return antwoord({ ok: true, verstuurd, ontvangers: ontvangers.length });
 }
@@ -371,17 +366,41 @@ async function stuurNaar(supabase: any, ontvangers: { id: string; taal?: string 
     const taal = o.taal === "en" ? "en" : "nl";
     const payload = JSON.stringify({ ...TEKSTEN[soort][taal], url, type: soort, tag: soort });
     const { data: subs } = await supabase.from("push_subscriptions").select("id, subscription").eq("user_id", o.id);
-    for (const rij of subs || []) {
-      try {
-        await webpush.sendNotification(rij.subscription, payload, { TTL: 24 * 60 * 60 });
-        verstuurd++;
-      } catch (e) {
-        console.error("Push fout:", e && e.statusCode ? e.statusCode : e);
-        if (e && (e.statusCode === 404 || e.statusCode === 410)) await supabase.from("push_subscriptions").delete().eq("id", rij.id);
-      }
-    }
+    verstuurd += await stuurTelefoons(supabase, subs, payload, { TTL: 24 * 60 * 60 });
   }
   return verstuurd;
+}
+
+// 31 dec 2026: een melding naar de telefoons van één persoon, allemaal tegelijk en elk hoogstens 8 seconden. Eerst ging het
+// na elkaar zonder tijdslimiet: één adres dat nooit antwoordt, hield de meldingen voor een hele groep tegen. Een adres dat
+// niet van een pushdienst is, slaan we over. Weg (404/410): opruimen. Geeft terug hoeveel er gelukt zijn.
+async function stuurTelefoons(supabase: any, subs: any[] | null, payload: string, opties?: Record<string, unknown>): Promise<number> {
+  const gelukt = await samen((subs || []).slice(0, 20), 10, async (rij: any) => {
+    if (!goedPushAdres(rij?.subscription?.endpoint)) { console.error("Push fout: geen pushdienst"); return false; }
+    try {
+      await binnenTijd(webpush.sendNotification(rij.subscription, payload, { ...(opties || {}), timeout: PUSH_MS }), PUSH_MS + 500);
+      return true;
+    } catch (e: any) {
+      console.error("Push fout:", e && e.statusCode ? e.statusCode : e);
+      if (e && (e.statusCode === 404 || e.statusCode === 410)) await supabase.from("push_subscriptions").delete().eq("id", rij.id);
+      return false;
+    }
+  });
+  return gelukt.filter(Boolean).length;
+}
+
+// 31 dec 2026: een grens op meldingen die de app zelf vraagt (bellen, gemist, spel verlaten): hoogstens 'aantal' per 10
+// minuten van deze afzender aan deze vriend. Elke melding pakt een plekje in push_log; zijn ze op, dan even niet.
+const GRENS_MS = 10 * 60 * 1000;
+const GRENZEN: Record<string, number> = { oproep: 10, "oproep-video": 10, gemist: 10, "spel-gemist": 5, "spel-verlaten": 5 };
+async function magNog(supabase: any, soort: string, van: string, naar: string): Promise<boolean> {
+  const aantal = GRENZEN[soort];
+  if (!aantal) return true;
+  const groep = soort === "oproep-video" ? "oproep" : soort, blok = Math.floor(Date.now() / GRENS_MS);
+  for (let i = 0; i < aantal; i++) {
+    if (await pakSlot(supabase, await slotId("grens:" + groep + ":" + van + ":" + naar + ":" + blok + ":" + i))) return true;
+  }
+  return false;
 }
 
 // v256: welke melding hoort bij de inhoud van een bericht (de inhoud zelf is versleuteld: alleen het begin telt)
@@ -470,8 +489,7 @@ Deno.serve(async (req) => {
       if (!b) return antwoord({ ok: false, reden: "geen bericht" }, 404);
       if (b.stil) return antwoord({ ok: false, reden: "geen melding nodig" });
       if (Date.now() - new Date(b.created_at).getTime() > BERICHT_VERS_MS) return antwoord({ ok: false, reden: "te oud" });
-      const { data: afz } = await supabase.from("profiles").select("geblokkeerd").eq("id", b.sender_id).maybeSingle();
-      if (!afz || afz.geblokkeerd) return antwoord({ ok: false, reden: "geblokkeerd" }, 403);
+      if (await isGeblokkeerd(supabase, b.sender_id)) return antwoord({ ok: false, reden: "geblokkeerd" }, 403);
       if (!(await pakSlot(supabase, b.id))) return antwoord({ ok: true, verstuurd: 0, reden: "al verstuurd" });
       const { data: leden, error: fl } = await supabase.from("groep_leden").select("user_id").eq("groep_id", b.groep_id);
       if (fl) throw fl;
@@ -486,12 +504,12 @@ Deno.serve(async (req) => {
       if (!ids.length) return antwoord({ ok: true });
       const { data: profielen } = await supabase.from("profiles").select("id, taal").in("id", ids);
       webpush.setVapidDetails("mailto:fibro.contact@proton.me", Deno.env.get("VAPID_PUBLIC_KEY"), Deno.env.get("VAPID_PRIVATE_KEY"));
-      for (const p of profielen || []) {
+      await samen(profielen || [], 10, async (p: any) => { // 31 dec 2026: tien leden tegelijk
         const taal = p.taal === "en" ? "en" : "nl";
         const { data: subs } = await supabase.from("push_subscriptions").select("id, subscription").eq("user_id", p.id);
-        if (!subs?.length) continue;
+        if (!subs?.length) return;
         const chat = await chatMeldingData(supabase, p.id, taal, b.id);
-        if (chat.chatTeller?.aantal === 0) continue;
+        if (chat.chatTeller?.aantal === 0) return;
         const payload = JSON.stringify({
           ...TEKSTEN.groep[taal],
           ...chat,
@@ -499,15 +517,8 @@ Deno.serve(async (req) => {
           type: "groep",
           tag: "groep-" + b.groep_id,
         });
-        for (const rij of subs) {
-          try {
-            await webpush.sendNotification(rij.subscription, payload, { TTL: 24 * 60 * 60 });
-          } catch (e) {
-            console.error("Push fout:", e && (e as any).statusCode ? (e as any).statusCode : e);
-            if (e && ((e as any).statusCode === 404 || (e as any).statusCode === 410)) await supabase.from("push_subscriptions").delete().eq("id", rij.id);
-          }
-        }
-      }
+        await stuurTelefoons(supabase, subs, payload, { TTL: 24 * 60 * 60 });
+      });
       return antwoord({ ok: true });
     }
 
@@ -529,7 +540,7 @@ Deno.serve(async (req) => {
       if (fp) throw fp;
       const vrager = (profielen || []).find((p: any) => p.id === v.van);
       const ontvanger = (profielen || []).find((p: any) => p.id === v.naar);
-      if (!vrager || !ontvanger || vrager.geblokkeerd || ontvanger.geblokkeerd) return antwoord({ ok: false, reden: "geblokkeerd" }, 403);
+      if (!vrager || !ontvanger || (await geblokkeerden(supabase, [v.van, v.naar])).size) return antwoord({ ok: false, reden: "geblokkeerd" }, 403);
       if (!(await pakSlot(supabase, v.id))) return antwoord({ ok: true, verstuurd: 0, reden: "al verstuurd" });
       const taal = ontvanger.taal === "en" ? "en" : "nl";
       const naam = String(vrager.username || IEMAND[taal]).slice(0, 40);
@@ -539,16 +550,7 @@ Deno.serve(async (req) => {
       });
       webpush.setVapidDetails("mailto:fibro.contact@proton.me", Deno.env.get("VAPID_PUBLIC_KEY"), Deno.env.get("VAPID_PRIVATE_KEY"));
       const { data: subs } = await supabase.from("push_subscriptions").select("id, subscription").eq("user_id", v.naar);
-      let verstuurd = 0;
-      for (const rij of subs || []) {
-        try {
-          await webpush.sendNotification(rij.subscription, payload, { TTL: 3 * 24 * 60 * 60 });
-          verstuurd++;
-        } catch (e) {
-          console.error("Push fout:", e && (e as any).statusCode ? (e as any).statusCode : e);
-          if (e && ((e as any).statusCode === 404 || (e as any).statusCode === 410)) await supabase.from("push_subscriptions").delete().eq("id", rij.id);
-        }
-      }
+      const verstuurd = await stuurTelefoons(supabase, subs, payload, { TTL: 3 * 24 * 60 * 60 });
       return antwoord({ ok: true, verstuurd });
     }
 
@@ -609,7 +611,11 @@ Deno.serve(async (req) => {
     if (invoer.online_id) {
       const id = String(invoer.online_id);
       if (!UUID.test(id)) return antwoord({ ok: false, reden: "ongeldig account" }, 400);
-      return await meldOnline(supabase, id);
+      // 31 dec 2026: altijd hetzelfde antwoord, meteen. Eerst kon iedereen aan het antwoord zien of iemand nu online is.
+      const werk = meldOnline(supabase, id).catch((e: unknown) => console.error("online:", e));
+      const achter = (globalThis as any).EdgeRuntime;
+      if (achter && typeof achter.waitUntil === "function") achter.waitUntil(werk); else await werk;
+      return antwoord({ ok: true });
     }
 
     // 2 dec 2026: spelafspraken (trigger op spel_afspraken, en elke minuut voor "het is tijd")
@@ -644,7 +650,8 @@ Deno.serve(async (req) => {
       const { data: was, error: fw } = await q.limit(1);
       if (fw) throw fw;
       if (!was || !was.length) return antwoord({ ok: false, reden: "geen spel" }, 403);
-      if (gemist) await zetGemistKaart(supabase, afzender, receiver_id, spel);
+      if (!(await magNog(supabase, type, afzender, receiver_id))) return antwoord({ ok: false, reden: "even wachten" }, 429);
+      if (gemist && !(await isGeblokkeerd(supabase, afzender))) await zetGemistKaart(supabase, afzender, receiver_id, spel);
       return await stuurVriendMelding(supabase, afzender, receiver_id, type, { spel, van: afzender, sessie: "" });
     }
     if (ALLEEN_SERVER.has(String(type))) return antwoord({ ok: false, reden: "alleen vanaf de server" }, 400);
@@ -662,12 +669,13 @@ Deno.serve(async (req) => {
           .order("created_at", { ascending: false }).limit(5);
         if (fl) throw fl;
         const bericht = (laatste || []).find((m: { content: string }) => soortVanBericht(m.content) === oudeSoort);
-        if (bericht) {
-          berichtId = bericht.id;
-          alVerstuurd = !(await pakSlot(supabase, bericht.id));
-        }
+        if (!bericht) return antwoord({ ok: false, reden: "geen bericht" }); // 31 dec 2026: zonder bericht geen melding
+        berichtId = bericht.id;
+        alVerstuurd = !(await pakSlot(supabase, bericht.id));
       } catch (e) { console.error("slot (oude app):", e); }
       if (alVerstuurd) return antwoord({ ok: true, verstuurd: 0, reden: "al verstuurd" });
+    } else if (!(await magNog(supabase, oudeSoort, afzender, receiver_id))) {
+      return antwoord({ ok: false, reden: "even wachten" }, 429); // 31 dec 2026
     }
     return await stuurVriendMelding(supabase, afzender, receiver_id, type, null, null, berichtId);
   } catch (e) {
@@ -718,7 +726,7 @@ async function meldAfspraak(supabase: any, id: string, nu: boolean) {
     if (a.status === "bevestigd") { soort = pre + "afgesproken"; paren = [[a.speler_a, a.speler_b], [a.speler_b, a.speler_a]]; }
     else { soort = pre + "tijd"; paren = [[a.voorgesteld_door, ander]]; }
   }
-  const slot = await slotId("afspraak:" + soort + ":" + a.id + ":" + a.tijd + ":" + a.voorgesteld_door);
+  const slot = await slotId("afspraak:" + soort + ":" + a.id + ":" + a.tijd + ":" + a.voorgesteld_door + (nu ? "" : ":" + a.updated_at)); // 31 dec 2026: updated_at: komt een oude tijd terug, dan ook een melding
   if (!(await pakSlot(supabase, slot))) return antwoord({ ok: true, verstuurd: 0, reden: "al verstuurd" });
   let verstuurd = 0;
   for (const [van, naar] of paren) {
@@ -743,8 +751,8 @@ async function meldGroepSpel(supabase: any, req: Request, v: any) {
   let afzender: string | null = null;
   if (pas) { const { data } = await supabase.auth.getUser(pas); afzender = data && data.user ? data.user.id : null; }
   if (!afzender) return antwoord({ ok: false, reden: "niet ingelogd" }, 401);
-  const { data: afz } = await supabase.from("profiles").select("username, geblokkeerd").eq("id", afzender).maybeSingle();
-  if (!afz || afz.geblokkeerd) return antwoord({ ok: false, reden: "geblokkeerd" }, 403);
+  const { data: afz } = await supabase.from("profiles").select("username").eq("id", afzender).maybeSingle();
+  if (!afz || await isGeblokkeerd(supabase, afzender)) return antwoord({ ok: false, reden: "geblokkeerd" }, 403);
   const { data: leden, error: fl } = await supabase.from("groep_leden").select("user_id").eq("groep_id", groepId);
   if (fl) throw fl;
   const alle = (leden || []).map((l: any) => l.user_id);
@@ -760,11 +768,11 @@ async function meldGroepSpel(supabase: any, req: Request, v: any) {
   if (!(await pakSlot(supabase, await slotId("groepspel:" + groepId + ":" + afzender + ":" + Math.floor(Date.now() / GROEPSPEL_RUST_MS))))) {
     return antwoord({ ok: true, verstuurd: 0, reden: "net al gemeld" });
   }
-  const { data: profielen } = await supabase.from("profiles").select("id, taal, geblokkeerd").in("id", ids);
+  const { data: profielen } = await supabase.from("profiles").select("id, taal").in("id", ids);
+  const dicht = await geblokkeerden(supabase, ids);
   webpush.setVapidDetails("mailto:fibro.contact@proton.me", Deno.env.get("VAPID_PUBLIC_KEY"), Deno.env.get("VAPID_PRIVATE_KEY"));
-  let verstuurd = 0;
-  for (const p of profielen || []) {
-    if (p.geblokkeerd || await staatUit(supabase, p.id, "groepspel")) continue;
+  const aantallen = await samen(profielen || [], 10, async (p: any) => {
+    if (dicht.has(p.id) || await staatUit(supabase, p.id, "groepspel")) return 0;
     const taal = p.taal === "en" ? "en" : "nl";
     const naam = String(afz.username || IEMAND[taal]).slice(0, 40);
     const payload = JSON.stringify({
@@ -773,17 +781,9 @@ async function meldGroepSpel(supabase: any, req: Request, v: any) {
       url: "/Fibro/groep.html?id=" + encodeURIComponent(groepId), type: "groepspel", tag: "groepspel-" + groepId,
     });
     const { data: subs } = await supabase.from("push_subscriptions").select("id, subscription").eq("user_id", p.id);
-    for (const rij of subs || []) {
-      try {
-        await webpush.sendNotification(rij.subscription, payload, { TTL: 10 * 60 });
-        verstuurd++;
-      } catch (e) {
-        console.error("Push fout:", e && (e as any).statusCode ? (e as any).statusCode : e);
-        if (e && ((e as any).statusCode === 404 || (e as any).statusCode === 410)) await supabase.from("push_subscriptions").delete().eq("id", rij.id);
-      }
-    }
-  }
-  return antwoord({ ok: true, verstuurd });
+    return await stuurTelefoons(supabase, subs, payload, { TTL: 10 * 60 });
+  });
+  return antwoord({ ok: true, verstuurd: aantallen.reduce((a: number, b: number) => a + b, 0) });
 }
 
 // Een melding van afzender aan een vriend (bericht, buzz, oproep, gemist). Alleen naar een vriend, niet als de
@@ -825,7 +825,7 @@ async function stuurVriendMelding(supabase: any, afzender: string, receiver_id: 
     const ik = (profielen || []).find((p) => p.id === afzender);
     const ontvanger = (profielen || []).find((p) => p.id === receiver_id);
     if (!ik || !ontvanger) return antwoord({ ok: false, reden: "onbekend account" }, 404);
-    if (ik.geblokkeerd) return antwoord({ ok: false, reden: "geblokkeerd" }, 403);
+    if (await isGeblokkeerd(supabase, afzender)) return antwoord({ ok: false, reden: "geblokkeerd" }, 403);
 
     // Bij bevestigde chatberichten zegt het HTTP-antwoord niets over de ongelezen berichten van de ontvanger.
     const soort = Object.hasOwn(TEKSTEN, String(type)) ? String(type) : "bericht";
@@ -884,18 +884,7 @@ async function stuurVriendMelding(supabase: any, afzender: string, receiver_id: 
       Deno.env.get("VAPID_PRIVATE_KEY"),
     );
 
-    let verstuurd = 0;
-    for (const rij of subs) {
-      try {
-        await webpush.sendNotification(rij.subscription, payload, opties);
-        verstuurd++;
-      } catch (e) {
-        console.error("Push fout:", e && e.statusCode ? e.statusCode : e);
-        if (e && (e.statusCode === 404 || e.statusCode === 410)) {
-          await supabase.from("push_subscriptions").delete().eq("id", rij.id);
-        }
-      }
-    }
+    const verstuurd = await stuurTelefoons(supabase, subs, payload, opties);
     return chatBericht ? antwoord({ ok: true }) : antwoord({ ok: true, verstuurd });
   }
 }

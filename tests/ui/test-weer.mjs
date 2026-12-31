@@ -129,6 +129,7 @@ const tmpBasis = mkdtempSync(path.join(tmpdir(), 'weer-ophalen-'))      // net a
 const tmp = path.join(tmpBasis, 'weer-ophalen'); mkdirSync(tmp); mkdirSync(path.join(tmpBasis, '_shared'))
 copyFileSync(new URL('knmi.js', MAP), path.join(tmp, 'knmi.js'))
 copyFileSync(new URL('../_shared/netwerk.js', MAP), path.join(tmpBasis, '_shared', 'netwerk.js'))
+copyFileSync(new URL('../_shared/blokkade.js', MAP), path.join(tmpBasis, '_shared', 'blokkade.js'))   // 31 dec 2026
 const bron = readFileSync(new URL('index.ts', MAP), 'utf8')
 const regel = 'import { createClient } from "npm:@supabase/supabase-js@2";'
 assert.ok(bron.includes(regel))

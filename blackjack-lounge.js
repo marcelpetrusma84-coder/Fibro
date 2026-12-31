@@ -44,6 +44,8 @@ const STIJL = `
 @media(prefers-reduced-motion:reduce){.bj-lounge-prop,.bj-lounge-hand{animation:none}.bj-lounge-hand{display:none}}
 `
 
+// 31 dec 2026: de bonus hangt af van het aantal kledingstukken (sql/blackjack-lounge.sql)
+if (typeof window !== 'undefined') Object.assign(window.FIBRO_EN ||= {}, { 'Een knipoog naar Lounge Lizards. Win kledingstukken van de dealer. Is je set compleet, dan krijg je 50 tokens per kledingstuk (hoogstens 1000 per dag).': 'A nod to Lounge Lizards. Win clothes from the dealer. When your set is complete you get 50 tokens per item (1000 per day at most).' })
 export function maakBlackjackLounge(T) {
   let gevonden = false, actief = false, doel = 4
   function vulInstellingen(rij) {
@@ -64,7 +66,7 @@ export function maakBlackjackLounge(T) {
 
     const instellingen = document.createElement('div')
     const uitleg = document.createElement('small')
-    uitleg.textContent = T('Een knipoog naar Lounge Lizards. Win kledingstukken van de dealer. Een complete set levert 500 tokens op.')
+    uitleg.textContent = T('Een knipoog naar Lounge Lizards. Win kledingstukken van de dealer. Is je set compleet, dan krijg je 50 tokens per kledingstuk (hoogstens 1000 per dag).')
     const bereik = document.createElement('label'); bereik.className = 'bj-lounge-bereik'
     const vraag = document.createElement('span'); vraag.textContent = T('Hoeveel kledingstukken?')
     const schuif = document.createElement('input'); schuif.type = 'range'; schuif.min = '2'; schuif.max = '10'; schuif.value = doel

@@ -24,6 +24,7 @@
 // (https://server/@naam.rss). Geen inloggen bij Mastodon. Gevoelige berichten en berichten met een
 // inhoudswaarschuwing krijgen geen plaatje-adres (feed.js), dus die plaatjes haalt de server nooit op.
 import { createClient } from "npm:@supabase/supabase-js@2";
+import { isGeblokkeerd } from "../_shared/blokkade.js";
 import { leesFeed, netteFeedUrl, privéIp, soortPlaatje, tekenset } from "./feed.js";
 
 const MAX_BYTES = 2 * 1024 * 1024;
@@ -158,8 +159,7 @@ Deno.serve(async (req) => {
       uid = data && data.user ? data.user.id : null;
     }
     if (!uid) return antwoord({ ok: false, reden: "niet ingelogd" }, 401);
-    const { data: profiel } = await supabase.from("profiles").select("geblokkeerd").eq("id", uid).maybeSingle();
-    if (profiel && profiel.geblokkeerd) return antwoord({ ok: false, reden: "geblokkeerd" }, 403);
+    if (await isGeblokkeerd(supabase, uid)) return antwoord({ ok: false, reden: "geblokkeerd" }, 403);
     let body: { url?: unknown; plaatje?: unknown } = {};
     try { body = await req.json(); } catch (_e) { /* */ }
 

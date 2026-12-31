@@ -37,6 +37,11 @@ as $$
        and not b.stil
        and b.expires_at > statement_timestamp()
        and b.created_at > coalesce(g.gelezen_tot, l.created_at)
+       -- 31 dec 2026: net als in de app (groep-geblokkeerd.sql): wie jij blokkeerde, telt niet mee
+       and not exists (
+         select 1 from public.mijn_blokkades mb
+          where mb.blokkeerder_id = p_gebruiker and mb.geblokkeerde_id = b.sender_id
+       )
   )
   select jsonb_build_object(
     'aantal', least(d.aantal + g.aantal, 2147483647)::integer,

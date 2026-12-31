@@ -27,6 +27,7 @@ create table if not exists public.foutmeldingen (
   stapel text check (char_length(stapel) <= 1500),
   toestel text check (char_length(toestel) <= 200)
 );
+alter table public.foutmeldingen add column if not exists lid boolean not null default false;   -- 31 dec 2026: alleen ja/nee, nooit wie
 create index if not exists foutmeldingen_tijd on public.foutmeldingen (created_at desc);
 
 alter table public.foutmeldingen enable row level security;
@@ -56,11 +57,14 @@ set search_path = public, pg_temp
 as $$
 begin
   if p_bericht is null or btrim(p_bericht) = '' then return; end if;
-  -- tegen volspammen: hoogstens 300 per uur voor heel Fibro
-  if (select count(*) from public.foutmeldingen where created_at > now() - interval '1 hour') >= 300 then return; end if;
+  -- tegen volspammen: hoogstens 300 per uur van leden, en apart daarvan 100 per uur zonder inloggen (31 dec 2026: het was één
+  -- grens voor iedereen samen, dus één bezoeker kon de meldingen van alle anderen stilleggen)
+  if (select count(*) from public.foutmeldingen f where f.created_at > now() - interval '1 hour' and f.lid = (auth.uid() is not null))
+     >= (case when auth.uid() is null then 100 else 300 end) then return; end if;
   delete from public.foutmeldingen where created_at < now() - interval '30 days';
-  insert into public.foutmeldingen (pagina, soort, bericht, bron, stapel, toestel)
+  insert into public.foutmeldingen (lid, pagina, soort, bericht, bron, stapel, toestel)
   values (
+    auth.uid() is not null,
     left(coalesce(nullif(btrim(p_pagina), ''), '?'), 80),
     case when p_soort = 'belofte' then 'belofte' else 'fout' end,
     left(btrim(p_bericht), 300),

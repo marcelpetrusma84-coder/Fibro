@@ -6,6 +6,7 @@
 // node proef46.mjs <supabase/functions/stuur-push/index.ts> <map met node_modules>
 import fs from 'node:fs'
 import path from 'node:path'
+import { zonderGedeeld } from './gedeeld-server.mjs'
 import { createRequire } from 'node:module'
 // 30 okt 2026: zonder argumenten (zoals in de testlijst: for f in $(find tests -name '*.mjs')) zoekt hij zelf
 // supabase/functions/stuur-push/index.ts in deze repo, en typescript 5 in de opgegeven map, de repo of een map hoger.
@@ -24,10 +25,12 @@ const bron = fs.readFileSync(process.argv[2] || path.join(REPO, 'supabase/functi
 let js = ts.transpileModule(bron, { compilerOptions: { target: ts.ScriptTarget.ES2022, module: ts.ModuleKind.ESNext } }).outputText
 js = js.replace(/^import \{ createClient \} from "npm:@supabase\/supabase-js@2";$/m, 'const { createClient } = globalThis.__nep;')
        .replace(/^import webpush from "npm:web-push(@[0-9.]+)?";.*$/m, 'const webpush = globalThis.__nep.webpush;')
+js = zonderGedeeld(js) // 31 dec 2026: _shared/blokkade.js en pushdienst.js
 if (/^import /m.test(js)) throw new Error('import niet vervangen')
 
 const A = 'aaaa', B = 'bbbb', C = 'cccc', G = 'gggg'
 const DB = {
+  blokkades: [], // 31 dec 2026: moderatie zet een blokkade hier (_shared/blokkade.js)
   tokens: { 'pas-a': A, 'pas-b': B, 'pas-c': C, 'pas-g': G },
   friendships: [{ user_id: A, friend_id: B, status: 'accepted' }, { user_id: B, friend_id: A, status: 'accepted' },
                 { user_id: A, friend_id: C, status: 'pending' }, { user_id: G, friend_id: B, status: 'accepted' }],
@@ -38,19 +41,19 @@ const DB = {
 }
 let verzonden = [], gewist = [], vragen = 0
 function tabel(naam) {
-  let rijen = DB[naam].slice(), wis = false, beperk = null, kolommen = ''
+  let rijen = DB[naam].slice(), wis = false, beperk = null, kolommen = '', enkel = false
   const q = {
     select(k) { kolommen = k || ''; return q }, delete() { wis = true; return q },
     eq(k, v) { rijen = rijen.filter(r => r[k] === v); return q },
     in(k, l) { rijen = rijen.filter(r => l.includes(r[k])); return q },
-    limit(n) { beperk = n; return q },
+    limit(n) { beperk = n; return q }, maybeSingle() { enkel = true; return q },
     then(ok, f) {
       vragen++
       if (naam === 'profiles' && globalThis.__zonderTaal && kolommen.includes('taal')) return Promise.resolve({ data: null, error: { code: '42703', message: 'column profiles.taal does not exist' } }).then(ok, f)
       if (wis) { gewist.push(...rijen.map(r => r.id)); DB[naam] = DB[naam].filter(r => !rijen.includes(r)) }
       let uit = beperk ? rijen.slice(0, beperk) : rijen
       if (kolommen) { const ks = kolommen.split(',').map(x => x.trim()); uit = uit.map(r => Object.fromEntries(ks.map(k => [k, r[k]]))) }
-      return Promise.resolve({ data: uit, error: null }).then(ok, f)
+      return Promise.resolve({ data: enkel ? uit[0] || null : uit, error: null }).then(ok, f)
     },
   }
   return q

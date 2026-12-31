@@ -7,6 +7,13 @@
 -- Alleen de nieuwste stand: afzender + ontvanger is de sleutel, een nieuw pakketje vervangt het oude.
 -- De ontvanger wist het zodra hij het heeft; na 31 dagen, of als jullie geen vrienden meer zijn, ruimt de server het op.
 -- Foto's, muziek, video's en stickers gaan hier niet in: die blijven rechtstreeks tussen de telefoons gaan.
+-- 31 dec 2026: staat er al een nieuwere versie op de server? Dan stopt dit bestand, want het zou die beveiliging weghalen.
+do $stop$ begin
+  if exists (select 1 from pg_proc where pronamespace = 'public'::regnamespace and proname = 'mijn_gegevens' and prosrc like '%profiel_likes%') then
+    raise exception 'STOP: mijn-gegevens-likes.sql is nieuwer dan dit bestand; er is niets aangepast';
+  end if;
+end $stop$;
+
 begin;
 
 create table if not exists public.profiel_post (

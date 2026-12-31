@@ -42,7 +42,7 @@ create table if not exists public.groep_besloten_voorstellen (
   groep_id uuid primary key references public.groepen(id) on delete cascade,
   actief boolean not null default true,
   afgerond boolean not null default false,
-  gestart_door uuid not null references public.profiles(id),
+  gestart_door uuid references public.profiles(id) on delete set null,   -- 31 dec 2026: anders kon hij zijn account niet verwijderen
   gestart_op timestamptz not null default now(),
   afgerond_op timestamptz
 );

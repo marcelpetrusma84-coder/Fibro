@@ -37,6 +37,9 @@ create index if not exists spel_afspraken_b on public.spel_afspraken (speler_b);
 create index if not exists spel_afspraken_tijd on public.spel_afspraken (tijd) where status = 'bevestigd' and not herinnerd;
 
 alter table public.spel_afspraken enable row level security;
+-- 31 dec 2026: hoe vaak de tijd het laatste uur veranderde (tegen spam)
+alter table public.spel_afspraken add column if not exists keren integer not null default 0;
+alter table public.spel_afspraken add column if not exists keren_sinds timestamptz not null default now();
 revoke all on public.spel_afspraken from public, anon, authenticated;
 grant select on public.spel_afspraken to authenticated;
 drop policy if exists "Eigen spelafspraken lezen" on public.spel_afspraken;
@@ -58,7 +61,7 @@ declare
   afspraak uuid;
 begin
   if ik is null then raise exception 'niet ingelogd'; end if;
-  if exists (select 1 from public.profiles p where p.id = ik and p.geblokkeerd) then raise exception 'geblokkeerd'; end if;
+  if public.is_geblokkeerd(ik) then raise exception 'geblokkeerd'; end if;   -- 31 dec 2026: ook een blokkade door een moderator
   if p_vriend is null or p_vriend = ik then raise exception 'ongeldige vriend'; end if;
   if not exists (select 1 from public.friendships f where f.user_id = ik and f.friend_id = p_vriend and f.status = 'accepted') then
     raise exception 'geen vrienden';
@@ -80,8 +83,12 @@ begin
     if not found or ik not in (r.speler_a, r.speler_b) or p_vriend not in (r.speler_a, r.speler_b) then
       raise exception 'geen afspraak';
     end if;
+    -- 31 dec 2026: elke andere tijd geeft een kaart en een melding, dus hoogstens 10 keer per uur per afspraak
+    if r.keren_sinds > now() - interval '1 hour' and r.keren >= 10 then raise exception 'te veel afspraken'; end if;
     update public.spel_afspraken
-       set tijd = p_tijd, voorgesteld_door = ik, status = 'voorgesteld', herinnerd = false, updated_at = now()
+       set tijd = p_tijd, voorgesteld_door = ik, status = 'voorgesteld', herinnerd = false, updated_at = now(),
+           keren = case when r.keren_sinds > now() - interval '1 hour' then r.keren + 1 else 1 end,
+           keren_sinds = case when r.keren_sinds > now() - interval '1 hour' then r.keren_sinds else now() end
      where id = r.id;
     afspraak := r.id;
   end if;
@@ -105,7 +112,7 @@ declare
   ander uuid;
 begin
   if ik is null then raise exception 'niet ingelogd'; end if;
-  if exists (select 1 from public.profiles p where p.id = ik and p.geblokkeerd) then raise exception 'geblokkeerd'; end if;
+  if public.is_geblokkeerd(ik) then raise exception 'geblokkeerd'; end if;   -- 31 dec 2026: ook een blokkade door een moderator
   select * into r from public.spel_afspraken s where s.id = p_afspraak for update;
   if not found or ik not in (r.speler_a, r.speler_b) then raise exception 'geen afspraak'; end if;
   ander := case when ik = r.speler_a then r.speler_b else r.speler_a end;

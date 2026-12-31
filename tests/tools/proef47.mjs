@@ -7,6 +7,7 @@
 // node proef47.mjs <supabase/functions/get-turn-credentials/index.ts> <map met node_modules>
 import fs from 'node:fs'
 import path from 'node:path'
+import { zonderGedeeld } from './gedeeld-server.mjs'
 import crypto from 'node:crypto'
 import { createRequire } from 'node:module'
 // 30 okt 2026: zonder argumenten (zoals in de testlijst: for f in $(find tests -name '*.mjs')) zoekt hij zelf
@@ -25,12 +26,15 @@ if (!ts) {
 const bron = fs.readFileSync(process.argv[2] || path.join(REPO, 'supabase/functions/get-turn-credentials/index.ts'), 'utf8')
 let js = ts.transpileModule(bron, { compilerOptions: { target: ts.ScriptTarget.ES2022, module: ts.ModuleKind.ESNext } }).outputText
 js = js.replace(/^import \{ createClient \} from "npm:@supabase\/supabase-js@2";$/m, 'const { createClient } = globalThis.__nep;')
+js = zonderGedeeld(js) // 31 dec 2026: _shared/blokkade.js en pushdienst.js
 if (/^import /m.test(js)) throw new Error('import niet vervangen')
 
 const A = 'aaaaaaaa-0000-0000-0000-000000000001', G = 'gggggggg-0000-0000-0000-000000000002', Z = 'zzzzzzzz-0000-0000-0000-000000000003'
+const W = 'wwwwwwww-0000-0000-0000-000000000004'
 const GEHEIM = 'proefgeheimnietechtabcdefgh'
 const DB = {
-  tokens: { 'pas-a': A, 'pas-g': G, 'pas-z': Z },
+  tokens: { 'pas-a': A, 'pas-g': G, 'pas-z': Z, 'pas-w': W },
+  blokkades: [{ gebruiker_id: W, van: '2026-01-01T00:00:00Z', tot: null, opgeheven_op: null }], // 31 dec 2026: moderatie zet een blokkade hier
   profiles: [{ id: A, username: 'Bram', geblokkeerd: false }, { id: G, username: 'Lotte', geblokkeerd: true }],
 }
 let vragen = 0, profielFout = false
@@ -42,6 +46,7 @@ globalThis.__nep = {
       const q = {
         select(k) { kolommen = k; return q },
         eq(k, v) { rijen = rijen.filter(r => r[k] === v); return q },
+        then(ok) { vragen++; ok({ data: rijen, error: null }) },
         async maybeSingle() {
           vragen++
           if (profielFout) return { data: null, error: { message: 'kapot' } }
@@ -77,6 +82,7 @@ env.TURN_GEHEIM = GEHEIM
 await proef('geen inlogpas', null, u => u.status === 401 && u.data.reden === 'niet ingelogd' && !u.data.iceServers)
 await proef('valse inlogpas', 'nep', u => u.status === 401 && !u.data.iceServers)
 await proef('geblokkeerd account', 'pas-g', u => u.status === 403 && u.data.reden === 'geblokkeerd' && !u.data.iceServers)
+await proef('geblokkeerd door een moderator (tabel blokkades)', 'pas-w', u => u.status === 403 && u.data.reden === 'geblokkeerd' && !u.data.iceServers)
 const nu = Math.floor(Date.now() / 1000)
 const goed = await proef('goed pasje (GET)', 'pas-a', u => {
   const s = u.data.iceServers && u.data.iceServers[0]

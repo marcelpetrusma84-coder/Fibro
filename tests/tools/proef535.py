@@ -52,7 +52,7 @@ with sync_playwright() as p:
     # ── A. Profiel ──
     def profiel(taal='nl'):
         ctx = context(b); nep_supabase(ctx, server)
-        inloggen(ctx, sessie(UID, 'marcel'), taal, {'fibro_profiel_' + UID: LOKAAL})
+        inloggen(ctx, sessie(UID, 'marcel'), taal, {'fibro_profiel_' + UID: LOKAAL, 'fibro_widgets_profiel_' + UID: [{'id': 'mood', 'icon': '😊', 'titel': 'Mood', 'w': 4, 'h': 1, 'volgorde': 0, 'aan': True}]})
         q = nieuwe_pagina(ctx, 'profiel'); q.goto(BASIS + 'profiel.html', wait_until='commit')
         wacht(q, "() => typeof window.slaAllesOp === 'function' && !!document.getElementById('statusMsg')", 15000)
         return ctx, q

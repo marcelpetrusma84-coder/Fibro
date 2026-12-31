@@ -7,6 +7,8 @@
 // wie alles bewust uitzette of al een eigen indeling heeft, houdt die. Een ouder account op een nieuw toestel krijgt
 // ook niets: dan zou zijn echte indeling bij vrienden overschreven worden.
 
+import { isTweedeToestel } from './tweedetoestel.js?v=1'
+
 // Precies dezelfde vakjes als profiel.html (WMAP en stickerWidgetDef) bij Opslaan maakt
 export const STANDAARD_LAYOUT = [
   { id: 'mood',           icon: '😊', titel: 'Mood',          w: 4, h: 1 },
@@ -50,6 +52,7 @@ export function zetStandaardWidgets(ls, uid, nu = Date.now()) {
   const sleutel = 'fibro_widgets_profiel_' + uid
   if (lees(ls, sleutel) !== null) return false // er is al eens iets bewaard (ook "alles uit" telt)
   if (!isNieuwAccount(ls, uid, nu)) return false
+  if (isTweedeToestel(ls, uid)) return false // 31 dec 2026: je echte Home staat op je andere toestel
   try {
     ls.setItem(sleutel, JSON.stringify(STANDAARD_LAYOUT.map((w, i) => ({ ...w, volgorde: i, aan: true }))))
     return true

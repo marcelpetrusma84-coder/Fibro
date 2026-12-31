@@ -22,6 +22,7 @@
 <script src="taal.js?v=231"></script>
 <script src="appslot.js?v=3"></script>
 <script>Object.assign(window.FIBRO_EN ||= {}, { "Je profiel wordt nog geladen, dus er is nog niets opgeslagen. Wacht even en tik dan nog een keer op Opslaan.": "Your profile is still loading, so nothing has been saved yet. Wait a moment, then tap Save again.", "Je profiel kon niet laden. Opslaan kan nu niet, zo raak je niets kwijt. Controleer je internet.": "Your profile could not load. You can't save right now, so you don't lose anything. Check your internet connection.", "Opnieuw laden": "Reload" }) // 30 dec 2026: pas opslaan als je profiel geladen is</script>
+<script>Object.assign(window.FIBRO_EN ||= {}, { 'Je Home staat niet op dit toestel. Sla je hier op, dan zien je vrienden deze nieuwe Home in plaats van die van je andere toestel. Toch opslaan?': 'Your Home is not on this device. If you save here, your friends will see this new Home instead of the one on your other device. Save anyway?' }) // 31 dec 2026 (tweedetoestel.js)</script>
 <script>Object.assign(window.FIBRO_EN ||= {}, { 'Vuurwerk': 'Fireworks', 'Onweer': 'Thunderstorm', 'Glitter': 'Glitter' }) // v234: nieuwe animaties</script>
 <script>Object.assign(window.FIBRO_EN ||= {}, { 'Gastenboek zonder lijntjes': 'Guestbook without lines', 'Gewoon in je eigen kleuren, zonder lijntjespapier': 'Plain, in your own colours, without lined paper' }) // v235</script>
 <script src="verbinding.js?v=3"></script>
@@ -646,6 +647,7 @@ import { initP2pFoto, stuurFotoP2P, isVriendOnline } from './p2pfoto.js?v=149'
 import { startStickermaker } from './stickermaker.js?v=251'
 import { tekenFibroVellen, stickerWidgetDef, maakSchakelaar, widgetId, stickerNaam, zetStijl as zetStickerStijl } from './stickerwidget.js?v=244'
 import { speel as speelSticker } from './stickerfx.js?v=242'
+import { isTweedeToestel, haalMerkjeWeg } from './tweedetoestel.js?v=1' // 31 dec 2026
 import { STANDAARD_SCHAKELAARS, beginSchakelaars } from './standaardwidgets.js?v=2' // v267: dezelfde standaard als Home
 import { maakStickerkeuze } from './stickerkeuze.js?v=245' // v171: een sticker als mood
 import { zoekSticker } from './stickervellen.js?v=244'
@@ -1442,6 +1444,11 @@ async function haalWallpaperDataOp() {
 window.slaAllesOp=async function(){
   const opgeslagenWidgets = [...actieveWidgets]
   if(profielStand!=='klaar'){meldNietKlaar();return}
+  // 31 dec 2026: je Home staat op een ander toestel. Opslaan maakt hier een nieuwe Home, ook voor je vrienden: eerst vragen.
+  if(isTweedeToestel(localStorage,huidigeUser.id)){
+    if(!confirm(T('Je Home staat niet op dit toestel. Sla je hier op, dan zien je vrienden deze nieuwe Home in plaats van die van je andere toestel. Toch opslaan?')))return
+    haalMerkjeWeg(localStorage,huidigeUser.id)
+  }
   const naam=document.getElementById('editNaam').value.trim()
   const bio=document.getElementById('editBio').value.trim()
   const mood = (gekozenMoodEmoji + ' ' + document.getElementById('editMood').value.trim()).trim()
@@ -1557,7 +1564,8 @@ window.slaAllesOp=async function(){
   // 30 dec 2026: staat er een foto in het rondje maar kon dit toestel hem niet lezen, dan de foto op de server laten staan
   const fotoOnleesbaar=!emojiAvatar&&!avatarData
   if(!fotoOnleesbaar&&(!vorigeVingers||!vingers.a||vingers.a!==vorigeVingers.a))rij.avatar_data=emojiAvatar?null:avatarData
-  if(wallpaperData!==undefined&&(!vorigeVingers||!vingers.w||vingers.w!==vorigeVingers.w))rij.wallpaper_data=wallpaperData
+  // Nooit eerder iets gestuurd en hier geen achtergrond (een nieuw toestel): die op de server laten staan (31 dec 2026)
+  if(wallpaperData!==undefined&&(vorigeVingers||wallpaperData)&&(!vorigeVingers||!vingers.w||vingers.w!==vorigeVingers.w))rij.wallpaper_data=wallpaperData
   if('avatar_data' in rij||'wallpaper_data' in rij)rij.updated_at=new Date().toISOString()
   const{error}=await supabase.from('profiles').upsert(rij)
   if(!error&&vingers.a&&vingers.w)bewaarFotoVingers(huidigeUser.id,vingers)

@@ -34,7 +34,7 @@ async function recover({ publicKey = account.publicKeyB64, profileError = null,
     'herstelsleutel-input': { value: suppliedCode }
   }
   const saved = new Map([['account-id', 'existing-device-key']])
-  const cleared = [], timers = [], calls = []
+  const cleared = [], timers = [], calls = [], merkjes = []
   const passwordSteps = [], authCalls = []
   const context = {
     window: { location: { href: 'login.html#herstellen' } },
@@ -51,6 +51,7 @@ async function recover({ publicKey = account.publicKeyB64, profileError = null,
     ontsleutelPrivateKey: cryptoApi.ontsleutelPrivateKey,
     sleutelPastBij,
     slaPrivateKeyOp: (userId, key) => saved.set(userId, key),
+    localStorage: 'opslag', zetMerkje: (ls, userId) => merkjes.push([ls, userId]), // 31 dec 2026: tweedetoestel.js
     sessionStorage: { removeItem: key => cleared.push(key) },
     setTimeout: callback => timers.push(callback),
     console: { error: () => {} },
@@ -77,13 +78,14 @@ async function recover({ publicKey = account.publicKeyB64, profileError = null,
   vm.runInNewContext(html.slice(cleanStart, cleanEnd), context)
   vm.runInNewContext(handler, context)
   await context.window.herstelMetSleutel()
-  return { saved, cleared, timers, calls, passwordSteps, authCalls, message: elements['herstel-msg'], location: context.window.location }
+  return { merkjes, saved, cleared, timers, calls, passwordSteps, authCalls, message: elements['herstel-msg'], location: context.window.location }
 }
 
 const valid = await recover()
 assert.equal(valid.saved.get('account-id'), account.privateKeyB64)
 assert.equal(valid.message.type, 'success')
 assert.deepEqual(valid.cleared, ['fibro_sleutel_mist'])
+assert.deepEqual(valid.merkjes, [['opslag', 'account-id']], 'sleutel teruggezet = niet je eerste toestel')
 assert.equal(valid.timers.length, 1)
 assert.deepEqual(valid.calls, ['sleutel_kluis', 'profiles'])
 assert.equal(valid.passwordSteps.length, 1)
@@ -108,6 +110,7 @@ for (const options of [
   { signInError: { message: 'synthetic auth failure' } }
 ]) {
   const failed = await recover(options)
+  assert.deepEqual(failed.merkjes, [])
   assert.equal(failed.saved.get('account-id'), 'existing-device-key', 'Failed recovery must preserve existing key')
   assert.deepEqual(failed.cleared, [], 'Failed recovery must keep missing-key state')
   assert.deepEqual(failed.timers, [], 'Failed recovery must not redirect')

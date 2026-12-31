@@ -473,6 +473,7 @@
   import { createClient } from './supabase-lib.js?v=1'
   import { genereerKeypair, slaPrivateKeyOp, haalPrivateKeyOp, ontsleutelPrivateKey, normaliseerHerstelSleutel } from './crypto.js?v=183'
   import { zorgVoorSleutel, maakEnBewaarHerstelcode } from './sleutelbewaren.js?v=1' // 30 dec 2026
+  import { zetMerkje } from './tweedetoestel.js?v=1' // 31 dec 2026: je sleutel stond hier niet, dus dit is niet je eerste toestel
   import { passkeyStatus, lijstDozen, maakDoos, openDoos, sleutelPastBij } from './passkey-kluis.js?v=3'
   import { maakNaamBouwer } from './naambouwer.js?v=4'
 
@@ -486,6 +487,7 @@
   if (new URLSearchParams(location.search).has('gestopt')) toonBericht(document.getElementById('login-msg'), 'success', T('De koppeling is gestopt. Je gegevens zijn van dit apparaat gewist.'))
   document.getElementById('koppel-knop').onclick = () => import('./koppelen.js?v=1').then(m => m.koppelDitApparaat())
     .catch(e => { console.warn('[koppel]', e); toonBericht(document.getElementById('login-msg'), 'error', T('Dit lukte niet. Probeer het later opnieuw.')) })
+  if (new URLSearchParams(location.search).has('koppelen')) document.getElementById('koppel-knop').click() // 31 dec 2026: vanaf een lege Home (leeghome.js)
 
   // v258: kwam je hier via een uitnodiging (invite.html > Inloggen), dan na het inloggen terug naar die uitnodiging,
   // zodat je alsnog vrienden wordt. Alleen een adres van de uitnodigingspagina zelf; anders gewoon het beginscherm.
@@ -544,7 +546,7 @@
 
   // ── E2E: is er een sleutel? (sleutelbewaren.js) Nooit een sleutel vervangen als het internet hapert ──
   async function controleerKeypair(userId) {
-    if (await zorgVoorSleutel(supabase, userId) === 'mist') sessionStorage.setItem('fibro_sleutel_mist', '1')
+    if (await zorgVoorSleutel(supabase, userId) === 'mist') { sessionStorage.setItem('fibro_sleutel_mist', '1'); zetMerkje(localStorage, userId) }
   }
 
   // ── Naam generator ──
@@ -614,7 +616,7 @@
   async function ontgrendelMetFaceId(userId, publiek) {
     const r = await openDoos(supabase, userId)
     if (!(await sleutelPastBij(r.privateKeyB64, publiek))) { const e = new Error('past niet'); e.code = 'past-niet'; throw e }
-    slaPrivateKeyOp(userId, r.privateKeyB64)
+    slaPrivateKeyOp(userId, r.privateKeyB64); zetMerkje(localStorage, userId)
     try { sessionStorage.removeItem('fibro_sleutel_mist') } catch (e) {}
     return T('Gelukt! Je berichten zijn weer leesbaar.')
   }
@@ -974,6 +976,7 @@ window.herstelMetSleutel = async function() {
       // Pas na controle van wachtwoord, herstelcode en sleutelpaar een nieuw wachtwoord kiezen.
       await eerstNieuwWachtwoord(data.user, true)
       slaPrivateKeyOp(userId, priv)
+      zetMerkje(localStorage, userId)
       sessionStorage.removeItem('fibro_sleutel_mist')
       toonBericht(msg,'success',T('Gelukt! Je berichten zijn weer leesbaar.'))
       setTimeout(() => { window.location.href = naInloggenAdres() }, 1200)

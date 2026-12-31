@@ -277,3 +277,4 @@ proef533 | 45 | Apparaat koppelen: QR-code, 4 cijfers alleen op je telefoon, 3 k
 proef541 | 45 | Reservekopie: versleuteld, twee kopieën, nieuwe telefoon, terugzetten, niet over een goede kopie heen, gekoppeld apparaat wist Citera, Engels (proef541)
 proef534 | 60 | Een medespeler kan geen eigen code in jouw chatpagina zetten: Toepen, Pesten, Poker, Koningsjacht, Swarm, OpenDuelyst en Tanks of Freedom, en het filter in de chat (proef534)
 proef535 | 60 | Niets kwijtraken door haperend internet: profiel pas opslaan als het geladen is, je chatsleutel blijft bij het inloggen, herstelcode pas in beeld als hij bewaard is, login en uitnodiging, Engels (proef535)
+proef536 | 90 | Inloggen op een leeg tweede toestel: bij je vriend blijft je Home heel, uitleg op Home met de knop naar de QR-code, Opslaan op Profiel vraagt eerst, Engels (proef536)

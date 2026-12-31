@@ -50,6 +50,24 @@ function paarSleutel(mijnPriv, anderPub, groepId) {
   return p
 }
 
+// 31 dec 2026: dezelfde twee, maar dan om te stempelen (groepstempel.js): is dit echt van hem?
+const _stempels = new Map()
+export function stempelSleutel(mijnPriv, anderPub, groepId) {
+  const k = mijnPriv + '|' + anderPub + '|' + groepId
+  let p = _stempels.get(k)
+  if (!p) {
+    p = (async () => {
+      const priv = await crypto.subtle.importKey('pkcs8', vanB64(mijnPriv), { name: 'ECDH', namedCurve: 'P-256' }, false, ['deriveBits'])
+      const pub = await crypto.subtle.importKey('spki', vanB64(anderPub), { name: 'ECDH', namedCurve: 'P-256' }, false, [])
+      const basis = await crypto.subtle.importKey('raw', await crypto.subtle.deriveBits({ name: 'ECDH', public: pub }, priv, 256), 'HKDF', false, ['deriveKey'])
+      return crypto.subtle.deriveKey({ name: 'HKDF', hash: 'SHA-256', salt: ZOUT, info: tekst('groep-stempel|' + groepId) }, basis, { name: 'HMAC', hash: 'SHA-256', length: 256 }, false, ['sign'])
+    })()
+    _stempels.set(k, p)
+    p.catch(() => _stempels.delete(k))
+  }
+  return p
+}
+
 const inhoudExtra = (soort, groepId, van, t) => tekst(['fibro-groep-v1', soort, groepId, van, t].join('|'))
 const inpakExtra = (groepId, van, naar, t) => tekst(['fibro-groep-v1', 'sleutel', groepId, van, naar, t].join('|'))
 

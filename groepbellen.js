@@ -140,11 +140,28 @@ export function maakGroepGesprek({ ik, groepId, kanaal, sleutel, opStaat, beeld 
       sluitPeer(id); verbind(id).catch(() => {})
     }, 12000)
   }
+  // 31 dec 2026 (dusty van Tweakers): wie wil verbinden, moet ook zichtbaar meedoen. Anders kon een lid ongezien meeluisteren.
+  // Zijn plek in de lijst kan net iets later komen dan zijn aanbod: dan wacht het aanbod even (WACHT_AANBOD).
+  const WACHT_AANBOD = 15000, wachten = new Map() // van -> { t, seinen }
+  function magErbij(van) { return bellers.has(van) && (peers.has(van) || peers.size < max - 1) }
+  function laatWachten(van, sein) {
+    let w = wachten.get(van)
+    if (sein.soort === 'offer' || !w || Date.now() - w.t > WACHT_AANBOD) { if (sein.soort !== 'offer') return; w = { t: Date.now(), seinen: [] }; wachten.set(van, w) }
+    if (w.seinen.length < 60) w.seinen.push(sein)
+  }
+  function neemWachtenden() {
+    for (const [van, w] of [...wachten]) {
+      if (Date.now() - w.t > WACHT_AANBOD) { wachten.delete(van); continue }
+      if (!magErbij(van)) continue
+      wachten.delete(van)
+      ;(async () => { for (const s of w.seinen) await verwerk(van, s) })().catch(e => console.warn('[groepbellen] aanbod', e))
+    }
+  }
   async function verwerk(van, sein) {
     if (!sein || typeof sein.soort !== 'string') return
     if (sein.soort === 'offer') {
-      // (van is een lid: zijn sleutel klopte. Hij hoeft nog niet in mijn presence te staan, die kan later komen.)
       if (ikBegin(ik, van)) return
+      if (!magErbij(van)) { laatWachten(van, sein); return }
       if (peers.has(van)) sluitPeer(van)
       const peer = maakPeer(van), { pc, wachtIce } = peer
       await pc.setRemoteDescription(sein.data)
@@ -161,7 +178,7 @@ export function maakGroepGesprek({ ik, groepId, kanaal, sleutel, opStaat, beeld 
       }
     } else if (sein.soort === 'ice') {
       const p = peers.get(van)
-      if (!p) return
+      if (!p) { laatWachten(van, sein); return }
       if (!p.pc.remoteDescription) p.wachtIce.push(sein.data)
       else { try { await p.pc.addIceCandidate(sein.data) } catch (e) {} }
     }
@@ -230,6 +247,7 @@ export function maakGroepGesprek({ ik, groepId, kanaal, sleutel, opStaat, beeld 
     if (mee) {
       for (const id of bellers.keys()) if (id !== ik) verbind(id).catch(e => console.warn('[groepbellen] verbinden', e))
       for (const id of [...peers.keys()]) if (!bellers.has(id)) sluitPeer(id)
+      neemWachtenden()
     }
     meld()
   }
@@ -259,7 +277,7 @@ export function maakGroepGesprek({ ik, groepId, kanaal, sleutel, opStaat, beeld 
     },
     verlaat() {
       if (!mee) return
-      mee = false; hand = false; cam = false
+      mee = false; hand = false; cam = false; wachten.clear()
       for (const id of [...peers.keys()]) sluitPeer(id)
       if (stroom) for (const t of stroom.getTracks()) { try { t.stop() } catch (e) {} }
       stroom = null; meters.clear(); praat.clear()

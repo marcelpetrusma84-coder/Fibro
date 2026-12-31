@@ -41,8 +41,8 @@ export function geldigeLijn(l, van) {
 // opties: { ik, groepId, kanaal(), sleutel(): { mijnPriv, mijnPub, leden, pubVan(id) } | null, opVerander() }
 export function maakGroepBord({ ik, groepId, kanaal, sleutel, opVerander }) {
   const OPSLAG = 'fibro_bord_' + groepId + '_' + ik
-  let staat = { lijnen: [], weg: [], wis: 0 }
-  try { const s = JSON.parse(localStorage.getItem(OPSLAG) || 'null'); if (s && Array.isArray(s.lijnen)) staat = { lijnen: s.lijnen, weg: Array.isArray(s.weg) ? s.weg : [], wis: Number(s.wis) || 0 } } catch (e) {}
+  let staat = { lijnen: [], weg: [], wis: 0, wisRuw: 0 }
+  try { const s = JSON.parse(localStorage.getItem(OPSLAG) || 'null'); if (s && Array.isArray(s.lijnen)) staat = { lijnen: s.lijnen, weg: Array.isArray(s.weg) ? s.weg : [], wis: Math.min(Number(s.wis) || 0, Date.now()), wisRuw: Math.max(Number(s.wisRuw) || 0, Number(s.wis) || 0) } } catch (e) {}
   let bewaarTimer = null
   const bewaar = () => { clearTimeout(bewaarTimer); bewaarTimer = setTimeout(() => { try { localStorage.setItem(OPSLAG, JSON.stringify(staat)) } catch (e) {} }, 300) }
   const verander = () => { bewaar(); try { opVerander && opVerander() } catch (e) {} }
@@ -83,7 +83,12 @@ export function maakGroepBord({ ik, groepId, kanaal, sleutel, opVerander }) {
     if (i >= 0) staat.lijnen.splice(i, 1)
     return true
   }
-  function neemWis(tijd) {
+  // 31 dec 2026: loopt de klok van wie wist voor, dan telt het als 'nu'. Anders bleef het bord leeg tot jouw klok zover was.
+  // wisRuw = de tijd zoals hij hem stuurde: zo telt dezelfde wisbeurt niet nog een keer als hij later langskomt.
+  function neemWis(ruw) {
+    if (!(ruw > staat.wisRuw)) return false
+    staat.wisRuw = ruw
+    const tijd = Math.min(ruw, Date.now())
     if (!(tijd > staat.wis)) return false
     staat.wis = tijd
     staat.lijnen = staat.lijnen.filter(l => l.tijd >= tijd)
@@ -91,12 +96,13 @@ export function maakGroepBord({ ik, groepId, kanaal, sleutel, opVerander }) {
   }
   function voegSamen(s, van) {
     let ander = false
-    if (s && Number(s.wis) > staat.wis) ander = neemWis(Number(s.wis)) || ander
+    if (s) ander = neemWis(Math.max(Number(s.wis) || 0, Number(s.wisRuw) || 0)) || ander
     for (const id of (s && Array.isArray(s.weg) ? s.weg : []).slice(0, MAX_LIJNEN)) if (GELDIG_ID.test(String(id)) && !staat.weg.includes(id)) {
-      staat.weg.push(id); const i = staat.lijnen.findIndex(x => x.id === id); if (i >= 0) staat.lijnen.splice(i, 1); ander = true
+      if (neemWeg(id, van)) ander = true // 31 dec 2026: ook hier alleen zijn eigen lijnen (of een lijn die ik nog niet heb)
     }
     for (const l of (s && Array.isArray(s.lijnen) ? s.lijnen : []).slice(0, MAX_LIJNEN)) {
-      const g = geldigeLijn(l, typeof l.van === 'string' ? l.van : van)
+      if (l && l.van === ik && van !== ik) continue // op mijn naam: die heb ik zelf al
+      const g = geldigeLijn(l, l && typeof l.van === 'string' ? l.van : van)
       if (g) ander = neemLijn(g) || ander
     }
     return ander

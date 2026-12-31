@@ -496,6 +496,7 @@ export function start({ spelKanaal, benIkSpeler1, vriendNaam, isActief, solo }) 
 
     // v150: een aanval van je tegenstander: rijen, of bij zwarte aanval zwarte blokken
     function krijgAanval(n) {
+        n = Math.min(RIJ, Math.max(0, Math.floor(Number(n)) || 0)) // 31 dec 2026: nooit meer dan een vol veld, anders liep Stekky vast
         if (zwartAanval) krijgZwart(n * ZWART_PER_RIJ)
         else krijgRijen(n)
     }

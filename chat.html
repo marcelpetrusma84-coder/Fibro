@@ -2541,9 +2541,9 @@ console.timeLog('[chat] berichten', 'opgehaald')
         try { URL.revokeObjectURL(url) } catch (er) {}
         url = null
         zet(true)
-        if (id) markeerBekeken(id)
       }
       document.addEventListener('fibro-fotoviewer-dicht', dicht)
+      if (id) markeerBekeken(id) // 31 dec 2026: al bij het openen; anders zag je hem na verversen gewoon nog een keer
       window.FibroFotoViewer.open(img)
     }
     return vak
@@ -2576,8 +2576,7 @@ console.timeLog('[chat] berichten', 'opgehaald')
     }
     if (!url || (extra.eenmalig && extra.bekeken && !isMijn)) beluisterd()
     else if (extra.eenmalig && !isMijn) {
-      plek.appendChild(maakSpeler(url, extra.duur, { eenmalig: true, van: geselecteerdeVriend?.naam || '', hoes: avatar, opKlaar: () => {
-        if (extra.id) markeerBekeken(extra.id)
+      plek.appendChild(maakSpeler(url, extra.duur, { eenmalig: true, van: geselecteerdeVriend?.naam || '', hoes: avatar, opBegin: () => { if (extra.id) markeerBekeken(extra.id) }, opKlaar: () => { // 31 dec 2026: telt al bij het begin
         setTimeout(() => { try { URL.revokeObjectURL(url) } catch (e) {} ; beluisterd() }, 400)
       } }))
     } else plek.appendChild(maakSpeler(url, extra.duur, { mijn: isMijn, van: geselecteerdeVriend?.naam || '', hoes: avatar }))

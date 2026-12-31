@@ -47,12 +47,14 @@ def ronde(ctx, soort, letter):
     pg.goto(BASIS + 'manifest.json')
     pg.evaluate("t => { localStorage.clear(); localStorage.setItem('sb-qmgatbphiplrfxrljtbe-auth-token', t); localStorage.setItem('fibro_taal', 'nl'); localStorage.setItem('fibro_opslagtip_later', String(Date.now())); localStorage.setItem('fibro_privkey_" + UID + "', 'x'); localStorage.setItem('fibro_profiel_" + UID + "', JSON.stringify({ naam: 'Marcel' })) }", TOKEN)
     pg.goto(BASIS + 'index.html'); pg.wait_for_selector('#uitlogBtn', timeout=15000); time.sleep(1.5)
+    pg.evaluate("u => { localStorage.setItem('fibro_fediverse_' + u, '{\"token\":\"proef\"}'); localStorage.setItem('fibro_fediverse_wacht', '{}') }", UID)
     begin = time.time()
     pg.click('#uitlogBtn')
     op_login = wacht(pg, FORMULIER, 12000)
     duur = time.time() - begin
     check(op_login, '%s: na Uitloggen het aanmeldformulier (geen "Je sessie wordt hersteld") na %.1f s' % (letter, duur))
     check(pg.evaluate(PAS) == 0, '%s: de inlogpas van dit toestel is weg' % letter)
+    check(pg.evaluate("() => !Object.keys(localStorage).some(k => k.startsWith('fibro_fediverse_'))"), '%s: je koppeling met Mastodon of Pixelfed ook (31 dec 2026)' % letter)
     time.sleep(3)
     check(pg.evaluate("() => location.pathname.endsWith('/login.html')"), '%s: en je gaat niet vanzelf terug naar Home' % letter)
     return pg

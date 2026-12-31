@@ -33,7 +33,7 @@ concurrency:
 jobs:
   verwachting:
     runs-on: ubuntu-24.04
-    timeout-minutes: 30
+    timeout-minutes: 45
     steps:
       - uses: actions/checkout@v4
 
@@ -51,13 +51,21 @@ jobs:
         env:
           SLEUTEL: ${{ secrets.KNMI_OPENDATA_SLEUTEL }}
         run: |
-          K="${SLEUTEL:-eyJvcmciOiI1ZTU1NGUxOTI3NGE5NjAwMDEyYTNlYjEiLCJpZCI6IjUzYTg1ZDBhMmQ5YzRkYzJiYWNlNzQ4NTQ2Zjk4ODExIiwiaCI6Im11cm11cjEyOCJ9}"
+          OPENBAAR=eyJvcmciOiI1ZTU1NGUxOTI3NGE5NjAwMDEyYTNlYjEiLCJpZCI6IjUzYTg1ZDBhMmQ5YzRkYzJiYWNlNzQ4NTQ2Zjk4ODExIiwiaCI6Im11cm11cjEyOCJ9
+          K="${SLEUTEL:-$OPENBAAR}"
+          [ -n "$SLEUTEL" ] && echo "Met de eigen sleutel van Stekky." || echo "Met de openbare sleutel van het KNMI (gedeeld, vaak druk)."
           B=https://api.dataplatform.knmi.nl/open-data/v1/datasets/harmonie_arome_cy43_p1/versions/1.0/files
-          vraag() {   # de openbare sleutel is gedeeld: bij "te veel vragen" even wachten en opnieuw
-            for i in 1 2 3 4 5 6; do
+          vraag() {   # de openbare sleutel is gedeeld: bij "te veel vragen" steeds iets langer wachten (samen een kwartier)
+            for i in 1 2 3 4 5 6 7 8 9; do
               code=$(curl -s -o /tmp/antwoord -w '%{http_code}' -H "Authorization: $K" "$1")
               [ "$code" = 200 ] && { cat /tmp/antwoord; return 0; }
-              echo "KNMI antwoordt $code: $(head -c 300 /tmp/antwoord)" >&2; sleep $((i * 20))
+              echo "KNMI antwoordt $code: $(head -c 300 /tmp/antwoord)" >&2
+              # eigen sleutel verlopen of verkeerd geplakt? Dan verder met de openbare, zodat het weer blijft werken
+              if [ "$K" != "$OPENBAAR" ] && { [ "$code" = 401 ] || [ "$code" = 403 ]; }; then
+                echo "::warning::De eigen KNMI-sleutel werkt niet. Kijk of KNMI_OPENDATA_SLEUTEL goed is (Open Data, niet EDR)." >&2
+                K="$OPENBAAR"; continue
+              fi
+              [ "$i" = 9 ] || sleep $((i * 20))
             done
             return 1
           }

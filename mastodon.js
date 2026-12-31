@@ -260,7 +260,7 @@ export function tekenMastodonWidget(c, { cfg = null, eigen = false, bewaar = nul
     if (melding) melding.textContent = T('Ophalen…')
     let r = null
     try { r = await ophalen(feedUrl(v.account)) } catch (e) {}
-    if (!w.isConnected) return
+    if (!w.isConnected || w.classList.contains('md-bewerk')) return   // 31 dec 2026: je kiest net een ander account: niets eroverheen tekenen
     if (!r || r.fout) {
       geprobeerd.set(handle(v.account), nu())
       if (knop) knop.disabled = false
@@ -293,7 +293,7 @@ export function tekenMastodonWidget(c, { cfg = null, eigen = false, bewaar = nul
         }
       } catch (e) { console.warn('[mastodon] plaatjes', e) }
     }
-    if (!w.isConnected) return
+    if (!w.isConnected || w.classList.contains('md-bewerk')) return
     bewaar(nieuw)
   }
 

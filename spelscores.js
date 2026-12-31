@@ -7,6 +7,7 @@
 //   maakSpelScoreService({ supabase, spel, soort })
 //     .bewaar({ score, gewonnen, niveau })  één afgelopen potje
 //     .loadBoards()                          { personal, friends, global, status, durable } voor het scorebord
+import { gekozenNaam } from './vriendnaam.js?v=1'
 const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i
 const SPEL = /^[a-z0-9_-]{1,40}$/
 const NIVEAU = /^[a-z0-9_-]{0,20}$/
@@ -63,7 +64,7 @@ export function maakSpelScoreService({ supabase, spel, soort, storage, now = () 
     if (uid === eigenaar) {
       try { const n = kortNaam(JSON.parse(storage?.getItem('fibro_profiel_' + uid) || 'null')?.naam); if (n) return n } catch {}
     } else {
-      try { const n = kortNaam(storage?.getItem('vriend_naam_' + eigenaar + '_' + uid)); if (n) return n } catch {}
+      const n = kortNaam(gekozenNaam(uid, eigenaar, storage)); if (n) return n
     }
     return kortNaam(username)
   }
@@ -77,6 +78,7 @@ export function maakSpelScoreService({ supabase, spel, soort, storage, now = () 
         ;({ error } = await supabase.rpc('spel_score_opslaan', { p_run_id: p.id, p_spel: spel, p_niveau: p.niveau, p_soort: soort,
           p_score: p.score, p_gewonnen: p.gewonnen, p_played_at: p.playedAt, p_expected_user: uid }))
       } catch (f) { error = f }
+      if (error?.code === '22023') continue   // 31 dec 2026: deze score wil de server niet (bijvoorbeeld de klok loopt voor): door met de rest
       if (error) return setupFout(error) ? 'setup' : 'offline'
       st.pending = st.pending.filter(x => x.id !== p.id)
       schrijf(uid, st)

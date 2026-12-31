@@ -65,8 +65,8 @@ export function normaliseer(q) {
     if (!r || typeof r !== 'object' || !Array.isArray(r.a)) continue
     const v = tekst(r.v, MAX_VRAAG)
     const goedTekst = tekst(r.a[r.g], MAX_ANTWOORD)
-    const a = r.a.slice(0, MAX_ANTWOORDEN).map(x => tekst(x, MAX_ANTWOORD)).filter(Boolean)
-    const g = a.indexOf(goedTekst)
+    const met = r.a.slice(0, MAX_ANTWOORDEN).map((x, i) => [tekst(x, MAX_ANTWOORD), i]).filter(x => x[0])
+    const a = met.map(x => x[0]), g = met.findIndex(x => x[1] === r.g)   // 31 dec 2026: het aangewezen antwoord zelf, niet het eerste met dezelfde tekst
     if (!v || a.length < 2 || !goedTekst || g < 0) continue
     vragen.push({ v, a, g })
   }
@@ -102,7 +102,7 @@ export function uitslag(quiz, antwoorden) {
   let goed = 0
   const fouten = []
   quiz.vragen.forEach((r, i) => {
-    if (antwoorden[i] === r.g) goed++
+    if (antwoorden[i] === r.g || (antwoorden[i] != null && r.a[antwoorden[i]] === r.a[r.g])) goed++   // twee keer hetzelfde antwoord: allebei goed
     else fouten.push({ v: r.v, jij: antwoorden[i] == null ? '—' : r.a[antwoorden[i]], goed: r.a[r.g] })
   })
   return { goed, totaal: quiz.vragen.length, fouten }
@@ -380,11 +380,11 @@ export function speelQuiz(quizIn, { achtergrond = null } = {}) {
     bezig = true
     const r = quiz.vragen[nr]
     antwoorden[nr] = j
-    const goed = j === r.g
+    const goed = r.a[j] === r.a[r.g]
     if (quiz.direct) {
       lijst.forEach((k, i) => {
         k.style.cursor = 'default'
-        if (i === r.g) { k.style.background = 'rgba(74,222,128,0.35)'; k.style.borderColor = '#4ade80' }
+        if (i === r.g || (goed && i === j)) { k.style.background = 'rgba(74,222,128,0.35)'; k.style.borderColor = '#4ade80' }
         else if (i === j) { k.style.background = 'rgba(248,113,113,0.35)'; k.style.borderColor = '#f87171' }
         else k.style.opacity = '0.55'
       })

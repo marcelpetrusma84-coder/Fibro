@@ -103,6 +103,7 @@ export function maakNeonScoreService({ supabase, storage, now = () => Date.now()
           p_expected_user: uid
         }))
       } catch (failure) { error = failure }
+      if (error?.code === '22023') continue   // 31 dec 2026: deze score wil de server niet (bijvoorbeeld de klok loopt voor): door met de rest
       if (error) return setupError(error) ? 'setup' : 'offline'
       state.pending = state.pending.filter(item => item.id !== run.id)
       write(uid, state)

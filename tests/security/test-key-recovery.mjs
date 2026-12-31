@@ -41,7 +41,7 @@ async function recover({ publicKey = account.publicKeyB64, profileError = null,
     document: { getElementById: id => elements[id] },
     T: text => text,
     toonBericht: (el, type, text) => { el.type = type; el.text = text },
-    bewaarNaamAlsToegestaan: () => {},
+    bewaarNaamAlsToegestaan: () => {}, naarStekky: () => {},
     eerstNieuwWachtwoord: async (user, verplicht) => {
       passwordSteps.push({ user, verplicht })
       assert.equal(saved.get('account-id'), 'existing-device-key', 'geen nieuwe sleutel opslaan voor wachtwoordcontrole')

@@ -137,6 +137,7 @@ Tanks of Freedom, OpenDuelyst), die dit elk zelf bouwden. Ook het arcade-sjabloo
 ### Scores en scoreborden
 | Bouwsteen | Wat het doet |
 |---|---|
+| `vriendnaam.js` | `gekozenNaam(vriendId, ikId, opslag)`: de naam die een vriend zelf koos, of leeg (31 dec 2026). |
 | `spelscores.js` + `sql/spel-scores.sql` | **Scores voor elk spel**: eerst op het toestel, dan naar de server; punten (top 10) of keer gewonnen per niveau, met je vrienden. |
 | `scorespellen.js`, `scoreborden.js` | Welk spel welk soort scorebord heeft, en de stijl uit Studio. |
 | `neon-raiders-scoreboard.js` | Het scorebordscherm (`maakNeonScorebord`) dat alle spellen gebruiken. |
@@ -232,6 +233,8 @@ Tanks of Freedom, OpenDuelyst), die dit elk zelf bouwden. Ook het arcade-sjabloo
 | `geomonsymbool.js` | Tekeningetjes bij het hoofd van een geomon die laten zien hoe hij zich voelt (14 dec 2026): alleen ✨ blij en 💤 moe/slaapt (Z's) (Marcels keuze; bij honger, vies en verdrietig niets). Kleurig cartoon (witte rand, schaduw), elk beweegt een beetje. `symboolVoor(g, { inHok })`, `zetSymbool(el, naam)` (alleen als het verandert), `SYMBOLEN`, `SYMBOOL_CSS` (zet de klasse `gms-vak` op het vakje). Ook bruikbaar in de Arena of de opslag. |
 | `geomondemo.js` + `radar-demo.html` | **De Geomon-radar als demo** (8 dec 2026): de echte radar en kaart, stil op één plek (`#lat=..&lon=..` in het adres, anders het centrum van Utrecht: `STANDAARD`; buiten de kaart ook). Elke `WISSEL` ms nieuwe signalen en een gekozen signaal, gemeld aan de pagina eromheen (`postMessage` 'radar-signaal'). `plekUitAdres`, `geomonVoor(gebied)`. Op de startpagina in een telefoontje. De radar kreeg daarvoor `openRadarScherm({ vastNoord })` (noord boven zonder het te bewaren). |
 | `geomonradar.js` | **Lopen meten met de GPS** (1 dec 2026): `maakTeller()` telt gelopen meters en geeft elke 100 m een seintje, met filters voor stilstaan (GPS die verspringt), onnauwkeurige metingen en de auto; `startRadar` zet de GPS aan en geeft een uitknop terug; `afstand`. |
+| `muziekklein.js` | **Een muziekbestand klein maken** (31 dec 2026): `comprimeerMuziek(file, voortgang)` geeft een mp3 (128 kbit, links en rechts samen). Voor Home en Profiel. Laadt `lame.min.js` pas als het nodig is. |
+| `toesteleigenaar.js` | **Twee accounts op één toestel** (31 dec 2026): `zorgEigenaar(uid)` zet de profielmuziek en blokstijl van de vorige apart en die van de nieuwe terug. In `login.html` en `sync.js`. Komt er nog iets dat zonder id op het toestel staat, zet het hier in het lijstje. |
 | `profielmuziek.js` | Je profielnummer speelt vanzelf; stopt tijdens een spel (`fibro-spel-open` / `fibro-spel-dicht`). |
 
 ---
@@ -376,7 +379,7 @@ Hier is iets meer dan één keer gebouwd. Bij het volgende spel dat het nodig he
 | Een eigen laag (start, regels, menu, eind), een potje in localStorage en een eigen ResizeObserver voor het speelveld | Oudere spellen (`ecto-ui.js`, `twin-snakes-ui.js`, `sprongbot-ui.js`, `blockit-ui.js`, `flappy-ui.js`, ...). De negen spellen van 24/25 dec 2026 gingen al over (25 dec 2026). | Bij het volgende werk aan zo'n spel: `spellaag.js`, `potje.js` en `canvasmaat.js` gebruiken. |
 | Deeltjes en zwevende tekst per beeld (niet per tijd) | `elematter-ui.js` (`deeltjes`, `teksten`: tellen per beeld af, met natuurkunde per beeld) | Overzetten op `effecten.js` als het spel weer aangepakt wordt (de rest van Elematter gebruikt de bouwstenen al). |
 | Kleine hulpjes: `esc` (html veilig maken), de `T`-terugval, de `UUID`-controle, "wie is ingelogd" (`account()` / `accountId()` uit `sb-...-auth-token`) | In ruim tien bestanden elk | Eén *hulp.js*. |
-| Naam van een vriend opzoeken (`vriend_naam_<ik>_<vriend>`) | `spelscores.js`, `scorebordwidget.js`, `casinowidget.js`, `koningsjacht-scores.js`, `neon-raiders-scores.js`, `nieuwbij.js` | Overal `lokaleVriendNaam` (`sync.js`) of één klein hulpje. |
+| Naam van een vriend opzoeken (`vriend_naam_<vriend>_<ik>`) | `sync.js`, `pushnamen.js`, `koningsjacht-scores.js`, `neon-raiders-scores.js`, `vrienden.html`, `chat.html`, `groep.html`, `bellen.html`, `vriend-profiel.html` | Overal `gekozenNaam` (`vriendnaam.js`), zoals `spelscores.js`, de scorebordwidgets en `nieuwbij.js` sinds 31 dec 2026. |
 
 ## Wat nog ontbreekt
 

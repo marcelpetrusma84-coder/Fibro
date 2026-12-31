@@ -10,6 +10,7 @@
 //   fibro_vriendenpagina_<ik> of fibro_chatvrienden_<ik>                      (wie er nu je vriend is, naam en emoji)
 //   vriend_naam_<vriend>_<ik>                                                 (de naam die hij zelf koos, via sync)
 //   de avatarfoto's van dit toestel (vriendfotos.js, zonder iets op te halen)
+import { gekozenNaam } from './vriendnaam.js?v=1'
 import { haalVriendFotos, zetAvatar } from './vriendfotos.js?v=2'
 
 const T = (s, v) => (window.T ? window.T(s, v) : String(s).replace(/\{(\w+)\}/g, (m, k) => (v && k in v) ? v[k] : m))
@@ -63,8 +64,7 @@ export function nieuwBijLijst(ik) {
   const uit = []
   for (const r of per.values()) {
     const v = vrienden && vrienden.get(r.id)
-    let eigen = ''
-    try { eigen = String(localStorage.getItem('vriend_naam_' + r.id + '_' + ik) || '').trim() } catch (e) {}
+    const eigen = gekozenNaam(r.id, ik)
     uit.push({ id: r.id, naam: eigen || (v && v.naam) || T('Vriend'), emoji: (v && v.emoji && v.emoji.length <= 8) ? v.emoji : '\u{1F464}',
       wat: VOLGORDE.filter(w => r.wat.has(w)), tijd: r.tijd })
   }

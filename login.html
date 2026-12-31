@@ -495,9 +495,25 @@
     try {
       const terug = sessionStorage.getItem('fibro_invite_terug') || ''
       sessionStorage.removeItem('fibro_invite_terug')
-      if (/^invite\.html\?token=[A-Za-z0-9_-]{1,80}(&spel=[a-z]{1,20})?(#s=[0-9a-f]{32})?$/.test(terug)) return terug
+      // 31 dec 2026: ook een link met een naam erin (#s=...&n=...). Alleen wat we kennen gaat mee terug, de rest valt weg.
+      const u = new URL(terug, location.href), token = u.searchParams.get('token') || '', spel = u.searchParams.get('spel') || ''
+      const hekje = new URLSearchParams(u.hash.slice(1)), vinger = hekje.get('s') || '', naam = (hekje.get('n') || '').slice(0, 80)
+      if (/^invite\.html\?/.test(terug) && /^[A-Za-z0-9_-]{1,80}$/.test(token)) {
+        const q = new URLSearchParams({ token })
+        if (/^[a-z]{1,20}$/.test(spel)) q.set('spel', spel)
+        const mee = [/^[0-9a-f]{32}$/.test(vinger) ? 's=' + vinger : '', naam ? 'n=' + encodeURIComponent(naam) : ''].filter(Boolean).join('&')
+        return 'invite.html?' + q + (mee ? '#' + mee : '')
+      }
     } catch (e) {}
     return 'index.html'
+  }
+  // 31 dec 2026: logde hier eerst iemand anders in? Dan zijn muziek en blokstijl apart zetten (toesteleigenaar.js)
+  async function naarStekky() {
+    try {
+      const { data: { session } } = await supabase.auth.getSession()
+      if (session) await Promise.race([import('./toesteleigenaar.js?v=1').then(m => m.zorgEigenaar(session.user.id)), new Promise(r => setTimeout(r, 4000))])
+    } catch (e) { console.warn('[eigenaar]', e) }
+    window.location.href = naInloggenAdres()
   }
 
   const ONTHOUD_NAAM_SLEUTEL = 'stekky_onthouden_gebruikersnaam'
@@ -773,6 +789,19 @@
     })
   })()
 
+  // 31 dec 2026: alleen "ongeldig" zeggen als de server dat ook zegt (eerst stond het er ook zonder internet)
+  Object.assign(window.FIBRO_EN ||= {}, {
+    'Geen verbinding. Controleer je internet en probeer het opnieuw.': 'No connection. Check your internet and try again.',
+    'Je hebt het te vaak geprobeerd. Wacht even en probeer het dan opnieuw.': 'You tried too many times. Wait a moment and try again.',
+    'Inloggen lukt nu even niet. Probeer het straks opnieuw.': 'Logging in does not work right now. Try again later.' })
+  function inlogFout(e) {
+    const st = Number(e && e.status) || 0
+    if (st === 429) return T('Je hebt het te vaak geprobeerd. Wacht even en probeer het dan opnieuw.')
+    if (st >= 500) return T('Inloggen lukt nu even niet. Probeer het straks opnieuw.')
+    if (st >= 400) return T('Ongeldige gebruikersnaam of wachtwoord.')
+    return T('Geen verbinding. Controleer je internet en probeer het opnieuw.')
+  }
+
   window.inloggen = async function() {
     const username = document.getElementById('login-username').value.trim()
     const wachtwoord = document.getElementById('login-wachtwoord').value
@@ -791,7 +820,7 @@
     const { data, error } = await supabase.auth.signInWithPassword({ email: nep_email, password: wachtwoord })
 
     if (error) {
-      toonBericht(msg,'error',T('Ongeldige gebruikersnaam of wachtwoord.'))
+      toonBericht(msg,'error',inlogFout(error))
       btn.disabled = false; btn.textContent = T('Inloggen'); return
     }
     await eerstNieuwWachtwoord(data.user) // v265
@@ -827,7 +856,7 @@
     } catch(e) { console.log('Push registratie mislukt:', e) }
 
     await naInloggenFaceId(data.user.id, username)
-    setTimeout(() => { window.location.href = naInloggenAdres() }, 800)
+    setTimeout(naarStekky, 800)
   }
 
 
@@ -979,7 +1008,7 @@ window.herstelMetSleutel = async function() {
       zetMerkje(localStorage, userId)
       sessionStorage.removeItem('fibro_sleutel_mist')
       toonBericht(msg,'success',T('Gelukt! Je berichten zijn weer leesbaar.'))
-      setTimeout(() => { window.location.href = naInloggenAdres() }, 1200)
+      setTimeout(naarStekky, 1200)
     } catch (e) {
       console.error(e)
       toonBericht(msg,'error',T('Herstelsleutel klopt niet voor dit account.'))
@@ -1009,7 +1038,7 @@ window.herstelMetSleutel = async function() {
     const gelukt = await ontgrendelVenster(userId, prof.public_key)
     if (gelukt) {
       toonBericht(msg, 'success', T('Gelukt! Je berichten zijn weer leesbaar.'))
-      setTimeout(() => { window.location.href = naInloggenAdres() }, 800)
+      setTimeout(naarStekky, 800)
     } else {
       toonBericht(msg, 'info', T('Geannuleerd.'))
     }
@@ -1068,7 +1097,7 @@ window.herstelMetSleutel = async function() {
     return eerstNieuwWachtwoord(session.user).then(() => naInloggenFaceId(session.user.id, '')).then(() => {
       if (globalThis.FibroLoginSessie?.isVerlopen()) return
       globalThis.FibroLoginSessie?.toonLaden()
-      window.location.href = naInloggenAdres()
+      naarStekky()
     })
   }).catch(e => {
     globalThis.FibroLoginSessie?.toonFormulier()

@@ -18,7 +18,7 @@ async function arrive({ hash = '', session = { user:{ id:'synthetic-user' } }, s
     naInloggenFaceId:async () => { calls.push('automatic-key-flow') },
     eerstNieuwWachtwoord:async () => {}, // v265: geen tijdelijk wachtwoord (zie tests/security/test-wachtwoord-reset.mjs)
     // v258: zonder wachtende uitnodiging is dit het beginscherm (zie tests/ui/test-makkelijk-contact.mjs)
-    naInloggenAdres:() => 'index.html',
+    naarStekky:() => { location.href = 'index.html' }, // 31 dec 2026: naInloggenAdres met toesteleigenaar.js ervoor
     haalPrivateKeyOp:() => { calls.push('read-device-key'); return 'synthetic-existing-key' }
   }
   await vm.runInNewContext(boot, context)

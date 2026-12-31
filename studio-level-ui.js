@@ -52,14 +52,19 @@ async function kiesSpel(id) {
   const s = SPELLEN.find(x => x.id === id); if (!s) return
   stand.spel = s; stand.mod = null; stand.laden = true
   const knop = document.getElementById('lvBouw'); if (knop) knop.disabled = true   // pas bouwen als het spel er is
-  try { stand.mod = await s.laad() } catch (e) { stand.mod = null }
+  let mod = null
+  try { mod = await s.laad() } catch (e) {}
+  if (stand.spel !== s) return   // 31 dec 2026: intussen een ander spel gekozen (anders kwamen deze levels bij dat spel terecht)
+  stand.mod = mod
   let concept = null
   try { concept = JSON.parse(localStorage.getItem(conceptSleutel(s.id)) || 'null') } catch (e) {}
   if (concept && Array.isArray(concept.levels) && concept.levels.length) {
     stand.levels = concept.levels; stand.nr = Math.min(concept.nr || 0, concept.levels.length - 1)
     melding('Je werk van de vorige keer staat er nog. Met ↺ begin je opnieuw met de levels uit het spel.')
   } else {
-    stand.levels = await levelsVanSpel(s); stand.nr = 0; melding('')
+    const levels = await levelsVanSpel(s)
+    if (stand.spel !== s) return
+    stand.levels = levels; stand.nr = 0; melding('')
   }
   stand.laden = false
   bouw()

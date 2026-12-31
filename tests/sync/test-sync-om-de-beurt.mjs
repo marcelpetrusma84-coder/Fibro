@@ -11,7 +11,7 @@ const deel = (begin, eind) => { const a = sync.indexOf(begin), b = sync.indexOf(
 assert.match(sync, /import \* as SB from '\.\/syncbeurt\.js\?v=1'/)
 assert.match(sync, /import \{ [^}]*opBericht, stuurNaar, zetKenmerk, heeftKenmerk \} from '\.\/paren\.js\?v=2'/)
 const start = deel('function checkSyncStart() {', '\n}\n')
-assert.match(start, /if \(syncPartnerId \|\| wachtOp\) return/)
+assert.match(start, /if \(!heeftSlot \|\| syncPartnerId \|\| wachtOp\) return/)
 assert.match(start, /const ander = SB\.kiesVolgende\(g\)/)
 assert.match(start, /vraagBeurt\(ander\)/)
 assert.ok(!/\[\.\.\.onlineGebruikers\]\.find\(kan\)/.test(sync), 'niet meer steeds de eerste online vriend')

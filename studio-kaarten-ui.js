@@ -97,9 +97,12 @@ function overzicht() {
 // Een plaat inladen en knippen
 function laadPlaat(i, f) {
   if (!f) return
+  const mis = () => { const m = document.querySelectorAll('.kt-plaatstatus')[i]; if (m) { m.textContent = 'Dit plaatje kan niet worden gelezen. Kies een ander (PNG, JPG of WebP).'; m.style.color = '#fca5a5' } }
   const r = new FileReader()
+  r.onerror = mis
   r.onload = () => {
     const img = new Image()
+    img.onerror = mis   // 31 dec 2026: eerst gebeurde er niets
     img.onload = () => {
       const s = Math.min(1, MAX_KANT / Math.max(img.width, img.height))
       const c = document.createElement('canvas'); c.width = Math.round(img.width * s); c.height = Math.round(img.height * s)

@@ -14,6 +14,7 @@ import { maakSpelLaag } from './spellaag.js?v=1'
 import { maakSpelMuziek, MUZIEKREGEL } from './lusmuziek.js?v=1'
 import { maakVriendScore } from './vriendscore.js?v=1'
 import { maakFeest } from './feestje.js?v=1'
+import { schudElement } from './spelgevoel.js?v=1'
 import { volgMaat, schermMaat } from './canvasmaat.js?v=1'
 
 const T = (s, v) => (window.T || ((x, w) => String(x).replace(/\{(\w+)\}/g, (m, k) => (w && k in w) ? w[k] : m)))(s, v)
@@ -140,7 +141,7 @@ export function start({ solo, torenTest } = {}) {   // torenTest: alleen voor de
       setGameScore: s => { punten = s },
       setGameSuccess: s => { const v = verdiepingen; verdiepingen = s; tril(10); kijkVoorbij(s, v); werkNogBij() },
       tekenErbij: tekenStrepen,
-      setGameFailed: f => { tril([30, 40, 30]); if (f >= TB.LEVENS) gameOver() },
+      setGameFailed: f => { tril([30, 40, 30]); schudElement(vak, 7); if (f >= TB.LEVENS) gameOver() },
       ...(torenTest && torenTest.stil ? { hookSpeed: () => 0, landBlockSpeed: () => 0 } : {}),   // de kraan hangt stil: elke verdieping is perfect
     })
     // tikken: alleen als er geen laag over het spel ligt

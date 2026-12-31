@@ -14,6 +14,7 @@
 import * as W from './sjabloon-arcade.js?v=1'
 import { kaartGeluid, tril } from './kaartspel-hulp.js?v=42'
 import { maakSpelLaag } from './spellaag.js?v=1'
+import { maakSpelgevoel, schudElement } from './spelgevoel.js?v=1'   // effecten: BLAUWDRUK-EFFECTEN.md
 import { volgMaat } from './canvasmaat.js?v=1'
 
 const T = (s, v) => (window.T || ((x, w) => String(x).replace(/\{(\w+)\}/g, (m, k) => (w && k in w) ? w[k] : m)))(s, v)
@@ -41,6 +42,7 @@ export function start({ solo } = {}) {
   let wereld = W.nieuweWereld(), speelt = false, vorige = 0, raf = 0
   const toetsen = { links: false, rechts: false }
   let doelX = null
+  const fx = maakSpelgevoel()   // hier in schermpixels
 
   // het canvas in schermpixels (teken() rekent met canvas.width en canvas.height)
   function maat({ breed, hoog, dpr }) {
@@ -56,12 +58,13 @@ export function start({ solo } = {}) {
     ctx.fillStyle = wereld.over ? '#ff5c7a' : '#fde68a'
     const pb = W.SPELER.breed * b, ph = W.SPELER.hoog * h
     ctx.beginPath(); ctx.roundRect(wereld.x * b - pb / 2, W.SPELER.y * h - ph / 2, pb, ph, ph / 2); ctx.fill()
+    fx.teken(ctx)
     scoreEl.textContent = speelt || wereld.over ? T('Score {n}', { n: W.punten(wereld) }) : ''
   }
   function lus(nu) {
     if (!doos.isConnected) return
     const dt = vorige ? (nu - vorige) / 1000 : 0
-    vorige = nu
+    vorige = nu; fx.stap(dt)
     wereld = W.stap(wereld, dt, doelX !== null ? { doelX } : toetsen)
     teken()
     if (wereld.over) return gameOver()
@@ -69,7 +72,7 @@ export function start({ solo } = {}) {
   }
   function begin() {
     if (speelt) return
-    wereld = W.nieuweWereld(); speelt = true; vorige = 0; doelX = null
+    wereld = W.nieuweWereld(); speelt = true; vorige = 0; doelX = null; fx.leeg()
     spellaag.sluit()
     kaartGeluid.tik()
     raf = requestAnimationFrame(lus)
@@ -79,6 +82,9 @@ export function start({ solo } = {}) {
     const score = W.punten(wereld)
     const nieuw = solo && typeof solo.nieuweScore === 'function' ? solo.nieuweScore(score) : false   // ook naar het scorebord
     kaartGeluid.verlies(); tril([40, 60, 40])
+    const b = canvas.width, dit = wereld   // geraakt: vonken en een korte schok
+    fx.spat(wereld.x * b, W.SPELER.y * canvas.height, { n: 24, kleur: ['#ff5c7a', '#fda4af', '#ffffff'], kracht: b * 0.7, zwaar: b * 1.2, grootte: b * 0.012, duur: 700 }); schudElement(canvas, 7)
+    fx.nagloei(dt => { if (speelt || wereld !== dit || !doos.isConnected) return false; fx.stap(dt); teken() })
     toonBord(nieuw ? T('🏆 Nieuw record: {n}!', { n: score }) : T('Game over'), T('Score {n}', { n: score }) + ' · ' + T('Record {n}', { n: record() }), T('Tik om nog een keer te spelen'))
   }
   // spellaag.js: het start- en eindscherm (een titel, een regel en de knop)

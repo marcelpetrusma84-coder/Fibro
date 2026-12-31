@@ -25,6 +25,7 @@ import { openLevelMaker } from './levelmaker.js?v=1'
 import { openProefVenster } from './proefvenster.js?v=1'
 import { maakVerderBouwen } from './verderbouwen.js?v=1'
 import { PALET, PALET_EXTRA } from './leveleditor.js?v=1'
+import { maakSpelgevoel, platformGebeurtenis } from './spelgevoel.js?v=1'   // stof, schudden, pletten (31 dec 2026)
 import { tekenWereldExtra, tekenSter } from './platformbeeld.js?v=1'
 import { toon, ruis, ontgrendel } from './geluidmaker.js?v=1'
 import { maakAtlas, maakAchtergrond } from './platformatlas.js?v=1'
@@ -196,6 +197,7 @@ export function start({ solo, spelKanaal, benIkSpeler1 = true, vriendNaam, inhou
 
   let spel = samen ? S.nieuwSamen({ host: !!benIkSpeler1 }) : S.nieuwSpel(), speelt = false, vorige = 0, raf = 0, tegelPx = 32, dpr = 1, meldTot = 0, wijs = null
   const vingers = maakVingers()
+  const fx = maakSpelgevoel(); doos.spbGevoel = fx   // spelgevoel.js
   doos.spbStand = () => spel   // voor de browsertest (proef444)
   let maker = null, eigenLevel = null   // 🛠️ Bouw je eigen level (openMaker)
   const toetsen = { links: false, rechts: false, spring: false, springTik: false, omhoog: false, omlaag: false }
@@ -363,7 +365,8 @@ export function start({ solo, spelKanaal, benIkSpeler1 = true, vriendNaam, inhou
     const cam = camera(w, zichtB, zichtH, { onder: 0.6 })
     tekenAchtergrond(b, h, cam)
     const px = gx => Math.round((gx - cam.x) * t), py = gy => Math.round((gy - cam.y) * t)
-    const lv = w.lv
+    const lv = w.lv, schok = fx.schok(), rek = fx.maat()
+    ctx.save(); ctx.translate(schok.x * t, schok.y * t)   // de wereld schudt, de achtergrond niet
     const x0 = Math.max(0, Math.floor(cam.x)), x1 = Math.min(lv.b - 1, Math.ceil(cam.x + zichtB))
     const y0 = Math.max(0, Math.floor(cam.y)), y1 = Math.min(lv.h - 1, Math.ceil(cam.y + zichtH))
     for (let ty = y0; ty <= y1; ty++) for (let tx = x0; tx <= x1; tx++) {
@@ -388,7 +391,12 @@ export function start({ solo, spelKanaal, benIkSpeler1 = true, vriendNaam, inhou
     }
     tekenSter(ctx, w, px, py, t, SPELER.h)   // superster: een gouden glans
     const juicht = spel.fase === 'gehaald' || (spel.samen && spel.samen.bijDeur)
-    tekenRobot(w.speler, px(w.speler.x), py(w.speler.y), t, tijd, w, KLEUR.robot, false, 'held', juicht ? 'juich' : null)
+    const vx = px(w.speler.x), vy = py(w.speler.y)
+    ctx.save(); ctx.translate(vx, vy); ctx.scale(rek.x, rek.y); ctx.translate(-vx, -vy)   // pletten en uitrekken vanaf de voeten
+    tekenRobot(w.speler, vx, vy, t, tijd, w, KLEUR.robot, false, 'held', juicht ? 'juich' : null)
+    ctx.restore()
+    fx.teken(ctx, { sx: px, sy: py, P: t })
+    ctx.restore()
     // bouwen: een raster, en het vakje onder je vinger of muis
     if (spel.bouwen) {
       ctx.strokeStyle = 'rgba(253,230,138,0.18)'; ctx.lineWidth = 1
@@ -466,14 +474,17 @@ export function start({ solo, spelKanaal, benIkSpeler1 = true, vriendNaam, inhou
     if (!doos.isConnected) { if (samen) camMelder.uit(); return }
     const dt = vorige ? Math.min(0.05, (nu - vorige) / 1000) : 0
     vorige = nu
+    fx.stap(dt)
+    if (!samen && fx.stil()) { cam = teken(nu); raf = requestAnimationFrame(lus); return }   // een rake klap: heel even stil (een tik blijft bewaard)
     const vinger = vingers.invoer()
     const invoer = speelt ? { links: toetsen.links || vinger.links, rechts: toetsen.rechts || vinger.rechts, spring: toetsen.spring || toetsen.springTik || vinger.spring,
       omhoog: toetsen.omhoog || vinger.omhoog, omlaag: toetsen.omlaag || vinger.omlaag } : {}   // omhoog/omlaag: ladders (18 dec 2026)
     toetsen.springTik = false
     // tikken in de bouwstand: een blok neerzetten of weghalen
     for (const p of vingers.tikken()) tikOp(p.x, p.y)
+    const s0 = spel.w.speler, voor = { x: s0.x, y: s0.y, vy: s0.vy }
     if (samen) S.samenStap(spel, dt, invoer); else S.stap(spel, dt, invoer)
-    for (const g of spel.gebeurt) gebeurtenis(g)
+    for (const g of spel.gebeurt) { gebeurtenis(g); platformGebeurtenis(fx, g, spel.w, voor, { samen }) }
     if (samen) { volgAnder(dt); stuurBerichten(nu); if (!speelt) samenBord(); camMelder.zet(!maker && S.cameraMag(spel)) }
     cam = teken(nu)
     hud()
@@ -547,7 +558,7 @@ export function start({ solo, spelKanaal, benIkSpeler1 = true, vriendNaam, inhou
     if (speelt) return
     if (samen) { if (spel.samen.anderKlaar) { ontgrendel(); S.samenStart(spel, { eigen: eigenLevel }) } return }
     ontgrendel()
-    spel = eigenLevel ? S.nieuwSpel({ eigen: eigenLevel }) : S.nieuwSpel(); speelt = true; vorige = 0
+    spel = eigenLevel ? S.nieuwSpel({ eigen: eigenLevel }) : S.nieuwSpel(); speelt = true; vorige = 0; fx.leeg()
     vingers.allesLos()
     bord.hidden = true
     terugBouwen.zet(!!eigenLevel && !proefLevel)
@@ -556,6 +567,7 @@ export function start({ solo, spelKanaal, benIkSpeler1 = true, vriendNaam, inhou
   }
   function gameOver() {
     speelt = false
+    const dit = spel; fx.nagloei(dt => { if (speelt || maker || spel !== dit || !doos.isConnected) return false; fx.stap(dt); teken(performance.now()) })
     const score = S.punten(spel)
     if (spel.eigen) {   // een eigen level: telt niet voor het scorebord
       if (!spel.gewonnen) { GELUID.over(); tril([40, 60, 40]) }

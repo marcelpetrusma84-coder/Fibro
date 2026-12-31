@@ -157,7 +157,7 @@ bkcore.hexgl.HexGL.prototype.resize = function(w, h)
 	if(rw === this.viewWidth && rh === this.viewHeight) return;
 	this.viewWidth = rw;
 	this.viewHeight = rh;
-	var deel = (this.quality === 0 ? 0.5 : 1) * this.scherpte;
+	var deel = (this.quality === 0 ? 0.5 : 1) * this.scherpte * (this.puntjes || 1);	// Stekky (31 dec 2026): puntjes per schermpunt, hexgl-beeld.js
 	if(deel !== 1) { rw = Math.round(rw * deel); rh = Math.round(rh * deel); }
 	this.width = rw;
 	this.height = rh;
@@ -450,6 +450,7 @@ bkcore.hexgl.HexGL.prototype.freeComposer = function()
 	var c = this.composers.game, r = this.renderer;
 	if(!c) return;
 	var targets = [c.renderTarget1, c.renderTarget2];
+	if(this.extras.gloed) { targets = targets.concat(this.extras.gloed.doelen); this.extras.gloed = null; }	// Stekky: hexgl-beeld.js
 	if(this.extras.bloom) targets.push(this.extras.bloom.renderTargetX, this.extras.bloom.renderTargetY);
 	targets.forEach(function(t) { if(t) r.deallocateRenderTarget(t); });
 }
@@ -492,6 +493,14 @@ bkcore.hexgl.HexGL.prototype.initGameComposer = function()
 
 	this.composers.game.addPass( renderSky );
 	this.composers.game.addPass( renderModel );
+
+	// Stekky (31 dec 2026): een eigen eindbeeld (hexgl-beeld.js) in plaats van de gloed en de waas van HexGL
+	if(this.eindbeeld)
+	{
+		var stappen = this.eindbeeld(this);
+		for(var i = 0; i < stappen.length; i++) this.composers.game.addPass( stappen[i] );
+		return;
+	}
 
 	// if(this.quality > 0 && !this.mobile)
 	// {

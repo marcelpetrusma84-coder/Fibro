@@ -27,6 +27,17 @@ ok(JSON.stringify(H.beginInstellingen({ aanraak: true })) === '{"kwaliteit":1,"k
 ok(H.beginInstellingen({ aanraak: false }).kwaliteit === 3, 'computer begint op ultra')
 const st = H.beginInstellingen()
 ok(JSON.stringify(H.leesInstellingen({ kwaliteit: 2, klasse: 1, meters: false, look: 'klassiek' })) === '{"kwaliteit":2,"klasse":1,"meters":false,"look":"klassiek","camera":"achter","sturen":"duim","gevoelig":1,"automatisch":true,"scherp":0}', 'bewaarde instellingen')
+{   // 31 dec 2026: het eindbeeld (hexgl-beeld.js)
+  const B = await import('../../hexgl-beeld.js'), { BANEN } = await import('../../hexgl-banen.js')
+  const p = (kwaliteit, dpr, aanraak = true) => B.puntjes({ kwaliteit, dpr, aanraak })
+  assert.equal(p(1, 3), 1.6, 'iPhone op Middel: scherper dan één puntje per schermpunt')
+  assert.equal(p(2, 3), 2); assert.equal(p(1, 1, false), 1, 'een gewoon pc-scherm blijft gelijk')
+  assert.equal(p(0, 3), 1, 'Laag blijft zo licht mogelijk'); assert.equal(p(3, 2, false), 1, 'Ultra op de pc heeft al schaduwen')
+  assert.equal(p(1, undefined), 1); assert.equal(p(1, 0.5), 1)
+  const ids = ['stad', ...(Array.isArray(BANEN) ? BANEN.map(b => b.id) : Object.keys(BANEN))]
+  for (const id of ids) assert.ok(B.SFEER[id], 'elke baan heeft een eigen sfeer: ' + id)
+  assert.ok(B.SFEER.strand.gloed < B.SFEER.stad.gloed / 2, 'een lichte baan gloeit weinig')
+}
 {   // 30 dec 2026: vanzelf een lager beeld als het hapert (hexgl-soepel.js)
   const S = await import('../../hexgl-soepel.js')
   ok(H.beginInstellingen({ aanraak: true, zwak: true }).kwaliteit === 0 && H.beginInstellingen({ aanraak: false, zwak: true }).kwaliteit === 3, 'een trage telefoon begint op laag')

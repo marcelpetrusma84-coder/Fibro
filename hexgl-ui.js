@@ -41,6 +41,8 @@ import { versierStad, TOREN } from './hexgl-blikvangers.js?v=1'
 import { laadModel, zetEigenModel, TEGEN_MODELLEN } from './hexgl-schepen.js?v=1'
 import { maakSoepel, maakWaakhond, SCHERPTE, LAADTIJD } from './hexgl-soepel.js?v=1'
 import { maakVeerEffect } from './hexgl-veer.js?v=1'
+import { maakFeest } from './feestje.js?v=1'
+import { maakEindbeeld, maakWeglicht, puntjes } from './hexgl-beeld.js?v=1'   // het eindbeeld: scherp, gloed en kleur (31 dec 2026)
 import { kleurNeon, maakNeonEffecten, laadNeonPlaatjes } from './hexgl-neon.js?v=1'
 
 // met de groep: de kleur van elk schip (zetel 1 tot 6) en de strook waarop je begint (opzij van het midden)
@@ -328,7 +330,7 @@ export function start({ solo, spelKanaal, benIkSpeler1 = true, vriendNaam, spele
   let hexGL = null, klaar = false, wil = null, rondes = 1, toestand = 'titel', eigenPauze = false, menuPauze = false
   let losTouch = null, opnieuwTimer = 0, vastTimer = 0, laadDeel = 0, dicht = false
   // spelsoort: null (gewoon) | 'uitschakel' | 'overleven' | 'klok' | 'kampioen'; herstart: omploffen en terug (hexgl-herstart.js)
-  let stadExtra = null, neonFx = null, veerFx = null, herstart = null, spelsoort = null, klokRace = null, kampioen = null, modi = H.leesModi(modiOpslag(baan).lees()), uitUitslag = null
+  let stadExtra = null, neonFx = null, weglicht = null, veerFx = null, herstart = null, spelsoort = null, klokRace = null, kampioen = null, modi = H.leesModi(modiOpslag(baan).lees()), uitUitslag = null
   let race2 = null, computer = null, plaatsTimer = 0, meldTimer = 0   // computer: { niveau, aantal } bij een race tegen de computer
   let winst = H.leesWinst(winstOpslag.lees())
   // spookschip: wat bewaard is, waar je nu tegen rijdt ({ naam, spook }), de opname van je rit, en wat er van een vriend binnenkomt
@@ -420,6 +422,10 @@ export function start({ solo, spelKanaal, benIkSpeler1 = true, vriendNaam, spele
       gameover: null, quality: instellingen.kwaliteit, difficulty: instellingen.klasse, hud: instellingen.meters,
       controlType: 0, godmode: false, maxLaps: rondes, track: eigenBaan ? baan : 'Cityscape', onRaceEnd,
     })
+    // hoeveel puntjes, en het eindbeeld (hexgl-beeld.js); Klassiek houdt het beeld van HexGL
+    mijn.puntjes = puntjes({ kwaliteit: instellingen.kwaliteit, dpr: window.devicePixelRatio, aanraak: window.matchMedia('(pointer: coarse)').matches })
+    mijn.eindbeeld = instellingen.look === 'neon' ? maakEindbeeld(baan) : null
+    mijn.viewWidth = 0; mijn.resize(b, h)
     // Neon nacht: de eigen plaatjes (textures.neon/) laden we tegelijk met HexGL
     const neonPlaatjes = instellingen.look === 'neon' ? laadNeonPlaatjes(bkcore.BASIS, instellingen.kwaliteit === 0, !!eigenBaan) : Promise.resolve({})
     hexGL.load({
@@ -447,6 +453,7 @@ export function start({ solo, spelKanaal, benIkSpeler1 = true, vriendNaam, spele
         laadTegenModellen()
         veerFx = maakVeerEffect({ hexGL, opLanding: k => tril(Math.round(Math.min(45, 8 + k * 7))) })   // schaduw en landing (hexgl-veer.js)
         neonFx = instellingen.look === 'neon' ? maakNeonEffecten(hexGL, LIJN) : null
+        weglicht = instellingen.look === 'neon' && instellingen.kwaliteit > 0 ? maakWeglicht(hexGL) : null
         zetNeonHud()
         pasLakToe()
         hexGL.track.loadSounds()
@@ -538,7 +545,7 @@ export function start({ solo, spelKanaal, benIkSpeler1 = true, vriendNaam, spele
   }
   // ——— omploffen en de spelsoorten ———
   const ikCtrl = () => hexGL && hexGL.components && hexGL.components.shipControls
-  function zetExtra(x) { if (neonFx) neonFx.reset(); hexGL.extra = { update: dt => { meetBeeld(); if (herstart) herstart.update(); if (veerFx) veerFx.update(dt); if (neonFx) { neonFx.update(); neonHud() } cockpitBeweeg(dt); x.update(dt) } } }
+  function zetExtra(x) { if (neonFx) neonFx.reset(); hexGL.extra = { update: dt => { meetBeeld(); if (herstart) herstart.update(); if (veerFx) veerFx.update(dt); if (weglicht) weglicht.update(); if (hexGL.eindbeeld) hexGL.eindbeeld.tempo(ikCtrl().getRealSpeedRatio(), ikCtrl().boost > 0); if (neonFx) { neonFx.update(); neonHud() } cockpitBeweeg(dt); x.update(dt) } } }
   // Neon nacht: onze eigen meters (in de stijl van Stekky) in plaats van die van HexGL; de woorden (Get ready, 3, 2, 1,
   // Go!, Ronde 2) komen groot in het midden
   let bordTimer = 0
@@ -1229,8 +1236,10 @@ export function start({ solo, spelKanaal, benIkSpeler1 = true, vriendNaam, spele
     if (dagRegel0) regelsTekst.push(dagRegel0)
     const vrijRegel = nieuwVrij(); if (vrijRegel) regelsTekst.push(vrijRegel)
     spellaag.toon(nieuw ? T('🏆 Nieuw record: {n}!', { n: pt }) : '🏁 ' + T('Gefinisht!'), regelsTekst.join('\n'), knoppen, { lijst: true })
+    if (nieuw) feest({ n: 60 })
   }
   function kiesNa(n) { rondes = n; spookKeus = null; klasseKeus = null; spelsoort = null; opnieuw() }
+  const feest = maakFeest(doos)   // snippers bij een record of een overwinning (feestje.js)
   function eindeComputer(gefinisht, ms) {
     const lijst = race2.uitslag(ms, !gefinisht), plaats = lijst.findIndex(r => r.ik) + 1
     const oudeMedaille = H.computerMedaille(winst)
@@ -1248,6 +1257,7 @@ export function start({ solo, spelKanaal, benIkSpeler1 = true, vriendNaam, spele
       [T('Andere tegenstanders'), computerScherm, true, 'wissel'],
       [T('Menu'), naarMenu, true, 'menu'],
     ], { lijst: true })
+    if (gefinisht && plaats === 1) feest({ n: 90 })
   }
 
   // ——— pauze, toetsen, maat ———
@@ -1297,7 +1307,7 @@ export function start({ solo, spelKanaal, benIkSpeler1 = true, vriendNaam, spele
   window.__hexgl = {
     H, toestand: () => toestand, klaar: () => klaar, hexGL: () => hexGL, rondes: () => rondes, instellingen: () => ({ ...instellingen }),
     pauze: () => ({ eigen: eigenPauze, menu: menuPauze, hexgl: !!(hexGL && hexGL.paused) }),
-    cockpitSchok: () => cpSchok, race: () => race2, baan: () => baan, stadExtra: () => stadExtra, wisselBaan, maakKlaar, meter: () => soepel, straksLager: () => straksLager, eerlijk, computer: () => computer, wisselCamera, cameraModus: () => { const cc = hexGL && hexGL.components && hexGL.components.cameraChase; return cc ? cc.mode : null }, naarMenu, neon: () => neonFx, herstart: () => herstart, spelsoort: () => spelsoort, klokRace: () => klokRace, kampioen: () => kampioen, modi: () => H.leesModi(modi), garage: () => ({ ...garage }), medailles: () => ({ ...medailles }), dag: () => ({ ...dag }), uitdaging, spoken: () => H.leesSpoken(spoken), hangar: () => hangar.stand(), spookKeus: () => spookKeus, spookSchip: () => spookSchip, opnemer: () => opnemer, winst: () => ({ ...winst }), samen: () => ({ samen, groep, mijnZetel: groep ? mijnZetel : 0, vriendGezien, vriendKlaar, klaarZetels: [...klaarZetels], net: net && net.modus() }),
+    cockpitSchok: () => cpSchok, race: () => race2, baan: () => baan, stadExtra: () => stadExtra, wisselBaan, maakKlaar, meter: () => soepel, straksLager: () => straksLager, eerlijk, computer: () => computer, wisselCamera, cameraModus: () => { const cc = hexGL && hexGL.components && hexGL.components.cameraChase; return cc ? cc.mode : null }, naarMenu, neon: () => neonFx, weglicht: () => weglicht, herstart: () => herstart, spelsoort: () => spelsoort, klokRace: () => klokRace, kampioen: () => kampioen, modi: () => H.leesModi(modi), garage: () => ({ ...garage }), medailles: () => ({ ...medailles }), dag: () => ({ ...dag }), uitdaging, spoken: () => H.leesSpoken(spoken), hangar: () => hangar.stand(), spookKeus: () => spookKeus, spookSchip: () => spookSchip, opnemer: () => opnemer, winst: () => ({ ...winst }), samen: () => ({ samen, groep, mijnZetel: groep ? mijnZetel : 0, vriendGezien, vriendKlaar, klaarZetels: [...klaarZetels], net: net && net.modus() }),
     einde: (ms, gefinisht = true, aantal = rondes) => { if (hexGL) { hexGL.active = false } onRaceEnd(gefinisht ? 1 : 2, ms, [ms], aantal) },
   }
 }

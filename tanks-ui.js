@@ -629,6 +629,7 @@ export function start({ solo, spelKanaal, benIkSpeler1 = true, vriendNaam } = {}
   }
   // Speler 1 opende het spel opnieuw, maar zijn telefoon weet het potje niet meer: hij kiest een nieuwe kaart
   function potjeKwijt() {
+    net.zet(0, 0)
     if (!spel || voorbij) return
     spel = null; keuze = null; bereik = null; vraagKaart = null; kiezend = false; spoken = []; animPos = new Map(); vuil = true
     toonLaag('🪖 ' + T('Wachten op {naam}…', { naam: vriend }), T('Het potje is weg. {naam} kiest een nieuwe kaart.', { naam: vriend }), [], true)

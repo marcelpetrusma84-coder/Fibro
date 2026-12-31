@@ -10,7 +10,8 @@
 //  - Raakt er iets kwijt, dan vraagt de gast het elke 2 seconden nog eens. Dezelfde actie telt maar één keer (nr).
 //  - De deler kent dus wel alle kaarten: iemand moet delen.
 //  - Sluit de deler het spel, dan is zijn stand weg (de gast heeft alleen de dichte). Met bewaar en haalOp bewaart hij hem op
-//    zijn eigen toestel, en gaat het potje verder als hij het spel weer opent. Is hij toch weg, dan krijgt de gast onKwijt().
+//    zijn eigen toestel, en gaat het potje verder als hij het spel weer opent. Is hij toch weg, dan krijgt de gast onKwijt(): begin dan
+//    ook in beurtnet.js opnieuw (net.zet(0, 0)), anders kan een nieuw potje te oud lijken als de klok van de deler achterloopt.
 // Tegen de computer gebruik je dit niet (dan is er geen ander).
 //
 //   const lijn = maakDelerKanaal(spelKanaal, { ik, regels, onNieuw, onOudeVersie, bewaar, haalOp, onKwijt })
@@ -108,7 +109,7 @@ export function maakDelerKanaal(kanaal, { ik, regels, onNieuw = () => {}, onOude
   const eigenEvents = ['zet', 'stand', 'opnieuw'], mist = () => zoek > 0 && (zoek--, gemist++, true)
   for (const e of eigenEvents) kanaal.on('broadcast', { event: e }, msg => { if (gast && !(e === 'zet' && mist())) vanDeler(e, msg.payload) })   // de deler neemt geen stand van een ander aan
   kanaal.on('broadcast', { event: 'actie' }, msg => { if (!gast && !mist()) actie(msg.payload) })
-  if (gast) kanaal.on('broadcast', { event: 'kwijt' }, msg => { if (stand && msg.payload?.spelId === stand.spelId) { leeg(); try { onKwijt() } catch (e) {} } })
+  if (gast) kanaal.on('broadcast', { event: 'kwijt' }, msg => { if (stand && msg.payload?.spelId === stand.spelId) { leeg(); stand = null; try { onKwijt() } catch (e) {} } })
   kanaal.on('broadcast', { event: 'nieuw' }, msg => { if (!gast && stand && msg.payload?.spelId === stand.spelId && regels.klaar(stand.staat)) onNieuw() })
   kanaal.on('broadcast', { event: 'vraag-stand' }, msg => {
     // de deler opende het spel opnieuw en weet niets meer: zeg in welk potje ik zit

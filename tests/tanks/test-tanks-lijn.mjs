@@ -17,7 +17,7 @@ function telefoon(ik, kanaal, rng) {
   const m = { spel: null, vraagt: false, kwijt: 0, oud: 0, geweigerd: 0, stil: 0, gezien: [], blikken: [] }, kast = maakBewaarplek('fibro_tanks_vriend')
   const neem = p => { m.gezien.push(p); m.spel = S.uitpakken(kopie(p)); const b = L.blik(p, L.kleurVan(p, ik)); if (b) m.blikken.push(b) }
   m.lijn = maakDelerKanaal(kanaal, { ik, regels: { geheim: L.geheim, doeStap: L.doeStap, geldigeStand: L.geldigeStand, aanZet: L.aanZet, klaar: s => s.afgelopen },
-    bewaar: kast.bewaar, haalOp: kast.haalOp, onKwijt: () => { m.kwijt++; m.spel = null }, onOudeVersie: () => m.oud++ })
+    bewaar: kast.bewaar, haalOp: kast.haalOp, onKwijt: () => { m.kwijt++; m.spel = null; m.net.zet(0, 0) }, onOudeVersie: () => m.oud++ })
   m.net = maakBeurtNet(m.lijn, { huidig: () => m.spel, pakIn: L.pakIn, ontvang: p => neem(p) })
   m.begin = s => { m.spel = S.uitpakken(kopie(L.pakIn(s))); m.net.begin(s) }
   m.wacht = () => !m.spel || L.aanZet(m.spel) !== ik
@@ -128,4 +128,14 @@ const zet = (s, soort, speler, x, y, id) => { const u = { id, soort, speler, x, 
   for (const kapot of [x => { x.eenheden[0].leven = '<img>' }, x => { x.eenheden[0].soort = '__proto__' }, x => { x.eenheden[0].x = 1.5 }, x => { x.gebouwen[0].soort = 9 }, x => { x.gebouwen[0].speler = '<b>' }, x => { x.ap = ['<i>', 0] }, x => { x.kaart = 'x' }, x => { x.w = 999 }, x => { x.beurt = '<b>' }, x => { x.stats[1].gedood = '<b>' },
     x => { x.gebeurd = [{ soort: 'beweeg', wie: 0, u: x.eenheden[0], punten: [null] }] }, x => { x.gebeurd = [{ soort: 'constructor', wie: 0 }] }, x => { x.gebeurd = [{ soort: 'aanval', wie: 0, u: x.eenheden[0], d: null, uit: {} }] }, x => { delete x.stats }, x => { x.opgegeven = '<b>' }, x => { x.winnaar = 5 }]) { const x = goed(); kapot(x); assert.ok(!L.geldigeStand(x), String(kapot)) }
   for (const x of [null, 5, [], {}, { kaart: 'split' }]) assert.ok(!L.geldigeStand(x)) }
+// ── Speler 1 opent het spel opnieuw, maar weet het potje niet meer (en zijn klok loopt achter); en een oude versie ──
+{ const lui = [{}, {}], uit = [], kanaal = i => ({ on(_, f, fn) { (lui[i][f.event] ||= []).push(fn) }, send(m) { uit.push([i + 1, kopie(m)]); for (const fn of lui[1 - i][m.event] || []) fn(kopie(m)) } }), rng = reeks(3)
+  doos.clear(); let a = telefoon(1, kanaal(0), rng); const b = telefoon(2, kanaal(1), rng); a.begin(vers('split')); await adem(); assert.ok(b.spel)
+  const opnieuw = async () => { lui[0] = {}; a.lijn.stop(); a = telefoon(1, kanaal(0), rng); a.net.vraagStand(); await adem() }
+  const n = L.doeStap(a.spel, 1, S.zetBericht({ soort: 'beweeg', eenheid: a.spel.eenheden[0], ...[...S.bereik(a.spel, a.spel.eenheden[0]).values()][0] })), nr = a.net.nr; assert.ok(!L.merkt(a.spel, n)); a.lijn.stil(n)
+  await opnieuw(); assert.deepEqual(a.spel.eenheden, n.eenheden, 'ook een zet in de mist is bewaard'); assert.equal(a.net.nr, nr); assert.equal(b.kwijt, 0)
+  doos.clear(); await opnieuw(); assert.equal(a.spel, null); assert.equal(b.kwijt, 1, 'speler 2 hoort dat het weg is')
+  const klokNu = Date.now; Date.now = () => klokNu() - 60000; a.begin(vers('crossroad', 1)); Date.now = klokNu; await adem(); assert.equal(b.spel.kaart, 'crossroad')
+  b.zet(); await adem(); assert.equal(b.net.nr, a.net.nr); assert.equal(uit.filter(([w, m]) => w === 2 && m.payload.staat).length, 0)
+  for (const f of lui[0]['vraag-stand']) f({ payload: { spelId: 0, nr: 0 } }); assert.equal(a.oud, 1); for (const f of lui[1].zet) f({ payload: { spel: S.inpakken(vers('split')), gebeurd: [], nr: 50, spelId: 9e14 } }); assert.equal(b.oud, 1) }
 console.log('test-tanks-lijn: goed')

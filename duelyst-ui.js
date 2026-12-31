@@ -755,6 +755,7 @@ export function start({ solo, spelKanaal, benIkSpeler1 = true, vriendNaam } = {}
   }
   // Speler 1 opende het spel opnieuw, maar zijn telefoon weet het potje niet meer: samen opnieuw beginnen
   function potjeKwijt() {
+    net.zet(0, 0)
     if (!spel || voorbij) return
     spel = null; keuze = null; mijnDeck = vriendDeck = null; vriendKlaar = false; omruilBezig = false; beeld = new Map(); effecten.leeg()
     ververs(); kiesLeger(false, T('Het potje is weg. Kies allebei een deck.'))

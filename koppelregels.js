@@ -16,6 +16,8 @@ export function leesVlag(ls = globalThis.localStorage) {
   try { const v = JSON.parse(ls.getItem(VLAG) || 'null'); return v && v.id && v.uid ? v : null } catch (e) { return null }
 }
 export const isGeleend = (ls = globalThis.localStorage) => !!leesVlag(ls)
+// 31 dec 2026: je eigen pc (vlag.blijvend en vlag.band): stopt niet na 12 uur, en je telefoon werkt hem bij (eigentoestel.js)
+export const isEigen = (ls = globalThis.localStorage) => { const v = leesVlag(ls); return !!(v && v.blijvend && v.band) }
 
 // ── Sleutels ──
 export const naarB64 = b => { let s = ''; for (const x of new Uint8Array(b)) s += String.fromCharCode(x); return btoa(s) }
@@ -70,13 +72,13 @@ export function apparaatNaam(nav = globalThis.navigator) {
 // ── Wat gaat er mee ──
 // Niet: je inlogpas, het slot en de meldingen van dit toestel, de verbindingspasjes, en Geomon (dat speel je op één plek,
 // anders raak je iets kwijt of krijg je iets dubbel).
-const NIET = /^(sb-|fibro_(gekoppeld|reservekopie|geomon|appslot|turn_|toestel_geteld|bewust_uitloggen|opdekast_|sync_slot|sync_klaar|foutmelder|push_|online_melding|apk_|in_app|db_herladen|herlaad_|nieuweversie|opslagtip|tip_beginscherm|faceid_|herstelkaart|uitnodiging))/
+const NIET = /^(sb-|fibro_(gekoppeld|eigen_toestellen|tweede_toestel|reservekopie|geomon|appslot|turn_|toestel_geteld|bewust_uitloggen|opdekast_|sync_slot|sync_klaar|foutmelder|push_|online_melding|apk_|in_app|db_herladen|herlaad_|nieuweversie|opslagtip|tip_beginscherm|faceid_|herstelkaart|uitnodiging))/
 export function magMeeLs(k, uid) {
   if (!k || NIET.test(k)) return false
   return k.includes(uid) || k.startsWith('vriend_') || (k.startsWith('fibro_') && !UUID.test(k))
 }
 export function magMeeDb(k, uid) {
-  return typeof k === 'string' && !/geomon|opdekast|_kast_/i.test(k) && (k.includes(uid) || k.startsWith('vriend_') || k.startsWith('groep_') || !UUID.test(k))
+  return typeof k === 'string' && !/geomon|opdekast|_kast_|^eigentoestel_/i.test(k) && (k.includes(uid) || k.startsWith('vriend_') || k.startsWith('groep_') || !UUID.test(k))
 }
 
 // ── Inpakken: een waarde uit de opslag wordt een lijstje bytes (tekst, foto's en andere bestanden) ──
@@ -115,6 +117,24 @@ export function pakUit(delen) {
     return w
   }
   return loop(JSON.parse(dec.decode(delen[0])))
+}
+
+// ── Over de lijn (DataChannel) ── luister: ook wat er al binnen was. maakStuur: wachten tot er weer ruimte is.
+const slaap = ms => new Promise(r => setTimeout(r, ms))
+export function luister(dc, fn) {
+  const eerder = dc.wachtrij.splice(0)
+  dc.onmessage = e => fn(e.data)
+  eerder.forEach(fn)
+}
+export function maakStuur(dc) {
+  dc.bufferedAmountLowThreshold = 256 * 1024
+  return async b => {
+    while (dc.readyState === 'open' && dc.bufferedAmount > 1024 * 1024) {
+      await Promise.race([new Promise(r => dc.addEventListener('bufferedamountlow', r, { once: true })), slaap(500)])
+    }
+    if (dc.readyState !== 'open') throw new Error('verbinding')
+    dc.send(b)
+  }
 }
 
 // ── Het vervoer: kleine versleutelde pakketjes, op volgorde (de teller is het volgnummer) ──

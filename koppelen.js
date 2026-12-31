@@ -1,4 +1,4 @@
-// koppelen.js (30 dec 2026, Marcel): 🔗 een ander apparaat tijdelijk koppelen aan je telefoon.
+// koppelen.js (30 dec 2026, Marcel): 🔗 een ander apparaat koppelen aan je telefoon: voor 12 uur, of altijd (je eigen pc).
 //
 // In gewone woorden:
 //   - koppelDitApparaat()  op login.html van het ANDERE apparaat: toont een QR-code, vraagt daarna de 4 cijfers die op je
@@ -7,9 +7,14 @@
 //     tonen, alles versturen, en de lijst met gekoppelde apparaten.
 // De 4 cijfers staan op je telefoon en niet op het andere apparaat (Marcels keuze, de veilige): wie jou een QR-code
 // toestuurt, ziet ze niet. De server telt de pogingen (sql/apparaat-koppelen.sql).
+// Kies je op je telefoon 'mijn eigen apparaat' (31 dec 2026), dan geeft je telefoon ook een geheim mee (de band). Daarmee
+// werkt je telefoon die pc later vanzelf bij, zonder QR-code (eigentoestel.js, eigenregels.js).
 // De gegevens gaan rechtstreeks en versleuteld (koppelregels.js); de server bewaart er niets van.
 import { supabase } from './supabase.js?v=95'
 import * as R from './koppelregels.js?v=1'
+import * as E from './eigenregels.js?v=1'
+import { bewaarStaat } from './eigentoestel.js?v=1'
+import { haalMerkjeWeg } from './tweedetoestel.js?v=1'
 import { openDb, dbSleutels, andereDbs, wisGeleend, stopHier } from './koppelwacht.js?v=1'
 import { laadScript, startScan } from './qrscan.js?v=1'
 import { maakVel, knop as gewoneKnop, alinea, zetAan } from './account.js?v=7'
@@ -36,7 +41,13 @@ Object.assign(window.FIBRO_EN = window.FIBRO_EN || {}, {
   "⚠️ De code past niet bij dat apparaat. Er is niets gekoppeld.": "⚠️ The code doesn't match that device. Nothing was linked.",
   "Niet koppelen": "Don't link",
   "Wil je dit apparaat koppelen?": "Do you want to link this device?",
-  "⚠️ Koppel alleen een apparaat dat je nu voor je hebt. Het kan je berichten lezen, en stopt vanzelf na 12 uur.": "⚠️ Only link a device that's in front of you right now. It can read your messages, and stops by itself after 12 hours.",
+  "⚠️ Koppel alleen een apparaat dat je nu voor je hebt. Het kan je berichten lezen.": "⚠️ Only link a device that's in front of you right now. It can read your messages.",
+  "Voor 12 uur koppelen": "Link for 12 hours", "Mijn eigen apparaat: altijd": "My own device: always",
+  "Voor 12 uur: daarna wordt alles daar vanzelf gewist.": "For 12 hours: after that everything there is erased by itself.",
+  "Altijd: alleen voor je eigen computer of tablet. Je telefoon werkt hem bij als Stekky op allebei open staat op dezelfde wifi. Wie bij dat apparaat kan, kan ook je Stekky openen.": "Always: only for your own computer or tablet. Your phone keeps it up to date when {app} is open on both on the same Wi-Fi. Anyone who can use that device can also open your {app}.",
+  "blijft gekoppeld": "stays linked", "daar uitgelogd": "logged out there",
+  "Je hebt al 5 eigen apparaten. Haal er eerst een weg.": "You already have 5 devices of your own. Remove one first.",
+  "{naam} loskoppelen? Alles van jou wordt daar gewist zodra Stekky daar open is.": "Unlink {naam}? Everything of yours there is erased as soon as {app} is open there.",
   "Er is niets gekoppeld.": "Nothing was linked.",
   "Typ deze 4 cijfers in op het andere apparaat:": "Type these 4 digits on the other device:",
   "⚠️ Geef deze code aan niemand. Typ hem alleen in op een apparaat dat je nu voor je hebt.": "⚠️ Don't give this code to anyone. Only type it on a device that's in front of you right now.",
@@ -75,6 +86,7 @@ const FUNCTIE = 'https://qmgatbphiplrfxrljtbe.supabase.co/functions/v1/apparaat-
 const SLEUTEL = 'sb_publishable_pyFn83YMR7K2O8K1s7g4YQ_mSJZwGSf'
 const MAX_ITEM = 100 * 1048576
 
+const sessieNummer = pas => { try { return JSON.parse(atob(pas.split('.')[1].replace(/-/g, '+').replace(/_/g, '/'))).session_id || null } catch (e) { return null } }
 async function rpc(naam, inhoud) {
   const { data, error } = await supabase.rpc(naam, inhoud)
   if (error) throw error
@@ -83,6 +95,7 @@ async function rpc(naam, inhoud) {
 function foutTekst(e) {
   const t = String((e && (e.message || e.code)) || e)
   if (/PGRST202|Could not find the function/i.test(t + (e?.code || ''))) return T('⚠️ Dit kan nog niet: de server is nog niet bijgewerkt.')
+  if (/te-veel/.test(t)) return T('Je hebt al 5 eigen apparaten. Haal er eerst een weg.')
   if (/te-vaak/.test(t)) return T('Te vaak geprobeerd. Wacht even en probeer het later opnieuw.')
   if (/geleend/.test(t)) return T('Dit is zelf een gekoppeld apparaat. Koppelen kan alleen vanaf je telefoon.')
   if (/verbinding/.test(t)) return T('De apparaten konden elkaar niet vinden. Zet ze op dezelfde wifi, houd Stekky open en probeer het opnieuw.')
@@ -132,29 +145,13 @@ async function maakVerbinding(id, ikBegin, moetDoor) {
     return { pc, dc }
   } catch (e) { pc.close(); throw e }
 }
-function luister(dc, fn) {
-  const eerder = dc.wachtrij.splice(0)
-  dc.onmessage = e => fn(e.data)
-  eerder.forEach(fn)
-}
-function maakStuur(dc) {
-  dc.bufferedAmountLowThreshold = 256 * 1024
-  return async b => {
-    while (dc.readyState === 'open' && dc.bufferedAmount > 1024 * 1024) {
-      await Promise.race([new Promise(r => dc.addEventListener('bufferedamountlow', r, { once: true })), slaap(500)])
-    }
-    if (dc.readyState !== 'open') throw new Error('verbinding')
-    dc.send(b)
-  }
-}
-
 // ── Je telefoon: alles versturen ──
-async function verstuur(dc, sleutels, uid, opVoortgang) {
-  const z = R.maakZender(maakStuur(dc), sleutels.heen)
+async function verstuur(dc, sleutels, uid, band, opVoortgang) {
+  const z = R.maakZender(R.maakStuur(dc), sleutels.heen)
   let klaar, mislukt
   const antwoord = new Promise((ok, nee) => { klaar = ok; mislukt = nee })
   antwoord.catch(() => {})
-  luister(dc, R.maakOntvanger(sleutels.terug, m => { if (m.s === 'klaar') klaar(m); if (m.s === 'fout') mislukt(new Error(m.waarom)) }, () => {}, mislukt))
+  R.luister(dc, R.maakOntvanger(sleutels.terug, m => { if (m.s === 'klaar') klaar(m); if (m.s === 'fout') mislukt(new Error(m.waarom)) }, () => {}, mislukt))
   dc.onclose = () => mislukt(new Error('verbinding'))
   // eerst je sleutel en je Home, de bewaarde chats het laatst
   const beurt = k => (k.startsWith('fibro_privkey_') ? 0 : /widgets|fibro_profiel_|blokstijl|thema/.test(k) ? 1 : /chatlog|cache/.test(k) ? 3 : 2)
@@ -163,7 +160,7 @@ async function verstuur(dc, sleutels, uid, opVoortgang) {
   try {
     const foto = (await dbSleutels(db)).filter(k => R.magMeeDb(k, uid)).sort((a, b) => Number(b.includes(uid)) - Number(a.includes(uid)))
     let n = 0, over = 0
-    await z.bericht({ s: 'begin', aantal: ls.length + foto.length })
+    await z.bericht({ s: 'begin', aantal: ls.length + foto.length, ...(band ? { band } : {}) })
     for (const k of ls) { await z.item('ls', k, localStorage.getItem(k)); opVoortgang(++n, ls.length + foto.length) }
     for (const k of foto) {
       const r = await new Promise((ok, nee) => { const q = db.transaction('fotos').objectStore('fotos').get(k); q.onsuccess = () => ok(q.result); q.onerror = () => nee(q.error) })
@@ -179,30 +176,32 @@ async function verstuur(dc, sleutels, uid, opVoortgang) {
 }
 
 // ── Het andere apparaat: alles ontvangen ──
-async function ontvang(dc, sleutels, uid, blijft, blijftDb, opVoortgang) {
-  const terug = R.maakZender(maakStuur(dc), sleutels.terug)
+async function ontvang(dc, sleutels, uid, blijft, blijftDb, opVoortgang, opBand) {
+  const terug = R.maakZender(R.maakStuur(dc), sleutels.terug)
   const db = await openDb(), oudLs = new Set(blijft), oudDb = new Set(blijftDb)
   let n = 0, mis = 0, aantal = 1
+  const vingers = {} // de kenmerken: zo weet je eigen pc de volgende keer wat er al is
   try {
     await new Promise((ok, nee) => {
       let stilte
       const leeft = () => { clearTimeout(stilte); stilte = setTimeout(() => nee(new Error('verbinding')), 60000) }
       leeft()
       dc.onclose = () => nee(new Error('verbinding'))
-      const neem = R.maakOntvanger(sleutels.heen, m => { if (m.s === 'begin') aantal = Math.max(1, m.aantal); if (m.s === 'einde') { clearTimeout(stilte); ok() } }, async (soort, naam, w) => {
+      const neem = R.maakOntvanger(sleutels.heen, m => { if (m.s === 'begin') { aantal = Math.max(1, m.aantal); if (m.band) opBand(m.band, vingers) } if (m.s === 'einde') { clearTimeout(stilte); ok() } }, async (soort, naam, w) => {
         opVoortgang(++n, aantal)
         if (soort === 'ls' && R.magMeeLs(naam, uid) && typeof w === 'string') {
           if (oudLs.has(naam)) return
-          try { localStorage.setItem(naam, w) } catch (e) { if (naam.startsWith('fibro_privkey_')) throw new Error('plek'); mis++ }
+          try { localStorage.setItem(naam, w); vingers['l:' + naam] = await E.vinger(w) } catch (e) { if (naam.startsWith('fibro_privkey_')) throw new Error('plek'); mis++ }
         } else if (soort === 'db' && R.magMeeDb(naam, uid) && w && w.id === naam) {
           if (oudDb.has(naam)) return
-          await new Promise(klaar => {
+          const gelukt = await new Promise(klaar => {
             const tx = db.transaction('fotos', 'readwrite'); tx.objectStore('fotos').put(w)
-            tx.oncomplete = klaar; tx.onerror = tx.onabort = () => { mis++; klaar() }
+            tx.oncomplete = () => klaar(true); tx.onerror = tx.onabort = () => { mis++; klaar(false) }
           })
+          if (gelukt) vingers['d:' + naam] = await E.vinger(w)
         }
       }, nee)
-      luister(dc, b => { leeft(); neem(b) })
+      R.luister(dc, b => { leeft(); neem(b) })
     })
     await terug.bericht({ s: 'klaar', mis })
     await slaap(400)
@@ -266,16 +265,18 @@ export function openKoppelen(uid) {
   async function toonLijst(lijst) {
     let rijen
     try { rijen = await rpc('koppel_lijst') } catch (e) { if (!v.status.textContent) zeg(foutTekst(e), true); return }
+    if (Array.isArray(rijen)) E.ruimToestellenOp(localStorage, uid, rijen.filter(r => r.blijvend).map(r => r.id))
     if (!Array.isArray(rijen) || !rijen.length) { lijst.replaceChildren(); return }
     const kop = document.createElement('h3'); kop.textContent = T('Nu gekoppeld'); kop.style.cssText = 'font-size:15px;margin:14px 0 4px;color:var(--text)'
     lijst.replaceChildren(kop, ...rijen.map(r => {
       const rij = document.createElement('div'); rij.className = 'koppel-rij'; rij.style.cssText = 'display:flex;gap:10px;align-items:center;justify-content:space-between'
       const t = document.createElement('span'); t.style.cssText = 'font-size:14px;line-height:1.4;color:var(--text)'
-      t.textContent = r.naam + ' · ' + T('tot {tijd}', { tijd: new Date(r.tot).toLocaleTimeString(window.T?.locale || 'nl-NL', { hour: '2-digit', minute: '2-digit' }) })
+      t.textContent = r.naam + ' · ' + (r.blijvend ? (r.ingelogd ? T('blijft gekoppeld') : T('daar uitgelogd')) : T('tot {tijd}', { tijd: new Date(r.tot).toLocaleTimeString(window.T?.locale || 'nl-NL', { hour: '2-digit', minute: '2-digit' }) }))
       const k = knop(T('Uitloggen')); k.style.width = 'auto'; k.style.marginTop = '4px'
       k.onclick = async () => {
+        if (r.blijvend && !confirm(T('{naam} loskoppelen? Alles van jou wordt daar gewist zodra Stekky daar open is.', { naam: r.naam }))) return
         zetAan(k, false)
-        try { await rpc('koppel_stop', { p_id: r.id }); zeg(T('✓ {naam} is uitgelogd. Zodra Stekky daar open is, worden je gegevens gewist.', { naam: r.naam })) } catch (e) { zeg(foutTekst(e), true) }
+        try { await rpc('koppel_stop', { p_id: r.id }); E.haalToestelWeg(localStorage, uid, r.id); zeg(T('✓ {naam} is uitgelogd. Zodra Stekky daar open is, worden je gegevens gewist.', { naam: r.naam })) } catch (e) { zeg(foutTekst(e), true) }
         toonLijst(lijst)
       }
       rij.append(t, k); return rij
@@ -291,19 +292,23 @@ export function openKoppelen(uid) {
       // Klopt de sleutel met wat er op dat scherm staat? Zo niet, dan zit er iemand tussen.
       if (!(await R.pastBij(code, a.publiek))) { begin(T('⚠️ De code past niet bij dat apparaat. Er is niets gekoppeld.'), true); return }
       const naam = document.createElement('div'); naam.id = 'koppelNaam'; naam.textContent = a.naam; naam.style.cssText = 'font-size:20px;font-weight:700;margin:4px 0 12px;color:#fff'
-      const ja = knop(T('Koppelen'), 'hoofd'), nee = knop(T('Niet koppelen')); ja.id = 'koppelJa'
+      const ja = knop(T('Voor 12 uur koppelen'), 'hoofd'), eigen = knop(T('Mijn eigen apparaat: altijd')), nee = knop(T('Niet koppelen')); ja.id = 'koppelJa'; eigen.id = 'koppelEigen'
       vak.replaceChildren(alinea(T('Wil je dit apparaat koppelen?')), naam,
-        alinea(T('⚠️ Koppel alleen een apparaat dat je nu voor je hebt. Het kan je berichten lezen, en stopt vanzelf na 12 uur.')), ja, nee)
+        alinea(T('⚠️ Koppel alleen een apparaat dat je nu voor je hebt. Het kan je berichten lezen.')),
+        alinea(T('Voor 12 uur: daarna wordt alles daar vanzelf gewist.')), ja,
+        Object.assign(alinea(T('Altijd: alleen voor je eigen computer of tablet. Je telefoon werkt hem bij als Stekky op allebei open staat op dezelfde wifi. Wie bij dat apparaat kan, kan ook je Stekky openen.')), { id: 'koppelAltijd' }), eigen, nee)
+      document.getElementById('koppelAltijd').style.marginTop = '18px'
       zeg('')
       nee.onclick = () => begin(T('Er is niets gekoppeld.'))
-      ja.onclick = () => { zetAan(ja, false); akkoord(a) }
+      ja.onclick = () => { zetAan(ja, false); zetAan(eigen, false); akkoord(a, false) }
+      eigen.onclick = () => { zetAan(ja, false); zetAan(eigen, false); akkoord(a, true) }
     } catch (e) { if (actief()) begin(foutTekst(e), true) }
   }
 
-  async function akkoord(a) {
+  async function akkoord(a, blijvend) {
     try {
       const paar = await R.maakPaar()
-      const r = await rpc('koppel_akkoord', { p_id: a.id, p_publiek: paar.publiek })
+      const r = await rpc('koppel_akkoord', { p_id: a.id, p_publiek: paar.publiek, ...(blijvend ? { p_blijvend: true } : {}) })
       if (!actief()) return
       if (!r) { begin(T('Deze code is verlopen of al gebruikt. Maak op het andere apparaat een nieuwe.'), true); return }
       aanvraag = a.id
@@ -324,11 +329,11 @@ export function openKoppelen(uid) {
       }
       if (gestopt) return
       if (stand !== 'klaar') { begin(stand === 'verlopen' ? T('De 4 cijfers zijn verlopen. Begin opnieuw met een nieuwe QR-code.') : T('Er is niet gekoppeld: de 4 cijfers waren 3 keer fout.'), true); return }
-      await stuurAlles(a, paar)
+      await stuurAlles(a, paar, blijvend ? E.maakBand() : null)
     } catch (e) { if (actief()) begin(foutTekst(e), true) }
   }
 
-  async function stuurAlles(a, paar) {
+  async function stuurAlles(a, paar, band) {
     const p = balk(), slot = await wakker()
     vak.replaceChildren(alinea(T('Je gegevens gaan nu naar {naam}. Houd Stekky open op allebei de apparaten.', { naam: a.naam })), p)
     zeg(T('Verbinden… Kijk ook op het andere apparaat: misschien moet je daar nog op een knop tikken.'))
@@ -336,7 +341,8 @@ export function openKoppelen(uid) {
     try {
       const sleutels = await R.maakSleutels(paar.prive, a.publiek, a.id)
       lijn = await maakVerbinding(a.id, false)
-      const over = await verstuur(lijn.dc, sleutels, uid, (n, van) => { p.value = n / van * 100; zeg(T('{n} van {van}', { n, van })) })
+      const over = await verstuur(lijn.dc, sleutels, uid, band, (n, van) => { p.value = n / van * 100; zeg(T('{n} van {van}', { n, van })) })
+      if (band) { E.bewaarToestel(localStorage, uid, a.id, { naam: a.naam, band }); import('./eigentoestel.js?v=1').then(m => m.startTelefoon()).catch(() => {}) }
       begin(over ? T('✓ Gekoppeld! {n} onderdelen waren te groot en zijn niet meegegaan.', { n: over }) : T('✓ Gekoppeld! Je kunt Stekky nu ook op het andere apparaat gebruiken.'))
     } catch (e) {
       console.warn('[koppel]', e)
@@ -353,7 +359,7 @@ export function openKoppelen(uid) {
 
 // ════════════════ Op het andere apparaat (login.html, nog niet ingelogd) ════════════════
 export function koppelDitApparaat() {
-  if (R.isGeleend()) { stopHier(); return }
+  if (R.isGeleend() && !R.isEigen()) { stopHier(); return } // je eigen pc die is uitgelogd: opnieuw koppelen mag gewoon
   const v = maakVel('koppelDit', T('🔗 Koppelen met je telefoon'))
   const vak = document.createElement('div'); vak.style.textAlign = 'center'; v.kaart.append(vak); v.toon()
   const actief = () => vak.isConnected
@@ -442,7 +448,7 @@ export function koppelDitApparaat() {
 
   async function haalAlles(a, paar, r) {
     v.zetVast(true)
-    let lijn = null, vlag = null
+    let lijn = null, vlag = null, eigen = null
     const slot = await wakker()
     try {
       const { data, error } = await supabase.auth.setSession(r.pas)
@@ -455,14 +461,18 @@ export function koppelDitApparaat() {
         await supabase.auth.signOut({ scope: 'local' }).catch(() => {})
         mislukt(T('Er is niets gekoppeld.')); return
       }
-      vlag = { id: a.id, uid, tot: new Date(r.tot).getTime(), bezig: true, blijftDbs: await andereDbs(), blijft: lsNu.filter(k => !k.includes(uid)), blijftDb: fotos.filter(k => !String(k).includes(uid)) }
+      // Was dit al je eigen pc? Dan onthouden wat er toen al van een ander stond; de rest is van jou
+      const oud = R.leesVlag(), was = oud && oud.uid === uid ? oud : null
+      vlag = { id: a.id, uid, tot: new Date(r.tot).getTime(), bezig: true, blijftDbs: was?.blijftDbs || await andereDbs(), blijft: was?.blijft || lsNu.filter(k => !k.includes(uid)), blijftDb: was?.blijftDb || fotos.filter(k => !String(k).includes(uid)) }
       localStorage.setItem(R.VLAG, JSON.stringify(vlag))
       const p = balk()
       vak.replaceChildren(alinea(T('Je gegevens komen nu van je telefoon. Houd Stekky open op allebei de apparaten.')), p); zeg(T('Verbinden…'))
       const sleutels = await R.maakSleutels(paar.prive, r.telefoon, a.id)
       lijn = await maakVerbinding(a.id, true)
-      await ontvang(lijn.dc, sleutels, uid, vlag.blijft, vlag.blijftDb, (n, van) => { p.value = n / van * 100; zeg(T('{n} van {van}', { n, van })) })
-      localStorage.setItem(R.VLAG, JSON.stringify({ ...vlag, bezig: false }))
+      await ontvang(lijn.dc, sleutels, uid, vlag.blijft, vlag.blijftDb, (n, van) => { p.value = n / van * 100; zeg(T('{n} van {van}', { n, van })) }, (band, vingers) => { eigen = { band, vingers } })
+      haalMerkjeWeg(localStorage, uid) // hier staat nu je hele Home (tweedetoestel.js)
+      if (eigen) await bewaarStaat(uid, { vingers: eigen.vingers, tijd: Date.now() })
+      localStorage.setItem(R.VLAG, JSON.stringify({ ...vlag, bezig: false, ...(eigen ? { blijvend: true, band: eigen.band, sessie: sessieNummer(r.pas.access_token) } : {}) }))
       lijn.pc.close()
       zeg(T('✓ Gekoppeld! Stekky gaat open…'))
       location.replace('index.html')

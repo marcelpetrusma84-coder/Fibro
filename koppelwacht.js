@@ -3,11 +3,21 @@
 //   - verlopen (12 uur), halverwege afgebroken of geen inlogpas meer: meteen wissen;
 //   - op je telefoon gestopt: de server zegt nee (koppel_geldig), en dan ook wissen.
 // Wat er al op het apparaat stond van iemand anders, blijft staan (vlag.blijft en vlag.blijftDb).
-import { leesVlag } from './koppelregels.js?v=1'
+// Je eigen pc (31 dec 2026, vlag.blijvend) stopt niet na 12 uur en wordt alleen gewist als je hem loskoppelt. Is alleen de
+// inlogpas weg (bijvoorbeeld door een nieuw wachtwoord), dan blijft alles staan en log je in of koppel je opnieuw. Log je er
+// zelf met je wachtwoord in, dan wordt het een gewoon toestel: handig als je telefoon kwijt is.
+import { leesVlag, isEigen } from './koppelregels.js?v=1'
 
 // Engels hier, zodat niet iedereen het op elke pagina laadt (taal-en.js)
 if (globalThis.window && leesVlag()) Object.assign(window.FIBRO_EN = window.FIBRO_EN || {}, {
   "Koppeling stoppen? Alles van jou wordt van dit apparaat gewist. Op je telefoon blijft alles staan.": "Stop linking? Everything of yours will be erased from this device. Everything stays on your phone.",
+  "Je eigen apparaat": "Your own device",
+  "Stoppen: alles van jou wordt van dit apparaat gewist. Op je telefoon blijft alles staan.": "Stop: everything of yours is erased from this device. Everything stays on your phone.",
+  "Stoppen en alles hier wissen": "Stop and erase everything here",
+  "Telefoon kwijt of kapot? Maak dan van dit apparaat je hoofdtoestel. Er wordt niets gewist. Je logt één keer in met je naam en wachtwoord.": "Phone lost or broken? Then make this your main device. Nothing is erased. You log in once with your name and password.",
+  "Dit wordt mijn hoofdtoestel": "Make this my main device",
+  "Dit apparaat is uitgelogd. Koppel het opnieuw met je telefoon, of log in met je naam en wachtwoord. Je gegevens staan er nog.": "This device is logged out. Link it with your phone again, or log in with your name and password. Your data is still here.",
+  "Log in met je naam en wachtwoord. Daarna is dit je hoofdtoestel.": "Log in with your name and password. After that this is your main device.",
   "🔗 Gekoppeld apparaat. Wat je hier aan je Home verandert, wordt niet op je telefoon bewaard.": "🔗 Linked device. Changes you make to your Home here are not saved on your phone.",
 })
 
@@ -78,7 +88,51 @@ export async function stopHier() {
 }
 
 export function vraagStoppen() {
+  if (isEigen()) return kiesEigen()
   if (confirm(T('Koppeling stoppen? Alles van jou wordt van dit apparaat gewist. Op je telefoon blijft alles staan.'))) return stopHier()
+}
+
+// Je eigen pc: wissen, of er je hoofdtoestel van maken
+async function kiesEigen() {
+  const { maakVel, knop, alinea, zetAan } = await import('./account.js?v=7'), lucht = e => { e.style.marginTop = '18px'; return e }
+  const v = maakVel('eigenStop', T('Je eigen apparaat'))
+  const stop = knop(T('Stoppen en alles hier wissen')), hoofd = knop(T('Dit wordt mijn hoofdtoestel')); stop.id = 'eigenWis'; hoofd.id = 'eigenHoofd'
+  stop.onclick = () => { zetAan(stop, false); zetAan(hoofd, false); stopHier() }
+  hoofd.onclick = () => { zetAan(stop, false); zetAan(hoofd, false); naarInloggen('hoofd') }
+  v.kaart.append(alinea(T('Stoppen: alles van jou wordt van dit apparaat gewist. Op je telefoon blijft alles staan.')), stop,
+    lucht(alinea(T('Telefoon kwijt of kapot? Maak dan van dit apparaat je hoofdtoestel. Er wordt niets gewist. Je logt één keer in met je naam en wachtwoord.'))), hoofd)
+  v.toon()
+}
+// Uitloggen zonder te wissen
+async function naarInloggen(waarom) {
+  try { sessionStorage.setItem('fibro_bewust_uitloggen', '1') } catch (e) {}
+  try { await Promise.race([(await supa()).auth.signOut({ scope: 'local' }), slaap(4000)]) } catch (e) {}
+  location.replace('login.html?eigen=' + waarom)
+}
+const sessieNr = s => { try { return JSON.parse(atob(s.access_token.split('.')[1].replace(/-/g, '+').replace(/_/g, '/'))).session_id || null } catch (e) { return null } }
+
+async function kijkEigen(vlag, pas) {
+  if (navigator.onLine === false) return
+  const s = await supa()
+  if (pas) {
+    const { data, error } = await s.rpc('koppel_geldig', { p_id: vlag.id })
+    if (error || data !== false) return
+  }
+  const { data: stand, error } = await s.rpc('koppel_toestand', { p_id: vlag.id })
+  if (error || !stand) return
+  if (stand === 'weg') return wisEnWeg(vlag) // op je telefoon losgekoppeld, of het account bestaat niet meer
+  if (!pas) { // op login.html: zeggen wat er aan de hand is
+    const m = document.getElementById('login-msg')
+    if (m && !m.textContent.trim()) { m.className = 'message info'; m.textContent = new URLSearchParams(location.search).get('eigen') === 'hoofd' ? T('Log in met je naam en wachtwoord. Daarna is dit je hoofdtoestel.') : T('Dit apparaat is uitgelogd. Koppel het opnieuw met je telefoon, of log in met je naam en wachtwoord. Je gegevens staan er nog.') }
+    return
+  }
+  const sessie = (await s.auth.getSession()).data?.session
+  if (!sessie) return
+  if (vlag.sessie && sessieNr(sessie) === vlag.sessie) return naarInloggen('uit') // de pas van de koppeling, maar die is ingetrokken
+  // Zelf ingelogd met je wachtwoord: vanaf nu een gewoon toestel
+  if (sessie.user.id === vlag.uid) await s.rpc('koppel_stop', { p_id: vlag.id }).then(() => {}, () => {})
+  localStorage.removeItem('fibro_gekoppeld')
+  if (!/login(\.html)?$/.test(location.pathname)) location.reload()
 }
 
 function toonBalk() {
@@ -99,6 +153,7 @@ async function kijk(eersteKeer) {
   bezig = true
   try {
     const pas = Object.keys(localStorage).some(k => k.startsWith('sb-') && k.endsWith('-auth-token'))
+    if (isEigen() && !vlag.bezig) { await kijkEigen(vlag, pas); return }
     let weg = !(vlag.tot > Date.now()) || (eersteKeer && (vlag.bezig || !pas))
     if (!weg && !vlag.bezig && navigator.onLine !== false) {
       const { data, error } = await (await supa()).rpc('koppel_geldig', { p_id: vlag.id })
@@ -109,8 +164,16 @@ async function kijk(eersteKeer) {
 }
 if (typeof document !== 'undefined' && leesVlag()) {
   kijk(true)
-  const start = () => { if (!leesVlag()?.bezig) toonBalk() }
+  const start = () => {
+    if (leesVlag()?.bezig) return
+    if (!isEigen()) toonBalk()
+    else if (document.body.dataset.fibroPage === 'home') import('./eigentoestel.js?v=1').then(m => m.toonPc(document.getElementById('meekijkSlot'), document.getElementById('beginschermTip'))).catch(e => console.warn('[eigen]', e))
+  }
   if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', start); else start()
   setInterval(() => kijk(false), 60000)
   document.addEventListener('visibilitychange', () => { if (document.visibilityState === 'visible') kijk(false) })
+}
+// Op je telefoon: is er een eigen pc gekoppeld, luister dan of die er is (niet in een spel)
+if (typeof document !== 'undefined' && !leesVlag() && Object.keys(localStorage).some(k => k.startsWith('fibro_eigen_toestellen_'))) {
+  setTimeout(() => { if (['home', 'chat', 'style'].includes(document.body?.dataset.fibroPage)) import('./eigentoestel.js?v=1').then(m => m.startTelefoon()).catch(e => console.warn('[eigen]', e)) }, 2500)
 }

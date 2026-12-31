@@ -1,7 +1,7 @@
 // leeghome.js - wat je op Home ziet als je Home op een ander toestel staat (31 dec 2026, Marcel: 'mijn home op mijn pc is
 // helemaal leeg'). Hoort bij tweedetoestel.js. Eerst stond hier 'Geen widgets actief', en dan leek alles weg.
 //   toonLeegHome(plek, { uitloggen, supabase, uid })   uitleg, en de manieren om je Home hier te krijgen:
-//       uit je reservekopie (blijft staan, zonder foto's; reservekopie-ui.js) of met de QR-code (alles, hoogstens 12 uur)
+//       uit je reservekopie (blijft staan, zonder foto's; reservekopie-ui.js) of met de QR-code (alles, voor 12 uur of altijd)
 //       uitloggen({ koppelen: true }) = naar de inlogpagina, meteen met de QR-code
 //   toonMeekijken(onder, boven, supabase, uid)         dit toestel kijkt mee: een regel onder je Home, en een kaartje met
 //       'Laat zien' als er een nieuwere Home in de reservekopie zat
@@ -14,7 +14,7 @@ Object.assign(window.FIBRO_EN ||= {}, {
   'Wil je je Home hier altijd zien? Zet dan je sleutel terug met Face ID of je herstelcode. Daarna kun je je Home uit je reservekopie halen.': 'Do you want to see your Home here all the time? Then restore your key with Face ID or your recovery code. After that you can get your Home from your backup.',
   'Wil je je Home hier altijd zien? Open Stekky dan eerst op je andere toestel. Daar gaat je Home mee in je 💾 reservekopie. Daarna staat hier een knop om hem op te halen.': 'Do you want to see your Home here all the time? Then open {app} on your other device first. There your Home goes into your 💾 backup. After that there will be a button here to get it.',
   '🔗 Home van je telefoon laten zien': '🔗 Show the Home from your phone',
-  'Met een QR-code, met foto\'s en al, hoogstens 12 uur. Je logt hier eerst even uit.': 'With a QR code, photos included, for 12 hours at most. You are logged out here first.',
+  'Met een QR-code, met foto\'s en al. Voor 12 uur, of altijd als dit je eigen computer is. Je logt hier eerst even uit.': 'With a QR code, photos included. For 12 hours, or always if this is your own computer. You are logged out here first.',
   'Of maak hier een nieuwe Home': 'Or make a new Home here',
   '📱 Dit is een kopie van de Home van je andere toestel. Veranderen doe je daar. Meestal zie je het hier binnen een dag. Foto\'s, muziek en video staan alleen daar.': '📱 This is a copy of the Home on your other device. Change it there. You usually see it here within a day. Photos, music and video are only there.',
   'Je Home is veranderd op je andere toestel.': 'Your Home has changed on your other device.', 'Laat zien': 'Show it',
@@ -35,7 +35,7 @@ export function toonLeegHome(plek, { uitloggen, supabase, uid }) {
   nieuw.onclick = () => { location.href = 'profiel.html#widgets' }
   vak.append(maak('div', 'leeg-staat-icon', '📱'), maak('div', 'leeg-staat-titel', T('Je Home staat op je andere toestel')),
     maak('div', 'leeg-staat-sub', T('Er is niets weg. Je widgets en foto\'s staan op het toestel waar je ze maakte. Daarom is het hier leeg.')),
-    kopie, koppel, maak('div', 'leeg-staat-sub', T('Met een QR-code, met foto\'s en al, hoogstens 12 uur. Je logt hier eerst even uit.')), nieuw)
+    kopie, koppel, maak('div', 'leeg-staat-sub', T('Met een QR-code, met foto\'s en al. Voor 12 uur, of altijd als dit je eigen computer is. Je logt hier eerst even uit.')), nieuw)
   plek.replaceChildren(vak)
   if (supabase && uid) uitReservekopie(kopie, supabase, uid).catch(e => console.warn('[leeghome]', e))
   return vak

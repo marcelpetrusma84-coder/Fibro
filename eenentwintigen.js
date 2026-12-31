@@ -11,6 +11,11 @@
 //
 // De stand is één gewoon object (zie nieuwSpel). Alle functies geven een NIEUWE stand terug of null als het niet mag.
 
+import { geheimeHanden, kaartenKloppen, DICHT } from './kaarten-motor.js?v=1'
+
+// 31 dec 2026: met een vriend gaan zijn kaarten, de stapel en wat hij pakt niet over de lijn (delerkanaal.js). Aan het eind
+// draait iedereen zijn kaarten om. Speler 2 kan niets zelf uitrekenen: hij weet niet of de ander al 21 heeft.
+export const geheim = geheimeHanden({ open: s => s.klaar, getrokken: ['pak'] })
 export const KLEUREN = ['h', 'r', 'k', 's']
 export const WAARDEN = ['2', '3', '4', '5', '6', '7', '8', '9', '10', 'B', 'V', 'H', 'A']
 export const DOEL = 21
@@ -91,12 +96,12 @@ export function stop(oud, sp) {
   return s
 }
 
-// Klopt een stand die van de ander komt? (52 kaarten, elk precies één keer)
-export function geldigeStand(s) {
+// Klopt een stand die van de ander komt? (52 kaarten, elk precies één keer; '?' is een kaart die ik niet mag zien)
+export function geldigeStand(s, ik = 0) {
   try {
     if (!s || typeof s !== 'object' || ![1, 2].includes(s.aanZet) || ![0, 1, 2].includes(s.winnaar)) return false
     const alle = [...s.stapel, ...s.handen[1], ...s.handen[2]]
-    if (alle.length !== 52 || new Set(alle).size !== 52 || !alle.every(isKaart)) return false
+    if (!kaartenKloppen(alle, 52, isKaart) || (s.klaar && [...s.handen[1], ...s.handen[2]].includes(DICHT)) || (ik && s.handen[ik].includes(DICHT))) return false
     if (s.handen[1].length < 2 || s.handen[2].length < 2 || typeof s.klaar !== 'boolean') return false
     return true
   } catch (e) { return false }

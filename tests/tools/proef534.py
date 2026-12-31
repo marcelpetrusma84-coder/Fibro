@@ -23,14 +23,14 @@ START = """async ([bestand, spelers]) => {
 # per spel: (bestand, met spelers, JavaScript dat een stand geeft; g(naam) = het stukje HTML, of null voor een gewone stand)
 SPELLEN = [
  ('toepen-ui.js', False, """async g => { const P = await import('./toepen.js'); const s = P.nieuwSpel({ begint: 2 })
-   if (g) s.slagNr = g('slagNr'); geef('opnieuw', { staat: s, nr: 0, spelId: Date.now() }); await wacht(3000) }"""),
+   if (g) s.slagNr = g('slagNr'); geef('opnieuw', { staat: s, eigen: P.geheim.eigen(s, 2), nr: 0, spelId: Date.now() }); await wacht(3000) }"""),
  ('toepen-ui.js', False, """async g => { const P = await import('./toepen.js'); const s = P.nieuwSpel({ begint: 1 }), id = Date.now()
-   geef('opnieuw', { staat: s, nr: 0, spelId: id }); await wacht(3000)
-   const n = P.speel(s, 1, s.handen[1][0]); if (g) n.laatste.kaart = 'h' + g('kaart'); geef('zet', { staat: n, nr: 1, spelId: id }); await wacht(2500) }"""),
+   geef('opnieuw', { staat: s, eigen: P.geheim.eigen(s, 2), nr: 0, spelId: id }); await wacht(3000)
+   const n = P.speel(s, 1, s.handen[1][0]); if (g) n.laatste.kaart = 'h' + g('kaart'); geef('zet', { staat: n, eigen: P.geheim.eigen(n, 2), nr: 1, spelId: id }); await wacht(2500) }"""),
  ('pesten-ui.js', False, """async g => { const P = await import('./pesten.js'); const s = P.nieuwSpel({ begint: 1 }), id = Date.now()
-   geef('opnieuw', { staat: s, nr: 0, spelId: id }); await wacht(3500)
+   geef('opnieuw', { staat: s, eigen: P.geheim.eigen(s, 2), nr: 0, spelId: id }); await wacht(3500)
    const n = JSON.parse(JSON.stringify(s)); n.beurt++; n.laatste = { soort: 'speel', wie: 1, kaarten: [g ? 'h' + g('kaart') : s.aflegstapel[0]], n: 1 }
-   geef('zet', { staat: n, nr: 1, spelId: id }); await wacht(2500) }"""),
+   geef('zet', { staat: n, eigen: P.geheim.eigen(n, 2), nr: 1, spelId: id }); await wacht(2500) }"""),
  ('pokertexasholdem-ui.js', True, """async g => { const P = await import('./pokertexasholdem.js'); const s = P.nieuwSpel({ spelers: 2, n: 2 })
    if (g) s.blinds = [g('blinds'), 20]; geef('opnieuw', { staat: s, nr: 0, spelId: Date.now() }); await wacht(3000) }"""),
  ('koningsjacht-ui.js', False, """async g => { const K = await import('./koningsjacht.js'); const s = K.nieuwSpel({ samen: true })
@@ -59,7 +59,9 @@ with sync_playwright() as p:
             raak = q.evaluate('() => window.__raak')
             tekst = q.evaluate("() => document.getElementById('spelOverlay').innerText.length + document.querySelectorAll('#spelOverlay svg, #spelOverlay canvas').length")
             if soort == 'A': check(raak == [], 'A %s: geen code van de ander uitgevoerd %s' % (naam, raak or ''))
-            else: check(raak == [] and tekst > 10, 'C %s: een gewone stand wordt getekend' % naam)
+            else:
+                hand = naam.split()[0].split('-')[0] not in ('toepen', 'pesten') or q.locator('.kt-hand .kt-kaart').count() >= 3   # 31 dec 2026: met de eigen kaarten (delerkanaal.js)
+                check(raak == [] and tekst > 10 and hand, 'C %s: een gewone stand wordt getekend' % naam)
             q.close()
 
     # B. het echte spelkanaal van de chat

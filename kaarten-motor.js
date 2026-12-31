@@ -48,20 +48,32 @@ export const kleurNaam = id => isJoker(id) ? 'joker' : KLEURNAMEN[String(id)[0]]
 // ── Kaarten die je niet mag zien (31 dec 2026) ──
 export const DICHT = '?'
 const dicht = lijst => lijst.map(() => DICHT)
+// getrokken: soorten zetten (stand.laatste.soort) waarvan alleen de speler zelf mag zien welke kaarten het waren, zoals 'pak'.
 // open(stand, zetel) = true: deze hand ligt open op tafel (bijvoorbeeld bij de uitslag). stapels: de velden met dichte kaarten.
 //   verberg(stand)           wat iedereen mag zien: alle handen en stapels dicht (het aantal kaarten blijft)
 //   eigen(stand, zetel)      wat alleen die speler krijgt: zijn eigen kaarten
 //   met(stand, zetel, eigen) bij de speler zelf: zijn eigen kaarten er weer in
-export function geheimeHanden({ open = () => false, stapels = ['stapel'] } = {}) {
+export function geheimeHanden({ open = () => false, stapels = ['stapel'], getrokken = [] } = {}) {
+  const stil = s => Boolean(s.laatste && getrokken.includes(s.laatste.soort) && !open(s, s.laatste.wie))   // de laatste zet: niet voor iedereen
   return {
     verberg(s) {
       const k = JSON.parse(JSON.stringify(s))
       for (const z of Object.keys(k.handen)) if (!open(s, Number(z))) k.handen[z] = dicht(k.handen[z])
       for (const v of stapels) if (Array.isArray(k[v])) k[v] = dicht(k[v])
+      if (stil(s)) { const { soort, wie, n, kaarten } = k.laatste; k.laatste = { soort, wie, kaarten: dicht(kaarten || []), ...(n === undefined ? {} : { n }) } }
       return k
     },
-    eigen: (s, z) => (s.handen[z] || []).slice(),
-    met: (s, z, eigen) => s && s.handen && Array.isArray(eigen) ? { ...s, handen: { ...s.handen, [z]: eigen.slice() } } : s,
+    eigen(s, z) {
+      const hand = (s.handen[z] || []).slice()
+      return !getrokken.length ? hand : { hand, laatste: stil(s) && s.laatste.wie === z ? JSON.parse(JSON.stringify(s.laatste)) : null }
+    },
+    met(s, z, eigen) {
+      const hand = getrokken.length ? eigen && eigen.hand : eigen
+      if (!s || !s.handen || !Array.isArray(hand)) return s
+      const uit = { ...s, handen: { ...s.handen, [z]: hand.slice() } }
+      if (getrokken.length && eigen.laatste && eigen.laatste.wie === z) uit.laatste = eigen.laatste
+      return uit
+    },
   }
 }
 export function kaartenKloppen(kaarten, aantal, mag = isKaart) {

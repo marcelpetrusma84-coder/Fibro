@@ -3273,6 +3273,7 @@ window.FIBRO_EN = {
   "Netto deze sessie: {n} tokens": "Session net: {n} tokens",
   "18+ · Middernachtlounge": "18+ · Midnight Lounge",
   "Hoeveel kledingstukken?": "How many clothing parts?",
+  "{naam} heeft nog een oude versie van Stekky. Vraag om even te verversen.": "{naam} still has an old version of Stekky. Ask them to refresh.",
   "Lounge: {n}/{doel}": "Lounge: {n}/{doel}",
   "Middernachtbonus: +{n} tokens": "Midnight bonus: +{n} tokens",
   "Lounge niet beschikbaar. Je speelt een gewoon potje.": "The lounge is unavailable. You’re playing a regular round.",

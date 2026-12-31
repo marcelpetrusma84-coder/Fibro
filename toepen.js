@@ -15,6 +15,12 @@
 // De stand is één gewoon object (zie nieuwSpel). Alle functies geven een NIEUWE stand terug of null als het niet mag.
 // Is een ronde voorbij, dan deelt dezelfde zet meteen de volgende ronde (laatste.ronde vertelt wat er gebeurde).
 
+import { geheimeHanden, kaartenKloppen, DICHT } from './kaarten-motor.js?v=1'
+
+// 31 dec 2026: met een vriend gaan zijn kaarten en de stapel niet over de lijn (delerkanaal.js)
+export const geheim = geheimeHanden()
+// Kan speler 2 deze zet zelf uitrekenen? Niet als de ronde dan klaar is: dan deelt de deler opnieuw.
+export const zonderStapel = (s, stap) => stap.soort === 'toep' || stap.soort === 'mee' || (stap.soort === 'speel' && !(s.slag.length === 1 && s.slagNr >= HANDGROOTTE))
 export const KLEUREN = ['h', 'r', 'k', 's']
 export const RANG = ['B', 'V', 'H', 'A', '7', '8', '9', '10']   // van laag naar hoog
 export const HANDGROOTTE = 4
@@ -143,13 +149,13 @@ export function gaUit(oud, sp, rng = Math.random) {
   return s
 }
 
-// Klopt een stand die van de ander komt? (32 kaarten, elk precies één keer)
-export function geldigeStand(s) {
+// Klopt een stand die van de ander komt? (32 kaarten, elk precies één keer; '?' is een kaart die ik niet mag zien)
+export function geldigeStand(s, ik = 0) {
   try {
     if (!s || typeof s !== 'object' || ![1, 2].includes(s.aanZet) || ![0, 1, 2].includes(s.winnaar)) return false
     if (!Array.isArray(s.slag) || s.slag.length > 1 || !Array.isArray(s.weg)) return false
     const alle = [...s.stapel, ...s.handen[1], ...s.handen[2], ...s.slag.map(x => x.kaart), ...s.weg]
-    if (alle.length !== 32 || new Set(alle).size !== 32 || !alle.every(isKaart)) return false
+    if (!kaartenKloppen(alle, 32, isKaart) || s.weg.includes(DICHT) || s.slag.some(x => x.kaart === DICHT) || (ik && s.handen[ik].includes(DICHT))) return false
     if (![s.slagNr, s.ronde, s.beurt].every(Number.isInteger) || ![1, 2].includes(s.begint)) return false   // 30 dec 2026: komt op het scherm
     if (!Number.isInteger(s.inzet) || s.inzet < 1 || ![0, 1, 2].includes(s.toep)) return false
     if (![1, 2].every(sp => Number.isInteger(s.straf[sp]) && s.straf[sp] >= 0)) return false

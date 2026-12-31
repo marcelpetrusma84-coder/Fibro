@@ -108,7 +108,11 @@ with sync_playwright() as p:
     home.evaluate("u => localStorage.removeItem('fibro_reservekopie_' + u)", UID); home.evaluate(KAART, UID); home.click('#kaartUit'); home.wait_for_timeout(300)
     check(home.evaluate(gezien, [UID, {'gezien': 1}]) is None and not BAK and not home.evaluate(KAART, UID), 'F Uitzetten: er gaat nooit iets weg, en het kaartje komt niet terug')
     home.evaluate("u => localStorage.removeItem('fibro_reservekopie_' + u)", UID); home.evaluate(KAART, UID); home.click('#kaartPrima')
-    check(wacht(home, "() => !!document.getElementById('kaartHerstel')") and len(BAK) == 1, 'F Prima: kopie gemaakt, en zonder herstelcode krijg je de tip'); foto(home, 'kaart_herstel')
+    tip = wacht(home, "() => !!document.getElementById('kaartHerstel')")
+    for _ in range(50): # de tip kan er net eerder staan dan de kopie (31 dec 2026: de test keek soms te snel)
+        if BAK: break
+        home.wait_for_timeout(100)
+    check(tip and len(BAK) == 1, 'F Prima: kopie gemaakt, en zonder herstelcode krijg je de tip'); foto(home, 'kaart_herstel')
     cg, leeg = telefoon(b, 'leeg toestel', {'fibro_privkey_' + UID: 'GEHEIMESLEUTEL'}); check(leeg.evaluate(KAART, UID) and 'klaar' in leeg.inner_text('#kopiekaart'), 'F nieuwe telefoon: er staat een kopie voor je klaar')
     r = home.evaluate("async u => { window.fetch0 = window.fetch; const a = await import('./account.js?v=7'); a.openGegevens(u); return 1 }", UID)
     home.evaluate("() => { URL.createObjectURL = (o => b => { b.text().then(t => window.__bestand = t); return o(b) })(URL.createObjectURL.bind(URL)) }")

@@ -1,6 +1,6 @@
 // test-tweedetoestel.mjs (31 dec 2026) - wanneer mag er iets van je Home naar vrienden? (tweedetoestel.js, standaardwidgets.js)
 import assert from 'node:assert/strict'
-import { zetMerkje, isTweedeToestel, haalMerkjeWeg, deeltHome, heeftHome } from '../../tweedetoestel.js'
+import { zetMerkje, isTweedeToestel, haalMerkjeWeg, deeltHome, heeftHome, laatVolgen, volgtHome } from '../../tweedetoestel.js'
 import { zetStandaardWidgets } from '../../standaardwidgets.js'
 const UID = 'aaaaaaaa-0000-4000-8000-000000000001', LAYOUT = 'fibro_widgets_profiel_' + UID
 const maak = (begin = {}) => { const m = new Map(Object.entries(begin)); return { getItem: k => m.has(k) ? m.get(k) : null, setItem: (k, v) => m.set(k, String(v)), removeItem: k => m.delete(k), key: i => [...m.keys()][i] ?? null, get length() { return m.size } } }
@@ -17,6 +17,10 @@ const maak = (begin = {}) => { const m = new Map(Object.entries(begin)); return 
 { const ls = maak(); assert.equal(zetMerkje(ls, UID), true); assert.equal(isTweedeToestel(ls, UID), true)
   ls.setItem(LAYOUT, '[{"id":"spel_pesten","aan":true}]'); assert.equal(deeltHome(ls, UID), false)
   haalMerkjeWeg(ls, UID); assert.equal(deeltHome(ls, UID), true) }
+// je Home uit de reservekopie op een toestel dat meekijkt: je ziet hem, maar er gaat niets naar vrienden, ook niet na opnieuw inloggen
+{ const ls = maak({ [LAYOUT]: '[{"id":"mood","aan":true}]' }); assert.equal(volgtHome(ls, UID), false); assert.equal(laatVolgen(ls, UID), true)
+  assert.equal(volgtHome(ls, UID), true); assert.equal(isTweedeToestel(ls, UID), true); assert.equal(deeltHome(ls, UID), false)
+  assert.equal(zetMerkje(ls, UID), true); assert.equal(volgtHome(ls, UID), true); haalMerkjeWeg(ls, UID); assert.equal(deeltHome(ls, UID), true); assert.equal(volgtHome(ls, UID), false) }
 // een ander account op hetzelfde toestel heeft er geen last van
 { const ls = maak(); zetMerkje(ls, UID); const ander = 'bbbbbbbb-0000-4000-8000-000000000002'; ls.setItem('fibro_widgets_profiel_' + ander, '[]'); assert.equal(deeltHome(ls, ander), true) }
 // geen opslag: niets delen en niet vastlopen

@@ -22,7 +22,7 @@
 <script src="taal.js?v=231"></script>
 <script src="appslot.js?v=3"></script>
 <script>Object.assign(window.FIBRO_EN ||= {}, { "Je profiel wordt nog geladen, dus er is nog niets opgeslagen. Wacht even en tik dan nog een keer op Opslaan.": "Your profile is still loading, so nothing has been saved yet. Wait a moment, then tap Save again.", "Je profiel kon niet laden. Opslaan kan nu niet, zo raak je niets kwijt. Controleer je internet.": "Your profile could not load. You can't save right now, so you don't lose anything. Check your internet connection.", "Opnieuw laden": "Reload" }) // 30 dec 2026: pas opslaan als je profiel geladen is</script>
-<script>Object.assign(window.FIBRO_EN ||= {}, { 'Je Home staat niet op dit toestel. Sla je hier op, dan zien je vrienden deze nieuwe Home in plaats van die van je andere toestel. Toch opslaan?': 'Your Home is not on this device. If you save here, your friends will see this new Home instead of the one on your other device. Save anyway?' }) // 31 dec 2026 (tweedetoestel.js)</script>
+<script>Object.assign(window.FIBRO_EN ||= {}, { 'Je echte Home staat op je andere toestel. Sla je hier op, dan zien je vrienden voortaan de Home van dit toestel, zonder de foto\'s en muziek die daar staan. Toch opslaan?': 'Your real Home is on your other device. If you save here, your friends will see the Home of this device from now on, without the photos and music that are there. Save anyway?' }) // 31 dec 2026 (tweedetoestel.js)</script>
 <script>Object.assign(window.FIBRO_EN ||= {}, { 'Vuurwerk': 'Fireworks', 'Onweer': 'Thunderstorm', 'Glitter': 'Glitter' }) // v234: nieuwe animaties</script>
 <script>Object.assign(window.FIBRO_EN ||= {}, { 'Gastenboek zonder lijntjes': 'Guestbook without lines', 'Gewoon in je eigen kleuren, zonder lijntjespapier': 'Plain, in your own colours, without lined paper' }) // v235</script>
 <script src="verbinding.js?v=3"></script>
@@ -1446,7 +1446,7 @@ window.slaAllesOp=async function(){
   if(profielStand!=='klaar'){meldNietKlaar();return}
   // 31 dec 2026: je Home staat op een ander toestel. Opslaan maakt hier een nieuwe Home, ook voor je vrienden: eerst vragen.
   if(isTweedeToestel(localStorage,huidigeUser.id)){
-    if(!confirm(T('Je Home staat niet op dit toestel. Sla je hier op, dan zien je vrienden deze nieuwe Home in plaats van die van je andere toestel. Toch opslaan?')))return
+    if(!confirm(T('Je echte Home staat op je andere toestel. Sla je hier op, dan zien je vrienden voortaan de Home van dit toestel, zonder de foto\'s en muziek die daar staan. Toch opslaan?')))return
     haalMerkjeWeg(localStorage,huidigeUser.id)
   }
   const naam=document.getElementById('editNaam').value.trim()

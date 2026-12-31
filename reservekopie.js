@@ -2,8 +2,12 @@
 // Het scherm staat in reservekopie-ui.js; de opslagbak op de server in sql/reservekopie.sql.
 //
 // In gewone woorden:
-//   - Wat gaat mee: je geomon, eigen levels, je stad in Citera, potjes en voortgang, en je Studio-spellen (als dat past).
-//     Niet: foto's, muziek en video, en niet je sleutel of je inlogpas.
+//   - Wat gaat mee: je geomon, je Home (sinds 31 dec 2026), eigen levels, je stad in Citera, potjes en voortgang, en je
+//     Studio-spellen (als dat past). Niet: foto's, muziek en video, en niet je sleutel of je inlogpas.
+//   - Je Home: de indeling, je widgets met hun tekst, blokstijl, lettertype, je naam en bio (homekopie.js). Wie al een kopie
+//     had, krijgt eerst een kaartje: Prima of Liever niet. Pas daarna (of de volgende dag) gaat hij mee.
+//   - Gebruik je twee toestellen, dan maakt er één de kopieën. Het andere kijkt mee (tweedetoestel.js, 'volgt') en haalt je
+//     nieuwe Home op uit de kopie (haalNieuweHome); dat toestel zet nooit zelf iets op de server.
 //   - Het wordt ingepakt (gzip) en op je toestel versleuteld met een sleutel die uit je eigen geheime sleutel komt. Op een
 //     nieuwe telefoon heb je dus eerst je herstelcode of Face ID-herstel nodig; daarna kun je de kopie openen.
 //   - Op de server staan hoogstens twee kopieën: de nieuwste en die van daarvoor (samen hoogstens 1 MB).
@@ -14,6 +18,8 @@
 //     zo schrijft een leeg toestel nooit over je goede kopie heen.
 import { isGeleend, naarB64 } from './koppelregels.js?v=1'
 import { haalPrivateKeyOp } from './crypto.js?v=183'
+import { isHomeSleutel, telHome } from './homekopie.js?v=1'
+import { deeltHome, heeftHome, isTweedeToestel, volgtHome } from './tweedetoestel.js?v=1'
 
 export const BAK = 'reservekopie'
 export const MAX_BYTES = 512 * 1024
@@ -24,6 +30,7 @@ const STAND = uid => 'fibro_reservekopie_' + uid
 // ── Wat gaat mee, per groep. De volgorde is ook wat het belangrijkst is: past het niet, dan valt de laatste groep af ──
 export const GROEPEN = [
   { id: 'geomon', ls: (k, uid) => k === 'fibro_geomon_' + uid },
+  { id: 'home', ls: isHomeSleutel },
   { id: 'levels', ls: k => /^fibro_(?:[a-z0-9]+_eigen|studio_levels_[\w-]+)$/.test(k) },
   { id: 'citera', db: 'stekky-isocity', bak: 'kv' },
   { id: 'voortgang', ls: k => k === 'fibro_parity' || /^fibro_[a-z0-9]+_(?:potje|niveau|decks|garage|winst|medailles|dag|stand|best|reeks|voortgang|sterren)$/.test(k) },
@@ -31,6 +38,7 @@ export const GROEPEN = [
 ]
 const telt = { // is er echt iets? (een lege stand telt niet)
   geomon: d => { try { return JSON.parse(Object.values(d)[0]).geomon.length } catch (e) { return 0 } },
+  home: telHome,
   levels: d => Object.entries(d).reduce((n, [k, w]) => { try { const x = JSON.parse(w); return n + (Array.isArray(x) ? x.length : (x.levels || []).length) } catch (e) { return n } }, 0),
   citera: d => (d['isocity-game-state'] ? 1 : 0),
   voortgang: d => Object.keys(d).length,
@@ -66,11 +74,15 @@ async function schrijfBak(naam, bak, inhoud) {
   } finally { db.close() }
 }
 
-export async function verzamel(uid, ls = localStorage) {
+// Wat staat er nu op dit toestel van een groep uit localStorage?
+function leesLs(g, uid, ls) { const d = {}; for (let i = 0; i < ls.length; i++) { const k = ls.key(i); if (g.ls(k, uid)) d[k] = ls.getItem(k) } return d }
+// home: false = je Home niet meenemen. Vanzelf alleen als dit het toestel is waar je Home echt staat.
+export async function verzamel(uid, ls = localStorage, { home = deeltHome(ls, uid) } = {}) {
   const delen = {}, telling = {}, teGroot = []
   for (const g of GROEPEN) {
+    if (g.id === 'home' && !home) continue
     const d = {}
-    if (g.ls) { for (let i = 0; i < ls.length; i++) { const k = ls.key(i); if (g.ls(k, uid)) d[k] = ls.getItem(k) } } else Object.assign(d, await leesBak(g.db, g.bak))
+    if (g.ls) Object.assign(d, leesLs(g, uid, ls)); else Object.assign(d, await leesBak(g.db, g.bak))
     const n = telt[g.id](d)
     // Studio-spellen met veel plaatjes passen toch niet: niet elke dag tientallen MB inpakken
     if (n && g.id === 'studio' && JSON.stringify(d).length > 6e6) { teGroot.push(g.id); continue }
@@ -111,6 +123,8 @@ export function zetStand(uid, w) { const s = { ...leesStand(uid), ...w }; try { 
 
 // Mag er vanzelf iets naar de server?
 export const magVanzelf = (s, nu = Date.now()) => s.aan === true || (s.aan === undefined && !!s.gezien && nu - s.gezien > DAG)
+// En je Home? Die kwam er later bij: dezelfde regel, met een eigen kaartje (home: true, false of nog niet gekozen; homeGezien)
+export const magHome = (s, nu = Date.now()) => s.home === true || (s.home === undefined && !!s.homeGezien && nu - s.homeGezien > DAG)
 
 // De kopieën op de server, nieuwste eerst: [{ plek: '1' | '2', tijd, maat }]
 export async function haalLijst(supabase, uid) {
@@ -128,14 +142,24 @@ export const verdwenen = (eerst, nu) => Object.keys(eerst || {}).filter(id => id
 export async function maakKopie(supabase, uid, { vanzelf = false } = {}) {
   if (isGeleend()) return { uitslag: 'geleend' }
   const stand = leesStand(uid)
-  const { delen, telling, teGroot } = await verzamel(uid)
+  // Zelf op de knop: je Home gaat mee, tenzij je dat uitzette (het staat erbij op het scherm)
+  const metHome = deeltHome(localStorage, uid) && (vanzelf ? magHome(stand) : stand.home !== false)
+  const { delen, telling, teGroot } = await verzamel(uid, localStorage, { home: metHome })
   if (!Object.keys(delen).length) return { uitslag: 'leeg' }
   const som = naarB64(await crypto.subtle.digest('SHA-256', enc.encode(JSON.stringify(delen))))
   if (vanzelf && som === stand.som) return { uitslag: 'zelfde' }
-  const weg = verdwenen(stand.telling, telling).filter(id => !teGroot.includes(id))
+  // Je Home mist alleen als hij hier stond en de hele indeling opeens weg is (zelf alles uitzetten mag)
+  const homeMist = stand.home !== false && !heeftHome(localStorage, uid) && !isTweedeToestel(localStorage, uid)
+  const weg = verdwenen(stand.telling, telling).filter(id => !teGroot.includes(id) && (id !== 'home' || homeMist))
   if (vanzelf && weg.length) return { uitslag: 'mist', weg }
   const lijst = await haalLijst(supabase, uid)
   if (vanzelf && lijst.length && lijst[0].tijd !== stand.server) return { uitslag: 'ander-toestel' }
+  // Staat je Home op een ander toestel, dan blijft hij in de kopie zoals hij was: anders was hij na twee kopieën weg
+  if (!metHome && stand.home !== false && lijst.length) {
+    let oud = null
+    try { oud = await haalKopie(supabase, uid, lijst[0].plek) } catch (e) { if (!/andere-sleutel|onbekend/.test(String(e?.message))) throw e }
+    if (oud?.delen.home) { delen.home = oud.delen.home; telling.home = oud.telling?.home || 1 }
+  }
   // Past het niet, dan valt de minst belangrijke groep af (GROEPEN, van achteren)
   const niet = [...teGroot]
   let bytes = await pakIn(uid, { v: 1, tijd: Date.now(), telling, delen })
@@ -158,7 +182,7 @@ export async function maakKopie(supabase, uid, { vanzelf = false } = {}) {
 // Op Home, een poosje na het openen (index.html)
 export async function vanzelf(supabase, uid) {
   const s = leesStand(uid)
-  if (!magVanzelf(s) || isGeleend() || navigator.onLine === false || Date.now() - (s.tijd || 0) < DAG || Date.now() - (s.poging || 0) < (s.let ? DAG : 3600000)) return null
+  if (!magVanzelf(s) || isGeleend() || volgtHome(localStorage, uid) || navigator.onLine === false || Date.now() - (s.tijd || 0) < DAG || Date.now() - (s.poging || 0) < (s.let ? DAG : 3600000)) return null
   zetStand(uid, { poging: Date.now() })
   const r = await maakKopie(supabase, uid, { vanzelf: true })
   if (r.uitslag === 'mist' || r.uitslag === 'ander-toestel' || r.uitslag === 'te-groot') zetStand(uid, { let: r.uitslag })
@@ -166,7 +190,8 @@ export async function vanzelf(supabase, uid) {
   return r
 }
 
-// Wat hoort er op Home te gebeuren? 'uitleg' (het kaartje), 'terugzetten' (leeg toestel, en er staat een kopie), of null
+// Wat hoort er op Home te gebeuren? 'uitleg' (het kaartje), 'terugzetten' (leeg toestel, en er staat een kopie),
+// 'home' (je had al een kopie; voortaan gaat je Home ook mee), of null
 export async function watOpHome(supabase, uid) {
   const s = leesStand(uid)
   if (isGeleend() || s.aan === false || !haalPrivateKeyOp(uid)) return null
@@ -176,7 +201,8 @@ export async function watOpHome(supabase, uid) {
     zetStand(uid, { gekeken: Date.now() })
     try { if ((await haalLijst(supabase, uid)).length) return 'terugzetten' } catch (e) { return null }
   }
-  return s.aan === undefined && !s.gezien && Object.keys(telling).length ? 'uitleg' : null
+  if (s.aan === undefined && !s.gezien) return Object.keys(telling).length ? 'uitleg' : null
+  return telling.home && s.home === undefined && !s.homeGezien ? 'home' : null
 }
 
 export async function haalKopie(supabase, uid, plek) {
@@ -196,17 +222,34 @@ export function schuifGeomon(tekst, tijd, nu = Date.now()) {
 }
 
 // Terugzetten: vervangt per groep wat er op dit toestel staat. Wat niet in de kopie zit, blijft zoals het is.
-export async function zetTerug(uid, kopie, nu = Date.now()) {
+// alleen: ['home', ...] = alleen deze groepen
+export async function zetTerug(uid, kopie, { alleen = null, nu = Date.now() } = {}) {
   for (const g of GROEPEN) {
     const d = kopie.delen[g.id]
-    if (!d) continue
+    if (!d || (alleen && !alleen.includes(g.id))) continue
     if (g.db) { await schrijfBak(g.db, g.bak, d); continue }
     const goed = Object.entries(d).filter(([k, w]) => g.ls(k, uid) && typeof w === 'string')
-    for (const k of Object.keys(localStorage)) if (g.ls(k, uid) && !goed.some(([x]) => x === k)) localStorage.removeItem(k)
+    for (const k of Object.keys(leesLs(g, uid, localStorage))) if (!goed.some(([x]) => x === k)) localStorage.removeItem(k)
     for (const [k, w] of goed) localStorage.setItem(k, g.id === 'geomon' ? schuifGeomon(w, kopie.tijd, nu) : w)
   }
   // som leeg: de volgende keer maakt hij gewoon weer een kopie van wat er nu staat
   zetStand(uid, { som: null, telling: kopie.telling || {}, let: null })
+}
+
+// Kijkt dit toestel mee met je andere toestel? Dan de Home uit de nieuwste kopie halen. true = er is iets veranderd.
+export async function haalNieuweHome(supabase, uid, nu = Date.now()) {
+  if (!volgtHome(localStorage, uid) || isGeleend() || !haalPrivateKeyOp(uid) || navigator.onLine === false) return false
+  const s = leesStand(uid)
+  if (nu - (s.homeGekeken || 0) < 600000) return false
+  zetStand(uid, { homeGekeken: nu })
+  const lijst = await haalLijst(supabase, uid)
+  if (!lijst.length || lijst[0].tijd === s.homeVan) return false
+  const kopie = await haalKopie(supabase, uid, lijst[0].plek), nieuw = kopie.delen.home
+  const plat = d => JSON.stringify(Object.entries(d).sort(([a], [b]) => (a < b ? -1 : 1)))
+  const anders = !!nieuw && plat(nieuw) !== plat(leesLs(GROEPEN.find(g => g.id === 'home'), uid, localStorage))
+  if (anders) await zetTerug(uid, kopie, { alleen: ['home'] })
+  zetStand(uid, { homeVan: lijst[0].tijd, server: lijst[0].tijd, telling: kopie.telling || {} })
+  return anders
 }
 
 export async function gooiWeg(supabase, uid) {

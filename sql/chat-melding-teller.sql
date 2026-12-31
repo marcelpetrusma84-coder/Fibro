@@ -8,7 +8,7 @@ language sql
 stable
 strict
 security definer
-set search_path = ''
+set search_path = pg_catalog, pg_temp
 as $$
   with directe_chat as (
     select count(*) as aantal

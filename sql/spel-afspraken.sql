@@ -53,7 +53,7 @@ create or replace function public.spel_tijd_voorstellen(p_vriend uuid, p_spel te
 returns uuid
 language plpgsql
 security definer
-set search_path = ''
+set search_path = pg_catalog, pg_temp
 as $$
 declare
   ik uuid := auth.uid();
@@ -104,7 +104,7 @@ create or replace function public.spel_tijd_bevestigen(p_afspraak uuid)
 returns uuid
 language plpgsql
 security definer
-set search_path = ''
+set search_path = pg_catalog, pg_temp
 as $$
 declare
   ik uuid := auth.uid();

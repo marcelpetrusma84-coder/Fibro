@@ -1,5 +1,6 @@
 # proef553 (31 dec 2026, Marcel): HexGP 🏁 het eindbeeld (hexgl-beeld.js), voor het beste beeld op een telefoon.
 #  A. op een scherp telefoonscherm tekent HexGP met meer puntjes dan één per schermpunt, en het beeld blijft even groot
+#     op de pc bij Ultra 1,5 (geen kartelrandjes) en een zachter motorlicht
 #  B. neon gloeit: naast de lichtlijnen is het beeld lichter dan zonder gloed; de hoeken zijn donker en niet grijs
 #  C. een boost geeft een snelheidsvervaging die daarna weer weggaat; bij "minder beweging" niet
 #  D. hapert het, dan gaat het beeld lager en weer hoog, zonder dat er iets misgaat; Laag tekent licht en zonder gloed
@@ -40,6 +41,10 @@ try:
         ctx.close()
         ctx, q = open_spel(b, 0)
         check(q.evaluate("() => [window.__hexgl.hexGL().width, window.eind().gloed.value, !window.__hexgl.hexGL().extras.gloed, window.som() > 5]") == [320, 0, True, True], 'D Laag: weinig puntjes en geen gloed')
+        ctx.close()
+        ctx = context(b, 640, 360); q = lege_spelpagina(ctx, 'pc'); q.evaluate(ZET, [3, 'neon'])
+        start_spel(q, 'hexgl-ui.js', {'solo': 'record:0'})
+        check(wacht(q, "() => window.__hexgl && window.__hexgl.klaar()", 90000) and q.evaluate("() => [window.__hexgl.hexGL().width, !!window.__hexgl.hexGL().extras.gloed, !!window.__hexgl.weglicht()]") == [960, True, True], 'A pc bij Ultra: anderhalf keer zoveel puntjes breed, met gloed en motorlicht')
         ctx.close()
         ctx, q = open_spel(b, 1, 'klassiek')
         check(q.evaluate("() => [!window.__hexgl.hexGL().eindbeeld, !!window.eind().tHex, window.som() > 5]") == [True, True, True], 'E Klassiek: het beeld van HexGL')

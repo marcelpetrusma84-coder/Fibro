@@ -32,7 +32,8 @@ ok(JSON.stringify(H.leesInstellingen({ kwaliteit: 2, klasse: 1, meters: false, l
   const p = (kwaliteit, dpr, aanraak = true) => B.puntjes({ kwaliteit, dpr, aanraak })
   assert.equal(p(1, 3), 1.6, 'iPhone op Middel: scherper dan één puntje per schermpunt')
   assert.equal(p(2, 3), 2); assert.equal(p(1, 1, false), 1, 'een gewoon pc-scherm blijft gelijk')
-  assert.equal(p(0, 3), 1, 'Laag blijft zo licht mogelijk'); assert.equal(p(3, 2, false), 1, 'Ultra op de pc heeft al schaduwen')
+  assert.equal(p(0, 3), 1, 'Laag blijft zo licht mogelijk'); assert.equal(p(3, 1, false), 1.5, 'Hoog en Ultra op de pc: geen kartelrandjes'); assert.equal(p(3, 2, false), 2)
+  const groot = B.puntjes({ kwaliteit: 3, dpr: 2, breed: 2560, hoog: 1440 }); assert.ok(groot >= 1 && groot < 1.2, 'op een groot scherm niet te veel puntjes')
   assert.equal(p(1, undefined), 1); assert.equal(p(1, 0.5), 1)
   const ids = ['stad', ...(Array.isArray(BANEN) ? BANEN.map(b => b.id) : Object.keys(BANEN))]
   for (const id of ids) assert.ok(B.SFEER[id], 'elke baan heeft een eigen sfeer: ' + id)

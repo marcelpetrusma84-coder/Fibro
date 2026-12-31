@@ -4,16 +4,19 @@
 // Licht voor de telefoon: het beeld ging al door één laatste stap (hexvignette: een grijze waas langs de randen). Die stap
 // doet nu alles tegelijk. De gloed zelf wordt op een kwart van de breedte en hoogte gemaakt, dus met een zestiende van de puntjes.
 //
-//   puntjes({ kwaliteit, dpr, aanraak })   hoeveel puntjes per schermpunt. Tot 31 dec 2026 was dat altijd 1: op een iPhone
+//   puntjes({ kwaliteit, dpr, aanraak, breed, hoog })   hoeveel puntjes per schermpunt. Tot 31 dec 2026 was dat altijd 1: op een iPhone
 //                                          (dpr 3) een negende van het scherm. Hapert het, dan zet hexgl-soepel.js het lager.
 //   SFEER                                  per baan: gloed, kleur, contrast, en een tint voor licht en schaduw
 //   maakEindbeeld(baan)                    geeft een functie voor hexGL.eindbeeld (HexGL.js, initGameComposer): (hexGL) => stappen
 //   .tempo(snelheid, boost)                elk beeld: 0 tot 1, en of je boost
-//   maakWeglicht(hexGL, kleur)             het licht van je motor en een zachte schaduw op het wegdek: update(), stop()
-export function puntjes({ kwaliteit = 1, dpr = 1, aanraak = false } = {}) {
+//   maakWeglicht(hexGL, { sterk })             het licht van je motor en een zachte schaduw op het wegdek: update(), stop()
+//                                          Op de pc bij Hoog en Ultra minstens 1,5: dat haalt de kartelrandjes weg.
+export const MEEST = 4.5e6   // nooit meer puntjes in beeld dan dit (een groot 4K-scherm)
+export function puntjes({ kwaliteit = 1, dpr = 1, aanraak = false, breed = 0, hoog = 0 } = {}) {
   dpr = Number(dpr) > 0 ? Number(dpr) : 1
-  if (kwaliteit === 0 || (kwaliteit === 3 && !aanraak)) return 1   // laag: zo licht mogelijk; ultra op de pc heeft al schaduwen
-  return Math.max(1, Math.min(dpr, kwaliteit === 1 ? 1.6 : 2))
+  if (kwaliteit === 0) return 1   // laag: zo licht mogelijk
+  const wil = Math.min(kwaliteit === 1 ? 1.6 : 2, !aanraak && kwaliteit > 1 ? Math.max(1.5, dpr) : dpr)
+  return Math.max(1, breed > 0 && hoog > 0 ? Math.min(wil, Math.sqrt(MEEST / (breed * hoog))) : wil)
 }
 
 const WIT = [1, 1, 1]
@@ -79,7 +82,7 @@ export function maakEindbeeld(baan, { rustig = () => { try { return matchMedia('
 }
 
 // Het licht van je motor op het wegdek en een zachte schaduw: zo hangt je schip echt boven de weg
-export function maakWeglicht(hexGL, kleur = 0x3f8cff) {
+export function maakWeglicht(hexGL, { kleur = 0x3f8cff, sterk = 1 } = {}) {
   const c = hexGL.components.shipControls, scene = hexGL.manager.get('game').scene
   const maak = (stops, opties) => {
     const d = document.createElement('canvas'); d.width = d.height = 64; const g = d.getContext('2d'), v = g.createRadialGradient(32, 32, 0, 32, 32, 31)
@@ -108,7 +111,7 @@ export function maakWeglicht(hexGL, kleur = 0x3f8cff) {
       const snel = Math.min(1, (c.speed || 0) / (c.maxSpeed || 1)); k += ((c.boost > 0 ? 1 : 0) - k) * 0.15
       leg(schaduw, s.position, 4.6, 5.6, 0.6, 2.5); leg(gloed, s.position, 5 + 2 * k, 5.5 + 4 * k, 3.5 + 3 * k, 2.2)
       for (const m of [schaduw, gloed]) m.geometry.verticesNeedUpdate = true
-      schaduw.material.opacity = 0.5; gloed.material.opacity = 0.18 + 0.27 * snel + 0.4 * k
+      schaduw.material.opacity = 0.5; gloed.material.opacity = (0.18 + 0.27 * snel + 0.4 * k) * sterk
     },
     schaduw, gloed,
     stop() { scene.remove(schaduw); scene.remove(gloed) },

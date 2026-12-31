@@ -423,7 +423,7 @@ export function start({ solo, spelKanaal, benIkSpeler1 = true, vriendNaam, spele
       controlType: 0, godmode: false, maxLaps: rondes, track: eigenBaan ? baan : 'Cityscape', onRaceEnd,
     })
     // hoeveel puntjes, en het eindbeeld (hexgl-beeld.js); Klassiek houdt het beeld van HexGL
-    mijn.puntjes = puntjes({ kwaliteit: instellingen.kwaliteit, dpr: window.devicePixelRatio, aanraak: window.matchMedia('(pointer: coarse)').matches })
+    mijn.puntjes = puntjes({ kwaliteit: instellingen.kwaliteit, dpr: window.devicePixelRatio, aanraak: window.matchMedia('(pointer: coarse)').matches, breed: b, hoog: h })
     mijn.eindbeeld = instellingen.look === 'neon' ? maakEindbeeld(baan) : null
     mijn.viewWidth = 0; mijn.resize(b, h)
     // Neon nacht: de eigen plaatjes (textures.neon/) laden we tegelijk met HexGL
@@ -453,7 +453,7 @@ export function start({ solo, spelKanaal, benIkSpeler1 = true, vriendNaam, spele
         laadTegenModellen()
         veerFx = maakVeerEffect({ hexGL, opLanding: k => tril(Math.round(Math.min(45, 8 + k * 7))) })   // schaduw en landing (hexgl-veer.js)
         neonFx = instellingen.look === 'neon' ? maakNeonEffecten(hexGL, LIJN) : null
-        weglicht = instellingen.look === 'neon' && instellingen.kwaliteit > 0 ? maakWeglicht(hexGL) : null
+        weglicht = instellingen.look === 'neon' && instellingen.kwaliteit > 0 ? maakWeglicht(hexGL, { sterk: instellingen.kwaliteit === 3 ? 0.35 : 1 }) : null   // Ultra heeft zelf al motorlicht
         zetNeonHud()
         pasLakToe()
         hexGL.track.loadSounds()

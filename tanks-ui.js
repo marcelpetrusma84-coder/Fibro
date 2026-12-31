@@ -573,6 +573,7 @@ export function start({ solo, spelKanaal, benIkSpeler1 = true, vriendNaam } = {}
     const p = await lijn.vraag(stap)
     clearTimeout(traag); if (melding.textContent === zin) melding.style.display = 'none'
     bezig = false
+    if (voorbij) return   // intussen gaf je op, of gaf de ander op
     if (!p || !doos.isConnected) { if (keuze) kies(keuze); else werkBij(); return }
     net.zet(p.spelId, p.nr)
     await neemOver(p.staat)

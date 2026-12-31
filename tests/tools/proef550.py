@@ -71,9 +71,11 @@ try:
         q1.locator('.tk-einde').click(); wacht(q2, AANZET(1)); gelijk(q1, q2); stand = q2.evaluate(STAND); q1.close(); q2.wait_for_timeout(300); q1 = speler(ctx, 'a550', 1)
         check(wacht(q1, AANZET(1)) and q1.evaluate(STAND) == stand and q1.evaluate(LAAG) == '', 'E speler 1 opent het spel opnieuw: hetzelfde potje'); check(q1.evaluate("() => window.__tanks.spel().eenheden.some(u => u.id === 7000)"), 'E met de tank in de mist')
         q2.locator('.tk-einde').click(); check(wacht(q1, AANZET(0)) and gelijk(q1, q2), 'E en het gaat gewoon verder')
-        # ── F ──
+        # ── F ── opgeven terwijl hij nog op antwoord wacht
+        q1.locator('.tk-einde').click(); wacht(q2, AANZET(1)); gelijk(q1, q2); q1.evaluate("() => window.__tanks.online.mis(2)"); q2.locator('.tk-einde').click()
         q2.locator('.tk-menu').click(); q2.locator('.tk-laag button', has_text='Opgeven').click(); q2.locator('.tk-laag button', has_text='Ja, opgeven').click()
         check(laag(q1, 'Tijn geeft op') and 'Gewonnen' in q1.evaluate(LAAG) and laag(q2, 'Verloren'), 'F speler 2 geeft op')
+        q2.wait_for_timeout(4500); check(q2.evaluate("() => window.__tanks.voorbij() && window.__tanks.spel().opgegeven === 1") and 'Verloren' in q2.evaluate(LAAG), 'F ook na het late antwoord blijft het klaar')
         q2.locator('.tk-laag button[data-keus=opnieuw]').click(); laag(q1, 'Tijn kiest een kaart'); kaart(q2, 'split')
         check(wacht(q1, "() => window.__tanks.spel().kaart === 'split' && !window.__tanks.voorbij()") and wacht(q2, "() => window.__tanks.spel().kaart === 'split' && !window.__tanks.voorbij()") and gelijk(q1, q2) and q1.evaluate(LAAG) == '' and q2.evaluate(LAAG) == '', 'F speler 2 kiest een kaart: een nieuw potje bij allebei')
         check(q2.evaluate("() => window.__tanks.online.kleur()") == 0 and q2.locator('.tk-einde').is_enabled(), 'F nu is speler 2 blauw en begint')

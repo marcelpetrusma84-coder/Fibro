@@ -160,13 +160,14 @@ function openDB(){
   return _fibroDB
 }
 window.openDB=openDB
-async function slaFotoOp(id,data){const uid=window._uid;if(uid&&typeof id==='string'&&id.includes(uid)){const g=typeof data==='string'?data.length:(data&&data.size)||0;const nu=await metenOpslag(uid);if(nu+g>157286400){alert(T('Je profiel is vol (150 MB).\n\nVerwijder eerst een foto of nummer om ruimte te maken.'));return null}}const db=await openDB();return new Promise((resolve)=>{const tx=db.transaction('fotos','readwrite');tx.objectStore('fotos').put({id,data});tx.oncomplete=()=>{try{if(window.werkOpslagBalkBij)window.werkOpslagBalkBij()}catch(e){};resolve()}})}
+// 31 dec 2026: is het toestel vol, dan komt er nu altijd een antwoord (null = niet bewaard). gekozen: de gebruiker koos dit zelf, zeg het dan.
+async function slaFotoOp(id,data,gekozen){const uid=window._uid;if(uid&&typeof id==='string'&&id.includes(uid)){const g=typeof data==='string'?data.length:(data&&data.size)||0;const nu=await metenOpslag(uid);if(nu+g>157286400){alert(T('Je profiel is vol (150 MB).\n\nVerwijder eerst een foto of nummer om ruimte te maken.'));return null}}const db=await openDB();return new Promise((resolve)=>{const tx=db.transaction('fotos','readwrite');tx.objectStore('fotos').put({id,data});tx.oncomplete=()=>{try{if(window.werkOpslagBalkBij)window.werkOpslagBalkBij()}catch(e){};resolve()};tx.onabort=()=>{console.warn('[opslag]',tx.error);if(gekozen)alert(T('Opslaan lukte niet. Misschien is je toestel vol.'));resolve(null)}})}
 async function dbAlleSleutels(){const db=await openDB();return new Promise((resolve)=>{const req=db.transaction('fotos').objectStore('fotos').getAllKeys();req.onsuccess=()=>resolve(req.result||[]);req.onerror=()=>resolve([])})}
 async function metenOpslag(uid){try{const alle=await dbAlleSleutels();const mijn=alle.filter(k=>typeof k==='string'&&k.includes(uid));let totaal=0;for(const k of mijn){if(k==='video_data_'+uid){try{const m=JSON.parse(await laadFotoUitDB('video_meta_'+uid)||'null');if(m&&m.grootte>0){totaal+=m.grootte;continue}}catch(e){}}const d=await laadFotoUitDB(k);if(typeof d==='string')totaal+=d.length;else if(d&&d.size)totaal+=d.size}return totaal}catch(e){console.warn('[opslag] meten mislukt',e);return 0}}
 async function werkOpslagBalkBij(){try{const uid=window._uid;if(!uid)return;const bytes=await metenOpslag(uid);const mb=bytes/1048576;const limiet=150;const pct=Math.min(100,mb/limiet*100);const vul=document.getElementById('opslagVulling');const tekst=document.getElementById('opslagTekst');if(tekst)tekst.textContent=T('{mb} MB van {max} MB',{mb:Math.round(mb*10)/10,max:limiet});if(vul){vul.style.width=pct+'%';vul.style.background=pct>95?'#ef4444':pct>80?'#f59e0b':'#22c55e'}}catch(e){console.warn('[opslag] balk bijwerken mislukt',e)}}
 window.werkOpslagBalkBij=werkOpslagBalkBij
 async function laadFotoUitDB(id){try{const db=await openDB();return new Promise((resolve)=>{const req=db.transaction('fotos').objectStore('fotos').get(id);req.onsuccess=e=>resolve(e.target.result?.data||null);req.onerror=()=>resolve(null)})}catch{return null}}
-async function wisFotoUitDB(id){try{const db=await openDB();return new Promise((resolve)=>{const tx=db.transaction('fotos','readwrite');tx.objectStore('fotos').delete(id);tx.oncomplete=()=>{try{if(window.werkOpslagBalkBij)window.werkOpslagBalkBij()}catch(e){};resolve()}})}catch{return null}}
+async function wisFotoUitDB(id){try{const db=await openDB();return new Promise((resolve)=>{const tx=db.transaction('fotos','readwrite');tx.objectStore('fotos').delete(id);tx.onabort=()=>resolve();tx.oncomplete=()=>{try{if(window.werkOpslagBalkBij)window.werkOpslagBalkBij()}catch(e){};resolve()}})}catch{return null}}
 </script>
 <link rel="stylesheet" href="android-fix.css?v=1">
 <link rel="icon" href="icon.svg?v=5" type="image/svg+xml">
@@ -742,7 +743,7 @@ function fotoData(canvas, kwaliteit) {
   return _kanWebp ? canvas.toDataURL('image/webp', kwaliteit) : _opWit(canvas).toDataURL('image/jpeg', kwaliteit)
 }
 function openFibroDB(){return window.openDB()} // v266: dezelfde verbinding, met wekker (zie openDB bovenin)
-async function slaInDB(id,data){const uid=window._uid;if(uid&&typeof id==='string'&&id.includes(uid)){const g=typeof data==='string'?data.length:(data&&data.size)||0;const oudItem=await laadFotoUitDB(id);const oudG=typeof oudItem==='string'?oudItem.length:0;const nu=await metenOpslag(uid);if(nu-oudG+g>157286400){alert(T('Je profiel is vol (150 MB).'));throw new Error('Opslag vol')}}const db=await openFibroDB();return new Promise((resolve)=>{const tx=db.transaction('fotos','readwrite');tx.objectStore('fotos').put({id,data});tx.oncomplete=()=>{try{if(window.werkOpslagBalkBij)window.werkOpslagBalkBij()}catch(e){};resolve()}})}
+async function slaInDB(id,data){const uid=window._uid;if(uid&&typeof id==='string'&&id.includes(uid)){const g=typeof data==='string'?data.length:(data&&data.size)||0;const oudItem=await laadFotoUitDB(id);const oudG=typeof oudItem==='string'?oudItem.length:0;const nu=await metenOpslag(uid);if(nu-oudG+g>157286400){alert(T('Je profiel is vol (150 MB).'));throw new Error('Opslag vol')}}const db=await openFibroDB();return new Promise((resolve,reject)=>{const tx=db.transaction('fotos','readwrite');tx.objectStore('fotos').put({id,data});tx.oncomplete=()=>{try{if(window.werkOpslagBalkBij)window.werkOpslagBalkBij()}catch(e){};resolve()};tx.onabort=()=>{console.warn('[opslag]',tx.error);reject(new Error(T('je toestel is misschien vol')))}})}
 async function laadUitDB(id){try{const db=await openFibroDB();return new Promise((resolve)=>{const req=db.transaction('fotos').objectStore('fotos').get(id);req.onsuccess=e=>resolve(e.target.result?.data||null);req.onerror=()=>resolve(null)})}catch{return null}}
 // Voortgangsbalk bij muziek uploaden
 const muzBalk = (() => {
@@ -784,53 +785,8 @@ const muzBalk = (() => {
     weg() { if (el) { el.remove(); el = null } }
   }
 })()
-// v129: de mp3-maker (lame.min.js, 156 KB) pas laden als er echt muziek wordt omgezet
-function laadLame() {
-  if (window.lamejs) return Promise.resolve()
-  if (!window._lameLaden) window._lameLaden = new Promise((klaar, fout) => {
-    const s = document.createElement('script')
-    s.src = 'lame.min.js?v=95'
-    s.onload = () => klaar()
-    s.onerror = () => { window._lameLaden = null; s.remove(); fout(new Error('lame.min.js laden mislukt')) }
-    document.head.appendChild(s)
-  })
-  return window._lameLaden
-}
-async function comprimeerMuziek(file, voortgang) {
-  await laadLame()
-  const arrayBuf = await file.arrayBuffer()
-  const ctx = new (window.AudioContext || window.webkitAudioContext)()
-  const buffer = await ctx.decodeAudioData(arrayBuf)
-  ctx.close()
-  const ch = buffer.getChannelData(0)
-  const samples = new Int16Array(ch.length)
-  for (let i = 0; i < ch.length; i++) {
-    const s = Math.max(-1, Math.min(1, ch[i]))
-    samples[i] = s < 0 ? s * 0x8000 : s * 0x7FFF
-  }
-  const encoder = new lamejs.Mp3Encoder(1, buffer.sampleRate, 128)
-  const delen = []
-  const blok = 1152
-  let tel = 0
-  for (let i = 0; i < samples.length; i += blok) {
-    const stuk = samples.subarray(i, i + blok)
-    const mp3 = encoder.encodeBuffer(stuk)
-    if (mp3.length > 0) delen.push(mp3)
-    if (++tel % 50 === 0) {
-      if (voortgang) voortgang(i / samples.length)
-      await new Promise(r => setTimeout(r, 0))
-    }
-  }
-  if (voortgang) voortgang(1)
-  const rest = encoder.flush()
-  if (rest.length > 0) delen.push(rest)
-  const blob = new Blob(delen, { type: 'audio/mp3' })
-  return new Promise((resolve) => {
-    const r = new FileReader()
-    r.onload = e => resolve(e.target.result)
-    r.readAsDataURL(blob)
-  })
-}
+// De mp3-maker: muziekklein.js (pas laden als er echt muziek wordt omgezet)
+const comprimeerMuziek = (file, voortgang) => import('./muziekklein.js?v=1').then(m => m.comprimeerMuziek(file, voortgang))
 
 // ════════════════════════════════
 // MUZIEK PLAYER WIDGET
@@ -1028,8 +984,9 @@ function renderMuziekPlayer(c) {
             muzBalk.toon(T('\ud83c\udfb5 Muziek inlezen\u2026'))
             const data = await comprimeerMuziek(file, f => muzBalk.zet(f))
             muzBalk.tekst(T('\ud83c\udfb5 Opslaan\u2026'))
-            tracks.push({ naam, artiest: '', data })
-            await bewaarMuziek(uid, tracks)
+            const erbij = [...tracks, { naam, artiest: '', data }]
+            await bewaarMuziek(uid, erbij)
+            tracks = erbij // 31 dec 2026: pas in de lijst als het bewaard is
             huidigIdx = tracks.length - 1
             window._muzBezig = false
             muzBalk.weg()
@@ -1130,7 +1087,7 @@ function renderFotoGrid(c, stijl, aantalFotos) {
           canvas.width=w; canvas.height=h
           canvas.getContext('2d').drawImage(tmpImg,0,0,w,h)
           try {
-            await slaFotoOp(KEY+celIdx+'_'+uid, fotoData(canvas,0.85))
+            await slaFotoOp(KEY+celIdx+'_'+uid, fotoData(canvas,0.85), true)
           } catch(err) {
             alert(T('Opslaan van de foto is mislukt. Probeer het opnieuw.'))
             return
@@ -1150,7 +1107,7 @@ function renderFotoGrid(c, stijl, aantalFotos) {
     let foto = await laadFotoUitDB(KEY+i+'_'+uid)
     if (!foto) {
       const oudLS = localStorage.getItem(KEY+i+'_'+uid)
-      if (oudLS) { foto = oudLS; try { await slaFotoOp(KEY+i+'_'+uid, oudLS); localStorage.removeItem(KEY+i+'_'+uid) } catch(e) {} }
+      if (oudLS) { foto = oudLS; try { if (await slaFotoOp(KEY+i+'_'+uid, oudLS) !== null) localStorage.removeItem(KEY+i+'_'+uid) } catch(e) {} }
     }
     const fitKey = KEY+i+'_fit_'+uid
     const aspect = celAspect[stijl]
@@ -1277,7 +1234,7 @@ function renderFotoFeatured(c) {
           canvas.width=w; canvas.height=h
           canvas.getContext('2d').drawImage(tmp,0,0,w,h)
           try {
-            await slaFotoOp(KEY+celIdx+'_'+uid, fotoData(canvas,0.85))
+            await slaFotoOp(KEY+celIdx+'_'+uid, fotoData(canvas,0.85), true)
           } catch(err) {
             alert(T('Opslaan van de foto is mislukt. Probeer het opnieuw.'))
             return
@@ -1296,7 +1253,7 @@ function renderFotoFeatured(c) {
     let foto = await laadFotoUitDB(KEY+i+'_'+uid)
     if (!foto) {
       const oudLS = localStorage.getItem(KEY+i+'_'+uid)
-      if (oudLS) { foto = oudLS; try { await slaFotoOp(KEY+i+'_'+uid, oudLS); localStorage.removeItem(KEY+i+'_'+uid) } catch(e) {} }
+      if (oudLS) { foto = oudLS; try { if (await slaFotoOp(KEY+i+'_'+uid, oudLS) !== null) localStorage.removeItem(KEY+i+'_'+uid) } catch(e) {} }
     }
     const fitKey = KEY+i+'_fit_'+uid
     cel.innerHTML = ''
@@ -1414,7 +1371,7 @@ function renderFotoZwevend(c) {
           canvas.width=w; canvas.height=h
           canvas.getContext('2d').drawImage(tmp,0,0,w,h)
           try {
-            await slaFotoOp(KEY+celIdx+'_'+uid, fotoData(canvas,0.85))
+            await slaFotoOp(KEY+celIdx+'_'+uid, fotoData(canvas,0.85), true)
           } catch(err) {
             alert(T('Opslaan van de foto is mislukt. Probeer het opnieuw.'))
             return
@@ -1435,7 +1392,7 @@ function renderFotoZwevend(c) {
     let foto = await laadFotoUitDB(KEY+i+'_'+uid)
     if (!foto) {
       const oudLS = localStorage.getItem(KEY+i+'_'+uid)
-      if (oudLS) { foto = oudLS; try { await slaFotoOp(KEY+i+'_'+uid, oudLS); localStorage.removeItem(KEY+i+'_'+uid) } catch(e) {} }
+      if (oudLS) { foto = oudLS; try { if (await slaFotoOp(KEY+i+'_'+uid, oudLS) !== null) localStorage.removeItem(KEY+i+'_'+uid) } catch(e) {} }
     }
     const fitKey = KEY+i+'_fit_'+uid
     const pos = POS[i]
@@ -1527,7 +1484,7 @@ function renderFotoPolaroid(c) {
           canvas.width=w; canvas.height=h
           canvas.getContext('2d').drawImage(tmp,0,0,w,h)
           try {
-            await slaFotoOp(KEY+celIdx+'_'+uid, fotoData(canvas,0.85))
+            await slaFotoOp(KEY+celIdx+'_'+uid, fotoData(canvas,0.85), true)
           } catch(err) {
             alert(T('Opslaan van de foto is mislukt. Probeer het opnieuw.'))
             return
@@ -1558,7 +1515,7 @@ function renderFotoPolaroid(c) {
     let foto = await laadFotoUitDB(KEY+i+'_'+uid)
     if (!foto) {
       const oudLS = localStorage.getItem(KEY+i+'_'+uid)
-      if (oudLS) { foto = oudLS; try { await slaFotoOp(KEY+i+'_'+uid, oudLS); localStorage.removeItem(KEY+i+'_'+uid) } catch(e) {} }
+      if (oudLS) { foto = oudLS; try { if (await slaFotoOp(KEY+i+'_'+uid, oudLS) !== null) localStorage.removeItem(KEY+i+'_'+uid) } catch(e) {} }
     }
     const fitKey = KEY+i+'_fit_'+uid
     const frame = maakFrame(i)
@@ -2033,6 +1990,10 @@ async function zetWidgetAchtergrond(c, sleutel) {
   knop.title = data ? T('Achtergrond aanpassen') : T('Achtergrondfoto kiezen')
   knop.style.cssText = 'position:absolute;top:4px;right:4px;z-index:6;background:rgba(0,0,0,0.5);border:none;border-radius:50%;width:22px;height:22px;min-width:22px;min-height:22px;padding:0;font-size:11px;line-height:1;color:#fff;cursor:pointer;opacity:0.65'
   c.appendChild(knop)
+  // 31 dec 2026: tekent de widget zichzelf opnieuw (Opslaan, Wijzigen), dan komt de fotoknop terug (eerst pas na herladen)
+  c._wbgWacht?.disconnect()
+  c._wbgWacht = new MutationObserver(() => { if (!knop.isConnected && c.isConnected) c.appendChild(knop) })
+  c._wbgWacht.observe(c, { childList: true })
 
   function kiesFoto() {
     const inp = document.createElement('input')
@@ -2051,7 +2012,7 @@ async function zetWidgetAchtergrond(c, sleutel) {
           if (w > max || h > max) { if(w>h){h=Math.round(h*max/w);w=max}else{w=Math.round(w*max/h);h=max} }
           cv.width = w; cv.height = h
           cv.getContext('2d').drawImage(img,0,0,w,h)
-          try { await slaFotoOp(sleutel, cv.toDataURL('image/jpeg',0.8)) }
+          try { if (await slaFotoOp(sleutel, cv.toDataURL('image/jpeg',0.8), true) === null) return }
           catch(err) { alert(T('Opslaan van de achtergrond is mislukt.')); return }
           localStorage.setItem(posKey, JSON.stringify({ s:100, x:50, y:50 }))
           zetWidgetAchtergrond(c, sleutel)
@@ -2079,6 +2040,7 @@ async function zetWidgetAchtergrond(c, sleutel) {
       + '<button class="wbg-vv" style="background:rgba(255,255,255,0.12);border:none;border-radius:7px;padding:6px 9px;color:#fff;font-size:12px;cursor:pointer;min-height:32px">' + T('Wissen') + '</button></div>'
     c.appendChild(bar)
     knop.style.display = 'none'
+    c.setAttribute('data-geen-swipe', '') // 31 dec 2026: slepen is hier schuiven met je foto, niet naar een andere pagina (swipe.js)
 
     const zoom = bar.querySelector('.wbg-zoom')
     const zl = bar.querySelector('.wbg-zl')
@@ -2119,6 +2081,7 @@ async function zetWidgetAchtergrond(c, sleutel) {
       window.removeEventListener('touchend', los)
       bar.remove()
       knop.style.display = ''
+      c.removeAttribute('data-geen-swipe')
     }
 
     bar.querySelector('.wbg-ok').onclick = () => { localStorage.setItem(posKey, JSON.stringify(p)); sluit() }
@@ -2489,8 +2452,8 @@ async function renderGastenboek(c, uid) {
 // het kortste van jouw keuze en die van je vriend, en past het ook toe op berichten die er al
 // zijn (sql/berichten-bewaren.sql: profiles.bewaar_dagen en zet_bewaartermijn).
 // v183: het versienummer en de datum van deze versie, onderaan in het menu. Zo zie je op elk toestel welke versie
-// er echt draait (een telefoon kan een oude pagina nog even vasthouden). Elk maak-script zet het nummer een hoger:
-// tests/gen/bouw.py maakt geen script als het hier niet omhoog gaat.
+// er echt draait (een telefoon kan een oude pagina nog even vasthouden). 31 dec 2026: bij het online zetten vult
+// tests/tools/bouw-site.mjs hier vanzelf het nummer en de datum van de laatste pull request in. Hier hoef je niets te doen.
 const FIBRO_VERSIE = 219
 const FIBRO_DATUM = '2026-10-27'
 function versieTekst() {
@@ -2512,6 +2475,7 @@ function sluitMenu() {
 window.openFibroTerugmelden = function (soort) {
   import('./terugmelden.js?v=1').then(m => m.openTerugmelden(soort)).catch(e => console.warn('[terugmelden]', e))
 }
+window.FIBRO_EN = Object.assign(window.FIBRO_EN || {}, { 'Opslaan lukte niet. Misschien is je toestel vol.': 'Saving failed. Your device may be full.', 'je toestel is misschien vol': 'your device may be full' })
 window.FIBRO_EN = Object.assign(window.FIBRO_EN || {}, { '\u{1F4DC} Spelregels': '\u{1F4DC} House rules', '\u{1F512} Privacyverklaring': '\u{1F512} Privacy statement', '\u{1F4AC} Fout of idee melden': '\u{1F4AC} Report a problem or idea', 'Beta: fout of idee melden': 'Beta: report a problem or idea', 'beta': 'beta', 'Moderator': 'Moderator', '\u{1F6E1}\uFE0F Moderatie': '\u{1F6E1}\uFE0F Moderation' })
 window.openMenu = function() {
   if (document.getElementById('fibroMenu')) { sluitMenu(); return }

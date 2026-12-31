@@ -18,7 +18,7 @@ assert.match(vrienden, /\.modal-overlay \{[^}]*overflow-y:auto/)
 assert.match(vrienden, /\.modal \{[^}]*margin:auto/)
 
 // 2. Na het vriend worden naar de chat; het beginscherm stuurt hoogstens een keer door, alleen naar een echt id
-assert.match(invite, /const verder = vrienden \? 'chat\.html\?vriend=' \+ encodeURIComponent\(ander\) : 'vrienden\.html'/)
+assert.match(invite, /if \(!vrienden\) \{[\s\S]{0,900}?return\n  \}[\s\S]*const verder = 'chat\.html\?vriend=' \+ encodeURIComponent\(ander\)/, 'alleen naar de chat als het vriend worden lukte (31 dec 2026)')
 assert.match(invite, /if \(gelukt === true\) onthoudNieuweVriend\(data\.user\.id, uitnodigerData\.created_by\)/)
 assert.match(index, /localStorage\.removeItem\(sleutel\)\n\s+var vers = /, 'eerst weghalen, dan pas doorsturen')
 assert.match(index, /\/\^\[0-9a-f\]\{8\}-/, 'alleen een uuid')
@@ -28,11 +28,16 @@ assert.ok(index.indexOf("fibro_nieuwe_vriend_") < index.indexOf('<div id="sleute
 assert.match(invite, /sessionStorage\.setItem\('fibro_invite_terug', 'invite\.html' \+ location\.search \+ location\.hash\)/)
 const EIND = "    return 'index.html'\n  }"
 const naInloggenAdres = new Function('sessionStorage', login.slice(login.indexOf('function naInloggenAdres() {'), login.indexOf(EIND) + EIND.length) + '; return naInloggenAdres')
+globalThis.location = { href: 'https://stekky.online/login.html' }
 const opslag = w => { let v = w; return { getItem: () => v, removeItem: () => { v = null } } }
 assert.equal(naInloggenAdres(opslag('invite.html?token=fibro-abc&spel=dammen#s=' + 'a'.repeat(32)))(), 'invite.html?token=fibro-abc&spel=dammen#s=' + 'a'.repeat(32))
-for (const raar of ['https://example.com/invite.html?token=x', '//example.com', 'invite.html?token=x&next=//e.com', 'javascript:alert(1)', null])
+// 31 dec 2026 (dusty van Tweakers): de link heeft meestal ook een naam (#s=...&n=...): toen raakte de uitnodiging kwijt
+assert.equal(naInloggenAdres(opslag('invite.html?token=abc#s=' + 'b'.repeat(32) + '&n=Jan%20de%20Wit'))(), 'invite.html?token=abc#s=' + 'b'.repeat(32) + '&n=Jan%20de%20Wit')
+assert.equal(naInloggenAdres(opslag('invite.html?token=abc#n=Jan'))(), 'invite.html?token=abc#n=Jan')
+assert.equal(naInloggenAdres(opslag('invite.html?token=x&next=//e.com&fbclid=1'))(), 'invite.html?token=x', 'wat we niet kennen, valt weg')
+for (const raar of ['https://example.com/invite.html?token=x', '//example.com', 'invite.html?token=<x>', 'invite.html/../x?token=x', 'javascript:alert(1)', null])
   assert.equal(naInloggenAdres(opslag(raar))(), 'index.html', String(raar))
-assert.equal((login.match(/location\.href = naInloggenAdres\(\)/g) || []).length, 4, 'alle vier de wegen na het inloggen')
+assert.equal((login.match(/setTimeout\(naarStekky, |\bnaarStekky\(\)\n/g) || []).length, 4, 'alle vier de wegen na het inloggen')   // 31 dec 2026: via naarStekky (toesteleigenaar.js)
 
 // 4. Zeg hoi: alleen in een lege chat (niet als de berichten uit het geheugen komen), weg zodra er een bericht is
 assert.match(chat, /if \(!error && data\) toonZegHoi\(vriendId\) \/\/ v258/)

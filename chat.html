@@ -1458,12 +1458,14 @@ console.timeLog('[chat] berichten', 'opgehaald')
     let verborgen = new Set()
     if (!uitGeheugen) {
       verborgen = await haalVerborgen(data.map(b => b.id))
+      if (geselecteerdeVriend?.id !== vriendId) return // 31 dec 2026: intussen een andere chat geopend
       if (!verborgen.mislukt) bewaarChatlog(vriendId, data.filter(b => !verborgen.has(b.id)))
     }
     if (uitGeheugen) data = data.slice().sort(nieuwsteEerst)
     for (const bericht of data.slice().reverse()) {
       if (verborgen.has(bericht.id)) continue
       await voegBerichtToe(bericht)
+      if (geselecteerdeVriend?.id !== vriendId) return
     }
     const leeg = !container.querySelector('.msg-row, .belregel, .spelkaart-bericht')
     if (leeg) voegSysBericht(T('Stuur je eerste bericht! 👋'))

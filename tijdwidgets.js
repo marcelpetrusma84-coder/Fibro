@@ -28,7 +28,7 @@ const vertaler = T => (s, w) => { try { return (T || globalThis.T || vul)(s, w) 
 export function leesSteden(storage = globalThis.localStorage) {
   try {
     const l = JSON.parse(storage?.getItem(SLEUTEL) || 'null')
-    if (Array.isArray(l)) { const goed = l.filter(n => STEDEN.some(s => s.naam === n)); if (goed.length) return goed }
+    if (Array.isArray(l)) { const goed = l.filter(n => STEDEN.some(s => s.naam === n)); if (goed.length || !l.length) return goed }   // 31 dec 2026: alles uit = echt leeg
   } catch (e) {}
   return [...STANDAARD_STEDEN]
 }

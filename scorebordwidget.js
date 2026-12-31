@@ -7,6 +7,7 @@
 //  - Koningsjacht en Neon Raiders hebben hun eigen lijsten (koningsjacht_boards, neon_raiders_boards).
 //  - Zonder internet of zonder account: alleen je eigen scores van dit toestel (spelscores.js bewaart ze).
 // Persoonlijk: alleen op je eigen Home. Op het profiel van een vriend staat hij niet (vriend-profiel.html).
+import { gekozenNaam } from './vriendnaam.js?v=1'
 import { scoreSpelInfo } from './scorespellen.js?v=89'
 
 const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i
@@ -43,7 +44,7 @@ export async function tekenScorebordWidget(c, { supabase, uid, openSpel, open = 
   doos.append(laden); c.append(doos)
 
   const naamVan = (id, username) => {
-    try { const n = kort(storage?.getItem('vriend_naam_' + uid + '_' + id)); if (n) return n } catch (e) {}
+    const n = kort(gekozenNaam(id, uid, storage)); if (n) return n
     return kort(username) || tt('Vriend')
   }
   const rijen = []   // { spel, naam, icoon, soort, mijn, vriend: { naam, waarde } | null, laatst, toon }

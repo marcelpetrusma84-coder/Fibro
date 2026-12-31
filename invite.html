@@ -11,6 +11,7 @@
 <script src="taal.js?v=231"></script>
 <script src="apk.js?v=3"></script>
 <script src="registratie.js?v=3"></script>
+<script>Object.assign(window.FIBRO_EN ||= {}, { 'Probeer het opnieuw': 'Try again', 'Toevoegen lukte niet. Controleer je internet. Blijft het zo, dan is de link misschien al gebruikt of verlopen: vraag om een nieuwe.': 'Adding failed. Check your internet. If this keeps happening, the link may have been used or expired: ask for a new one.' }) // 31 dec 2026</script>
 <script>Object.assign(window.FIBRO_EN ||= {}, { 'Wie jou uitnodigde, heeft deze week al 5 nieuwe mensen op Stekky gebracht. Dat is het maximum. Probeer het over een paar dagen opnieuw.': 'The person who invited you has already brought 5 new people to Stekky this week. That is the maximum. Please try again in a few days.' }) // v255</script>
 <script>Object.assign(window.FIBRO_EN ||= {}, { 'Alleen het jaar. Stekky is vanaf 16 jaar.': 'Only the year. Stekky is for ages 16 and up.', 'Stekky is vanaf 16 jaar. Ben je jonger, dan kun je nog geen account maken.': "Stekky is for ages 16 and up. If you're younger, you can't create an account yet." }) // v225</script>
 <script>Object.assign(window.FIBRO_EN ||= {}, { 'Ik ga akkoord met de <a href="spelregels.html" target="_blank" rel="noopener" style="color:var(--accent)">spelregels van Stekky</a>': 'I agree to the <a href="spelregels.html" target="_blank" rel="noopener" style="color:var(--accent)">{app} house rules</a>' }) // v229: met een link naar de spelregels</script>
@@ -657,14 +658,22 @@ window.voegToe = async function() {
     const { data: gelukt } = await supabase.rpc('maak_vriendschap_via_invite', { token_in: token })
     vrienden = gelukt === true
   }
+  if (!vrienden) { // 31 dec 2026: eerst stond er altijd "Toegevoegd!", ook als het niet gelukt was
+    btn.disabled = false; btn.textContent = T('Probeer het opnieuw')
+    let uitleg = document.getElementById('toevoegFout')
+    if (!uitleg) { uitleg = Object.assign(document.createElement('div'), { id: 'toevoegFout' }); uitleg.setAttribute('role', 'alert'); uitleg.style.cssText = 'margin-top:10px;font-size:14px;line-height:1.45;color:#fca5a5'; btn.after(uitleg) }
+    uitleg.textContent = T('Toevoegen lukte niet. Controleer je internet. Blijft het zo, dan is de link misschien al gebruikt of verlopen: vraag om een nieuwe.')
+    return
+  }
+  document.getElementById('toevoegFout')?.remove()
   onthoudSleutelUitLink(mij, ander) // v182
   // Markeer token als gebruikt
   await supabase.rpc('gebruik_invite', { token_in: token, gebruiker: mij })
 
-  if (vrienden) onthoudUitdaging(mij, ander) // 26 nov 2026
+  onthoudUitdaging(mij, ander) // 26 nov 2026
   btn.textContent = T('✅ Toegevoegd!')
   // v258: meteen naar de chat met wie je uitnodigde (daar zeg je met een tik hoi)
-  const verder = vrienden ? 'chat.html?vriend=' + encodeURIComponent(ander) : 'vrienden.html'
+  const verder = 'chat.html?vriend=' + encodeURIComponent(ander)
   setTimeout(() => window.location.href = verder, 1000)
 }
 

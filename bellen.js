@@ -741,7 +741,8 @@ function maakPeerConnection() {
   volgStream(lokaleStream)
   // v160 (foutmelding 3 nov 2026): zonder eigen stroom (geen microfoon) toch verbinden, alleen ontvangen
   ;(lokaleStream ? lokaleStream.getTracks() : []).forEach(track => {
-    const sender = pc.addTrack(track, lokaleStream)
+    // 31 dec 2026: met een onthouden filter meteen het beeld mét filter (eerst zag de ander je zonder)
+    const sender = pc.addTrack(track.kind === 'video' ? stuurbareVideo(track) || track : track, lokaleStream)
     // Gesprek begint met video: onthoud de videobron, dan werken de cameraknoppen meteen goed
     if (track.kind === 'video') { videoSender = sender; videoActiefLokaal = true }
     if (track.kind === 'audio') audioSender = sender
@@ -1126,7 +1127,7 @@ export async function wisselCamera() {
     nieuw.enabled = wasAan
     lokaleStream.addTrack(nieuw)
     volgStream(lokaleStream)
-    if (sender) await sender.replaceTrack(nieuw)
+    if (sender) await sender.replaceTrack(stuurbareVideo(nieuw)) // 31 dec 2026: het filter blijft, ook na het wisselen van camera
     if (sender) videoSender = sender
     videoActiefLokaal = true
     meldMediaStatus()

@@ -28,10 +28,11 @@ fouten = []
 RUST = "!document.querySelector('.kt-laag .kt-vlieg')"
 HAND = "() => [...document.querySelectorAll('.kt-hand .kt-kaart')].map(k => k.dataset.id)"
 TAFEL = "() => [...document.querySelectorAll('.eed-tk')].map(k => k.dataset.id)"
-KANAAL = """(ik, naam) => {
+# 31 dec 2026: in een groep krijgt elke speler zijn eigen kaarten apart (prive), net als in groepkaartspel.js
+KANAAL = """(ik, naam, groep) => {
     const bc = new BroadcastChannel(naam), lui = {}
-    bc.onmessage = e => { if (e.data.van !== ik) for (const f of (lui[e.data.event] || [])) f({ payload: e.data.payload }) }
-    return { on(_, f, fn) { (lui[f.event] = lui[f.event] || []).push(fn); return this }, send(m) { bc.postMessage({ van: ik, event: m.event, payload: m.payload }); return Promise.resolve('ok') } }
+    bc.onmessage = e => { if (e.data.van !== ik) for (const f of (lui[e.data.event] || [])) f({ payload: e.data.payload, ...(groep ? { prive: e.data.prive?.[ik] } : {}) }) }
+    return { ...(groep ? { prive: true } : {}), on(_, f, fn) { (lui[f.event] = lui[f.event] || []).push(fn); return this }, send(m) { bc.postMessage({ van: ik, event: m.event, payload: m.payload, prive: m.prive }); return Promise.resolve('ok') } }
 }"""
 def wacht(pg, js, ms=15000):
     try: pg.wait_for_function(js, timeout=ms); return True
@@ -51,7 +52,7 @@ def speler(ctx, nr, groep=None, kanaal='eed339'):
         document.body.innerHTML = '<div id="spelOverlay"><div id="spelTitelBar"></div><div id="spelInhoud" style="position:fixed;inset:0"></div></div>'
         await import('./taal.js').catch(() => {})
         const m = await import('./eenendertigen-ui.js?v=1')
-        m.start({ spelKanaal: (0, eval)('(' + maak + ')')(nr, kn), benIkSpeler1: nr === 1, vriendNaam: nr === 1 ? 'Tijn' : 'Marcel', spelers: groep, mijnZetel: nr })
+        m.start({ spelKanaal: (0, eval)('(' + maak + ')')(nr, kn, Boolean(groep)), benIkSpeler1: nr === 1, vriendNaam: nr === 1 ? 'Tijn' : 'Marcel', spelers: groep, mijnZetel: nr })
     }""", [nr, KANAAL, groep, kanaal])
     return q
 def ruil(pg):

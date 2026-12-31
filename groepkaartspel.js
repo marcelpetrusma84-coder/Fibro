@@ -72,9 +72,10 @@ export function maakGroepKaartspel({ ik, groepId, kanaal, leden, sleutel, naamVa
   // Sturen en ontvangen gaan om de beurt: het stempelen duurt even, en de volgorde moet blijven
   const stempel = maakStempel({ ik, groepId, sleutel })
   let uitRij = Promise.resolve(), inRij = Promise.resolve()
-  function stuur(e, p, voor) {
+  // geheim (31 dec 2026): { <id>: iets } dat alleen die ene kan lezen (zijn eigen kaarten)
+  function stuur(e, p, voor, geheim) {
     const wie = voor || (leden() || []).map(l => l.id)
-    uitRij = uitRij.then(async () => { const pak = await stempel.pakIn({ ...p, e }, wie), k = pak && kanaal(); if (k) k.send({ type: 'broadcast', event: 'gs', payload: pak }) }).catch(x => console.warn('[groepkaartspel] sturen', x))
+    uitRij = uitRij.then(async () => { const pak = await stempel.pakIn({ ...p, e }, wie, geheim), k = pak && kanaal(); if (k) k.send({ type: 'broadcast', event: 'gs', payload: pak }) }).catch(x => console.warn('[groepkaartspel] sturen', x))
   }
 
   let lobby = null          // { sessie, spel, host, spelers: [id...], computers }
@@ -184,9 +185,12 @@ export function maakGroepKaartspel({ ik, groepId, kanaal, leden, sleutel, naamVa
     document.body.appendChild(overlay)
     // Het kanaal voor dit spel: het groepskanaal, met het nummer van dit spel
     const luisteraars = {}, mensen = spelers.map(s => s.id).filter(Boolean)
+    // prive (31 dec 2026): send({ event, payload, prive: { <zetel>: iets } }) - wat bij een stoel staat, kan alleen die speler lezen
+    const perId = prive => Object.fromEntries(Object.entries(prive).map(([z, iets]) => [spelers[z - 1]?.id, iets]).filter(([id]) => id))
     const spelKanaal = {
+      prive: true,
       on(_, f, fn) { (luisteraars[f && f.event] ||= []).push(fn); return spelKanaal },
-      send(b) { stuur('g', { sessie, ev: b && b.event, p: b && b.payload }, mensen); return Promise.resolve('ok') },
+      send(b) { stuur('g', { sessie, ev: b && b.event, p: b && b.payload }, mensen, b && b.prive ? perId(b.prive) : null); return Promise.resolve('ok') },
     }
     lopend = { sessie, overlay, luisteraars, mensen, menu: null }
     lopend.menu = maakSpelMenu({ ouder: overlay, solo: false, kanPauze: () => false,
@@ -228,7 +232,7 @@ export function maakGroepKaartspel({ ik, groepId, kanaal, leden, sleutel, naamVa
     if (!sessie) return
     if (p.e === 'g') {          // spelverkeer
       if (!lopend || lopend.sessie !== sessie || typeof p.ev !== 'string' || !lopend.mensen.includes(p.van)) return // alleen wie meedoet
-      for (const fn of lopend.luisteraars[p.ev] || []) { try { fn({ type: 'broadcast', event: p.ev, payload: p.p, van: p.van }) } catch (e) { console.error('[groepkaartspel]', e) } }
+      for (const fn of lopend.luisteraars[p.ev] || []) { try { fn({ type: 'broadcast', event: p.ev, payload: p.p, van: p.van, prive: p.geheim }) } catch (e) { console.error('[groepkaartspel]', e) } }
       return
     }
     if (p.e === 'open' && studioSpel(p.spel)) { uitnodigingen.set(sessie, { spel: p.spel, host: p.van }); toonBalk(sessie); return }

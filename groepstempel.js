@@ -7,21 +7,42 @@
 //   const s = maakStempel({ ik, groepId, sleutel })     sleutel() -> { mijnPriv, pubVan(id) } of null
 //   await s.pakIn(bericht, voorWie)  -> { van, b, t, m }      b = het bericht als tekst (de server zet de volgorde soms anders)
 //   await s.pakUit(pak)              -> { ...bericht, van } of null
-import { stempelSleutel } from './groepsleutel.js?v=2'
+// Iets geheims erbij (31 dec 2026), bijvoorbeeld ieders eigen kaarten: pakIn(bericht, voorWie, { <id>: iets }). Alleen die
+// ene persoon kan zijn stukje lezen (op slot met de sleutel van jullie twee); pakUit geeft het als 'geheim'. Elk stukje
+// wordt opgevuld tot een vaste maat, zodat je aan de lengte niets ziet.
+import { stempelSleutel, geheimSleutel } from './groepsleutel.js?v=2'
 const enc = new TextEncoder()
 const naarB64 = b => btoa(String.fromCharCode(...new Uint8Array(b)))
 const vanB64 = t => Uint8Array.from(atob(t), c => c.charCodeAt(0))
-const LANG = 16, MAX_TEKST = 200000
+const LANG = 16, MAX_TEKST = 200000, VAKJE = 256
+const vulOp = t => t.padEnd(Math.ceil(t.length / VAKJE) * VAKJE, ' ')
 
 export function maakStempel({ ik, groepId, sleutel, nu = () => Date.now() }) {
   let laatst = 0
   const gezien = new Map() // van -> het hoogste nummer dat ik van hem zag
   const wat = (van, naar, t, b) => enc.encode(['stekky-stempel-1', groepId, van, naar, t, b].join('|'))
+  const slot = (van, naar, t) => enc.encode(['stekky-geheim-1', groepId, van, naar, t].join('|'))
+  async function opSlot(s, naar, t, iets) {
+    const iv = crypto.getRandomValues(new Uint8Array(12))
+    const d = new Uint8Array(await crypto.subtle.encrypt({ name: 'AES-GCM', iv, additionalData: slot(ik, naar, t) }, await geheimSleutel(s.mijnPriv, s.pubVan(naar), groepId), enc.encode(vulOp(JSON.stringify(iets)))))
+    const uit = new Uint8Array(12 + d.length); uit.set(iv); uit.set(d, 12)
+    return naarB64(uit)
+  }
+  async function vanSlot(s, van, t, dicht) {
+    const d = vanB64(dicht)
+    return JSON.parse(new TextDecoder().decode(await crypto.subtle.decrypt({ name: 'AES-GCM', iv: d.slice(0, 12), additionalData: slot(van, ik, t) }, await geheimSleutel(s.mijnPriv, s.pubVan(van), groepId), d.slice(12))))
+  }
   return {
-    async pakIn(bericht, voorWie) {
+    async pakIn(bericht, voorWie, geheim = null) {
       const s = sleutel()
       if (!s?.mijnPriv) return null
-      const b = JSON.stringify(bericht), t = laatst = Math.max(nu(), laatst + 1), m = {}
+      const t = laatst = Math.max(nu(), laatst + 1), m = {}
+      if (geheim) {
+        const g = {}
+        for (const naar of Object.keys(geheim)) if (naar !== ik && s.pubVan(naar)) { try { g[naar] = await opSlot(s, naar, t, geheim[naar]) } catch (e) {} }
+        bericht = { ...bericht, g }
+      }
+      const b = JSON.stringify(bericht)
       await Promise.all([...new Set(voorWie)].filter(id => id !== ik && s.pubVan(id)).map(async id => {
         try { m[id] = naarB64((await crypto.subtle.sign('HMAC', await stempelSleutel(s.mijnPriv, s.pubVan(id), groepId), wat(ik, id, t, b))).slice(0, LANG)) } catch (e) {}
       }))
@@ -40,6 +61,9 @@ export function maakStempel({ ik, groepId, sleutel, nu = () => Date.now() }) {
         const o = JSON.parse(pak.b)
         if (!o || typeof o !== 'object' || Array.isArray(o)) return null
         gezien.set(van, pak.t)
+        const dicht = o.g?.[ik]
+        delete o.g; delete o.geheim
+        if (typeof dicht === 'string') { try { o.geheim = await vanSlot(s, van, pak.t, dicht) } catch (e) {} }
         return { ...o, van }
       } catch (e) { return null }
     },

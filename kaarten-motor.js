@@ -11,6 +11,10 @@
 //   isKaart(id, deck)  is dit een kaart uit dat spel?
 //   rang(id)           2 tot 14 (aas hoog); een joker 0
 //   kleurNaam(id)      'harten', 'ruiten', 'klaveren', 'schoppen' of 'joker'
+// 31 dec 2026 (dusty van Tweakers): met anderen spelen zonder dat een telefoon de kaarten van een ander krijgt.
+//   DICHT ('?')        een kaart die je niet mag zien
+//   geheimeHanden({ open, stapels })   voor groepspel.js (regels.geheim): wat mag iedereen zien, en wat alleen jij
+//   kaartenKloppen(kaarten, aantal, mag)   klopt het aantal, en is elke open kaart echt en maar één keer gebruikt?
 export const KLEUREN = ['h', 'r', 'k', 's']
 export const WAARDEN = ['2', '3', '4', '5', '6', '7', '8', '9', '10', 'B', 'V', 'H', 'A']
 export const PIKET = ['7', '8', '9', '10', 'B', 'V', 'H', 'A']
@@ -40,3 +44,27 @@ export function isKaart(id, deck = '52') {
 }
 export const rang = id => isJoker(id) ? 0 : WAARDEN.indexOf(String(id).slice(1)) + 2
 export const kleurNaam = id => isJoker(id) ? 'joker' : KLEURNAMEN[String(id)[0]] || ''
+
+// ── Kaarten die je niet mag zien (31 dec 2026) ──
+export const DICHT = '?'
+const dicht = lijst => lijst.map(() => DICHT)
+// open(stand, zetel) = true: deze hand ligt open op tafel (bijvoorbeeld bij de uitslag). stapels: de velden met dichte kaarten.
+//   verberg(stand)           wat iedereen mag zien: alle handen en stapels dicht (het aantal kaarten blijft)
+//   eigen(stand, zetel)      wat alleen die speler krijgt: zijn eigen kaarten
+//   met(stand, zetel, eigen) bij de speler zelf: zijn eigen kaarten er weer in
+export function geheimeHanden({ open = () => false, stapels = ['stapel'] } = {}) {
+  return {
+    verberg(s) {
+      const k = JSON.parse(JSON.stringify(s))
+      for (const z of Object.keys(k.handen)) if (!open(s, Number(z))) k.handen[z] = dicht(k.handen[z])
+      for (const v of stapels) if (Array.isArray(k[v])) k[v] = dicht(k[v])
+      return k
+    },
+    eigen: (s, z) => (s.handen[z] || []).slice(),
+    met: (s, z, eigen) => s && s.handen && Array.isArray(eigen) ? { ...s, handen: { ...s.handen, [z]: eigen.slice() } } : s,
+  }
+}
+export function kaartenKloppen(kaarten, aantal, mag = isKaart) {
+  const open = kaarten.filter(k => k !== DICHT)
+  return kaarten.length === aantal && new Set(open).size === open.length && open.every(k => mag(k))
+}

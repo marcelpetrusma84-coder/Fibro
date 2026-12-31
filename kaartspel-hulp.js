@@ -627,6 +627,7 @@ const STIJL = `
 .kt-vlieg .kt-v{position:absolute;inset:0;backface-visibility:hidden;-webkit-backface-visibility:hidden;border-radius:7%;box-shadow:0 6px 18px #000a}
 .kt-vlieg .kt-v.kt-achter{transform:rotateY(180deg)}
 .kt-effect{position:fixed;left:50%;top:44%;transform:translate(-50%,-50%);font-weight:900;font-size:clamp(28px,9vw,54px);color:#fff;text-shadow:0 0 18px #c084fc,0 0 4px #8b3fd1,0 3px 0 #1a0a2e;white-space:nowrap;pointer-events:none;z-index:49}
+.kt-melding{position:absolute;left:50%;top:calc(58px + env(safe-area-inset-top,0px));transform:translateX(-50%);width:max-content;max-width:min(86%,420px);box-sizing:border-box;padding:9px 14px;border-radius:14px;background:#1a0a2ef2;border:1px solid #c084fc;color:#fff;font-size:14px;font-weight:600;line-height:1.35;text-align:center;z-index:60;cursor:pointer}
 .kt-reactie{position:fixed;font-size:54px;pointer-events:none;z-index:49}
 .kt-einde{position:absolute;inset:0;display:flex;align-items:center;justify-content:center;background:#1a0a2ecc;z-index:500;backdrop-filter:blur(2px)}
 @media(max-width:640px){.kt-einde.kt-einde-duim{align-items:flex-end;padding:12px 12px calc(5vh + env(safe-area-inset-bottom,0px))}.kt-einde.kt-einde-duim .kt-eindekaart{max-width:min(420px,100%);box-sizing:border-box}}
@@ -1518,6 +1519,14 @@ export function maakKaartTafel(container, opties = {}) {
       a.onfinish = () => e.remove()
     } catch (x) { setTimeout(() => e.remove(), 1200) }
   }
+  // Een zin bovenin die even blijft staan (31 dec 2026), bijvoorbeeld "Tijn heeft nog een oude versie van Stekky"
+  function melding(tekst, ms = 9000) {
+    el.querySelector('.kt-melding')?.remove()
+    const m = document.createElement('div'); m.className = 'kt-melding'; m.setAttribute('role', 'status'); m.textContent = tekst
+    m.onclick = () => m.remove()
+    el.appendChild(m)
+    setTimeout(() => m.remove(), ms)
+  }
   function reactie(emoji, van = 'ander') {
     if (!REACTIES.includes(emoji)) return
     kaartGeluid.pop()
@@ -1701,7 +1710,7 @@ export function maakKaartTafel(container, opties = {}) {
   return {
     element: el, toon: toonStand, kaartRechthoek, selectie: () => selectie.slice(), wisSelectie() { selectie = []; legHand(); o.onSelectie([]) },
     speelAnimatie, anderSpeeltAnimatie, pakAnimatie, anderPaktAnimatie, deelAnimatie, schudAnimatie, verversKaarten: nieuweStijl,
-    beurtKlok, effect, reactie, knoppen, anderKnop, info, kiesUit, einde, sluitEinde, zetKaartStijl: zetTafelKaartStijl, tegenstanders, vanZetel,
+    beurtKlok, effect, melding, reactie, knoppen, anderKnop, info, kiesUit, einde, sluitEinde, zetKaartStijl: zetTafelKaartStijl, tegenstanders, vanZetel,
     laatsteZet(ids) { laatsteZet = Array.isArray(ids) ? ids.slice() : null }, instellingen: () => ({ ...inst }), openInstellingen: () => toonInstellingen(),
     status(t) { statusTekst = t; statusEl.textContent = t }, webcamRuimte, geluid: kaartGeluid, tril: haptiek,
   }

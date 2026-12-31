@@ -15,6 +15,7 @@ import { maakGroepSpel } from './groepspel.js?v=2'
 
 const T = (s, v) => (window.T || ((x, w) => String(x).replace(/\{(\w+)\}/g, (m, k) => (w && k in w) ? w[k] : m)))(s, v)
 Object.assign(window.FIBRO_EN ||= {}, {
+  '{naam} heeft nog een oude versie van Stekky. Vraag om even te verversen.': '{naam} still has an old version of Stekky. Ask them to refresh.',
   'Hoogste kaart': 'Highest card', 'Jij': 'You', 'vriend': 'friend', 'Computer': 'Computer', 'Computer {n}': 'Computer {n}',
   'Slag {n} van {m}': 'Trick {n} of {m}', '{n} slagen': '{n} tricks', '1 slag': '1 trick',
   'Leg een kaart: tik erop en veeg omhoog (of tik twee keer).': 'Play a card: tap it and swipe up (or double tap).',
@@ -159,8 +160,9 @@ export function start({ spelKanaal, benIkSpeler1, vriendNaam, spelers: groep, mi
     spel = maakGroepSpel({ kanaal: spelKanaal, zetel: ik, spelers, niveau, beurtMs: BEURT_SECONDEN * 1000, rondePauze: VOLGENDE_MS,
       denkMs: () => 500 + Math.floor(Math.random() * 700),
       regels: { aanZet: s => (s && s.fase === 'spel' ? s.aanZet : 0), doeStap: P.doeStap, computerStap: P.computerStap,
-        geldigeStand: P.geldigeStand, volgendeRonde: P.volgendeRonde },
+        geldigeStand: P.geldigeStand, geheim: P.geheim, volgendeRonde: P.volgendeRonde },
       onStand: (oud, nieuw) => { if (!oud || nieuw.ronde < oud.ronde) potjeNr++; staat = nieuw; inRij(async () => { await verwerk(oud, nieuw); teken(); controleerEinde() }) },
+      onOudeVersie: z => tafel.melding(T('{naam} heeft nog een oude versie van Stekky. Vraag om even te verversen.', { naam: naamVan(z) })),
       onGastheerWeg: () => { tafel.beurtKlok(null); tafel.knoppen([]); tafel.einde({ gewonnen: false, titel: T('Het spel is gestopt.'), sub: T('{naam} heeft het spel verlaten.', { naam: naamVan(1) }) }) } })
     const weg = setInterval(() => { if (!tafel.element.isConnected) { clearInterval(weg); spel.stop() } }, 1000)
     teken()

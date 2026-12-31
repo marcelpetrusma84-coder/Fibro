@@ -289,3 +289,4 @@ proef535 | 60 | Niets kwijtraken door haperend internet: profiel pas opslaan als
 proef536 | 90 | Inloggen op een leeg tweede toestel: bij je vriend blijft je Home heel, uitleg op Home met de knop naar de QR-code, Opslaan op Profiel vraagt eerst, Engels (proef536)
 proef545 | 90 | Kleine fouten die je zag: chatknop bij Vrienden, inloggen zonder internet, "Toegevoegd!", schuifbalk en fotoknop op Home, vol toestel, SharedNotes, radio, camerafilter, twee accounts op één toestel (proef545)
 proef551 | 30 | Effecten in de spellen: stof, schok, even stil en nagloei in Sprongbot, platformspellen, Torenbouw en het arcade-sjabloon; rustig bij minder beweging (proef551)
+proef553 | 60 | HexGP: het eindbeeld (scherper op een telefoon, gloed, snelheidsvervaging bij een boost, lager beeld als het hapert, snippers bij winst) (proef553)

@@ -57,9 +57,9 @@ Een 3D-spel krijgt een lichte en een mooie stand, die het spel zelf kiest (voorb
 | Torenbouw | schok bij een misser erbij; had al een feestje |
 | Elematter | schok bij een verloren leven en bij een baas erbij; had al deeltjes |
 | Arcade-sjabloon | vonken, schok en nagloei erbij: elk nieuw arcadespel begint ermee |
-| HexGP | had alles uit "Eerst" al, niets bij gedaan |
+| HexGP | 31 dec 2026: scherper beeld op de telefoon, gloed op het neon, kleur per baan, snelheidsvervaging bij een boost, motorlicht op de weg, snippers bij winst (`hexgl-beeld.js`) |
 | Edelmijn, Neon Raiders, The Swarm, Ecto, Twin Snakes | hadden al schudden en deeltjes, niets bij gedaan |
 | 2048 | tegels ploffen al; schudden past niet bij een puzzel |
 | OpenDuelyst, Tanks of Freedom | flitsen en opspringende getallen zitten erin; een schok bij een zware klap kan nog |
 | Citera, Geomon, Runner & Gunner, Flapper | nog nalopen |
-| Beast Blast | staat niet in deze map; nog nalopen |
+| Beast Blast | staat niet in deze map; 31 dec 2026: schaduwvlek, pootafdruk, schok, confetti, nieuwe luchten, licht en reliëf |

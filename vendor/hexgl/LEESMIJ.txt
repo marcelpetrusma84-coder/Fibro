@@ -97,3 +97,7 @@ Vering, zwaartekracht en een losse camera (30 dec 2026, hexgl-veer.js; alleen op
 
 Vanzelf een lager beeld (30 dec 2026, hexgl-soepel.js):
 - bkcore/hexgl/HexGL.js: zetScherpte(0.75) tekent met minder puntjes, ook midden in een race; het beeld blijft even groot.
+
+Het eindbeeld (31 dec 2026, hexgl-beeld.js):
+- bkcore/hexgl/HexGL.js: puntjes = hoeveel puntjes per schermpunt (in resize). Is er eindbeeld(hexGL), dan levert die de laatste
+  tekenstappen (initGameComposer) in plaats van de gloed en de waas van HexGL; freeComposer ruimt de gloed op. Klassiek houdt het oude beeld.

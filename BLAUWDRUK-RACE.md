@@ -21,6 +21,7 @@ de power-ups liggen, waar je terugkomt na een ontploffing en hoe lang de klok lo
 | `hexgl-spook.js` | Je rit opnemen en als spookschip laten meerijden | Ja |
 | `hexgl-lak.js`, `hexgl-schepen.js` | Kleur, sticker en andere 3D-schepen | Bij een spel met schepen |
 | `hexgl-neon.js` | De look Neon nacht en de effecten (lichtspoor, vonken, wijder beeld bij een boost) | Als voorbeeld |
+| `hexgl-beeld.js` | Het eindbeeld: hoe scherp, de gloed van het neon, kleur per baan (`SFEER`), snelheidsvervaging, motorlicht op de weg | Ja, met Three.js |
 | `hexgl-ui.js` | Alle schermen, laden, pauze, samen spelen | Als voorbeeld |
 | `hexgl-baan.js` | De lijn van Neonstad, gemaakt uit een plaatje met `tests/gen/hexgl_baan.py` | Nee |
 | `vendor/hexgl/` | De motor: Three.js (een oude versie, r50), de natuurkunde van het schip, de camera. Wat Stekky veranderde staat in `vendor/hexgl/LEESMIJ.txt` | Ja |
@@ -135,6 +136,8 @@ tegen de klok en kampioenschap. Ze gebruiken allemaal dezelfde race; alleen het 
 - **iPhone:** `MeshLambertMaterial` tekende daar niets. Gebruik `MeshBasicMaterial` en stop het licht in de kleuren.
 - **Onzichtbaar:** in deze Three.js is een kind niet vanzelf onzichtbaar als zijn ouder dat is (`toon` in `hexgl-race.js`).
 - **Ultra:** met veel gloed wordt een lichte baan helemaal wit. Eigen banen (`eigenBaan`) krijgen daarom minder gloed.
+- **Scherpte:** tot 31 december 2026 tekende HexGP één puntje per schermpunt; op een iPhone is dat maar een negende van het scherm. Let daar bij elk
+  3D-spel op (`puntjes` in `hexgl-beeld.js`). Een nieuwe baan krijgt ook een regel in `SFEER`; laat lichte banen weinig gloeien.
 - **Lucht als kubus:** zet `flipY = false`, anders staat hij op zijn kop.
 - **De telefoon:** begint op kwaliteit Middel. Bomen en rotsen zijn samen maar een paar vormen, dat scheelt veel.
 - **Het id blijft `hexgl`**, ook al heet het spel HexGP. Anders zijn scores en medailles weg.

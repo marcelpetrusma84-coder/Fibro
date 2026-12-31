@@ -519,6 +519,7 @@ export function start({ Bordgeluid = null, gameChannel = null, players = [], use
       const remote = event.streams?.[0]
       if (remote) tile.video.srcObject = remote
       else { stream.addTrack(event.track); tile.video.srcObject = stream }
+      tile.remoteStream = tile.video.srcObject
       tile.video.play().catch(() => {})
       tile.tile.classList.add('has-video')
     }
@@ -546,9 +547,13 @@ export function start({ Bordgeluid = null, gameChannel = null, players = [], use
       signal(peerId, { description:pc.localDescription })
     } else signal(peerId, { hello:true })
   }
+  // 31 dec 2026: ook wie zelf geen camera aanzet, heeft de servers nodig die helpen verbinden (anders bleef het beeld soms weg)
+  let iceLoading = null
+  const loadIce = () => iceLoading ||= import('./ice-config.js?v=149').then(async ice => { await ice.iceReady; iceServers = ice.ICE_SERVERS }).catch(error => console.warn('[chess3] ice', error))
   async function receiveSignal(message) {
     const payload = message?.payload || {}
     if (destroyed || payload.to !== userId || payload.from === userId || !roster.some(player => player.id === payload.from)) return
+    if (!peers.has(payload.from)) { await loadIce(); if (destroyed) return }
     const pc = ensurePeer(payload.from)
     try {
       if (payload.description?.type === 'offer') {
@@ -574,6 +579,9 @@ export function start({ Bordgeluid = null, gameChannel = null, players = [], use
     const payload = message?.payload || {}
     if (!roster.some(player => player.id === payload.actor) || payload.actor === userId) return
     const tile = cameraTiles.find(item => item.player.id === payload.actor)
+    // 31 dec 2026: camera uit = het vak leeg (het laatste beeld bleef staan); weer aan = dezelfde stroom terug
+    if (tile && !payload.active && tile.video.srcObject) { tile.video.srcObject = null; tile.tile.classList.remove('has-video') }
+    if (tile && payload.active && !tile.video.srcObject && tile.remoteStream) { tile.video.srcObject = tile.remoteStream; tile.video.play().catch(() => {}); tile.tile.classList.add('has-video') }
     if (tile && !payload.active && !tile.video.srcObject) setCameraWait(tile, '{naam} kan de camera aanzetten', { naam:playerName(tile.index) })
     if (tile && payload.active && !tile.video.srcObject) setCameraWait(tile, 'Verbinding maken met {naam}…', { naam:playerName(tile.index) })
   }

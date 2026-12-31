@@ -101,6 +101,7 @@ Tanks of Freedom, OpenDuelyst), die dit elk zelf bouwden. Ook het arcade-sjabloo
 ### Samen spelen (het spelkanaal)
 | Bouwsteen | Wat het doet |
 |---|---|
+| `vastestap.js` | **Overal even snel** (31 dec 2026): `maakVasteStap({ hz })` zegt per beeldje hoeveel stappen je spel moet doen, dus op een scherm van 120 Hz gaat het niet twee keer zo snel. Voor spellen die per stap rekenen (Neo Paddle, Flapper, Space Invaders). Rekent jouw spel met verstreken tijd (`dt`), dan heb je hem niet nodig. Tests: `tests/ui/test-vastestap.mjs`, `proef546`. |
 | `groepspel.js` | **2 tot 6 spelers** over één kanaal: de gastheer heeft de stand, de anderen sturen acties, de computer speelt lege zetels en wie weggaat. Geef alleen je regels mee (`doeStap`, `computerStap`, `geldigeStand`, `aanZet`, `volgendeRonde`). Ook tegen de computer. |
 | `groepkaartspel.js` | Een spel starten in de groepschat: uitnodiging, wachtkamer, 🤖 erbij, pushmelding. Kaartspellen én arcadespellen met `max` > 2 en `met.vriend` (`metGroep`, sinds 25 dec 2026: HexGL). Het spel krijgt `start({ spelKanaal, spelers, mijnZetel, groepId })`. |
 | `spelverbinding.js` | Het spelkanaal in de chat (Supabase Realtime) dat een verbroken verbinding overleeft. |

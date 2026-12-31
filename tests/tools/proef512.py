@@ -27,17 +27,19 @@ def tik(q, x, y):
     p = q.evaluate("([x, y]) => { window.__tanks.kijk(x, y); return window.__tanks.scherm(x, y) }", [x, y])
     q.mouse.click(p['x'], p['y'])
     q.wait_for_timeout(60); rustig(q)
-STAND = "() => { const t = window.__tanks, s = t.spel(); return s && { kaart: s.kaart, blauw: s.blauw, speler: s.speler, beurt: s.beurt, ap: s.ap, eenheden: s.eenheden.map(u => [u.id, u.soort, u.speler, u.x, u.y, u.ap, u.leven]), gebouwen: s.gebouwen.map(b => b.speler), nr: t.online.nr(), id: t.online.spelId(), winnaar: s.winnaar } }"
+# 31 dec 2026: speler 1 heeft het echte veld; speler 2 alleen wat hij kan zien (tanks-lijn.js). Dat laatste moet gelijk zijn
+STAND = "() => { const t = window.__tanks, v = t.spel(), s = v && t.L.geheim.verberg({ ...v, gebeurd: [] }); return s && { kaart: s.kaart, blauw: s.blauw, speler: s.speler, beurt: s.beurt, ap: s.ap, eenheden: s.eenheden.map(u => [u.id, u.soort, u.speler, u.x, u.y, u.ap, u.leven]), gebouwen: s.gebouwen.map(b => b.speler), nr: t.online.nr(), id: t.online.spelId(), winnaar: s.winnaar } }"
 def gelijk(a, b, ms=10000):
     for _ in range(ms // 100):
         rustig(a); rustig(b)
         if a.evaluate(STAND) == b.evaluate(STAND): return True
         a.wait_for_timeout(100)
     print(a.evaluate(STAND), b.evaluate(STAND)); return False
-# Dezelfde proefstand bij allebei neerzetten (alleen de eenheden en de AP)
+# Een proefstand neerzetten bij speler 1 (alleen de eenheden en de AP); speler 2 krijgt er wat hij van mag zien
 OPZET = """([eenheden, ap]) => { const t = window.__tanks, S = t.S, s = t.spel()
   s.eenheden = eenheden.map(([soort, speler, x, y], i) => ({ id: 500 + i, soort, speler, x, y, leven: S.EENHEID[soort].leven, ap: S.EENHEID[soort].ap, aanvallen: 1, gedood: 0 }))
-  s.volgnr = 600; s.ap = ap; t.verversZicht() }"""
+  s.volgnr = 600; s.ap = ap; t.verversZicht(); t.online.stuur() }"""
+def opzet_neer(q1, q2, o): q1.evaluate(OPZET, o); gelijk(q1, q2)
 
 def open_spel(q, een, kanaal='tk512', naam=None):
     start_spel(q, 'tanks-ui.js', {'kanaal': [1 if een else 2, kanaal], 'benIkSpeler1': een, 'vriendNaam': naam or ('Tijn' if een else 'Marcel')})
@@ -77,28 +79,28 @@ try:
           for (const [dx, dy] of [[1,0],[-1,0],[0,1],[0,-1]]) if (S.vrij(s, uit.rs[0] + dx, uit.rs[1] + dy)) uit.naast = [uit.rs[0] + dx, uit.rs[1] + dy]
           return uit }""")
         opzet = [[[0, 0, *plek['bs']], [1, 0, *plek['naast']], [2, 1, *plek['rs']], [0, 0, plek['mast'][2], plek['mast'][3]]], [100, 100]]
-        q1.evaluate(OPZET, opzet); q2.evaluate(OPZET, opzet)
-        # lopen in de mist: bij de ander beweegt er niets op het scherm, de stand klopt wel
-        q2.evaluate("() => { const t = window.__tanks; window.__cam = JSON.stringify(t.cam()) }")
+        opzet_neer(q1, q2, opzet)
+        # lopen in de mist: de ander hoort er niets van, en zijn kaart schuift niet
+        q2.evaluate("() => { const t = window.__tanks; window.__cam = JSON.stringify(t.cam()) }"); nr = q2.evaluate("() => window.__tanks.online.nr()")
         doel = q1.evaluate("([x, y]) => { const t = window.__tanks, s = t.spel(), u = t.S.eenheidOp(s, x, y); const r = [...t.S.bereik(s, u).values()].find(v => v.kost === 2); return [r.x, r.y] }", plek['bs'])
         tik(q1, *plek['bs']); tik(q1, *doel)
-        check(gelijk(q1, q2) and q2.evaluate("([x, y]) => !!window.__tanks.S.eenheidOp(window.__tanks.spel(), x, y)", doel), 'C de soldaat liep bij allebei naar %s' % doel)
+        er = "([x, y]) => !!window.__tanks.S.eenheidOp(window.__tanks.spel(), x, y)"
+        check(gelijk(q1, q2) and q1.evaluate(er, doel) and not q2.evaluate(er, doel) and q2.evaluate("() => window.__tanks.online.nr()") == nr, 'C de soldaat liep naar %s; in de mist hoort de ander er niets van' % doel)
         check(q2.evaluate("() => window.__cam === JSON.stringify(window.__tanks.cam())"), 'C in de mist: de kaart van de ander schuift niet mee (dat zou hem verraden)')
         # aanvallen: een blauwe helikopter en soldaat; de rode helikopter kan door een tank niet geraakt worden
         opzet[0][1][0] = 2
         opzet[0][0] = [0, 0, *plek['bs']]
-        q1.evaluate(OPZET, opzet); q2.evaluate(OPZET, opzet)
+        opzet_neer(q1, q2, opzet)
         tik(q1, *plek['naast']); tik(q1, *plek['rs'])
         check(gelijk(q1, q2) and q2.evaluate("() => window.__tanks.spel().eenheden.find(u => u.id === 502).leven") == 2, 'C aanval: de rode helikopter heeft nog 2 leven, bij allebei')
         check(q2.evaluate("() => window.__cam !== JSON.stringify(window.__tanks.cam())"), 'C dit ziet de ander wel: de kaart schuift erheen')
         foto(q2, 'aanval2')
         tik(q1, *plek['mast'][2:]); tik(q1, *plek['mast'][:2])
         check(gelijk(q1, q2) and q2.evaluate("([x, y]) => window.__tanks.S.gebouwOp(window.__tanks.spel(), x, y).speler", plek['mast'][:2]) == 0, 'C de zendmast is bij allebei van blauw')
-        q1.evaluate(OPZET, opzet); q2.evaluate(OPZET, opzet)
+        opzet_neer(q1, q2, opzet)
         q1.evaluate("([x, y]) => { const s = window.__tanks.spel(); s.eenheden = s.eenheden.filter(u => u.x !== x || u.y !== y) }", plek['bs'])
-        q2.evaluate("([x, y]) => { const s = window.__tanks.spel(); s.eenheden = s.eenheden.filter(u => u.x !== x || u.y !== y) }", plek['bs'])
         tik(q1, *plek['blauw']); q1.locator('.tk-maak').click(); q1.wait_for_timeout(100)
-        check(gelijk(q1, q2) and q2.evaluate("([x, y]) => !!window.__tanks.S.eenheidOp(window.__tanks.spel(), x, y)", plek['bs']), 'C een nieuwe soldaat, bij allebei')
+        check(gelijk(q1, q2) and q1.evaluate(er, plek['bs']) and not q2.evaluate(er, plek['bs']), 'C een nieuwe soldaat; de ander weet dat niet')
         # ── D ──
         q1.locator('.tk-einde').click()
         check(wacht(q2, "() => window.__tanks.spel().speler === 1", 8000) and gelijk(q1, q2), 'D rood is aan zet')
@@ -120,7 +122,7 @@ try:
         check(wacht(q1, "() => !!window.__tanks.spel()", 8000) and gelijk(q1, q2) and laag(q1) == '', 'G de uitnodiger ook')
         # ── H ── opgeven door wie wacht, terwijl het bericht zoekraakt
         q1.locator('.tk-menu').click(); q1.locator('.tk-laag button', has_text='Opgeven').click()
-        q1.evaluate("() => window.__tanks.online.stil(true)")
+        q1.evaluate("() => window.__tanks.online.stil(true)"); q2.evaluate("() => window.__tanks.online.mis(1)")
         q1.locator('.tk-laag button', has_text='Ja, opgeven').click()
         q1.evaluate("() => window.__tanks.online.stil(false)")
         check(laagmet(q1, 'Verloren') and not q2.evaluate("() => window.__tanks.voorbij()"), 'H opgegeven, maar de ander weet het nog niet')
@@ -135,7 +137,7 @@ try:
         check(wacht(q2, "() => !window.__tanks.voorbij() && laagdicht()".replace('laagdicht()', "getComputedStyle(document.querySelector('.tk-laag')).display === 'none'"), 8000) and gelijk(q1, q2), 'I een nieuw spel bij allebei')
         check(q2.evaluate("() => window.__tanks.online.kleur()") == 0 and q2.locator('.tk-einde').is_enabled() and q1.locator('.tk-einde').is_disabled(), 'I nu is de ander blauw en begint')
         opzet = [[[0, 0, *plek['rs']], [0, 1, *plek['bs']]], [20, 20]]
-        q1.evaluate(OPZET, opzet); q2.evaluate(OPZET, opzet)
+        opzet_neer(q1, q2, opzet)
         tik(q2, *plek['rs']); tik(q2, *plek['rood'])
         check(laagmet(q2, 'Gewonnen') and laagmet(q1, 'Verloren'), 'I het hoofdkwartier ingenomen: gewonnen en verloren')
         # ── J ──

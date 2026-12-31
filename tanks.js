@@ -63,7 +63,8 @@ const HANDICAP = 0.8, MOEILIJK_BONUS = 1.3
 const RICHTINGEN = [[0, -1], [1, 0], [0, 1], [-1, 0]]
 
 // ——— een nieuw spel ———
-// opties: { kaart (index, id of een eigen kaart zoals in tanks-les.js), niveau, computer: [false, true] (welke speler de computer is), mist }
+// opties: { kaart (index, id of een eigen kaart zoals in tanks-les.js), niveau, computer: [false, true] (welke speler de computer is), mist,
+//   losseNummers: true (online: aan het nummer van een eenheid zie je dan niet hoeveel de ander er al maakte) }
 export function nieuwSpel(opties = {}) {
   const kaart = typeof opties.kaart === 'string' ? KAARTEN.find(k => k.id === opties.kaart) : typeof opties.kaart === 'object' ? opties.kaart : KAARTEN[opties.kaart || 0]
   if (!kaart) throw new Error('onbekende kaart')
@@ -74,7 +75,7 @@ export function nieuwSpel(opties = {}) {
     computer: opties.computer || [false, true], mist: opties.mist !== false,
     eenheden: [], gebouwen: [], volgnr: 0, beurt: 1, speler: 0, ap: [0, 0], afgelopen: false, winnaar: null,
     stats: [{ gedood: 0, verloren: 0, ingenomen: 0, gemaakt: 0 }, { gedood: 0, verloren: 0, ingenomen: 0, gemaakt: 0 }],
-    gebeurd: [],
+    gebeurd: [], ...(opties.losseNummers ? { losseNummers: true } : {}),
   }
   for (let y = 0; y < h; y++) for (let x = 0; x < w; x++) {
     const g = GEBOUW_CODE[grond[y][x]]
@@ -88,10 +89,12 @@ export function nieuwSpel(opties = {}) {
 
 function maakEenheid(spel, soort, speler, x, y) {
   const e = EENHEID[soort]
-  const u = { id: ++spel.volgnr, soort, speler, x, y, leven: e.leven, ap: e.ap, aanvallen: 1, gedood: 0 }
+  const u = { id: spel.losseNummers ? losNummer(spel) : ++spel.volgnr, soort, speler, x, y, leven: e.leven, ap: e.ap, aanvallen: 1, gedood: 0 }
   spel.eenheden.push(u)
   return u
 }
+
+function losNummer(spel) { let id; do id = 1000 + Math.floor(Math.random() * 1e9); while (spel.eenheden.some(u => u.id === id)); return id }
 
 // Waar komen nieuwe eenheden van een gebouw? (map_controller.gd find_spawn_for_building): eerst een "spawn"-vakje
 // ernaast, dan recht eronder (0, 1) als dat kan, anders het eerste vakje ernaast waar het kan.

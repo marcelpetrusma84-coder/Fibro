@@ -12,12 +12,10 @@
 //                                   'vervang', ... }), { soort: 'omruilen', weg: [0, 2] } of { soort: 'einde' }
 //   geldigeStand(spel, wie)         kan dit een stand zijn voor speler `wie`? (alleen echte kaarten en getallen)
 //   aanZet(spel)                    1 of 2 (ook bij het omruilen: eerst speler 1), of 0 als het klaar is
-//   maakBewaarplek()                speler 1 bewaart de echte stand op zijn eigen toestel: opent hij het spel opnieuw, dan
-//                                   gaat het potje verder. bewaar({ staat, nr, spelId }) en haalOp(spelId); de laatste 3.
+// Speler 1 bewaart de echte stand op zijn eigen toestel (maakBewaarplek in delerkanaal.js).
 import * as S from './duelyst.js?v=1'
 import { KAARTEN } from './duelyst-kaarten.js?v=1'
 import { DICHT } from './kaarten-motor.js?v=1'
-import { maakPotje } from './potje.js?v=1'
 
 const kopie = x => JSON.parse(JSON.stringify(x))
 const dicht = lijst => lijst.map(() => DICHT)
@@ -71,12 +69,4 @@ export function geldigeStand(s, wie) {
       && p.artefacten.every(a => a && kaart(a.id) && getal(a.duur)))
     && s.eenheden.every(e => e && getal(e.id) && kaart(e.kaart) && wieIs(e.speler) && [e.x, e.y].every(Number.isInteger) && S.opVeld(e.x, e.y) && Array.isArray(e.mods) && getal(e.schade))
     && s.gebeurd.every(g => g && typeof g.soort === 'string' && (g.kaart === undefined || kaart(g.kaart)))
-}
-
-export function maakBewaarplek(sleutel = 'fibro_duelyst_vriend') {
-  const kast = maakPotje(sleutel, { geldig: l => Array.isArray(l) && l.every(p => p && p.staat && getal(p.nr) && getal(p.spelId)) })
-  return {
-    bewaar: ({ staat, nr, spelId }) => kast.bewaar([{ staat, nr, spelId }, ...(kast.lees() || []).filter(p => p.spelId !== spelId)].slice(0, 3)),
-    haalOp: spelId => (kast.lees() || []).find(p => p.spelId === spelId) || null,
-  }
 }

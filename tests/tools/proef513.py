@@ -1,7 +1,7 @@
 # proef513 (27 dec 2026, Marcel): Tanks of Freedom gaat eerst rechtstreeks (p2p, echte WebRTC), met de server als reserve
 # (p2pkanaal.js). Het spelkanaal is een BroadcastChannel; we tellen welke berichten daar nog overheen gaan.
 #  A. de telefoons verbinden rechtstreeks; het ⚙️-menu zegt het
-#  B. een zet en Einde beurt gaan rechtstreeks: niets via het spelkanaal
+#  B. Einde beurt gaat rechtstreeks: niets via het spelkanaal; van lopen in de mist hoort de ander niets
 #  C. de lijn valt stil zonder melding: de zet komt alsnog aan, via het spelkanaal
 #  D. de ander opent het spel opnieuw: weer rechtstreeks, en hetzelfde potje
 #  E. een toestel zonder WebRTC: alles via het spelkanaal, en je kunt gewoon spelen
@@ -10,7 +10,8 @@ import sys, os; sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 from proefhulp import *
 from playwright.sync_api import sync_playwright
 
-STAND = "() => { const t = window.__tanks, s = t.spel(); return s && [s.kaart, s.speler, s.beurt, s.ap, s.eenheden.map(u => [u.id, u.x, u.y, u.ap]), t.online.nr(), t.online.spelId()] }"
+# 31 dec 2026: speler 1 heeft het echte veld; speler 2 alleen wat hij kan zien (tanks-lijn.js). Dat laatste moet gelijk zijn
+STAND = "() => { const t = window.__tanks, v = t.spel(), s = v && t.L.geheim.verberg({ ...v, gebeurd: [] }); return s && [s.kaart, s.speler, s.beurt, s.ap, s.eenheden.map(u => [u.id, u.x, u.y, u.ap]), t.online.nr(), t.online.spelId()] }"
 def gelijk(a, b, ms=10000):
     for _ in range(ms // 100):
         if not a.evaluate("() => window.__tanks.bezig()") and not b.evaluate("() => window.__tanks.bezig()") and a.evaluate(STAND) == b.evaluate(STAND): return True
@@ -19,7 +20,7 @@ def gelijk(a, b, ms=10000):
 def lijn(q, wat, ms=15000): return wacht(q, "() => window.__tanks && window.__tanks.online.lijn() === '%s'" % wat, ms)
 def tel(q): return q.evaluate("() => window.__tel")
 def open_spel(q, een, kanaal):
-    q.evaluate("naam => { window.__tel = 0; const bc = new BroadcastChannel(naam); bc.onmessage = e => { if (['zet', 'stand', 'vraag-stand'].includes(e.data.event)) window.__tel++ } }", kanaal)
+    q.evaluate("naam => { window.__tel = 0; const bc = new BroadcastChannel(naam); bc.onmessage = e => { if (['zet', 'stand', 'vraag-stand', 'actie'].includes(e.data.event)) window.__tel++ } }", kanaal)
     start_spel(q, 'tanks-ui.js', {'kanaal': [1 if een else 2, kanaal], 'benIkSpeler1': een, 'vriendNaam': 'Tijn' if een else 'Marcel'})
     wacht(q, "() => !!window.__tanks", 10000)
 def loop(q):
@@ -43,10 +44,11 @@ try:
         check('Rechtstreeks verbonden met Tijn' in menutekst(q1), 'A het menu zegt: rechtstreeks')
         # ── B ──
         voor = (tel(q1), tel(q2)); nr = q1.evaluate("() => window.__tanks.online.nr()")
-        loop(q1); check(gelijk(q1, q2) and q2.evaluate("() => window.__tanks.online.nr()") == nr + 1, 'B de zet kwam aan')
+        wissel = "() => window.__tanks.spel().eenheden.filter(u => u.speler === 0).map(u => [u.x, u.y]).join()"; stond = q1.evaluate(wissel)
+        loop(q1); check(gelijk(q1, q2) and q1.evaluate(wissel) != stond and q2.evaluate("() => window.__tanks.online.nr()") == nr, 'B lopen in de mist: de ander hoort er niets van')
         q1.wait_for_timeout(3500)
         q1.locator('.tk-einde').click()
-        check(wacht(q2, "() => window.__tanks.spel().speler === 1", 8000) and gelijk(q1, q2), 'B Einde beurt ook')
+        check(wacht(q2, "() => window.__tanks.spel().speler === 1", 8000) and gelijk(q1, q2) and q2.evaluate("() => window.__tanks.online.nr()") == nr + 1, 'B Einde beurt komt aan')
         check((tel(q1), tel(q2)) == voor, 'B niets via het spelkanaal (%s, %s)' % (voor, (tel(q1), tel(q2))))
         # ── C ──
         for q in (q1, q2): q.evaluate("() => { window.__echt = RTCDataChannel.prototype.send; RTCDataChannel.prototype.send = () => {} }")

@@ -42,6 +42,9 @@ Daarna bouwt Claude de echte regels in `<id>-ui.js` en `<id>.js` (zie de stappen
      gebeurd)`): de berichten worden één voor één afgehandeld, zoals bij OpenDuelyst (`duelyst-ui.js`).
      Wil je de zetten eerst rechtstreeks (p2p) en via de server als reserve, zet er dan `p2pkanaal.js` tussen, zoals
      `tanks-ui.js`;
+   - (31 dec 2026) mag de ander niet alles zien (kaarten in je hand, mist)? Stuur dan niet de hele stand, maar zet
+     `delerkanaal.js` ertussen: speler 1 houdt de echte stand bij, en speler 2 krijgt alleen wat hij mag zien. Voorbeelden:
+     `tanks-lijn.js` (mist) en `duelyst-lijn.js` (kaarten);
    - een computerspeler voor een spel met veel zetten per beurt: `computerzoek.js` (`besteZet`); samen op één telefoon
      en "Tegen wie?": `spellaag.js` (`kiesTegenstander`, `beurtDoorgeven`). Zie ook [BOUWSTENEN.md](BOUWSTENEN.md);
    - teksten met `T('...')`, met de Engelse vertaling in `taal-en.js`.

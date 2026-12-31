@@ -21,8 +21,8 @@ import { maakSpelMuziek, MUZIEKREGEL } from './lusmuziek.js?v=1'
 import { volgMaat } from './canvasmaat.js?v=1'
 import { tekenFrame as spriteFrame, frameNu as spriteNu, animDuur as spriteDuur, wachtOpPlaatjes } from './spriteanimatie.js?v=1'
 import { maakBeurtNet } from './beurtnet.js?v=1'
-import { maakDelerKanaal } from './delerkanaal.js?v=1'
-import { geheim, doeStap, geldigeStand, aanZet, maakBewaarplek } from './duelyst-lijn.js?v=1'
+import { maakDelerKanaal, maakBewaarplek } from './delerkanaal.js?v=1'
+import { geheim, doeStap, geldigeStand, aanZet } from './duelyst-lijn.js?v=1'
 import { maakStapUitleg } from './stapuitleg.js?v=1'
 import * as les from './duelyst-les.js?v=1'
 import { maakEffecten, zwevendGetal } from './effecten.js?v=1'
@@ -718,7 +718,7 @@ export function start({ solo, spelKanaal, benIkSpeler1 = true, vriendNaam } = {}
   // beurtnet.js: 'zet' (de stand plus wat er gebeurde), 'vraag-stand' en 'stand'; 'deck' en 'nog-eens' doen we hier zelf.
   // delerkanaal.js haalt eruit wat speler 2 niet mag zien, en laat speler 1 de stappen van speler 2 uitvoeren.
   let ronde = 0, mijnDeck = null, vriendDeck = null, vriendKlaar = false, omruilBezig = false
-  const kast = maakBewaarplek()
+  const kast = maakBewaarplek('fibro_duelyst_vriend')
   const lijn = online ? maakDelerKanaal(spelKanaal, {
     ik: ikOnline + 1, regels: { geheim, doeStap, geldigeStand, aanZet: s => (voorbij ? 0 : aanZet(s)), klaar: s => s.winnaar !== null },
     bewaar: kast.bewaar, haalOp: kast.haalOp, onKwijt: potjeKwijt, onOudeVersie: oudeVersie,
@@ -755,6 +755,7 @@ export function start({ solo, spelKanaal, benIkSpeler1 = true, vriendNaam } = {}
   }
   // Speler 1 opende het spel opnieuw, maar zijn telefoon weet het potje niet meer: samen opnieuw beginnen
   function potjeKwijt() {
+    net.zet(0, 0)
     if (!spel || voorbij) return
     spel = null; keuze = null; mijnDeck = vriendDeck = null; vriendKlaar = false; omruilBezig = false; beeld = new Map(); effecten.leeg()
     ververs(); kiesLeger(false, T('Het potje is weg. Kies allebei een deck.'))

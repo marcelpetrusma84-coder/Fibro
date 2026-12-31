@@ -6,9 +6,9 @@
 // tik er een aan om te lopen. Rood = aanvallen of innemen. Tik op een gebouw van jou om een eenheid te maken.
 // Toetsen: pijltjes = de kiezer, Enter = tikken, N = volgende eenheid, E = einde beurt, + en − = zoomen.
 // Een potje blijft bewaard (fibro_tanks_potje).
-// Online met een vriend (27 dec 2026, Marcel): via beurtnet.js gaat bij elke zet de hele stand mee, plus de zet zelf. De
-// ander speelt die zet na met dezelfde animatie, en ziet er alleen van wat zijn eigen eenheden kunnen zien (de mist).
-// De berichten gaan eerst rechtstreeks (p2p), en als dat niet lukt via de server (p2pkanaal.js).
+// Online met een vriend (27 dec 2026, Marcel): speler 1 houdt het echte veld bij, en speler 2 krijgt alleen wat zijn eigen
+// eenheden en gebouwen kunnen zien (sinds 31 dec 2026: delerkanaal.js en tanks-lijn.js). Speler 2 stuurt alleen wat hij wil
+// doen. De berichten gaan eerst rechtstreeks (p2p), en als dat niet lukt via de server (p2pkanaal.js).
 import * as S from './tanks.js?v=1'
 import * as D from './tanks-teken.js?v=1'
 import { kaartGeluid, tril } from './kaartspel-hulp.js?v=42'
@@ -20,6 +20,8 @@ import { volgMaat } from './canvasmaat.js?v=1'
 import { maakEffecten } from './effecten.js?v=1'
 import { maakBeurtNet } from './beurtnet.js?v=1'
 import { maakP2pKanaal } from './p2pkanaal.js?v=1'
+import { maakDelerKanaal, maakBewaarplek } from './delerkanaal.js?v=1'
+import * as L from './tanks-lijn.js?v=1'
 import { maakStapUitleg } from './stapuitleg.js?v=1'
 import * as les from './tanks-les.js?v=1'
 
@@ -62,6 +64,7 @@ Object.assign(window.FIBRO_EN ||= {}, {
   '{naam} geeft op.': '{naam} gives up.', 'Je tijd is om.': 'Your time is up.',
   'Je speelt met {naam}. Kies een kaart.': 'You are playing with {naam}. Choose a map.',
   'Rechtstreeks verbonden met {naam}': 'Connected directly to {naam}', 'Verbonden met {naam} via de tussenserver': 'Connected to {naam} through the relay server', 'Verbonden met {naam} via de server': 'Connected to {naam} through the server',
+  'Even wachten': 'Hold on', 'Oké': 'OK', 'Het potje is weg. {naam} kiest een nieuwe kaart.': 'The game is gone. {naam} is choosing a new map.',
   'Online heb je 2 minuten per beurt.': 'Online you have 2 minutes per turn.',
   'Gebaseerd op Tanks of Freedom van P1X (MIT-licentie).': 'Based on Tanks of Freedom by P1X (MIT licence).',
 })
@@ -101,6 +104,7 @@ const MUZIEK = { mars: 48, vijand: 8 }   // tests/gen/spellen_muziek.py: hoe lan
 
 export function start({ solo, spelKanaal, benIkSpeler1 = true, vriendNaam } = {}) {
   const online = !!spelKanaal && !solo, ikOnline = benIkSpeler1 ? 0 : 1
+  const gast = online && ikOnline === 1   // speler 2: krijgt alleen wat hij kan zien (delerkanaal.js)
   const vriend = vriendNaam || T('je vriend')
   const inhoud = document.getElementById('spelInhoud')
   const titel = document.getElementById('spelTitelBar')
@@ -226,7 +230,7 @@ export function start({ solo, spelKanaal, benIkSpeler1 = true, vriendNaam } = {}
       if (a && a.verborgen) continue
       const spook = spoken.find(s => s.u === u)
       lijst.push({ x, y, z: 1, f: (cx, cy) => D.tekenEenheid(g, img, u, cx, cy, tijd, { omgedraaid: (a ? a.links : u.links) || false,
-        moe: u.speler === spel.speler && mens(u.speler) && u.ap < 1, flits: spook ? Math.floor(tijd / 80) % 2 === 0 : (a && a.flits) }) })
+        moe: u.speler === spel.speler && mens(u.speler) && u.ap < 1, flits: spook && !spook.gewoon ? Math.floor(tijd / 80) % 2 === 0 : (a && a.flits) }) })
     }
     lijst.sort((a, b) => (a.x + a.y) - (b.x + b.y) || a.z - b.z || a.x - b.x)
     for (const l of lijst) { const [wx, wy] = D.wereld(l.x, l.y); l.f(onder.ox + wx, onder.oy + wy + 16) }
@@ -349,75 +353,34 @@ export function start({ solo, spelKanaal, benIkSpeler1 = true, vriendNaam } = {}
     if (bezig || !S.magMaken(spel, b)) return
     mijnZet({ soort: 'maak', gebouw: b })
   }
-  // Een zet van jou: uitvoeren, en online ook naar de ander sturen
+  // Een zet van jou. Online: speler 1 voert hem uit, speler 2 vraagt het aan speler 1
   async function mijnZet(z) {
-    const bericht = online ? S.zetBericht(z) : null, dit = spel
+    if (online) return stapOnline(S.zetBericht(z))
+    const dit = spel
     if (spel.les && !uitleg.mag(z)) return
     await voerUit(z)
     if (dit.les && spel === dit && !spel.afgelopen) uitleg.gedaan()
-    if (online && spel === dit) net.stuurZet(spel, [bericht])
   }
 
-  // Een zet uitvoeren, met animatie. Voor de mens en de computer.
+  // Een zet uitvoeren, met animatie. Voor de mens en de computer (online: neemOver, hieronder).
   async function voerUit(z, { snel = false } = {}) {
     bezig = true; werkBij()
-    const zichtbaarVoor = (x, y) => zichtbaar(x, y)
     try {
       if (z.soort === 'beweeg') {
         const u = z.eenheid, van = { x: u.x, y: u.y }
         const route = S.beweeg(spel, u, z.x, z.y)
-        if (route) {
-          const toon = !snel && (u.speler === kijker() || route.some(p => zichtbaarVoor(p.x, p.y)) || zichtbaarVoor(van.x, van.y))
-          if (toon) {
-            let vorige = van
-            for (const p of route) {
-              const links = p.x < vorige.x || p.y > vorige.y ? false : true
-              u.links = links
-              const stappen = 6
-              for (let i = 1; i <= stappen; i++) { animPos.set(u.id, { x: vorige.x + (p.x - vorige.x) * i / stappen, y: vorige.y + (p.y - vorige.y) * i / stappen, links, verborgen: !zichtbaarVoor(p.x, p.y) && u.speler !== kijker() }); vuil = true; await wacht(16) }
-              GELUID.stap(); vorige = p
-              if (u.speler === kijker()) verversZicht()
-            }
-          }
-          animPos.delete(u.id)
-        }
+        if (route && !snel && (u.speler === kijker() || route.some(p => zichtbaar(p.x, p.y)) || zichtbaar(van.x, van.y))) await toonBeweeg(u, [van, ...route])
       } else if (z.soort === 'aanval') {
         const u = z.eenheid, d = z.doel, uKopie = { ...u }, dKopie = { ...d }
         const uit = S.valAan(spel, u, d)
-        if (uit) {
-          const toon = !snel && (zichtbaarVoor(d.x, d.y) || zichtbaarVoor(u.x, u.y) || u.speler === kijker() || d.speler === kijker())
-          if (toon) {
-            GELUID.schiet(uKopie.soort); tril(20)
-            animPos.set(d.id, { x: d.x, y: d.y, flits: true })
-            boem(dKopie.x, dKopie.y, false); getal(dKopie.x, dKopie.y, '-' + uit.schade, '#ffd166')
-            if (uit.dood) { spoken.push({ u: dKopie }); await wacht(380); spoken = spoken.filter(s => s.u !== dKopie); boem(dKopie.x, dKopie.y, true); GELUID.boem(); tril([40, 30, 60]); schade.push({ x: dKopie.x, y: dKopie.y, frame: Math.floor(Math.random() * 8) }) }
-            else await wacht(380)
-            animPos.delete(d.id)
-            if (uit.terug) {
-              GELUID.schiet(dKopie.soort)
-              animPos.set(u.id, { x: uKopie.x, y: uKopie.y, flits: true })
-              boem(uKopie.x, uKopie.y, false); getal(uKopie.x, uKopie.y, '-' + uit.terug, '#ff8fa3')
-              if (uit.aanvallerDood) { spoken.push({ u: uKopie }); await wacht(380); spoken = spoken.filter(s => s.u !== uKopie); boem(uKopie.x, uKopie.y, true); GELUID.boem(); schade.push({ x: uKopie.x, y: uKopie.y, frame: Math.floor(Math.random() * 8) }) }
-              else await wacht(380)
-              animPos.delete(u.id)
-            }
-          }
-        }
+        if (uit && !snel && (zichtbaar(d.x, d.y) || zichtbaar(u.x, u.y) || u.speler === kijker() || d.speler === kijker())) await toonAanval(uKopie, dKopie, uit)
       } else if (z.soort === 'inname') {
-        const u = z.eenheid, b = z.gebouw, start = { x: u.x, y: u.y }
+        const u = z.eenheid, b = z.gebouw
         const uit = S.neemIn(spel, u, b)
-        if (uit) {
-          const toon = !snel && (zichtbaarVoor(b.x, b.y) || u.speler === kijker() || b.speler === kijker())
-          if (toon && uit.binnen) {
-            spoken.push({ u })
-            for (let i = 1; i <= 8; i++) { animPos.set(u.id, { x: start.x + (b.x - start.x) * i / 8, y: start.y + (b.y - start.y) * i / 8 }); vuil = true; await wacht(25) }
-            spoken = spoken.filter(s => s.u !== u); animPos.delete(u.id)
-          }
-          if (toon) { GELUID.inname(); tril(25); getal(b.x, b.y, '🚩', '#fff'); await wacht(250) }
-        }
+        if (uit && !snel && (zichtbaar(b.x, b.y) || u.speler === kijker() || b.speler === kijker())) await toonInname(u, b, uit.binnen)
       } else if (z.soort === 'maak') {
         const nieuw = S.maak(spel, z.gebouw)
-        if (nieuw && !snel && (zichtbaarVoor(nieuw.x, nieuw.y) || nieuw.speler === kijker())) { GELUID.maak(); boem(nieuw.x, nieuw.y, false); await wacht(200) }
+        if (nieuw && !snel && (zichtbaar(nieuw.x, nieuw.y) || nieuw.speler === kijker())) await toonMaak(nieuw)
         if (nieuw && mens(nieuw.speler)) keuze = { eenheid: nieuw.id }
       }
     } finally {
@@ -428,6 +391,50 @@ export function start({ solo, spelKanaal, benIkSpeler1 = true, vriendNaam } = {}
       if (spel.afgelopen) einde()
     }
   }
+  // De animaties. Het spel zelf is dan al bijgewerkt.
+  // punten: waar hij langs kwam, het beginpunt voorop; null = daar was hij in de mist (online weten we niet waar)
+  async function toonBeweeg(u, punten) {
+    let vorige = null
+    for (const p of punten) {
+      if (p && vorige) {
+        const links = p.x < vorige.x || p.y > vorige.y ? false : true
+        u.links = links
+        const stappen = 6
+        for (let i = 1; i <= stappen; i++) { animPos.set(u.id, { x: vorige.x + (p.x - vorige.x) * i / stappen, y: vorige.y + (p.y - vorige.y) * i / stappen, links, verborgen: !zichtbaar(p.x, p.y) && u.speler !== kijker() }); vuil = true; await wacht(16) }
+        GELUID.stap()
+        if (u.speler === kijker()) verversZicht()
+      } else if (p) { animPos.set(u.id, { x: p.x, y: p.y, links: u.links }); vuil = true; if (p !== punten[0]) await wacht(120) }
+      else { animPos.set(u.id, { x: vorige.x, y: vorige.y, verborgen: true }); vuil = true; await wacht(150) }
+      vorige = p
+    }
+    animPos.delete(u.id)
+  }
+  async function toonAanval(u, d, uit) {
+    GELUID.schiet(u.soort); tril(20)
+    animPos.set(d.id, { x: d.x, y: d.y, flits: true })
+    boem(d.x, d.y, false); getal(d.x, d.y, '-' + uit.schade, '#ffd166')
+    if (uit.dood) { spoken.push({ u: d }); await wacht(380); spoken = spoken.filter(s => s.u !== d); boem(d.x, d.y, true); GELUID.boem(); tril([40, 30, 60]); schade.push({ x: d.x, y: d.y, frame: Math.floor(Math.random() * 8) }) }
+    else await wacht(380)
+    animPos.delete(d.id)
+    if (uit.terug) {
+      GELUID.schiet(d.soort)
+      animPos.set(u.id, { x: u.x, y: u.y, flits: true })
+      boem(u.x, u.y, false); getal(u.x, u.y, '-' + uit.terug, '#ff8fa3')
+      if (uit.aanvallerDood) { spoken.push({ u }); await wacht(380); spoken = spoken.filter(s => s.u !== u); boem(u.x, u.y, true); GELUID.boem(); schade.push({ x: u.x, y: u.y, frame: Math.floor(Math.random() * 8) }) }
+      else await wacht(380)
+      animPos.delete(u.id)
+    }
+  }
+  async function toonInname(u, b, binnen) {
+    if (u && binnen) {
+      const start = { x: u.x, y: u.y }
+      spoken.push({ u })
+      for (let i = 1; i <= 8; i++) { animPos.set(u.id, { x: start.x + (b.x - start.x) * i / 8, y: start.y + (b.y - start.y) * i / 8 }); vuil = true; await wacht(25) }
+      spoken = spoken.filter(s => s.u !== u); animPos.delete(u.id)
+    }
+    GELUID.inname(); tril(25); getal(b.x, b.y, '🚩', '#fff'); await wacht(250)
+  }
+  async function toonMaak(u) { GELUID.maak(); boem(u.x, u.y, false); await wacht(200) }
   const boem = (x, y, groot) => effecten.voeg({ soort: 'boem', x, y, groot, duur: groot ? 600 : 420 })
   const getal = (x, y, tekst, kleur) => effecten.voeg({ soort: 'tekst', x, y, tekst, kleur, duur: 900 })
 
@@ -437,8 +444,8 @@ export function start({ solo, spelKanaal, benIkSpeler1 = true, vriendNaam } = {}
     if (spel.les && !uitleg.mag({ soort: 'einde' })) return
     const dit = spel
     GELUID.beurt()
+    if (online) { kies(null); return stapOnline({ soort: 'einde' }) }
     S.eindeBeurt(spel); kies(null); verversZicht(); bewaar()
-    if (online) { net.stuurZet(spel, []); beurtBegint(); return }
     await volgendeBeurt()
     if (dit.les && spel === dit) uitleg.gedaan()
   }
@@ -485,7 +492,7 @@ export function start({ solo, spelKanaal, benIkSpeler1 = true, vriendNaam } = {}
     S.eindeBeurt(spel); GELUID.beurt(); verversZicht(); bewaar()
     await volgendeBeurt()
   }
-  // Een zet van de computer of van je vriend: de kaart schuift erheen als jij het kunt zien. Geeft of je het zag.
+  // Een zet van de computer: de kaart schuift erheen als jij het kunt zien. Geeft of je het zag.
   async function toonZet(z) {
     const plek = z.soort === 'maak' ? z.gebouw.spawn : z.soort === 'beweeg' ? { x: z.x, y: z.y } : z.soort === 'aanval' ? z.doel : z.gebouw
     const ziet = plek && (zichtbaar(plek.x, plek.y) || (z.eenheid && zichtbaar(z.eenheid.x, z.eenheid.y)))
@@ -518,7 +525,7 @@ export function start({ solo, spelKanaal, benIkSpeler1 = true, vriendNaam } = {}
     const s = spel.stats[ik === null ? w : ik]
     const kop = ik === null ? T('{wie} wint!', { wie: T(SPELERNAAM[w]) }) : !won ? T('Verloren') : '🏆 ' + T('Gewonnen!')
     const regels = [T('{b} beurten · {g} eenheden verslagen · {i} gebouwen ingenomen', { b: spel.beurt, g: s.gedood, i: s.ingenomen })]
-    if (online && opgegeven === 1 - ik) regels.unshift(T('{naam} geeft op.', { naam: vriend }))
+    if (online && spel.opgegeven === 1 - ik) regels.unshift(T('{naam} geeft op.', { naam: vriend }))
     const dit = spel
     eindscherm = null
     setTimeout(() => { if (doos.isConnected && spel === dit && !kiezend) { eindscherm = () => toonLaag(kop, regels.concat(online && vriendKiest ? ['', T('{naam} kiest een kaart voor een nieuw spel.', { naam: vriend })] : []).join('\n'),
@@ -526,61 +533,136 @@ export function start({ solo, spelKanaal, benIkSpeler1 = true, vriendNaam } = {}
   }
 
   // ——— online met een vriend ———
-  let klokStart = Date.now(), opgegeven = null, eindscherm = null, kiezend = false, vriendKiest = 0, stil = false   // stil: alleen voor de browsertest
+  let klokStart = Date.now(), eindscherm = null, kiezend = false, vriendKiest = 0, vraagKaart = null, maakt = false, stil = false   // stil: alleen voor de browsertest
   const kanaal = online ? maakP2pKanaal(spelKanaal, { host: benIkSpeler1, naam: 'tk', levend: () => doos.isConnected }) : null
   const LIJN = { direct: 'Rechtstreeks verbonden met {naam}', turn: 'Verbonden met {naam} via de tussenserver', server: 'Verbonden met {naam} via de server' }
-  const net = online ? maakBeurtNet(kanaal, { ontvang, huidig: () => spel, pakIn: S.inpakken, sleutel: 'spel' }) : null
+  // delerkanaal.js haalt eruit wat speler 2 niet mag zien, en laat speler 1 de stappen van speler 2 uitvoeren (tanks-lijn.js)
+  const kast = maakBewaarplek('fibro_tanks_vriend')
+  const lijn = online ? maakDelerKanaal(kanaal, {
+    ik: ikOnline + 1, regels: { geheim: L.geheim, doeStap: L.doeStap, geldigeStand: L.geldigeStand, aanZet: s => (voorbij ? 0 : L.aanZet(s)), klaar: s => s.afgelopen },
+    bewaar: kast.bewaar, haalOp: kast.haalOp, onKwijt: potjeKwijt, onOudeVersie: oudeVersie,
+  }) : null
+  const net = online ? maakBeurtNet(lijn, { ontvang, huidig: () => spel, pakIn: L.pakIn }) : null
   const klokTekst = () => (!online || voorbij ? '' : '⏱' + Math.max(0, Math.ceil(BEURTTIJD - (Date.now() - klokStart) / 1000)) + ' ')
-  // Een nieuw potje. De uitnodiger krijgt een even nummer en de ander een oneven: zo winnen er nooit twee tegelijk.
-  async function nieuwOnline(i) {
-    const s = S.nieuwSpel({ kaart: i, computer: [false, false] })
-    s.blauw = spel ? 1 - spel.blauw : ikOnline
-    let id = Math.max(Date.now(), net.spelId + 1)
-    if (id % 2 !== ikOnline) id++
-    net.zet(id, 0)
-    await laad(s, true)
-    if (spel === s) net.stuurZet(s, [])
+  // Een nieuw potje. Speler 1 maakt het; koos speler 2 de kaart, dan vraagt hij het aan speler 1. Wie het eerste potje kiest,
+  // is blauw; daarna wisselt het.
+  async function nieuwOnline(i, wieKoos = ikOnline) {
+    if (gast) {
+      vraagKaart = { kaart: S.KAARTEN[i].id, na: net.spelId }; net.stuur('kaart', vraagKaart)
+      toonLaag('🪖 ' + T('Wachten op {naam}…', { naam: vriend }), '', [[T('Terug'), () => { vraagKaart = null; kiesKaart() }]], true)
+      return
+    }
+    if (maakt) return
+    maakt = true
+    const s = S.nieuwSpel({ kaart: i, computer: [false, false], losseNummers: true })
+    s.gebeurd = []; s.blauw = spel ? 1 - spel.blauw : wieKoos
+    net.begin(s)
+    try { await laad(S.uitpakken(JSON.parse(JSON.stringify(L.pakIn(s)))), true) } finally { maakt = false }
   }
-  // Een nieuwere stand van de ander (beurtnet.js regelt de volgorde). Was het precies de volgende zet? Dan spelen we die na.
-  async function ontvang(p, { gebeurd, nieuw, volgend }) {
+  // Een stap van jou (S.zetBericht, of einde beurt). Speler 2 wacht even op het antwoord van speler 1.
+  async function stapOnline(stap) {
+    if (bezig || !spel || voorbij) return
+    if (!gast) {
+      const n = L.doeStap(spel, 1, stap)
+      if (!n) return
+      if (L.merkt(spel, n)) net.stuurZet(n); else lijn.stil(n)   // in de mist: de ander hoort er niets van
+      return neemOver(n)
+    }
+    bezig = true; werkBij()
+    const zin = T('Wachten op {naam}…', { naam: vriend }), traag = setTimeout(() => toonMelding(zin, 60000), 2500)
+    const p = await lijn.vraag(stap)
+    clearTimeout(traag); if (melding.textContent === zin) melding.style.display = 'none'
+    bezig = false
+    if (voorbij) return   // intussen gaf je op, of gaf de ander op
+    if (!p || !doos.isConnected) { if (keuze) kies(keuze); else werkBij(); return }
+    net.zet(p.spelId, p.nr)
+    await neemOver(p.staat)
+  }
+  // De nieuwe stand laten zien, met een animatie van wat jij ervan ziet (L.blik). Gaat er daarin iets mis, dan klopt het spel toch.
+  async function neemOver(p, metBeeld = true) {
+    const s = S.uitpakken(JSON.parse(JSON.stringify(p)))
+    if (!s) return
+    const b = metBeeld ? L.blik(p, ikKleur()) : null, ev = b && JSON.parse(JSON.stringify(b)), wie = spel.speler
+    bezig = true
+    try {
+      if (ev && ev.wie !== ikKleur()) {   // van de ander: de kaart schuift erheen
+        const plek = ev.soort === 'beweeg' ? ev.punten.at(-1) : ev.soort === 'aanval' ? ev.d : ev.soort === 'inname' ? s.gebouwen.find(g => g.id === ev.gebouw) : ev.u
+        if (plek) { kijkNaar(plek.x, plek.y, false); await wacht(260) }
+      }
+      spel = s; werkBij()
+      if (ev) await toonBlik(ev)
+    } catch (e) { console.warn('[tanks] animatie', e); spel = s; spoken = []; animPos.clear() } finally {
+      bezig = false
+      if (wie === ikKleur() && spel.speler !== wie) keuze = null
+      verversZicht()
+      if (keuze) kies(keuze); else werkBij()
+    }
+    if (spel.afgelopen) einde()
+    else if (spel.speler !== wie) beurtBegint()
+  }
+  async function toonBlik(ev) {
+    const hier = id => spel.eenheden.find(u => u.id === id)
+    if (ev.soort === 'beweeg') {
+      const u = hier(ev.u.id) || ev.u, spook = u === ev.u ? { u, gewoon: true } : null   // hij verdween in de mist
+      if (spook) spoken.push(spook)
+      await toonBeweeg(u, ev.punten)
+      if (spook) spoken = spoken.filter(x => x !== spook)
+    } else if (ev.soort === 'aanval') await toonAanval(ev.u, ev.d, ev.uit)
+    else if (ev.soort === 'inname') { const b = spel.gebouwen.find(g => g.id === ev.gebouw); if (b) await toonInname(ev.u, b, ev.binnen) }
+    else if (ev.soort === 'maak') { await toonMaak(ev.u); if (ev.wie === ikKleur()) keuze = { eenheid: ev.u.id } }
+  }
+  // Een nieuwere stand van de ander (beurtnet.js regelt de volgorde). Was het precies de volgende zet? Dan met de animatie.
+  async function ontvang(p, { nieuw, volgend }) {
     const s = S.uitpakken(p)
     if (!s) return
     while (bezig && doos.isConnected) await wacht(40)
     if (nieuw || !spel) { await laad(s, true); if (spel.afgelopen) einde(); return }
     if (voorbij) return
-    const wie = spel.speler
-    if (volgend && gebeurd.length === 1 && !mens(wie)) {
-      const z = S.zetUitBericht(spel, gebeurd[0])
-      if (z) await toonZet(z)
-      if (voorbij) return
-    }
-    spel = s
-    verversZicht(); werkBij()
-    if (spel.afgelopen) einde()
-    else if (spel.speler !== wie) beurtBegint()
+    await neemOver(p, volgend)
+  }
+  // Je vriend heeft nog een Stekky die alles meestuurt: dat werkt niet samen. Ververst hij, dan kun je gewoon verder
+  let oudGezegd = false
+  function oudeVersie() {
+    if (oudGezegd) return
+    oudGezegd = true
+    toonLaag(T('Even wachten'), T('{naam} heeft nog een oude versie van Stekky. Vraag om even te verversen.', { naam: vriend }), [[T('Oké'), () => { if (spel && !voorbij) sluitLaag(); else if (gast) wachtOpKaart(); else kiesKaart() }, undefined, 'oud']], true)
+  }
+  // Speler 1 opende het spel opnieuw, maar zijn telefoon weet het potje niet meer: hij kiest een nieuwe kaart
+  function potjeKwijt() {
+    net.zet(0, 0)
+    if (!spel || voorbij) return
+    spel = null; keuze = null; bereik = null; vraagKaart = null; kiezend = false; spoken = []; animPos = new Map(); vuil = true
+    toonLaag('🪖 ' + T('Wachten op {naam}…', { naam: vriend }), T('Het potje is weg. {naam} kiest een nieuwe kaart.', { naam: vriend }), [], true)
   }
   function geefOpOnline() {
     if (!spel || voorbij) return
-    opgegeven = ikKleur()
-    S.geefOp(spel, opgegeven)
+    geefOp(ikKleur())
     if (!stil) net.stuur('opgeef', { spelId: net.spelId })
-    net.zet(net.spelId, net.nr + 1)   // vraagt de ander de stand op, dan krijgt hij deze
     einde()
   }
+  function geefOp(p) { S.geefOp(spel, p); spel.gebeurd = []; spel.opgegeven = p; if (!gast) net.stuurZet(spel) }
   if (online) {
     net.on('opgeef', async p => {
       while (bezig && doos.isConnected) await wacht(40)
       if (!spel || voorbij || p.spelId !== net.spelId) return
-      opgegeven = 1 - ikKleur()
-      S.geefOp(spel, opgegeven); sluitLaag(); einde()
+      geefOp(1 - ikKleur()); sluitLaag(); einde()
     })
-    // jij gaf op, maar de ander speelt nog door: hij miste het bericht
-    net.on('zet', p => { if (voorbij && opgegeven === ikKleur() && p.spelId === net.spelId) net.stuur('opgeef', { spelId: net.spelId }) })
+    // jij gaf op, maar de ander speelt nog door of wacht op jou: hij miste het bericht
+    const nogEens = p => { if (spel && voorbij && spel.opgegeven === ikKleur() && p.spelId === net.spelId) net.stuur('opgeef', { spelId: net.spelId }) }
+    net.on('zet', nogEens); kanaal.on('broadcast', { event: 'vraag-stand' }, m => nogEens((m && m.payload) || {}))
+    if (!gast) {
+      // speler 2 koos een kaart
+      net.on('kaart', p => {
+        const i = S.KAARTEN.findIndex(k => k.id === p.kaart)
+        if (i >= 0 && !(spel && !voorbij) && !(p.na && net.spelId && p.na !== net.spelId)) nieuwOnline(i, 1)
+      })
+      kanaal.on('broadcast', { event: 'zet' }, m => { if (m && m.payload && m.payload.spel) oudeVersie() })   // speler 2 stuurt nooit een stand, behalve een oude Stekky
+    }
     net.on('kiest', () => {
       if (spel && !voorbij) return
       if (kiezend && ikOnline === 0) return   // allebei tegelijk op Nieuw spel: de uitnodiger kiest
       vriendKiest = Date.now()
-      if (kiezend) { kiezend = false; wachtOpKaart() }
+      if (kiezend) { kiezend = false; vraagKaart = null; wachtOpKaart() }
       else if (eindscherm) eindscherm()
     })
   }
@@ -593,7 +675,7 @@ export function start({ solo, spelKanaal, benIkSpeler1 = true, vriendNaam } = {}
     if (spel && !voorbij) {
       const el = doos.querySelector('.tk-wie')
       if (el.childNodes[1]) el.childNodes[1].textContent = klokTekst() + wieNaam(spel.speler) + ' · ' + T('Beurt {n}', { n: spel.beurt })
-      if (mens(spel.speler) && !bezig && !gepauzeerd && Date.now() - klokStart > BEURTTIJD * 1000) { sluitLaag(); eindeBeurt(); toonMelding(T('Je tijd is om.')) }
+      if (mens(spel.speler) && !bezig && !gepauzeerd && Date.now() - klokStart > BEURTTIJD * 1000) { sluitLaag(); eindeBeurt().then(() => toonMelding(T('Je tijd is om.'))) }
     }
     if (vriendKiest && Date.now() - vriendKiest > 9000) {   // hij is weg: dan mag jij weer kiezen
       vriendKiest = 0
@@ -601,6 +683,7 @@ export function start({ solo, spelKanaal, benIkSpeler1 = true, vriendNaam } = {}
     }
     if (++tel % 3 === 0) {
       if (kiezend) net.stuur('kiest', {})
+      if (vraagKaart) net.stuur('kaart', vraagKaart)
       if (!spel || voorbij || !mens(spel.speler)) net.vraagStand()
     }
   }, 1000) : null
@@ -636,7 +719,7 @@ export function start({ solo, spelKanaal, benIkSpeler1 = true, vriendNaam } = {}
   async function laad(s, vers = false) {
     if (!img) img = await plaatjesKlaar
     if (!s.les) uitleg.sluit()
-    kiezend = false; vriendKiest = 0; opgegeven = null; eindscherm = null; klokStart = Date.now()
+    kiezend = false; vriendKiest = 0; vraagKaart = null; eindscherm = null; klokStart = Date.now()
     spel = s; spel.gebeurd = []; voorbij = false; keuze = null; bereik = null; schade = []; effecten.leeg(); spoken = []; animPos = new Map()
     kaartPlaat = D.grondTegels(spel); onder = img ? D.tekenOndergrond(spel, img, kaartPlaat) : null
     sluitLaag(); verversZicht()
@@ -771,7 +854,7 @@ export function start({ solo, spelKanaal, benIkSpeler1 = true, vriendNaam } = {}
     if (druk || nu - vorigBeeld > 110) { teken(nu); vorigBeeld = nu; vuil = false }
     raf = requestAnimationFrame(lus)
   }
-  function opruimen() { if (klokTimer) clearInterval(klokTimer); if (net) net.stop(); if (kanaal) kanaal.stop(); cancelAnimationFrame(raf); volger.stop(); window.removeEventListener('keydown', toets, true); window.removeEventListener('fibro-spel-pauze', pauze) }
+  function opruimen() { if (klokTimer) clearInterval(klokTimer); if (net) { net.stop(); lijn.stop() } if (kanaal) kanaal.stop(); cancelAnimationFrame(raf); volger.stop(); window.removeEventListener('keydown', toets, true); window.removeEventListener('fibro-spel-pauze', pauze) }
 
   raf = requestAnimationFrame(lus)
   if (online && ikOnline === 1) { wachtOpKaart(); net.vraagStand() } else { kiesKaart(); if (online) net.vraagStand() }
@@ -785,10 +868,10 @@ export function start({ solo, spelKanaal, benIkSpeler1 = true, vriendNaam } = {}
   // voor de browsertest
   window.__tanks = {
     uitleg,
-    muziek: muziek.staat, spel: () => spel, S, D, bezig: () => bezig, voorbij: () => voorbij, keuze: () => keuze, cam: () => cam, klaar: () => !!img && !!onder,
+    muziek: muziek.staat, spel: () => spel, S, D, L, bezig: () => bezig, voorbij: () => voorbij, keuze: () => keuze, cam: () => cam, klaar: () => !!img && !!onder,
     tik: (x, y) => tik(x, y), eindeBeurt: () => eindeBeurt(), nieuw: (i, niveau, computer = true) => nieuw(i, niveau, computer),
     laad: s => laad(s), scherm: (x, y) => { const [px, py] = midden(x, y); const r = canvas.getBoundingClientRect(); const [sx, sy] = naarScherm(px, py); return { x: r.left + sx, y: r.top + sy } },
     kijk: (x, y) => kijkNaar(x, y, true), verversZicht: () => { verversZicht(); werkBij() },
-    online: online ? { ik: ikOnline, lijn: () => kanaal.modus(), kleur: ikKleur, nr: () => net.nr, spelId: () => net.spelId, mis: n => net.mis(n), klokTerug: s => { klokStart -= s * 1000 }, stil: aan => { stil = aan } } : null,
+    online: online ? { ik: ikOnline, lijn: () => kanaal.modus(), kleur: ikKleur, nr: () => net.nr, spelId: () => net.spelId, mis: n => lijn.mis(n), stuur: () => net.stuurZet(spel), klokTerug: s => { klokStart -= s * 1000 }, stil: aan => { stil = aan } } : null,
   }
 }

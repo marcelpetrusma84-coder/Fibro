@@ -5,7 +5,7 @@ import assert from 'node:assert/strict'
 const doos = new Map()
 globalThis.localStorage = { getItem: k => doos.get(k) ?? null, setItem: (k, v) => doos.set(k, String(v)), removeItem: k => doos.delete(k) }
 const S = await import('../../duelyst.js'), { KAARTEN } = await import('../../duelyst-kaarten.js')
-const L = await import('../../duelyst-lijn.js'), { maakDelerKanaal } = await import('../../delerkanaal.js'), { maakBeurtNet } = await import('../../beurtnet.js')
+const L = await import('../../duelyst-lijn.js'), { maakDelerKanaal, maakBewaarplek } = await import('../../delerkanaal.js'), { maakBeurtNet } = await import('../../beurtnet.js')
 const reeks = zaad => () => (zaad = (zaad * 9301 + 49297) % 233280) / 233280, kopie = x => JSON.parse(JSON.stringify(x))
 const klok = []; globalThis.setInterval = fn => { klok.push(fn); return klok.length }; globalThis.clearInterval = n => { klok[n - 1] = null }
 const adem = async (n = 12) => { for (let i = 0; i < n; i++) await null }, tik = async () => { for (const f of klok) f?.(); await adem() }
@@ -14,9 +14,9 @@ const leeg = p => ({ ...p, hand: [], deck: [], vast: [] })
 
 // Een telefoon zoals het scherm (duelyst-ui.js) het doet
 function telefoon(ik, kanaal, rng) {
-  const m = { spel: null, vraagt: false, kwijt: 0, oud: 0, geweigerd: 0, gezien: [] }, kast = L.maakBewaarplek()
+  const m = { spel: null, vraagt: false, kwijt: 0, oud: 0, geweigerd: 0, gezien: [] }, kast = maakBewaarplek('fibro_duelyst_vriend')
   const regels = { geheim: L.geheim, doeStap: L.doeStap, geldigeStand: L.geldigeStand, aanZet: L.aanZet, klaar: s => s.winnaar !== null }
-  m.lijn = maakDelerKanaal(kanaal, { ik, regels, bewaar: kast.bewaar, haalOp: kast.haalOp, onKwijt: () => { m.kwijt++; m.spel = null }, onOudeVersie: () => m.oud++ })
+  m.lijn = maakDelerKanaal(kanaal, { ik, regels, bewaar: kast.bewaar, haalOp: kast.haalOp, onKwijt: () => { m.kwijt++; m.spel = null; m.net.zet(0, 0) }, onOudeVersie: () => m.oud++ })
   m.net = maakBeurtNet(m.lijn, { huidig: () => m.spel, ontvang: sp => { m.gezien.push(sp); m.spel = { ...sp, gebeurd: [] } } })
   m.begin = decks => { m.spel = S.nieuwSpel({ decks, computer: [false, false], zaad: Math.floor(rng() * 1e9) }); m.net.begin(m.spel) }
   m.wacht = () => m.spel ? L.aanZet(m.spel) !== ik : true
@@ -105,10 +105,11 @@ const vers = (zaad = 5) => S.nieuwSpel({ decks: [S.computerDeck(1, 1), S.compute
   doos.clear(); let a = telefoon(1, kanaal(0), rng); const b = telefoon(2, kanaal(1), rng); a.begin([S.computerDeck(1, 1), S.computerDeck(6, 2)]); await adem(); assert.ok(b.spel)
   const opnieuw = async () => { lui[0] = {}; a.lijn.stop(); a = telefoon(1, kanaal(0), rng); a.net.vraagStand(); await adem() }
   await opnieuw(); assert.ok(a.spel, 'bewaard'); assert.equal(b.kwijt, 0); doos.clear(); await opnieuw(); assert.equal(a.spel, null); assert.equal(b.kwijt, 1, 'speler 2 hoort dat het weg is')
-  a.begin([S.computerDeck(1, 1), S.computerDeck(6, 2)]); await adem(); assert.equal(b.spel.fase, 'omruilen'); a.zet(); await adem()
+  const klokNu = Date.now; Date.now = () => klokNu() - 60000   // zijn klok loopt achter: het nieuwe potje mag niet te oud lijken
+  a.begin([S.computerDeck(1, 1), S.computerDeck(6, 2)]); Date.now = klokNu; await adem(); assert.equal(b.spel.fase, 'omruilen'); a.zet(); await adem()
   // het scherm van speler 1 loopt achter: een oude stand maakt de zetten van speler 2 niet ongedaan
   const oud = kopie(a.spel), nr = a.net.nr; b.zet(); await adem(); a.lijn.send({ event: 'stand', payload: { staat: oud, nr, spelId: a.net.spelId } }); assert.equal(uit.at(-1)[1].payload.nr, nr + 1); assert.equal(uit.at(-1)[1].payload.staat.fase, 'spel')
   for (const f of lui[0]['vraag-stand']) f({ payload: { spelId: 0, nr: 0 } }); assert.equal(a.oud, 1); for (const f of lui[1].zet) f({ payload: { spel: oud, gebeurd: [], nr: 50, spelId: 9e14 } }); assert.equal(b.oud, 1)
   // hooguit 3 potjes bewaard
-  const kast = L.maakBewaarplek(); for (const id of [1, 2, 3, 4]) kast.bewaar({ staat: oud, nr: 1, spelId: id }); assert.equal(kast.haalOp(1), null); assert.equal(kast.haalOp(4).nr, 1); kast.bewaar({ staat: oud, nr: 2, spelId: 2 }); assert.equal(kast.haalOp(2).nr, 2); assert.ok(kast.haalOp(3)) }
+  const kast = maakBewaarplek('fibro_duelyst_vriend'); for (const id of [1, 2, 3, 4]) kast.bewaar({ staat: oud, nr: 1, spelId: id }); assert.equal(kast.haalOp(1), null); assert.equal(kast.haalOp(4).nr, 1); kast.bewaar({ staat: oud, nr: 2, spelId: 2 }); assert.equal(kast.haalOp(2).nr, 2); assert.ok(kast.haalOp(3)) }
 console.log('test-duelyst-lijn: goed')

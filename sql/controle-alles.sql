@@ -18,7 +18,7 @@ with kolom(tabel, naam) as (
   ( 6, 'blokkade-melding.sql',        to_regprocedure('public.mijn_blokkade()') is not null),
   ( 7, 'persoonlijk-blokkeren.sql',   to_regclass('public.mijn_blokkades') is not null),
   ( 8, 'persoonlijk-blokkeren-2.sql', to_regprocedure('public.verwijder_geblokkeerde(uuid)') is not null),
-  ( 9, 'persoonlijk-blokkeren-3.sql', coalesce(pg_get_functiondef(to_regprocedure('public.blokkeer_persoon(uuid)')) like '%''blocked''%', false)),
+  ( 9, 'persoonlijk-blokkeren-3.sql', coalesce(pg_get_functiondef(to_regprocedure('public.blokkeer_persoon(uuid)')) like '%''blocked''%', false)),   -- (ook in versie 4)
   (10, 'rechten-ronde2.sql',          exists (select 1 from regel where tabel = 'guestbook_entries' and naam = 'Gastenboek schrijven als vriend')),
   (11, 'poll.sql',                    to_regclass('public.poll_tellers') is not null),
   (12, 'passkey-kluis.sql',           to_regclass('public.passkey_kluis') is not null),
@@ -39,7 +39,8 @@ with kolom(tabel, naam) as (
   (27, 'registratie-schakelaar.sql',  to_regclass('public.registratie_instelling') is not null),
   (28, 'minimumleeftijd.sql',         exists (select 1 from trig where naam = 'fibro_leeftijd_controle')),
   (29, 'uitnodigingen-grens.sql',     to_regprocedure('public.uitnodiging_vol(text)') is not null),
-  (30, 'rechten-ronde3.sql',          to_regclass('public.vriendverzoeken_groep_id_idx') is not null)
+  (30, 'rechten-ronde3.sql',          to_regclass('public.vriendverzoeken_groep_id_idx') is not null),
+  (31, 'persoonlijk-blokkeren-4.sql', to_regclass('public.gepauzeerde_vriendschap') is not null)
 )
 select case when gedaan then '✅ gedaan' else '❌ nog doen' end as stand, bestand
   from lijst

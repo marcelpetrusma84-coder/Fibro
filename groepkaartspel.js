@@ -150,9 +150,9 @@ export function maakGroepKaartspel({ ik, groepId, kanaal, leden, sleutel, naamVa
     // spelletje verhuist mee. Gaat de wachtkamer dicht (het spel begint), dan stopt het vanzelf (mollenmeppen.js).
     const kaart = l.querySelector('.gk-kaart')
     // 28 nov 2026 (Marcel): bij een casinospel (Poker) in plaats daarvan Hoger of lager en de Fruitautomaat. Met tokens
-    // alleen als iedereen in de groep 18+ is (de server beslist: casino_mag_hier). Het blok verhuist mee bij opnieuw tekenen.
+    // als je zelf 18+ bent. Het blok verhuist mee bij opnieuw tekenen.
     if (isCasinoSpel(lobby.spel)) {
-      if (!gokje || gokje.sessie !== lobby.sessie) gokje = { sessie: lobby.sessie, el: wachtspelKnoppen(null, { groep: groepId }).el }
+      if (!gokje || gokje.sessie !== lobby.sessie) gokje = { sessie: lobby.sessie, el: wachtspelKnoppen(null).el }
       kaart.appendChild(gokje.el)
     }
     else if (mol && !mol.gestopt) kaart.appendChild(mol.el)
@@ -198,7 +198,7 @@ export function maakGroepKaartspel({ ik, groepId, kanaal, leden, sleutel, naamVa
       onMenu: () => verberg(), onExit: () => verlaat() })
     try {
       const m = await import(spelBestand(s))
-      m.start({ spelKanaal, spelers, mijnZetel, groepId })   // groepId: 28 nov 2026, voor de wachtspelletjes (wachtspellen.js)
+      m.start({ spelKanaal, spelers, mijnZetel })
     } catch (e) { console.error('[groepkaartspel]', e); toast(T('Het spel is gestopt.')); verlaat() }
   }
   // 🏠: terug naar de chat; het spel blijft open (een knop brengt je terug)

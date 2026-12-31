@@ -93,7 +93,7 @@ function zetStijl() {
 }
 
 // spelers/mijnZetel: met een groep (groepschat of Home); anders met z'n tweeën in de chat, of tegen de computer.
-export function start({ spelKanaal, benIkSpeler1, vriendNaam, spelers: groep, mijnZetel, groepId = null }) {
+export function start({ spelKanaal, benIkSpeler1, vriendNaam, spelers: groep, mijnZetel }) {
   zetStijl()
   const inhoud = document.getElementById('spelInhoud')
   const titel = document.getElementById('spelTitelBar')
@@ -128,8 +128,8 @@ export function start({ spelKanaal, benIkSpeler1, vriendNaam, spelers: groep, mi
     onReactie: emoji => { if (!solo) spelKanaal.send({ type: 'broadcast', event: 'kaartreactie', payload: { emoji, zetel: ik } }) },
   })
   // 28 nov 2026 (Marcel): in de groep spelen de anderen door als jij eruit ligt. Dan een knop "🎰 Snel een gokje" met
-  // Hoger of lager en de Fruitautomaat (wachtspellen.js); tokens alleen als iedereen in de groep 18+ is.
-  const gokje = Array.isArray(groep) && groep.length > 2 ? wachtspelKnop(tafel.element, { groep: groepId }) : null
+  // Hoger of lager en de Fruitautomaat (wachtspellen.js); met tokens als je 18+ bent.
+  const gokje = Array.isArray(groep) && groep.length > 2 ? wachtspelKnop(tafel.element) : null
   const ligtEruit = s => Boolean(s) && s.fase !== 'klaar' && s.fiches[ik] === 0 && (s.fase === 'uitslag' || !mijnHand(s).length)
   // 1 dec 2026 (Marcel): de Gilded Age-tafel - groen vilt met gouden lijsten en art-deco-hoeken (getekend, dus scherp
   // op elke telefoon en elk scherm), gouden labels en bordeauxrode knoppen

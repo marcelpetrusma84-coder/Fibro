@@ -9,11 +9,12 @@
 #  C. onder de 18 (geboren 2010): de Fruitautomaat zonder iets over tokens (geen saldo, geen fiches, geen wisselknop,
 #     niets in de spelregels) en niets naar de server; Poker tegen de computer zonder inzetscherm
 #  D. onder de 18: de casino-widget staat niet op Home (ook niet als hij er al op stond)
-#  E. het wachtspelletje (wachtspelKnoppen) met een vriend die 18+ is: de Fruitautomaat met tokens; met een vriend
-#     onder de 18 (casino_mag_hier zegt nee): zonder tokens; ✕ terug naar de keuze; geen paginafouten
+#  E. het wachtspelletje (wachtspelKnoppen): ben je 18+, dan de Fruitautomaat met tokens, wie je vriend ook is; ben je zelf
+#     onder de 18: zonder tokens. De app vraagt niets over een ander (31 dec 2026: daaruit kon je opmaken dat een vriend
+#     onder de 18 is); ✕ terug naar de keuze; geen paginafouten
 # Op de oude versie mislukt alles (er was geen Fruitautomaat, geen Hoger of lager en geen leeftijdsgrens).
 # python3 -I proef360.py <map>
-import sys, os; sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
+import sys, os, json; sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 from proefhulp import *
 from playwright.sync_api import sync_playwright
 UID = 'aaaaaaaa-0000-4000-8000-000000000360'
@@ -32,7 +33,7 @@ def supabase(route, u, body):
             STAND['saldo'] -= body.get('p_inzet', 0)
             return route.fulfill(status=200, json={'saldo': STAND['saldo'], 'inzet': body.get('p_inzet'), 'al': False})
         if naam == 'casino_uitslag': return route.fulfill(status=200, json={'saldo': STAND['saldo']})
-        if naam == 'casino_mag_hier': return route.fulfill(status=200, json=body.get('p_vriend') == OUD)
+        if naam == 'casino_mag_hier': return route.fulfill(status=200, json=body.get('p_vriend') == OUD)   # zoals de server het vroeger deed
         if naam == 'hogerlager_deel': return route.fulfill(status=200, json={'ronde_id': body.get('p_ronde_id'), 'kaart': 'h8', 'al': False})
         if naam == 'hogerlager_raad':
             STAND['saldo'] += 10
@@ -113,24 +114,23 @@ try:
         check(peil(pg, "!!document.querySelector('.widget-blok[data-id=mood]')", 15000), 'D Home is er (met de mood-widget)')
         check(pg.locator('.widget-blok[data-id=casino]').count() == 0 and pg.locator('.csw').count() == 0, 'D geen casino-widget op Home')
         pg.close(); ctx.close()
-        # ── E ── het wachtspelletje: met een vriend van 18+ en met een vriend onder de 18
-        RPC.clear(); STAND['saldo'] = 250
-        ctx = context(b); nep_supabase(ctx, supabase); inloggen(ctx, s_oud)
-        for vriend, tokens in ((OUD, True), (JONG, False)):
+        # ── E ── het wachtspelletje: ik ben 18+ (met een vriend van 18+ en met een vriend onder de 18), en ik ben onder de 18
+        for ik, vriend, tokens in ((s_oud, OUD, True), (s_oud, JONG, True), (s_jong, OUD, False)):
+            RPC.clear(); STAND['saldo'] = 250
+            ctx = context(b); nep_supabase(ctx, supabase); inloggen(ctx, ik)
             q = lege_spelpagina(ctx, 'wacht')
             q.evaluate("async v => { await import('./taal.js').catch(() => {}); const m = await import('./wachtspellen.js?v=10'); m.wachtspelKnoppen(document.getElementById('spelInhoud'), { vriend: v }) }", vriend)
             check(peil(q, "document.querySelectorAll('.ws-knop').length === 2"), 'E twee knoppen: Hoger of lager en Fruitautomaat')
             q.click('.ws-knop[data-spel=fruitautomaat]')
             check(peil(q, "!!document.querySelector('.ws-vak .fa-knop[data-naam=draai]')", 8000), 'E de Fruitautomaat staat in het wachtscherm')
             q.wait_for_timeout(1000)
-            if tokens: check('250' in q.inner_text('.fa-saldo') and q.locator('.fa-fiche').count() == 5, 'E vriend 18+: met tokens (%s)' % q.inner_text('.fa-saldo'))
-            else: check(q.inner_text('.fa-saldo').strip() == '' and q.locator('.fa-fiches').is_hidden(), 'E vriend onder de 18: zonder tokens')
-            m = [b_ for n, b_ in RPC if n == 'casino_mag_hier']
-            check(m and m[-1].get('p_vriend') == vriend, 'E de server is gevraagd of het mag (%s)' % m[-1:])
+            if tokens: check('250' in q.inner_text('.fa-saldo') and q.locator('.fa-fiche').count() == 5, 'E ik ben 18+, vriend %s: met tokens (%s)' % ('18+' if vriend == OUD else 'onder de 18', q.inner_text('.fa-saldo')))
+            else: check(q.inner_text('.fa-saldo').strip() == '' and q.locator('.fa-fiches').is_hidden(), 'E ik ben onder de 18: zonder tokens')
+            check('casino_mag_hier' not in namen() and vriend not in json.dumps(RPC), 'E de app vraagt de server niets over mijn vriend (%s)' % namen())
             q.click('.ws-dicht')
             check(peil(q, "!document.querySelector('.ws-knoppen').hidden && document.querySelector('.ws-spel').hidden"), 'E ✕ terug naar de keuze')
-            q.close()
-        ctx.close(); b.close()
+            q.close(); ctx.close()
+        b.close()
 except Exception as e:
     check(False, 'proef liep vast: %s' % e)
 klaar()

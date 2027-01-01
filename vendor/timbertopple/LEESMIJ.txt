@@ -1,0 +1,22 @@
+TimberTopple in Stekky (vendor/timbertopple/)
+============================================
+
+Wat dit is: een eigen spel van Marcel Petrusma (1 jan 2027), gemaakt met Claude. Geen overgenomen spel: alle vormen,
+bewegingen en geluiden worden met code gemaakt, en het hout komt van Marcels eigen plaatje. Het valt onder de licentie van
+Stekky (LICENTIE.md). Alleen lib/ is van anderen: Three.js (MIT) en Rapier (Apache 2.0), met hun licenties erbij.
+
+Geen bouwstap: gewone modules. Het scherm eromheen is timbertopple-ui.js, de punten staan in timbertopple.js.
+
+- src/main.js           starten, knoppen, spellus, dag en nacht, berichten met Stekky
+- src/taal.js           Engels (?taal=en). Nieuwe tekst in het spel? Zet hem hierin; proef554 kijkt of er iets ontbreekt
+- src/wereld.js         het landschap (20.000 bij 20.000, per stuk gemaakt), weghakken, water
+- src/dorpen.js         dorpen en kastelen. src/kaart.js: de kaart. src/molens.js: de wieken
+- src/vormen.js, materialen.js   blokvormen, hout, verf, water. textuur/hout.jpg is gemaakt met tests/gen/timbertopple/texturen.py
+- src/natuurkunde.js    zwaartekracht en botsen. src/blokken.js: losse blokken
+- src/bouwen.js, tas.js, spullen.js, buit.js   plaatsen, de tas, recepten en kant-en-klare bouwwerken, spullen oprapen
+- src/lopen.js, varen.js, landplek.js, figuren.js   lopen, rijden, varen, vliegen, paardrijden, hoe alles eruitziet
+- src/dieren.js, beesten.js      de dieren: hoe ze eruitzien en wat ze doen
+- src/griezels.js, vijanden.js   de vijanden: hoe ze eruitzien, vechten, hartjes, eindbazen (alleen in Omvallen)
+
+Bewaren (localStorage): fibro_timbertopple_stand (Bouwen), fibro_timbertopple_voortgang (Omvallen),
+fibro_timbertopplekaart_stand en _voortgang (wat je ontdekte). Door die namen gaan ze mee in de reservekopie.

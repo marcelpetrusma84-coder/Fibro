@@ -60,13 +60,16 @@ export class Blokken {
     }
     return wakker
   }
+  // een net geplaatst blok veert even op
+  veer(b) { b.pop = 1; (this.verend ||= new Set()).add(b) }
+  stapVeer(dt) { if (!this.verend?.size) return false; for (const b of this.verend) if ((b.pop -= dt * 4.5) <= 0) { b.pop = 0; this.verend.delete(b) } return true }
   teken(f = 1) {
-    const m = new THREE.Matrix4(), t = new THREE.Matrix4(), p = V(), q = new THREE.Quaternion(); let n = 0
+    const m = new THREE.Matrix4(), t = new THREE.Matrix4(), p = V(), q = new THREE.Quaternion(), g = V(); let n = 0
     for (const k in this.groep) this.groep[k].leeg()
     const plaatje = () => { if (n < 400) this.plaatjes.setMatrixAt(n++, m) }
     for (const b of this.lijst) {
       if (b.verborgen) continue
-      const k = KLEUREN[b.kleur]; t.compose(p.lerpVectors(b.vp, b.p, f), q.slerpQuaternions(b.vq, b.q, f), een); m.copy(t)
+      const k = KLEUREN[b.kleur]; t.compose(p.lerpVectors(b.vp, b.p, f), q.slerpQuaternions(b.vq, b.q, f), b.pop ? g.setScalar(1 - 0.2 * Math.cos((1 - b.pop) * 6) * b.pop) : een); m.copy(t)
       this.groep[b.vorm].zet(m, k.hout, k.verf, 0.96, b.zaad); if (b.vorm === 'token') plaatje()
       for (const s of b.tokens) { m.compose(s.p, s.q, een).premultiply(t); this.groep[s.vorm].zet(m, KLEUREN.beuken.hout, undefined, 1, b.zaad + 7); if (s.vorm === 'token') plaatje() }
     }

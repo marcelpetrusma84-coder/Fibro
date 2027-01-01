@@ -53,12 +53,12 @@ export function maakVijanden({ scene, materiaal, wereld, natuur, blokken, staat,
   }
   // ---- raken en geraakt worden
   function tref(v, n, van, hard = 1) {
-    if (v.leven <= 0 || v.D.baas && v.wacht > 1.9) return; v.leven -= n; v.pijn = 0.3; v.kwaad = 8; const c = V(v.p.x, v.p.y + v.D.hoog * 0.6, v.p.z); spaanders(c, v.D.baas ? 12 : 8, v.D.kleur, 1.3); geluid('hak')
+    if (v.leven <= 0 || v.D.baas && v.wacht > 1.9) return; v.leven -= n; v.pijn = 0.3; v.kwaad = 8; const c = V(v.p.x, v.p.y + v.D.hoog * 0.6, v.p.z); spaanders(c, v.D.baas ? 12 : 8, v.D.kleur, 1.3); geluid('hak'); API.naTref?.(c, n)
     if (!v.D.baas) { const r = v.p.clone().sub(van).setY(0).normalize(); v.duw = r.multiplyScalar(4.5 * hard); v.vy = Math.max(v.vy, 2.6); v.slag = 0; v.wacht = Math.max(v.wacht, 0.45) }
     if (v.leven <= 0) valUit(v, van)
   }
   function valUit(v, van) {   // uit elkaar in blokken
-    const D = v.D, n = D.baas ? 34 : v.D.mens ? 14 : 9; geluid('knal'); roep(v.s, 0.6); T.tel[v.s] = (T.tel[v.s] || 0) + 1; API.naTel?.()
+    const D = v.D, n = D.baas ? 34 : v.D.mens ? 14 : 9; geluid('knal'); roep(v.s, 0.6); T.tel[v.s] = (T.tel[v.s] || 0) + 1; API.naTel?.(); if (v.D.baas) API.naBaas?.(v.s)
     for (let i = 0; i < n; i++) brokken.push({ p: V(v.p.x + (Math.random() - 0.5) * D.maat * 2, v.p.y + 0.3 + Math.random() * D.hoog, v.p.z + (Math.random() - 0.5) * D.maat * 2), v: V((Math.random() - 0.5) * 6, 2 + Math.random() * 5, (Math.random() - 0.5) * 6).add(v.p.clone().sub(van).setY(0).normalize().multiplyScalar(2)), q: new THREE.Quaternion().random(), d: new THREE.Quaternion().setFromAxisAngle(V(Math.random() - 0.5, Math.random() - 0.5, Math.random() - 0.5).normalize(), 0.16), k: D.kleur[i % D.kleur.length], s: D.baas ? 1.4 + Math.random() * 1.3 : 0.7 + Math.random() * 0.5, t: 3 + Math.random() * 2 })
     buit.strooi(V(v.p.x, v.p.y + 0.8, v.p.z), D.buit); const k = v.kasteel
     if (k && !D.baas) { const d = T.weg[k.id] ||= []; if (!d.includes(v.nr)) d.push(v.nr); const over = post.length - d.length; if (over) meld(`Ridder verslagen! Nog ${over}.`) } else if (!D.baas) meld(D.naam + ' verslagen!')

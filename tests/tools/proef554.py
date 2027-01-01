@@ -4,6 +4,8 @@
 #  C. dicht en weer open: je bouwwerk staat er nog
 #  D. Omvallen: alles kan vallen, een plek ontdekken en een eindbaas verslaan geven punten voor het scorebord, opnieuw beginnen en "Toch niet"
 #  E. Engels: geen Nederlandse tekst meer op het scherm (alle tabbladen, kist, kaart, uitleg, meldingen); liggend
+#  G. effecten: het beeld wordt nabewerkt, hapert het dan gaan ze stap voor stap uit, helpt dat niet dan alles terug; ramen branden
+#     's nachts, een getal bij een klap, een feestje bij een eindbaas, en bij "minder beweging" geen stof en geen opverend blok
 #  F. in de Store, en geen fouten of bestanden van buiten
 # python3 -I proef554.py <map>
 import sys, os; sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
@@ -63,7 +65,18 @@ try:
         check(f.evaluate("() => [__tt.tas.aantal('beuken'), __tt.vijanden.T.tel.plek || 0, Math.round(__tt.lopen.ik().p.x)]") == [0, 0, -1], 'D opnieuw beginnen: alles weg en weer thuis')
         f.evaluate("() => document.querySelector('#melding button').click()"); f.wait_for_timeout(500)
         check(f.evaluate("() => [__tt.tas.aantal('beuken'), __tt.vijanden.T.tel.plek]") == [9, 1], 'D "Toch niet" zet alles terug')
+        q.evaluate("() => { window.__woorden = []; new MutationObserver(l => l.forEach(m => m.addedNodes.forEach(n => n.className === 'fst-woord' && window.__woorden.push(n.textContent)))).observe(document.querySelector('.tt'), { childList: true }) }")
+        f.evaluate("() => { const T = __tt, p = T.lopen.ik().p, v = T.vijanden.nieuw('draak', p.x, p.y - .8, p.z + 6, { kasteel: { id: 'y' }, groot: 1, wacht: 0 }); T.vijanden.tref(v, 1, p); window.__klap = document.querySelectorAll('.klap').length; T.vijanden.tref(v, 99, p) }")
+        check(wacht(q, "() => window.__woorden.includes('Draak verslagen!')", 5000), 'G een feestje als je een eindbaas verslaat')
+        TRAP = "(dt) => { const T = __tt; T.zetBeeld('mooi'); const uit = []; for (let i = 0; i < 2500; i++) { T.meetTempo(typeof dt === 'number' ? dt : dt[Math.min(dt.length - 1, T.trap())]); if (uit.at(-1) !== T.trap()) uit.push(T.trap()) } return [uit, T.nabeeld.aan, T.nabeeld.hoekjes] }"
+        check(f.evaluate(TRAP, 0.016) == [[0], True, True], 'G loopt het soepel, dan blijven alle effecten aan')
+        check(f.evaluate(TRAP, [0.03, 0.022, 0.016]) == [[0, 1, 2], False, False], 'G hapert het, dan gaan eerst de hoekjes en dan de gloed uit')
+        check(f.evaluate(TRAP, 0.033) [0][-1] == 0 and f.evaluate("() => __tt.nabeeld.aan"), 'G helpt het niets (spaarstand), dan komt alles terug')
+        f.evaluate("() => { __tt.zetBeeld('snel') }"); f.wait_for_timeout(300); check(f.evaluate("() => !__tt.nabeeld.aan"), 'G op Snel geen nabewerking')
+        f.evaluate("() => { __tt.zetBeeld('normaal'); __tt.vijanden.T.uur = .8 }"); check(wacht(f, "() => __tt.nabeeld.nacht > .9 && __tt.nabeeld.kan()", 8000), 'G nacht: de ramen branden en het beeld wordt nabewerkt')
         q.close(); ctx.close()
+        ctx = context(b, 360, 640, has_touch=True, reduced_motion='reduce'); q, f = open_(ctx); f.evaluate("() => { __tt.begin('bouwen'); __tt.sfeer.lijst.length = 0 }"); f.evaluate(ZET); f.wait_for_timeout(200)
+        check(f.evaluate("() => [__tt.sfeer.lijst.length, __tt.blokken.verend?.size || 0]") == [0, 0], 'G minder beweging: geen stof en geen opverend blok'); q.close(); ctx.close()
 
         # ── E ──
         ctx = context(b, 740, 360, has_touch=True); q, f = open_(ctx, 'en')

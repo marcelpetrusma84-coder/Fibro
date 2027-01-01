@@ -2,7 +2,9 @@
 import { mist } from './taal.js?v=1'
 import * as THREE from '../lib/three.module.js?v=1'
 import { VORMEN, doos, rol } from './vormen.js?v=1'
-import { KLEUREN, laadHout, houtmateriaal, Houtgroep, tijd } from './materialen.js?v=1'
+import { KLEUREN, laadHout, houtmateriaal, Houtgroep, tijd, nacht } from './materialen.js?v=1'
+import { maakNabeeld } from './nabeeld.js?v=1'
+import { maakSfeer } from './sfeer.js?v=1'
 import { Wereld } from './wereld.js?v=1'
 import { maakNatuur, STAP, ZWAAR } from './natuurkunde.js?v=1'
 import { Blokken, voorbeeld } from './blokken.js?v=1'
@@ -33,12 +35,13 @@ async function start() {
   // Telefoon: iets minder puntjes, minder ver kijken, en de schaduw van de wereld alleen opnieuw als er iets verandert.
   // Dat staat in drie standen. scherp = puntjes, zicht = hoe ver je kijkt, ver = vanaf waar we eenvoudiger tekenen, druk = hoeveel blokken tegelijk mogen bewegen.
   const STANDEN = {
-    snel: { scherp: 1, mist: 20, zicht: 44, sprieten: 0, ver: 4, dieren: 14, licht: true, kaart: 1024, druk: 35, rust: 10 },
-    normaal: { scherp: 1.6, mist: 30, zicht: 62, sprieten: 16, ver: 10, dieren: 24, licht: true, kaart: 2048, druk: 70, rust: 16 },
-    mooi: { scherp: 2, mist: 42, zicht: 92, sprieten: 60, ver: 34, dieren: 40, licht: false, kaart: 2048, druk: 220, rust: 40 },
+    snel: { scherp: 1, mist: 20, zicht: 44, sprieten: 0, ver: 4, dieren: 14, mooi: 0, zweef: 0, licht: true, kaart: 1024, druk: 35, rust: 10 },
+    normaal: { scherp: 1.6, mist: 30, zicht: 62, sprieten: 16, ver: 10, dieren: 24, mooi: 6, zweef: 50, licht: true, kaart: 2048, druk: 70, rust: 16 },
+    mooi: { scherp: 2, mist: 42, zicht: 92, sprieten: 60, ver: 34, dieren: 40, mooi: 12, zweef: 140, licht: false, kaart: 2048, druk: 220, rust: 40 },
   }
   const keuze = { beeld: matchMedia('(pointer: coarse)').matches ? 'normaal' : 'mooi', teller: false }
-  try { const k = JSON.parse(localStorage.getItem('fibro_timbertopple_beeld')); if (k && STANDEN[k.beeld]) Object.assign(keuze, { beeld: k.beeld, teller: !!k.teller, vijanden: k.vijanden !== false }) } catch { /* dan de gewone stand */ }
+  try { const k = JSON.parse(localStorage.getItem('fibro_timbertopple_beeld')); if (k && STANDEN[k.beeld]) Object.assign(keuze, { beeld: k.beeld, teller: !!k.teller, vijanden: k.vijanden !== false, trap: k.trap | 0 }) } catch { /* dan de gewone stand */ }
+  // mooi = hoe fijn de donkere hoekjes zijn (0 = het beeld niet nabewerken), zweef = stuifmeel en vuurvliegjes
   let B = STANDEN[keuze.beeld], punten = Math.min(devicePixelRatio || 1, B.scherp)
   beeld.toneMapping = THREE.NeutralToneMapping; beeld.toneMappingExposure = 1.02
   beeld.shadowMap.enabled = true; beeld.shadowMap.type = THREE.PCFShadowMap; beeld.shadowMap.autoUpdate = false
@@ -47,20 +50,20 @@ async function start() {
   const zon = new THREE.DirectionalLight(0xffe9c8, 3.1); zon.position.set(-15, 26, 17); zon.target.position.set(-1, 0, -1); zon.castShadow = true
   zon.shadow.mapSize.set(B.kaart, B.kaart); Object.assign(zon.shadow.camera, { left: -23, right: 23, top: 22, bottom: -22, near: 1, far: 80 }); zon.shadow.bias = -0.0006; zon.shadow.normalBias = 0.035; zon.shadow.radius = 2.5
   const hemel = new THREE.HemisphereLight(0xcfe6ff, 0xb98a58, 0.75); scene.add(zon, zon.target, hemel)
-  const wolken = maakWolken(scene), sterren = maakSterren(scene)
+  const wolken = maakWolken(scene), sterren = maakSterren(scene), nabeeld = maakNabeeld(beeld), sfeer = maakSfeer(scene, tijd)
   // ---- dag en nacht (alleen in Omvallen): f = hoe licht het is, a = hoe oranje de lucht is
   const KL = Object.fromEntries(Object.entries({ zonD: 0xffe9c8, zonN: 0x8fb0ff, laagD: 0xdceaf0, laagN: 0x2b3b60, hoogD: 0x7fb6e0, hoogN: 0x101a38, oranje: 0xf6a867, wolkD: 0xffffff, wolkN: 0x5a6a92 }).map(([k, v]) => [k, new THREE.Color(v)])); let lichtWas = -1
   const zachtjes = t => { t = Math.max(0, Math.min(1, t)); return t * t * (3 - 2 * t) }
   function daglicht(uur) {
     const f = uur === null ? 1 : uur > 0.5 ? 1 - zachtjes((uur - 0.6) / 0.1) + zachtjes((uur - 0.95) / 0.05) * 0.5 : 0.5 + zachtjes(uur / 0.05) * 0.5, a = uur === null ? 0 : Math.max(0, 1 - Math.abs(uur - 0.645) / 0.06, uur > 0.5 ? 1 - Math.abs(uur - 1) / 0.05 : 1 - uur / 0.05), s = f * 1000 + a; if (Math.abs(s - lichtWas) < 2) return; lichtWas = s
-    zon.intensity = 0.95 + 2.15 * f; zon.color.lerpColors(KL.zonN, KL.zonD, f).lerp(KL.oranje, a * 0.45); hemel.intensity = 0.42 + 0.33 * f; scene.environmentIntensity = 0.22 + 0.4 * f
-    const u = koepel.material.uniforms; u.laag.value.lerpColors(KL.laagN, KL.laagD, f).lerp(KL.oranje, a * 0.6); u.hoog.value.lerpColors(KL.hoogN, KL.hoogD, f); scene.fog.color.copy(u.laag.value); const w = wolken.children[0].material; w.color.lerpColors(KL.wolkN, KL.wolkD, f).lerp(KL.oranje, a * 0.3); w.emissiveIntensity = 0.28 * f; sterren.material.opacity = Math.max(0, 1 - f * 1.5); sterren.visible = f < 0.66; schaduw = true
+    zon.intensity = 0.95 + 2.15 * f; zon.color.lerpColors(KL.zonN, KL.zonD, f).lerp(KL.oranje, a * 0.45); hemel.intensity = 0.62 + 0.13 * f; scene.environmentIntensity = 0.3 + 0.32 * f
+    const u = koepel.material.uniforms; u.laag.value.lerpColors(KL.laagN, KL.laagD, f).lerp(KL.oranje, a * 0.6); u.hoog.value.lerpColors(KL.hoogN, KL.hoogD, f); u.nacht.value = nacht.value = nabeeld.nacht = Math.max(0, Math.min(1, 1.25 - f * 1.5)); u.avond.value = a; scene.fog.color.copy(u.laag.value); const w = wolken.children[0].material; w.color.lerpColors(KL.wolkN, KL.wolkD, f).lerp(KL.oranje, a * 0.3); w.emissiveIntensity = 0.28 * f; sterren.material.opacity = Math.max(0, 1 - f * 1.5); sterren.visible = f < 0.66; schaduw = true
   }
 
   await laadHout()
   const { camera, kijk, maat } = maakCamera(doek), materiaal = houtmateriaal()
   const wereld = new Wereld(scene, materiaal); wereld.rond({ x: 0, z: 0 }, 46, 99); const natuur = await maakNatuur(wereld), blokken = new Blokken(scene, natuur, materiaal)
-  const snippers = maakSpaanders(scene, materiaal), spaanders = (p, n, k, h) => { if (!rustig) snippers.gooi(p, n, k, h) }
+  const snippers = maakSpaanders(scene, materiaal), spaanders = (p, n, k, h) => { if (rustig) return; snippers.gooi(p, n, k, h); if (h >= 0.5 && B.zweef) sfeer.stof(p, Math.min(9, 1 + n / 4), STOF.set(k[0]).lerp(WITTIG, 0.45).getHex(), Math.min(1.8, h), Math.min(1.5, 0.6 + h * 0.4)) }, STOF = new THREE.Color(), WITTIG = new THREE.Color(0xf3e6cf)
   let schaduw = true, meldKlok = 0
   const meld = (t, knop) => { const m = $('melding'); m.firstElementChild.textContent = t; const b = m.lastElementChild; b.hidden = !knop; if (knop) { b.textContent = knop[0]; b.onclick = () => { m.classList.remove('aan'); knop[1]() } } m.classList.add('aan'); clearTimeout(meldKlok); meldKlok = setTimeout(() => m.classList.remove('aan'), knop ? 9000 : 2600) }
 
@@ -146,7 +149,7 @@ const kisten = new Map(); let opslaan = 0, bezig = false
   for (const n of ['wissel', 'kijken', 'ogen', 'auto', 'land']) klik(n, () => { if (n === 'land') lopen.land(); else if (n === 'wissel') lopen.wissel(); else if (n === 'kijken') lopen.kies(!lopen.S.aan); else if (n === 'ogen') { lopen.S.ogen = !lopen.S.ogen; knoppen() } else lopen.S.rijdt ? lopen.uitstappen() : lopen.instappen() })
   const molens = maakMolens(scene, wereld, materiaal), kaart = maakKaart({ wereld, lopen, meld, geluid, naar: (...a) => { const k = lopen.naar(...a); schaduw = true; return k } })
   // ---- punten: wat je in Omvallen ontdekte en versloeg. Stekky rekent het om (timbertopple.js) en zet het op het scorebord
-  const zegPunten = () => zeg({ timber: 'punten', tel: { ...vijanden.T.tel } }); vijanden.naTel = zegPunten; kaart.naOntdekt = () => { if (staat.modus === 'omvallen') { vijanden.T.tel.plek = (vijanden.T.tel.plek || 0) + 1; zegPunten(); schrijf() } }
+  const zegPunten = () => zeg({ timber: 'punten', tel: { ...vijanden.T.tel } }); vijanden.naTel = zegPunten; kaart.naOntdekt = () => { zeg({ timber: 'feest', wat: 'plek' }); if (staat.modus === 'omvallen') { vijanden.T.tel.plek = (vijanden.T.tel.plek || 0) + 1; zegPunten(); schrijf() } }
   addEventListener('message', e => {
     if (e.source !== parent || e.origin !== location.origin || !e.data) return; const b = e.data
     if (b.stekky === 'pauze') { pauze = !!b.aan; if (pauze) { bewaarNu(); motor(0); if (document.pointerLockElement) document.exitPointerLock() } } else if (b.stekky === 'geluid') { stil.stekky = !b.aan; if (!b.aan) motor(0) } else if (b.stekky === 'record') { $('record').hidden = !b.n; $('record').textContent = `Beste avontuur: ${Math.round(b.n).toLocaleString(document.documentElement.lang === 'en' ? 'en-GB' : 'nl-NL')} punten` }
@@ -170,7 +173,7 @@ const kisten = new Map(); let opslaan = 0, bezig = false
   addEventListener('resize', pas); pas()
 
   // ---- de spellus
-  let vorig = performance.now(), over = 0, klok = 0, wakker = 0, tel6 = 0
+  let stofT = 0, rijT = 0, vorig = performance.now(), over = 0, klok = 0, wakker = 0, tel6 = 0
   function stap() {
     if (schud > 0) { schud -= STAP; const k = Math.sin(schud * 21) * 0.42; for (const b of blokken.lijst) if (b.p.y < 30) { const m = b.body.mass(); b.body.applyImpulse({ x: k * m, y: Math.random() * 0.06 * m, z: Math.cos(schud * 17) * 0.3 * m }, true) } }
     if (staat.los) for (const b of blokken.lijst) if (!b.body.isSleeping()) natuur.drijf(b.body)
@@ -179,11 +182,12 @@ const kisten = new Map(); let opslaan = 0, bezig = false
       if (!aan) return
       const a = blokken.van(natuur.w.getCollider(h1)?.parent()), b = blokken.van(natuur.w.getCollider(h2)?.parent()), s = Math.max(a ? a.snel : 0, b ? b.snel : 0)
       if (s > 1.2) bots(s, Math.min(3, (a || b).body.mass()))
+      if (s > 4.5 && !rustig && B.zweef && stofT <= 0) { stofT = 0.05; const k = a && a.snel >= s ? a : b; if (k) sfeer.stof(k.p, 4, 0xe6cfa6, Math.min(1.6, s * 0.14), 1.2) }   // een stofwolk als een blok hard neerkomt
     })
     for (const b of blokken.lijst) if (b.vorm === 'kist' && staat.los && staat.modus === 'omvallen' && !b.vast && b.snel > 1.5 && Object.keys(b.inhoud).length && new THREE.Vector3(0, 1, 0).applyQuaternion(b.q).y < 0.5) { buit.strooi(b.p, b.inhoud); b.inhoud = {}; meld('De kist is omgevallen!'); schrijf() }   // de spullen rollen eruit
     if (staat.los) { wakker = blokken.naStap(); if (++tel6 % 6 === 0 && schud <= 0) blokken.rust(lopen.S.aan ? lopen.ik().p : kijk.target, B.druk, B.rust, [...lopen.mensen.filter(m => Math.hypot(m.v.x, m.v.z) > 0.2).map(m => ({ p: m.p, straal: 2.6 })), ...lopen.voertuigen.filter(v => Math.abs(v.snel) > 0.3).map(v => ({ p: v.p, straal: 4.6 }))]) }
   }
-  const zonplek = new THREE.Vector3(999, 0, 0), richting = new THREE.Vector3(-14, 26, 17.6), zonrechts = new THREE.Vector3(0, 1, 0).cross(richting).normalize(), zonop = richting.clone().normalize().cross(zonrechts)
+  const ACHTER = new THREE.Vector3(), zonplek = new THREE.Vector3(999, 0, 0), richting = new THREE.Vector3(-14, 26, 17.6), zonrechts = new THREE.Vector3(0, 1, 0).cross(richting).normalize(), zonop = richting.clone().normalize().cross(zonrechts)
   function volgZon() {   // de schaduw gaat met je mee, in vaste sprongen zodat hij niet flikkert
     const b = lopen.S.aan ? camera.position.clone().add(new THREE.Vector3(Math.sin(lopen.S.yaw), 0, Math.cos(lopen.S.yaw)).multiplyScalar(13)) : kijk.target
     if (Math.hypot(b.x - zonplek.x, b.z - zonplek.z) < 5) return
@@ -191,22 +195,28 @@ const kisten = new Map(); let opslaan = 0, bezig = false
     const puntje = 46 / zon.shadow.mapSize.x, u = b.dot(zonrechts), v = b.dot(zonop); zonplek.set(b.x, 0, b.z)
     zon.target.position.copy(zonplek).addScaledVector(zonrechts, Math.round(u / puntje) * puntje - u).addScaledVector(zonop, Math.round(v / puntje) * puntje - v); zon.position.copy(zon.target.position).add(richting); zon.target.updateMatrixWorld(); schaduw = true
   }
-  // Te zwaar voor dit apparaat? Dan iets minder scherp. Helpt dat niet, dan zetten we het terug.
-  let som = 0, n = 0, voor = 0, klaarMeten = false, getipt = false
+  // Te zwaar voor dit apparaat? Dan per stap iets minder: eerst de donkere hoekjes, dan de gloed, dan minder scherp.
+  // Helpt het allemaal niets (een telefoon in de spaarstand haalt nooit meer dan 30), dan zetten we alles terug.
+  let som = 0, n = 0, eerste = 0, trap = 0, klaarMeten = false, getipt = false
+  function zetTrap(t) {
+    trap = t; nabeeld.hoekjes = t < 1; nabeeld.aan = B.mooi > 0 && t < 2; nabeeld.sterk(B.mooi || 6); sfeer.aantal(rustig || t > 2 ? 0 : B.zweef)
+    punten = Math.max(1, Math.min(devicePixelRatio || 1, B.scherp) - Math.max(0, t - 2) * 0.3); pas()
+  }
+  function klaarMet(t) { zetTrap(t); klaarMeten = true; keuze.trap = t; toonKeuze() }
   function meetTempo(dt) {
-    if (klaarMeten || document.hidden || dt > 0.09) return
+    if (klaarMeten || document.hidden || dt > 0.3) return
     som += dt; if (++n < 90) return
-    const gem = som / n; som = n = 0
-    if (gem > 0.037 && keuze.beeld !== 'snel' && !getipt && punten <= 1.01) { getipt = true; meld('Loopt het niet soepel?', ['Zet beeld op Snel', () => zetBeeld('snel')]) }
-    if (voor && gem > voor * 0.93) { punten = Math.min(punten + 0.3, Math.min(devicePixelRatio || 1, B.scherp)); klaarMeten = true; pas(); return }
-    if (gem < 0.0195 || punten <= 1) { voor = 0; return }
-    voor = gem; punten = Math.max(1, punten - 0.3); pas()
+    const gem = som / n; som = n = 0; eerste ||= gem
+    if (gem < 0.0195) { klaarMet(trap); return }
+    if (trap < 2 || punten > 1.01) { zetTrap(B.mooi ? trap + 1 : Math.max(3, trap + 1)); return }
+    if (gem > eerste * 0.93) klaarMet(0); else klaarMet(trap)
+    if (gem > 0.037 && keuze.beeld !== 'snel' && !getipt) { getipt = true; meld('Loopt het niet soepel?', ['Zet beeld op Snel', () => zetBeeld('snel')]) }
   }
   let telN = 0, telT = 0
   function zetBeeld(naam) {
-    keuze.beeld = naam; B = STANDEN[naam]; punten = Math.min(devicePixelRatio || 1, B.scherp); som = n = voor = 0; klaarMeten = false; camera.far = 0
+    keuze.beeld = naam; B = STANDEN[naam]; som = n = eerste = 0; klaarMeten = false; camera.far = 0
     if (zon.shadow.mapSize.x !== B.kaart) { zon.shadow.mapSize.set(B.kaart, B.kaart); zon.shadow.map?.dispose(); zon.shadow.map = null }
-    lopen.zetLicht(B.licht); beesten.zetMax(B.dieren, !B.licht); vijanden.zetSchaduw(!B.licht); schaduw = true; pas(); toonKeuze()
+    lopen.zetLicht(B.licht); beesten.zetMax(B.dieren, !B.licht); vijanden.zetSchaduw(!B.licht); schaduw = true; keuze.trap = 0; zetTrap(0); toonKeuze()
   }
   function toonKeuze() {
     for (const b of document.querySelectorAll('[data-beeld]')) b.setAttribute('aria-pressed', b.dataset.beeld === keuze.beeld)
@@ -238,20 +248,38 @@ const kisten = new Map(); let opslaan = 0, bezig = false
     tokens.stap(dt); snippers.stap(dt); if (tokens.bezig() && !B.licht) schaduw = true
     if (!rustig) { tijd.value = klok; wolken.position.set(camera.position.x + Math.sin(klok * 0.02) * 6, 0, camera.position.z) }
     bouwen.stap()
+    if (blokken.stapVeer(dt)) { blokken.teken(staat.los ? Math.min(1, over / STAP) : 1); schaduw = true }
+    stofT -= dt; rijT -= dt; if (!rustig && B.zweef && rijT <= 0 && lopen.S.aan) {   // stof achter de auto en het paard
+      const r = lopen.rit(), m = lopen.ik(); if (r ? r.naam === 'auto' && Math.abs(r.snel) > 6 : m.paard && m.grond && Math.hypot(m.v.x, m.v.z) > 5) { rijT = 0.07; const p = (r || m).p, k = r ? ACHTER.set(0, 0, -1.7 * Math.sign(r.snel)).applyQuaternion(r.q) : ACHTER.set(0, 0, 0); sfeer.stof({ x: p.x + k.x, y: p.y - (r ? 0.5 : 0.8), z: p.z + k.z }, 1, 0xe0c79c, 0.6, r ? 1.5 : 1) }
+    }
+    sfeer.stap(dt, camera.position, doek.height, nacht.value, 1 - nacht.value * 0.72)
     if (schaduw) { beeld.shadowMap.needsUpdate = true; schaduw = false }
-    beeld.render(scene, camera)
+    wolken.visible = lopen.S.aan; nabeeld.wazig = lopen.S.aan ? 0 : 1;   // van bovenaf hangen de wolken voor het beeld
+    nabeeld.teken(scene, camera)
     meetTempo(dt)
     if (keuze.teller) { telN++; if (nu - telT > 500) { const s = Math.round(telN * 1000 / (nu - telT)); $('teller').textContent = `${s} beelden per seconde` + (staat.los ? `, ${wakker} blokken bewegen` : ''); telN = 0; telT = nu } }
     requestAnimationFrame(lus)
   }
+  zetTrap(keuze.trap || 0)
+  // ---- een getal dat opspringt als je een vijand raakt, en een feestje als je een eindbaas verslaat of iets ontdekt
+  const OP = new THREE.Vector3(); vijanden.naTref = (c, n) => { OP.copy(c).project(camera); if (OP.z > 1) return; const s = document.createElement('span'); s.className = 'klap' + (rustig ? ' stil' : ''); s.textContent = '−' + n; s.style.left = (OP.x + 1) * 50 + '%'; s.style.top = (1 - OP.y) * 50 + '%'; document.body.append(s); setTimeout(() => s.remove(), 700) }
+  vijanden.naBaas = s => zeg({ timber: 'feest', wat: s })
   knoppen(); requestAnimationFrame(t => { vorig = t; lus(t); document.body.classList.add('klaar'); zeg({ timber: 'klaar' }) })
   naGeluid(n => { const k = { knal: [30, 40, 60], klaar: [15, 30, 15], nee: 25, hak: 12, plons: 20, gooi: 10 }[n]; if (k) zeg({ timber: 'tril', k }) })
-  window.__tt = { mist, pauze: () => pauze, begin, beesten, vijanden, daglicht, tas, buit, kisten, bewaarNu,  kaart, molens, zetBeeld, keuze, punten: () => punten, lopen, plaatjes, staat, blokken, wereld, natuur, bouwen, tokens, zetStand, zetTerug, stap, foto, herstel, camera, kijk, beeld, scene, vorige, ververs, wakker: () => wakker, THREE, stand }
+  window.__tt = { mist, pauze: () => pauze, begin, beesten, vijanden, daglicht, nabeeld, sfeer, trap: () => trap, meetTempo, tas, buit, kisten, bewaarNu,  kaart, molens, zetBeeld, keuze, punten: () => punten, lopen, plaatjes, staat, blokken, wereld, natuur, bouwen, tokens, zetStand, zetTerug, stap, foto, herstel, camera, kijk, beeld, scene, vorige, ververs, wakker: () => wakker, THREE, stand }
 }
 
 function lucht() {
   const m = new THREE.Mesh(new THREE.SphereGeometry(150, 24, 16), new THREE.ShaderMaterial({ side: THREE.BackSide, depthWrite: false, fog: false, vertexShader: 'varying vec3 p; void main(){ p = position; gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.); }',
-    uniforms: { laag: { value: new THREE.Color(0xdceaf0) }, hoog: { value: new THREE.Color(0x7fb6e0) } }, fragmentShader: 'varying vec3 p; uniform vec3 laag, hoog; void main(){ float h = normalize(p).y; gl_FragColor = vec4(mix(laag, hoog, smoothstep(-.02, .55, h)), 1.);\n#include <tonemapping_fragment>\n#include <colorspace_fragment>\n}' }))
+    uniforms: { laag: { value: new THREE.Color(0xdceaf0) }, hoog: { value: new THREE.Color(0x7fb6e0) }, nacht: { value: 0 }, avond: { value: 0 } }, fragmentShader: `varying vec3 p; uniform vec3 laag, hoog; uniform float nacht, avond;
+      void main(){ vec3 r = normalize(p); float h = r.y; vec3 c = mix(laag, hoog, smoothstep(-.02, .55, h));
+        float z = dot(r, normalize(vec3(-14., 15., 17.6))), dag = 1. - nacht; c += vec3(1., .86, .6) * (pow(max(z, 0.), 9.) * .16 + pow(max(z, 0.), 90.) * .35) * dag; c = mix(c, vec3(5., 4.4, 3.1), smoothstep(.9972, .9982, z) * dag);   // de zon
+        c += vec3(1., .42, .12) * avond * exp(-abs(h) * 7.) * (.35 + .65 * max(0., dot(normalize(r.xz + 1e-4), normalize(vec2(-1., .35)))));   // avondrood
+        vec3 m = normalize(vec3(.5, .34, -.72)); float a = dot(r, m); c += vec3(.3, .42, .75) * pow(max(a, 0.), 60.) * .5 * nacht; float schijf = smoothstep(.9975, .9983, a) * (1. - .28 * smoothstep(.9989, .9993, dot(r, normalize(m + vec3(.012, .016, 0.)))) - .2 * smoothstep(.9992, .9996, dot(r, normalize(m + vec3(-.02, -.012, 0.))))); c = mix(c, vec3(2.1, 2.05, 1.8), schijf * nacht);   // de maan
+        gl_FragColor = vec4(c, 1.);
+        #include <tonemapping_fragment>
+        #include <colorspace_fragment>
+      }` }))
   m.renderOrder = -1; m.frustumCulled = false; return m
 }
 function omgeving(beeld) {

@@ -45,6 +45,8 @@ function maakKops() {   // de jaarringen op de kopse kant
 // Lukt het laden niet, dan tekenen we het hout zelf, net als vroeger.
 const LAGEN = 6, LN = 512
 let platen = null
+// gedeeld door hout en water: de tijd, hoe donker het is (0 = dag) en hoe sterk de wolkenschaduwen zijn
+export const tijd = { value: 0 }, nacht = { value: 0 }, wolkschaduw = { value: 0.34 }
 export async function laadHout(bron = new URL('../textuur/hout.jpg?v=1', import.meta.url).href) {
   if (platen) return; const d = new Uint8Array(LN * LN * 4 * LAGEN), slijt = ruis(17, 26, 60), fijn = ruis(5, 6, 160); let px = null
   try {
@@ -57,15 +59,20 @@ export async function laadHout(bron = new URL('../textuur/hout.jpg?v=1', import.
 export function houtmateriaal(extra = {}) {
   const m = new THREE.MeshStandardMaterial({ roughness: 0.68, metalness: 0, envMapIntensity: 0.75, ...extra })
   m.onBeforeCompile = s => {
-    s.uniforms.uHout = { value: platen }
+    s.uniforms.uHout = { value: platen }; s.uniforms.uTijd = tijd; s.uniforms.uNacht = nacht; s.uniforms.uWolk = wolkschaduw
     s.vertexShader = s.vertexShader.replace('#include <common>', `#include <common>
       attribute vec3 hp; attribute vec3 hn; attribute float hrand; attribute vec3 iHout; attribute vec4 iVerf; attribute vec2 iPlek;
-      varying vec3 vHp; varying vec3 vHn; varying float vRand; varying vec3 vHout; varying vec4 vVerf; varying vec2 vPlek;`)
+      varying vec3 vHp; varying vec3 vHn; varying float vRand; varying vec3 vHout; varying vec4 vVerf; varying vec2 vPlek; varying vec2 vWereld;`)
       .replace('#include <begin_vertex>', `#include <begin_vertex>
-      vHp = hp; vHn = hn; vRand = hrand; vHout = iHout; vVerf = iVerf; vPlek = iPlek;`)
+      vHp = hp; vHn = hn; vRand = hrand; vHout = iHout; vVerf = iVerf; vPlek = iPlek;
+      { vec4 w = vec4(position, 1.);
+      #ifdef USE_INSTANCING
+      w = instanceMatrix * w;
+      #endif
+      vWereld = (modelMatrix * w).xz; }`)
     s.fragmentShader = s.fragmentShader.replace('#include <common>', `#include <common>
       uniform highp sampler2DArray uHout;
-      varying vec3 vHp; varying vec3 vHn; varying float vRand; varying vec3 vHout; varying vec4 vVerf; varying vec2 vPlek;
+      varying vec3 vHp; varying vec3 vHn; varying float vRand; varying vec3 vHout; varying vec4 vVerf; varying vec2 vPlek; varying vec2 vWereld; uniform float uTijd, uNacht, uWolk;
       float houtHoogte;`)
       .replace('#include <map_fragment>', `
       vec3 an = abs(vHn), dx = dFdx(vHp), dy = dFdy(vHp); vec2 pl, px, py; const vec2 G = vec2(.4, .5); bool kop = an.x > an.y && an.x > an.z;
@@ -73,7 +80,7 @@ export function houtmateriaal(extra = {}) {
       vec2 nu = pl * G + (an.y > an.z ? vPlek : vPlek.yx), nx = px * G, ny = py * G; float licht = dot(vHout, vec3(.3, .6, .1));
       vec4 h = kop ? textureGrad(uHout, vec3(pl * .78 + .5 + (vPlek - .5) * .2, 2.), px * .78, py * .78) : textureGrad(uHout, vec3(nu, licht < .33 ? 1. : 0.), nx, ny);
       vec3 hout = vHout * h.rgb * 2.; float hoog = dot(h.rgb, vec3(.34)) ;
-      float weg = smoothstep(.62, .8, vRand * .62 + h.a * .52), dekt = vVerf.a * (1. - weg); vec3 verf = vVerf.rgb;
+      float weg = smoothstep(.62, .8, vRand * .62 + h.a * .52), dekt = min(vVerf.a, 1.) * (1. - weg); vec3 verf = vVerf.rgb;
       if (vVerf.a > 0.) {
         bool groen = vVerf.g > vVerf.r * 1.4 && vVerf.g > vVerf.b * 1.6; vec4 f = textureGrad(uHout, vec3(nu, groen ? (vVerf.g < .3 ? 5. : 4.) : 3.), nx, ny);
         verf *= f.rgb * 2.; hoog = mix(hoog, dot(f.rgb, vec3(.34)) * .8 + .22, dekt);
@@ -85,22 +92,36 @@ export function houtmateriaal(extra = {}) {
         float det = dot(sx, r1), a = dFdx(houtHoogte), b = dFdy(houtHoogte);
         vec3 gr = sign(det) * (a * r1 + b * r2) * .012;
         normal = normalize(abs(det) * normal - gr); }`)
+      .replace('#include <emissivemap_fragment>', `#include <emissivemap_fragment>
+      if (vVerf.a > 1.5) { diffuseColor.rgb *= 1. - uNacht * .85; totalEmissiveRadiance += vec3(1.75, .74, .17) * uNacht * (1.15 - vRand * .85); }   // een raam: 's avonds brandt er licht`)
+      .replace('#include <lights_fragment_end>', `#include <lights_fragment_end>
+      { vec2 w = vWereld * .052 + vec2(uTijd * .035, uTijd * .021); float s = sin(w.x + sin(w.y * 1.7 + 1.3) * 1.2) + sin(w.y * 1.25 + sin(w.x * 1.4) * 1.1);   // schaduwen van wolken die overdrijven
+        float d = 1. - uWolk * (1. - uNacht) * smoothstep(.45, 1.35, s); reflectedLight.directDiffuse *= d; reflectedLight.directSpecular *= d; }`)
+      .replace('#include <opaque_fragment>', `
+      { float f = 1. - clamp(dot(normal, normalize(vViewPosition)), 0., 1.); outgoingLight += diffuseColor.rgb * mix(vec3(1.05, .95, .78), vec3(.3, .42, .75), uNacht) * f * f * (.1 + .5 * smoothstep(.35, .95, vRand)); }   // licht op de ronde randjes
+      #include <opaque_fragment>`)
   }
   m.customProgramCacheKey = () => 'hout'
   return m
 }
-export const tijd = { value: 0 }
 export function watermateriaal() {
-  const m = new THREE.MeshStandardMaterial({ color: 0x1f74a8, roughness: 0.12, transparent: true, opacity: 0.82, envMapIntensity: 0.8 })
+  const m = new THREE.MeshStandardMaterial({ color: 0x1f74a8, roughness: 0.1, transparent: true, opacity: 0.84, envMapIntensity: 0.72 })
   m.onBeforeCompile = s => {
-    s.uniforms.uTijd = tijd
+    s.uniforms.uTijd = tijd; s.uniforms.uNacht = nacht
     s.vertexShader = 'uniform float uTijd; varying vec3 vW;\n' + s.vertexShader.replace('#include <begin_vertex>', `#include <begin_vertex>
       { vec4 w = instanceMatrix * vec4(position, 1.); vW = w.xyz;
         if (position.y > 0.) transformed.y += (sin(uTijd * 1.6 + floor(w.x) * 1.3 + floor(w.z) * .9) * .03) ; }`)
-    s.fragmentShader = 'uniform float uTijd; varying vec3 vW;\n' + s.fragmentShader.replace('#include <color_fragment>', `#include <color_fragment>
+    s.fragmentShader = 'uniform float uTijd, uNacht; varying vec3 vW; vec2 golfjes(vec2 p, float t){ return vec2(cos(p.x * 2.1 + t * 1.3 + sin(p.y * 1.7)) + .6 * cos(p.x * 4.7 - p.y * 2.3 - t * 1.9), cos(p.y * 2.4 - t * 1.1 + sin(p.x * 1.9)) + .6 * cos(p.y * 5.1 + p.x * 1.9 + t * 1.6)); }\n' + s.fragmentShader.replace('#include <color_fragment>', `#include <color_fragment>
       { vec2 p = vW.xz * 2.2 + vec2(0., -uTijd * .7); float g = sin(p.x * 1.7 + sin(p.y * 1.3)) * sin(p.y * 1.9 + sin(p.x * 1.1 + uTijd));
-        vec2 r = abs(fract(vW.xz) - .5); float naad = smoothstep(.4, .5, max(r.x, r.y));
-        diffuseColor.rgb = mix(diffuseColor.rgb, vec3(.5, .78, .9), smoothstep(.8, 1.05, g) * .22 + naad * .28); }`)
+        vec2 r = abs(fract(vW.xz) - .5); float naad = smoothstep(.42, .5, max(r.x, r.y));
+        diffuseColor.rgb = mix(diffuseColor.rgb, vec3(.42, .76, .88), smoothstep(.72, 1.05, g) * .3 + naad * .13); }`)
+      .replace('#include <normal_fragment_maps>', `#include <normal_fragment_maps>
+      { vec3 o = (vec4(normal, 0.) * viewMatrix).xyz; if (o.y > .5) { float ver = clamp(1. - length(vViewPosition) / 50., .15, 1.); o.xz += golfjes(vW.xz, uTijd) * .05 * ver; normal = normalize((viewMatrix * vec4(normalize(o), 0.)).xyz); } }`)
+      .replace('#include <opaque_fragment>', `
+      { float f = pow(1. - clamp(dot(normal, normalize(vViewPosition)), 0., 1.), 4.); outgoingLight += mix(vec3(.62, .8, .95), vec3(.08, .13, .28), uNacht) * f * .3; diffuseColor.a = mix(diffuseColor.a, 1., f);
+        vec2 c = vW.xz * 5. + golfjes(vW.xz * .7, uTijd) * .35, h = floor(c), q = fract(c) - .5; float r = fract(sin(dot(h, vec2(12.9898, 78.233))) * 43758.5453), t = pow(.5 + .5 * sin(uTijd * (1.5 + r * 2.) + r * 60.), 14.);   // glinsteringen
+        outgoingLight += mix(vec3(3.2, 2.9, 2.2), vec3(.9, 1.1, 1.6), uNacht) * t * step(.82, r) * smoothstep(.3, .0, length(q)) * smoothstep(38., 12., length(vViewPosition)); }
+      #include <opaque_fragment>`)
   }
   return m
 }

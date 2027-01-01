@@ -90,6 +90,7 @@ dialog::backdrop{background:#2a170688}dialog h2{margin:0 0 8px;font-size:26px}di
 @media(prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}}
 .stekky #boven{right:calc(58px + env(safe-area-inset-right))}#record{font-weight:700}#beginhulp{min-height:48px;padding:0 20px;border-radius:15px;font-size:17px}
 .tand,.stekky .lijn{display:none}.stekky .tand{display:block}
+.klap{position:fixed;z-index:2;translate:-50% -50%;color:#fff6e4;font-weight:700;font-size:30px;-webkit-text-stroke:5px #7a1f18;paint-order:stroke fill;pointer-events:none;animation:klap .7s ease-out both}.klap.stil{animation:none}@keyframes klap{0%{scale:.4;opacity:0}18%{scale:1.35;opacity:1}35%{scale:1}100%{translate:-50% -210%;opacity:0}}
 </style>
 </head>
 <body class="kiest">

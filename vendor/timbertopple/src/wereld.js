@@ -194,7 +194,7 @@ export class Wereld {
       const boven = pad[i + PL], vrij = !boven || boven === WATER, zaad = ((x * 73 + yy * 31 + z * 17) % 9973 + 9973) % 9973
       const donker = s === PAD && (x + z) % 2 !== 0 || s === HOUT && w(x, z, yy + 9) > (yy < -3 ? 0.35 : 0.7), kleur = donker ? 0xb98a5c : TINT[s] || 0xd9b27c
       M.compose(P.set(x + 0.5, yy + 0.5 - (s === GRAS && vrij ? 0.03 : 0), z + 0.5), AS[s === STAM ? 0 : zaad % 2], EEN)
-      if (s === BLAD) S.blok.zet(M, kleur, BLADGROEN[zaad % 3], 0.94, zaad); else S.blok.zet(M, kleur, VERF[s], 0.95, zaad)
+      if (s === BLAD) S.blok.zet(M, kleur, BLADGROEN[zaad % 3], 0.94, zaad); else S.blok.zet(M, kleur, VERF[s], s === RAAM ? 2 : 0.95, zaad)   // 2 = een raam: brandt in het donker
       if (s === GRAS && vrij) {
         S.zode.zet(M.compose(P.set(x + 0.5, yy + 0.905, z + 0.5), AS[zaad % 2], EEN), 0xc9a56c, GRASGROEN[zaad % 3], 0.96, zaad)
         if (w(x, z, 6) > 0.6) for (let n = 0; n < 3; n++) { M.compose(P.set(x + 0.2 + 0.6 * w(x, z, 20 + n), yy + 1.09, z + 0.2 + 0.6 * w(x, z, 30 + n)), QQ.setFromAxisAngle(OP, w(x, z, n) * 6), S3.set(1, 0.7 + 0.8 * w(x, z, 40 + n), 1)); S.spriet.zet(M, 0x7a9a40, 0x5f8f3e, 1, zaad + n) }

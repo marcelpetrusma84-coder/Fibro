@@ -19,6 +19,7 @@ export function halveMaat(vorm, q) {
 }
 const raster = (w, h) => Math.round((w - h) * 2) / 2 + h
 
+const rustig = typeof matchMedia === 'function' && matchMedia('(prefers-reduced-motion: reduce)').matches
 export function maakBouwen({ scene, doek, camera, kijk, natuur, wereld, blokken, tokens, staat, spaanders, geluid, meld, onthoud, ververs, lopen, tas, buit, vondst, kisten, dieren, vijanden }) {
   const L = () => lopen(), BEREIK = 10
   const spookhout = houtmateriaal({ transparent: true, opacity: 0.78, depthWrite: true }), spoken = {}
@@ -100,7 +101,7 @@ export function maakBouwen({ scene, doek, camera, kijk, natuur, wereld, blokken,
     if (vorm !== 'token' && !staat.hand && !tas().heeft(vorm, kleurNu())) { geluid('nee'); meld(VORMEN[vorm].ding ? 'Die heb je niet. Kijk in je tas bij Maken.' : 'Je blokken zijn op. Hak er meer, of kies een andere kleur.'); return false }
     const h = staat.hand; L().kijkNaar(doel.p); L().zwaai()
     if (!h) { onthoud(); if (vorm !== 'token') tas().betaal(vorm, kleurNu()) }
-    if (doel.op) { blokken.klikToken(doel.op, doel.lp, doel.lq, vorm); geluid(vorm === 'token' ? 'klaar' : 'plaats') } else { blokken.voegToe(vorm, kleurNu(), doel.p, doel.q, h ? h.tokens : [], h ? h.zaad : undefined, { anker: doel.anker, inhoud: h?.inhoud }); geluid('plaats') }
+    if (doel.op) { blokken.klikToken(doel.op, doel.lp, doel.lq, vorm); geluid(vorm === 'token' ? 'klaar' : 'plaats') } else { const b = blokken.voegToe(vorm, kleurNu(), doel.p, doel.q, h ? h.tokens : [], h ? h.zaad : undefined, { anker: doel.anker, inhoud: h?.inhoud }); if (!rustig) blokken.veer(b); geluid('plaats') }
     spaanders(doel.p.clone().setY(doel.p.y - halveMaat(vorm, doel.q).y), 5, [0xe3b77e], 0.7)
     staat.hand = null; if (!h && vorm === 'token' && --staat.tokens < 1) { staat.gereed = 'pak' }
     doel = null; toonSpook(null); blokken.maakWakker(); ververs(true); return true

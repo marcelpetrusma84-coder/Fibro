@@ -49,7 +49,7 @@ Een 3D-spel krijgt een lichte en een mooie stand, die het spel zelf kiest (voorb
 - `effecten.js`: opspringende getallen en eigen korte effecten. `feestje.js`: papiersnippers en een groot woord.
 - `geluidmaker.js`: geluid. `platformbeeld.js`: hoe een platformspel eruitziet.
 
-## Stand per spel (31 december 2026)
+## Stand per spel (1 januari 2027)
 
 | Spel | Stand |
 |---|---|
@@ -58,6 +58,7 @@ Een 3D-spel krijgt een lichte en een mooie stand, die het spel zelf kiest (voorb
 | Elematter | schok bij een verloren leven en bij een baas erbij; had al deeltjes |
 | Arcade-sjabloon | vonken, schok en nagloei erbij: elk nieuw arcadespel begint ermee |
 | HexGP | 31 dec 2026: scherper beeld op de telefoon, gloed op het neon, kleur per baan, snelheidsvervaging bij een boost, motorlicht op de weg, snippers bij winst (`hexgl-beeld.js`) |
+| TimberTopple | 1 jan 2027: donkere hoekjes tussen de blokken, gloed, wolkenschaduw, glinsterend water, zon, maan en avondrood, ramen die 's avonds branden, vuurvliegjes, stof, een blok dat opveert, getallen bij een klap, breder beeld bij snelheid, een feestje bij een eindbaas (`nabeeld.js`, `sfeer.js`). Hapert het, dan gaan de zware effecten vanzelf uit |
 | Edelmijn, Neon Raiders, The Swarm, Ecto, Twin Snakes | hadden al schudden en deeltjes, niets bij gedaan |
 | 2048 | tegels ploffen al; schudden past niet bij een puzzel |
 | OpenDuelyst, Tanks of Freedom | flitsen en opspringende getallen zitten erin; een schok bij een zware klap kan nog |

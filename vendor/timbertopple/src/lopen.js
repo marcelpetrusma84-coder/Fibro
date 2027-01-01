@@ -108,13 +108,14 @@ function maakVlek(scene) {
   const c = document.createElement('canvas'); c.width = c.height = 64; const g = c.getContext('2d'), v = g.createRadialGradient(32, 32, 4, 32, 32, 32); v.addColorStop(0, 'rgba(45,24,10,.62)'); v.addColorStop(0.55, 'rgba(45,24,10,.38)'); v.addColorStop(1, 'rgba(45,24,10,0)'); g.fillStyle = v; g.fillRect(0, 0, 64, 64)
   const m = new THREE.Mesh(new THREE.PlaneGeometry(1, 1).rotateX(-Math.PI / 2), new THREE.MeshBasicMaterial({ map: new THREE.CanvasTexture(c), transparent: true, depthWrite: false, polygonOffset: true, polygonOffsetFactor: -4, polygonOffsetUnits: -4 })); m.renderOrder = 1; scene.add(m); return m
 }
+const rustig = typeof matchMedia === 'function' && matchMedia('(prefers-reduced-motion: reduce)').matches
 export function maakLopen({ licht, scene, doek, camera, kijk, natuur, wereld, materiaal, staat, blokken, omval, opnieuw, meld, geluid, motor, spaanders, ververs, bouwen, tas, dieren }) {
   const vrij = (x, z, half = V(0.32, 0.8, 0.32)) => { let y = -1; const s = new R.Cuboid(half.x, half.y, half.z), goed = h => !natuur.w.intersectionWithShape({ x, y: h, z }, { x: 0, y: 0, z: 0, w: 1 }, s); for (let h = -0.5; h < 24; h += 0.25) if (goed(h + half.y + 0.05)) { y = h; break } return y }
   const plek = (x, z) => [x, vrij(x, z) + VOET + 0.05, z]
   const mensen = [new Mens(scene, natuur, wereld, materiaal, false, plek(-1.2, 6.3)), new Mens(scene, natuur, wereld, materiaal, true, plek(0.6, 5.2))]
   const auto = new Auto(scene, natuur, wereld, materiaal, [-10, 1.2, 6]), boot = new Boot(scene, natuur, wereld, materiaal), vlieg = new Vlieg(scene, natuur, wereld, materiaal)
   Object.assign(auto, { naam: 'auto', zitten: [[0.4, 0.27, -0.22], [-0.4, 0.27, -0.22]], ver: 7.2, vlek: [2.7, 4.3], bij: 3.4 })
-  const voertuigen = [auto, boot, vlieg], zoeker = maakLandzoeker(wereld, blokken, voertuigen); let rit = null, landT = 0, gevonden = null
+  const voertuigen = [auto, boot, vlieg], zoeker = maakLandzoeker(wereld, blokken, voertuigen); let rit = null, breder = 0, landT = 0, gevonden = null
   // laat op de grond zien waar hij gaat landen
   const baanvlak = new THREE.Group(); baanvlak.visible = false; scene.add(baanvlak)
   for (let i = 0; i < 4; i++) { const m = new THREE.Mesh(new THREE.ShapeGeometry(new THREE.Shape([[-1.2, 0], [0, 1.1], [1.2, 0], [1.2, 0.7], [0, 1.8], [-1.2, 0.7]].map(([x, y]) => new THREE.Vector2(x, y)))).rotateX(-Math.PI / 2).rotateY(Math.PI), new THREE.MeshBasicMaterial({ color: 0xfff6df, transparent: true, opacity: 0.75, depthWrite: false })); m.position.z = i * 2.4; baanvlak.add(m) }
@@ -329,7 +330,7 @@ export function maakLopen({ licht, scene, doek, camera, kijk, natuur, wereld, ma
       ik().draagt = !!staat.hand && S.aan
       for (const m of mensen) { if (m.zit) { const g = m.pop.groep, w = rit.model.groep; g.quaternion.copy(w.quaternion); g.position.set(...m.zit.plek).applyQuaternion(w.quaternion).add(w.position) } m.teken(dt, f, klok) }
       if (licht) { mensen.forEach((m, i) => vlek(i, m.pop.groep.position, 1.15, 1.05, m.kijk, !m.zit && !(S.aan && S.ogen && m === ik()))); [auto, vlieg].forEach((w, i) => { const v = V(0, 0, 1).applyQuaternion(w.model.groep.quaternion); vlek(2 + i, w.model.groep.position, ...w.vlek, Math.atan2(v.x, v.z), !w.kapot) }) }
-      const staand = camera.aspect < 0.8, fov = !S.aan ? 38 : staand ? 66 : 54
+      const staand = camera.aspect < 0.8, tempo = rustig || !S.aan ? 0 : rit ? Math.min(1, Math.abs(rit.snel) / 22) * 9 : ik().paard ? Math.min(1, Math.hypot(ik().v.x, ik().v.z) / 9) * 5 : 0; breder = naar(breder, tempo, Math.min(1, dt * 2.5)); const fov = !S.aan ? 38 : (staand ? 66 : 54) + Math.round(breder * 4) / 4
       if (camera.fov !== fov) { camera.fov = fov; if (S.aan && staand) { const r = [doek.clientWidth, doek.clientHeight]; camera.setViewOffset(...r, 0, r[1] * 0.09, ...r) } else camera.clearViewOffset(); camera.updateProjectionMatrix() }
       if (!S.aan) return
       if (S.rijdt) {

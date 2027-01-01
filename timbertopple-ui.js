@@ -4,16 +4,18 @@
 // elkaar niet in de weg en is al het geheugen van de 3D-wereld meteen vrij als je stopt.
 //
 // Wat dit bestand doet: laden (en opnieuw proberen), pauze en geluid van het ☰-menu doorgeven, trillen, en je beste avontuur
-// naar het scorebord. Berichten van het spel: klaar, begin { modus }, punten { tel }, tril { k }. Naar het spel: pauze,
+// naar het scorebord. Berichten van het spel: klaar, begin { modus }, punten { tel }, feest { wat }, tril { k }. Naar het spel: pauze,
 // geluid { aan }, record { n }. De werelden bewaart het spel zelf: fibro_timbertopple_stand (Bouwen) en _voortgang (Omvallen).
 import { punten } from './timbertopple.js?v=1'
 import { tril } from './kaartspel-hulp.js?v=42'
 import { spelgeluidAan } from './spelmenu.js?v=2'
+import { maakFeest } from './feestje.js?v=1'
 import { maakSpelLaag } from './spellaag.js?v=1'
 
 const T = (s, v) => (window.T || ((x, w) => String(x).replace(/\{(\w+)\}/g, (m, k) => (w && k in w) ? w[k] : m)))(s, v)
 Object.assign(window.FIBRO_EN ||= {}, {
   'TimberTopple': 'TimberTopple', 'Even laden…': 'Loading…', 'Opnieuw proberen': 'Try again',
+  'Ontdekt!': 'Discovered!', 'Draak verslagen!': 'Dragon defeated!', 'Reus verslagen!': 'Giant defeated!',
   'Het spel wil niet laden. Kijk of je internet hebt en probeer het opnieuw.': 'The game will not load. Check your internet and try again.',
 })
 
@@ -29,7 +31,7 @@ export function start({ solo } = {}) {
   const doos = inhoud.querySelector('.tt'), venster = document.createElement('iframe')
   venster.title = T('TimberTopple'); venster.allow = 'fullscreen; autoplay'
   doos.prepend(venster)
-  const laag = maakSpelLaag(doos), luister = new AbortController()
+  const feest = maakFeest(doos), laag = maakSpelLaag(doos), luister = new AbortController()
   let klaar = false, uit = false, begonnen = false, beste = 0, doorgegeven = record(), geluid = null, laadTimer = 0, pauze = false
   const zeg = b => { try { venster.contentWindow.postMessage(b, location.origin) } catch (e) { } }
   const zegGeluid = () => { const aan = !!spelgeluidAan(); if (klaar && aan !== geluid) { geluid = aan; zeg({ stekky: 'geluid', aan }) } }
@@ -41,6 +43,7 @@ export function start({ solo } = {}) {
     if (b.timber === 'klaar') { klaar = true; clearTimeout(laadTimer); laag.sluit(); geluid = null; zegGeluid(); zeg({ stekky: 'record', n: Math.max(record(), beste) }); if (pauze) zeg({ stekky: 'pauze', aan: true }); try { venster.focus() } catch (x) { } }
     else if (b.timber === 'begin') { if (!begonnen) { begonnen = true; try { window.dispatchEvent(new CustomEvent('fibro-spel-begint')) } catch (x) { } } }
     else if (b.timber === 'punten') { const n = punten(b.tel); if (n > beste) { beste = n; if (n >= doorgegeven + 200) geefDoor(); zeg({ stekky: 'record', n: Math.max(record(), beste) }) } }
+    else if (b.timber === 'feest') { const baas = { draak: 'Draak verslagen!', reus: 'Reus verslagen!' }[b.wat]; feest(baas ? { n: 140, tekst: T(baas) } : { n: 30, tekst: T('Ontdekt!') }) }
     else if (b.timber === 'tril') tril(b.k)
   }, { signal: luister.signal })
   window.addEventListener('fibro-spel-pauze', e => { pauze = !!(e.detail && e.detail.aan); zeg({ stekky: 'pauze', aan: pauze }); if (pauze) geefDoor(); else try { venster.focus() } catch (x) { } }, { signal: luister.signal })

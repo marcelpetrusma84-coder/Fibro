@@ -61,6 +61,15 @@ Licentie: MIT, Copyright (c) 2025 amilich - vendor/isocity/LICENSE.txt
 De pakketten in het script (React, Radix UI, lz-string, lucide en andere) staan met hun licentie in
 vendor/isocity/LICENSE-pakketten.txt; de stijl is gemaakt met Tailwind CSS (MIT, Tailwind Labs).
 
+vendor/timbertopple/lib/ (Three.js en Rapier, voor TimberTopple)
+----------------------------------------------------------------
+TimberTopple zelf is een eigen spel van Marcel Petrusma (1 jan 2027, vendor/timbertopple/LEESMIJ.txt) en valt onder de licentie
+van Stekky. Het gebruikt twee bibliotheken, ongewijzigd op de ?v= in de imports na:
+- Three.js 0.188 (3D tekenen), met OrbitControls: MIT, Copyright (c) three.js authors - vendor/timbertopple/lib/LICENTIE-three.txt
+  https://github.com/mrdoob/three.js
+- Rapier 0.21, rapier3d-compat (zwaartekracht en botsen): Apache 2.0, Dimforge - vendor/timbertopple/lib/LICENTIE-rapier.txt
+  https://github.com/dimforge/rapier.js
+
 vendor/hexgl/ (HexGL)
 ---------------------
 De 3D-race HexGL van Thibaut Despoulain (https://github.com/BKcore/HexGL), in de opgeknapte "Arcade Edition" van

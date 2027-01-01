@@ -1,0 +1,156 @@
+<!DOCTYPE html>
+<html lang="nl">
+<head>
+<meta charset="utf-8">
+<title>TimberTopple</title>
+<!-- alleen bestanden van Stekky zelf; wasm-unsafe-eval is voor de zwaartekracht (Rapier) -->
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'wasm-unsafe-eval'; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob:; connect-src 'self' data:; font-src 'self'; object-src 'none'; base-uri 'self'; form-action 'self'">
+<meta name="robots" content="noindex">
+<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,viewport-fit=cover">
+<style>
+@font-face{font-family:Fredoka;font-weight:600 700;font-display:swap;src:url(../../lettertypen/fredoka-latin-600-normal.woff2) format('woff2')}
+:root{color-scheme:light;--licht:#f6e3c2;--hout:#e2bd87;--donker:#6b4022;--inkt:#46280f;--rood:#c4423a;--blauw:#2f6aa3}
+*{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+html,body{margin:0;height:100%;overflow:hidden;background:#b4d5ea;color:var(--inkt);font:600 14px/1.2 "Fredoka",ui-rounded,"Nunito",system-ui,sans-serif;user-select:none;-webkit-user-select:none;overscroll-behavior:none}
+#doek{position:fixed;inset:0;width:100%;height:100%;touch-action:none;display:block}
+button{font:inherit;color:inherit;border:0;background:none;padding:0;cursor:pointer;touch-action:manipulation}
+button:focus-visible{outline:3px solid #fff;outline-offset:2px}
+[hidden]{display:none!important}
+.hout{background:linear-gradient(#f0d3a4,#deb67d);border-radius:18px;box-shadow:inset 0 2px 0 #fbe9c9,inset 0 -3px 0 #bd8d54,0 6px 16px #4a2c1255}
+#boven{position:fixed;z-index:2;top:calc(8px + env(safe-area-inset-top));left:calc(8px + env(safe-area-inset-left));right:calc(8px + env(safe-area-inset-right));display:grid;grid-template-columns:1fr auto 1fr;gap:8px;align-items:center;pointer-events:none}
+#boven>*{pointer-events:auto}
+#boven h1{margin:0;font-size:22px;line-height:1;color:#fff;text-shadow:0 2px 0 var(--donker),0 0 8px #4a2c1288;pointer-events:none}
+#rechts{justify-self:end;grid-column:-2;display:flex;gap:6px}
+.rond{width:44px;height:44px;border-radius:14px;display:grid;place-items:center}
+.rond:disabled{opacity:.5}
+svg{width:24px;height:24px;fill:none;stroke:currentColor;stroke-width:2.4;stroke-linecap:round;stroke-linejoin:round}
+#lijst{position:fixed;z-index:4;top:calc(62px + env(safe-area-inset-top));right:calc(8px + env(safe-area-inset-right));padding:6px;display:grid;min-width:210px}
+#lijst button{min-height:44px;padding:0 12px;text-align:left;font-size:16px;border-radius:12px}
+#beeld{display:flex;align-items:center;gap:4px;padding:2px 4px 2px 12px;font-size:16px}#beeld span{margin-right:auto;padding-right:8px}
+#lijst #beeld button{padding:0 11px;background:#fff5}#lijst #beeld button[aria-pressed=true]{background:var(--blauw);color:#fff}
+#teller{position:fixed;z-index:2;right:calc(8px + env(safe-area-inset-right));top:calc(152px + env(safe-area-inset-top));padding:4px 10px;border-radius:10px;background:#46280fc4;color:#fff6e4;font-size:14px;pointer-events:none;font-variant-numeric:tabular-nums}
+#kaartje{position:fixed;z-index:2;right:calc(8px + env(safe-area-inset-right));top:calc(62px + env(safe-area-inset-top));width:84px;height:84px;border-radius:50%;cursor:pointer;filter:drop-shadow(0 4px 8px #4a2c1255)}
+#kaartvenster{width:min(520px,100% - 20px)}#kaartvenster h2{margin-bottom:2px}#kaartvenster p{margin:0 0 10px}
+#kaartrand{position:relative}#grotekaart{width:100%;aspect-ratio:1;display:block;border-radius:14px;box-shadow:0 0 0 4px #8a5f3a;touch-action:none;cursor:grab}
+#kaartrand div{position:absolute;right:8px;bottom:8px;display:grid;gap:6px}#kaartrand button{width:44px;height:44px;border-radius:12px;background:#fff3dc;box-shadow:0 2px 6px #0004;font-size:24px;font-weight:700}
+#plekken{display:flex;flex-wrap:wrap;gap:6px;margin-top:14px}#plekken button{min-height:44px;padding:0 14px;border-radius:12px;background:#fff3dc;font-size:16px}#plekken button:first-child{background:var(--rood);color:#fff}
+#kaartdicht{margin-top:12px;width:100%;min-height:48px;border-radius:13px;background:var(--blauw);color:#fff;font-size:18px}
+#lijst button:hover{background:#fff6}
+#stok,#zij{position:fixed;z-index:2;bottom:calc(var(--o,94px) + env(safe-area-inset-bottom))}
+#stok{left:calc(14px + env(safe-area-inset-left));width:124px;height:124px;border-radius:50%;background:#46280f3d;box-shadow:inset 0 0 0 3px #fff6;touch-action:none;display:grid;place-items:center}
+#stok i{width:58px;height:58px;border-radius:50%;background:linear-gradient(#f0d3a4,#deb67d);box-shadow:inset 0 2px 0 #fbe9c9,inset 0 -4px 0 #bd8d54,0 3px 8px #4a2c1266;pointer-events:none}
+#zij{right:calc(10px + env(safe-area-inset-right));display:flex;flex-direction:column;align-items:flex-end;gap:8px}
+#spring{width:76px;height:76px;border-radius:50%;display:grid;place-items:center;touch-action:none}#spring svg{width:34px;height:34px}
+#sla{width:76px;height:76px;border-radius:50%;display:grid;place-items:center;touch-action:none;order:-1;background:#c2453c;color:#fff6e4}#sla svg{width:38px;height:38px}#status{position:fixed;z-index:2;left:calc(10px + env(safe-area-inset-left));top:calc(10px + env(safe-area-inset-top));display:flex;align-items:center;gap:8px;min-height:42px;padding:0 12px;border-radius:14px;pointer-events:none}#harten{display:flex;gap:3px}#harten i{width:21px;height:19px;background:#8b7a6655;clip-path:path("M10.500 18.500C4 13.500 0 10 0 5.600 0 2.400 2.400 0 5.400 0c2 0 3.900 1 5.100 2.700C11.700 1 13.600 0 15.600 0 18.600 0 21 2.400 21 5.600c0 4.400-4 7.900-10.500 12.900z")}#harten .vol{background:#c8362e}#tijd{width:22px;height:22px;border-radius:50%;background:#f0a92a;box-shadow:0 0 0 3px #f0a92a44}#tijd.maan{background:transparent;box-shadow:inset -7px 3px 0 0 #3d5a8c}#baas{position:fixed;z-index:2;left:50%;translate:-50% 0;top:calc(62px + env(safe-area-inset-top));width:min(340px,52vw);text-align:center;color:#fff;font-size:17px;text-shadow:0 1px 3px #2a160a;pointer-events:none}#baas div{height:14px;margin-top:3px;border-radius:7px;background:#46280fcc;border:2px solid #46280f;overflow:hidden}#baas div i{display:block;height:100%;background:#d8432f;transition:width .2s}#au,#slaap{position:fixed;inset:0;z-index:1;pointer-events:none;opacity:0;background:radial-gradient(transparent 45%,#c2261c)}#slaap{z-index:5;background:#1a0d05;transition:opacity .7s}#slaap.aan{opacity:1}.omvallen #boven h1{display:none}body:not(.omvallen) #vijanden,.kiest #status,.kiest #baas{display:none}.recept small{display:block;font-size:13px;opacity:.8}#omlaag{width:76px;height:76px;border-radius:50%;display:none;place-items:center;touch-action:none;order:3}#omlaag svg{width:34px;height:34px}.vliegt #omlaag,.zweeft #omlaag{display:grid}#land{display:none}.laag #land{display:block}.geenplek #land{background:#8b7a66;color:#fff6e4;box-shadow:none;font-size:15px}.zelf #land{background:var(--blauw);color:#fff}#auto,#land{min-height:48px;padding:0 16px;border-radius:15px;font-size:17px}
+#wie{position:fixed;z-index:2;left:calc(8px + env(safe-area-inset-left));top:calc(66px + env(safe-area-inset-top));display:grid;gap:6px}
+#kruis{position:fixed;z-index:1;left:50%;top:50%;width:22px;height:22px;translate:-50% -50%;pointer-events:none;display:none;background:linear-gradient(#fff,#fff) 50%/3px 100% no-repeat,linear-gradient(#fff,#fff) 50%/100% 3px no-repeat;filter:drop-shadow(0 0 2px #000a)}
+.slot #kruis{display:block}.rijdt.slot #kruis{display:none}
+body:not(.loopt) #stok,body:not(.loopt) #zij,body:not(.loopt) #ogen,.rijdt:not(.vliegt) #spring,.rijdt #onder,.rijdt #wissel,.rijdt #ogen,.rijdt #kijken{display:none}#strook{margin-bottom:0}
+.rijdt{--o:28px}.los{--o:86px}
+@media(hover:hover) and (pointer:fine){#stok,#spring,.vliegt #omlaag,.zweeft #omlaag{display:none}#zij{--o:24px}}
+#onder{position:fixed;z-index:2;bottom:calc(8px + env(safe-area-inset-bottom));left:50%;translate:-50% 0;width:min(700px,100% - 16px);display:grid;gap:6px}
+.rij{display:flex;padding:5px;gap:4px}
+.rij>button{flex:1;min-width:0;min-height:50px;border-radius:13px;display:grid;justify-items:center;align-content:center;gap:1px;font-size:13px}
+.rij>button[aria-pressed=true],.vorm[aria-pressed=true]{background:#fff3dc;box-shadow:inset 0 0 0 3px var(--blauw)}
+.stip{width:24px;height:24px;border-radius:8px;background:var(--k);box-shadow:inset 0 2px 0 #fff5,0 0 0 2px #fff8}
+#balk{display:flex;gap:4px;padding:5px}#vakjes{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:4px;flex:1}
+.vakje,#tasknop{position:relative;height:66px;border-radius:13px;display:grid;justify-items:center;align-content:center;font-size:13px;line-height:1.1;background:#fff3;min-width:0}.vakje span,#tasknop span{max-width:100%;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.vakje img{width:44px;height:42px;object-fit:contain;pointer-events:none}.vakje svg{width:30px;height:38px}#tasknop{width:62px;background:var(--blauw);color:#fff}#tasknop svg{width:30px;height:38px}
+.vakje[aria-pressed=true]{background:#fff3dc;box-shadow:inset 0 0 0 3px var(--blauw)}.vakje.op img,.ding.op img{opacity:.35}
+.vakje b,.ding b{position:absolute;top:3px;right:4px;min-width:20px;height:19px;padding:0 5px;border-radius:10px;background:var(--inkt);color:#fff;display:grid;place-items:center;font-size:13px}.op b{background:var(--rood)}
+#strook{justify-self:center;display:flex;gap:6px}#strook button{min-height:44px;padding:0 12px;border-radius:14px;display:flex;align-items:center;gap:5px;font-size:15px}#strook svg{width:20px;height:20px}
+#tas{position:fixed;z-index:3;left:50%;translate:-50% 0;bottom:calc(96px + env(safe-area-inset-bottom));width:min(700px,100% - 16px);max-height:min(56vh,430px);padding:8px;display:grid;grid-template-rows:auto minmax(0,1fr);gap:8px}
+#taskop{display:flex;gap:6px;min-width:0}#tabs{display:flex;gap:4px;overflow-x:auto;scrollbar-width:none;flex:1;min-width:0}#tabs button{flex:none;min-height:44px;padding:0 13px;border-radius:12px;font-size:16px;background:#fff4}#tabs [aria-selected=true]{background:var(--blauw);color:#fff}#tasdicht{flex:none;width:44px;height:44px;border-radius:12px;background:#fff4;display:grid;place-items:center}
+#tasinhoud{overflow-y:auto;display:grid;grid-template-columns:repeat(auto-fill,minmax(78px,1fr));gap:6px;align-content:start;overscroll-behavior:contain}#tasinhoud p{grid-column:1/-1;margin:4px 6px;font-size:15px}
+.ding{position:relative;min-height:84px;padding:6px 2px;border-radius:13px;display:grid;justify-items:center;align-content:center;gap:2px;background:#fff3;font-size:14px;line-height:1.1;text-align:center}.ding.los{background:none}.ding img{width:52px;height:48px;object-fit:contain;pointer-events:none}.ding svg{width:34px;height:44px}.ding.kleur i{width:46px;height:46px;border-radius:12px;background:var(--k);box-shadow:inset 0 3px 0 #fff5,inset 0 -4px 0 #0002}.ding[aria-pressed=true]{background:#fff3dc;box-shadow:inset 0 0 0 3px var(--blauw)}
+#tasinhoud.maken{grid-template-columns:repeat(auto-fill,minmax(250px,1fr))}.recept{display:flex;align-items:center;gap:8px;padding:6px 10px;border-radius:13px;background:#fff3dc;text-align:left}.recept[aria-disabled]{background:#fff3}.recept img{width:54px;height:54px;object-fit:contain;flex:none}.recept span{display:flex;flex-wrap:wrap;gap:2px 10px}.recept strong{width:100%;font-size:17px}.recept em{font-style:normal;font-size:15px}.goed{color:#2c6b2a}.mist{color:#a32f28}
+#kistdelen{display:grid;grid-template-columns:1fr 1fr;gap:10px}#kistdelen h3{margin:6px 0;font-size:16px}#kisttas,#kistin{display:grid;gap:5px;align-content:start;max-height:42vh;overflow-y:auto}#kistdelen button{width:100%;min-height:46px;display:flex;align-items:center;gap:6px;padding:0 8px;border-radius:11px;background:#fff3dc;font-size:14px;text-align:left;line-height:1.1}#kistdelen button b{margin-left:auto}#kistdelen i{width:34px;height:34px;flex:none;background:center/contain no-repeat}#kistdelen p{margin:8px;opacity:.75}
+#kistalles,#kistdicht{width:100%;min-height:48px;margin-top:10px;border-radius:13px;font-size:18px;color:#fff;background:#4d8238}#kistdicht{background:var(--blauw)}
+#inklap{position:fixed;z-index:2;right:calc(8px + env(safe-area-inset-right));top:calc(154px + env(safe-area-inset-top));width:44px;height:36px;border-radius:12px;display:grid;place-items:center}.dicht #inklap svg{rotate:180deg}.dicht #onder,.dicht #kaartje,.dicht #test,.dicht #terug,.dicht #boven h1,.dicht #teller{display:none}.dicht{--o:20px!important}.dicht #inklap{top:calc(62px + env(safe-area-inset-top))}
+#test,#weerlopen{min-height:48px;padding:0 20px;font-size:17px;font-weight:700}#test[aria-pressed=true]{background:var(--rood);color:#fff}#weerlopen{position:fixed;z-index:2;left:calc(8px + env(safe-area-inset-left));top:calc(66px + env(safe-area-inset-top));background:var(--blauw);color:#fff}
+.omvallen #test,.omvallen #terug,.omvallen #leeg,.rijdt #test,.loopt #weerlopen,.rijdt #strook,.los #balk,.los #strook,body:not(.los) #valrij,.kiest #boven,.kiest #onder,.kiest #stok,.kiest #zij,.kiest #kaartje,.kiest #inklap,.kiest #teller,.kiest #melding,.kiest #weerlopen,.kiest #kruis{display:none!important}
+#begin{position:fixed;inset:0;z-index:6;overflow-y:auto;display:grid;align-content:center;justify-items:center;gap:18px;padding:24px 16px;background:linear-gradient(#7fb6e0e6,#b4d5eab3 45%,#46280f66);text-align:center}#begin h2{margin:0;font-size:clamp(40px,11vw,72px);line-height:1;color:#fff;text-shadow:0 4px 0 var(--donker)}#begin p{margin:0;color:#fff;font-size:16px;text-shadow:0 1px 3px #46280f}
+#keuzes{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(260px,100%),1fr));gap:14px;width:min(640px,100%)}#keuzes button{display:grid;grid-template-columns:86px 1fr;column-gap:14px;align-items:center;text-align:left;padding:16px;border-radius:24px}#keuzes strong{font-size:28px;line-height:1.1;align-self:end}#keuzes span{font-size:16px;line-height:1.3;align-self:start}#keuzes .plaat{grid-row:1/3}
+.plaat{display:grid;justify-items:center;height:96px;align-content:end}.plaat b{width:31px;height:31px;border-radius:7px;background:var(--k);box-shadow:inset 0 3px 0 #fff6,inset 0 -4px 0 #0002}.plaat.val b:nth-child(1){translate:20px 6px;rotate:38deg}.plaat.val b:nth-child(2){translate:7px 1px;rotate:14deg}
+#melding{position:fixed;z-index:3;top:calc(74px + env(safe-area-inset-top));left:50%;translate:-50% -14px;width:max-content;max-width:calc(100% - 116px);display:flex;align-items:center;gap:10px;padding:8px 14px;border-radius:14px;background:#46280fe8;color:#fff6e4;font-size:15px;opacity:0;pointer-events:none;transition:.22s}
+#melding.aan{opacity:1;translate:-50% 0}#melding.aan button{pointer-events:auto}
+#melding button{min-height:36px;padding:0 12px;border-radius:10px;background:var(--hout);color:var(--inkt);white-space:nowrap}
+#laden{position:fixed;inset:0;z-index:9;display:grid;place-content:center;justify-items:center;gap:14px;background:#b4d5ea;transition:opacity .4s;text-align:center;padding:24px}
+.klaar #laden{opacity:0;pointer-events:none}
+#laden h2{margin:0;font-size:44px;line-height:1.05;color:#fff;text-shadow:0 4px 0 var(--donker)}#laden p{margin:0;font-size:17px;max-width:30ch}
+#toren{display:grid;justify-items:center}#toren i{width:42px;height:42px;border-radius:9px;background:var(--k);box-shadow:inset 0 3px 0 #fff6,inset 0 -4px 0 #0002;animation:wiebel 1.1s ease-in-out infinite alternate}
+@keyframes wiebel{from{transform:translateX(-6px) rotate(-4deg)}to{transform:translateX(6px) rotate(4deg)}}
+.fout i{animation:none!important}
+dialog{border:0;padding:20px;max-width:min(480px,100% - 24px);max-height:86vh;color:var(--inkt);font-size:16px;line-height:1.4}
+dialog::backdrop{background:#2a170688}dialog h2{margin:0 0 8px;font-size:26px}dialog dl{margin:0;display:grid;gap:10px}dialog dt{font-weight:700;font-size:17px}dialog dd{margin:0}
+#sluit{margin-top:16px;width:100%;min-height:48px;border-radius:13px;background:var(--blauw);color:#fff;font-size:18px}
+#toetsen{display:none}@media(hover:hover) and (pointer:fine){#toetsen{display:block}}
+@media(max-width:640px){#boven{grid-template-columns:auto 1fr}#boven h1{display:none}.loopt #strook{justify-self:end;margin-right:86px}#strook span{display:none}#strook button{min-width:46px;justify-content:center;padding:0 10px}#stok{width:116px;height:116px}}
+@media(max-height:480px){body{--o:78px}#stok{width:112px;height:112px}#spring,#omlaag{width:64px;height:64px}.vakje,#tasknop{height:54px}.vakje img{height:32px}.vakje svg,#tasknop svg{height:30px}#tas{bottom:calc(80px + env(safe-area-inset-bottom));max-height:calc(100vh - 92px)}#strook{position:fixed;bottom:calc(80px + env(safe-area-inset-bottom));left:50%;translate:-50% 0}#inklap{right:calc(100px + env(safe-area-inset-right));top:calc(62px + env(safe-area-inset-top))}#melding{top:calc(64px + env(safe-area-inset-top))}#begin{gap:10px}#begin h2{font-size:40px}}
+@media(prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}}
+.stekky #boven{right:calc(58px + env(safe-area-inset-right))}#record{font-weight:700}#beginhulp{min-height:48px;padding:0 20px;border-radius:15px;font-size:17px}
+.tand,.stekky .lijn{display:none}.stekky .tand{display:block}
+</style>
+</head>
+<body class="kiest">
+<canvas id="doek" aria-label="De houten blokkenwereld"></canvas>
+<header id="boven">
+  <h1>TimberTopple</h1>
+<button id="test" class="hout" aria-pressed="false">Test</button>
+  <div id="rechts">
+    <button id="terug" class="rond hout" aria-label="Laatste stap ongedaan maken"><svg viewBox="0 0 24 24"><path d="M8 5 4 9l4 4M4 9h10a5 5 0 0 1 0 10H9"/></svg></button>
+    <button id="menu" class="rond hout" aria-label="Menu"><svg viewBox="0 0 24 24"><path class="lijn" d="M5 7h14M5 12h14M5 17h14"/><g class="tand"><circle cx="12" cy="12" r="3.200"/><path d="M12 3v3M12 18v3M3 12h3M18 12h3M5.600 5.600l2.200 2.200M16.200 16.200l2.200 2.200M18.400 5.600l-2.200 2.200M7.800 16.200l-2.200 2.200"/></g></svg></button>
+  </div>
+</header>
+<nav id="lijst" class="hout" hidden><button id="naarbegin">Naar het startscherm</button><button id="kijken">Van bovenaf kijken</button><button id="wissel">Andere bouwmeester</button><button id="ogen">Door de ogen kijken</button><button id="uitleg">Hoe werkt het?</button><div id="beeld" data-blijf role="group" aria-label="Beeld"><span>Beeld</span><button data-beeld="snel">Snel</button><button data-beeld="normaal">Normaal</button><button data-beeld="mooi">Mooi</button></div><button id="telknop" data-blijf>Teller aanzetten</button><button id="geluid" data-blijf aria-pressed="true"><span>Geluid aan</span></button><button id="vijanden">Vijanden uitzetten</button><button id="leeg">Losse blokken opruimen</button><button id="nieuw">Wereld opnieuw beginnen</button></nav>
+<canvas id="kaartje" width="168" height="168" role="button" aria-label="Kaart openen"></canvas>
+<div id="teller" hidden></div>
+<div id="status" class="hout" hidden><i id="tijd" role="img"></i><div id="harten" role="img"></div></div>
+<div id="baas" hidden><b id="baasnaam"></b><div><i id="baasbalk"></i></div></div><div id="au"></div><div id="slaap"></div>
+<div id="melding" role="status"><span></span><button hidden></button></div>
+<div id="kruis"></div>
+<button id="weerlopen" class="hout">Weer rondlopen</button>
+<div id="stok" aria-hidden="true"><i></i></div>
+<div id="zij"><button id="sla" class="hout" aria-label="Slaan" hidden><svg viewBox="0 0 24 24"><path d="M14 10 5 19M11 5l8 8M9.500 6.500l3.500-3.500 8 8-3.500 3.500z"/></svg></button><button id="land" class="hout">Landen</button><button id="auto" class="hout" hidden><span id="autotekst">Instappen</span></button><button id="omlaag" class="hout" aria-label="Omlaag"><svg viewBox="0 0 24 24"><path d="M12 5v14M5 12l7 7 7-7"/></svg></button><button id="spring" class="hout" aria-label="Springen"><svg viewBox="0 0 24 24"><path d="M12 19V5M5 12l7-7 7 7"/></svg></button></div>
+<div id="onder">
+  <div id="strook"><button id="legterug" class="hout" hidden>Terug</button><button id="hoogte" class="hout" hidden>Hoogte 3</button><button id="draai" class="hout"><svg viewBox="0 0 24 24"><path d="M19 12a7 7 0 1 1-2-5l2 2M19 4v5h-5"/></svg><span>Draai</span></button><button id="kantel" class="hout"><svg viewBox="0 0 24 24"><path d="M4 20h16M7 16V8h6v8zM16 5c3 1 4 4 3 7m0 0-2.500-2M19 12l2-2.500"/></svg><span>Kantel</span></button><button id="kleurknop" class="hout" aria-label="Kleur kiezen"><i class="stip"></i></button></div>
+  <div id="balk" class="hout"><div id="vakjes"></div><button id="tasknop" aria-label="Tas openen"><svg viewBox="0 0 24 24"><path d="M5 9h14l1 11H4zM8.500 9V7a3.500 3.500 0 0 1 7 0v2M9 13h6"/></svg><span>Tas</span></button></div>
+  <div id="valrij" class="rij hout">
+    <button data-gereed="gooi"><svg viewBox="0 0 24 24"><circle cx="15" cy="9" r="5"/><path d="M8 13l-4 4M10 16l-3 3M7 9 4 12"/></svg>Gooien</button>
+    <button id="schud"><svg viewBox="0 0 24 24"><path d="M9 6h6v12H9zM5 8v8M19 8v8M2 10v4M22 10v4"/></svg>Schudden</button>
+    <button data-gereed="pak"><svg viewBox="0 0 24 24"><path d="M8 13V6.500a1.500 1.500 0 0 1 3 0V11m0-1V5a1.500 1.500 0 0 1 3 0v6m0-4.500a1.500 1.500 0 0 1 3 0V15a6 6 0 0 1-6 6c-3 0-4-1.500-6.500-6a1.500 1.500 0 0 1 2.500-1.500L8 14.500"/></svg>Pakken</button>
+    <button data-gereed="weg"><svg viewBox="0 0 24 24"><path d="M5 20 15 10M7 7c4-4 10-3 13 3-3-2-5-2-7-1M11 5l6 6"/></svg>Weghalen</button>
+    <button id="herstel"><svg viewBox="0 0 24 24"><path d="M4 20h16M6 20v-7h5v7M13 20v-7h5v7M9.500 13V6h5v7"/></svg>Zet terug</button>
+  </div>
+</div>
+<button id="inklap" class="hout" aria-label="Knoppen verbergen"><svg viewBox="0 0 24 24"><path d="M6 9l6 6 6-6"/></svg></button>
+<section id="tas" class="hout" hidden aria-label="Tas"><div id="taskop"><div id="tabs" role="tablist"></div><button id="tasdicht" aria-label="Tas sluiten"><svg viewBox="0 0 24 24"><path d="M6 6l12 12M18 6 6 18"/></svg></button></div><div id="tasinhoud"></div></section>
+<dialog id="kistvenster" class="hout"><h2>Kist</h2><div id="kistdelen"><div><h3>Jouw tas</h3><div id="kisttas"></div></div><div><h3>In de kist</h3><div id="kistin"></div></div></div><button id="kistalles">Alles pakken</button><button id="kistdicht">Sluiten</button></dialog>
+<div id="begin"><h2>TimberTopple</h2><div id="keuzes"><button id="kiesbouw" class="hout"><i class="plaat bouw"><b style="--k:#3a73ad"></b><b style="--k:#e6b833"></b><b style="--k:#c4423a"></b></i><strong>Bouwen</strong><span>Alles staat stil en je hebt oneindig blokken. Vlieg rond en maak wat je wilt.</span></button><button id="kiesval" class="hout"><i class="plaat val"><b style="--k:#3a73ad"></b><b style="--k:#e6b833"></b><b style="--k:#c4423a"></b></i><strong>Omvallen</strong><span>Alles kan instorten. Verzamel hout, maak je eigen voertuigen en ga op avontuur.</span></button></div><p id="record" hidden></p><button id="beginhulp" class="hout">Hoe werkt het?</button><p>Elke wereld onthoudt wat jij erin maakt.</p></div>
+<dialog id="help" class="hout"><h2>Hoe werkt het?</h2><dl>
+  <div><dt>Lopen</dt><dd>Gebruik de ronde knop links en sleep over het scherm om rond te kijken. Tegen een blok van één hoog spring je vanzelf op. In het menu kun je van bovenaf kijken, wisselen van bouwmeester of door hun ogen kijken.</dd></div>
+  <div><dt>De auto</dt><dd>Loop erheen en kies Instappen. Rijden doe je met dezelfde knop. Rijd je hard tegen je bouwwerk, dan valt het om. Met Zet terug staat alles weer overeind. De ander rijdt mee als die in de buurt is.</dd></div>
+  <div><dt>Het bootje</dt><dd>In Bouwen ligt het bij de steiger. Je vaart onder de bruggen door naar het meer. Aan de kant stap je uit, op het meer spring je in het water. Klim je er weer in, dan ligt hij recht.</dd></div>
+  <div><dt>Het vliegtuigje</dt><dd>In Bouwen staat het op de landingsbaan. Geef gas en houd de pijl omhoog ingedrukt om op te stijgen. In de lucht houdt het zelf zijn hoogte. Vlieg laag, dan verschijnt de knop Landen: het zoekt zelf een vlakke plek en landt. Staat er dat landen hier niet kan, vlieg dan een stukje verder. Met Springen spring je eruit met een parachute. Het lege vliegtuig stort dan neer, en even later staat er een nieuw op de baan. Bots je tegen blokken, dan gaan ze kapot.</dd></div>
+  <div><dt>De wereld ontdekken</dt><dd>De wereld is enorm groot. Het ronde kaartje rechtsboven wijst de weg: het rode huisje is thuis, een vraagteken is een plek die je nog niet kent. Tik erop voor de grote kaart. Daar ga je ook in één keer naar huis of naar een dorp dat je al hebt ontdekt.</dd></div>
+  <div><dt>Twee werelden</dt><dd>In <b>Bouwen</b> staat alles stil, heb je oneindig blokken en kun je vliegen door twee keer te springen. Met Test laat je je bouwwerk even omvallen. In <b>Omvallen</b> werkt de zwaartekracht altijd en moet je blokken verzamelen. Je wisselt via het menu.</dd></div>
+  <div><dt>De tas</dt><dd>Onderin heb je vijf vakjes. Kies een vakje, open je tas en tik op iets: dan komt het in dat vakje. Tik daarna in de wereld om het te gebruiken.</dd></div>
+  <div><dt>Verzamelen en maken</dt><dd>Hak bomen en blokken voor hout. Bij Maken in je tas zie je wat je ermee kunt doen. Voor voertuigen heb je een werkbank nodig. Wielen en propellers vind je in kisten in de dorpen.</dd></div>
+  <div><dt>Ladders en kisten</dt><dd>Een ladder klikt vast op de zijkant van een blok. Loop ertegenaan en je klimt. Tik op een kist om er iets in te leggen of uit te halen.</dd></div>
+  <div><dt>Dieren</dt><dd>Tik op een dier om het te aaien. Kies een appel in je tas en de dieren komen naar je toe. Geef je hem, dan loopt het dier met je mee. Tik op de hond: dan blijft hij bij je. Op een paard kun je rijden. In Bouwen zet je zelf dieren neer vanuit je tas. Je kunt ze nooit pijn doen.</dd></div>
+  <div><dt>Vijanden</dt><dd>Alleen in Omvallen. Bij je bouwplaats en in de dorpen ben je veilig. Ver weg in het donker komen houtwormen, skeletten en skeletridders. Bij een kasteel staan ridders. Kom dichtbij en tik op de rode knop om te slaan, gooi een blok, of rijd ertegenaan met de auto. Ze vallen uit elkaar in blokken. Versla je alle ridders, dan wordt de eindbaas wakker: een draak of een houten reus. Spring over zijn dreun heen. Zijn je hartjes op, dan word je wakker bij je bouwplaats met al je spullen. Wil je geen vijanden, zet ze dan uit in het menu.</dd></div>
+  <div><dt>Scorebord</dt><dd>In Omvallen verdien je punten: 50 voor elke plek die je ontdekt, 5 tot 15 voor een vijand en 200 voor een eindbaas. Je beste avontuur staat op het scorebord.</dd></div>
+  <div><dt>Muur trekken</dt><dd>Alleen in Bouwen, bij Spullen. Tik het begin en het einde aan, en er staat een muur of vloer.</dd></div>
+  <div><dt>Pakken</dt><dd>Til een blok op en leg het ergens anders neer. Het mag ook een blokje uit het landschap zijn.</dd></div>
+  <div><dt>Weghalen</dt><dd>Hak elk blokje weg: gras, heuvels, bomen en je eigen bouwwerk. Alleen de onderste laag blijft.</dd></div>
+  <div><dt>Test</dt><dd>De zwaartekracht gaat even aan. Gooi, schud of haal er iets onderuit. Met “Zet terug” staat alles weer overeind.</dd></div>
+  <div><dt>Appels</dt><dd>Tik op een rode appel in de boom achterin. Hij wordt een beschilderd blokje dat je op een blok kunt klikken.</dd></div>
+  <div><dt>Van bovenaf</dt><dd>Sleep om te draaien. Met twee vingers schuif je en zoom je.</dd></div>
+  <div><dt>Loopt het niet soepel?</dt><dd>Zet in het menu Beeld op Snel. Met de teller zie je hoeveel beelden per seconde je telefoon haalt: rond de 60 is soepel, onder de 30 voelt het traag.</dd></div>
+  <div id="toetsen"><dt>Toetsen</dt><dd>W A S D is lopen, spatie springen, Shift rennen. Klikken bouwt, rechts klikken hakt weg. 1 t/m 5 of het muiswiel kiest een vakje, I opent je tas, R draait, T kantelt, F pakt, G haalt weg, Q is slaan, E is in- en uitstappen of op het paard, in het vliegtuig is spatie omhoog, Shift omlaag, L zelf landen en E springen, C wisselt van bouwmeester, V kijkt door hun ogen, M kijkt van bovenaf, K opent de kaart, Enter start of stopt de test. Twee keer spatie is vliegen, Shift is omlaag. Met Esc krijg je je muis terug.</dd></div>
+</dl><button id="sluit">Spelen</button></dialog>
+<dialog id="kaartvenster" class="hout"><h2>Kaart</h2><p id="kaarttekst"></p><div id="kaartrand"><canvas id="grotekaart" width="480" height="480"></canvas><div><button id="kaartin" aria-label="Dichterbij">+</button><button id="kaartuit" aria-label="Verder weg">−</button></div></div><div id="plekken"></div><button id="kaartdicht">Sluiten</button></dialog>
+<div id="laden"><div id="toren"><i style="--k:#c4423a"></i><i style="--k:#e6b833;animation-delay:-.5s"></i><i style="--k:#3a73ad;animation-delay:-.9s"></i></div><h2>TimberTopple</h2><p>De blokkendoos gaat open…</p></div>
+<script type="module" src="src/main.js?v=1"></script>
+</body>
+</html>

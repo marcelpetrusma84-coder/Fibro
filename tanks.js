@@ -290,6 +290,8 @@ function afstanden(spel, doelen, eigen) {
   return d
 }
 
+import { bloodBeschikbaar, rangschikBlood, aanvalBlood, bewegingBlood, wervingBlood } from './blood-ai.js?v=1'
+
 export function computerZet(spel) {
   const p = spel.speler
   if (spel.afgelopen || spel.ap[p] < 1) return null
@@ -342,6 +344,12 @@ export function computerZet(spel) {
       } else if (dt === 0) s += 30
       // niet naast een sterke vijand gaan staan als soldaat
       if (u.soort === SOLDAAT && hun.some(d => d.soort !== SOLDAAT && Math.abs(d.x - t.x) + Math.abs(d.y - t.y) === 1) && dt > 0) s -= 25
+      if (bloodBeschikbaar('tanks')) {
+        const over = u.ap - t.kost
+        const doelwit = u.soort !== SOLDAAT && hun.find(d => Math.abs(d.x - t.x) + Math.abs(d.y - t.y) === 1 && kanRaken(u, d))
+        const bonus = doelwit && over >= 1 ? 40 + aanvalScore(spel, { ...u, x: t.x, y: t.y, ap: over }, doelwit) / 4 : 0
+        s = bewegingBlood(hier, dt, t.kost, u.soort === SOLDAAT, bonus, hun.some(d => d.soort !== SOLDAAT && Math.abs(d.x - t.x) + Math.abs(d.y - t.y) === 1))
+      }
       if (!best || s > best.s) best = { t, s }
     }
     if (best && best.s > 0) zetten.push({ soort: 'beweeg', eenheid: u, x: best.t.x, y: best.t.y, score: Math.min(best.s, 150) })
@@ -373,14 +381,20 @@ export function computerZet(spel) {
     let score = s === SOLDAAT ? (soldaten < 2 ? 160 : soldaten < Math.min(5, teWinnen + 1) ? 110 : 40)
       : s === TANK ? 120 : (tanksHun > 0 ? 130 : 90)
     if (dreiging) score += 40
+    if (bloodBeschikbaar('tanks')) score = wervingBlood(s, soldaten, teWinnen, tanksHun, Boolean(dreiging))
     zetten.push({ soort: 'maak', gebouw: b, score })
   }
   if (!zetten.length) return null
+  if (bloodBeschikbaar('tanks')) {
+    const index = rangschikBlood(zetten.map(z => z.score), 0, true)
+    return index < 0 ? null : zetten[index]
+  }
   zetten.sort((a, b) => b.score - a.score)
   return zetten[0].score > 0 ? zetten[0] : null
 }
 function aanvalScore(spel, u, d) {
   const schade = EENHEID[u.soort].aanval
+  if (bloodBeschikbaar('tanks')) return aanvalBlood(schade, d.leven, WAARDE[d.soort], d.ap >= 1 && kanRaken(d, u) ? EENHEID[d.soort].aanval : 0, u.leven, WAARDE[u.soort])
   if (schade >= d.leven) return 300 + WAARDE[d.soort]
   let s = schade * 10
   if (d.ap >= 1 && kanRaken(d, u)) {

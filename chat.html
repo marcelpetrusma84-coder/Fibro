@@ -519,8 +519,11 @@ window.veiligeUrl = function(v){
   import { versleutel, ontsleutelBericht, haalPrivateKeyOp, sleutelVingerafdruk, isZelfdeSleutel, eigenPubliekeSleutel } from './crypto.js?v=183'
   import { werkKnopBij as werkSleutelKnopBij } from './sleutelcontrole.js?v=2' // v266: sleutel controleren (QR of 60 cijfers)
   import { maakSpelChatCrypto } from './spelchat-crypto.js?v=4'
-  import { initP2pFoto, stuurFotoP2P, isVriendOnline, sluitAlleP2pVerbindingen } from './p2pfoto.js?v=149'
-  import { initBellen, belOp, weigerooproep, accepteerOproep, hangOp, toggleMic, zetMic, toggleCamera, schakelVideo, isVideoActiefLokaal, getMediaStatus, hervatGeluid, activeerMicrofoon, bouwFilterKnop, zetGesprekInfo } from './bellen.js?v=166'
+  import { sluitAlleP2pVerbindingen } from './p2pfoto.js?v=149'
+  import { maakFotos } from './chatdeel-fotos.js?v=1' // 2 jan 2027: chat.html opgeknipt in delen (chatdeel-*.js)
+  import { maakSpraak } from './chatdeel-spraak.js?v=1'
+  import { maakCamera } from './chatdeel-camera.js?v=1'
+  import { initBellen, weigerooproep, accepteerOproep, hangOp, toggleMic, toggleCamera, getMediaStatus } from './bellen.js?v=166'
   import { isBelregel, isGemist, belregelTekst } from './belregel.js?v=152'
   import { leesSpelKaart, isSpelKaart, spelKaartKort, maakGemistKaart, maakAfspraakKaart, werkAfspraakBij, startKaartKlok, maakBelGemistKaart, BEL_GEMIST_KAART_MS } from './spelafspraak.js?v=2' // 2 dec 2026: gemiste uitnodiging, speltijd afspreken; 16 dec 2026: ook na een gemiste oproep
   import { verseUitnodiging, afspraakNu, UITNODIGING_VERS_MS } from './speltijdwidget.js?v=1' // 2 dec 2026: Nu spelen op de afgesproken tijd
@@ -554,8 +557,6 @@ window.veiligeUrl = function(v){
   import { slotKnopHtml, koppelSlotjes } from './slotuitleg.js?v=2'
   import { leesReactieBericht, tekenReactieKaart, tekenReactieSticker, reactieKort } from './profielreacties.js?v=2' // v258; v259: als sticker
   import { startChatStatus, werkVinkjesBij, TYPEN_DUUR_MS } from './chatstatus.js?v=1' // v261: typen en gelezen-vinkjes
-  import { bewaarChatFoto, haalChatFotos, markeerBekeken } from './chatfotos.js?v=2'
-  import { kanOpnemen, neemOp, maakSpeler, tijdTekst, MAX_BYTES as SPRAAK_MAX, GELDIG_TYPE as SPRAAK_TYPE } from './spraak.js?v=2' // v264: spraakberichtjes // v262: foto's blijven op dit toestel bewaard
   // v256 (foutmelding 3 nov 2026): lukt het laden van een spelbestand niet (even geen internet, of net een nieuwe
   // versie op GitHub), dan na 1,2 seconde nog één keer, met een ander adres (sommige browsers onthouden een mislukte poging)
   const laadModule = url => import(url).catch(async () => {
@@ -582,6 +583,64 @@ window.veiligeUrl = function(v){
   var realtimeKanaal = null
   var emojiOpen = false
   var emojiList = ["😊","😂","❤","🔥","👍","🎉","😍","🤔","😢","😎","🌿","🌸","✨","🎵","🙌","💬","🦋","🌙","⭐","🍀","🎮","🐱","🌈","🎨"]
+
+  // ─── De stand van het spel (2 jan 2027: op één plek, want spel, camera en microfoon delen hem) ───
+  let spelKanaal = null
+  let spelActief = null
+  let spelGestopt = false // v243: je vriend heeft het spel verlaten; het spel loopt dan niet door onder de melding
+  let spelTegenstander = null
+  let spelChatCrypto = null
+  let spelSessieId = null
+  let spelSpelers = null
+  let benIkSpeler1 = false
+  let fibroChessTest = null
+  let laatsteFibroTestStatus = { sleutel:'Lokale test gereed', waarden:{} }
+  let laatsteSpelVerbindingStatus = null
+  let fibroTestThreeController = null
+  let spelSchaakDrieController = null
+  let spelMenu = null
+  let spelCameraMag = false
+  let spelCameraLayout = null
+  // camera en microfoon (chatdeel-camera.js)
+  let spelBelActief = false, spelBelProbeerNa = 0
+  let spelEigenVideo = false, spelAnderVideo = false, spelMijnVideoGezien = false, spelAnderCameraGewenst = false
+
+  // ─── De delen van de chat (chatdeel-*.js, 2 jan 2027) ───
+  // Wat een deel van hier nodig heeft: de stand van nu (met get, want die verandert steeds) en een paar functies. Wat een
+  // deel zelf kan, komt er ook bij, zodat een ander deel het kan gebruiken (spraak gebruikt het keuzescherm van de foto's).
+  const chat = {
+    get huidigeUser() { return huidigeUser },
+    get huidigProfiel() { return huidigProfiel },
+    get geselecteerdeVriend() { return geselecteerdeVriend },
+    get gelezenTot() { return gelezenTot },
+    // de stand van het spel: lezen én veranderen
+    get spelKanaal() { return spelKanaal }, set spelKanaal(v) { spelKanaal = v },
+    get spelActief() { return spelActief }, set spelActief(v) { spelActief = v },
+    get spelGestopt() { return spelGestopt }, set spelGestopt(v) { spelGestopt = v },
+    get spelTegenstander() { return spelTegenstander }, set spelTegenstander(v) { spelTegenstander = v },
+    get spelChatCrypto() { return spelChatCrypto }, set spelChatCrypto(v) { spelChatCrypto = v },
+    get spelSessieId() { return spelSessieId }, set spelSessieId(v) { spelSessieId = v },
+    get spelSpelers() { return spelSpelers }, set spelSpelers(v) { spelSpelers = v },
+    get benIkSpeler1() { return benIkSpeler1 }, set benIkSpeler1(v) { benIkSpeler1 = v },
+    get fibroChessTest() { return fibroChessTest }, set fibroChessTest(v) { fibroChessTest = v },
+    get laatsteFibroTestStatus() { return laatsteFibroTestStatus }, set laatsteFibroTestStatus(v) { laatsteFibroTestStatus = v },
+    get laatsteSpelVerbindingStatus() { return laatsteSpelVerbindingStatus }, set laatsteSpelVerbindingStatus(v) { laatsteSpelVerbindingStatus = v },
+    get fibroTestThreeController() { return fibroTestThreeController }, set fibroTestThreeController(v) { fibroTestThreeController = v },
+    get spelSchaakDrieController() { return spelSchaakDrieController }, set spelSchaakDrieController(v) { spelSchaakDrieController = v },
+    get spelMenu() { return spelMenu }, set spelMenu(v) { spelMenu = v },
+    get spelCameraMag() { return spelCameraMag }, set spelCameraMag(v) { spelCameraMag = v },
+    get spelCameraLayout() { return spelCameraLayout }, set spelCameraLayout(v) { spelCameraLayout = v },
+    get spelBelActief() { return spelBelActief }, set spelBelActief(v) { spelBelActief = v },
+    get spelBelProbeerNa() { return spelBelProbeerNa }, set spelBelProbeerNa(v) { spelBelProbeerNa = v },
+    get spelEigenVideo() { return spelEigenVideo }, set spelEigenVideo(v) { spelEigenVideo = v },
+    get spelAnderVideo() { return spelAnderVideo }, set spelAnderVideo(v) { spelAnderVideo = v },
+    get spelMijnVideoGezien() { return spelMijnVideoGezien }, set spelMijnVideoGezien(v) { spelMijnVideoGezien = v },
+    get spelAnderCameraGewenst() { return spelAnderCameraGewenst }, set spelAnderCameraGewenst(v) { spelAnderCameraGewenst = v },
+    voegSysBericht, scrollNaarOnder, maakVink,
+  }
+  Object.assign(chat, maakFotos(chat))
+  Object.assign(chat, maakSpraak(chat))
+  const { startFotos, toonBewaardeFotos } = chat
 
   // ─── Weergavenaam van een vriend (via P2P ontvangen, lokaal bewaard) ───
   function vriendWeergaveNaam(vriend) {
@@ -797,43 +856,7 @@ window.veiligeUrl = function(v){
     }).catch(e => console.warn('[opdekast]', e))
 
     // ── P2P foto initialiseren ──
-    initP2pFoto(huidigeUser.id, {
-      onFotoOntvangen: (vanVriendId, blob, meta) => {
-        const reeks = typeof meta?.reeks === 'string' ? meta.reeks : null
-        const eenmalig = meta?.eenmalig === true // v262: een keer laten zien
-        if (meta?.wat === 'spraak') { // v264: een spraakberichtje (niet 'soort': dat gebruikt p2pfoto.js zelf voor 'meta')
-          if (!SPRAAK_TYPE.test(blob.type || '') || blob.size > SPRAAK_MAX) return
-          const duur = Math.max(0, Math.min(600, Number(meta.duur) || 0))
-          bewaarChatFoto(huidigeUser.id, vanVriendId, blob, { mijn: false, eenmalig, soort: 'spraak', duur }).then(id => {
-            if (geselecteerdeVriend?.id !== vanVriendId) return
-            toonSpraakInChat(URL.createObjectURL(blob), false, undefined, { eenmalig, id, duur })
-          })
-          return
-        }
-        if (!/^image\//.test(blob.type || '')) return
-        // v262: ook bewaren als deze chat niet open is
-        bewaarChatFoto(huidigeUser.id, vanVriendId, blob, { mijn: false, reeks, eenmalig }).then(id => {
-          if (geselecteerdeVriend?.id !== vanVriendId) return
-          const url = URL.createObjectURL(blob)
-          toonFotoInChat(url, false, reeks, undefined, { eenmalig, id }) // v259: in het rijtje van dezelfde keer
-        })
-      },
-      onStatus: (vriendId, status) => {
-        if (geselecteerdeVriend?.id !== vriendId) return
-        const statusEl = document.getElementById('fotoStatus')
-        const labels = {
-          verbinden: T('📡 Verbinding maken...'),
-          verbonden: T('🔗 Verbonden'),
-          klaar: '',
-          versturen: T('📤 Foto versturen...'),
-          ontvangen: T('📥 Foto ontvangen...'),
-          verbroken: ''
-        }
-        const tekst = labels[status] ?? ''
-        statusEl.textContent = tekst
-        statusEl.style.display = tekst ? 'block' : 'none'
-      }
-    })
+    startFotos()
 
     // Start globaal kanaal voor speluitnodigingen — werkt ongeacht welke chat open is
     startSpelUitnodigingKanaal(huidigeUser.id)
@@ -2274,441 +2297,6 @@ console.timeLog('[chat] berichten', 'opgehaald')
   } catch (e) {}
 
   // ─── Buzz (niet versleuteld) ───
-  // ─── Foto functies ───
-  window.openFotoPicker = function() {
-    if (!geselecteerdeVriend) return
-    document.getElementById('fotoFileInput').click()
-  }
-
-  // v259: meerdere foto's tegelijk (hoogstens 10). Ze gaan een voor een naar je vriend en staan samen in een rijtje;
-  // tikken = groot, en vegen gaat langs alle foto's van het gesprek (fotoviewer.js v8, groep 'chat').
-  const MAX_FOTOS = 10
-  window.fotoGekozen = async function(input) {
-    const bestanden = Array.from(input.files || []).filter(f => /^image\//.test(f.type)).slice(0, MAX_FOTOS)
-    const teVeel = (input.files || []).length > MAX_FOTOS
-    input.value = ''
-    if (!bestanden.length || !geselecteerdeVriend) return
-    const vriendId = geselecteerdeVriend.id
-    if (!isVriendOnline(vriendId)) { voegSysBericht(T('Vriend is offline — foto kan niet verstuurd worden')); return }
-    // v262: bewaren in de chat, of een keer laten zien
-    const soort = await kiesFotoSoort(bestanden.length)
-    if (!soort || geselecteerdeVriend?.id !== vriendId) return
-    const eenmalig = soort === 'eenmalig'
-    if (teVeel) voegSysBericht(T('Je kunt {n} foto\'s tegelijk sturen. De eerste {n} gaan nu.', { n: MAX_FOTOS }))
-    const reeks = eenmalig ? null : Math.random().toString(36).slice(2, 10)
-    let mislukt = 0
-    for (const file of bestanden) {
-      if (geselecteerdeVriend?.id !== vriendId) break // intussen een andere chat geopend
-      try {
-        const blob = await comprimeerFoto(file)
-        await stuurFotoP2P(vriendId, blob, Object.assign({ bestandsnaam: file.name, aantal: bestanden.length }, reeks ? { reeks } : {}, eenmalig ? { eenmalig: true } : {}))
-        bewaarChatFoto(huidigeUser.id, vriendId, blob, { mijn: true, reeks, eenmalig }) // v262
-        toonFotoInChat(URL.createObjectURL(blob), true, reeks, undefined, { eenmalig })
-      } catch(e) {
-        console.error('P2P foto mislukt:', e)
-        mislukt++
-      }
-    }
-    if (mislukt) voegSysBericht(mislukt === bestanden.length ? T('Foto versturen mislukt — vriend niet bereikbaar') : T('{n} foto\'s zijn niet aangekomen', { n: mislukt }))
-  }
-
-  // v262: na het kiezen van de foto's: 💾 Bewaren of 👁️ Een keer laten zien. Geeft 'bewaren', 'eenmalig' of null.
-  function kiesFotoSoort(aantal, wat = 'foto') {
-    const spraak = wat === 'spraak' // v264: hetzelfde scherm voor een spraakberichtje
-    return new Promise(klaar => {
-      document.getElementById('fotoSoortScherm')?.remove()
-      const achter = document.createElement('div')
-      achter.id = 'fotoSoortScherm'
-      achter.style.cssText = 'position:fixed;inset:0;z-index:10001;background:rgba(0,0,0,0.6);display:flex;align-items:flex-end;justify-content:center'
-      const kaart = document.createElement('div')
-      kaart.setAttribute('role', 'dialog'); kaart.setAttribute('aria-modal', 'true'); kaart.setAttribute('aria-labelledby', 'fotoSoortTitel')
-      kaart.style.cssText = 'width:100%;max-width:480px;background:#1a0a2e;border:0.5px solid var(--border);border-radius:20px 20px 0 0;padding:20px 16px calc(20px + env(safe-area-inset-bottom));color:var(--text);display:flex;flex-direction:column;gap:10px'
-      const titel = document.createElement('h2')
-      titel.id = 'fotoSoortTitel'
-      titel.textContent = spraak ? T('Spraakbericht versturen') : aantal > 1 ? T('{n} foto\'s versturen', { n: aantal }) : T('Foto versturen')
-      titel.style.cssText = 'font-size:18px;margin:0 0 4px;color:var(--accent)'
-      kaart.appendChild(titel)
-      let gekozen = false
-      const dicht = (keuze) => { if (gekozen) return; gekozen = true; achter.remove(); document.removeEventListener('keydown', esc, true); klaar(keuze) }
-      const esc = (e) => { if (e.key === 'Escape') dicht(null) }
-      document.addEventListener('keydown', esc, true)
-      const knop = (soort, kop, uitleg) => {
-        const b = document.createElement('button')
-        b.className = 'foto-soort'; b.dataset.soort = soort
-        b.style.cssText = 'text-align:left;min-height:56px;padding:12px 14px;border-radius:14px;border:0.5px solid var(--border);background:rgba(255,255,255,0.06);color:var(--text);font-family:inherit;cursor:pointer'
-        const k = document.createElement('div'); k.textContent = kop; k.style.cssText = 'font-size:16px;font-weight:700'
-        const u = document.createElement('div'); u.textContent = uitleg; u.style.cssText = 'font-size:13px;opacity:0.75;margin-top:3px;line-height:1.35'
-        b.append(k, u)
-        b.onclick = () => dicht(soort)
-        kaart.appendChild(b)
-      }
-      if (spraak) {
-        knop('bewaren', T('\u{1F4BE} Bewaren'), T('Blijft in de chat. Je vriend kan het vaker afspelen.'))
-        knop('eenmalig', T('\u{1F442} E\u00E9n keer laten horen'), T('Je vriend kan het \u00E9\u00E9n keer afspelen. Daarna is het weg.'))
-      } else {
-        knop('bewaren', T('\u{1F4BE} Bewaren'), T('Blijft in de chat. Je vriend kan hem op zijn telefoon opslaan.'))
-        knop('eenmalig', T('\u{1F441}\uFE0F E\u00E9n keer laten zien'), T('Je vriend kan hem \u00E9\u00E9n keer bekijken. Na het sluiten is hij weg.'))
-      }
-      const nee = document.createElement('button')
-      nee.textContent = T('Annuleren')
-      nee.style.cssText = 'min-height:44px;border-radius:12px;border:none;background:none;color:var(--text);opacity:0.8;font-size:15px;cursor:pointer;font-family:inherit'
-      nee.onclick = () => dicht(null)
-      kaart.appendChild(nee)
-      achter.onclick = (e) => { if (e.target === achter) dicht(null) }
-      achter.appendChild(kaart)
-      document.body.appendChild(achter)
-      kaart.querySelector('.foto-soort').focus()
-    })
-  }
-
-  // v262: in het grote scherm bij een foto uit de chat: 💾 Opslaan op je telefoon (niet bij een foto voor een keer)
-  window.FibroFotoBalk = function(img, balk) {
-    if (!img || img.getAttribute('data-fv-groep') !== 'chat' || img.hasAttribute('data-fv-beschermd')) return
-    const b = document.createElement('button')
-    b.id = 'fotoOpslaan'
-    b.textContent = T('\u{1F4BE} Opslaan')
-    b.style.cssText = 'min-height:36px;padding:6px 16px;border-radius:18px;border:none;background:rgba(255,255,255,0.16);color:#fff;font-size:14px;font-weight:600;cursor:pointer;font-family:inherit'
-    b.onclick = async (e) => {
-      e.stopPropagation()
-      try {
-        const blob = await (await fetch(img.src)).blob()
-        const ext = /webp/.test(blob.type) ? 'webp' : /png/.test(blob.type) ? 'png' : 'jpg'
-        const naam = 'stekky-foto-' + new Date().toISOString().slice(0, 10) + '.' + ext
-        const file = new File([blob], naam, { type: blob.type || 'image/jpeg' })
-        // iPhone en Android: het deelscherm, met 'Bewaar afbeelding'. Anders gewoon downloaden.
-        if (navigator.canShare && navigator.canShare({ files: [file] })) { await navigator.share({ files: [file] }); return }
-        const a = document.createElement('a')
-        a.href = URL.createObjectURL(file); a.download = naam
-        document.body.appendChild(a); a.click(); a.remove()
-        setTimeout(() => URL.revokeObjectURL(a.href), 5000)
-      } catch (err) { if (err && err.name !== 'AbortError') console.warn('[chat] foto opslaan mislukt', err) }
-    }
-    balk.appendChild(b)
-  }
-
-  // v138: foto's maken in een formaat dat dit toestel echt kan. Safari (iPhone) kan geen WebP maken en
-  // Chromium geen AVIF: dan komt er stilletjes een PNG uit, 5-10x groter. Dus WebP als het kan, anders JPEG
-  // (op een witte ondergrond, want JPEG kent geen doorzichtigheid).
-  const _kanWebp = (() => { try { const c = document.createElement('canvas'); c.width = c.height = 1; return c.toDataURL('image/webp').startsWith('data:image/webp') } catch (e) { return false } })()
-  function _opWit(canvas) {
-    const c = document.createElement('canvas'); c.width = canvas.width; c.height = canvas.height
-    const x = c.getContext('2d'); x.fillStyle = '#ffffff'; x.fillRect(0, 0, c.width, c.height); x.drawImage(canvas, 0, 0)
-    return c
-  }
-  function fotoData(canvas, kwaliteit) {
-    return _kanWebp ? canvas.toDataURL('image/webp', kwaliteit) : _opWit(canvas).toDataURL('image/jpeg', kwaliteit)
-  }
-  function fotoBlob(canvas, kwaliteit) {
-    return new Promise(r => _kanWebp ? canvas.toBlob(r, 'image/webp', kwaliteit) : _opWit(canvas).toBlob(r, 'image/jpeg', kwaliteit))
-  }
-
-  // Probeer AVIF (kleinste), anders WebP of JPEG (fotoBlob). v138: AVIF alleen als er echt AVIF uitkomt;
-  // Chromium en Safari geven bij AVIF stilletjes een PNG terug, en dat telde vroeger als "lukt".
-  let _avifOndersteund = null
-  async function checkAvif() {
-    if (_avifOndersteund !== null) return _avifOndersteund
-    return new Promise(resolve => {
-      const canvas = document.createElement('canvas')
-      canvas.width = 1; canvas.height = 1
-      canvas.toBlob(blob => {
-        _avifOndersteund = !!(blob && blob.size > 0 && blob.type === 'image/avif')
-        resolve(_avifOndersteund)
-      }, 'image/avif', 0.5)
-    })
-  }
-
-  async function comprimeerFoto(file) {
-    const avifWerkt = await checkAvif()
-    return new Promise((resolve) => {
-      const img = new Image()
-      const reader = new FileReader()
-      reader.onload = (e) => {
-        img.onload = () => {
-          const MAX = 1280
-          let w = img.width, h = img.height
-          if (w > MAX || h > MAX) {
-            const ratio = Math.min(MAX / w, MAX / h)
-            w = Math.round(w * ratio); h = Math.round(h * ratio)
-          }
-          const canvas = document.createElement('canvas')
-          canvas.width = w; canvas.height = h
-          canvas.getContext('2d').drawImage(img, 0, 0, w, h)
-
-          if (avifWerkt) {
-            // AVIF: 30-50% kleiner dan WebP
-            canvas.toBlob(blob => {
-              if (blob && blob.size > 0 && blob.type === 'image/avif') {
-                resolve(blob)
-              } else {
-                fotoBlob(canvas, 0.82).then(resolve)
-              }
-            }, 'image/avif', 0.75)
-          } else {
-            fotoBlob(canvas, 0.82).then(resolve)
-          }
-        }
-        img.src = e.target.result
-      }
-      reader.readAsDataURL(file)
-    })
-  }
-
-  // v259: foto's van dezelfde keer (reeks) komen samen in een rijtje. Tikken = groot bekijken (fotoviewer.js v8).
-  const GELDIGE_REEKS = /^[a-z0-9]{4,12}$/
-  // v262: met 'wanneer' (ms) is het een bewaarde foto: die komt op de goede plek tussen de berichten, zonder te scrollen
-  // extra: { eenmalig, bekeken, id } (v262: een foto die je vriend maar een keer mag zien)
-  function toonFotoInChat(url, isMijn, reeks, wanneer, extra = {}) {
-    const container = document.getElementById('messages')
-    const bewaard = Number.isFinite(wanneer)
-    const moment = bewaard ? new Date(wanneer) : new Date()
-    const tijd = moment.toLocaleTimeString(T.locale, { hour: '2-digit', minute: '2-digit' })
-    const eenmalig = !!extra.eenmalig
-    if (eenmalig) reeks = null
-    let img
-    if (eenmalig && !isMijn) {
-      img = maakEenmaligVak(url, extra)
-    } else {
-      img = document.createElement('img')
-      img.src = url
-      img.alt = ''
-      img.setAttribute('data-fv-groep', 'chat')
-    }
-    const sleutel = reeks && GELDIGE_REEKS.test(reeks) ? (isMijn ? 'm' : 'v') + reeks : null
-    const bestaand = sleutel ? container.querySelector('.foto-reeks[data-reeks="' + sleutel + '"]') : null
-    if (bestaand) {
-      // erbij in het rijtje van dezelfde keer
-      const raster = bestaand.querySelector('.foto-raster')
-      raster.appendChild(img)
-      zetFotoMaten(raster)
-      if (!bewaard) scrollNaarOnder(true)
-      return
-    }
-    const avatar = isMijn ? (huidigProfiel?.avatar_url || '👤') : geselecteerdeVriend.avatar
-    const row = document.createElement('div')
-    row.className = 'msg-row foto-reeks' + (isMijn ? ' out' : '')
-    if (sleutel) row.dataset.reeks = sleutel
-    row.innerHTML = `
-      <div class="msg-av-sm">${esc(avatar)}</div>
-      <div style="padding:4px;">
-        <div class="foto-raster" style="display:flex;flex-wrap:wrap;gap:4px;max-width:212px;${isMijn ? 'justify-content:flex-end;' : ''}"></div>
-        <div style="font-size:12px;color:var(--muted);margin-top:2px;text-align:right;">${eenmalig && isMijn ? esc(T('\u{1F441}\uFE0F 1 keer')) + ' · ' : ''}${tijd}${isMijn ? ' <span class="vink">✓</span>' : ''}</div>
-      </div>`
-    if (isMijn) row.dataset.ct = moment.toISOString() // v261
-    row.dataset.ts = moment.toISOString() // v262
-    const raster = row.querySelector('.foto-raster')
-    raster.appendChild(img)
-    zetFotoMaten(raster)
-    if (bewaard) {
-      // voor het eerste bericht dat later kwam (anders onderaan)
-      const na = [...container.children].find(el => el.dataset && el.dataset.ts && Date.parse(el.dataset.ts) > wanneer)
-      container.insertBefore(row, na || null)
-    } else {
-      container.appendChild(row)
-      scrollNaarOnder(true)
-    }
-  }
-
-  // v262: een foto die je maar een keer mag zien: een vakje zonder de foto erin. Tik = groot (fotoviewer.js v9,
-  // beschermd: niet lang drukken om te bewaren, geen Opslaan); na het sluiten is hij weg (markeerBekeken).
-  function maakEenmaligVak(url, { bekeken, id }) {
-    const vak = document.createElement('button')
-    vak.className = 'foto-eenmalig'
-    vak.style.cssText = 'width:150px;min-height:96px;border-radius:14px;border:1.5px dashed rgba(192,132,252,0.7);background:rgba(192,132,252,0.12);color:var(--text);font-family:inherit;cursor:pointer;padding:10px;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:4px'
-    const zet = (gezien) => {
-      vak.replaceChildren()
-      const k = document.createElement('div'); k.style.cssText = 'font-size:26px;line-height:1'; k.textContent = '\u{1F441}\uFE0F'
-      const t = document.createElement('div'); t.style.cssText = 'font-size:13px;font-weight:700'
-      t.textContent = gezien ? T('Foto bekeken') : T('Foto')
-      vak.append(k, t)
-      if (!gezien) { const u = document.createElement('div'); u.style.cssText = 'font-size:11px;opacity:0.75'; u.textContent = T('Tik om 1 keer te bekijken'); vak.appendChild(u) }
-      vak.disabled = gezien
-      vak.style.opacity = gezien ? '0.55' : ''
-      vak.style.cursor = gezien ? 'default' : 'pointer'
-      vak.dataset.bekeken = gezien ? '1' : ''
-    }
-    zet(!!bekeken || !url)
-    vak.onclick = () => {
-      if (vak.dataset.bekeken || !url || !window.FibroFotoViewer) return
-      let plek = document.getElementById('eenmaligPlek')
-      if (!plek) { plek = document.createElement('div'); plek.id = 'eenmaligPlek'; plek.style.cssText = 'position:fixed;left:0;top:0;width:200px;height:200px;overflow:hidden;opacity:0;pointer-events:none'; document.body.appendChild(plek) }
-      const img = document.createElement('img')
-      img.src = url
-      img.setAttribute('data-fv-groep', 'eenmalig-' + Math.random().toString(36).slice(2, 8))
-      img.setAttribute('data-fv-beschermd', '')
-      plek.appendChild(img)
-      const dicht = (e) => {
-        if (!e.detail || !e.detail.fotos || !e.detail.fotos.includes(img)) return
-        document.removeEventListener('fibro-fotoviewer-dicht', dicht)
-        img.remove()
-        try { URL.revokeObjectURL(url) } catch (er) {}
-        url = null
-        zet(true)
-      }
-      document.addEventListener('fibro-fotoviewer-dicht', dicht)
-      if (id) markeerBekeken(id) // 31 dec 2026: al bij het openen; anders zag je hem na verversen gewoon nog een keer
-      window.FibroFotoViewer.open(img)
-    }
-    return vak
-  }
-
-  // ─── v264: spraakberichtjes (spraak.js) ───
-  // Een rij in de chat met het afspeelbalkje. extra: { eenmalig, bekeken, id, duur }
-  function toonSpraakInChat(url, isMijn, wanneer, extra = {}) {
-    const container = document.getElementById('messages')
-    const bewaard = Number.isFinite(wanneer)
-    const moment = bewaard ? new Date(wanneer) : new Date()
-    const tijd = moment.toLocaleTimeString(T.locale, { hour: '2-digit', minute: '2-digit' })
-    const avatar = isMijn ? (huidigProfiel?.avatar_url || '👤') : geselecteerdeVriend.avatar
-    const row = document.createElement('div')
-    row.className = 'msg-row spraak-rij' + (isMijn ? ' out' : '')
-    row.dataset.ts = moment.toISOString()
-    if (isMijn) row.dataset.ct = moment.toISOString()
-    row.innerHTML = `<div class="msg-av-sm">${esc(avatar)}</div><div class="bubble ${isMijn ? 'out' : 'in'}"><div class="spraak-plek"></div><span class="bubble-time"></span></div>`
-    const plek = row.querySelector('.spraak-plek')
-    const tijdEl = row.querySelector('.bubble-time')
-    tijdEl.textContent = (extra.eenmalig && isMijn ? T('\u{1F442} 1 keer') + ' · ' : '') + tijd
-    if (isMijn) tijdEl.appendChild(maakVink())
-    const beluisterd = () => {
-      plek.replaceChildren()
-      const t = document.createElement('div')
-      t.className = 'spraak-beluisterd'
-      t.style.cssText = 'font-size:14px;opacity:0.7;padding:6px 2px'
-      t.textContent = T('\u{1F442} Spraakbericht beluisterd')
-      plek.appendChild(t)
-    }
-    if (!url || (extra.eenmalig && extra.bekeken && !isMijn)) beluisterd()
-    else if (extra.eenmalig && !isMijn) {
-      plek.appendChild(maakSpeler(url, extra.duur, { eenmalig: true, van: geselecteerdeVriend?.naam || '', hoes: avatar, opBegin: () => { if (extra.id) markeerBekeken(extra.id) }, opKlaar: () => { // 31 dec 2026: telt al bij het begin
-        setTimeout(() => { try { URL.revokeObjectURL(url) } catch (e) {} ; beluisterd() }, 400)
-      } }))
-    } else plek.appendChild(maakSpeler(url, extra.duur, { mijn: isMijn, van: geselecteerdeVriend?.naam || '', hoes: avatar }))
-    if (bewaard) {
-      const na = [...container.children].find(el => el.dataset && el.dataset.ts && Date.parse(el.dataset.ts) > wanneer)
-      container.insertBefore(row, na || null)
-    } else {
-      container.appendChild(row)
-      scrollNaarOnder(true)
-    }
-    if (isMijn) werkVinkjesBij(row, gelezenTot)
-  }
-
-  // De 🎤-knop: ingedrukt houden = opnemen, loslaten = versturen, naar links schuiven = annuleren
-  ;(function spraakKnop() {
-    const knop = document.getElementById('spraakBtn')
-    const balk = document.getElementById('spraakBalk')
-    if (!knop) return
-    if (!kanOpnemen()) { knop.hidden = true; return }
-    let opname = null, startX = 0, bezig = false, losgelaten = false, weg = false
-    const toonBalk = (aan) => {
-      balk.hidden = !aan
-      document.querySelector('.input-area')?.style.setProperty('display', aan ? 'none' : '')
-      knop.classList.toggle('neemt-op', aan)
-      balk.classList.remove('weg')
-      document.getElementById('spraakHint').textContent = T('← schuif om te annuleren')
-      document.getElementById('spraakTijd').textContent = '0:00'
-    }
-    const kort = (tekst) => {
-      const st = document.getElementById('fotoStatus')
-      st.textContent = tekst; st.style.display = 'block'
-      clearTimeout(kort._t); kort._t = setTimeout(() => { st.style.display = 'none' }, 2500)
-    }
-    async function begin(x) {
-      if (bezig || !geselecteerdeVriend) return
-      const vriendId = geselecteerdeVriend.id
-      if (!isVriendOnline(vriendId)) { voegSysBericht(T('Vriend is offline — spraakbericht kan niet verstuurd worden')); return }
-      bezig = true; losgelaten = false; weg = false; startX = x
-      try {
-        opname = await neemOp({
-          opTik: d => { document.getElementById('spraakTijd').textContent = tijdTekst(d) },
-          opVol: () => klaar(),
-        })
-      } catch (e) {
-        bezig = false; opname = null
-        console.warn('[spraak] microfoon', e)
-        kort(e && e.name === 'NotAllowedError' ? T('🎤 Stekky mag de microfoon niet gebruiken. Zet het aan in de instellingen van je telefoon.') : T('🎤 Opnemen lukt niet op dit toestel.'))
-        return
-      }
-      if (losgelaten) { // de vraag om de microfoon kwam ertussen: nog niet opnemen
-        opname.annuleer(); opname = null; bezig = false
-        kort(T('🎤 Houd de knop ingedrukt om in te spreken'))
-        return
-      }
-      if (navigator.vibrate) navigator.vibrate(30)
-      toonBalk(true)
-    }
-    async function klaar() {
-      losgelaten = true
-      if (!opname) return
-      const o = opname; opname = null
-      toonBalk(false)
-      if (weg) { o.annuleer(); bezig = false; return }
-      const r = await o.stop()
-      bezig = false
-      if (!r || r.duur < 0.8 || !r.blob.size) { kort(T('🎤 Houd de knop ingedrukt om in te spreken')); return }
-      if (r.blob.size > SPRAAK_MAX) { kort(T('🎤 Dit spraakbericht is te lang.')); return }
-      const vriendId = geselecteerdeVriend?.id
-      if (!vriendId) return
-      const soort = await kiesFotoSoort(1, 'spraak')
-      if (!soort || geselecteerdeVriend?.id !== vriendId) return
-      const eenmalig = soort === 'eenmalig'
-      try {
-        await stuurFotoP2P(vriendId, r.blob, Object.assign({ wat: 'spraak', duur: Math.round(r.duur * 10) / 10 }, eenmalig ? { eenmalig: true } : {}))
-        bewaarChatFoto(huidigeUser.id, vriendId, r.blob, { mijn: true, eenmalig, soort: 'spraak', duur: r.duur })
-        toonSpraakInChat(URL.createObjectURL(r.blob), true, undefined, { eenmalig, duur: r.duur })
-      } catch (e) {
-        console.error('[spraak] versturen mislukt', e)
-        voegSysBericht(T('Spraakbericht versturen mislukt — vriend niet bereikbaar'))
-      }
-    }
-    function schuif(x) {
-      if (!opname) return
-      const nuWeg = startX - x > 80
-      if (nuWeg !== weg) {
-        weg = nuWeg
-        balk.classList.toggle('weg', weg)
-        document.getElementById('spraakHint').textContent = weg ? T('Loslaten = weggooien') : T('← schuif om te annuleren')
-      }
-    }
-    knop.addEventListener('pointerdown', e => { e.preventDefault(); try { knop.setPointerCapture(e.pointerId) } catch (er) {} ; begin(e.clientX) })
-    knop.addEventListener('pointermove', e => schuif(e.clientX))
-    knop.addEventListener('pointerup', () => klaar())
-    knop.addEventListener('pointercancel', () => { weg = true; klaar() })
-    knop.addEventListener('contextmenu', e => e.preventDefault())
-    // Toetsenbord: spatie of Enter ingedrukt houden
-    knop.addEventListener('keydown', e => { if ((e.key === ' ' || e.key === 'Enter') && !e.repeat) { e.preventDefault(); begin(0) } })
-    knop.addEventListener('keyup', e => { if (e.key === ' ' || e.key === 'Enter') { e.preventDefault(); klaar() } })
-  })()
-
-  // v262: de bewaarde foto's van dit gesprek (chatfotos.js) tussen de berichten zetten
-  let fotoUrls = []
-  async function toonBewaardeFotos(vriendId) {
-    for (const u of fotoUrls) { try { URL.revokeObjectURL(u) } catch (e) {} }
-    fotoUrls = []
-    const fotos = await haalChatFotos(huidigeUser.id, vriendId)
-    if (geselecteerdeVriend?.id !== vriendId || !fotos.length) return
-    const container = document.getElementById('messages')
-    for (const f of fotos) {
-      const url = f.blob ? URL.createObjectURL(f.blob) : null
-      if (url) fotoUrls.push(url)
-      if (f.soort === 'spraak') toonSpraakInChat(url, f.mijn, f.tijd, { eenmalig: f.eenmalig, bekeken: f.bekeken, id: f.id, duur: f.duur }) // v264
-      else toonFotoInChat(url, f.mijn, f.reeks, f.tijd, { eenmalig: f.eenmalig, bekeken: f.bekeken, id: f.id })
-    }
-    // er staat nu iets in de chat: 'Stuur je eerste bericht' en 'Zeg hoi' horen er niet meer bij
-    for (const el of container.querySelectorAll('.sys-msg')) if (el.textContent === T('Stuur je eerste bericht! 👋')) el.remove()
-    document.getElementById('zegHoi')?.remove()
-    werkVinkjesBij(container, gelezenTot)
-    scrollNaarOnder(true)
-  }
-  // Een foto alleen: groot (200); twee of meer: vierkantjes van 104 naast elkaar
-  function zetFotoMaten(raster) {
-    const imgs = raster.querySelectorAll('img')
-    for (const im of imgs) {
-      im.style.cssText = imgs.length > 1
-        ? 'width:104px;height:104px;object-fit:cover;border-radius:10px;display:block;cursor:zoom-in;'
-        : 'max-width:200px;max-height:200px;border-radius:12px;display:block;cursor:zoom-in;object-fit:cover;'
-    }
-  }
-
   window.sendBuzz = async function() {
     if (!geselecteerdeVriend) return
     const btn = document.getElementById('buzzBtn')
@@ -2934,18 +2522,8 @@ console.timeLog('[chat] berichten', 'opgehaald')
   // ════════════════════════════════
   // MULTIPLAYER SPEL SYSTEEM
   // ════════════════════════════════
-  let spelKanaal = null
-  let spelActief = null
-  let spelGestopt = false // v243: je vriend heeft het spel verlaten; het spel loopt dan niet door onder de melding
-  let spelTegenstander = null
   // Heb ik nu een spel open met deze vriend? (bepaalt of een spelgesprek vanzelf opneemt)
   const speelIkMet = van => Boolean(spelActief && van && (spelTegenstander?.id === van || (spelSpelers || []).includes(van)))
-  let spelChatCrypto = null
-  let spelSessieId = null
-  let spelSpelers = null
-  let fibroChessTest = null
-  let laatsteFibroTestStatus = { sleutel:'Lokale test gereed', waarden:{} }
-  let laatsteSpelVerbindingStatus = null
   // v3 nov: pushmeldingen voor spellen. Wie nodigde uit, is de vriend er geweest, en een inlogpas voor als de pagina dichtgaat.
   let spelUitnodiger = null, spelVriendKwam = false, spelPushPas = null
   supabase.auth.onAuthStateChange((_, sessie) => { spelPushPas = sessie?.access_token || null })
@@ -2965,8 +2543,6 @@ console.timeLog('[chat] berichten', 'opgehaald')
       }).catch(() => {})
     } catch (e) {}
   }
-  let fibroTestThreeController = null
-  let spelSchaakDrieController = null
 
   function spelT(tekst, waarden) {
     return ['schaken','schakendrie'].includes(spelActief) ? schaakT(tekst, waarden) : T(tekst, waarden)
@@ -2978,7 +2554,6 @@ console.timeLog('[chat] berichten', 'opgehaald')
     const profiel = (window._vriendenData || []).find(vriend => vriend.id === vriendId)
     return String(bewaard || profiel?.username || '').trim() || spelT('Vriend')
   }
-  let benIkSpeler1 = false
   let spelGlobaalKanaal = null   // altijd actief na inloggen
   let spelUitnodigingTimer = null
 
@@ -3385,7 +2960,6 @@ console.timeLog('[chat] berichten', 'opgehaald')
   }
 
   // ── 11 nov 2026: het spelmenu ☰ rechtsboven en het berichtenwolkje linksboven, in elk spel ──
-  let spelMenu = null
   function maakChatSpelMenu() {
     spelMenu?.weg()
     const overlay = document.getElementById('spelOverlay')
@@ -3470,7 +3044,6 @@ console.timeLog('[chat] berichten', 'opgehaald')
   // 18 dec 2026 (Marcel): platformspellen samen: de camera alleen in een rustig level (📹 in de builder, camera: true).
   // Het spel meldt dat met 'fibro-spel-camera' (spelcamera.js); daarbuiten geen webcamrondjes en geen 📹 in ☰.
   const RUSTIGE_CAMERA = ['endlessrunner', ...STUDIO_SPELLEN.filter(s => s.met.vriend && s.platform).map(s => s.id)]
-  let spelCameraMag = false
   const KAARTSPELLEN = ['pesten', 'toepen', 'eenentwintigen', 'koningsjacht']
   KAARTSPELLEN.push(...STUDIO_SPELLEN.filter(s => s.met.vriend && s.spraak === 'vanzelf').map(s => s.id)) // 25 nov 2026: spraak vanzelf aan
 
@@ -4450,501 +4023,11 @@ async function startBlockIt() {
     document.getElementById('oproepCamBtn').textContent = aan ? '📷' : '🚫'
   }
 
-  // ─── Spel audiobel ───
-  let spelBelActief = false
-  let spelBelProbeerNa = 0
-  let spelGeluidControle = null // v224: na 20 s kijken of er geluid is (zie startSpelBel)
-  let spelCameraLayout = null
-  let spelEigenVideo = false, spelAnderVideo = false, spelMijnVideoGezien = false, spelVideoAanvragen = false, spelVideoBezig = false
-  let spelAnderCameraGewenst = false
-
-  // Camera labels follow actual tracks, including changes made during call setup.
-  // A signaling message is an intention, not proof that a picture has arrived.
-  function syncSpelMedia(status = getMediaStatus()) {
-    const actief = Boolean(spelActief)
-    const audioKnop = document.getElementById('spelAudioStartBtn')
-    if (audioKnop) {
-      audioKnop.hidden = !actief || !status.audioBlocked
-      audioKnop.textContent = ['schaken','schakendrie'].includes(spelActief) ? schaakT('🔊 Spraakgeluid inschakelen') : '🔊 Enable voice sound'
-    }
-    if (fibroChessTest?.active) {
-      const micKnop = document.getElementById('spelMuteBtn')
-      if (micKnop) micKnop.style.display = 'none'
-      if (audioKnop) audioKnop.hidden = true
-      return
-    }
-    const micKnop = document.getElementById('spelMuteBtn')
-    if (micKnop && actief) {
-      micKnop.textContent = status.localAudio ? '🎤' : '🔇'
-      micKnop.title = status.localAudioAvailable ? (status.localAudio ? spelT('Microfoon dempen') : spelT('Microfoon aanzetten')) : spelT('Microfoon inschakelen')
-      micKnop.setAttribute('aria-label', micKnop.title)
-      micKnop.setAttribute('aria-pressed', String(Boolean(status.localAudio)))
-    }
-    if (!isVideoSpel()) return
-    if (!status.localVideo || !status.connected) spelMijnVideoGezien = false
-    zetSpelVideoStatus({ eigen:status.localVideo, ander:status.remoteVideo })
-  }
-
-  window.hervatSpelGeluid = async function () {
-    await hervatGeluid()
-    syncSpelMedia()
-  }
-
-  // Retry playback on a real gesture; browsers may block the automatic call audio.
-  document.getElementById('spelOverlay').addEventListener('pointerdown', () => {
-    if (getMediaStatus().audioBlocked) hervatGeluid()
-  }, { passive:true })
-  document.getElementById('spelOverlay').addEventListener('keydown', event => {
-    if (['Enter', ' '].includes(event.key) && getMediaStatus().audioBlocked) hervatGeluid()
-  })
-  for (const id of ['lokaalMedia', 'remoteMedia']) {
-    const video = document.getElementById(id)
-    for (const type of ['loadeddata', 'playing', 'emptied']) video?.addEventListener(type, () => syncSpelMedia())
-  }
-
-  // Spellen met webcambeelden: schaken (vakken) en dammen (rondjes bovenin)
-  // v3 nov: webcamrondjes bovenin. 'groot' bij de beurtspellen, 'klein' bij de snelle spellen tegen elkaar.
-  // Alle beurtspellen (behalve schaken, dat heeft eigen vakken) krijgen grote rondjes; een paar snelle spellen kleine.
-  const CAMERA_RONDJES = {
-    ...Object.fromEntries(BEURTSPELLEN.map(spel => [spel, 'groot'])), // v265: schaken ook (op verzoek van Marcel, zoals dammen)
-    pong:'klein', breakout:'klein',
-    ...Object.fromEntries(RUSTIGE_CAMERA.map(spel => [spel, 'klein'])),
-  }
-  function isVideoSpel() {
-    if (typeof RUSTIGE_CAMERA === 'object' && RUSTIGE_CAMERA.includes(spelActief) && !spelCameraMag) return false   // 18 dec 2026: alleen in een rustig level
-    return spelActief === 'schaken' || (typeof CAMERA_RONDJES === 'object' && Boolean(CAMERA_RONDJES[spelActief]))
-  }
-
-  // Wie praat, krijgt bij dammen een gouden rand om zijn webcamrondje. We luisteren alleen naar het volume
-  // (een AnalyserNode, niet aangesloten op de luidspreker, dus niets dubbel te horen). Microfoon op stil = geen rand.
-  const spreekMeter = (() => {
-    let ac = null, timer = null
-    const bronnen = new Map()
-    const VAKKEN = { spelVideoEigen: 'lokaalMedia', spelVideoAnder: 'remoteAudio' }
-    function wek() {
-      try {
-        const AC = window.AudioContext || window.webkitAudioContext
-        if (!ac && AC) ac = new AC()
-        if (ac && ac.state === 'suspended') ac.resume().catch(() => {})
-      } catch (e) {}
-    }
-    function koppel(vakId, stream) {
-      const track = stream?.getAudioTracks?.().find(t => t.readyState === 'live') || null
-      const oud = bronnen.get(vakId)
-      if (oud && oud.track === track) return
-      if (oud) { try { oud.bron.disconnect() } catch (e) {} bronnen.delete(vakId) }
-      if (!track || !ac) return
-      try {
-        const bron = ac.createMediaStreamSource(new MediaStream([track]))
-        const analyser = ac.createAnalyser()
-        analyser.fftSize = 512
-        bron.connect(analyser)
-        bronnen.set(vakId, { track, bron, analyser, data: new Uint8Array(analyser.fftSize), tot: 0 })
-      } catch (e) {}
-    }
-    function stap() {
-      if (!CAMERA_RONDJES[spelActief]) { volg(false); return }
-      wek()
-      const nu = performance.now()
-      for (const [vakId, mediaId] of Object.entries(VAKKEN)) {
-        koppel(vakId, document.getElementById(mediaId)?.srcObject)
-        const b = bronnen.get(vakId)
-        let praat = false
-        if (b && b.track.enabled && b.track.readyState === 'live') {
-          b.analyser.getByteTimeDomainData(b.data)
-          let som = 0
-          for (let i = 0; i < b.data.length; i++) { const x = (b.data[i] - 128) / 128; som += x * x }
-          if (Math.sqrt(som / b.data.length) > 0.035) b.tot = nu + 350   // even blijven staan tussen woorden
-          praat = nu < b.tot
-        }
-        document.getElementById(vakId)?.classList.toggle('praat', praat)
-      }
-    }
-    function volg(aan) {
-      if (aan) { wek(); if (!timer) timer = setInterval(stap, 100); return }
-      clearInterval(timer); timer = null
-      for (const b of bronnen.values()) { try { b.bron.disconnect() } catch (e) {} }
-      bronnen.clear()
-      for (const vakId of Object.keys(VAKKEN)) document.getElementById(vakId)?.classList.remove('praat')
-    }
-    return { volg, wek }
-  })()
-  window.fibroSpreekMeter = spreekMeter
-  // Word je geslagen (of verlies je iets), dan kleurt je rondje anderhalve seconde rood (wie: 'ik' of 'ander').
-  // Dammen stuurt 'fibro-dam-geslagen'; nieuwe beurtspellen sturen 'fibro-spel-geslagen' via beurtspel-hulp.js.
-  let damGeslagenTimers = {}
-  function kleurRondjeRood(event) {
-    if (!CAMERA_RONDJES[spelActief]) return
-    const vakId = event.detail?.wie === 'ik' ? 'spelVideoEigen' : 'spelVideoAnder'
-    const vak = document.getElementById(vakId)
-    if (!vak) return
-    vak.classList.remove('geslagen'); void vak.offsetWidth; vak.classList.add('geslagen')
-    clearTimeout(damGeslagenTimers[vakId])
-    damGeslagenTimers[vakId] = setTimeout(() => vak.classList.remove('geslagen'), 1500)
-  }
-  window.addEventListener('fibro-dam-geslagen', kleurRondjeRood)
-  window.addEventListener('fibro-spel-geslagen', kleurRondjeRood)
-
-  document.getElementById('spelOverlay').addEventListener('pointerdown', () => { if (CAMERA_RONDJES[spelActief]) spreekMeter.wek() }, { passive:true })
-
-  // Een webcamknop bovenin (naast de microfoon) voor de spellen met rondjes die zelf geen webcamknop hebben.
-  // Dammen heeft zijn eigen knop onder het bord.
-  function bouwSpelCamKnop() {
-    document.getElementById('spelCamKnop')?.remove()
-    if (!CAMERA_RONDJES[spelActief] || spelActief === 'dammen' || spelActief === 'schaken') return   // v270: schaken heeft (net als dammen) een eigen webcamknop
-    const overlay = document.getElementById('spelOverlay')
-    if (!overlay) return
-    const knop = document.createElement('button')
-    knop.id = 'spelCamKnop'
-    knop.type = 'button'
-    knop.className = 'spel-cam-knop'
-    knop.textContent = '📹'
-    knop.setAttribute('aria-pressed', 'false')
-    knop.setAttribute('aria-label', 'Webcam')
-    knop.title = 'Webcam'
-    let bezig = false
-    knop.addEventListener('click', async () => {
-      if (bezig) return
-      bezig = true; knop.disabled = true
-      let antwoord = null
-      try { antwoord = await window.FibroChessVideo() } catch (e) {}
-      bezig = false; knop.disabled = false
-      if (!antwoord || !antwoord.ok) {
-        toonSpelCamTip(antwoord && antwoord.reason === 'connecting'
-          ? T('De verbinding met je vriend wordt nog opgebouwd. Probeer het zo nog eens.')
-          : T('Je camera kon niet worden gestart. Controleer de cameratoestemming en probeer het opnieuw.'))
-        return
-      }
-      knop.setAttribute('aria-pressed', String(Boolean(antwoord.eigen)))
-    })
-    overlay.appendChild(knop)
-  }
-  window.addEventListener('fibro-chess-video-state', event => {
-    const knop = document.getElementById('spelCamKnop')
-    if (knop && !knop.disabled) knop.setAttribute('aria-pressed', String(Boolean(event.detail?.eigen)))
-  })
-  function toonSpelCamTip(tekst) {
-    const overlay = document.getElementById('spelOverlay')
-    if (!overlay) return
-    document.getElementById('spelCamTip')?.remove()
-    const tip = document.createElement('div')
-    tip.id = 'spelCamTip'
-    tip.setAttribute('role', 'status')
-    tip.textContent = tekst
-    tip.style.cssText = 'position:absolute;top:56px;left:50%;transform:translateX(-50%);z-index:60;max-width:min(90vw,360px);padding:10px 14px;border-radius:12px;background:rgba(20,10,40,0.95);border:1px solid #ffffff33;color:#fff;font-size:13px;line-height:1.4;text-align:center;box-shadow:0 6px 20px #0008;'
-    overlay.appendChild(tip)
-    setTimeout(() => tip.remove(), 6000)
-  }
-
-  function zetSpelVideoVoortgang(sleutel, bezig = true, waarden = {}) {
-    const tekst = spelT(sleutel, waarden)
-    window.dispatchEvent(new CustomEvent('fibro-chess-video-progress', { detail: { tekst, sleutel, waarden, bezig } }))
-  }
-
-  function zetSpelVideoStatus({ eigen, ander, gezien } = {}) {
-    if (typeof eigen === 'boolean') spelEigenVideo = eigen
-    if (typeof ander === 'boolean') spelAnderVideo = ander
-    if (typeof gezien === 'boolean') {
-      const media = getMediaStatus()
-      spelMijnVideoGezien = gezien && media.connected && media.localVideo
-    }
-    const overlay = document.getElementById('spelOverlay')
-    const eigenWacht = document.getElementById('spelVideoEigenWachten')
-    const anderWacht = document.getElementById('spelVideoAnderWachten')
-    const eigenVideo = document.getElementById('lokaalMedia')
-    const anderVideo = document.getElementById('remoteMedia')
-    const eigenVak = document.getElementById('spelVideoEigen')
-    if (!overlay) return
-    const toon = isVideoSpel() && (spelEigenVideo || spelAnderVideo)
-    // v3 nov: bij dammen staan de webcams als twee rondjes bovenin (dam-video-modus), bij schaken als vakken
-    // v265: schaken heeft nu ook de rondjes; de vakken (sch-video-modus) alleen nog bij de schaaktest voor één persoon
-    overlay.classList.toggle('sch-video-modus', toon && spelActief === 'schaken' && overlay.classList.contains('fibro-test-mode'))
-    const rondjesVanSpel = typeof CAMERA_RONDJES === 'object' ? CAMERA_RONDJES[spelActief] : null
-    const rondjes = overlay.classList.contains('sch-video-modus') ? null : rondjesVanSpel
-    overlay.classList.toggle('dam-video-modus', toon && rondjes === 'groot')
-    overlay.classList.toggle('klein-video-modus', toon && rondjes === 'klein')
-    overlay.classList.toggle('cam-vrij', toon && rondjes === 'klein' && RUSTIGE_CAMERA.includes(spelActief))   // 18 dec 2026: verschuifbaar
-    window.fibroSpreekMeter?.volg(toon && Boolean(rondjes))
-    spelCameraLayout?.sync()
-    if (eigenWacht) {
-      eigenWacht.hidden = spelEigenVideo
-      eigenWacht.textContent = spelEigenVideo ? '' : schaakT('Je camera staat uit')
-    }
-    if (anderWacht) {
-      anderWacht.hidden = spelAnderVideo
-      anderWacht.textContent = spelAnderVideo ? '' : (spelAnderCameraGewenst
-        ? schaakT('Wachten op het camerabeeld van je vriend…')
-        : schaakT('Je vriend kan de camera aanzetten zodra die klaar is.'))
-    }
-    if (eigenVideo) eigenVideo.style.display = spelEigenVideo ? 'block' : 'none'
-    if (anderVideo) anderVideo.style.display = spelAnderVideo ? 'block' : 'none'
-    if (eigenVak) eigenVak.classList.toggle('is-seen', spelEigenVideo && spelMijnVideoGezien)
-    window.dispatchEvent(new CustomEvent('fibro-chess-video-state', { detail: { eigen:spelEigenVideo, ander:spelAnderVideo } }))
-    if (spelEigenVideo) {
-      const tekst = spelMijnVideoGezien
-        ? 'Je vriend kan je zien.'
-        : (spelAnderVideo ? 'Je camera staat aan.' : 'Je camera staat aan · je vriend kan aansluiten zodra die klaar is.')
-      zetSpelVideoVoortgang(tekst, false)
-    }
-  }
-
-  // 18 dec 2026 (Marcel): rustig level (spelcamera.js) -> camera mag; weer druk -> rondjes weg en je camera uit
-  window.addEventListener('fibro-spel-camera', async event => {
-    const mag = Boolean(event.detail?.mag)
-    if (!RUSTIGE_CAMERA.includes(spelActief) || mag === spelCameraMag) { spelCameraMag = mag; return }
-    spelCameraMag = mag
-    if (!mag && isVideoActiefLokaal()) { try { await schakelVideo(false) } catch (e) {} }
-    zetSpelVideoStatus({})
-    spelMenu?.werkBij()
-    if (mag) toonSpelCamTip(T('📹 Rustig level: zet je camera aan via ☰ om elkaar te zien.'))
-  })
-  // 18 dec 2026 (Marcel): de webcamrondjes inklappen en uitklappen (onthouden op dit toestel)
-  Object.assign(window.FIBRO_EN ||= {}, { '📹 Rustig level: zet je camera aan via ☰ om elkaar te zien.': '📹 Calm level: turn on your camera via ☰ to see each other.',
-    'Camera inklappen': 'Collapse camera', 'Camera uitklappen': 'Expand camera' })
-  ;(() => {
-    const overlay = document.getElementById('spelOverlay'), knop = document.getElementById('spelCamInklap')
-    if (!overlay || !knop) return
-    const zet = dicht => {
-      overlay.classList.toggle('cam-ingeklapt', dicht)
-      knop.textContent = dicht ? '📹 ▾' : '▴'
-      knop.setAttribute('aria-expanded', String(!dicht))
-      knop.setAttribute('aria-label', dicht ? T('Camera uitklappen') : T('Camera inklappen'))
-    }
-    let dicht = false
-    try { dicht = localStorage.getItem('fibro_cam_ingeklapt') === '1' } catch (e) {}
-    zet(dicht)
-    knop.addEventListener('click', e => {
-      e.stopPropagation()
-      dicht = !overlay.classList.contains('cam-ingeklapt')
-      zet(dicht)
-      try { localStorage.setItem('fibro_cam_ingeklapt', dicht ? '1' : '0') } catch (er) {}
-      window.dispatchEvent(new CustomEvent('fibro-chess-video-state', { detail: { eigen:spelEigenVideo, ander:spelAnderVideo } }))   // het spel schaalt opnieuw
-    })
-  })()
-
-  // 18 dec 2026 (Marcel): bij platformspellen schuif je de twee webcamrondjes samen met je vinger over het level, zodat ze
-  // nooit in de weg zitten. De plek (in delen van het scherm) wordt op dit toestel onthouden.
-  ;(() => {
-    const overlay = document.getElementById('spelOverlay')
-    if (!overlay) return
-    const zetPlek = (fx, fy) => {
-      const r = overlay.getBoundingClientRect()
-      const x = Math.min(r.width - 112, Math.max(72, fx * r.width)), y = Math.min(r.height - 70, Math.max(4, fy * r.height))
-      overlay.style.setProperty('--cam-x', x + 'px'); overlay.style.setProperty('--cam-y', y + 'px')
-      return [x / Math.max(1, r.width), y / Math.max(1, r.height)]
-    }
-    let plek = null
-    try { const p = JSON.parse(localStorage.getItem('fibro_cam_plek') || 'null'); if (Array.isArray(p) && p.length === 2 && p.every(n => typeof n === 'number' && n >= 0 && n <= 1)) plek = p } catch (e) {}
-    const herstel = () => { if (plek && overlay.classList.contains('cam-vrij')) zetPlek(plek[0], plek[1]) }
-    new MutationObserver(herstel).observe(overlay, { attributes: true, attributeFilter: ['class'] })
-    window.addEventListener('resize', herstel)
-    let sleep = null
-    for (const id of ['spelVideoAnder', 'spelVideoEigen']) {
-      const vak = document.getElementById(id); if (!vak) continue
-      vak.addEventListener('pointerdown', e => {
-        if (!overlay.classList.contains('cam-vrij') || e.target.closest('button')) return
-        e.preventDefault(); e.stopPropagation()
-        const r = overlay.getBoundingClientRect(), stijl = getComputedStyle(overlay)
-        const x0 = parseFloat(stijl.getPropertyValue('--cam-x')) || r.width / 2, y0 = parseFloat(stijl.getPropertyValue('--cam-y')) || 6
-        sleep = { id: e.pointerId, dx: e.clientX - x0, dy: e.clientY - y0 }
-        try { vak.setPointerCapture(e.pointerId) } catch (er) {}
-        overlay.classList.add('cam-sleept')
-      })
-      vak.addEventListener('pointermove', e => {
-        if (!sleep || e.pointerId !== sleep.id) return
-        e.preventDefault(); e.stopPropagation()
-        const r = overlay.getBoundingClientRect()
-        plek = zetPlek((e.clientX - sleep.dx) / r.width, (e.clientY - sleep.dy) / r.height)
-      })
-      const los = e => {
-        if (!sleep || e.pointerId !== sleep.id) return
-        sleep = null; overlay.classList.remove('cam-sleept')
-        try { if (plek) localStorage.setItem('fibro_cam_plek', JSON.stringify(plek)) } catch (er) {}
-      }
-      vak.addEventListener('pointerup', los); vak.addEventListener('pointercancel', los)
-    }
-  })()
-
-  function resetSpelVideo() {
-    spelEigenVideo = false; spelAnderVideo = false; spelMijnVideoGezien = false; spelVideoAanvragen = false; spelVideoBezig = false
-    spelAnderCameraGewenst = false
-    const audioKnop = document.getElementById('spelAudioStartBtn')
-    if (audioKnop) audioKnop.hidden = true
-    const overlay = document.getElementById('spelOverlay')
-    if (overlay) overlay.classList.remove('sch-video-modus', 'dam-video-modus', 'klein-video-modus'), overlay.classList.remove('cam-vrij')
-    window.fibroSpreekMeter?.volg(false)
-    const eigenVideo = document.getElementById('lokaalMedia')
-    const anderVideo = document.getElementById('remoteMedia')
-    const eigenVak = document.getElementById('spelVideoEigen')
-    if (eigenVideo) eigenVideo.style.display = 'none'
-    if (anderVideo) anderVideo.style.display = 'none'
-    if (eigenVak) eigenVak.classList.remove('is-seen')
-    spelCameraLayout?.resetCameras()
-  }
-
-  async function activeerAangevraagdeSpelCamera() {
-    if (!spelVideoAanvragen || spelVideoBezig || !isVideoSpel()) return false
-    spelVideoBezig = true
-    zetSpelVideoVoortgang('Toestemming voor je camera aanvragen…')
-    const ok = await schakelVideo(true)
-    try { bouwFilterKnop(document.getElementById('spelVideoEigen')) } catch (e) {}   // v157: camerafilter-knop op je eigen beeld
-    spelVideoBezig = false
-    if (ok || getMediaStatus().localVideo) {
-      spelVideoAanvragen = false
-      syncSpelMedia()
-      return true
-    }
-    return false
-  }
-
-  // Called only by the chess board's camera icon. A tap may happen before the
-  // automatic game call has finished its WebRTC handshake, so remember it and
-  // switch the camera on as soon as `onVerbonden` fires.
-  window.FibroChessVideo = async function () {
-    if (fibroChessTest?.active && fibroChessTest.stage === 'two') {
-      const wasAan = fibroChessTest.stream?.getVideoTracks?.().some(track => track.readyState === 'live')
-      return setFibroTestCamera(!wasAan)
-    }
-    if (!isVideoSpel()) return { ok:false, reason:'connecting' }
-    if (CAMERA_RONDJES[spelActief]) spreekMeter.wek()   // in de tik zelf, anders mag het geluid op de iPhone niet
-    hervatGeluid()
-    const wasAan = isVideoActiefLokaal()
-    if (wasAan) {
-      const ok = await schakelVideo(false)
-      syncSpelMedia()
-      return { ok, eigen:false }
-    }
-    spelVideoAanvragen = true
-    zetSpelVideoVoortgang('Je camera openen…')
-    const lokaalOk = await activeerAangevraagdeSpelCamera()
-    if (!lokaalOk) return { ok:false, reason:'camera' }
-    // De lokale preview staat nu al aan. De verbinding mag rustig op de
-    // achtergrond volgen en bepaalt alleen wanneer de groene rand verschijnt.
-    startSpelBel(true).catch(()=>{})
-    return { ok:true, eigen:true }
-  }
-
-  // Speler 2 belt zelf niet. Zonder dit verzoek gebeurde er bij dammen, vier op een rij enzovoort niets als speler 2
-  // op 📹 of 🎤 tikte: geen verbinding, dus geen geluid (foutmelding 3 nov 2026, iPhone, dammen, verbonden=nee).
-  function vraagSpelBelAan() {
-    const partij = spelKanaal
-    const stuur = () => {
-      if (spelKanaal !== partij || !spelActief || getMediaStatus().connected) return
-      try { Promise.resolve(partij?.send({ type:'broadcast', event:'bel-verzoek', payload:{} })).catch(()=>{}) } catch (e) {}
-    }
-    stuur()
-    setTimeout(stuur, 6000) // nog een keer, voor als het eerste verzoek net te vroeg kwam
-  }
-
-  async function startSpelBel(doorGebruiker = false) {
-    if (!spelTegenstander?.id || !spelActief) return
-    if (doorGebruiker && !benIkSpeler1 && !getMediaStatus().connected) vraagSpelBelAan()
-    if (spelBelActief) return
-    if (!doorGebruiker && Date.now() < spelBelProbeerNa) return
-    const tegenstanderId = spelTegenstander.id
-    const partij = spelKanaal
-    spelBelActief = true
-    // 19 nov 2026: op het vergrendelscherm "Spelgesprek met Bram", met het spel erbij (vergrendelscherm.js)
-    try {
-      const vriend = geselecteerdeVriend && geselecteerdeVriend.id === tegenstanderId ? geselecteerdeVriend : null
-      zetGesprekInfo({ id: tegenstanderId, naam: (vriend && vriend.naam) || spelTegenstander.username || '', hoes: (vriend && vriend.avatar) || '',
-        album: (SPEL_INFO[spelActief] && SPEL_INFO[spelActief].naam) || 'Stekky' })
-    } catch (e) {}
-    // v224: spraak tijdens spellen werkte nog nooit (geen prompt, geen geluid). Staat er na 20 seconden geen goed
-    // geluid, dan gaat de stand naar de foutmelder (Moderatie > Fouten): verbonden, eigen microfoon, geluid van de ander.
-    clearTimeout(spelGeluidControle)
-    spelGeluidControle = setTimeout(() => {
-      if (!spelBelActief || spelKanaal !== partij) return
-      const st = getMediaStatus()
-      if (st.connected && st.localAudio && st.remoteAudio && !st.audioBlocked) return
-      // 17 nov 2026: heeft dit toestel geen microfoon (er is er geen, of hij is niet toegestaan), dan is de oorzaak al
-      // bekend: de speler kreeg een tip en de microfoonfout zelf ging al naar de foutmelder (bellen.js meldMediaFout).
-      // Zo kwam 'Spelgesprek: na 20 s nog geen goed geluid' er dubbel bij (foutmeldingen 7 nov, Android en Windows).
-      if (!st.localAudioAvailable) return
-      // 19 nov 2026: en heeft de ander geen microfoon aan (niet toegestaan, geen microfoon, of gedempt), dan komt er
-      // ook geen geluid; dat is geen fout (foutmeldingen 18 nov: de ander op Android had 'Niet toestaan' gekozen).
-      if (st.remoteMic === 'uit') return
-      const ja = b => b ? 'ja' : 'nee'
-      window.__fibroFoutmelder?.meld('belofte', 'Spelgesprek: na 20 s nog geen goed geluid',
-        'chat.html startSpelBel · verbonden=' + ja(st.connected) + ' · eigen mic=' + (st.localAudio ? 'ja' : st.localAudioAvailable ? 'gedempt' : 'nee') +
-        ' · mic onderbroken=' + ja(st.localAudioMuted) +
-        ' · mic beschikbaar=' + ja(st.localAudioAvailable) + ' · geluid ander=' + ja(st.remoteAudio) + ' · mic ander=' + st.remoteMic +
-        ' · afspelen geblokkeerd=' + ja(st.audioBlocked) + ' · speler1=' + ja(benIkSpeler1) + ' · ' + spelActief)
-    }, 20000)
-    document.getElementById('spelMuteBtn').style.display = 'flex'
-    document.getElementById('spelMuteBtn').style.alignItems = 'center'
-    document.getElementById('spelMuteBtn').style.justifyContent = 'center'
-
-    // Initiator (speler 1) belt, ontvanger neemt automatisch op
-    if (benIkSpeler1) {
-      let ok = false
-      try { ok = await belOp(tegenstanderId, false, true) } catch (error) { console.warn('[chess] Voice setup:', error) }
-      if (spelKanaal !== partij || spelTegenstander?.id !== tegenstanderId) return
-      if (!ok) {
-        spelBelActief = false
-        // Wait for a camera/microphone gesture after a denied permission.
-        spelBelProbeerNa = Infinity
-      }
-    }
-    syncSpelMedia()
-    // Ontvanger accepteert automatisch als hij een bel uitnodiging krijgt tijdens spel
-  }
-
-  function stopSpelBel() {
-    clearTimeout(spelGeluidControle)
-    spelBelActief = false
-    spelBelProbeerNa = 0
-    document.getElementById('spelMuteBtn').style.display = 'none'
-    resetSpelVideo()
-    hangOp().catch(() => {})
-  }
-
-  // v256: lukt de microfoon in een spel niet, dan een tip bovenin het spel (7 seconden). Had je 'Niet toestaan'
-  // gekozen, dan moet je dat in de browser terugdraaien; anders is nog een keer op 🎤 tikken genoeg.
-  // (T in plaats van spelT: dan staat de Engelse tekst in taal-en.js, ook bij schaken)
-  async function toonMicrofoonTip() {
-    let stand = 'onbekend'
-    try { stand = (await navigator.permissions.query({ name: 'microphone' })).state } catch (e) {}
-    const tekst = stand === 'denied'
-      ? T('Stekky mag je microfoon niet gebruiken. Tik op het slotje naast het adres (of op aA in Safari), zet Microfoon op Toestaan en tik dan nog eens op 🎤.')
-      : T('Stekky kon je microfoon niet openen. Tik nog eens op 🎤 en kies Toestaan.')
-    const inhoud = document.getElementById('spelOverlay')
-    if (!inhoud) return
-    document.getElementById('spelMicTip')?.remove()
-    const tip = document.createElement('div')
-    tip.id = 'spelMicTip'
-    tip.setAttribute('role', 'status')
-    tip.textContent = tekst
-    tip.style.cssText = 'position:absolute;top:56px;left:50%;transform:translateX(-50%);z-index:60;max-width:min(90vw,360px);padding:10px 14px;border-radius:12px;background:rgba(20,10,40,0.95);border:1px solid #ffffff33;color:#fff;font-size:13px;line-height:1.4;text-align:center;box-shadow:0 6px 20px #0008;'
-    inhoud.appendChild(tip)
-    setTimeout(() => tip.remove(), 7000)
-  }
-
-  window.toggleSpelMic = async function() {
-    hervatGeluid()
-    if (!getMediaStatus().localAudioAvailable) {
-      const knop = document.getElementById('spelMuteBtn')
-      const partij = spelKanaal
-      knop.disabled = true
-      try {
-        const ok = await activeerMicrofoon()
-        if (spelKanaal !== partij || !spelActief) return
-        if (ok) startSpelBel(true).catch(()=>{})
-        if (!ok) zetSpelVideoVoortgang('De microfoon staat uit. Je kunt verder spelen.', false)
-        if (!ok) toonMicrofoonTip() // v256: zeggen hoe je de microfoon toestaat (foutmelding 3 nov 2026)
-      } finally { knop.disabled = false; syncSpelMedia() }
-      return
-    }
-    // v3 nov (foutmelding iPhone, schaken: 'eigen mic' stond uit terwijl hij er was). De knop zet de microfoon nu in
-    // de stand die erop staat: bij 🔇 aan, bij 🎤 uit. Omdraaien kon hem uitzetten als hij net tijdens de tik aanging.
-    const knop = document.getElementById('spelMuteBtn')
-    const aan = zetMic(knop.getAttribute('aria-pressed') !== 'true')
-    if (!aan) zetSpelVideoVoortgang('Je microfoon staat uit. Tik op 🔇 om hem weer aan te zetten.', false)
-    knop.textContent = aan ? '🎤' : '🔇'
-    syncSpelMedia()
-    // ook bij speler 2: is er nog geen verbinding, dan alsnog vragen of je vriend belt
-    if (aan) startSpelBel(true).catch(()=>{})
-  }
+  // ─── Camera en microfoon tijdens een spel: chatdeel-camera.js ───
+  Object.assign(chat, { BEURTSPELLEN, RUSTIGE_CAMERA, SPEL_INFO, spelT, setFibroTestCamera })
+  Object.assign(chat, maakCamera(chat))
+  const { startSpelBel, stopSpelBel, syncSpelMedia, isVideoSpel, zetSpelVideoStatus, resetSpelVideo, activeerAangevraagdeSpelCamera,
+    bouwSpelCamKnop, toonSpelCamTip } = chat
 
   function werkSchaakOmgevingTaalBij() {
     for (const marker of document.querySelectorAll('.fibro-test-hint [data-sch-text]')) marker.textContent = schaakT(marker.getAttribute('data-sch-text'))

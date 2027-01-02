@@ -26,7 +26,7 @@ assert.match(bel, /localAudioMuted: !!lokaleStream\?\.getAudioTracks\(\)\.some\(
 }
 
 // chat.html: speler 2 vraagt om te bellen, speler 1 luistert
-assert.match(chat, /zetMic, toggleCamera/, 'zetMic wordt geimporteerd')
+assert.match(chat, /import \{[^}]*\bzetMic\b[^}]*\} from '\.\/bellen\.js/, 'zetMic wordt geimporteerd')
 assert.match(chat, /function vraagSpelBelAan\(\) \{/)
 assert.match(chat, /event:'bel-verzoek'/)
 assert.match(chat, /spelKanaal\.on\('broadcast', \{ event: 'bel-verzoek' \}, \(\) => \{\n\s+if \(spelKanaal !== verbinding \|\| !benIkSpeler1 \|\| getMediaStatus\(\)\.connected\) return\n\s+startSpelBel\(true\)/)
@@ -42,7 +42,7 @@ assert.doesNotMatch(chat, /if \(!spelBelActief\) startSpelBel\(true\)/)
 assert.doesNotMatch(chat, /if \(ok && !spelBelActief\) startSpelBel\(true\)/)
 
 // microfoonknop: de stand op de knop, niet omdraaien
-const knop = chat.slice(chat.indexOf('window.toggleSpelMic = async function'), chat.indexOf('function werkSchaakOmgevingTaalBij'))
+const knopPlek = chat.indexOf('window.toggleSpelMic = async function'), knop = chat.slice(knopPlek, chat.indexOf('\n  }\n', knopPlek))
 assert.match(knop, /zetMic\(knop\.getAttribute\('aria-pressed'\) !== 'true'\)/)
 assert.doesNotMatch(knop, /toggleMic\(\)/)
 

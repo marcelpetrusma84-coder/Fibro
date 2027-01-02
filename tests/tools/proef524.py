@@ -25,13 +25,18 @@ tab = lambda f: f.evaluate("() => { const t = document.querySelector('.sm-tabs [
 def bouw(q, f, soort, dx, dy):
     """klik op een punt van de kaart en zeg op welk vakje het gebouw kwam, en welk vakje daar echt ligt"""
     r_x, r_y, r_b, r_h = f.evaluate("() => { const r = document.querySelector('.touch-none.overflow-hidden').getBoundingClientRect(); return [r.left, r.top, r.width, r.height] }"); x_, y_ = r_b * dx, r_h * dy
+    # 2 jan 2027: elke stad is anders; ligt er op dat punt water, neem dan het dichtstbijzijnde punt met gras (eerst mislukte de proef dan)
+    x_, y_ = f.evaluate("""([x0, y0, w, h]) => { const z = window.__zicht, g = __stad.stand().grid, B = 64, H = B * 0.6; if (!z) return [x0, y0]
+        const vak = (x, y) => { const a = (x - z.offset.x) / z.zoom - B / 2, b = (y - z.offset.y) / z.zoom - H / 2; return [Math.round((a / (B / 2) + b / (H / 2)) / 2), Math.round((b / (H / 2) - a / (B / 2)) / 2)] }
+        const p = []; for (let dx = -400; dx <= 400; dx += 20) for (let dy = -240; dy <= 240; dy += 20) if (x0 + dx > 40 && x0 + dx < w - 40 && y0 + dy > 40 && y0 + dy < h - 40) p.push([x0 + dx, y0 + dy, Math.hypot(dx, dy)])
+        const goed = p.sort((a, b) => a[2] - b[2]).find(([x, y]) => { const [i, j] = vak(x, y); return g[j] && g[j][i] && g[j][i].building.type === 'grass' }); return goed ? goed.slice(0, 2) : [x0, y0] }""", [x_, y_, r_b, r_h])
     # 30 dec 2026: pas klikken als daar de kaart ligt (op een trage computer ligt het menu dat dichtgaat er nog even overheen)
     vrij = wacht(f, "() => { const e = document.elementFromPoint(%f, %f); return !!e && e.tagName === 'CANVAS' && !!e.closest('.touch-none.overflow-hidden') }" % (r_x + x_, r_y + y_), 8000)
     if not vrij: print('     (er ligt iets over de kaart)')
     LIJST = "s => __stad.stand().grid.flatMap((r, j) => r.map((t, i) => t.building.type === s ? i + ',' + j : '').filter(Boolean))"
     eerst = f.evaluate(LIJST, soort)   # 30 dec 2026: alleen wat er bij deze klik bij komt telt
     r = f.evaluate("() => { const r = document.querySelector('.touch-none.overflow-hidden').getBoundingClientRect(); return [r.left, r.top, r.width, r.height] }")
-    fr = q.locator('iframe').bounding_box(); x, y = r[2] * dx, r[3] * dy
+    fr = q.locator('iframe').bounding_box(); x, y = x_, y_
     q.mouse.move(fr['x'] + r[0] + x, fr['y'] + r[1] + y); q.mouse.click(fr['x'] + r[0] + x, fr['y'] + r[1] + y)
     wacht(f, "() => __stad.stand().grid.some((r, j) => r.some((t, i) => t.building.type === '%s' && !%s.includes(i + ',' + j)))" % (soort, json.dumps(eerst)), 8000); q.wait_for_timeout(200)   # 30 dec 2026: tot het er staat, geen vaste tijd
     return f.evaluate("""([s, x, y, eerst]) => { const z = window.__zicht, g = __stad.stand().grid, uit = []; g.forEach((r, j) => r.forEach((t, i) => { if (t.building.type === s && !eerst.includes(i + ',' + j)) uit.push([i, j]) }))

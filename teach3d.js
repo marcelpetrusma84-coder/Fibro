@@ -169,6 +169,13 @@ export function superFastDuur(vraag, seconden = 1.5, relatief = false) {
   return basis + Math.min(3000, Math.max(0, leesEenheden - 10) * 110)
 }
 
+const homeWidgetInklappers = new WeakMap()
+globalThis.window?.addEventListener?.('pageshow', event => {
+  if (!event.persisted) return
+  // Ook bij terugnavigeren vanuit de browsercache moet je de Home-widget zelf openen.
+  document.querySelectorAll('.teach3d-kop-uitklap').forEach(kop => homeWidgetInklappers.get(kop)?.())
+})
+
 export function tekenTeach3dWidget(c, { uid = '', T = globalThis.T || vul, teach3dPlus = false } = {}) {
   laadStijl()
   const blok = c.closest('.widget-blok')
@@ -191,7 +198,8 @@ export function tekenTeach3dWidget(c, { uid = '', T = globalThis.T || vul, teach
     kop.classList.add('teach3d-kop-uitklap')
     kop.setAttribute('role', 'button')
     kop.tabIndex = 0
-    kop.setAttribute('aria-expanded', 'true')
+    homeWidgetInklappers.set(kop, () => zetDicht(true))
+    zetDicht(true)
     kop.addEventListener('click', e => {
       if (e.detail > 1 || e.target.closest('button, a, input')) return
       zetDicht(!blok.classList.contains('teach3d-dicht'))

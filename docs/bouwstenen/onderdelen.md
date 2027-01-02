@@ -4,6 +4,8 @@
 
 3Dteach plus gebruikt de bestaande quiz- en statistiekbouwstenen uit `teach3d.js`. Uitgebreid met Super fast (goed/fout/gemist, optionele relatieve leestijd), timer/count-down, vastzetten van de mobiele vraagkolom en oefenen in de tabelvolgorde. Studie modus heeft optionele kennisbeoordelingen per vraag met eigen sorteerbare tellingen, lampje-keuzes (degene die niet is gekozen wordt uitgegrijsd), `Gefasseerd` als Nee bij antwoord in 1x tonen en geluiden voor keuze, antwoord en triomf (met eigen aan/uit-icoon); 🪜/⚡ wisselt Gefasseerd (eerst Toon antwoord, dan kennisvraag)/1x (antwoord meteen, geen kennisvraag) en ←/→ bladert zonder dubbel te tellen; F2 hernoemt lijsten op pc. De oefenknop heeft een 🎯-icoon en een kort triomfgeluid, Studie modus een groene chip. Zie [docs/3dteach-plus.md](../3dteach-plus.md); regressieproef: `tests/tools/proef456.py`.
 
+Op Home beginnen zowel 3Dteach als 3Dteach plus ingeklapt. Klik, Enter of Spatie opent de widget expliciet; bij terugkeer naar Home (ook vanuit de browsercache) klappen beide weer in. De open stand wordt niet bewaard. Browserproef: `tests/tools/proef476.py`.
+
 Deze bestanden horen bij één spel, pagina of functie. Kijk erin als je aan dat onderdeel werkt; voor iets nieuws zijn ze
 meestal niet nodig.
 

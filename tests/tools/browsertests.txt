@@ -215,7 +215,7 @@ proef469 | 2 | Leveleditor in Stekky Studio: altijd ➕ Nieuw spel (naam geven, 
 proef471 | 1 | Leveleditor op een trage telefoon: controle in stukjes, tekenen per beeldje, gewone scherpte in de lichte stand (proef471)
 proef474 | 2 | Balk onderin met vijf knoppen: Home, Vrienden, Chat, Store, Profiel (Stijl heet nu Profiel) (proef474)
 proef475 | 4 | Inloggen blijft niet hangen op Encryptie controleren: geen meldingenvraag bij het inloggen, hooguit 5 s wachten (proef475)
-proef476 | 1 | 3Dteach Plus: tekstweergave, bewaren en Home-widgets inklappen (proef476)
+proef476 | 5 | 3Dteach en Plus: standaard ingeklapt op Home, expliciet openen, terugkeer en browsercache; tekstweergave en bewaren (proef476)
 proef477 | 14 | De nieuwe stenen gespeeld in Sprongbot en Runner & Gunner (ladder, trampoline, checkpoint, ster, hartje, platforms), en de groep Platforms (proef477)
 proef478 | 5 | Stekky installeren: één tik op de startpagina en Over Stekky, anders stappen per browser (Android en computer) (proef478)
 proef479 | 8 | Stekky Studio: de besturing van een platformspel kiezen (kruis, balk, joystick, springen, dash, slaan) en ermee spelen (proef479)

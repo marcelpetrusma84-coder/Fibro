@@ -17,7 +17,7 @@ const noteer = (bestand, tekst) => {
   }
 }
 noteer('chat.html', pagina)
-const stand = [...pagina.matchAll(/^ {4}get (\w+)\(\) \{ return \1 \},$/gm)].map(m => m[1])
+const stand = [...pagina.matchAll(/^ {4}get (\w+)\(\) \{ return \1 \},/gm)].map(m => m[1])
 assert.ok(stand.includes('geselecteerdeVriend') && stand.includes('huidigeUser'), 'chat.html geeft de stand door met get')
 for (const f of delen) {
   const t = leesApp(f)

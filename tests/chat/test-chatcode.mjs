@@ -18,6 +18,15 @@ try {
   assert.equal(leesApp('solo.js', { map }), 'SOLO')
 } finally { rmSync(map, { recursive: true }) }
 
+// 1b. de stand van de chat heet overal hetzelfde, waar de code ook staat; woorden en bestandsnamen blijven zoals ze zijn
+const map2 = mkdtempSync(path.join(os.tmpdir(), 'chatcode-'))
+try {
+  writeFileSync(path.join(map2, 'chat.html'), 'if (spelActief) chat.x()')
+  writeFileSync(path.join(map2, 'chatdeel-a.js'), "if (!chat.spelActief || chat.spelTegenstander?.id) meld('chat.html stop', 'de chat.Nu', mijnchat.x)")
+  assert.equal(leesApp('chat.html', { map: map2 }), "if (spelActief) chat.x()\nif (!spelActief || spelTegenstander?.id) meld('chat.html stop', 'de Nu', mijnchat.x)")
+  assert.match(leesApp('chatdeel-a.js', { map: map2 }), /!chat\.spelActief/, 'een deel zelf lees je letterlijk')
+} finally { rmSync(map2, { recursive: true }) }
+
 // 2. geen test leest chat.html nog rechtstreeks
 const TESTS = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..'), mis = []
 const zoek = m => {

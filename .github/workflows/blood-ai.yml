@@ -1,7 +1,7 @@
 name: Blood AI
 on:
   pull_request:
-    paths: ['blood/**', 'blood-ai.js', 'computerzoek.js', 'duelyst.js', 'tanks.js', 'solo-bord.js', 'dammen-computer.js', '*-worker.js', 'tests/blood/**', 'tests/fixtures/blood-*', 'tests/tools/blood-ai.mjs', '.github/workflows/blood-ai.yml']
+    paths: ['blood/**', 'blood-ai.js', 'computerzoek.js', 'duelyst.js', 'tanks.js', 'solo-bord.js', 'dammen-computer.js', '*-worker.js', 'service-worker.js', 'tests/blood/**', 'tests/fixtures/blood-*', 'tests/fixtures/blood-*/**', 'tests/tools/blood-ai.mjs', 'tests/tools/proef555.py', '.github/workflows/blood-ai.yml']
   workflow_dispatch: {}
 permissions:
   contents: read

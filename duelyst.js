@@ -19,6 +19,7 @@ import { KAARTEN, STARTDECKS, GENERAAL, GENERAALS, LEGERS, DECK_GROOTTE, MAX_ZEL
 export { KAARTEN, STARTDECKS, GENERAAL, GENERAALS, LEGERS, DECK_GROOTTE, MAX_ZELFDE }
 import { volgendToeval, kiesUit, schudMet } from './zaadje.js?v=1'
 import { besteZet } from './computerzoek.js?v=1'
+import { bloodBeschikbaar, besteZetBlood } from './blood-ai.js?v=1'
 
 export const BREED = 9, HOOG = 5, MAX_MANA = 9, MAX_HAND = 6, BEGIN_HAND = 5, MAX_ARTEFACTEN = 3, ARTEFACT_DUUR = 3
 export const BRONNEN = [[4, 0], [4, 4], [5, 2]]
@@ -949,7 +950,7 @@ export function waarde(spel, p) {
 // Kies de beste zet voor p (of null = klaar). Makkelijk kiest soms iets slechters en ziet minder. Het zoeken zelf doet
 // computerzoek.js: elke zet op een kopie proberen; moeilijk speelt voor de 4 beste zetten de rest van de beurt uit.
 export function computerZet(spel, p) {
-  return besteZet(spel, p, {
+  return (bloodBeschikbaar('duelyst') ? besteZetBlood : besteZet)(spel, p, {
     zetten: (s, q) => alleZetten(s, q, false),
     doe: doeZet,
     waarde,

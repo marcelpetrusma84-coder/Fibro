@@ -14,10 +14,11 @@
 | `spelbericht.js`, `spelchat-crypto.js` | Een wolkje in een spel als je een bericht krijgt; versleutelde chat tijdens een spel. |
 | `spelafspraak.js` | Kaarten in de chat na een gemiste spel-uitnodiging: 👤 Invite / ⏰ Tijd instellen, en een speltijd voorstellen, bevestigen of aanpassen (`kiesSpeltijd` is de tijdkiezer, `speltijdTekst` maakt "vandaag om 20:00"). Server: `sql/spel-afspraken.sql`, meldingen via `stuur-push` (`spel-tijd`, `spel-afgesproken`, `spel-nu`). Sinds 16 dec 2026 ook na een gemiste (video)oproep: `maakBelGemistKaart` (📞 Terugbellen / ⏰ Tijd instellen); een beltijd is een afspraak met als spel `bellen` of `videobellen` (`BEL_SPELLEN`, `belInfo`), meldingen `bel-tijd`, `bel-afgesproken`, `bel-nu`. |
 | `speltijdwidget.js` | Bovenaan Home, vanzelf 15 minuten voor een afgesproken speltijd: aftellen, dan 🎮 Nu spelen (`chat.html?vriend=&speelNu=`) of 👋 Meedoen als je vriend net uitnodigde; een kwartier na de tijd weg. Ook `verseUitnodiging` en `afspraakNu` (gebruikt door de chat, zodat jullie niet allebei een eigen spel starten). Een beltijd: 📞 Bellen met …, dan 📞 Nu bellen (`belAdres`, naar het belscherm). |
+| `groep-beleid.js`, `groep-verzoek.js`, `groep-besloten.js` | Groepsinstellingen. De gecompileerde Blood-policy beslist welke Owner/Contributor/Reader-acties mogen; reads hebben een timeout en beperkte retries, writes niet. Besloten stemmen zijn aan één ronde-UUID en de actuele ledenlijst gekoppeld. |
 
 ### Groepsinstellingen en besloten groepen
 
 | Bouwsteen | Wat het doet |
 |---|---|
-| `groep-besloten.js` | Echte akkoordronde in groepschat: alleen eigen stem, gedeeld voortgangsrad, owner-finalisatie na unanimiteit. Hergebruikt het bestaande groepskanaal. |
+| `sql/groep-instellingen-aanvulling.sql`, `sql/groep-instellingen-herstel.sql` | De nieuwe RPC's, private rank snapshot, rolbeveiliging en rondegebonden akkoord. De herstelbundel bevat de bestaande rang/rolschema's plus deze uitbreiding; na `sql/groepen.sql` uitvoeren. |
 | `sql/groep-rollen-besloten.sql` | Owner beheert Contributor/Reader, RLS verbiedt Reader-berichten; blijvende akkoordrondes en besloten ledenlijst. Na groepen.sql en groep-rangen.sql uitvoeren. |

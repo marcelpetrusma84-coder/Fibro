@@ -111,7 +111,7 @@ SLEUTEL = """async (uid) => { const k = await crypto.subtle.generateKey({ name: 
   return b(await crypto.subtle.exportKey('spki', k.publicKey)) }"""
 
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
-from proefhulp import BASIS
+from proefhulp import BASIS, check as proefcheck, klaar
 srv = None
 toestellen = {}
 def toestel(b, uid, taal='nl'):
@@ -229,5 +229,5 @@ finally:
     if srv: srv.terminate()
     if 'mf' in globals() and mf: print('Paginafouten Marcel:', mf[:8])
     if 'bf' in globals() and bf: print('Paginafouten Bram:', bf[:8])
-print('\n' + ('ALLES GOED' if not fout else '%d FOUT(EN)' % len(fout)))
-sys.exit(1 if fout else 0)
+for issue in fout: proefcheck(False, issue)
+klaar(paginafouten=False)

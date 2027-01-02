@@ -41,7 +41,7 @@ Dit is de **korte inhoudsopgave** (sinds 1 jan 2027). De bouwstenen zelf staan p
 | [citera.md](docs/bouwstenen/citera.md) | De stad Citera: tijdperken, weer, lucht, muziek, handelen, bezoek van een vriend |
 | [home-widgets.md](docs/bouwstenen/home-widgets.md) | Widgets toevoegen, skins, de Store, Op de kast, het weer (KNMI), profielmuziek, gastenboek |
 | [geluid-beeld.md](docs/bouwstenen/geluid-beeld.md) | Geluidmaker, muziek in een lus, thema en lettertypes, levensbalk, fotoviewer, camerafilters, feestje |
-| [chat-groep-bellen.md](docs/bouwstenen/chat-groep-bellen.md) | Chat, groepschat, spraak, foto's, stickers, bellen, afspraken |
+| [chat-groep-bellen.md](docs/bouwstenen/chat-groep-bellen.md) | Chat, groepschat, spraak, foto's, stickers, bellen, afspraken, groepsinstellingen en besloten leden |
 | [vrienden-versleuteling.md](docs/bouwstenen/vrienden-versleuteling.md) | Vrienden, versleutelen, synchroniseren, tweede toestel koppelen, reservekopie, foto's rechtstreeks sturen |
 | [basis.md](docs/bouwstenen/basis.md) | Op elke pagina: vertalen, offline, meldingen, lichte stand, nieuwe versie, foutmelder, herstel |
 

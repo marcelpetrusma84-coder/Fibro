@@ -102,5 +102,3 @@ fn turn(node: u32, rollout: u32, steps: u32) -> i32 needs { Host } {
 pub fn browser_turn(rollout: u32, steps: u32) -> i32 needs { Host } {
     turn(0, std.num.min(rollout, 32), std.num.min(steps, 100))
 }
-
-

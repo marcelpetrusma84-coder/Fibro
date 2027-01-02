@@ -114,4 +114,3 @@ export function turn(stand, speler, opties) {
   } catch (error) { instantiate(); throw error }
   finally { active = null }
 }
-

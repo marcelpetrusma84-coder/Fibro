@@ -178,5 +178,3 @@ test "all 81 small models and expired fallback" (seed: u64, mut random: std.Tape
         provide { Model(leaves, true) } { assert search(2, 0, 0.0) == 0 }
     }
 }
-
-

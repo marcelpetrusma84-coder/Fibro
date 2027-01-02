@@ -27,6 +27,7 @@
 | `solo.js` (`kaartspelBot`, `stilBot`) | Een computerspeler aan de andere kant van het nagemaakte kanaal (spellen met z'n tweeën). |
 | `dammen-worker.js`, `schaak-worker.js`, `solo-bord.js` | Zwaar rekenen in een worker, zodat het scherm soepel blijft. |
 | `schaak-ultra-engine.js` | Stockfish (schaken) aansturen. |
+| `blood-ai.js` | Afgebakende Blood/WASM-keuze voor Duelyst, Tanks, schaken en dammen. Kern in blood/ai, browserkoppeling in blood/wasm; per spel uit te schakelen in blood/ai/config.js. Tests: `tests/blood/test-blood.mjs` en `proef555.py`. Zie [Blood AI](../blood-ai.md) voor bouwen, eigenschappen, beperkingen en terugdraaien. |
 | `computerzoek.js` | **Een computerspeler voor een beurtspel met veel zetten per beurt** (25 dec 2026, uit OpenDuelyst): `besteZet(stand, speler, { zetten, doe, waarde, kopie, gewonnen, bonus, toeval, niveau, nogAanZet })` probeert elke zet op een kopie en kiest wat het best uitkomt volgens jouw `waarde`. Makkelijk kiest met meer toeval, moeilijk speelt voor de 4 beste zetten de rest van de beurt uit. `heleBeurt` speelt tot er niets meer is. Je schrijft alleen de regels en hoe goed een stand is. |
 
 ### Scores en scoreborden
@@ -37,5 +38,3 @@
 | `scorespellen.js`, `scoreborden.js` | Welk spel welk soort scorebord heeft, en de stijl uit Studio. |
 | `neon-raiders-scoreboard.js` | Het scorebordscherm (`maakNeonScorebord`) dat alle spellen gebruiken. |
 | `scorebordwidget.js` | De widget 🏆 Scorebord op Home. |
-
-| `blood-ai.js` | Afgebakende Blood/WASM-keuze voor Duelyst, Tanks, schaken en dammen. Kern in blood/ai, browserkoppeling in blood/wasm; per spel uit te schakelen in blood/ai/config.js. Tests: `tests/blood/test-blood.mjs` en `proef555.py`. Zie [Blood AI](../blood-ai.md) voor bouwen, eigenschappen, beperkingen en terugdraaien. |

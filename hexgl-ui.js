@@ -731,7 +731,7 @@ export function start({ solo, spelKanaal, benIkSpeler1 = true, vriendNaam, spele
     feisar: () => { const lib = hexGL && hexGL.track && hexGL.track.lib; if (!lib || !klaar) return null; const geo = lib.get('geometries', 'ship.feisar'), t = lib.get('textures', 'ship.feisar.diffuse'), neon = hexGL.neonSchip || null; return geo && geo.vertices.length && t && t.image ? { geo, beeld: neon || t.image, neon } : null },
     tik: ok => { tril(ok ? 12 : [20, 30, 20]); if (window.bkcore && bkcore.Audio) { bkcore.Audio.unlock(); bkcore.Audio.playClick() } },
   })
-  for (const f of ['toon', 'sluit']) { const oud = spellaag[f]; spellaag[f] = (...a) => { hangar.dicht(); return oud(...a) } }   // elk ander scherm sluit de hangar
+  for (const f of ['toon', 'sluit']) { const oud = spellaag[f]; spellaag[f] = (...a) => { hangar.dicht(); samenOpen = false; return oud(...a) } }   // elk ander scherm sluit de hangar
   function hangarScherm() {
     zetToestand('titel'); spellaag.sluit()
     hangar.open({ keuze: garage, stap: samen && !benIkSpeler1 ? 0 : 2,
@@ -857,7 +857,9 @@ export function start({ solo, spelKanaal, benIkSpeler1 = true, vriendNaam, spele
   }
   // ——— samen met een vriend ———
   function samenKop() { return groep ? '🏁 ' + T('Racen met de groep') : '🏁 ' + T('Samen racen met {naam}', { naam: vriend }) }
-  function samenScherm() {
+  let samenOpen = false   // staat het beginscherm van samen racen er nu?
+  function samenScherm() { toonSamen(); samenOpen = true }
+  function toonSamen() {
     zetToestand('titel')
     if (!benIkSpeler1) {
       spellaag.toon(samenKop(), (vriendGezien ? T('Wachten tot {naam} een race kiest…', { naam: vriend }) : T('Verbinden met {naam}…', { naam: vriend })) + '\n' + T('Met power-ups, tegen elkaar'),
@@ -902,7 +904,7 @@ export function start({ solo, spelKanaal, benIkSpeler1 = true, vriendNaam, spele
     if (m.t === 'hallo') {
       const nieuw = !vriendGezien && (!groep || benIkSpeler1 || z === 1); if (nieuw) { vriendGezien = true; stuurSpoken() }
       if (m.klaar && wachtGo && benIkSpeler1 && m.id === wachtGo.id) { vriendKlaar = true; klaarZetels.add(z); probeerGo() }
-      if (nieuw && toestand === 'titel' && !hangar.isOpen()) samenScherm()
+      if (nieuw && toestand === 'titel' && samenOpen) samenScherm()   // alleen verversen; wie al een baan kiest of de regels leest, blijft daar
       return
     }
     if (m.t === 'race' && !benIkSpeler1) {   // speler 2: de vriend koos een race

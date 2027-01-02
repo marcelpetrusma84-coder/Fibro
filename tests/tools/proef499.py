@@ -9,6 +9,8 @@
 #  F. finish: wie eerst binnen is, ziet "Wachten op …"; daarna allebei de uitslag: wie wint en de tijden
 #  G. ↻ Nog een keer (van speler 2): speler 1 kiest dezelfde race opnieuw en ze racen weer samen
 #  H. HexGL staat in de chat bij de spellen met een vriend
+#  I. (2 jan 2027) komt de vriend erbij terwijl speler 1 een baan kiest of de spelregels leest, dan blijft dat scherm staan
+#     (eerst sprong het terug naar het begin; daardoor mislukte ook B soms)
 # Op de oude versie (HexGL alleen) mislukt alles.
 # python3 -I proef499.py <map>
 import sys, os; sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
@@ -72,6 +74,19 @@ try:
         check(wacht(q1, "() => window.__hexgl.toestand() === 'race'", 15000) and wacht(q2, "() => window.__hexgl.toestand() === 'race'", 15000), 'G nog een keer: allebei racen weer')
         check(q2.evaluate("() => window.__hexgl.race().schepen.length") == 2 and q1.evaluate("() => window.__hexgl.rondes()") == 1, 'G dezelfde race')
         ctx.close()
+        # ── I ──
+        for scherm, zie in (('baan', '.hx-laag [data-keus=baan-stad]'), ('regels', '.hx-laag')):
+            ctx = context(b, 480, 270, has_touch=True); q1 = lege_spelpagina(ctx, 'vroeg'); q2 = lege_spelpagina(ctx, 'laat')
+            start_spel(q1, 'hexgl-ui.js', {'kanaal': [1, 'hx499i'], 'benIkSpeler1': True, 'vriendNaam': 'Tijn'})
+            wacht(q1, "() => window.__hexgl && window.__hexgl.klaar() && !!document.querySelector('.hx-laag [data-keus=sprint]')", 90000)
+            if scherm == 'baan':
+                q1.locator('.hx-laag button[data-keus=sprint]').click(); q1.locator('[data-keus=hangar-kies]').click()
+            else: q1.locator('.hx-laag button[data-keus=regels]').click()
+            voor = laag(q1); eerst = not q1.evaluate("() => window.__hexgl.samen().vriendGezien")
+            start_spel(q2, 'hexgl-ui.js', {'kanaal': [2, 'hx499i'], 'benIkSpeler1': False, 'vriendNaam': 'Marcel'})
+            check(eerst and wacht(q1, "() => window.__hexgl.samen().vriendGezien", 20000), 'I %s: de vriend komt er later bij' % scherm)
+            check(voor and laag(q1) == voor and q1.locator(zie).count() == 1, 'I %s: het scherm blijft staan (%s)' % (scherm, laag(q1)[:60].replace('\n', ' / ')))
+            ctx.close()
         # ── H ──
         globaal = open(os.path.join(MAP, 'studio-spellen.js'), encoding='utf-8').read()
         check('"id":"hexgl"' in globaal and '"vriend":true' in globaal[globaal.index('"id":"hexgl"'):globaal.index('"id":"hexgl"') + 2000], 'H studio-spellen: HexGL met een vriend')

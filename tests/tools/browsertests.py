@@ -26,6 +26,7 @@ ALLEEN = {
     'proef271': 'zet even een eigen pagina in de map van de site',
     'proef350': 'kopieert de hele map van de site',
     'proef423': 'meet hoe snel de app opent',
+    'proef554': 'zwaar 3D-spel (TimberTopple): naast een andere proef was het startscherm soms te laat klaar',
 }
 
 
@@ -43,11 +44,13 @@ def lees_lijst():
     return proeven
 
 
-def verdeel(proeven, van):
+def verdeel(proeven, van, tegelijk=1):
+    # een proef met een buurman kost het groepje maar een deel van zijn tijd; een ALLEEN-proef alles
+    kost = lambda p: p['duur'] if p['proef'] in ALLEEN else p['duur'] / tegelijk
     groepen = [{'tijd': 0, 'proeven': []} for _ in range(van)]
-    for p in sorted(proeven, key=lambda x: -x['duur']):
+    for p in sorted(proeven, key=lambda x: -kost(x)):
         g = min(groepen, key=lambda x: x['tijd'])
-        g['tijd'] += p['duur']
+        g['tijd'] += kost(p)
         g['proeven'].append(p)
     # binnen een groepje in de volgorde van de lijst (dan lijkt de uitvoer op die van vroeger)
     volgorde = {p['proef']: i for i, p in enumerate(proeven)}
@@ -110,17 +113,17 @@ def main():
     waarde = lambda naam, std=None: a[a.index(naam) + 1] if naam in a else std
     proeven = lees_lijst()
     van = int(waarde('--van', '1'))
+    tegelijk = max(1, int(waarde('--tegelijk', '1')))
     if '--lijst' in a:
-        for i, g in enumerate(verdeel(proeven, van), 1):
+        for i, g in enumerate(verdeel(proeven, van, tegelijk), 1):
             print('groepje %d: ongeveer %d s, %d proeven: %s' % (i, g['tijd'], len(g['proeven']), ' '.join(p['proef'] for p in g['proeven'])))
         return 0
     if waarde('--alleen'):
         mijn = [p for p in proeven if p['proef'] == waarde('--alleen')]
     else:
         groep = int(waarde('--groep', '1'))
-        mijn = verdeel(proeven, van)[groep - 1]['proeven']
+        mijn = verdeel(proeven, van, tegelijk)[groep - 1]['proeven']
     op_github = os.environ.get('GITHUB_ACTIONS') == 'true'
-    tegelijk = max(1, int(waarde('--tegelijk', '1')))
     goed, wankel, mis = draai_alles(mijn, tegelijk, op_github)
     print('\n%d goed, %d wankel (pas de tweede keer goed), %d mis' % (len(goed), len(wankel), len(mis)))
     for t in wankel: print('  WANKEL ' + t)

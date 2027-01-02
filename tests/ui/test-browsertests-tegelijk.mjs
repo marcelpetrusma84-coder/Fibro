@@ -34,4 +34,17 @@ assert.deepEqual(mis, ['stuk'], 'twee keer mis = echt mis')
 assert.equal(meest, 2, 'twee tegelijk, niet meer')
 assert.deepEqual(naast, [], 'een ALLEEN-proef en een herkansing draaien zonder buurman')
 assert.deepEqual(keren, { solo: 1, a: 1, b: 1, c: 1, wankel: 2, stuk: 2 })
+
+// de verdeling: elke proef uit de lijst zit in precies één groepje
+const v = spawnSync('python3', ['-I', '-B', '-c', `
+import sys, json
+sys.path.insert(0, sys.argv[1])
+import browsertests as B
+l = B.lees_lijst()
+print(json.dumps([sorted(p['proef'] for p in l), sorted(p['proef'] for g in B.verdeel(l, 16, 2) for p in g['proeven']), sorted(B.ALLEEN)]))
+`, TOOLS], { encoding: 'utf8' })
+assert.equal(v.status, 0, v.stderr)
+const [lijst, verdeeld, alleen] = JSON.parse(v.stdout)
+assert.deepEqual(verdeeld, lijst, 'geen proef kwijt of dubbel')
+for (const p of alleen) assert.ok(lijst.includes(p), p + ' staat in ALLEEN, maar niet in browsertests.txt')
 console.log('test-browsertests-tegelijk: goed')

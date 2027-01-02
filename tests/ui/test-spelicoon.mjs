@@ -3,9 +3,10 @@
 // v2 (31 okt 2026): alleen het losse speelstuk op een doorzichtige achtergrond, zonder ronde tegel eromheen.
 import { readFileSync, existsSync } from 'node:fs'
 import assert from 'node:assert/strict'
+import { leesApp } from '../tools/chatcode.mjs'
 
 const pad = p => new URL('../../' + p, import.meta.url)
-const lees = p => readFileSync(pad(p), 'utf8')
+const lees = p => leesApp(p)
 const SI = await import(pad('spelicoon.js'))
 const { SPEL_VERSIES } = await import(pad('spelversies.js'))
 // De WebP-inhoud blijft v2. Alleen de JavaScript-module kreeg een nieuwe

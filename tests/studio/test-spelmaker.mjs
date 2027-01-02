@@ -7,9 +7,10 @@ import { spawnSync } from 'node:child_process'
 import path from 'node:path'
 import os from 'node:os'
 import { fileURLToPath, pathToFileURL } from 'node:url'
+import { leesApp } from '../tools/chatcode.mjs'
 
 const REPO = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '../..')
-const lees = f => readFileSync(path.join(REPO, f), 'utf8')
+const lees = f => leesApp(f)
 globalThis.window = {}
 const S = await import(pathToFileURL(path.join(REPO, 'spelmaker.js')).href)
 const PNG = 'data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mNk+M9QDwADhgGAWjR9awAAAABJRU5ErkJggg=='

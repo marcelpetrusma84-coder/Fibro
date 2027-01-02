@@ -1,9 +1,9 @@
 // v258 (4 nov 2026): meldingen meteen aanzetten (meldingen-aan.js). Vaste afspraken in de code; het echte gedrag staat
 // in tests/tools/proef237.py (Home, het welkomstscherm en de iPhone in Chrome).
 import assert from 'node:assert/strict'
-import { readFileSync } from 'node:fs'
+import { leesApp } from '../tools/chatcode.mjs'
 
-const lees = p => readFileSync(new URL('../../' + p, import.meta.url), 'utf8')
+const lees = p => leesApp(p)
 const mod = lees('meldingen-aan.js'), index = lees('index.html'), invite = lees('invite.html'), beltoon = lees('beltoon.js')
 
 // 1. De vraag van de telefoon komt meteen bij de tik: in zetMeldingenAan staat requestPermission voor elke await

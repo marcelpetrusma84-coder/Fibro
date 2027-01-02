@@ -2,10 +2,10 @@
 // via sync.js alleen als jullie allebei online zijn). sync.js bewaart de tijd (fibro_syncbij_<ik>_<vriend>).
 // v248: dat staat nu in de vriendenlijst (vrienden.html), niet meer op het profiel van de vriend; de uitleg één keer
 // bovenaan de lijst.
-import { readFileSync } from 'node:fs'
 import assert from 'node:assert/strict'
+import { leesApp } from '../tools/chatcode.mjs'
 
-const lees = p => readFileSync(new URL('../../' + p, import.meta.url), 'utf8')
+const lees = p => leesApp(p)
 const sync = lees('sync.js'), vp = lees('vrienden.html'), profiel = lees('vriend-profiel.html')
 
 // 1. sync.js bewaart alleen een tijd per vriend, op het moment dat het manifest van de vriend verwerkt is

@@ -1,8 +1,8 @@
 // test-mollenmeppen.mjs (26 nov 2026, Marcel): Mollen meppen, de mini-game in de wachtkamer (mollenmeppen.js).
 // Het tempo, het record (per account op dit toestel), en dat het in beide wachtschermen staat.
 import assert from 'node:assert/strict'
-import { readFileSync } from 'node:fs'
-const lees = f => readFileSync(new URL('../../' + f, import.meta.url), 'utf8')
+import { leesApp } from '../tools/chatcode.mjs'
+const lees = f => leesApp(f)
 const opslag = new Map()
 globalThis.localStorage = { get length() { return opslag.size }, key: i => [...opslag.keys()][i] ?? null,
   getItem: k => opslag.has(k) ? opslag.get(k) : null, setItem: (k, v) => opslag.set(k, String(v)), removeItem: k => opslag.delete(k) }

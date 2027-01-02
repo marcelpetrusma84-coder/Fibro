@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict'
-import {readFileSync} from 'node:fs'
 import {maakScreenshotVerzoek,SCREENSHOT_EVENT} from '../../chat-screenshot-verzoek.js'
+import { leesApp } from '../tools/chatcode.mjs'
 const handlers=new Map(), presence=new Map(), paginas=new Map(),queue=[],history=[]
 let offline=false, nr=0
 function maak(ik){
@@ -37,7 +37,7 @@ assert.equal(a.info().ander,true,'ongeldige signalen veranderen de stand niet')
 paginas.get('a')('b');flush();assert.equal(a.info().bezorgd,true)
 a.kiesGesprek(null);flush();assert.equal(a.info().gesprek,null)
 a.stop();b.stop();assert.equal(handlers.size,0);assert.equal(presence.size,0);assert.equal(paginas.size,0)
-const html=readFileSync(new URL('../../chat.html',import.meta.url),'utf8')
+const html=leesApp('chat.html')
 assert.match(html,/id="chatPrivacyKnop"[^\n]*<\/button>\s*<button[^>]*id="screenshotVerzoekKnop"/)
 assert.match(html,/Screenshots worden niet technisch geblokkeerd/)
 assert.doesNotMatch(html,/Screenshot geblokkeerd|Screenshot toestemming|screenshotAllowed/,'geen fictieve blokkade of lokale toestemming als beveiliging presenteren')

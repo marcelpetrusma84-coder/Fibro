@@ -5,10 +5,10 @@
 //   de volgorde van de afspeellijst, iets weghalen, een ander toestel van je vriend of opnieuw inloggen.
 // Een onderdeel telt alleen als je het nog nooit van die vriend zag.
 import assert from 'node:assert/strict'
-import { readFileSync } from 'node:fs'
+import { leesApp } from '../tools/chatcode.mjs'
 
 const { nieuweSyncStand, profielKenmerken, belangrijkeVingerafdruk } = await import('../../sync.js')
-const lees = p => readFileSync(new URL('../../' + p, import.meta.url), 'utf8')
+const lees = p => leesApp(p)
 
 const telefoon = {
   layout: { hash: 'a1' }, fotos: { pfoto_3x3_0: { hash: 'f0' }, pfoto_3x3_1: { hash: 'f1' } },

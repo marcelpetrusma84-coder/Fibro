@@ -2,8 +2,8 @@
 // Echte versleuteling (crypto.js), nagemaakte server. Marcel zet iets klaar terwijl Bram offline is; Bram haalt het
 // later op, het staat op zijn toestel en is van de server weg. Foto's/muziek/video gaan er niet in.
 import assert from 'node:assert/strict'
-import { readFileSync } from 'node:fs'
-const lees = f => readFileSync(new URL('../../' + f, import.meta.url), 'utf8')
+import { leesApp } from '../tools/chatcode.mjs'
+const lees = f => leesApp(f)
 globalThis.localStorage = undefined
 const C = await import('../../crypto.js')
 const P = await import('../../postbus.js')

@@ -2,8 +2,8 @@
 // over de leeftijd van een vriend. Met de echte SQL in een kleine PostgreSQL (PGlite; op GitHub altijd, zelf: npm install
 // --no-save --no-package-lock @electric-sql/pglite@0.6.1).
 import assert from 'node:assert/strict'
-import { readFileSync } from 'node:fs'
-const lees = f => readFileSync(new URL('../../' + f, import.meta.url), 'utf8')
+import { leesApp } from '../tools/chatcode.mjs'
+const lees = f => leesApp(f)
 
 // ── De tekst van de SQL en de app ──
 const vier = lees('sql/persoonlijk-blokkeren-4.sql')

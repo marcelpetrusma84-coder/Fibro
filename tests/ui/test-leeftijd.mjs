@@ -1,9 +1,9 @@
 // test-leeftijd.mjs (28 nov 2026): het casino is alleen voor 18+ (leeftijd.js, casino.js, widgets.js en
 // sql/casino-volwassen.sql), en de wachtspelletjes staan op de goede plekken (wachtspellen.js).
 import assert from 'node:assert/strict'
-import { readFileSync } from 'node:fs'
+import { leesApp } from '../tools/chatcode.mjs'
 
-const lees = f => readFileSync(new URL('../../' + f, import.meta.url), 'utf8')
+const lees = f => leesApp(f)
 const L = await import(new URL('../../leeftijd.js', import.meta.url))
 const UID = '11111111-1111-4111-8111-111111111111'
 // een nagemaakte localStorage met een inlog (zoals supabase-js hem bewaart)

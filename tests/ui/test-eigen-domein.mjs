@@ -4,9 +4,10 @@ import assert from 'node:assert/strict'
 import fs from 'node:fs'
 import path from 'node:path'
 import { fileURLToPath } from 'node:url'
+import { leesApp } from '../tools/chatcode.mjs'
 
 const MAP = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '../..')
-const lees = f => fs.readFileSync(path.join(MAP, f), 'utf8')
+const lees = f => leesApp(f)
 
 // 1. De service worker: adressen uit pushmeldingen wijzen naar de map waar de app staat
 const sw = lees('service-worker.js')

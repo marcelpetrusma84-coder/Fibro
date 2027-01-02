@@ -2,9 +2,9 @@
 // servers erdoor komen (ook als een vriend iets anders stuurt), dat de speler zonder p2p en zonder PeerTube-link laadt,
 // dat de huisregel (frame-src) precies dezelfde servers toelaat, en dat de widget overal is aangesloten.
 import assert from 'node:assert/strict'
-import { readFileSync } from 'node:fs'
+import { leesApp } from '../tools/chatcode.mjs'
 
-const lees = f => readFileSync(new URL('../../' + f, import.meta.url), 'utf8')
+const lees = f => leesApp(f)
 globalThis.window = {}
 const P = await import(new URL('../../peertube.js', import.meta.url))
 

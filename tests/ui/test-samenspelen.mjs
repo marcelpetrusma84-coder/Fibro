@@ -2,8 +2,8 @@
 // Dat de lijsten gelijk zijn aan die in de chat en de groepschat, dat de knoppen in spel.html staan en dat de groepschat
 // met ?spel= meteen de wachtkamer opent.
 import assert from 'node:assert/strict'
-import { readFileSync } from 'node:fs'
-const lees = f => readFileSync(new URL('../../' + f, import.meta.url), 'utf8')
+import { leesApp } from '../tools/chatcode.mjs'
+const lees = f => leesApp(f)
 globalThis.window = {}
 const S = await import('../../samenspelen.js')
 const G = await import('../../groepkaartspel.js')

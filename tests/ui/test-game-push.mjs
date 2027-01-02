@@ -1,7 +1,7 @@
 // Pushmeldingen voor spellen (3 nov 2026). Server: tests/tools/proef233.mjs; app met twee spelers: proef234.py.
 import assert from 'node:assert/strict'
-import { readFileSync } from 'node:fs'
-const lees = f => readFileSync(new URL('../../' + f, import.meta.url), 'utf8')
+import { leesApp } from '../tools/chatcode.mjs'
+const lees = f => leesApp(f)
 const c = lees('chat.html'), s = lees('spel.html'), f = lees('supabase/functions/stuur-push/index.ts')
 // uitnodiging: met het id van het bericht (chat: gewone spellen en schaken met drie; spel.html: schaken)
 assert.match(c, /content: 'spelinvite:' \+ spelType \+ ':' \+ huidigeUser\.id \+ ':' \+ sessieId\n    \}\)\.select\('id'\)\.single\(\)\n    stuurPling\(uitnodiging\?\.id\)/)

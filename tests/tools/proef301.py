@@ -10,6 +10,8 @@
 #  H. belegering: ieder een eigen kasteel, om de beurt aanvallen en afweren; je ziet je eigen kasteel
 #  G. geen paginafouten
 # python3 -I proef301.py <map>
+import sys, os; sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
+from chatcode import lees_chat
 import functools, http.server, json, os, re, sys, threading, time
 from playwright.sync_api import sync_playwright
 MAP = os.path.abspath(sys.argv[1] if len(sys.argv) > 1 else '.')
@@ -130,7 +132,7 @@ try:
         b = p.chromium.launch(args=['--no-proxy-server'])
         ctx = b.new_context(service_workers='block', locale='nl-NL', viewport={'width': 390, 'height': 844}, has_touch=True, reduced_motion='reduce')
         ctx.route(re.compile(r'^https?://(?!127\.0\.0\.1).*'), lambda r: r.fulfill(status=204, body=''))
-        chat = open(os.path.join(MAP, 'chat.html'), encoding='utf8').read()
+        chat = lees_chat(MAP)
         bestand = './' + re.search(r"koningsjacht-ui\.js\?v=\w+", chat).group(0)
         check("spelType === 'koningsjacht'" in chat and "'koningsjacht']" in chat, 'A: Koningsjacht staat in het spelmenu van de chat (%s)' % bestand)
 

@@ -1,8 +1,8 @@
 // 3 nov 2026: reparaties voor de foutmeldingen uit Moderatie > Fouten.
 import assert from 'node:assert/strict'
-import { readFileSync } from 'node:fs'
 import vm from 'node:vm'
-const lees = f => readFileSync(new URL('../../' + f, import.meta.url), 'utf8')
+import { leesApp } from '../tools/chatcode.mjs'
+const lees = f => leesApp(f)
 
 // 1. 'Object.hasOwn is not a function' (Chrome 79): huisregel.js legt hem bij, op elke pagina als eerste script
 {

@@ -3,8 +3,9 @@
 // Radio Browser vraagt en geen "klik" stuurt, de huisregel, en dat de radio overal is aangesloten.
 import assert from 'node:assert/strict'
 import { readFileSync } from 'node:fs'
+import { leesApp } from '../tools/chatcode.mjs'
 
-const lees = f => readFileSync(new URL('../../' + f, import.meta.url), 'utf8')
+const lees = f => leesApp(f)
 globalThis.window = {}
 const R = await import(new URL('../../radio.js', import.meta.url))
 

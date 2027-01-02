@@ -1,7 +1,7 @@
 // 21 dec 2026 (Marcel): Stekky installeren in alle bekende browsers op Android en de pc (beginscherm.js).
-import { readFileSync } from 'node:fs'
 import assert from 'node:assert/strict'
-const lees = p => readFileSync(new URL('../../' + p, import.meta.url), 'utf8')
+import { leesApp } from '../tools/chatcode.mjs'
+const lees = p => leesApp(p)
 globalThis.window = { matchMedia: () => ({ matches: false }) }
 const { browserSoort } = await import(new URL('../../beginscherm.js', import.meta.url))
 const A = 'Mozilla/5.0 (Linux; Android 10; K) AppleWebKit/537.36 (KHTML, like Gecko) '

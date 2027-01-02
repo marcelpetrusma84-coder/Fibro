@@ -3,8 +3,9 @@
 // 2. Het wachtscherm en de verbindingsteksten volgen bij schaken de taal van het schaakspel.
 import assert from 'node:assert/strict'
 import { readFileSync } from 'node:fs'
+import { leesApp } from '../tools/chatcode.mjs'
 
-const chat = readFileSync(new URL('../../chat.html', import.meta.url), 'utf8')
+const chat = leesApp('chat.html')
 const deel = (van, tot) => { const a = chat.indexOf(van); assert.ok(a >= 0, van); const b = chat.indexOf(tot, a); assert.ok(b > a, tot); return chat.slice(a, b) }
 
 // 1. vriend weg

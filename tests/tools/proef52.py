@@ -11,6 +11,8 @@
 # D. ongelezen.js: een binnenkomende belregel telt alleen als het een gemiste oproep is.
 # Oude map als controle: daar moet een deel MIS geven.
 # python3 -I proef52.py <map>
+import sys, os; sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
+from chatcode import lees_chat
 import sys, os, re, time, json, socket, subprocess, tempfile, ssl, threading
 from http.server import ThreadingHTTPServer, BaseHTTPRequestHandler
 from playwright.sync_api import sync_playwright
@@ -19,7 +21,7 @@ A = 'aaaaaaaa-0000-4000-8000-00000000000a'  # Bram (belt)
 B = 'bbbbbbbb-0000-4000-8000-00000000000b'  # Lotte
 NAMEN = {A: 'Bram', B: 'Lotte'}
 BEL_V = re.search(r"bellen\.js\?v=(\w+)", open(MAP + '/bellen.html').read()).group(1)
-ONG_V = re.search(r"ongelezen\.js\?v=(\w+)", open(MAP + '/chat.html').read()).group(1)
+ONG_V = re.search(r"ongelezen\.js\?v=(\w+)", lees_chat(MAP)).group(1)
 
 uitslag = []
 def check(naam, ok, info=''):

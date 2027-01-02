@@ -1,8 +1,8 @@
 // test-spelafspraak.mjs (2 dec 2026): gemiste spel-uitnodiging en speltijd afspreken (spelafspraak.js).
 // In de browser: tests/tools/proef375.py. Server: tests/tools/proef300.mjs (stuur-push) en sql/spel-afspraken.sql.
 import assert from 'node:assert/strict'
-import { readFileSync } from 'node:fs'
-const lees = f => readFileSync(new URL('../../' + f, import.meta.url), 'utf8')
+import { leesApp } from '../tools/chatcode.mjs'
+const lees = f => leesApp(f)
 const M = await import('../../spelafspraak.js')
 const B = 'bbbbbbbb-0000-4000-8000-000000000002', ID = '11111111-0000-4000-8000-000000000001'
 

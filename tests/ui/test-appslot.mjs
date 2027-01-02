@@ -2,12 +2,12 @@
 // Standaard uit; alleen op slot na de gekozen tijd weg; bellen gaat voor; pincode alleen als hash; na 5 keer fout wachten.
 // (In een testbrowser ook helemaal doorgelopen: instellen, op slot na 60 s, verkeerde/goede pincode, oproep boven het slot,
 // ander account geen slot, vergeten = uitloggen.)
-import { readFileSync } from 'node:fs'
 import assert from 'node:assert/strict'
 import vm from 'node:vm'
 import { webcrypto } from 'node:crypto'
+import { leesApp } from '../tools/chatcode.mjs'
 
-const lees = f => readFileSync(new URL('../../' + f, import.meta.url), 'utf8')
+const lees = f => leesApp(f)
 const bron = lees('appslot.js')
 
 // 1. Draaien in een nep-browser

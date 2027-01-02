@@ -1,9 +1,9 @@
 // Animaties bij Stijl (v234): vuurwerk, onweer (regen met bliksem) en glitter, en het voorbeeld op Profiel dat
 // dezelfde tekencode gebruikt als de echte achtergrond. Het tekenen is in een echte browser bekeken.
-import { readFileSync } from 'node:fs'
 import assert from 'node:assert/strict'
+import { leesApp } from '../tools/chatcode.mjs'
 
-const lees = p => readFileSync(new URL('../../' + p, import.meta.url), 'utf8')
+const lees = p => leesApp(p)
 globalThis.document ??= { addEventListener() {} } // animatie.js luistert of de pagina zichtbaar is
 const A = await import(new URL('../../animatie.js', import.meta.url))
 

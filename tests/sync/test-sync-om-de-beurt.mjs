@@ -1,9 +1,9 @@
 // v247 (31 okt 2026): sync.js synct om de beurt met alle online vrienden (syncbeurt.js). Hier: hoe het is aangesloten.
 // De regels zelf: test-syncbeurt.mjs. In een echte browser met 3 tot 6 telefoons: tests/tools/syncproef/.
-import { readFileSync } from 'node:fs'
 import assert from 'node:assert/strict'
+import { leesApp } from '../tools/chatcode.mjs'
 
-const lees = p => readFileSync(new URL('../../' + p, import.meta.url), 'utf8')
+const lees = p => leesApp(p)
 const sync = lees('sync.js'), vp = lees('vriend-profiel.html'), profiel = lees('profiel.html')
 const deel = (begin, eind) => { const a = sync.indexOf(begin), b = sync.indexOf(eind, a + 1); assert.ok(a >= 0 && b > a, begin); return sync.slice(a, b) }
 

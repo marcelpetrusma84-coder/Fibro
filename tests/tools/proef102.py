@@ -11,6 +11,8 @@
 #  F. Engels: de namen in de keuzelijst; geen paginafouten
 # Oude map (v208) als controle: bijna alles MIS.
 # python3 -I proef102.py <map>
+import sys, os; sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
+from chatcode import lees_chat
 import sys, os, re, time, json, math, socket, subprocess, tempfile, shutil, array
 from playwright.sync_api import sync_playwright
 from PIL import Image, ImageDraw
@@ -98,7 +100,7 @@ with sync_playwright() as pw:
     # de versie van stickerfx.js die stickermaker.js laadt
     sm = open(os.path.join(MAP, 'stickermaker.js'), encoding='utf-8').read()
     FXV = './' + (re.search(r"stickerfx\.js\?v=\w+", sm) or re.search('stickerfx.js', 'stickerfx.js')).group(0)
-    vv = open(os.path.join(MAP, 'chat.html'), encoding='utf-8').read()
+    vv = lees_chat(MAP)
     VELV = './' + (re.search(r"stickervellen\.js\?v=\w+", vv) or re.search('stickervellen.js', 'stickervellen.js')).group(0)
     ctx, p = profiel('nl')
     b = ev(p, """async ([fv, vv]) => { const f = await import(fv); const v = await import(vv); const G = f.GELUIDEN

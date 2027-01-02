@@ -1,7 +1,7 @@
 // Blauwdruk beurtspellen (3 nov 2026): elk beurtspel krijgt vanzelf de chatbalk en de webcamrondjes.
 import assert from 'node:assert/strict'
-import { readFileSync } from 'node:fs'
-const lees = f => readFileSync(new URL('../../' + f, import.meta.url), 'utf8')
+import { leesApp } from '../tools/chatcode.mjs'
+const lees = f => leesApp(f)
 const chat = lees('chat.html')
 
 const lijst = chat.match(/const BEURTSPELLEN = (\[[^\]]*\])/)

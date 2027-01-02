@@ -13,6 +13,8 @@
 #  I. met z'n tweeën (nagemaakt spelkanaal): Toepen en Eenentwintigen komen bij allebei goed aan
 #  J. de Store heeft beide spellen; geen paginafouten
 # python3 -I proef293.py <map>
+import sys, os; sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
+from chatcode import lees_chat
 import sys, os, time, socket, subprocess, tempfile, re
 from playwright.sync_api import sync_playwright
 import os as _o, sys as _s; _s.path.insert(0, _o.path.dirname(_o.path.abspath(__file__))); import afdrukken  # 14 dec 2026: vingerafdrukken op _site/
@@ -191,7 +193,7 @@ try:
                 m.start({ spelKanaal: kanaal, benIkSpeler1: nr === 1, vriendNaam: nr === 1 ? 'Tijn' : 'Marcel' })
             }""", [nr, KANAAL, bestand])
             return q
-        chat = open(os.path.join(MAP, 'chat.html'), encoding='utf8').read()
+        chat = lees_chat(MAP)
         for spel, n in [('toepen', 4), ('eenentwintigen', 2)]:
             bestand = './' + re.search(spel + r'-ui\.js\?v=\w+', chat).group(0)
             twee = speler(2, bestand); een = speler(1, bestand)

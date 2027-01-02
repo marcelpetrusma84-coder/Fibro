@@ -1,9 +1,9 @@
 // Chatlijst (23 nov 2026, Marcel): online bovenaan, daaronder wie het laatst een bericht wisselde (chatvolgorde.js).
 import assert from 'node:assert/strict'
-import { readFileSync } from 'node:fs'
 import { startLaatste, noteerLaatste, noteerUitBerichten, laatsteTijden, sorteerVrienden } from '../../chatvolgorde.js'
+import { leesApp } from '../tools/chatcode.mjs'
 
-const lees = f => readFileSync(new URL('../../' + f, import.meta.url), 'utf8')
+const lees = f => leesApp(f)
 const nepOpslag = () => { const m = new Map(); return { getItem: k => (m.has(k) ? m.get(k) : null), setItem: (k, v) => m.set(k, String(v)), m } }
 const IK = 'ik', T0 = Date.parse('2026-11-23T12:00:00Z'), min = n => T0 - n * 60000
 

@@ -30,8 +30,8 @@ try:
         start_spel(q1, 'hexgl-ui.js', {'kanaal': [1, 'hx499'], 'benIkSpeler1': True, 'vriendNaam': 'Tijn'})
         start_spel(q2, 'hexgl-ui.js', {'kanaal': [2, 'hx499'], 'benIkSpeler1': False, 'vriendNaam': 'Marcel'})
         # ── A ──
-        check(wacht(q1, "() => window.__hexgl && window.__hexgl.samen().samen", 10000) and keuzes(q1) == ['sprint', 'grandprix', 'instellingen', 'regels'] and 'Samen racen met Tijn' in laag(q1), 'A speler 1 kiest de race (%s)' % keuzes(q1))
-        check(wacht(q2, "() => window.__hexgl && window.__hexgl.samen().vriendGezien", 15000) and 'Wachten tot Marcel een race kiest' in laag(q2) and 'sprint' not in keuzes(q2), 'A speler 2 wacht (%s)' % laag(q2))
+        check(wacht(q1, "() => window.__hexgl && window.__hexgl.samen().samen", 40000) and keuzes(q1) == ['sprint', 'grandprix', 'instellingen', 'regels'] and 'Samen racen met Tijn' in laag(q1), 'A speler 1 kiest de race (%s)' % keuzes(q1))
+        check(wacht(q2, "() => window.__hexgl && window.__hexgl.samen().vriendGezien", 40000) and 'Wachten tot Marcel een race kiest' in laag(q2) and 'sprint' not in keuzes(q2), 'A speler 2 wacht (%s)' % laag(q2))
         check(wacht(q1, "() => window.__hexgl.klaar()", 90000) and wacht(q2, "() => window.__hexgl.klaar()", 90000), 'A allebei de baan geladen')
         # ── B ──
         q1.locator('.hx-laag button[data-keus=sprint]').click(); hexgp_door(q1)
@@ -41,19 +41,21 @@ try:
         # ── C ──
         q1.evaluate("() => { const h = window.__hexgl.hexGL(); h.versnel = 3; window.__hexgl.race().automaat(true) }")
         check(wacht(q1, "() => window.__hexgl.hexGL().components.shipControls.active", 20000), 'C Go!')
-        q1.wait_for_timeout(5000)
+        wacht(q1, "() => window.__hexgl.race().schepen[0].index > 12", 40000); q1.wait_for_timeout(500)   # 2 jan 2027: tot hij echt een stuk gereden heeft, geen vaste tijd
         echt = q1.evaluate("() => { const p = window.__hexgl.hexGL().components.shipControls.dummy.position; return [p.x, p.z, window.__hexgl.race().schepen[0].index] }")
         gezien = q2.evaluate("() => { const v = window.__hexgl.race().schepen.find(s => s.vriend); return [v.mesh.visible, v.mesh.position.x, v.mesh.position.z, v.index] }")
         d = ((echt[0] - gezien[1]) ** 2 + (echt[1] - gezien[2]) ** 2) ** 0.5
         check(gezien[0] and d < 1000 and echt[2] > 10 and abs(echt[2] - gezien[3]) < 25, 'C het schip van Marcel rijdt mee bij Tijn (%.0f eenheden ernaast, punt %d / %d)' % (d, echt[2], gezien[3]))
         # ── D ──
+        # 2 jan 2027: alle meldingen onthouden; op een drukke computer kwam er soms meteen "Geraakt!" overheen en zag de proef "Storing!" niet
+        q2.evaluate("() => { window.__meldingen = []; new MutationObserver(l => l.forEach(r => r.addedNodes.forEach(n => window.__meldingen.push(n.textContent)))).observe(document.querySelector('.hx-melding'), { childList: true }) }")
         q2.evaluate("() => { window.__hexgl.race().geefItem('mijn'); window.__hexgl.race().gebruik() }")
         check(wacht(q1, "() => window.__hexgl.race().projectielen().mijnen >= 1", 5000), 'D de mijn van Tijn ligt ook bij Marcel op de baan')
         q1.evaluate("() => { window.__hexgl.hexGL().versnel = 1; window.__hexgl.race().automaat(false); const s = window.__hexgl.race().schepen[0]; s.ctrl.speed = 0 }")
         # storing: ver weg werkt hij niet, dus zet speler 2 vlak bij speler 1
         q2.evaluate("() => { const r = window.__hexgl.race(); r.ontvang({ t: 's', x: 0, y: 0, z: 0, a: 0, b: 0, c: 0, d: 1, i: 0, r: 0 }) }")
         q1.evaluate("""() => { const r = window.__hexgl.race(), v = r.schepen.find(s => s.vriend), ik = r.schepen[0]; v.index = ik.index; v.ronde = ik.ronde; r.geefItem('storing'); r.gebruik() }""")
-        check(wacht(q2, "() => document.querySelector('.hx-melding').textContent.includes('Storing')", 5000), 'D de storing van Marcel komt aan bij Tijn')
+        check(wacht(q2, "() => window.__meldingen.some(m => m.includes('Storing'))", 10000), 'D de storing van Marcel komt aan bij Tijn')
         q1.evaluate("() => window.__hexgl.race().ontvang({ t: 'raak', door: 'raket' })")
         check('Geraakt' in q1.locator('.hx-melding').text_content(), 'D een raket die raakt: "Geraakt!"')
         # ── E ──

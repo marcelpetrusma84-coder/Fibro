@@ -85,6 +85,14 @@ export function houOpen(naam, maak, opTerug) {
   open().catch((e) => console.warn('[lijntjes] openen mislukt:', e))
   waakhond()
   return {
+    async heropen() {
+      if (lijn.gestopt) return
+      clearTimeout(lijn.timer)
+      const k = lijn.k
+      lijn.k = null; lijn.weg = true
+      if (k) await Promise.race([supabase.removeChannel(k).catch(() => {}), wacht(3000)])
+      if (!lijn.gestopt) await open()
+    },
     stop() {
       lijn.gestopt = true
       clearTimeout(lijn.timer)

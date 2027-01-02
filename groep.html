@@ -348,18 +348,21 @@ button { font-family:inherit; }
 .besloten-rad svg { width:min(190px,55vw);height:auto;overflow:visible; }
 .besloten-deel { fill:rgba(255,255,255,.08);stroke:rgba(255,255,255,.35);stroke-width:2; }
 .besloten-deel.akkoord { fill:#22c55e;stroke:#bbf7d0; }
+.besloten-deel.weigert { fill:#9f3445;stroke:#fca5a5; }
 .besloten-midden { fill:#f3e8ff;stroke:#c084fc;stroke-width:3; }
 .besloten-midden-tekst { fill:#28143b;font-size:17px;font-weight:800; }
 .besloten-leden { display:flex;flex-direction:column;gap:6px; }
 .besloten-lid { display:flex;align-items:center;justify-content:space-between;gap:8px;padding:8px 10px;border-radius:10px;background:rgba(255,255,255,.045);font-size:13px; }
 .besloten-lid .ja { color:#86efac;font-weight:700; }.besloten-lid .wacht { color:#c8b7d8; }
+.besloten-lid .nee { color:#fca5a5;font-weight:700; }
 .besloten-acties { display:flex;flex-direction:column;gap:8px; }.besloten-acties button { min-height:46px;font-size:14px; }
 #beslotenPrompt { position:fixed;inset:0;z-index:60;display:grid;place-items:center;padding:18px;background:rgba(9,4,16,.76);backdrop-filter:blur(8px); }
 .besloten-prompt-kaart { width:min(460px,100%);max-height:min(88dvh,720px);overflow:auto;padding:20px;border-radius:22px;border:1px solid rgba(192,132,252,.55);background:linear-gradient(155deg,#32164e,#1b0e2b);box-shadow:0 24px 80px #08030dcc;display:flex;flex-direction:column;gap:12px; }
 .besloten-prompt-kaart h2 { margin:0;font-size:20px;line-height:1.25; }.besloten-prompt-kaart p { margin:0;color:#d4c7df;font-size:14px;line-height:1.45; }
 .alleen-lezen-melding { padding:9px 12px;border-radius:12px;background:rgba(192,132,252,.12);border:1px solid rgba(192,132,252,.28);color:#e9d5ff;font-size:13px; }
-#beslotenFrame { position:fixed;top:0;bottom:0;left:50%;width:min(100vw,480px);transform:translateX(-50%);pointer-events:none;z-index:35;overflow:hidden; }
-#beslotenFrame img { width:100%;height:123%;transform:translateY(-8.2%);object-fit:fill; }
+#beslotenFrame { position:fixed;inset:0;pointer-events:none;z-index:35;overflow:hidden;border:clamp(12px,3vw,26px) solid #251032;box-shadow:inset 0 0 0 2px #c084fc,inset 0 0 26px 8px #170a22,0 0 0 2px #a855f7; }
+#beslotenFrame::before { content:"";position:absolute;inset:7px;border:1px solid rgba(233,213,255,.75);border-radius:8px; }
+#beslotenFrame::after { content:"";position:absolute;top:0;left:50%;width:min(100vw,480px);height:12px;transform:translateX(-50%);border-radius:0 0 12px 12px;background:linear-gradient(90deg,#6b21a8,#d8b4fe,#6b21a8);box-shadow:0 2px 12px #a855f7; }
 body.groep-besloten { padding:clamp(18px,4vw,36px) clamp(22px,6vw,48px); }
 body.groep-besloten .chatbalk { padding-right:22px; }
 .lid.met-rol { flex-wrap:wrap; }.lid.met-rol .vriend-naam { flex-basis:calc(100% - 150px); }.lid.met-rol .rol-keuze { margin-left:54px;width:calc(100% - 54px);max-width:none; }
@@ -524,6 +527,9 @@ body.groep-besloten .chatbalk { padding-right:22px; }
 <div id="ledenPaneel" hidden>
   <div class="paneel" role="dialog" aria-modal="true" aria-labelledby="paneelTitel">
     <div class="rij-kop"><div class="vraag" id="paneelTitel" data-t>Leden</div><button type="button" class="klein-knop" id="paneelDicht" data-t>Sluiten</button></div>
+    <p id="instellingenLezen" class="rang-status" hidden data-t>Je kunt de groepsinstellingen bekijken. Alleen de Owner kan ze wijzigen.</p>
+    <p id="instellingenMelding" class="rang-status" role="status" hidden></p>
+    <button type="button" id="instellingenOpnieuw" class="klein-knop" hidden data-t>Opnieuw proberen</button>
     <div id="instellingenStart" class="groep-instellingen-start" hidden>
       <button type="button" class="groep-instelling-keuze" id="openRangInstellingen"><span class="groep-instelling-icoon" aria-hidden="true">✦</span><span><strong data-t>Rangbadges instellen</strong><small data-t>Stel voor ieder groepslid een rang in</small></span><span aria-hidden="true">›</span></button>
       <button type="button" class="groep-instelling-keuze" id="openRolInstellingen"><span class="groep-instelling-icoon" aria-hidden="true">♙</span><span><strong data-t>Rollen beheren</strong><small data-t>Kies Contributor of Reader per groepslid</small></span><span aria-hidden="true">›</span></button>
@@ -538,17 +544,18 @@ body.groep-besloten .chatbalk { padding-right:22px; }
       <div id="beslotenLeden" class="besloten-leden"></div>
       <div class="besloten-acties"><button type="button" class="hoofdknop" id="beslotenStart" data-t>Akkoord vragen</button><button type="button" class="hoofdknop" id="beslotenAkkoord" hidden data-t>Akkoord geven</button><button type="button" class="klein-knop" id="beslotenWeiger" hidden data-t>Niet akkoord</button><button type="button" class="hoofdknop" id="beslotenFinalize" hidden disabled data-t>Groep definitief besloten maken</button></div>
       <p id="beslotenFout" class="rang-status" role="status" hidden></p>
+      <button type="button" class="klein-knop" id="beslotenOpnieuw" data-t>Opnieuw proberen</button>
     </section>
     <div id="rangInstelling" class="rang-instelling" hidden>
       <label class="rang-kop"><input type="checkbox" id="rangAan"><span data-t>Rangbadges tonen</span></label>
-      <p class="rang-status" id="rangStatus" role="status" hidden data-t>Laden lukte niet</p>
+      <p class="rang-status" id="rangStatus" role="status" hidden></p>
       <fieldset class="rang-zicht" id="rangZichtveld"><legend data-t>Zichtbaar voor</legend><div class="rang-zicht-keuze">
         <label><input type="radio" name="rangZicht" id="rangPrive" value="prive"><span data-t>Alleen Owner</span></label>
         <label><input type="radio" name="rangZicht" id="rangPubliek" value="iedereen" checked><span data-t>Voor iedereen</span></label>
       </div></fieldset>
       <p class="rang-uitleg" data-t>Jij kiest voor ieder groepslid een rang. De gekozen zichtbaarheid geldt voor alle badges.</p>
     </div>
-    <p id="rolStatus" class="rang-status" role="status" hidden data-t>De groepsfunctie is nog niet beschikbaar op de server. Probeer het later opnieuw.</p>
+    <p id="rolStatus" class="rang-status" role="status" hidden></p>
     <div id="ledenLijst"></div>
     <div id="toevoegenDeel" hidden>
       <div class="veld-label" style="margin:8px 0" data-t>Vriend toevoegen</div>
@@ -557,7 +564,7 @@ body.groep-besloten .chatbalk { padding-right:22px; }
     <button type="button" class="klein-knop rood" id="verlaatKnop" style="margin-top:8px" data-t>Groep verlaten</button>
   </div>
 </div>
-<div id="beslotenFrame" hidden aria-hidden="true"><img src="assets/besloten-groep-telefoonrand.png" alt=""></div>
+<div id="beslotenFrame" hidden aria-hidden="true"></div>
 <div id="beslotenPrompt" hidden role="presentation">
   <section class="besloten-prompt-kaart" role="dialog" aria-modal="true" aria-labelledby="beslotenPromptTitel">
     <h2 id="beslotenPromptTitel" data-t>Bent u akkoord om er een besloten groep van te maken?</h2>
@@ -586,6 +593,8 @@ body.groep-besloten .chatbalk { padding-right:22px; }
   import { maakGroepBord, tekenLijn, KLEUREN as BORD_KLEUREN, DIKTES as BORD_DIKTES, ACHTERGROND as BORD_ACHTERGROND } from './groepbord.js?v=2'
   import { rangLabel, maakRangBadge } from './groepsrangen.js?v=2'
   import { maakBeslotenGroep } from './groep-besloten.js?v=1'
+  import { beleid, geldigeRang, geldigeRolWijziging } from './groep-beleid.js?v=1'
+  import { groepVerzoek, groepsFout, ontbrekendeGroepsUpdate } from './groep-verzoek.js?v=1'
   import { houOpen } from './lijntjes.js?v=1'
   import { haalVriendFotos, geldigeFoto } from './vriendfotos.js?v=2'
   import { bewaardeSessieZonderInternet } from './offline.js?v=146'
@@ -602,6 +611,9 @@ body.groep-besloten .chatbalk { padding-right:22px; }
   let ik = null, mijnPriv = null, mijnPub = null
   let groep = null, leden = [], ledenTijd = 0, lijn = null, paneelModus = 'leden', rollenBeschikbaar = false
   let rangenAan = false, rangenAlleenBeheerder = false, rangenBeschikbaar = false
+  let ledenGereed = false, ledenLaadVolg = 0, rangLaadVolg = 0, paneelVolg = 0, instellingenFout = null
+  const groepsRpc = (naam, args, lezen = false) => groepVerzoek(signal => supabase.rpc(naam,args).abortSignal(signal), { lezen })
+  const magBeheren = () => !!(beleid({ rol: lidVan(ik)?.rol, gereed: ledenGereed }) & 2)
   const rangen = new Map()
   // 17 nov 2026: wie ik persoonlijk blokkeerde (mijn_geblokkeerden). In een groep blijft hij gewoon lid en merkt hij
   // niets, maar bij mij zijn zijn berichten ingeklapt, tellen zijn reacties en stemmen niet, hoor en zie ik hem niet
@@ -742,7 +754,7 @@ body.groep-besloten .chatbalk { padding-right:22px; }
     const lijst = $('vriendenLijst')
     lijst.innerHTML = '<div class="leeg">' + esc(T('Even laden...')) + '</div>'
     let vrienden = []
-    try { vrienden = await haalVrienden() } catch (e) { lijst.innerHTML = '<div class="leeg">' + esc(T('Laden lukte niet')) + '</div>'; return }
+    try { vrienden = await haalVrienden() } catch (e) { lijst.innerHTML = '<div class="leeg">' + esc(T('Vrienden konden niet worden geladen. Controleer je verbinding en probeer opnieuw.')) + '</div>'; return }
     if (!vrienden.length) { lijst.innerHTML = '<div class="leeg">' + esc(T('Je hebt nog geen vrienden om toe te voegen.')) + '</div>'; werkTellerBij(); return }
     lijst.innerHTML = ''
     laatsteVrienden = vrienden
@@ -776,24 +788,28 @@ body.groep-besloten .chatbalk { padding-right:22px; }
   // ── 3. Gesprek ──
   async function haalLeden(forceer) {
     if (!forceer && leden.length && Date.now() - ledenTijd < 60000) return leden
-    const { data, error } = await supabase.rpc('groep_leden_info', { p_groep: groep.id })
-    if (error) throw error
-    leden = data || []; ledenTijd = Date.now()
+    const id = groep.id, volg = ++ledenLaadVolg
+    const { data, error } = await groepsRpc('groep_leden_info', { p_groep: id }, true)
+    if (id !== groep?.id || volg !== ledenLaadVolg) return leden
+    if (error) { ledenGereed = false; werkKopBij(); throw error }
+    const oud = lidVan(ik)?.rol
+    leden = Array.isArray(data) ? data : []; ledenTijd = Date.now(); ledenGereed = true
     werkKopBij()
+    if (oud && oud !== lidVan(ik)?.rol) lijn?.heropen?.().catch(() => {})
     return leden
   }
   function werkKopBij() {
     $('groepTitel').textContent = groep?.naam || ''
     $('groepSub').textContent = leden.length ? T('{n} leden', { n: leden.length }) : ''
-    $('instellingenKnop').hidden = !leden.some(l => l.id === ik && l.rol === 'beheerder')
+    $('instellingenKnop').hidden = !leden.some(l => l.id === ik)
     zetChatRechten()
   }
   const lidVan = id => leden.find(l => l.id === id)
   const isOwner = id => lidVan(id)?.rol === 'beheerder'
   const isLezer = id => lidVan(id)?.rol === 'lezer'
   function zetChatRechten() {
-    const magSturen = !!mijnPriv && !isLezer(ik)
-    for (const id of ['bericht','verstuur','emojiKnop','stickerKnop','spelKnop','fotoKnop','spraakKnop','extraKnop']) {
+    const magSturen = !!mijnPriv && !!(beleid({ rol: lidVan(ik)?.rol, gereed: ledenGereed }) & 4)
+    for (const id of ['bericht','verstuur','emojiKnop','stickerKnop','spelKnop','fotoKnop','spraakKnop','extraKnop','belKnop']) {
       const el = $(id); if (el) el.disabled = !magSturen
     }
     $('alleenLezenMelding').hidden = !isLezer(ik)
@@ -801,13 +817,27 @@ body.groep-besloten .chatbalk { padding-right:22px; }
   const rolTekst = rol => T(rol === 'beheerder' ? 'Owner' : rol === 'lezer' ? 'Reader' : 'Contributor')
   async function haalRangen() {
     if (!groep) return
+    const id = groep.id, volg = ++rangLaadVolg
+    const snapshot = await groepsRpc('groep_instellingen_status', { p_groep: id }, true)
+    if (id !== groep?.id || volg !== rangLaadVolg) return
+    if (!snapshot.error && snapshot.data?.versie >= 2) {
+      rangenBeschikbaar = true; rollenBeschikbaar = snapshot.data.rollen_beschikbaar === true; instellingenFout = null
+      rangenAan = snapshot.data.rangen_aan === true; rangenAlleenBeheerder = snapshot.data.rangen_alleen_beheerder === true
+      rangen.clear()
+      for (const rij of snapshot.data.rangen || []) if (geldigeRang(rij.rang) && rij.rang) rangen.set(rij.user_id, rij.rang)
+      verversRangBadges(); return
+    }
+    rollenBeschikbaar = false
+    instellingenFout = snapshot.error || { code: 'PGRST202' }
+    // Older rank installations can still be read; roles need the independent versioned capability.
     const [instelling, badges] = await Promise.all([
-      supabase.from('groepen').select('rangen_aan, rangen_alleen_beheerder').eq('id', groep.id).maybeSingle(),
-      supabase.from('groep_rangen').select('user_id, rang').eq('groep_id', groep.id),
+      groepVerzoek(signal => supabase.from('groepen').select('rangen_aan, rangen_alleen_beheerder').eq('id', id).maybeSingle().abortSignal(signal), { lezen: true }),
+      groepVerzoek(signal => supabase.from('groep_rangen').select('user_id, rang').eq('groep_id', id).abortSignal(signal), { lezen: true }),
     ])
+    if (id !== groep?.id || volg !== rangLaadVolg) return
     rangenBeschikbaar = !instelling.error && !badges.error && !!instelling.data
     if (!rangenBeschikbaar) {
-      console.warn(`[groep] ranginstellingen niet beschikbaar: instelling=${instelling.error?.code || '-'}, badges=${badges.error?.code || '-'}`)
+      instellingenFout = instelling.error || badges.error || instellingenFout
       return
     }
     rangenAan = !!instelling.data?.rangen_aan
@@ -925,7 +955,7 @@ body.groep-besloten .chatbalk { padding-right:22px; }
     if (!(await verstuur(marker(id, soort, duur)))) return
     try {
       await haalLeden()
-      if (isLezer(ik)) { toast(T('Je hebt de Reader-rol: je kunt deze groepschat lezen, maar geen berichten plaatsen.')); return false }
+      if (!(beleid({ rol: lidVan(ik)?.rol, gereed: ledenGereed }) & 4)) { toast(T(isLezer(ik) ? 'Je hebt de Reader-rol: je kunt deze groepschat lezen, maar geen berichten plaatsen.' : 'Wacht tot de groepsgegevens zijn vernieuwd.')); return false }
       const ontvangers = leden.map(l => l.id === ik ? { id: ik, public_key: mijnPub } : l)
       await verstuurMedia(k, { id, soort, mime: blob.type, duur, blob }, { groepId: groep.id, van: ik, mijnPriv, leden: ontvangers })
       toast(soort === 'foto' ? T('Foto verstuurd naar wie nu online is') : T('Spraakbericht verstuurd naar wie nu online is'))
@@ -1374,7 +1404,8 @@ body.groep-besloten .chatbalk { padding-right:22px; }
   async function openGroep(id) {
     toon('gesprek')
     $('berichten').innerHTML = ''
-    leden = []; ledenTijd = 0
+    beslotenGroep.stop(); ++ledenLaadVolg; ++rangLaadVolg; ++paneelVolg
+    leden = []; ledenTijd = 0; ledenGereed = false; rollenBeschikbaar = false; instellingenFout = null
     rangenAan = false; rangenAlleenBeheerder = false; rangenBeschikbaar = false; rangen.clear()
     getoond.clear(); vorigeAfzender = null
     const { data, error } = await supabase.from('groepen').select('id, naam, soort, maker').eq('id', id).maybeSingle()
@@ -1383,7 +1414,7 @@ body.groep-besloten .chatbalk { padding-right:22px; }
     werkKopBij()
     sysBericht(T('🔒 Berichten in deze groep zijn end-to-end versleuteld'))
     if (!mijnPriv) { sysBericht(T('Je sleutel staat niet op dit toestel. Zet hem terug met je herstelcode (menu ☰ > Accountinstellingen).')); zetInvoer(false) }
-    try { await haalLeden(true) } catch (e) { sysBericht(T('Leden laden lukte niet')) }
+    try { await haalLeden(true) } catch (e) { sysBericht(groepsFout(e,T)) }
     await haalRangen()
     beslotenGroep.start()
     await haalGeblokt()
@@ -1615,7 +1646,7 @@ body.groep-besloten .chatbalk { padding-right:22px; }
   $('belGeluid').addEventListener('click', () => gesprek?.speelAlles())
   window.addEventListener('pagehide', () => gesprek?.verlaat())
 
-  function zetInvoer(aan) { $('bericht').disabled = !aan || isLezer(ik); $('verstuur').disabled = !aan || isLezer(ik) }
+  function zetInvoer(aan) { const mag = aan && !!(beleid({ rol: lidVan(ik)?.rol, gereed: ledenGereed }) & 4); $('bericht').disabled = $('verstuur').disabled = !mag }
 
   // een voor een versturen (een reactie vlak na een bericht mag niet verloren gaan)
   let verzendRij = Promise.resolve()
@@ -1630,7 +1661,7 @@ body.groep-besloten .chatbalk { padding-right:22px; }
       // 17 nov 2026: altijd de ledenlijst van nu (eerder tot een minuut oud): een net toegevoegd lid kon die berichten
       // niet lezen ('Verstuurd voordat je lid werd'), en wie net weggehaald was kreeg ze nog wel. Lukt het niet: de oude.
       try { await haalLeden(true) } catch (e) { await haalLeden() }
-      if (isLezer(ik)) { toast(T('Je hebt de Reader-rol: je kunt deze groepschat lezen, maar geen berichten plaatsen.')); return false }
+      if (!(beleid({ rol: lidVan(ik)?.rol, gereed: ledenGereed }) & 4)) { toast(T(isLezer(ik) ? 'Je hebt de Reader-rol: je kunt deze groepschat lezen, maar geen berichten plaatsen.' : 'Wacht tot de groepsgegevens zijn vernieuwd.')); return false }
       const ontvangers = leden.map(l => l.id === ik ? { id: ik, public_key: mijnPub } : l)
       const { content, overgeslagen } = await versleutelGroepsbericht(tekst, { groepId: groep.id, van: ik, mijnPriv, leden: ontvangers })
       const rij = { groep_id: groep.id, sender_id: ik, content }
@@ -2150,37 +2181,61 @@ body.groep-besloten .chatbalk { padding-right:22px; }
   }
 
   const beslotenGroep = maakBeslotenGroep({
-    rpc: (naam, args) => supabase.rpc(naam,args),
-    context: () => ({ groepId: groep?.id, ik, leden, owner: isOwner(ik) }),
+    rpc: (naam, args, signal) => supabase.rpc(naam,args).abortSignal(signal),
+    context: () => ({ groepId: groep?.id, ik, leden, owner: isOwner(ik), gereed: ledenGereed }),
     naamVan, meld: toast, T,
-    beschikbaar: aan => {
-      rollenBeschikbaar = aan
-      $('rolStatus').hidden = paneelModus !== 'rollen' || aan
-      for (const select of $('ledenLijst').querySelectorAll('.rol-keuze')) select.disabled = !aan
-    },
     wijziging: () => lijn?.kanaal?.()?.send({type:'broadcast',event:'besloten',payload:{}}).catch?.(() => {}),
   })
   const laadBesloten = () => beslotenGroep.laad()
   window.addEventListener('pagehide', () => beslotenGroep.stop())
+  window.addEventListener('pageshow', e => { if (e.persisted && groep) { beslotenGroep.start(); verversInstellingen() } })
+  window.addEventListener('online', () => { if (groep) verversInstellingen() })
+  async function verversInstellingen() {
+    if (!$('ledenPaneel').hidden) await tekenLedenPaneel()
+    else await Promise.allSettled([haalLeden(true), haalRangen()])
+    await laadBesloten()
+  }
+  async function wijzigInstelling(naam, args) {
+    const id = groep?.id
+    if (!id || !magBeheren()) return { error: { code: '42501' } }
+    ++rangLaadVolg
+    const antwoord = await groepsRpc(naam, { ...args, p_groep: id })
+    if (id !== groep?.id) return { error: { code: 'STALE' } }
+    if (antwoord.error) {
+      toast(groepsFout(antwoord.error,T))
+      await Promise.allSettled([haalLeden(true), haalRangen()])
+      await tekenLedenPaneel()
+    }
+    return antwoord
+  }
 
   // ── Leden ──
   async function tekenLedenPaneel() {
-    await haalLeden(true).catch(() => {})
-    await haalRangen()
+    const id = groep?.id, volg = ++paneelVolg
+    let ledenFout = null
+    await Promise.all([haalLeden(true).catch(e => { ledenFout = e }), haalRangen()])
+    if (id !== groep?.id || volg !== paneelVolg) return
     const ikBeheerder = isOwner(ik)
-    if (!ikBeheerder) paneelModus = 'leden'
+    const fout = ledenFout || instellingenFout
+    $('instellingenLezen').hidden = ikBeheerder || paneelModus === 'leden'
+    $('instellingenLezen').textContent = T('Je kunt de groepsinstellingen bekijken. Alleen de Owner kan ze wijzigen.')
+    $('instellingenMelding').hidden = !fout
+    $('instellingenMelding').textContent = fout ? groepsFout(fout,T) : ''
+    $('instellingenOpnieuw').hidden = !fout
     $('instellingenStart').hidden = paneelModus !== 'start'
     $('instellingenTerugRij').hidden = paneelModus === 'leden' || paneelModus === 'start'
     $('beslotenInstelling').hidden = paneelModus !== 'besloten'
-    $('rangInstelling').hidden = paneelModus !== 'rangen' || !ikBeheerder
+    $('rangInstelling').hidden = paneelModus !== 'rangen'
     $('ledenLijst').hidden = !['leden', 'rangen', 'rollen'].includes(paneelModus)
     $('toevoegenDeel').hidden = paneelModus !== 'leden' || !ikBeheerder
     $('verlaatKnop').hidden = paneelModus !== 'leden'
     $('rolStatus').hidden = paneelModus !== 'rollen' || rollenBeschikbaar
+    $('rolStatus').textContent = rollenBeschikbaar ? '' : groepsFout(instellingenFout,T)
     $('rangStatus').hidden = rangenBeschikbaar
+    $('rangStatus').textContent = rangenBeschikbaar ? '' : groepsFout(instellingenFout,T)
     $('rangAan').checked = rangenAan
-    $('rangAan').disabled = !rangenBeschikbaar
-    $('rangZichtveld').disabled = !rangenBeschikbaar || !rangenAan
+    $('rangAan').disabled = !rangenBeschikbaar || !magBeheren()
+    $('rangZichtveld').disabled = !rangenBeschikbaar || !rangenAan || !magBeheren()
     $('rangPrive').checked = rangenAlleenBeheerder
     $('rangPubliek').checked = !rangenAlleenBeheerder
     const lijst = $('ledenLijst'); lijst.innerHTML = ''
@@ -2196,13 +2251,16 @@ body.groep-besloten .chatbalk { padding-right:22px; }
       if (ikBeheerder && l.id !== ik && paneelModus === 'rollen') {
         r.classList.add('met-rol'); const select = document.createElement('select'); select.className = 'rol-keuze'; select.setAttribute('aria-label', T('Rol voor {naam}', { naam: naamVan(l) }))
         for (const [value, key] of [['lid','Contributor'],['lezer','Reader']]) { const optie = document.createElement('option'); optie.value = value; optie.textContent = T(key); select.appendChild(optie) }
-        select.disabled = !rollenBeschikbaar
+        select.disabled = !rollenBeschikbaar || !magBeheren() || l.rol === 'beheerder'
         select.value = l.rol === 'lezer' ? 'lezer' : 'lid'
         select.addEventListener('change', async () => {
+          if (!rollenBeschikbaar || !geldigeRolWijziging(lidVan(ik)?.rol, l.rol, select.value, l.id === ik, ledenGereed)) { select.value = l.rol; return }
+          const id = groep.id
           select.disabled = true
-          const { error } = await supabase.rpc('groep_lid_rol_instellen', { p_groep: groep.id, p_lid: l.id, p_rol: select.value })
-          select.disabled = false
-          if (error) { select.value = l.rol === 'lezer' ? 'lezer' : 'lid'; toast(T('Rol wijzigen lukte niet')); return }
+          const { error } = await wijzigInstelling('groep_lid_rol_instellen', { p_lid: l.id, p_rol: select.value })
+          if (id !== groep?.id) return
+          select.disabled = !rollenBeschikbaar || !magBeheren()
+          if (error) return
           await haalLeden(true); await tekenLedenPaneel()
           lijn?.kanaal?.()?.send({ type: 'broadcast', event: 'rollen', payload: {} }).catch?.(() => {})
         })
@@ -2214,21 +2272,25 @@ body.groep-besloten .chatbalk { padding-right:22px; }
         const label = document.createElement('label'); label.textContent = rangLabel(rangen.get(l.id) || 0, T)
         const slider = document.createElement('input'); slider.type = 'range'; slider.min = '0'; slider.max = '14'; slider.step = '1'
         slider.value = String(rangen.get(l.id) || 0)
+        slider.disabled = !magBeheren()
         slider.setAttribute('aria-label', T('Rang voor {naam}', { naam: naamVan(l) }))
         slider.addEventListener('input', () => { label.textContent = rangLabel(slider.value, T); slider.setAttribute('aria-valuetext', label.textContent) })
         slider.setAttribute('aria-valuetext', label.textContent)
         slider.addEventListener('change', async () => {
+          if (!magBeheren() || !geldigeRang(Number(slider.value))) return
+          const id = groep.id
           slider.disabled = true
           const nieuw = Number(slider.value)
-          const { error } = await supabase.rpc('groep_rang_instellen', { p_groep: groep.id, p_lid: l.id, p_rang: nieuw })
-          slider.disabled = false
-          if (error) { slider.value = String(rangen.get(l.id) || 0); label.textContent = rangLabel(slider.value, T); toast(T('Rang opslaan lukte niet')); return }
+          const { error } = await wijzigInstelling('groep_rang_instellen', { p_lid: l.id, p_rang: nieuw })
+          if (id !== groep?.id) return
+          slider.disabled = !magBeheren()
+          if (error) { slider.value = String(rangen.get(l.id) || 0); label.textContent = rangLabel(slider.value, T); slider.setAttribute('aria-valuetext', label.textContent); return }
           if (nieuw) rangen.set(l.id, nieuw); else rangen.delete(l.id)
           verversRangBadges(); meldRangWijziging()
         })
         regel.append(label, slider); r.appendChild(regel)
       }
-      vriendKnoppen(l, r)
+      if (paneelModus === 'leden') vriendKnoppen(l, r)
       if (ikBeheerder && paneelModus === 'leden' && l.id !== ik) {
         const b = document.createElement('button'); b.type = 'button'; b.className = 'klein-knop rood'; b.textContent = T('Weghalen')
         b.addEventListener('click', async () => {
@@ -2262,38 +2324,45 @@ body.groep-besloten .chatbalk { padding-right:22px; }
     }
   }
   $('rangAan').addEventListener('change', async e => {
+    if (!magBeheren() || !rangenBeschikbaar) { e.target.checked = rangenAan; return }
+    const id = groep.id
     const aan = e.target.checked
     e.target.disabled = true
     $('rangZichtveld').disabled = true
-    const { error } = await supabase.rpc('groep_rangen_aanzetten', { p_groep: groep.id, p_aan: aan })
-    e.target.disabled = false
-    if (error) { e.target.checked = rangenAan; $('rangZichtveld').disabled = !rangenAan; toast(T('Rangbadges wijzigen lukte niet')); return }
+    const { error } = await wijzigInstelling('groep_rangen_aanzetten', { p_aan: aan })
+    if (id !== groep?.id) return
+    e.target.disabled = !magBeheren()
+    if (error) { e.target.checked = rangenAan; $('rangZichtveld').disabled = !rangenAan || !magBeheren(); return }
     rangenAan = aan
     $('rangZichtveld').disabled = !rangenAan
     verversRangBadges(); meldRangWijziging()
   })
   for (const id of ['rangPrive', 'rangPubliek']) $(id).addEventListener('change', async e => {
+    if (!magBeheren() || !rangenBeschikbaar) { $('rangPrive').checked = rangenAlleenBeheerder; $('rangPubliek').checked = !rangenAlleenBeheerder; return }
+    const groepId = groep.id
     const prive = e.target.id === 'rangPrive'
     $('rangPrive').disabled = $('rangPubliek').disabled = true
-    const { error } = await supabase.rpc('groep_rangen_zichtbaarheid', { p_groep: groep.id, p_alleen_beheerder: prive })
-    $('rangPrive').disabled = $('rangPubliek').disabled = false
-    if (error) { $('rangPrive').checked = rangenAlleenBeheerder; $('rangPubliek').checked = !rangenAlleenBeheerder; toast(T('Zichtbaarheid wijzigen lukte niet')); return }
+    const { error } = await wijzigInstelling('groep_rangen_zichtbaarheid', { p_alleen_beheerder: prive })
+    if (groepId !== groep?.id) return
+    $('rangPrive').disabled = $('rangPubliek').disabled = !magBeheren()
+    if (error) { $('rangPrive').checked = rangenAlleenBeheerder; $('rangPubliek').checked = !rangenAlleenBeheerder; return }
     rangenAlleenBeheerder = prive
     verversRangBadges(); meldRangWijziging()
   })
   $('ledenKnop').addEventListener('click', async () => { paneelModus = 'leden'; $('paneelTitel').textContent = T('Leden'); $('ledenPaneel').hidden = false; await haalGeblokt(); await haalVriendStand(); await tekenLedenPaneel() })
   $('instellingenKnop').addEventListener('click', async () => {
-    if (!isOwner(ik)) return
+    if (!lidVan(ik)) return
     paneelModus = 'start'
     $('paneelTitel').textContent = T('Instellingen')
     $('ledenPaneel').hidden = false
-    await haalGeblokt(); await haalVriendStand(); await tekenLedenPaneel()
+    await tekenLedenPaneel()
     $('ledenPaneel').querySelector('.paneel').scrollTop = 0
   })
   $('openRangInstellingen').addEventListener('click', async () => { paneelModus = 'rangen'; $('paneelTitel').textContent = T('Rangbadges instellen'); await tekenLedenPaneel() })
   $('openRolInstellingen').addEventListener('click', async () => { paneelModus = 'rollen'; $('paneelTitel').textContent = T('Rollen beheren'); await tekenLedenPaneel(); await laadBesloten() })
   $('openBeslotenInstellingen').addEventListener('click', async () => { paneelModus = 'besloten'; $('paneelTitel').textContent = T('Besloten groep'); await tekenLedenPaneel(); await laadBesloten() })
   $('instellingenTerug').addEventListener('click', async () => { paneelModus = 'start'; $('paneelTitel').textContent = T('Instellingen'); await tekenLedenPaneel() })
+  $('instellingenOpnieuw').addEventListener('click', () => verversInstellingen())
   $('paneelDicht').addEventListener('click', () => { $('ledenPaneel').hidden = true })
   $('ledenPaneel').addEventListener('click', e => { if (e.target.id === 'ledenPaneel') $('ledenPaneel').hidden = true })
   $('verlaatKnop').addEventListener('click', async () => {

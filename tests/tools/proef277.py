@@ -20,7 +20,7 @@ def check(ok, wat):
 MARCEL = 'aaaaaaaa-0000-4000-8000-000000000001'; BRAM = 'bbbb0001-0000-4000-8000-000000000002'; LOTTE = 'cccc0002-0000-4000-8000-000000000003'
 NAAM = {MARCEL: 'Marcel', BRAM: 'Bram', LOTTE: 'Lotte'}
 VRIENDEN = {MARCEL: [BRAM, LOTTE], BRAM: [MARCEL], LOTTE: [MARCEL]}
-DB = {'sleutels': {}, 'groepen': [], 'leden': [], 'berichten': [], 'rpc': [], 'besloten': None, 'stemmen': {}}
+DB = {'sleutels': {}, 'groepen': [], 'leden': [], 'berichten': [], 'rpc': [], 'besloten': None, 'stemmen': {}, 'rangen': {}}
 def token(uid): return json.dumps({"access_token": "tok-" + uid[:4], "refresh_token": "y", "token_type": "bearer", "expires_in": 3600, "expires_at": int(time.time()) + 3600, "user": {"id": uid}})
 def nu(): return time.strftime('%Y-%m-%dT%H:%M:%S.000Z', time.gmtime())
 
@@ -34,16 +34,39 @@ def server(uid):
         lid = lambda g: any(l['groep_id'] == g and l['user_id'] == uid for l in DB['leden'])
         if '/rest/v1/rpc/' in u:
             naam = u.split('/rpc/')[1].split('?')[0]; DB['rpc'].append((uid, naam, body))
+            owner = any(l['groep_id'] == body.get('p_groep') and l['user_id'] == uid and l['rol'] == 'beheerder' for l in DB['leden'])
+            if naam == 'groep_instellingen_status':
+                g = next(g for g in DB['groepen'] if g['id'] == body['p_groep'])
+                return route.fulfill(status=200, json={'versie':2,'rollen_beschikbaar':True,'besloten_beschikbaar':True,
+                    'rangen_aan':g.get('rangen_aan',False),'rangen_alleen_beheerder':g.get('rangen_alleen_beheerder',False),
+                    'rangen':[{'user_id':u,'rang':rang} for u,rang in DB['rangen'].items()] if owner or not g.get('rangen_alleen_beheerder') else []})
+            if naam in ('groep_rang_instellen','groep_rangen_aanzetten','groep_rangen_zichtbaarheid'):
+                if not owner: return route.fulfill(status=403,json={'code':'42501','message':'alleen owner'})
+                g = next(g for g in DB['groepen'] if g['id'] == body['p_groep'])
+                if naam == 'groep_rang_instellen':
+                    if body['p_rang']: DB['rangen'][body['p_lid']] = body['p_rang']
+                    else: DB['rangen'].pop(body['p_lid'],None)
+                elif naam == 'groep_rangen_aanzetten': g['rangen_aan'] = body['p_aan']
+                else: g['rangen_alleen_beheerder'] = body['p_alleen_beheerder']
+                return route.fulfill(status=204,body='')
             if naam == 'groep_lid_rol_instellen':
+                if not owner or body['p_lid'] == uid: return route.fulfill(status=403,json={'code':'42501','message':'alleen owner'})
                 for l in DB['leden']:
                     if l['groep_id'] == body['p_groep'] and l['user_id'] == body['p_lid']: l['rol'] = body['p_rol']
                 return route.fulfill(status=204, body='')
             if naam.startswith('groep_besloten_'):
-                if naam == 'groep_besloten_start': DB['besloten'] = {'actief': True, 'besloten': False, 'gestart_op': nu()}; DB['stemmen'] = {}
-                if naam == 'groep_besloten_stem': DB['stemmen'][uid] = body['p_akkoord']
-                if naam == 'groep_besloten_finaliseer': DB['besloten']['besloten'] = True; DB['besloten']['actief'] = False
+                if naam == 'groep_besloten_start': DB['besloten'] = {'actief': True, 'besloten': False, 'gestart_op': nu(), 'ronde_id':str(uuid.uuid4())}; DB['stemmen'] = {}
+                if naam in ('groep_besloten_stem_ronde','groep_besloten_finaliseer_ronde') and body['p_ronde'] != DB['besloten']['ronde_id']:
+                    return route.fulfill(status=400,json={'code':'22023','message':'oude ronde'})
+                if naam == 'groep_besloten_stem_ronde': DB['stemmen'][uid] = body['p_akkoord']
+                if naam == 'groep_besloten_finaliseer_ronde':
+                    if not owner or not all(DB['stemmen'].get(l['user_id']) is True for l in DB['leden'] if l['groep_id'] == body['p_groep']):
+                        return route.fulfill(status=403,json={'code':'42501','message':'iedereen akkoord vereist'})
+                    DB['besloten']['besloten'] = True; DB['besloten']['actief'] = False
                 staat = dict(DB['besloten'] or {'actief':False,'besloten':False})
                 staat['stemmen'] = [{'user_id':u,'akkoord':ja} for u,ja in DB['stemmen'].items()]
+                staat['leden_ids'] = [l['user_id'] for l in DB['leden'] if l['groep_id'] == body['p_groep']]
+                staat['aantal'] = len(staat['leden_ids'])
                 return route.fulfill(status=200, json=staat)
             if naam == 'mijn_groepen':
                 rij = [{'id': g['id'], 'naam': g['naam'], 'soort': g['soort'], 'leden': sum(1 for l in DB['leden'] if l['groep_id'] == g['id']), 'laatste': g['created_at']} for g in DB['groepen'] if lid(g['id'])]
@@ -87,10 +110,9 @@ SLEUTEL = """async (uid) => { const k = await crypto.subtle.generateKey({ name: 
   localStorage.setItem('fibro_privkey_' + uid, b(await crypto.subtle.exportKey('pkcs8', k.privateKey)))
   return b(await crypto.subtle.exportKey('spki', k.publicKey)) }"""
 
-www = tempfile.mkdtemp(prefix='proef277_'); os.symlink(MAP, os.path.join(www, 'Fibro'))
-s = socket.socket(); s.bind(('127.0.0.1', 0)); poort = s.getsockname()[1]; s.close()
-srv = subprocess.Popen([sys.executable, '-m', 'http.server', str(poort), '--bind', '127.0.0.1', '--directory', www], stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL); time.sleep(0.8)
-BASIS = 'http://127.0.0.1:%d/Fibro/' % poort
+sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
+from proefhulp import BASIS
+srv = None
 toestellen = {}
 def toestel(b, uid, taal='nl'):
     ctx = b.new_context(service_workers='block', locale='nl-NL', viewport={'width': 390, 'height': 844}, bypass_csp=True)  # wait_for_function gebruikt eval
@@ -144,7 +166,8 @@ try:
         if os.environ.get('SHOT'): bp.screenshot(path=os.environ['SHOT'] + '/bram.png')
         check(bp.locator('.b-rij.mijn').count() == 0, 'D: bij Bram staan ze links (van een ander)')
         # A
-        m.goto(BASIS + 'chat.html'); m.wait_for_selector('#groepenLijst .groep-item')
+        # chat.html loads many optional external media/fonts; the group UI is ready at DOMContentLoaded.
+        m.goto(BASIS + 'chat.html', wait_until='domcontentloaded'); m.wait_for_selector('#groepenLijst .groep-item')
         check(m.inner_text('#groepenLijst .groep-item .vriend-naam') == 'Zaterdag-gamers' and m.get_attribute('#groepenLijst .groep-item', 'href') == 'groep.html?id=' + gid, 'A: groep bovenaan de chatlijst')
         check(m.inner_text('#groepenLijst .groep-item .groep-teller') == 'Groepschat · 2/50 leden', 'A: leden en maximum (%r)' % m.inner_text('#groepenLijst .groep-item .groep-teller'))
         achter = m.evaluate("getComputedStyle(document.querySelector('#groepenLijst .groep-item')).backgroundImage")
@@ -153,6 +176,8 @@ try:
         check(m.get_attribute('#nieuweGroep', 'href') == 'groep.html', 'A: knop + Groep')
         # F
         m.goto(BASIS + 'groep.html?id=' + gid); m.wait_for_selector('.b-rij')
+        m.set_viewport_size({'width':1280,'height':900})
+        check(m.locator('#instellingenKnop').is_visible(), 'F: instellingen-tandwiel is zichtbaar op pc')
         m.click('#instellingenKnop'); m.wait_for_selector('#instellingenStart:not([hidden])')
         check(m.locator('#openRangInstellingen').is_visible() and m.locator('#openBeslotenInstellingen').is_visible() and m.locator('#openRolInstellingen').is_visible(), 'F: echte instellingen tonen rangen, besloten groep en rollen')
         m.click('#openRangInstellingen'); m.wait_for_selector('#rangInstelling:not([hidden])')
@@ -172,7 +197,10 @@ try:
         check(bp.is_disabled('#bericht') and bp.is_disabled('#verstuur') and bp.is_disabled('#fotoKnop'), 'F: Reader ziet de berichten en kan niet schrijven of media plaatsen')
         bp.wait_for_function("() => document.querySelectorAll('.b-rij').length === 2")
         check(bp.locator('.b-rij').count() == 2, 'F: Reader kan de bestaande versleutelde berichten lezen')
-        check(bp.locator('#instellingenKnop').is_hidden(), 'F: Reader heeft geen ownerinstellingen')
+        check(bp.locator('#instellingenKnop').is_visible(), 'F: Reader kan instellingen bekijken op mobiel')
+        bp.click('#instellingenKnop');bp.click('#openRolInstellingen')
+        check(bp.locator('#ledenLijst .rol-keuze').count()==0 and bp.locator('#instellingenLezen').is_visible(), 'F: Reader ziet rollen maar kan ze niet beheren')
+        bp.click('#paneelDicht')
         m.click('#instellingenTerug'); m.click('#openBeslotenInstellingen'); m.click('#beslotenStart')
         m.wait_for_selector('#beslotenPrompt:not([hidden])'); m.click('#beslotenPromptAkkoord')
         m.wait_for_selector('#beslotenPrompt', state='hidden')
@@ -198,6 +226,8 @@ try:
         ec.close()
         b.close()
 finally:
-    srv.terminate()
+    if srv: srv.terminate()
+    if 'mf' in globals() and mf: print('Paginafouten Marcel:', mf[:8])
+    if 'bf' in globals() and bf: print('Paginafouten Bram:', bf[:8])
 print('\n' + ('ALLES GOED' if not fout else '%d FOUT(EN)' % len(fout)))
 sys.exit(1 if fout else 0)

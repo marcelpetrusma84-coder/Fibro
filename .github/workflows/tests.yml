@@ -57,6 +57,7 @@ jobs:
     # groepjes tegelijk (tests/tools/browsertests.py). 11 dec 2026 (Marcel: "mergen sneller"): 16 groepjes in plaats van
     # 4 (was 10 tot 14 minuten, nu ongeveer 4); de seconden in browsertests.txt zijn echt gemeten, en Chrome wordt bewaard in plaats van elke keer gedownload. Een proef die mislukt,
     # draait nog één keer; lukt hij dan wel, dan staat hij als "wankel" in de samenvatting (de controle blijft groen).
+    # 2 jan 2027 (Marcel: "tests sneller"): in elk groepje twee proeven naast elkaar (--tegelijk 2).
     name: Browsertests (groepje ${{ matrix.groep }} van 16)
     runs-on: ubuntu-24.04
     timeout-minutes: 25
@@ -93,7 +94,7 @@ jobs:
       - name: Browsertests (groepje ${{ matrix.groep }})
         env:
           STEKKY_SITE: _site
-        run: python -I tests/tools/browsertests.py --groep ${{ matrix.groep }} --van 16
+        run: python -I tests/tools/browsertests.py --groep ${{ matrix.groep }} --van 16 --tegelijk 2
 
   browser-klaar:
     # 11 dec 2026: één controle met een vaste naam, groen alleen als alle 16 groepjes groen zijn. Deze naam (en

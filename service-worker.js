@@ -202,8 +202,8 @@ self.addEventListener('fetch', function(event) {
     // Supabase, TURN en andere domeinen: niet aanraken
     if (url.origin !== self.location.origin) return
 
-      // Scripts en CSS met ?v=: direct uit de cache
-      if (url.searchParams.has('v') && /\.(js|css)$/.test(url.pathname) && !isHexgp(url)) {
+      // Scripts, CSS en WASM met ?v=: direct uit de cache, ook de Blood-computerspelers offline.
+      if (url.searchParams.has('v') && /\.(js|css|wasm)$/.test(url.pathname) && !isHexgp(url)) {
         event.respondWith(
           caches.open(CACHE_VERSION).then(async function(cache) {
             const hit = await cache.match(req)

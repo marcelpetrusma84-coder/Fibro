@@ -34,18 +34,39 @@ with sync_playwright() as p:
     pg.goto(BASIS + 'tests/fixtures/teach3d-home-preview.html')
     check(wacht(pg, "() => document.querySelectorAll('.teach3d-kop-uitklap').length === 2", 5000),
           'beide Home-widgets hebben een aanklikbare titelbalk')
-    basis = pg.locator('.widget-blok[data-id=teach3d]')
-    plus = pg.locator('.widget-blok[data-id=teach3dplus]')
-    plus.locator('.widget-header').click()
-    check(plus.get_attribute('class').find('teach3d-dicht') >= 0
-          and plus.locator('.widget-titel').inner_text() == '3Dteach plus',
-          'Plus klapt in en toont de titel als tekst')
-    plus.locator('.widget-header').press('Enter')
-    check('teach3d-dicht' not in (plus.get_attribute('class') or '')
-          and plus.locator('.teach3d-logo').count() == 1,
-          'Enter opent Plus en toont het logo opnieuw')
-    basis.locator('.widget-header').click()
-    check('teach3d-dicht' in (basis.get_attribute('class') or ''),
-          'ook de basiswidget klapt via de titelbalk in')
+    for id, titel in [('teach3d', '3Dteach'), ('teach3dplus', '3Dteach plus')]:
+        widget = pg.locator('.widget-blok[data-id=%s]' % id)
+        kop = widget.locator('.widget-header')
+        check('teach3d-dicht' in (widget.get_attribute('class') or '')
+              and widget.locator('.widget-inhoud').is_hidden()
+              and kop.get_attribute('aria-expanded') == 'false'
+              and widget.evaluate("e => e.style.gridRow") == 'span 1'
+              and widget.locator('.widget-titel').inner_text() == titel,
+              '%s begint ingeklapt met alleen de titel en een compacte rij' % titel)
+        kop.click()
+        check(widget.locator('.widget-inhoud').is_visible() and kop.get_attribute('aria-expanded') == 'true',
+              '%s gaat pas open na een expliciete klik' % titel)
+        if id == 'teach3dplus':
+            check(widget.locator('.teach3d-logo').count() == 1, 'Plus toont het logo na uitklappen')
+        kop.click()
+        check(widget.locator('.widget-inhoud').is_hidden(), '%s klapt via de titel weer in' % titel)
+        kop.press('Enter')
+        check(widget.locator('.widget-inhoud').is_visible(), 'Enter opent %s' % titel)
+    pg.evaluate("() => window.dispatchEvent(new PageTransitionEvent('pageshow', { persisted: false }))")
+    check(pg.locator('.widget-blok:not(.teach3d-dicht)').count() == 2,
+          'een eerste pageshow klapt widgets die je net zelf opende niet alsnog in')
+    pg.evaluate("() => window.dispatchEvent(new PageTransitionEvent('pageshow', { persisted: true }))")
+    check(pg.locator('.widget-blok.teach3d-dicht').count() == 2,
+          'terugkeer naar Home vanuit de browsercache klapt beide widgets weer in')
+    for kop in pg.locator('.teach3d-kop-uitklap').all(): kop.press(' ')
+    check(pg.locator('.widget-blok:not(.teach3d-dicht)').count() == 2, 'Spatie klapt beide widgets expliciet uit')
+    pg.goto(BASIS + 'manifest.json')
+    pg.go_back()
+    check(wacht(pg, "() => document.querySelectorAll('.widget-blok.teach3d-dicht').length === 2", 5000),
+          'na weggaan naar een andere pagina en terugkomen beginnen beide widgets weer ingeklapt')
+    for kop in pg.locator('.teach3d-kop-uitklap').all(): kop.click()
+    pg.reload()
+    check(wacht(pg, "() => document.querySelectorAll('.widget-blok.teach3d-dicht').length === 2", 5000),
+          'ook na herladen beginnen beide widgets ingeklapt, zonder de open stand te bewaren')
     ctx.close()
 klaar()

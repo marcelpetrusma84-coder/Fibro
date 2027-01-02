@@ -1,0 +1,104 @@
+namespace stekky_ai_wasm
+
+@export("ai_attack")
+pub fn attack(d: f64, hp: f64, v: f64, back: f64, own_hp: f64, own_v: f64) -> f64 {
+    stekky_ai.attack(d, hp, v, back, own_hp, own_v)
+}
+
+@export("ai_movement")
+pub fn movement(here: f64, distance: f64, cost: f64, soldier: bool, bonus: f64, threat: bool) -> f64 {
+    stekky_ai.movement(here, distance, cost, soldier, bonus, threat)
+}
+
+@export("ai_recruitment")
+pub fn recruitment(kind: u32, soldiers: u32, targets: u32, enemy_tanks: u32, threat: bool) -> f64 {
+    stekky_ai.recruitment(kind, soldiers, targets, enemy_tanks, threat)
+}
+
+extern service Host {
+    fn count(node: u32) -> u32 = "ai_count"
+    fn child(node: u32, index: u32) -> u32 = "ai_child"
+    fn release(node: u32) = "ai_release"
+    fn value(node: u32) -> f64 = "ai_value"
+    fn terminal(node: u32, ply: u32) -> f64 = "ai_terminal"
+    fn tactical(node: u32) -> bool = "ai_tactical"
+    fn expired() -> bool = "ai_expired"
+    fn noise() -> f64 = "ai_noise"
+    fn key(node: u32) -> u32 = "ai_key"
+    fn raw_value(node: u32) -> f64 = "ai_raw_value"
+    fn more(node: u32) -> bool = "ai_more"
+    fn play(node: u32, index: u32) -> bool = "ai_play"
+    fn threshold(node: u32) -> f64 = "ai_threshold"
+}
+
+layer Browser: stekky_ai.Tree needs { Host } {
+    fn count(n: u32) -> u32 { Host.count(n) }
+    fn child(n: u32, i: u32) -> u32 { Host.child(n, i) }
+    fn release(n: u32) { Host.release(n) }
+    fn value(n: u32) -> f64 { Host.value(n) }
+    fn terminal(n: u32, p: u32) -> f64 { Host.terminal(n, p) }
+    fn tactical(n: u32) -> bool { Host.tactical(n) }
+    fn expired() -> bool { Host.expired() }
+    fn noise() -> f64 { Host.noise() }
+    fn key(n: u32) -> u32 { Host.key(n) }
+}
+
+
+const LIMIT: f64 = 1.0e30
+
+@export("ai_search")
+pub fn browser_search(depth: u32, quiet: u32, noise: f64) -> i32 needs { Host } {
+    provide { Browser } { stekky_ai.search(std.num.min(depth, 64), std.num.min(quiet, 16), noise) }
+}
+
+@export("ai_rank")
+pub fn browser_rank(scores: [f64], threshold: f64, strict: bool) -> i32 {
+    stekky_ai.rank(scores, threshold, strict)
+}
+
+fn turn(node: u32, rollout: u32, steps: u32) -> i32 needs { Host } {
+    let scores: Vec<f64> = []
+    let ids: Vec<u32> = []
+    let count = Host.count(node)
+    for i in 0..count {
+        let next = Host.child(node, i)
+        ids.push(next)
+        if next == std.u32.MAX { scores.push(-LIMIT); continue }
+        let w = Host.value(next)
+        scores.push(w)
+        if w >= LIMIT {
+            for id in ids { if id != std.u32.MAX { Host.release(id) } }
+            return i.to_i32()
+        }
+    }
+    defer {
+        for id in ids { if id != std.u32.MAX { Host.release(id) } }
+    }
+    if rollout > 0 && count > 1 {
+        let order: Vec<u64> = []
+        for i in 0..scores.len() { order.push(i) }
+        order.sort_by { a, b => if scores[a] > scores[b] { .Less } else if scores[a] < scores[b] { .Greater } else { a.cmp(b) } }
+        let best: i32 = -1
+        let value = -LIMIT
+        for j in 0..std.num.min(rollout.to_u64(), order.len()) {
+            let i = order[j]
+            let id = ids[i]
+            if id == std.u32.MAX { continue }
+            for _step in 0..steps {
+                if !Host.more(id) { break }
+                let next = turn(id, 0, steps)
+                if next < 0 || !Host.play(id, next.to_u32()) { break }
+            }
+            let w = Host.raw_value(id)
+            if w > value { value = w; best = i.to_i32() }
+        }
+        if value > Host.threshold(node) { best } else { -1 }
+    } else {
+        stekky_ai.rank(scores, Host.threshold(node), false)
+    }
+}
+
+@export("ai_turn")
+pub fn browser_turn(rollout: u32, steps: u32) -> i32 needs { Host } {
+    turn(0, std.num.min(rollout, 32), std.num.min(steps, 100))
+}

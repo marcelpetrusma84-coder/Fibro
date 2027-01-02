@@ -1,0 +1,9 @@
+namespace shrink_demo
+
+// Deliberate off-by-one mutant, NOT used by any game. This test is expected to fail.
+fn broken_choice(count: u64) -> u64 { count }
+
+test "chosen index is inside candidate list" (seed: u64, mut random: std.Tape) {
+    let count = random.pick(32) + 1
+    assert broken_choice(count) < count
+}

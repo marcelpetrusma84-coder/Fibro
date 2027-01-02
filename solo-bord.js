@@ -2,6 +2,8 @@
 // Ze gebruiken dezelfde spelregels als het spel zelf (dammen.js, schaak.js),
 // die spel.html meegeeft als "motor". Mens = wit, computer = zwart.
 
+import { bloodBeschikbaar, zoekBlood } from './blood-ai.js?v=1'
+
 const willekeurig = lijst => lijst[Math.floor(Math.random() * lijst.length)]
 // Even wachten voor de zet. Op moeilijk denkt de computer zelf al lang genoeg.
 const bedenktijd = niveau => niveau === 'moeilijk' ? 100 : 450 + Math.floor(Math.random() * 400)
@@ -164,6 +166,7 @@ function kopieStaat(s) {
 }
 
 export function schaakKies(Schaak, staat, niveau) {
+  const kies = bloodBeschikbaar('schaken') ? zoekBlood : zoek
   const zetten = s => {
     const lijst = Schaak.alleLegaleZetten(s, s.aanZet)
     // slagen eerst bekijken: dan snoeit het zoeken beter
@@ -173,9 +176,9 @@ export function schaakKies(Schaak, staat, niveau) {
   const doe = (s, z) => Schaak.voerZetUit(kopieStaat(s), z, 'Q')
   const eind = (s, ply) => Schaak.staatInSchaak(s, s.aanZet) ? -100000 + ply : 0
   const stand = kopieStaat(staat)
-  if (niveau === 'makkelijk') return zoek({ stand, zetten, doe, waarde: schaakWaarde, eind, maxDiepte: 1, tijd: 400, ruis: 250 })
-  if (niveau === 'normaal') return zoek({ stand, zetten, doe, waarde: schaakWaarde, eind, maxDiepte: 2, tijd: 1200, ruis: 15 })
-  return zoek({ stand, zetten, doe, waarde: schaakWaarde, eind, maxDiepte: 4, tijd: 2500 })
+  if (niveau === 'makkelijk') return kies({ stand, zetten, doe, waarde: schaakWaarde, eind, maxDiepte: 1, tijd: 400, ruis: 250 })
+  if (niveau === 'normaal') return kies({ stand, zetten, doe, waarde: schaakWaarde, eind, maxDiepte: 2, tijd: 1200, ruis: 15 })
+  return kies({ stand, zetten, doe, waarde: schaakWaarde, eind, maxDiepte: 4, tijd: 2500 })
 }
 
 export function schaakBot({ stuur, niveau, isDicht, motor: Schaak }) {

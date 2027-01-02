@@ -215,7 +215,7 @@ proef469 | 2 | Leveleditor in Stekky Studio: altijd ➕ Nieuw spel (naam geven, 
 proef471 | 1 | Leveleditor op een trage telefoon: controle in stukjes, tekenen per beeldje, gewone scherpte in de lichte stand (proef471)
 proef474 | 2 | Balk onderin met vijf knoppen: Home, Vrienden, Chat, Store, Profiel (Stijl heet nu Profiel) (proef474)
 proef475 | 4 | Inloggen blijft niet hangen op Encryptie controleren: geen meldingenvraag bij het inloggen, hooguit 5 s wachten (proef475)
-proef476 | 1 | 3Dteach Plus: tekstweergave, bewaren en Home-widgets inklappen (proef476)
+proef476 | 5 | 3Dteach en Plus: standaard ingeklapt op Home, expliciet openen, terugkeer en browsercache; tekstweergave en bewaren (proef476)
 proef477 | 14 | De nieuwe stenen gespeeld in Sprongbot en Runner & Gunner (ladder, trampoline, checkpoint, ster, hartje, platforms), en de groep Platforms (proef477)
 proef478 | 5 | Stekky installeren: één tik op de startpagina en Over Stekky, anders stappen per browser (Android en computer) (proef478)
 proef479 | 8 | Stekky Studio: de besturing van een platformspel kiezen (kruis, balk, joystick, springen, dash, slaan) en ermee spelen (proef479)
@@ -291,3 +291,4 @@ proef545 | 90 | Kleine fouten die je zag: chatknop bij Vrienden, inloggen zonder
 proef551 | 30 | Effecten in de spellen: stof, schok, even stil en nagloei in Sprongbot, platformspellen, Torenbouw en het arcade-sjabloon; rustig bij minder beweging (proef551)
 proef553 | 60 | HexGP: het eindbeeld (scherper op een telefoon, gloed, snelheidsvervaging bij een boost, lager beeld als het hapert, snippers bij winst) (proef553)
 proef554 | 150 | TimberTopple: effecten die vanzelf uitgaan als het hapert, laden, twee werelden, een blok plaatsen en bewaren, pauze via het ☰-menu, dicht en weer open, een kasteel ontdekken en een eindbaas geven punten, opnieuw beginnen en terug, Engels zonder Nederlandse tekst, liggend, in de Store (proef554)
+proef555 | 30 | Blood AI: echte WASM voor Duelyst, Tanks, schaken en dammen, legale zetten, worker en laden mislukt

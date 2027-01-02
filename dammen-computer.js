@@ -8,6 +8,8 @@
 // Niveaus: makkelijk (doet vaak iets willekeurigs), normaal, moeilijk, expert (rekent het langst en het diepst).
 // Mens = wit, computer = zwart, maar de motor werkt voor allebei (hij speelt voor wie aan zet is).
 
+import { bloodBeschikbaar, zoekBlood } from './blood-ai.js?v=1'
+
 export const DAM_NIVEAUS = ['makkelijk', 'normaal', 'moeilijk', 'expert']
 
 // Hoe lang (ms) en hoe diep, per niveau. ruis = een beetje toeval zodat het niet elke keer hetzelfde gaat.
@@ -79,6 +81,12 @@ export function damKies(Dammen, staat, niveau, opties = {}) {
     if (!lijst.length) return null
     if (lijst.length === 1) return lijst[0]
     if (inst.gok && rnd() < inst.gok) return lijst[Math.floor(rnd() * lijst.length)]
+
+    if (bloodBeschikbaar('dammen')) return zoekBlood({
+        stand: wortel, zetten: s => zetten(s).ketens, doe, waarde: waardeer,
+        eind: (s, ply) => -WINST + ply, tactical: s => zetten(s).verplichtSlaan,
+        maxDiepte: inst.diepte, tijd: inst.tijd * (opties.tijdFactor || 1), ruis: inst.ruis, quiet: 10, rnd,
+    })
 
     const stopOm = Date.now() + inst.tijd * (opties.tijdFactor || 1)
     const tabel = new Map()

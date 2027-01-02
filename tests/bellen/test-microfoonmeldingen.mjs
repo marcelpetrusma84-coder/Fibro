@@ -4,9 +4,10 @@
 import { readFileSync } from 'node:fs'
 import vm from 'node:vm'
 import assert from 'node:assert/strict'
+import { leesApp } from '../tools/chatcode.mjs'
 
 const bellen = readFileSync(new URL('../../bellen.js', import.meta.url), 'utf8')
-const chat = readFileSync(new URL('../../chat.html', import.meta.url), 'utf8')
+const chat = leesApp('chat.html')
 let ok = 0
 const test = async (naam, f) => { await f(); ok++; console.log('OK  ', naam) }
 

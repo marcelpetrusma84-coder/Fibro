@@ -1,6 +1,7 @@
 import assert from 'node:assert/strict'
 import { readFileSync } from 'node:fs'
 import { maakChatPrivacy } from '../../chat-privacy.js'
+import { leesApp } from '../tools/chatcode.mjs'
 class Element {
   constructor(rect = {}) { this.dataset={}; this.style={}; this.attrs=new Map(); this.events=new Map();this.children=[];this.hidden=false;this.inert=false;this.className='';this.rect={left:0,right:480,top:0,bottom:40,width:480,height:40,...rect};this.classList={contains:c=>this.className.split(' ').includes(c)} }
   getBoundingClientRect(){return this.rect}
@@ -96,7 +97,7 @@ messages.children.forEach(r=>{r.rect.top-=400;r.rect.bottom-=400});messages.emit
 assert.equal(api.glas.style.height,'51px')
 api.kiesGesprek(null);flush();assert.equal(button.disabled,true)
 api.stop();assert.equal(doc.body.children.length,0);assert.ok(observers.every(o=>o.off));assert.equal(frames.size,0)
-const chat=readFileSync(new URL('../../chat.html',import.meta.url),'utf8')
+const chat=leesApp('chat.html')
 assert.match(chat, /id="buzzBtn"[\s\S]*?<\/button>\s*<button[^>]*id="chatPrivacyKnop"/)
 assert.match(chat,/chatPrivacy\.kiesGesprek\(vriendId\)/);assert.match(chat,/chatPrivacy\.gesprekGereed\(vriendId\)/)
 assert.match(chat,/chat-privacy-slash-kruis/)

@@ -1,6 +1,7 @@
 import assert from 'node:assert/strict'
 import * as S from '../../schaak.js'
 import { registreerSlag, veroverdePunten, stukSVG } from '../../schaak-stukken.js'
+import { leesApp } from '../tools/chatcode.mjs'
 function zet(s,van,naar,score,promotie) {
   const z=S.legaleZetten(s,...van).find(z=>z.naar[0]===naar[0]&&z.naar[1]===naar[1])
   assert(z);registreerSlag(s,z,score);S.voerZetUit(s,z,promotie)
@@ -33,7 +34,7 @@ console.log('PASS: captures for both players; en passant; capture with promotion
 {
   const { readFileSync } = await import('node:fs')
   const assert = (await import('node:assert/strict')).default
-  const chat = readFileSync(new URL('../../chat.html', import.meta.url), 'utf8')
+  const chat = leesApp('chat.html')
   const ui = readFileSync(new URL('../../schaken-ui.js', import.meta.url), 'utf8')
   assert.match(chat, /\.\.\.Object\.fromEntries\(BEURTSPELLEN\.map\(spel => \[spel, 'groot'\]\)\)/)
   assert.match(chat, /overlay\.classList\.toggle\('sch-video-modus', toon && spelActief === 'schaken' && overlay\.classList\.contains\('fibro-test-mode'\)\)/, 'vakken alleen nog in de schaaktest')

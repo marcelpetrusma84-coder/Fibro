@@ -4,8 +4,9 @@
 //   toch 'verlaten' (pagehide).
 import assert from 'node:assert/strict'
 import { readFileSync } from 'node:fs'
+import { leesApp } from '../tools/chatcode.mjs'
 
-const chat = readFileSync(new URL('../../chat.html', import.meta.url), 'utf8')
+const chat = leesApp('chat.html')
 
 assert.match(chat, /let spelGestopt = false/)
 

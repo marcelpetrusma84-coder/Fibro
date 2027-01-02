@@ -4,9 +4,10 @@
 // geluid; elk nieuw geluid is een mp3 met een terug-geluid; de Store kent het vel; overal mag de code f7-xx.
 import { readFileSync, existsSync, statSync } from 'node:fs'
 import assert from 'node:assert/strict'
+import { leesApp } from '../tools/chatcode.mjs'
 
 const pad = p => new URL('../../' + p, import.meta.url)
-const lees = p => readFileSync(pad(p), 'utf8')
+const lees = p => leesApp(p)
 const opslag = new Map()
 globalThis.localStorage = { getItem: k => opslag.has(k) ? opslag.get(k) : null, setItem: (k, v) => opslag.set(k, String(v)) }
 const { FIBRO_VELLEN, STORE_VELLEN, zoekSticker, mijnStoreVellen } = await import(pad('stickervellen.js'))

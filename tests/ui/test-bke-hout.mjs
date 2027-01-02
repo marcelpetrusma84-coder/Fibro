@@ -1,9 +1,9 @@
 // Tic-Tac-Toe v2 (30 okt 2026): houten bord en houten stukken (bke-ui.js).
 // Het tekenen zelf is in een echte browser bekeken; hier: de opbouw, de vertalingen en de ?v=-nummers.
-import { readFileSync } from 'node:fs'
 import assert from 'node:assert/strict'
+import { leesApp } from '../tools/chatcode.mjs'
 
-const lees = p => readFileSync(new URL('../../' + p, import.meta.url), 'utf8')
+const lees = p => leesApp(p)
 const bke = lees('bke-ui.js')
 
 // 1. Hout: een plank met vakjes, twee houtsoorten, nerf, neerleggen en oplichten bij winst

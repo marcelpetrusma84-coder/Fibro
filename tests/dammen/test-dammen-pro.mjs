@@ -1,11 +1,11 @@
 // Dammen v148 (3 nov 2026): de nieuwe damcomputer, de bot, en het nieuwe speelscherm.
 import assert from 'node:assert/strict'
-import { readFileSync } from 'node:fs'
 import * as Dammen from '../../dammen.js'
 import { damKies, DAM_NIVEAUS, waardeer } from '../../dammen-computer.js'
 import { damBot } from '../../dam-bot.js'
+import { leesApp } from '../tools/chatcode.mjs'
 
-const lees = f => readFileSync(new URL('../../' + f, import.meta.url), 'utf8')
+const lees = f => leesApp(f)
 const zelfde = (a, b) => JSON.stringify(a) === JSON.stringify(b)
 const isLegaal = (staat, keten) => Dammen.alleZetten(staat, staat.aanZet).ketens.some(k => zelfde(k, keten))
 

@@ -2,6 +2,7 @@
 // Beveiliging zoals in tekenfilms, en FAKE NEWS: één balk met 50 grappige Engelse berichten over jou en wie je belt. Zelf tekst instellen kan niet meer.
 import assert from 'node:assert/strict'
 import { readFileSync } from 'node:fs'
+import { leesApp } from '../tools/chatcode.mjs'
 
 const { FILTERS, FAKE_NIEUWS, maakNieuwsBalk } = await import('../../camerafilters.js')
 const cf = readFileSync(new URL('../../camerafilters.js', import.meta.url), 'utf8')
@@ -62,6 +63,6 @@ assert.ok(!/zetNieuwsfilterTekst|nieuwsTekst\(\)/.test(bellen))
 assert.match(bellen, /camerafilters\.js\?v=4/)
 assert.match(bellen, /supabase\.from\('profiles'\)\.select\('id, username'\)\.in\('id', ontbreekt\)/)
 assert.equal((bellen.match(/\n\s+werkNieuwsNamen\(\)\n/g) || []).length, 4, 'bij initBellen, belOp, een oproep en zetVriendId')
-for (const f of ['chat.html', 'bellen.html', 'bel-luisteraar.js']) assert.match(readFileSync(new URL('../../' + f, import.meta.url), 'utf8'), /bellen\.js\?v=1(59|6\d)/, f)
+for (const f of ['chat.html', 'bellen.html', 'bel-luisteraar.js']) assert.match(leesApp(f), /bellen\.js\?v=1(59|6\d)/, f)
 
 console.log('ok: camerafilters v2 met FAKE NEWS (50 Engelse berichten) en een tekenfilm-beveiligingscamera')

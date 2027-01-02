@@ -1,7 +1,8 @@
 // Bugtest 3 nov 2026: wat de volledige test vond (zie ook tests/tools/proef228.py voor het spelgeluid met twee spelers).
 import assert from 'node:assert/strict'
-import { readFileSync, readdirSync } from 'node:fs'
-const lees = f => readFileSync(new URL('../../' + f, import.meta.url), 'utf8')
+import { readdirSync } from 'node:fs'
+import { leesApp } from '../tools/chatcode.mjs'
+const lees = f => leesApp(f)
 
 // 1. geluid van de ander niet steeds opnieuw laden; AbortError is geen blokkade
 {

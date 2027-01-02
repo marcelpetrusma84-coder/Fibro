@@ -1,9 +1,9 @@
 // v258 (4 nov 2026): likes en reacties onder foto's, muziek en video's (profielreacties.js). Vaste afspraken; het echte
 // gedrag staat in tests/tools/proef238.py (Chrome) en tests/tools/proef235.mjs (de pushmelding).
 import assert from 'node:assert/strict'
-import { readFileSync } from 'node:fs'
+import { leesApp } from '../tools/chatcode.mjs'
 
-const lees = p => readFileSync(new URL('../../' + p, import.meta.url), 'utf8')
+const lees = p => leesApp(p)
 globalThis.window = {}
 const m = await import('../../profielreacties.js')
 const mod = lees('profielreacties.js'), sync = lees('sync.js'), sql = lees('sql/profiel-likes.sql'), push = lees('supabase/functions/stuur-push/index.ts')

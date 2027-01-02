@@ -1,7 +1,7 @@
 // test-speltijdwidget.mjs (2 dec 2026): de speltijd-widget op Home (speltijdwidget.js). In de browser: tests/tools/proef376.py.
 import assert from 'node:assert/strict'
-import { readFileSync } from 'node:fs'
-const lees = f => readFileSync(new URL('../../' + f, import.meta.url), 'utf8')
+import { leesApp } from '../tools/chatcode.mjs'
+const lees = f => leesApp(f)
 const W = await import('../../speltijdwidget.js')
 const B = 'bbbbbbbb-0000-4000-8000-000000000002'
 const T0 = Date.UTC(2026, 11, 2, 19, 0)

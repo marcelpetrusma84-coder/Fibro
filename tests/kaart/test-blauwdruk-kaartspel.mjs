@@ -1,7 +1,7 @@
 // Blauwdruk kaartspellen (11 nov 2026): kaartspel-hulp.js, en Pesten als eerste kaartspel erop.
 import assert from 'node:assert/strict'
-import { readFileSync } from 'node:fs'
-const lees = f => readFileSync(new URL('../../' + f, import.meta.url), 'utf8')
+import { leesApp } from '../tools/chatcode.mjs'
+const lees = f => leesApp(f)
 globalThis.window = {}
 const K = await import('../../kaartspel-hulp.js')
 const P = await import('../../pesten.js')

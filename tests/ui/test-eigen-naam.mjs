@@ -1,10 +1,10 @@
 // v270: je eigen naam bij het registreren (verplicht), een keer vragen aan wie er nog geen heeft, en in pushmeldingen
 // "eigen naam aka gebruikersnaam" (alleen als de telefoon van de ontvanger die naam kent).
 import assert from 'node:assert/strict'
-import { readFileSync } from 'node:fs'
 import vm from 'node:vm'
+import { leesApp } from '../tools/chatcode.mjs'
 
-const lees = f => readFileSync(new URL('../../' + f, import.meta.url), 'utf8')
+const lees = f => leesApp(f)
 function maakLs(begin = {}) {
   const m = new Map(Object.entries(begin))
   return { getItem: k => (m.has(k) ? m.get(k) : null), setItem: (k, v) => m.set(k, String(v)), removeItem: k => m.delete(k), _m: m }

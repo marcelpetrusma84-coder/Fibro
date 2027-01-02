@@ -24,6 +24,8 @@
 #  E. geen paginafouten, geen '[taal] nog geen vertaling'
 # Oude map (v196) als controle: bijna alles MIS.
 # python3 -I proef93.py <map> [nl|en|alles]
+import sys, os; sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
+from chatcode import lees_chat
 import sys, os, time, json, socket, subprocess, tempfile, re, threading
 from playwright.sync_api import sync_playwright
 MAP = os.path.abspath(sys.argv[1]); TALEN = ('nl', 'en') if len(sys.argv) < 3 or sys.argv[2] == 'alles' else (sys.argv[2],)
@@ -297,7 +299,7 @@ try:
 finally:
     srv.terminate()
 # ======== D. de code ========
-chat = open(os.path.join(MAP, 'chat.html'), encoding='utf-8').read()
+chat = lees_chat(MAP)
 blok = chat[chat.find('initBellen(huidigeUser.id'):]; blok = blok[:blok.find('\n    })\n')]
 check('D1 een onEind in initBellen (een tweede zou de eerste overschrijven)', blok.count('onEind:') == 1, blok.count('onEind:'))
 nrs = {}

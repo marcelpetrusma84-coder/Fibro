@@ -1,6 +1,7 @@
 // node tests/ui/test-smileys.mjs (17 nov 2026) - :) wordt 🙂 in de chat en de groepschat (smileys.js)
 import { readFileSync } from 'node:fs'
 import assert from 'node:assert/strict'
+import { leesApp } from '../tools/chatcode.mjs'
 const { smileysNaarEmoji: om, zetOmTijdensTypen, SMILEYS } = await import('../../smileys.js')
 let ok = 0
 const test = (naam, f) => { f(); ok++; console.log('OK  ', naam) }
@@ -31,7 +32,7 @@ test('tijdens typen: pas na een spatie, de cursor blijft goed', () => {
 })
 test('alle smileys hebben een emoji, chat en groep gebruiken het', () => {
   for (const [s, e] of Object.entries(SMILEYS)) { assert.ok(e && e !== s, s); assert.equal(om(s), e, s) }
-  const chat = readFileSync(new URL('../../chat.html', import.meta.url), 'utf8')
+  const chat = leesApp('chat.html')
   const groep = readFileSync(new URL('../../groep.html', import.meta.url), 'utf8')
   assert.match(chat, /koppelSmileys\(document\.getElementById\('msgInput'\)\)/)
   assert.match(chat, /const tekst = smileysNaarEmoji\(input\.value\.trim\(\)\)/)

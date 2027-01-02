@@ -4,9 +4,10 @@
 import { readFileSync, statSync } from 'node:fs'
 import { createHash } from 'node:crypto'
 import assert from 'node:assert/strict'
+import { leesApp } from '../tools/chatcode.mjs'
 
 const pad = p => new URL('../../' + p, import.meta.url)
-const lees = p => readFileSync(pad(p), 'utf8')
+const lees = p => leesApp(p)
 const { kanHet, naarStreken, zekerheidNaarAlfa } = await import(pad('onderwerp.js'))
 
 // 1. Rekenstukjes

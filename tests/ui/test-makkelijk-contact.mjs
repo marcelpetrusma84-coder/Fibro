@@ -1,9 +1,9 @@
 // v258 (3 nov 2026): makkelijker contact. Vaste afspraken in de code; het echte gedrag staat in tests/tools/proef236.py
 // (pagina's in Chrome) en tests/tools/proef235.mjs (de pushfunctie).
 import assert from 'node:assert/strict'
-import { readFileSync } from 'node:fs'
+import { leesApp } from '../tools/chatcode.mjs'
 
-const lees = p => readFileSync(new URL('../../' + p, import.meta.url), 'utf8')
+const lees = p => leesApp(p)
 const vrienden = lees('vrienden.html'), invite = lees('invite.html'), login = lees('login.html'), index = lees('index.html')
 const chat = lees('chat.html'), push = lees('supabase/functions/stuur-push/index.ts'), sql = lees('sql/contact-push.sql')
 

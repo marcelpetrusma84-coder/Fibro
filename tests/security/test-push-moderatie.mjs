@@ -4,6 +4,7 @@ import assert from 'node:assert/strict'
 import { readFileSync } from 'node:fs'
 import { stripTypeScriptTypes } from 'node:module'
 import { zonderGedeeld } from '../tools/gedeeld-server.mjs'
+import { leesApp } from '../tools/chatcode.mjs'
 
 const bron = readFileSync(new URL('../../supabase/functions/stuur-push/index.ts', import.meta.url), 'utf8')
 const js = stripTypeScriptTypes(zonderGedeeld(bron).replace(/^import .*$/gm, ''))
@@ -65,6 +66,6 @@ const tabellen = {
 // 4. rapport.js roept de functie aan na een geslaagde melding; chat.html laadt de nieuwe versie
 const rapport = readFileSync(new URL('../../rapport.js', import.meta.url), 'utf8')
 assert.match(rapport, /return false\n  \}\n  \/\/ v255[^\n]*\n  try \{ supabase\.functions\.invoke\('stuur-push', \{ body: \{ type: 'moderatie' \} \}\)/)
-const chat = readFileSync(new URL('../../chat.html', import.meta.url), 'utf8')
+const chat = leesApp('chat.html')
 assert.ok(!chat.includes('rapport.js?v=95') && chat.includes('rapport.js?v=96'))
 console.log('PASS: moderators krijgen een pushmelding bij een nieuwe melding (zonder inhoud, alleen na een echte melding).')

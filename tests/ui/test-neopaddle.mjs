@@ -1,11 +1,11 @@
 // Neo Paddle v2 (30 okt 2026): blokjes en power-ups (samen en tegen de computer) en levels voor alleen.
 // Controleert de regels uit neopaddle.js, speelt alle levels automatisch uit (neopaddle-levels.js, zonder scherm),
 // de handdruk met de computerspeler, de vertalingen en de ?v=-nummers.
-import { readFileSync } from 'node:fs'
 import assert from 'node:assert/strict'
+import { leesApp } from '../tools/chatcode.mjs'
 
 const pad = p => new URL('../../' + p, import.meta.url)
-const lees = p => readFileSync(pad(p), 'utf8')
+const lees = p => leesApp(p)
 const NPK = await import(pad('neopaddle.js'))
 const LV = await import(pad('neopaddle-levels.js'))
 

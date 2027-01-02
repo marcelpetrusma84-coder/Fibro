@@ -2,6 +2,7 @@ import assert from 'node:assert/strict'
 import { readFile } from 'node:fs/promises'
 import * as Schaak from '../../schaak.js'
 import { isFibroTestCommand, maakSchaakTestKanaal } from '../../schaak-testmodus.js'
+import { leesApp } from '../tools/chatcode.mjs'
 
 assert.equal(isFibroTestCommand('FIBRO TEST'), true)
 for (const nearMiss of ['fibro test', 'FIBRO  TEST', ' FIBRO TEST', 'FIBRO TEST ']) {
@@ -37,7 +38,7 @@ await channel.send({ type:'broadcast', event:'zet', payload:{ zet:whiteMove } })
 await new Promise(resolve => setTimeout(resolve, 15))
 assert.equal(events.length, 1, 'a closed test game cannot make later moves')
 
-const chat = await readFile(new URL('../../chat.html', import.meta.url), 'utf8')
+const chat = leesApp('chat.html')
 const sendFunction = chat.slice(chat.indexOf('window.sendMsg = async function()'), chat.indexOf('// ─── Sticker versturen'))
 assert(sendFunction.indexOf('isFibroTestCommand(input.value)') < sendFunction.indexOf('if (!geselecteerdeVriend)'), 'the local test trigger works without a selected friend')
 assert(sendFunction.includes('getUserMedia({ video:true, audio:false })'), 'the test requests local video without microphone audio')

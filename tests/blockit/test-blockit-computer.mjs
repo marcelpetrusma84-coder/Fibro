@@ -2,6 +2,7 @@
 import assert from 'node:assert/strict'
 import { readFileSync } from 'node:fs'
 import { kiesZet, simuleerLanding, grootsteVierkant, draaiingen, PC_NIVEAUS, PC_NIVEAU_NAMEN, ZWART } from '../../blockit-computer.js'
+import { leesApp } from '../tools/chatcode.mjs'
 
 const RIJ = 20, KOL = 10
 const VORMEN = { I: [[0, 1], [1, 1], [2, 1], [3, 1]], O: [[1, 0], [2, 0], [1, 1], [2, 1]], T: [[0, 1], [1, 1], [2, 1], [1, 0]], L: [[0, 1], [1, 1], [2, 1], [2, 0]], J: [[0, 1], [1, 1], [2, 1], [0, 0]], S: [[1, 0], [2, 0], [0, 1], [1, 1]], Z: [[0, 0], [1, 0], [1, 1], [2, 1]], B: [[0, 0]] }
@@ -99,10 +100,10 @@ assert.match(ui, /zwartAanval: true, titel: vertaal\('Twee velden, zwarte aanval
 assert.match(ui, /payload: \{ modus: v\.modus, zwart: zwartAan, zwartAanval \}/, 'de uitnodiger stuurt zwarte aanval mee')
 assert.match(ui, /if \(solo && !pcNiveau\) \{\n            const nieuw = solo\.nieuweScore/, 'tegen de computer telt niet als record')
 for (const [bestand, patroon, minimum] of [['solo.js', /blockit-ui\.js\?v=(\d+)/, 150], ['chat.html', /blockit-ui\.js\?v=(\d+)/, 150], ['spel.html', /solo\.js\?v=(\d+)/, 250]]) {
-  const versie = patroon.exec(readFileSync(new URL('../../' + bestand, import.meta.url), 'utf8'))
+  const versie = patroon.exec(leesApp(bestand))
   assert.ok(versie && Number(versie[1]) >= minimum, bestand + ': de cacheversie mag ook verder ophogen')
 }
-const chat = readFileSync(new URL('../../chat.html', import.meta.url), 'utf8')
+const chat = leesApp('chat.html')
 assert.ok(!chat.includes('blockit-ui.js?v=149'), 'geen oude versie meer in chat.html')
 
 // 10. Alle nieuwe teksten hebben een Engelse vertaling

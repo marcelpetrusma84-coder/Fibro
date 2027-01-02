@@ -3,9 +3,9 @@
 // speler geladen wordt, dat de huisregel precies klopt, en dat de widget in de Store, op Home, bij vrienden, in Profiel
 // en in sync/doorgeven is aangesloten.
 import assert from 'node:assert/strict'
-import { readFileSync } from 'node:fs'
+import { leesApp } from '../tools/chatcode.mjs'
 
-const lees = f => readFileSync(new URL('../../' + f, import.meta.url), 'utf8')
+const lees = f => leesApp(f)
 globalThis.window = {}
 const M = await import(new URL('../../muziekwidget.js', import.meta.url))
 const P = await import(new URL('../../peertube.js', import.meta.url))

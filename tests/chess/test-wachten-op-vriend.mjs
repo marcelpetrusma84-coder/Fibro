@@ -3,6 +3,7 @@
 import assert from 'node:assert/strict'
 import { readFileSync } from 'node:fs'
 import { maakSpelVerbinding } from '../../spelverbinding.js'
+import { leesApp } from '../tools/chatcode.mjs'
 
 const settle = async () => { for (let i = 0; i < 20; i++) await Promise.resolve() }
 function fakeClock() {
@@ -96,7 +97,7 @@ function network() {
 
 // 4. chat.html: wachtscherm, hold voor subscribe, release na het starten, stoppen tijdens het wachten
 {
-  const chat = readFileSync(new URL('../../chat.html', import.meta.url), 'utf8')
+  const chat = leesApp('chat.html')
   assert.match(chat, /spelverbinding\.js\?v=2'/)
   const deel = chat.slice(chat.indexOf('window.speelMee = async function'), chat.indexOf('const SPELCHAT_SPELLEN'))
   const iHold = deel.indexOf('verbinding.hold()'), iScherm = deel.indexOf('toonSpelWachtscherm()')

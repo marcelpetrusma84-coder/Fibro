@@ -3,8 +3,8 @@
 //  2. schaken, speler 2: verbonden=ja, eigen mic=nee terwijl de microfoon er was -> de knop zette hem uit (omdraaien);
 //     de knop zet hem nu in de stand die erop staat, en de melding zegt 'gedempt' of 'onderbroken'.
 import assert from 'node:assert/strict'
-import { readFileSync } from 'node:fs'
-const lees = f => readFileSync(new URL('../../' + f, import.meta.url), 'utf8')
+import { leesApp } from '../tools/chatcode.mjs'
+const lees = f => leesApp(f)
 const chat = lees('chat.html')
 const bel = lees('bellen.js')
 

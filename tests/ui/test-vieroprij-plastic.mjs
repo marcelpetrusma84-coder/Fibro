@@ -1,9 +1,9 @@
 // Four in a Row v2 (30 okt 2026): plastic speelgoed en vallende schijven (vieroprij-ui.js).
 // Het tekenen en vallen is in een echte browser bekeken en gemeten; hier: de opbouw, de zetten, Engels en ?v=.
-import { readFileSync } from 'node:fs'
 import assert from 'node:assert/strict'
+import { leesApp } from '../tools/chatcode.mjs'
 
-const lees = p => readFileSync(new URL('../../' + p, import.meta.url), 'utf8')
+const lees = p => leesApp(p)
 const vor = lees('vieroprij-ui.js')
 
 // 1. Plastic: een rek met gaten (masker), pootjes, glimmende schijven; vallen en nastuiteren

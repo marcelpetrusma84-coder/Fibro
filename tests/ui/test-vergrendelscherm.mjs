@@ -2,7 +2,7 @@
 // Foto van Marcel: alleen "Stekky", een leeg vakje, --:-- en knoppen van 10 seconden. Nu: titel, artiest, hoes,
 // tijdbalk, spoelen, ⏮ ⏭, live zonder spoelen, en wat het laatst begon staat bovenaan.
 import assert from 'node:assert/strict'
-import { readFileSync } from 'node:fs'
+import { leesApp } from '../tools/chatcode.mjs'
 
 let ok = 0
 const test = async (naam, f) => { await f(); ok++; console.log('OK  ', naam) }
@@ -111,7 +111,7 @@ await test('een element zonder src (audio.src = \'\') telt niet meer', async () 
 })
 
 await test('aangesloten: geluidregelaar, radio, spraak, profielmuziek, bellen, muziekspelers', async () => {
-  const lees = f => readFileSync(new URL('../../' + f, import.meta.url), 'utf8')
+  const lees = f => leesApp(f)
   assert.match(lees('geluidregelaar.js'), /import \{ nuSpeelt \} from '\.\/vergrendelscherm\.js\?v=1'/)
   assert.doesNotMatch(lees('geluidregelaar.js'), /navigator\.mediaSession/) // één baas over het spelertje
   assert.match(lees('radio.js'), /nuSpeelt\('radio'/)

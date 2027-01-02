@@ -4,10 +4,10 @@
 // - vrienden.html: "✨ Profiel geüpdatet" (binnen, nog niet bekeken) of "🔄 Profiel geüpdatet · zie je zodra jullie
 //   allebei online zijn" (op de server staat iets nieuwers dan wat hier binnen is).
 // - vriend-profiel.html: als je het profiel bekijkt, is het nieuwe gezien.
-import { readFileSync } from 'node:fs'
 import assert from 'node:assert/strict'
+import { leesApp } from '../tools/chatcode.mjs'
 
-const lees = p => readFileSync(new URL('../../' + p, import.meta.url), 'utf8')
+const lees = p => leesApp(p)
 const sync = lees('sync.js'), vrienden = lees('vrienden.html'), vp = lees('vriend-profiel.html'), sql = lees('sql/profiel-versie.sql')
 const knip = (src, begin, eind) => { const a = src.indexOf(begin), b = src.indexOf(eind, a + 1); assert.ok(a >= 0 && b > a, begin); return src.slice(a, b) }
 

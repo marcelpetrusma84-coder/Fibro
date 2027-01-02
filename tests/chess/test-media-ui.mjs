@@ -1,11 +1,11 @@
 import assert from 'node:assert/strict'
-import { readFileSync } from 'node:fs'
 import vm from 'node:vm'
 import { vertaalSchaak } from '../../schaak-taal.js'
+import { leesApp } from '../tools/chatcode.mjs'
 
 // Exercise the actual chat UI functions without loading an authenticated page,
 // media devices, or network. Assertions are on the visible labels and controls.
-const html = readFileSync(new URL('../../chat.html', import.meta.url), 'utf8')
+const html = leesApp('chat.html')
 const functionNames = ['isVideoSpel', 'syncSpelMedia', 'zetSpelVideoVoortgang', 'zetSpelVideoStatus', 'activeerAangevraagdeSpelCamera']
 const functions = functionNames.map(name => {
   const match = html.match(new RegExp('  (?:async )?function ' + name + '\\([\\s\\S]*?\\n  \\}'))

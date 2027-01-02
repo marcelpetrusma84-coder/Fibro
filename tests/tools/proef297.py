@@ -6,6 +6,8 @@
 #  C. telefoon (aanraakscherm): enter = een nieuwe regel, niet versturen
 #  D. geen paginafouten
 # python3 -I proef297.py <map> [schermafdruk.png]
+import sys, os; sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
+from chatcode import lees_chat
 import sys, os, time, json, socket, subprocess, tempfile, re, datetime
 from playwright.sync_api import sync_playwright
 MAP = os.path.abspath(sys.argv[1] if len(sys.argv) > 1 else '.')
@@ -42,7 +44,7 @@ s = socket.socket(); s.bind(('127.0.0.1', 0)); poort = s.getsockname()[1]; s.clo
 srv = subprocess.Popen([sys.executable, '-m', 'http.server', str(poort), '--bind', '127.0.0.1', '--directory', www], stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL); time.sleep(0.8)
 BASIS = 'http://127.0.0.1:%d/Fibro/' % poort
 fouten = []
-crypto = re.search(r"crypto\.js\?v=\w+", open(os.path.join(MAP, 'chat.html'), encoding='utf8').read()).group(0)
+crypto = re.search(r"crypto\.js\?v=\w+", lees_chat(MAP)).group(0)
 
 def wacht(pg, js, ms=15000):
     try: pg.wait_for_function(js, timeout=ms); return True

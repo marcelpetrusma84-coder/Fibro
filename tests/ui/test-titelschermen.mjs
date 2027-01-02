@@ -1,12 +1,13 @@
 // v251 (2 nov 2026): elk spel heeft een titelscherm met een bewegend plaatje (titelscenes.js) en een eigen deuntje
 // (titelmuziek.js). Eén tik en je bent in het menu van het spel; in de chat begint het spel pas als je hebt getikt.
 import assert from 'node:assert/strict'
-import { readFileSync, existsSync } from 'node:fs'
+import { existsSync } from 'node:fs'
 import { SCENES } from '../../titelscenes.js'
 import { DEUNTJES, stappen, frequentie } from '../../titelmuziek.js'
 import { SOLO_SPELLEN } from '../../solo.js'
+import { leesApp } from '../tools/chatcode.mjs'
 
-const lees = f => readFileSync(new URL('../../' + f, import.meta.url), 'utf8')
+const lees = f => leesApp(f)
 // 25 nov 2026: elk nieuw spel uit Stekky Studio verhoogt titelscherm.js (via studio-spellen.js); daarom hier geen vast
 // nummer, wel overal hetzelfde
 const TITEL_V = new Set(['chat.html', 'spel.html', 'index.html', 'vriend-profiel.html', 'invite.html'].map(f => (lees(f).match(/titelscherm\.js\?v=(\d+)/) || [])[1]))

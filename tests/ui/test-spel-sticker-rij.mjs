@@ -1,10 +1,10 @@
 // v171: een spelsticker die in beeld is wordt niet onderbroken door een sticker van de ander;
 // die wacht en komt daarna. Draait de stickercode uit chat.html in een nagebootste pagina.
-import { readFileSync } from 'node:fs'
 import assert from 'node:assert/strict'
 import vm from 'node:vm'
+import { leesApp } from '../tools/chatcode.mjs'
 
-const html = readFileSync(new URL('../../chat.html', import.meta.url), 'utf8')
+const html = leesApp('chat.html')
 const begin = html.indexOf('  let spelStickerMag = true')
 const eind = html.indexOf('  function bouwSpelChatUI()')
 assert.ok(begin > 0 && eind > begin, 'stickercode gevonden in chat.html')

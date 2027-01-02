@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict'
-import { readFileSync } from 'node:fs'
 import { maakSchaakTaal, leesSchaakTaal, schaakT, vertaalSchaak, SCHAAK_TAAL_KEY, SCHAAK_TAAL_EVENT } from '../../schaak-taal.js'
 import { SCHAAK_EN } from '../../schaak-taal-en.js'
+import { leesApp } from '../tools/chatcode.mjs'
 
 const storage = initial => {
   const values = new Map(Object.entries(initial || {}))
@@ -103,7 +103,7 @@ delete globalThis.document; delete globalThis.localStorage; delete globalThis.wi
 
 // Every annotated static text and literal translator call needs English coverage.
 for (const name of ['schaken-ui.js','schaken-drie-ui.js','chess-layout.js','chat.html','spel.html']) {
-  const source = readFileSync(new URL('../../'+name,import.meta.url),'utf8')
+  const source = leesApp(name)
   const keys = [...source.matchAll(/\b(?:t|msg|tekst|staticText|say|schaakT|spelT)\('((?:[^'\\]|\\.)*)'/g)].map(match=>match[1].replace(/\\'/g,"'"))
   for (const match of source.matchAll(/data-sch-(?:text|label|title|placeholder)="([^"]+)"/g)) {
     if (!match[1].includes('$'+'{')) keys.push(match[1].replace(/&quot;/g,'"').replace(/&amp;/g,'&'))

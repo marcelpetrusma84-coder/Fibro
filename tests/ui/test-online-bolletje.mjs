@@ -1,12 +1,13 @@
 // v274: het groene bolletje bij een vriend, nauwkeuriger (onlinestip.js). Met een nep live verbinding (paren.js) en
 // een nep server: komt online, zet de app weg, gaat naar een spel (alleen het seintje), telefoon valt uit, helemaal offline.
 import assert from 'node:assert/strict'
-import { readFileSync, writeFileSync, mkdtempSync } from 'node:fs'
+import { writeFileSync, mkdtempSync } from 'node:fs'
 import { tmpdir } from 'node:os'
 import { join } from 'node:path'
 import { pathToFileURL } from 'node:url'
+import { leesApp } from '../tools/chatcode.mjs'
 
-const lees = f => readFileSync(new URL('../../' + f, import.meta.url), 'utf8')
+const lees = f => leesApp(f)
 const map = mkdtempSync(join(tmpdir(), 'online-'))
 writeFileSync(join(map, 'nep-paren.mjs'), `
 export const kamer = new Map(); export const luisteraars = new Set(); export const eigen = {}

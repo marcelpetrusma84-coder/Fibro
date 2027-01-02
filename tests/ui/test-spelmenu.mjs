@@ -1,7 +1,7 @@
 // Spelmenu ☰ in elk spel en berichten linksboven (11 nov 2026): spelmenu.js, spelbericht.js v2, ongelezen.js v171.
 import assert from 'node:assert/strict'
-import { readFileSync } from 'node:fs'
-const lees = f => readFileSync(new URL('../../' + f, import.meta.url), 'utf8')
+import { leesApp } from '../tools/chatcode.mjs'
+const lees = f => leesApp(f)
 const menu = lees('spelmenu.js'), chat = lees('chat.html'), spel = lees('spel.html')
 
 // de volgorde in het menu

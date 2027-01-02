@@ -9,7 +9,7 @@
 #  F. Instellingen openen de rangkeuze voor een bestaande groep; Marcel kan Lotte toevoegen
 #  G. Engels; geen paginafouten
 # python3 -I proef277.py <map>
-import sys, os, time, json, socket, subprocess, tempfile, urllib.parse, uuid
+import sys, os, time, json, socket, subprocess, tempfile, urllib.parse, uuid, functools, http.server, threading
 from playwright.sync_api import sync_playwright
 MAP = os.path.abspath(sys.argv[1] if len(sys.argv) > 1 else '.')
 fout = []
@@ -111,8 +111,13 @@ SLEUTEL = """async (uid) => { const k = await crypto.subtle.generateKey({ name: 
   return b(await crypto.subtle.exportKey('spki', k.publicKey)) }"""
 
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
-from proefhulp import BASIS, check as proefcheck, klaar
-srv = None
+from proefhulp import check as proefcheck, klaar
+class _StaticHandler(http.server.SimpleHTTPRequestHandler):
+    def translate_path(self, p): return super().translate_path(p.removeprefix('/Fibro'))
+    def log_message(self, *a): pass
+srv = http.server.ThreadingHTTPServer(('127.0.0.1', 0), functools.partial(_StaticHandler, directory=MAP))
+threading.Thread(target=srv.serve_forever, daemon=False).start()
+BASIS = 'http://127.0.0.1:%d/Fibro/' % srv.server_port
 toestellen = {}
 def toestel(b, uid, taal='nl'):
     ctx = b.new_context(service_workers='block', locale='nl-NL', viewport={'width': 390, 'height': 844}, bypass_csp=True)  # wait_for_function gebruikt eval
@@ -226,7 +231,7 @@ try:
         ec.close()
         b.close()
 finally:
-    if srv: srv.terminate()
+    if srv: srv.shutdown(); srv.server_close()
     if 'mf' in globals() and mf: print('Paginafouten Marcel:', mf[:8])
     if 'bf' in globals() and bf: print('Paginafouten Bram:', bf[:8])
 for issue in fout: proefcheck(False, issue)

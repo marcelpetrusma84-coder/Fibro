@@ -1,0 +1,8 @@
+{
+  "compiler": "blood 0.0.30 (#29ac5249, store vintage #0a10e4f8)",
+  "hashes": {
+    "blood/groups/lib.blood": "38d35de67d0ac7739527a72899de933bc52249c0965a003f7d94d199918c10f2",
+    "blood/groups/package.blood": "576942c4e8da29f1391704f8cebf7582127911563e662daa07d5c085210b9fcf",
+    "blood/groups/policy.wasm": "7804145fde83dabf0fdd59e468a33a1e3d38882369e2685d72ea9f49d2555a54"
+  }
+}

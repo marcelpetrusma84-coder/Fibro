@@ -1,0 +1,6 @@
+Package {
+    name: "group_policy"
+    version: "0.1.0"
+    caps: []
+    ffi: Ffi { symbols: ["group_policy", "group_rank_valid", "group_role_valid"] }
+}

@@ -1,0 +1,34 @@
+name: Blood AI
+on:
+  pull_request:
+    paths: ['blood/**', 'blood-ai.js', 'computerzoek.js', 'duelyst.js', 'tanks.js', 'solo-bord.js', 'dammen-computer.js', '*-worker.js', 'tests/blood/**', 'tests/fixtures/blood-*', 'tests/tools/blood-ai.mjs', '.github/workflows/blood-ai.yml']
+  workflow_dispatch: {}
+permissions:
+  contents: read
+jobs:
+  blood:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - name: Pinned Blood and LLVM
+        shell: bash
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y clang-18 lld-18
+          mkdir -p "$RUNNER_TEMP/stekky-blood"
+          curl -fL https://github.com/anomalyco/blood/releases/download/v0.0.30/blood-0.0.30-linux-x86_64.tar.gz -o "$RUNNER_TEMP/blood.tar.gz"
+          echo "634709a5df3dcea0b6922ad6d48c426cfe92987f1457c4a13e678ab4915cf1ab  $RUNNER_TEMP/blood.tar.gz" | sha256sum -c -
+          tar -xzf "$RUNNER_TEMP/blood.tar.gz" -C "$RUNNER_TEMP/stekky-blood"
+          echo "BLOOD_BIN=$RUNNER_TEMP/stekky-blood/blood" >> "$GITHUB_ENV"
+          echo 'BLOOD_CC=clang-18' >> "$GITHUB_ENV"
+          echo 'BLOOD_WASM_LD=wasm-ld-18' >> "$GITHUB_ENV"
+      - name: Verify checked-in artifact and adapters
+        run: node tests/blood/test-blood.mjs
+      - name: Properties, shrink and replay, rebuild from Blood
+        run: node tests/tools/blood-ai.mjs --shrink --build
+      - name: Exercise rebuilt WASM
+        run: node tests/blood/test-blood.mjs --rebuilt

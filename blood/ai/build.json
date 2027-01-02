@@ -1,0 +1,17 @@
+{
+  "compiler": "blood 0.0.30 (#29ac5249, store vintage #0a10e4f8)",
+  "flags": [
+    "--target wasm32-unknown-unknown",
+    "--emit cdylib",
+    "--opt z",
+    "--lto full"
+  ],
+  "hashes": {
+    "blood/workspace.blood": "c0f512d6d96bf14291742772ca7b137037bb2c475a07d9736420edca599f341d",
+    "blood/ai/package.blood": "471ebd38527df60554ad68cfe32753562133e5a3ce97d5192785a1f386da0838",
+    "blood/ai/lib.blood": "97d05a1105d519d4738034a63452f1f25f3071216f8906ebf7b32244702dc93c",
+    "blood/wasm/package.blood": "8ea0692bac35d16d072c78f1acd358bb531f82946488507449df248cb219b5ec",
+    "blood/wasm/lib.blood": "044ffed10ce318967f44b8886d3e27a2dae50237a8745e448bddf3b348ae6023",
+    "blood/ai/stekky-ai.wasm": "c63c3dde75064914e45f42a5b74b51c187c1a9826bd556065409eef1857b6dc7"
+  }
+}

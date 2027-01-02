@@ -1,0 +1,11 @@
+Package {
+    name: "stekky_ai_wasm"
+    version: "0.1.0"
+    deps: [Dep { name: "stekky_ai", source: .Path { path: "../ai" } }]
+    caps: []
+    ffi: Ffi {
+        symbols: ["ai_count", "ai_child", "ai_release", "ai_value", "ai_terminal", "ai_tactical", "ai_expired", "ai_noise", "ai_key", "ai_rank", "ai_search", "ai_raw_value", "ai_more", "ai_play", "ai_threshold", "ai_turn", "ai_attack", "ai_movement", "ai_recruitment"]
+        common: Link { ld_flags: ["--allow-undefined"] }
+    }
+}
+

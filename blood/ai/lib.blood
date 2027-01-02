@@ -1,0 +1,182 @@
+namespace stekky_ai
+
+pub service Tree {
+    fn count(node: u32) -> u32
+    fn child(node: u32, index: u32) -> u32
+    fn release(node: u32)
+    fn value(node: u32) -> f64
+    fn terminal(node: u32, ply: u32) -> f64
+    fn tactical(node: u32) -> bool
+    fn expired() -> bool
+    fn noise() -> f64
+    fn key(node: u32) -> u32
+}
+
+@derive(Copy)
+struct Timeout {}
+const LIMIT: f64 = 1.0e30
+
+@derive(Copy)
+struct Entry { depth: u32, score: f64, bound: i32 }
+
+fn negamax(node: u32, depth: u32, quiet: u32, alpha: f64, beta: f64, ply: u32, mut table: Map<u32, Entry>) -> f64 needs { Tree } fails { Timeout } {
+    if Tree.expired() { fail Timeout {} }
+    let count = Tree.count(node)
+    if count == 0 { return Tree.terminal(node, ply) }
+    if depth == 0 && (quiet == 0 || !Tree.tactical(node)) { return Tree.value(node) }
+    let key = Tree.key(node)
+    if depth > 0 {
+        if table.lookup(key) is .Some(entry) {
+            if entry.depth >= depth && (entry.bound == 0 || (entry.bound == 1 && entry.score >= beta) || (entry.bound == -1 && entry.score <= alpha)) { return entry.score }
+        }
+    }
+    let a = alpha
+    let best = -LIMIT
+    for i in 0..count {
+        let next = Tree.child(node, i)
+        defer Tree.release(next)
+        let v = -negamax(next, if depth > 0 { depth - 1 } else { 0 }, if depth == 0 { quiet - 1 } else { quiet }, -beta, -a, ply + 1, mut table)?
+        if v > best { best = v }
+        if v > a { a = v }
+        if a >= beta { break }
+    }
+    if depth > 0 && best > -50000.0 && best < 50000.0 {
+        if table.len() > 100000 { table.clear() }
+        table.insert(key, Entry { depth, score: best, bound: if best <= alpha { -1 } else if best >= beta { 1 } else { 0 } })
+    }
+    best
+}
+
+pub fn search(depth: u32, quiet: u32, noise: f64) -> i32 needs { Tree } {
+    let count = Tree.count(0)
+    if count == 0 { return -1 }
+    let chosen: i32 = 0
+    let table: Map<u32, Entry> = Map.new()
+    let order: Vec<u32> = []
+    for i in 0..count { order.push(i) }
+    for d in 1..=depth {
+        let result = try {
+            let scores: Vec<f64> = []
+            let a = -LIMIT
+            for i in order {
+                let next = Tree.child(0, i)
+                defer Tree.release(next)
+                let v = -negamax(next, d - 1, quiet, -LIMIT, if noise > 0.0 { LIMIT } else { -a }, 1, mut table)? + Tree.noise() * noise
+                scores.push(v)
+                if v > a { a = v }
+            }
+            scores
+        }
+        let .Ok(scores) = result else { break }
+        let positions: Vec<u64> = []
+        for i in 0..scores.len() { positions.push(i) }
+        positions.sort_by { a, b => if scores[a] > scores[b] { .Less } else if scores[a] < scores[b] { .Greater } else { a.cmp(b) } }
+        let next_order: Vec<u32> = []
+        for i in positions { next_order.push(order[i]) }
+        chosen = next_order[0].to_i32()
+        order = move next_order
+        if scores[positions[0]] > 50000.0 { break }
+    }
+    chosen
+}
+
+pub fn rank(scores: [f64], threshold: f64, strict: bool) -> i32 {
+    let best: i32 = -1
+    let value = -LIMIT
+    for i in 0..scores.len() {
+        if scores[i] > value { value = scores[i]; best = i.to_i32() }
+    }
+    if best < 0 || value < threshold || (strict && value == threshold) { -1 } else { best }
+}
+
+pub fn attack(damage: f64, enemy_life: f64, enemy_value: f64, retaliation: f64, own_life: f64, own_value: f64) -> f64 {
+    if damage >= enemy_life { return 300.0 + enemy_value }
+    let score = damage * 10.0 - retaliation * 7.0
+    if retaliation > 0.0 && retaliation >= own_life { score - 250.0 - own_value } else { score }
+}
+
+pub fn movement(here: f64, distance: f64, cost: f64, soldier: bool, attack_bonus: f64, threatened: bool) -> f64 {
+    let score = (here - distance) * 12.0 - cost
+    if soldier {
+        if distance == 0.0 { score += 30.0 }
+        if threatened && distance > 0.0 { score -= 25.0 }
+    } else { score += attack_bonus }
+    score
+}
+
+pub fn recruitment(kind: u32, soldiers: u32, targets: u32, enemy_tanks: u32, threat: bool) -> f64 {
+    let score = if kind == 0 {
+        if soldiers < 2 { 160.0 } else if soldiers < std.num.min(5, targets + 1) { 110.0 } else { 40.0 }
+    } else if kind == 1 { 120.0 } else if enemy_tanks > 0 { 130.0 } else { 90.0 }
+    score + if threat { 40.0 } else { 0.0 }
+}
+
+test "Tanks lethal attacks dominate and retaliation never helps" (seed: u64, mut random: std.Tape) {
+    let damage = random.pick(20).to_f64() + 1.0
+    let value = random.pick(300).to_f64()
+    let retaliation = random.pick(20).to_f64()
+    assert attack(damage, damage, value, retaliation, 5.0, 100.0) == 300.0 + value
+    assert attack(damage, damage + 1.0, value, retaliation, 5.0, 100.0) <= attack(damage, damage + 1.0, value, 0.0, 5.0, 100.0)
+}
+
+test "rank matches exhaustive maximum and preserves first tie" (seed: u64, mut random: std.Tape) {
+    let scores: Vec<f64> = []
+    let count = random.pick(32)
+    for _i in 0..count { scores.push(random.pick(200).to_f64() - 100.0) }
+    let result = rank(scores, -LIMIT, false)
+    if count == 0 { assert result == -1; return }
+    assert result >= 0
+    let index = result.to_u64()
+    assert index < scores.len()
+    for i in 0..scores.len() {
+        assert scores[index] >= scores[i]
+        if i < index { assert scores[i] < scores[index] }
+    }
+}
+
+test "passing boundary is explicit" {
+    assert rank([0.0], 0.0, true) == -1
+    assert rank([0.0], 0.0, false) == 0
+    assert rank([-2.0, -1.0], 0.0, false) == -1
+}
+
+layer Model(leaves: view Vec<f64>, timeout: bool): Tree {
+    fn count(n: u32) -> u32 { if n < 3 { 2 } else { 0 } }
+    fn child(n: u32, i: u32) -> u32 { n * 2 + 1 + i }
+    fn release(_n: u32) {}
+    fn value(n: u32) -> f64 { if n < 3 { 0.0 } else { leaves[(n - 3).to_u64()] } }
+    fn terminal(n: u32, _ply: u32) -> f64 { leaves[(n - 3).to_u64()] }
+    fn tactical(_n: u32) -> bool { false }
+    fn expired() -> bool { timeout }
+    fn noise() -> f64 { 0.0 }
+    fn key(n: u32) -> u32 { n }
+}
+
+test "alpha beta equals exhaustive minimax" (seed: u64, mut random: std.Tape) {
+    let leaves: Vec<f64> = []
+    for _i in 0..4 { leaves.push(random.pick(201).to_f64() - 100.0) }
+    let left = std.num.min(leaves[0], leaves[1])
+    let right = std.num.min(leaves[2], leaves[3])
+    provide { Model(leaves, false) } {
+        assert search(2, 0, 0.0) == if right > left { 1 } else { 0 }
+    }
+}
+
+test "all 81 small models and expired fallback" (seed: u64, mut random: std.Tape) {
+    for code in 0..81 {
+        let digits = code
+        let leaves: Vec<f64> = []
+        for _i in 0..4 {
+            leaves.push((digits % 3).to_f64() - 1.0)
+            digits /= 3
+        }
+        let left = std.num.min(leaves[0], leaves[1])
+        let right = std.num.min(leaves[2], leaves[3])
+        provide { Model(leaves, false) } {
+            assert search(2, 0, 0.0) == if right > left { 1 } else { 0 }
+        }
+        provide { Model(leaves, true) } { assert search(2, 0, 0.0) == 0 }
+    }
+}
+
+

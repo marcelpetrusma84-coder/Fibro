@@ -37,3 +37,5 @@
 | `scorespellen.js`, `scoreborden.js` | Welk spel welk soort scorebord heeft, en de stijl uit Studio. |
 | `neon-raiders-scoreboard.js` | Het scorebordscherm (`maakNeonScorebord`) dat alle spellen gebruiken. |
 | `scorebordwidget.js` | De widget 🏆 Scorebord op Home. |
+
+| `blood-ai.js` | Afgebakende Blood/WASM-keuze voor Duelyst, Tanks, schaken en dammen. Kern in blood/ai, browserkoppeling in blood/wasm; per spel uit te schakelen in blood/ai/config.js. Tests: `tests/blood/test-blood.mjs` en `proef555.py`. Zie [Blood AI](../blood-ai.md) voor bouwen, eigenschappen, beperkingen en terugdraaien. |

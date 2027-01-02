@@ -26,6 +26,7 @@ ALLEEN = {
     'proef271': 'zet even een eigen pagina in de map van de site',
     'proef350': 'kopieert de hele map van de site',
     'proef423': 'meet hoe snel de app opent',
+    'proef498': 'zwaar 3D-spel (HexGP): naast een andere proef duurde het aftellen soms te lang',
     'proef554': 'zwaar 3D-spel (TimberTopple): naast een andere proef was het startscherm soms te laat klaar',
 }
 

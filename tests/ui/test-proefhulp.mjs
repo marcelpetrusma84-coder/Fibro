@@ -1,10 +1,11 @@
 // test-proefhulp.mjs (27 nov 2026): tests/tools/proefhulp.py (de gedeelde opzet voor browsertests) blijft compleet,
-// staat beschreven in BOUWSTENEN.md, en elke proef die hem gebruikt kan hem ook vinden. De proeven draaien met
+// staat beschreven in het pakhuis (docs/bouwstenen/), en elke proef die hem gebruikt kan hem ook vinden. De proeven draaien met
 // python3 -I; dan zoekt Python niet in de eigen map, dus zonder de sys.path-regel faalt `from proefhulp import *`.
 import assert from 'node:assert/strict'
 import { readFileSync, readdirSync } from 'node:fs'
 import path from 'node:path'
 import { fileURLToPath } from 'node:url'
+import { leesPakhuis } from '../tools/pakhuis.mjs'
 
 const REPO = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '../..')
 const TOOLS = path.join(REPO, 'tests/tools')
@@ -17,8 +18,8 @@ for (const n of NAMEN) {
 }
 assert.ok(!/time\.sleep/.test(hulp), 'proefhulp.py: gebruik pg.wait_for_timeout, geen time.sleep')
 
-const bouw = readFileSync(path.join(REPO, 'BOUWSTENEN.md'), 'utf8')
-assert.ok(bouw.includes('`tests/tools/proefhulp.py`'), 'proefhulp.py staat niet in BOUWSTENEN.md')
+const bouw = leesPakhuis()   // 1 jan 2027: BOUWSTENEN.md plus docs/bouwstenen/
+assert.ok(bouw.includes('`tests/tools/proefhulp.py`'), 'proefhulp.py staat niet in het pakhuis (docs/bouwstenen/)')
 
 const gebruikers = []
 for (const f of readdirSync(TOOLS).filter(f => /^proef\d+\.py$/.test(f))) {

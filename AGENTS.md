@@ -14,7 +14,7 @@
   `deploy-preview-<nr>--stately-llama-4b380e.netlify.app`.
 - Wacht met mergen tot alle controles op GitHub goed zijn (Tests (Node), Browsertests, apk).
 - Tests: `node tests/alle-tests.mjs`. Browsertests: `tests/tools/proef*.py`, een nieuwe begint met
-  `tests/tools/proefhulp.py` (zie BOUWSTENEN.md) en krijgt een regel in
+  `tests/tools/proefhulp.py` (zie docs/bouwstenen/tests-gereedschap.md) en krijgt een regel in
   `tests/tools/browsertests.txt`, dan draait hij op GitHub mee (in 16 groepjes tegelijk, `tests/tools/browsertests.py`).
 - Een nieuwe functie of reparatie krijgt bij voorkeur een browsertest die op de oude versie misgaat.
 - **Voor elke pull request (en na elke nieuwe commit erin): `node tests/tools/klaar.mjs`.** Dat haalt main op en zegt of
@@ -49,17 +49,19 @@ Marcel stuurt meestal alleen een idee. Dit geldt dan altijd, tenzij hij iets and
 - **Uiterlijk:** de kleuren van Stekky (zie Techniek); werkt op een telefoon van 360 px breed; grote knoppen.
 - **Effecten:** kijk bij elk spel dat je maakt, overneemt of verbetert zelf welke effecten erbij horen en bouw ze meteen in,
   zonder te vragen: volg [BLAUWDRUK-EFFECTEN.md](BLAUWDRUK-EFFECTEN.md) (`spelgevoel.js`). Schrijf in de PR welke je koos.
-- **Klaar:** tests (Node en een browsertest), nieuwe bouwstenen in BOUWSTENEN.md, een PR met in gewone woorden wat er
+- **Klaar:** tests (Node en een browsertest), nieuwe bouwstenen in docs/bouwstenen/, een PR met in gewone woorden wat er
   veranderd is. SQL voor productie: eerst vragen.
-- **Begin met het sjabloon** van de goede soort (BOUWSTENEN.md, "Sjablonen") en met wat er in het pakhuis staat.
+- **Begin met het sjabloon** van de goede soort (docs/bouwstenen/nieuw-spel.md, "Sjablonen") en met wat er in het pakhuis staat.
 - **Een spel uit open source overnemen:** volg [BLAUWDRUK-OVERNEMEN.md](BLAUWDRUK-OVERNEMEN.md) (welke licentie mag, de
   bron in de Store, `--eigen-code`) en gebruik voor het scherm de bouwstenen (`spellaag.js`, `potje.js`, `canvasmaat.js`).
 
 ## Het pakhuis (BOUWSTENEN.md)
-- **Lees eerst [BOUWSTENEN.md](BOUWSTENEN.md)** voordat je iets nieuws bouwt. Staat wat je nodig hebt er al, gebruik het
+- **Lees eerst [BOUWSTENEN.md](BOUWSTENEN.md)** voordat je iets nieuws bouwt: de korte inhoudsopgave. Lees daarna
+  **alleen het onderwerp dat je nodig hebt** in `docs/bouwstenen/`, niet alles. Zoeken op een woord:
+  `node tests/tools/pakhuis.mjs geluid`. Staat wat je nodig hebt er al, gebruik het
   (of breid het uit, met een test). Bouw niets opnieuw dat er al is.
-- Iets nieuws gebouwd dat later bruikbaar is? Zet het in BOUWSTENEN.md. Alleen voor één spel of pagina? Dan bij
-  "Alleen voor één onderdeel". `tests/ui/test-bouwstenen.mjs` controleert dat elk script, SQL-bestand, edge function en
+- Iets nieuws gebouwd dat later bruikbaar is? Zet het in het bestand van het goede onderwerp in
+  `docs/bouwstenen/` (niet in de inhoudsopgave). Alleen voor één spel of pagina? Dan in `docs/bouwstenen/onderdelen.md`. `tests/ui/test-bouwstenen.mjs` controleert dat elk script, SQL-bestand, edge function en
   installeerscript erin staat.
 - Werk je aan iets uit "Dubbel werk", voeg het dan eerst samen tot één bouwsteen.
 - In de PR: onder "Bouwstenen" welke je hergebruikte en welke er nieuw bij kwamen.

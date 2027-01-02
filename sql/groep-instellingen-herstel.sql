@@ -312,6 +312,19 @@ do $$ begin
     execute 'create policy groep_reader_broadcast on realtime.messages as restrictive for insert to authenticated with check (public.groep_realtime_schrijven(realtime.topic(),extension))';
   end if;
 end $$;
+-- Owner deletes the whole group; foreign keys remove members, messages, ranks and votes atomically.
+create or replace function public.groep_verwijderen(p_groep uuid)
+returns boolean language plpgsql security definer set search_path = public, pg_temp as $$
+begin
+  if auth.uid() is null then raise exception 'niet ingelogd' using errcode='42501'; end if;
+  perform 1 from public.groepen where id=p_groep for update;
+  perform 1 from public.groep_leden where groep_id=p_groep and user_id=auth.uid() and rol='beheerder' for update;
+  if not found then raise exception 'alleen de Owner kan de groep verwijderen' using errcode='42501'; end if;
+  delete from public.groepen where id=p_groep;
+  return true;
+end $$;
+revoke execute on function public.groep_verwijderen(uuid) from public, anon;
+grant execute on function public.groep_verwijderen(uuid) to authenticated;
 notify pgrst,'reload schema';
 
 commit;

@@ -9,6 +9,8 @@ Iedereen die lid is van de groep ziet dit tandwiel op telefoon en pc. Owners kun
 
 ## Database-update
 
+Een Owner kan de paarse groepskaart in de chatlijst drie seconden ingedrukt houden. Dan verschijnt **Wilt u de groep verwijderen?** met **Ja / Nee**. Nee of Escape annuleert. Ja verwijdert de groep, leden, berichten, rangen en akkoordgegevens voor iedereen. Alleen na serverbevestiging verdwijnt de kaart. De server controleert opnieuw de actuele Owner-rol; Readers en Contributors mogen dit niet. Dit is opgenomen in dezelfde SQL-herstelbundel voor Marcel.
+
 De schema-uitbreiding staat in `sql/groep-instellingen-aanvulling.sql`. Voor een schone, herhaalbare installatie is `sql/groep-instellingen-herstel.sql` de samengestelde bundel van de rangtabellen, rollen/besloten groep en deze uitbreiding. Voer de bundel uit na `sql/groepen.sql` in de Supabase SQL Editor van project `qmgatbphiplrfxrljtbe`.
 
 De live server was gecontroleerd en mist de rangtabel/-kolommen en de nieuwe RPC. Daarom tonen de clients nu een concrete melding dat de database-update nodig is, houden ze writes uit en geven ze een herlaadknop. De productie-SQL is nog niet uitgevoerd: het beschikbare Supabase-account heeft geen toegang tot dit project. Ook na deployment moet de browserproef tegen de echte projectfuncties slagen voordat dit live gedrag als hersteld geldt.

@@ -18,6 +18,8 @@
 
 ### Groepsinstellingen en besloten groepen
 
+`groepenlijst.js` koppelt drie seconden vasthouden van een paarse groepskaart aan een Ja/Nee-dialoog voor de actuele Owner. De bestaande Blood-policy controleert de beheerrol; de SQL-functie `groep_verwijderen` in de aanvullende migratie controleert deze onafhankelijk en verwijdert de groep met de gekoppelde gegevens. Pointerbeweging, annuleren en vroeg loslaten stoppen de timer. Writes worden niet automatisch herhaald.
+
 | Bouwsteen | Wat het doet |
 |---|---|
 | `sql/groep-instellingen-aanvulling.sql`, `sql/groep-instellingen-herstel.sql` | De nieuwe RPC's, private rank snapshot, rolbeveiliging en rondegebonden akkoord. De herstelbundel bevat de bestaande rang/rolschema's plus deze uitbreiding; na `sql/groepen.sql` uitvoeren. |

@@ -71,6 +71,13 @@ body .vriend-item.groep-item, body[data-fibro-page] .vriend-item.groep-item { ba
 body[data-fibro-page] .vriend-item.groep-item:hover { border-color:#e2c8ff; outline-color:#e2c8ff; }
 .groep-item .vriend-av { background:linear-gradient(135deg,#a855f7,#7c3aed); }
 .groep-item .groep-teller { font-size:13px; color:#ead9ff; font-weight:600; }
+.groep-verwijder-dialoog { width:min(440px,calc(100vw - 32px));box-sizing:border-box;border:1px solid #c084fc;border-radius:20px;padding:24px;color:#fff;background:#251037;box-shadow:0 20px 70px #0008; }
+.groep-verwijder-dialoog::backdrop { background:#0d0417bb; }
+.groep-verwijder-dialoog h2 { font-size:20px;margin-top:0; }
+.groep-verwijder-dialoog > div { display:flex;gap:12px;justify-content:flex-end; }
+.groep-verwijder-dialoog button { min-width:90px;min-height:48px;border:1px solid #c084fc;border-radius:12px;background:#8b3fd1;color:white;font:inherit;cursor:pointer; }
+.groep-verwijder-dialoog button:disabled { opacity:.5;cursor:wait; }
+.groep-verwijder-dialoog [role=alert], .groep-verwijder-fout { color:#fca5a5; }
 .vriend-item .vriend-av { position:relative; }
 .vriend-av .online-dot { position:absolute; bottom:-1px; right:-1px; width:11px; height:11px; border-radius:50%; background:#4ade80; border:2px solid var(--bg-kleur, var(--bg)); display:none; }
 .vriend-item.is-online .online-dot { display:block; }

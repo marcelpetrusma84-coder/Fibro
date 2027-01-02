@@ -35,6 +35,12 @@ def server(uid):
         if '/rest/v1/rpc/' in u:
             naam = u.split('/rpc/')[1].split('?')[0]; DB['rpc'].append((uid, naam, body))
             owner = any(l['groep_id'] == body.get('p_groep') and l['user_id'] == uid and l['rol'] == 'beheerder' for l in DB['leden'])
+            if naam == 'groep_verwijderen':
+                if not owner: return route.fulfill(status=403,json={'code':'42501','message':'alleen owner'})
+                if DB.get('verwijder_fout'): return route.fulfill(status=503,json={'code':'NETWORK','message':'offline'})
+                for table in ('groepen','leden','berichten'):
+                    DB[table] = [row for row in DB[table] if row.get('groep_id',row.get('id')) != body['p_groep']]
+                return route.fulfill(status=200,json=True)
             if naam == 'groep_instellingen_status':
                 g = next(g for g in DB['groepen'] if g['id'] == body['p_groep'])
                 return route.fulfill(status=200, json={'versie':2,'rollen_beschikbaar':True,'besloten_beschikbaar':True,
@@ -220,7 +226,30 @@ try:
         check(m.locator('#beslotenRad .besloten-deel.akkoord').count() == 3, 'F: alle drie de partjes zijn groen')
         m.click('#beslotenFinalize'); m.wait_for_selector('#beslotenFrame:not([hidden])')
         check('definitief besloten' in m.inner_text('#beslotenStatus'), 'F: finaliseren toont het echte kader')
-        check(not lf, 'F: geen paginafouten bij derde deelnemer'); lc.close()
+        check(not lf, 'F: geen paginafouten bij derde deelnemer (%s)' % lf[:3]); lc.close()
+        # H: hold the actual purple row, using mouse on PC and pointer events on mobile.
+        m.goto(BASIS + 'chat.html', wait_until='domcontentloaded'); m.wait_for_selector('#groepenLijst .groep-item')
+        rij = m.locator('#groepenLijst .groep-item'); box = rij.bounding_box()
+        def houd(pg, seconds=3.15):
+            r = pg.locator('#groepenLijst .groep-item').bounding_box()
+            pg.mouse.move(r['x']+60,r['y']+20);pg.mouse.down();pg.wait_for_timeout(seconds*1000);pg.mouse.up()
+        m.mouse.move(box['x']+60,box['y']+20);m.mouse.down();m.wait_for_timeout(2200)
+        check(m.locator('.groep-verwijder-dialoog').count()==0,'H: geen vraag voor drie seconden')
+        m.mouse.move(box['x']+100,box['y']+20);m.mouse.up();m.wait_for_timeout(1100)
+        check(m.locator('.groep-verwijder-dialoog').count()==0,'H: bewegen breekt vasthouden af')
+        houd(m);m.wait_for_selector('.groep-verwijder-dialoog[open]')
+        check('Wilt u de groep verwijderen?' in m.inner_text('.groep-verwijder-dialoog'),'H: Owner krijgt de exacte Ja/Nee-vraag op pc')
+        m.click('[data-nee]')
+        check(len(DB['groepen'])==1 and not any(x[1]=='groep_verwijderen' for x in DB['rpc']),'H: Nee verwijdert niets en verstuurt geen write')
+        bp.goto(BASIS + 'chat.html',wait_until='domcontentloaded');bp.wait_for_selector('#groepenLijst .groep-item')
+        bp.locator('#groepenLijst .groep-item').dispatch_event('pointerdown',{'isPrimary':True,'pointerId':7,'pointerType':'touch','button':0,'clientX':60,'clientY':100})
+        bp.wait_for_timeout(3300);bp.locator('#groepenLijst .groep-item').dispatch_event('pointerup',{'pointerId':7})
+        check(bp.locator('.groep-verwijder-dialoog').count()==0,'H: Reader krijgt geen verwijdervraag op mobiel')
+        DB['verwijder_fout']=True;houd(m);m.wait_for_selector('.groep-verwijder-dialoog[open]');m.click('[data-ja]')
+        m.wait_for_selector('.groep-verwijder-dialoog [role=alert]:not([hidden])')
+        check(m.locator('#groepenLijst .groep-item').count()==1 and len([x for x in DB['rpc'] if x[1]=='groep_verwijderen'])==1,'H: fout behoudt groep, write wordt niet automatisch herhaald')
+        DB['verwijder_fout']=False;m.click('[data-ja]');m.wait_for_selector('.groep-verwijder-dialoog',state='detached')
+        check(not DB['groepen'] and not DB['leden'] and not DB['berichten'] and m.locator('#groepenLijst .groep-item').count()==0,'H: Ja verwijdert de hele groep en de paarse kaart')
         check(not mf and not bf, 'G: geen paginafouten (%s %s)' % (mf[:2], bf[:2]))
         mc.close(); bc.close()
         # G Engels
